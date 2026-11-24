@@ -72,6 +72,10 @@ jobs:
         run: Scripts/test-ci-changes.sh
       - name: Release notes
         run: Scripts/test-release-notes.sh
+      # The user guide as the app's help book (#700): a broken link in the guide, or Markdown the
+      # converter does not know, is found here rather than in Help Viewer.
+      - name: Help book
+        run: Scripts/test-make-help-book.sh
 
   test:
     name: Test
