@@ -216,17 +216,21 @@ jobs:
 
   # Sharded across runners rather than parallelised on one: parallel macOS UI test workers run
   # several copies of the app on a single screen, fighting over the key window and the menu bar.
-  # Shards are balanced by measured per-class time (see #100, #435, #493, #526, #627): about 20 minutes of
-  # tests each on a slow runner, 17 on an ordinary one. Runners differ by as much as 45 %, so a
-  # shard needs that much room under the limit below: three shards of 26 were stopped by it
-  # with every test passed. Move a class with its `// ci-shard: N` line when one shard runs long,
-  # and add a shard — here and in Scripts/check-ui-test-shards.sh — when they all do.
+  # Five shards, because five macOS jobs is all the account may run at once: a sixth shard cannot
+  # start until another has finished, which made a run 45 minutes long when its longest job was
+  # 24 (#727). So a suite that outgrows five shards needs a longer limit or shorter tests, not a
+  # sixth shard — that is slower, not faster.
+  # Shards are balanced by measured per-class time (see #100, #435, #493, #526, #627, #727): about
+  # 23 minutes of tests each on an ordinary runner. The same shard has taken a fifth longer on a
+  # slow one, and a retried test adds more, so the limit below leaves that much room: shards of
+  # 26 were stopped by a limit of 27 with every test passed. Move a class with its
+  # `// ci-shard: N` line when one shard runs long.
   ui-tests-shard:
     name: UI tests (${{ matrix.name }})
     needs: [changes, ui-tests-build]
     if: needs.changes.outputs.app == 'true'
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 42
     permissions:
       contents: read
       issues: write
@@ -246,8 +250,6 @@ jobs:
             shard: 4
           - name: shard 5
             shard: 5
-          - name: shard 6
-            shard: 6
     steps:
       - uses: actions/checkout@v7
       - name: Select Xcode
@@ -264,9 +266,10 @@ jobs:
           tar -xf products.tar OnboardStudio.xcodeproj
           tar -C build/DerivedData/Build -xf products.tar Products
       - name: Run XCUITests
-        # Inside the job's 30: a shard that runs long fails here rather than being cancelled, so
-        # its result bundle is kept and the log says how far it got (#435).
-        timeout-minutes: 27
+        # Inside the job's 42: a shard that runs long fails here rather than being cancelled, so
+        # its result bundle is kept and the log says how far it got (#435). A runner that hangs
+        # does not wait for this: the watchdog below stops it within minutes (#588).
+        timeout-minutes: 38
         env:
           SHARD: ${{ matrix.shard }}
         run: |

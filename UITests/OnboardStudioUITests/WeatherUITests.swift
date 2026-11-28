@@ -1,6 +1,6 @@
 import XCTest
 
-// ci-shard: 6
+// ci-shard: 3
 /// J81: a session's weather filled in from where and when it was driven (#560). Under UI tests the
 /// app answers the lookup itself — sunny, dry, 21.5 °C — and nothing is sent.
 final class WeatherUITests: OnboardStudioUITestCase {
