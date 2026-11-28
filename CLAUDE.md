@@ -71,8 +71,11 @@ swift run onboard bench --export --codec hevc --seconds 60
   test once; a test that passes only on retry is recorded on the `flaky-tests` issue, so look
   there before calling a test stable. A shard that fails with **Runner WindowServer hang** was
   stopped by `Scripts/windowserver-watchdog.sh`: the macOS 27 runner's GPU driver deadlocked
-  WindowServer, so no app could launch (the tell is "does not have a process ID"), and
-  `rerun-runner-hang.yml` reruns the failed jobs once by itself. It is not the PR's fault (#588).
+  WindowServer, so no app could launch (the tell is "does not have a process ID"). The shard
+  runs again at once on a fresh runner — each shard is `ui-shard.yml`, whose jobs read
+  `UI tests (shard N) / first runner`, `/ fresh runner` and `/ result` — and
+  `rerun-runner-hang.yml` reruns the failed jobs once if that runner hangs too. It is not the
+  PR's fault (#588, #729).
 - **One PR in CI at a time; the rest are drafts.** CI runs one PR at a time (a run is eight macOS
   jobs), and a draft skips the macOS jobs and the Claude review — its **UI tests** check is red
   on purpose, so a draft never reads green (#239). Open further PRs with

@@ -146,6 +146,16 @@ write .github/workflows/ci.yml 'name: CI'
 workflow=$(commit "workflow")
 expect "ci.yml needs the UI tests" "$(classify "$m0" "$workflow")" code=true app=true
 
+branch shard-workflow "$m0"
+write .github/workflows/ui-shard-run.yml 'name: UI shard on one runner'
+shard_workflow=$(commit "shard workflow")
+expect "the workflow a shard runs in needs the UI tests" "$(classify "$m0" "$shard_workflow")" code=true app=true
+
+branch other-workflow "$m0"
+write .github/workflows/nightly.yml 'name: Nightly'
+other_workflow=$(commit "other workflow")
+expect "another workflow needs Lint and Test, not the UI tests" "$(classify "$m0" "$other_workflow")" code=true app=false
+
 branch detector "$m0"
 printf '# changed\n' >>Scripts/ci-changes.sh
 git add Scripts/ci-changes.sh

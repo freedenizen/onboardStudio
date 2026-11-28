@@ -1,0 +1,79 @@
+name: UI shard
+
+# One shard of the XCUITests, and the same shard once more on a fresh runner when the first
+# runner's WindowServer hung (#729).
+#
+# A hung runner cannot recover (#588), and GitHub cannot rerun one job of a run that is still
+# going. So when the shard was a plain job of ci.yml, its rerun waited for every other job of the
+# run to finish and then began from nothing: a run with a hang took 51–93 minutes against 41–48
+# without. Here the second runner is a job of its own that needs only the first, so it starts
+# the moment the first one stops.
+#
+# What decides the shard is `result`, and it counts only a run that says it finished. A shard
+# whose first runner hung and whose second never ran is red, not green: if the wiring between
+# these jobs ever breaks, it breaks loudly.
+on:
+  workflow_call:
+    inputs:
+      shard:
+        description: "The shard's number, as in a class's `// ci-shard: N` line."
+        required: true
+        type: number
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  first:
+    name: first runner
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/ui-shard-run.yml
+    with:
+      shard: ${{ inputs.shard }}
+      attempt: first
+
+  # Only after a first runner that stopped without failing and without finishing, which is what
+  # a hang is. A test that failed is a failure: it has already had its own retry on a runner
+  # that worked, and a second runner would say the same twenty minutes later.
+  again:
+    name: fresh runner
+    needs: first
+    if: needs.first.result == 'success' && needs.first.outputs.completed != 'true'
+    permissions:
+      contents: read
+      issues: write
+    uses: ./.github/workflows/ui-shard-run.yml
+    with:
+      shard: ${{ inputs.shard }}
+      attempt: again
+
+  result:
+    name: result
+    needs: [first, again]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Did the shard run to its end and pass?
+        env:
+          SHARD: ${{ inputs.shard }}
+          FIRST: ${{ needs.first.result }}
+          FIRST_COMPLETED: ${{ needs.first.outputs.completed }}
+          AGAIN: ${{ needs.again.result }}
+          AGAIN_COMPLETED: ${{ needs.again.outputs.completed }}
+        run: |
+          echo "first runner: $FIRST, completed='$FIRST_COMPLETED'; fresh runner: $AGAIN, completed='$AGAIN_COMPLETED'"
+          if [ "$FIRST" = "success" ] && [ "$FIRST_COMPLETED" = "true" ]; then
+            echo "Shard $SHARD passed."
+          elif [ "$FIRST" = "success" ] && [ "$AGAIN" = "success" ] && [ "$AGAIN_COMPLETED" = "true" ]; then
+            echo "::notice::Shard $SHARD's first runner hung (#588); it passed on a fresh one."
+          elif [ "$FIRST" = "success" ] && [ "$AGAIN" != "success" ] && [ "$AGAIN" != "failure" ]; then
+            echo "::error::Shard $SHARD's first runner stopped without finishing and the shard was not run again ($AGAIN). Its tests have not run. Re-run the failed jobs."
+            exit 1
+          else
+            echo "::error::Shard $SHARD failed."
+            exit 1
+          fi

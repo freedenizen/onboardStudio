@@ -28,10 +28,11 @@ documentation='^(docs/|\.claude/|[^/]+\.md$|LICENSE$)'
 # open, the tests and the package they resolve. Until #695 a library was not in the list, and a
 # change to `ProjectModel` alone reordered the Logbook's sessions, broke two UI tests and merged
 # green: nothing ran them until the next pull request that touched the app, which failed as if it
-# had done it (#693). ci.yml and this script are here because the build-once/shard plumbing and
-# the decision to run it live in them: a change to either that skipped the suite would be a
-# change to the UI tests that the UI tests never saw (#142).
-app='^(Sources/|Tests/Fixtures/|UITests/|Package\.(swift|resolved)$|project\.yml$|\.github/workflows/ci\.yml$|Scripts/ci-changes\.sh$)'
+# had done it (#693). ci.yml, the two ui-shard workflows it calls and this script are here
+# because the build-once/shard plumbing and the decision to run it live in them: a change to any
+# of them that skipped the suite would be a change to the UI tests that the UI tests never saw
+# (#142).
+app='^(Sources/|Tests/Fixtures/|UITests/|Package\.(swift|resolved)$|project\.yml$|\.github/workflows/(ci|ui-shard|ui-shard-run)\.yml$|Scripts/ci-changes\.sh$)'
 
 # The one target under Sources/ that the app does not link: the `onboard` tool's own commands.
 command_line='^Sources/OnboardStudioCLI/'

@@ -224,13 +224,11 @@ jobs:
   # 23 minutes of tests each on an ordinary runner. The same shard has taken a fifth longer on a
   # slow one, and a retried test adds more, so the limit below leaves that much room: shards of
   # 26 were stopped by a limit of 27 with every test passed. Move a class with its
-  # `// ci-shard: N` line when one shard runs long.
+  # `// ci-shard: N` line when one shard runs long. The limits are in ui-shard-run.yml.
   ui-tests-shard:
     name: UI tests (${{ matrix.name }})
     needs: [changes, ui-tests-build]
     if: needs.changes.outputs.app == 'true'
-    runs-on: xcode-27
-    timeout-minutes: 42
     permissions:
       contents: read
       issues: write
@@ -250,88 +248,11 @@ jobs:
             shard: 4
           - name: shard 5
             shard: 5
-    steps:
-      - uses: actions/checkout@v7
-      - name: Select Xcode
-        id: xcode
-        run: |
-          sudo xcode-select -s "$(find /Applications -maxdepth 1 -name 'Xcode*.app' | sort -V | tail -1)"
-          echo "version=$(xcodebuild -version | awk 'NR == 1 { print $2 }')" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v8
-        with:
-          name: ui-tests-products
-      - name: Unpack the built products
-        run: |
-          mkdir -p build/DerivedData/Build
-          tar -xf products.tar OnboardStudio.xcodeproj
-          tar -C build/DerivedData/Build -xf products.tar Products
-      - name: Run XCUITests
-        # Inside the job's 42: a shard that runs long fails here rather than being cancelled, so
-        # its result bundle is kept and the log says how far it got (#435). A runner that hangs
-        # does not wait for this: the watchdog below stops it within minutes (#588).
-        timeout-minutes: 38
-        env:
-          SHARD: ${{ matrix.shard }}
-        run: |
-          set -o pipefail
-          CLASSES=$(Scripts/check-ui-test-shards.sh --shard "$SHARD")
-          [ -n "$CLASSES" ] || { echo "::error::No classes on shard $SHARD"; exit 1; }
-          export ONBOARD_TEST_EXPORT_DIR="$RUNNER_TEMP/exports"
-          # xcodebuild hands the test runner only variables prefixed TEST_RUNNER_, so without this
-          # the tests never saw CI: not the longer waits OnboardStudioUITestCase gives a runner,
-          # nor the skip of the contrast audit, which measures the runner's rendering (#153).
-          export TEST_RUNNER_CI=true
-          mkdir -p "$ONBOARD_TEST_EXPORT_DIR"
-          only=()
-          for class in $CLASSES; do only+=("-only-testing:OnboardStudioUITests/$class"); done
-          # A test that fails is run once more before the shard is called red: a lost key window
-          # or a menu that opened late used to cost a full rerun of the workflow. The retry is
-          # reported below so a flake is still a fact on record, not a silent pass.
-          # The watchdog stops the run when the runner's WindowServer stops answering: no test
-          # can launch the app after that, so the shard fails in minutes instead of timing out,
-          # and rerun-runner-hang.yml runs it again on a fresh runner (#588).
-          hung="$RUNNER_TEMP/windowserver-hung"
-          Scripts/windowserver-watchdog.sh "$hung" &
-          watchdog=$!
-          status=0
-          xcodebuild test-without-building -project OnboardStudio.xcodeproj -scheme OnboardStudio \
-            -destination 'platform=macOS' -derivedDataPath build/DerivedData \
-            "${only[@]}" -resultBundlePath build/UITests.xcresult CODE_SIGN_IDENTITY="-" \
-            -retry-tests-on-failure -test-iterations 2 \
-            | tee xcodebuild.log | grep --line-buffered -E "error:|Test Case|Executed|TEST " || status=$?
-          kill "$watchdog" 2>/dev/null || true
-          if [ -e "$hung" ]; then
-            # The title is what rerun-runner-hang.yml looks for: keep the two in step.
-            echo "::error title=Runner WindowServer hang::The runner's WindowServer stopped answering at $(cat "$hung"), so no app could launch; the tests were stopped. This is the runner's GPU driver, not a test (#588)."
-            exit 1
-          fi
-          exit "$status"
-      # Not on a pull request from a fork: its token is read-only whatever the job asks for, and
-      # the write would fail the shard for a test that passed.
-      - name: Record a test that passed only on retry
-        if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          SHARD: ${{ matrix.name }}
-        run: |
-          # xcodebuild logs a failed attempt as "failed" and the retry as a later "passed" for the
-          # same test case; a case that shows both is a flake. The identifier is "-[Class method]",
-          # with a space inside it, so the fields are tab-separated rather than split on blanks.
-          flaky=$(grep -E "^Test Case '.*' (failed|passed)" xcodebuild.log \
-            | sed -E $'s/^Test Case \'([^\']*)\' (failed|passed).*/\\1\t\\2/' \
-            | awk -F'\t' '{ seen[$1] = seen[$1] " " $2 } END { for (t in seen) if (seen[t] ~ /failed/ && seen[t] ~ /passed/) print t }')
-          [ -z "$flaky" ] && exit 0
-          echo "::warning::Passed only on retry: $flaky"
-          Scripts/report-ci-issue.sh open flaky-tests "UI tests that pass only on retry" \
-            "$RUN_URL ($SHARD): $flaky"
-      - name: Keep the result bundle
-        if: failure() || cancelled()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ui-tests-xcresult-${{ strategy.job-index }}
-          path: build/UITests.xcresult
+    # The steps are in ui-shard-run.yml. ui-shard.yml runs them, and once more on a fresh runner
+    # when the first runner's WindowServer hung, without waiting for the other shards (#729).
+    uses: ./.github/workflows/ui-shard.yml
+    with:
+      shard: ${{ matrix.shard }}
 
   # `main` requires a check named exactly "UI tests", so this reports for the shards above. It
   # must run even when they are skipped: a required check that never reports blocks the merge

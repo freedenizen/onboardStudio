@@ -1,8 +1,10 @@
 name: Rerun after a runner hang
 # A UI test shard whose runner's WindowServer deadlocked cannot recover on that machine (#588).
-# The watchdog in CI's "Run XCUITests" step stops it and leaves an annotation titled
-# "Runner WindowServer hang". This reruns that CI run's failed jobs on fresh runners, once:
-# only a first attempt is rerun, so a second hang stays red for someone to look at.
+# The watchdog in the "Run XCUITests" step (ui-shard-run.yml) stops it, and ui-shard.yml runs the
+# shard again at once on a fresh runner (#729). This is for when that runner hangs as well: its
+# job fails with an annotation titled "Runner WindowServer hang", and this reruns the CI run's
+# failed jobs on fresh runners, once. Only a first attempt of the run is rerun, so a hang after
+# that stays red for someone to look at.
 #
 # It reads the run and reruns it and nothing else. It checks out no code and runs nothing
 # from the pull request, so it is as safe for a fork's run as for a branch of this repository.
@@ -26,7 +28,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RUN_ID: ${{ github.event.workflow_run.id }}
         run: |
-          # The title and message are the ones CI's "Run XCUITests" step writes: keep them in step.
+          # The title and message are the ones the "Run XCUITests" step writes: keep them in step.
           # Either one is enough, so a change in how GitHub reports titles cannot hide a hang.
           title="Runner WindowServer hang"
           message="The runner's WindowServer stopped answering"
