@@ -76,7 +76,8 @@ Local run ≈ 5 min for 13 tests.
   WindowServer deadlocked in Apple's paravirtualized GPU driver (#588): the spindump XCTest takes
   shows the app blocked in `NSApplication init` waiting on WindowServer. Nothing on that runner
   recovers. `Scripts/windowserver-watchdog.sh` stops the shard within about three minutes and
-  `rerun-runner-hang.yml` reruns it on a fresh runner, once. Do not debug the test.
+  `ui-shard.yml` runs it again at once on a fresh runner (`… / fresh runner / tests`, #729); if
+  that one hangs too, `rerun-runner-hang.yml` reruns the failed jobs once. Do not debug the test.
 - **"Timed out while enabling automation mode" / "Failed to activate application" means the
   display is asleep** (displaysleep is 120 s; check `ioreg -c IOHIDSystem` `HIDIdleTime`). After a
   wake, 1Password's SSH agent also refuses signing until unlocked.
