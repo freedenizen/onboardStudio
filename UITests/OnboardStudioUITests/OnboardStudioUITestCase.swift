@@ -128,6 +128,10 @@ class OnboardStudioUITestCase: XCTestCase {
 
     func testing(_ item: String) { menu("Testing", item) }
 
+    /// An item of a submenu of the Testing menu, which is as tall as a CI runner's screen allows:
+    /// `testing("More Fixtures", "Add Fixture Image")`.
+    func testing(_ submenu: String, _ item: String) { menu("Testing", submenu, item) }
+
     /// Clicks `item` in a toolbar menu button's menu (the menu bar holds items with the same
     /// titles, so the query is scoped to the button).
     func toolbarMenu(_ identifier: String, _ item: String) {
