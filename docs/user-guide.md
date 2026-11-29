@@ -681,7 +681,7 @@ also puts the playhead where you clicked, as in any editor. The magnet button (N
   With nothing selected it shows the Getting Started checklist first, then the project's output
   size and frame rate, its details, font and camera framing; **Project ▸ Show Project Details** (⌃⌘I)
   clears the selection to get there from anywhere. **View ▸ Hide Inspector** (⌥⌘I), or the
-  inspector button at the right-hand end of the toolbar, puts it away for a bigger preview and
+  inspector button, the last in the toolbar, puts it away for a bigger preview and
   timeline, and brings it back; the app remembers which you chose. The window fits displays 1024 points wide. What you type in a
   text field takes effect when you press Return or leave the field, so a whole name is one step
   of Edit ▸ Undo; Escape abandons what you typed. The Edit menu says what Undo and Redo will do —
@@ -690,8 +690,9 @@ also puts the playhead where you clicked, as in any editor. The magnet button (N
   refused. Nothing it says is lost when the next message replaces it: the clock button at its right,
   or **View ▸ Show Activity** (⌥⌘L), lists everything the app has told you in this project, newest
   first, with **Copy All** for a bug report. Errors shown in an alert are listed there too.
-- **Toolbar**: Add Video, Add Data, Add Object, Layout, Sync, Export, and Inspector (show or hide it). Hover over any button without
-  a caption, here or under the preview, for its name and shortcut.
+- **Toolbar**, under the project's name: Add Video, Add Data, Add Object, Layout, Sync, Export
+  and Inspector (show or hide it). Rest the pointer on any button without a caption, here or
+  under the preview, for its name and shortcut.
 - **Saving**: a project changes on disk only when you save it (**File ▸ Save**, ⌘S). Until then
   the title bar shows *Edited*, and closing the window asks whether to save — **Don't Save** leaves
   the file as you last saved it, so you can try something and walk away from it. Your changes are

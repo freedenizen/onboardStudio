@@ -211,7 +211,9 @@ struct EditorToolbar: ToolbarContent {
             .accessibilityIdentifier("toolbar.export")
             .disabled(editor.project.videoInputs.isEmpty || !editor.canExport)
         }
-        // At the trailing end, over the inspector it shows and hides, as in Pages and Keynote (#280).
+        // Last in the row (#280). It was at the far end, over the inspector it shows and hides;
+        // under a title the buttons start at the leading edge, and one pushed to the far end by a
+        // space gets no hover and no help tag, which is the fault this row was moved to mend (#707).
         ToolbarItem(placement: .primaryAction) {
             Button {
                 editor.showInspector.toggle()

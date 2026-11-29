@@ -27,6 +27,11 @@ struct OnboardStudioApp: App {
             }
         )
         .defaultSize(width: 1280, height: 800)
+        // The project's name on a row of its own, above the toolbar. In the row the toolbar is in,
+        // a title takes the pointer's hover from every button to its right: none lit up under the
+        // pointer and none showed its help tag, so seven icons said nothing of what they do (#707).
+        // The Logbook has no title in its toolbar, which is why its buttons always did.
+        .windowToolbarStyle(.expanded)
         .commands {
             CommandGroup(replacing: .newItem) {
                 Button("New") { NSDocumentController.shared.newDocument(nil) }.keyboardShortcut(

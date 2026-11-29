@@ -23,6 +23,7 @@ struct NextStepBar: View {
                     Text("Next step: \(step.title)").font(.callout.weight(.semibold))
                         .accessibilityIdentifier("nextStep.title")
                     Text(step.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        .accessibilityIdentifier("nextStep.detail")
                         .help(step.detail)
                 }
                 .layoutPriority(1)
