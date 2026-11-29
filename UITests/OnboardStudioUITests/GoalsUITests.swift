@@ -24,6 +24,47 @@ final class GoalsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(field.waitForNonExistence(timeout: Self.timeout), "The editor stayed open")
     }
 
+    /// #711: a click on a button leaves the keyboard where it was. From the session's Car field,
+    /// Add Goal… gave it back to that field once its popover had gone, with the text selected, and
+    /// the next key retyped the car.
+    @MainActor
+    func testClosingTheGoalEditorDoesNotLeaveTheCarToBeRetyped() throws {
+        launch(logbook: true)
+        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        testing("Add Fixture Track Day")
+        XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
+        app.buttons["trackday.done"].click()
+        let sonoma = sidebar.staticTexts["Sonoma Raceway"]
+        XCTAssertTrue(sonoma.waitForExistence(timeout: Self.timeout), "No Sonoma Raceway in the sidebar")
+        sonoma.click()
+
+        // A session chosen, and its car typed.
+        let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
+        let rowTypes = NSPredicate(
+            format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
+            XCUIElement.ElementType.outlineRow.rawValue)
+        let row = table.descendants(matching: .any).matching(rowTypes).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No sessions at the circuit")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
+        let car = app.textFields["logbook.detail.car"]
+        XCTAssertTrue(car.waitForExistence(timeout: Self.timeout), "No Car field for the session")
+        car.click()
+        car.typeText("Test Car\n")
+        expect(car, toRead: "Test Car")
+
+        // The keyboard in that field, then the goal editor opened and closed without a goal.
+        car.click()
+        app.buttons["circuit.goal.add"].click()
+        let target = app.textFields["goal.target"]
+        XCTAssertTrue(target.waitForExistence(timeout: Self.timeout), "No goal editor")
+        target.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(target.waitForNonExistence(timeout: Self.timeout), "The editor stayed open")
+
+        // A key pressed now goes to the sessions, not over the car's name.
+        app.typeText("z")
+        expect(car, toRead: "Test Car")
+    }
+
     @MainActor
     func testALapTimeGoalIsFollowedOnTheCardTrendsAndSeason() throws {
         launch(logbook: true)
