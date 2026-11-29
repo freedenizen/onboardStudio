@@ -124,7 +124,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
     func testAFileDatedAwayFromTheRestIsAskedAboutWithNoDayChosen() throws {
         launch(logbook: true)
         XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout))
-        testing("Add Fixture Day With One File Dated Apart")
+        testing("More Fixtures", "Add Fixture Day With One File Dated Apart")
         let question = app.staticTexts["trackday.strays.question"]
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 3), "The sheet did not ask about the file")
         XCTAssertTrue(text(of: question).hasPrefix("1 of these 4 files is not from "), text(of: question))

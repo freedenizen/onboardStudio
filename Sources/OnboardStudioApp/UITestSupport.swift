@@ -249,10 +249,7 @@ struct UITestCommands: Commands {
             Divider()
             Button("Add Fixture Data (RaceRender)") { add(data: "racerender-basic.csv") }
             Button("Add Fixture Data (RaceChrono)") { add(data: "racechrono-v3.csv") }
-            // The same logger's archive, whose CAN channels have numbers for names (#657).
-            Button("Add Fixture Data (RaceChrono Archive)") { add(data: "session.rcz") }
             Button("Add Fixture Data (Noisy CAN)") { add(data: "racechrono-v3-noisy.csv") }
-            Button("Add Fixture Data (GPX)") { add(data: "track.gpx") }
             Button("Add Fixture Data (Coaching Laps)") { add(data: "coaching-laps.csv") }
             Button("Add Fixture Data (Autocross)") { add(data: "runs.d/autocross.vbo") }
             Button("Add Fixture Data (Autocross, No Gates)") { add(data: "runs.d/autocross-no-gates.vbo") }
@@ -303,11 +300,6 @@ struct UITestCommands: Commands {
                 let model = LogbookModel.shared
                 model.trackDayRequest = TrackDayRequest(urls: [folder], day: model.selectedDay)
             }
-            // A day's files with one of them dated another day, and no day chosen (#655).
-            Button("Add Fixture Day With One File Dated Apart") {
-                let names = ["racechrono-v2.csv", "session.vbo", "track.nmea", "racechrono-v3.csv"]
-                LogbookModel.shared.trackDayRequest = TrackDayRequest(urls: names.compactMap(UITestSupport.fixture))
-            }
             // A second visit to the coaching fixture's "circuit": the same file name, one row
             // shorter, so it is another session at the same place (#352).
             Button("Set Project Car Miata") { editor?.setDetail("Change Car") { $0.car = "Miata" } }
@@ -334,8 +326,24 @@ struct UITestCommands: Commands {
                     LogbookModel.shared.trackDayRequest = TrackDayRequest(urls: [copy], day: day)
                 }
             }
-            Button("Add Fixture Image") {
-                if let url = UITestSupport.fixture("arrow.png") { editor?.addImage(at: url) }
+            // This menu is as tall as the 768-point screen of a CI runner allows. One more row at
+            // this level puts Open Fixture Project below the fold, where a test's click on it does
+            // nothing and the test says only that no window came (#655). So what few tests use,
+            // and what is here for a check by hand, goes in this submenu:
+            // `testing("More Fixtures", …)` chooses from it.
+            Menu("More Fixtures") {
+                // A day's files with one of them dated another day, and no day chosen (#655).
+                Button("Add Fixture Day With One File Dated Apart") {
+                    let names = ["racechrono-v2.csv", "session.vbo", "track.nmea", "racechrono-v3.csv"]
+                    LogbookModel.shared.trackDayRequest = TrackDayRequest(
+                        urls: names.compactMap(UITestSupport.fixture))
+                }
+                // The RaceChrono logger's archive, whose CAN channels have numbers for names (#657).
+                Button("Add Fixture Data (RaceChrono Archive)") { add(data: "session.rcz") }
+                Button("Add Fixture Data (GPX)") { add(data: "track.gpx") }
+                Button("Add Fixture Image") {
+                    if let url = UITestSupport.fixture("arrow.png") { editor?.addImage(at: url) }
+                }
             }
             // What Save does, to a file of the tests' own in place of the save panel: a saved
             // project is called by its file, whatever it was called before (#481).

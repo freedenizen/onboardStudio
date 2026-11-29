@@ -34,6 +34,11 @@ Local run ≈ 5 min for 13 tests.
   because open panels cannot be scripted; `ONBOARD_TEST_EXPORT_DIR` makes the export sheet skip
   the save panel. The fixture project is copied to a per-launch temp folder so ⌘S never touches
   the checkout.
+- **The Testing menu is as tall as CI's screen allows.** One more row at its top level puts
+  *Open Fixture Project* below the fold, where a click does nothing: the tests that open the
+  fixture project then fail with "Fixture project window", and nothing names the menu (#655).
+  A new item goes in **Testing ▸ More Fixtures** and is chosen with
+  `testing("More Fixtures", "…")`, unless a row is taken out of the top level for it.
 - Base class `OnboardStudioUITestCase` provides `launch()`, `menu(_:_:)`, `menu(_:_:_:)`,
   `toolbarMenu`, `expectToolbarMenu(_:isNamed:)`, `choose(_:inPopUpShowing:)`, `reveal`, `expectStatus`, `repeatUntil` (redo a click or key that is safe to repeat until the element shows it — for input the runner drops, #308),
   `sidebarInput`/`sidebarObject`. Use these rather than raw queries.
