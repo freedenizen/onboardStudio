@@ -15,6 +15,7 @@ struct CircuitGoalsSection: View {
     let add: (Goal) -> Void
     let remove: (Goal) -> Void
     @State private var adding = false
+    @Environment(\.giveSessionsTheKeyboard) private var giveSessionsTheKeyboard
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -46,14 +47,20 @@ struct CircuitGoalsSection: View {
                     .accessibilityIdentifier("circuit.goal.remove.\(index + 1)")
                 }
             }
-            Button("Add Goal…") { adding = true }
-                .help("Set a lap time, a consistency or a corner to aim for here")
-                .accessibilityIdentifier("circuit.goal.add")
-                .popover(isPresented: $adding, arrowEdge: .bottom) {
-                    GoalEditor(
-                        circuitKey: circuitKey, corners: corners, cars: cars, best: best, speed: speed,
-                        add: { add($0) })
-                }
+            Button("Add Goal…") {
+                // A click on a button leaves the keyboard where it was. From a text field — the
+                // session's car, a line of the plan — it came back to that field once the popover
+                // had gone, with the text selected, and the next key retyped it (#711).
+                giveSessionsTheKeyboard()
+                adding = true
+            }
+            .help("Set a lap time, a consistency or a corner to aim for here")
+            .accessibilityIdentifier("circuit.goal.add")
+            .popover(isPresented: $adding, arrowEdge: .bottom) {
+                GoalEditor(
+                    circuitKey: circuitKey, corners: corners, cars: cars, best: best, speed: speed,
+                    add: { add($0) })
+            }
         }
     }
 
@@ -180,5 +187,18 @@ struct GoalEditor: View {
         guard let target else { return }
         add(Goal(circuitKey: circuitKey, target: target, car: car, by: hasDate ? date : nil))
         dismiss()
+    }
+}
+
+/// Gives the keyboard to the Logbook's table of sessions, where a popover or a sheet opened from
+/// a card beside it should find it when it closes (#711). Nothing, away from the Logbook.
+private struct GiveSessionsTheKeyboardKey: EnvironmentKey {
+    static let defaultValue: @MainActor () -> Void = {}
+}
+
+extension EnvironmentValues {
+    var giveSessionsTheKeyboard: @MainActor () -> Void {
+        get { self[GiveSessionsTheKeyboardKey.self] }
+        set { self[GiveSessionsTheKeyboardKey.self] = newValue }
     }
 }

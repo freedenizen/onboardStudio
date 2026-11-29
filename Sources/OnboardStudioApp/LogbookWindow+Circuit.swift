@@ -92,6 +92,8 @@ extension LogbookWindow {
             addGoal: { model.addGoal($0, undo: undoManager) }, removeGoal: { model.removeGoal($0, undo: undoManager) }
         )
         .id(key)
+        // What a popover opened from the card gives the keyboard back to (#711).
+        .environment(\.giveSessionsTheKeyboard) { sessionsFocused = true }
     }
 
     /// The quickest session of the latest day at the circuit: what Make a Plan in Coaching… reads.
