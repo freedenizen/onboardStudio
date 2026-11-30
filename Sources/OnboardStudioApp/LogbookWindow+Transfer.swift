@@ -43,7 +43,9 @@ extension LogbookWindow {
                 title: "Export Logbook as Markdown", suggestedName: "Logbook",
                 type: UTType(filenameExtension: "md") ?? .plainText, fileExtension: "md")
         else { return }
-        write(LogbookTransfer.markdown(exported, title: scope.title), to: url, what: "\(exported.count) sessions")
+        write(
+            LogbookTransfer.markdown(exported, title: scope.title, temperature: LogbookWindow.temperatureUnit), to: url,
+            what: "\(exported.count) sessions")
     }
 
     func write(_ text: String, to url: URL, what: String) {

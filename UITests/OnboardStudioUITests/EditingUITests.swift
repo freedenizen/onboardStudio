@@ -413,11 +413,12 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         addFixtureData()
-        toolbarMenu("toolbar.addObject", "ABS Light")
+        toolbarMenu("toolbar.addObject", "Light", "ABS")
         XCTAssertTrue(sidebarObject("Indicator").waitForExistence(timeout: Self.timeout))
         // The RaceRender fixture has no ABS channel, so the light starts unbound and says so.
         XCTAssertTrue(app.staticTexts["This object needs a channel."].waitForExistence(timeout: Self.timeout))
         // #208: the picker names the attribute as the attribute table does — Speed, not `speed`.
+        liftPopUp(showing: "Choose a channel…")
         choose("Speed", inPopUpShowing: "Choose a channel…")
         XCTAssertTrue(app.staticTexts["This object needs a channel."].waitForNonExistence(timeout: Self.timeout))
         XCTAssertTrue(
@@ -427,6 +428,9 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         let suggest = app.buttons["indicator.suggest"]
         XCTAssertTrue(suggest.waitForExistence(timeout: Self.timeout), "No threshold suggestion")
         let suggested = suggest.label.replacingOccurrences(of: "Suggest ", with: "")
+        // On CI's screen the button lies below the inspector's lower edge, where a click lands on
+        // the window's edge and the threshold stays as it was (#738).
+        reveal(suggest)
         suggest.click()
         expect(app.textFields["indicator.threshold"], toRead: suggested)
         XCTAssertTrue(

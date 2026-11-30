@@ -277,6 +277,13 @@ under **Notes**: pickers and the temperature are kept as soon as set, text on Re
 leave the field; the table's Conditions column shows "Sunny · Dry · 24 °C · RE-71RS · Base" with
 only what you filled in, and the search finds it. Nothing is required.
 
+The air is typed and shown in °C or °F, and a season's distance in kilometres or miles:
+**Settings ▸ Units ▸ Temperature** and **▸ Distance**. Each starts as *Automatic*, which is your
+Mac's region (the picker says which: *Automatic (°F)*), and changing either changes only how the
+Logbook reads, not what it holds. Short distances — a braking point, a GPS error — stay metres or
+feet with the speed. A logbook exported as Markdown writes the air in your unit; as CSV it is
+always °C, so a spreadsheet's column means one thing.
+
 ### The weather, looked up
 
 A session added to the Logbook has its **weather**, **surface** and **air temperature** filled in
@@ -318,7 +325,7 @@ A session loaded from a saved setup keeps its values when the saved one changes 
 A session's details show **Grip**: how much of the car's grip its best lap used while braking and
 turning, how much of the lap was near the limit, and how long it coasted. The grip is the most
 combined G — braking, cornering and both at once — the car has shown in conditions like these: its
-sessions on the same kind of surface, on the same tyres and in much the same air (within 8 °C) when
+sessions on the same kind of surface, on the same tyres and in much the same air (within 8 °C, 14 °F) when
 those were noted. It is a range, from the typical session to the best (*Against 1.02–1.15 G from 6
 sessions, dry, RE-71RS*), and the best is what the lap is read against. With fewer than two
 sessions alike the air and then the tyres are let go, but wet grip never stands for dry. When
@@ -1078,6 +1085,17 @@ against speed. The last *Trail* seconds are drawn as a line that fades out behin
 current moment, and the horizontal range fits the trail unless you set *Horizontal min* and *max*.
 A series on its own scale keeps it here too.
 
+**Throttle and brake.** **Add Object ▸ Throttle Bar** and **▸ Brake Bar** add the two a driver
+looks for first, each called by its name in the sidebar; **Bar** is the plain one, for any other
+channel. A brake is recorded differently by every logger — a pedal position in one, a line
+pressure in another, a switch in a third — so the brake bar reads the file's brake channel when
+it has one, else its brake pressure (front, then rear), else a column the logger named for the
+brake (not a brake temperature or the brake bias), and takes its scale and its unit from the
+file: 0–100 % for a position, the pressure's own range, off and on for a switch. The inspector's
+channel picker changes which it reads.
+When the file has none of them the step before Export says the bar has nothing to draw
+([Getting started](#1-getting-started)).
+
 Switching a bar between **Horizontal** and **Vertical** turns its frame with it, about its centre,
 so a long thin bar becomes a tall thin one rather than a stub in a wide box; a frame you had
 already shaped for the new direction is left as it is.
@@ -1185,7 +1203,7 @@ adds two channels that any object can use (bars, graphs, text, gauges, indicator
 spot on the track, and **`speedDelta`**, your speed minus the best lap's speed there. Both compare
 by distance travelled since the start of the lap, and the best lap is the quickest full lap of the
 whole session, so the first lap already has a delta and the best lap reads zero. **Add Object ▸
-Delta Bar (time)** and **Delta Bar (speed)** are ± bars that grow left or right of a zero mark in
+Delta Bar ▸ Time** and **▸ Speed** are ± bars that grow left or right of a zero mark in
 green or red; any bar becomes one with **Fill from zero**. The Delta timer and the Timing Panel
 can compare with the *session best lap* (the default), the *best lap so far* (what a live lap
 timer shows) or the *previous lap*.
@@ -1200,7 +1218,8 @@ against the session's best lap is the **`projectedLap`** channel, for a graph or
 
 Every logger names its ABS / stability / brake channels differently (a RaceChrono CAN export may
 put them in `analog_1` / `analog_2`, an AiM or MoTeC file in `ABS Active` or `DSC`, a switch in
-`brake_switch`). The ABS and Traction templates therefore start unbound and look through the data
+`brake_switch`). **Add Object ▸ Light** offers the three, **ABS**, **Traction** and **Brake**. The
+ABS and Traction templates start unbound and look through the data
 input for a channel whose name mentions ABS, DSC, TCS, ESC, ESP, traction or stability; the Brake
 template uses the `brake` channel when the file has one. When nothing matches the inspector says
 so: pick the channel yourself. Under **Threshold** the inspector shows the channel's range in this
@@ -1908,7 +1927,7 @@ or leaves faster.
 ![The Season for 2026: track days, sessions, laps and distance, the best at each circuit, every circuit's best lap by visit, the most improved and most costly corner, a goal reached, and the plan still open](images/season.png)
 
 **Season** sums a year up — pick the year and, with more than one car, the car: track days,
-sessions, laps and kilometres; personal bests set; the best at each circuit with its date, car and
+sessions, laps and the distance driven; personal bests set; the best at each circuit with its date, car and
 visits (track days), starred when it was new; a chart of every circuit's best of each track day; the
 most improved and the most costly corner against the track day before; the goals reached that year;
 and the plans still open at the circuits you visited. **Export as PDF…** for paper (the goals

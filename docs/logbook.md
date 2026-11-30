@@ -169,7 +169,8 @@ user should see happen rather than find. The next correction to lap reading step
 ## Conditions and notes (#348)
 
 `SessionConditions` (`ProjectModel/SessionConditions.swift`) — weather and track from short
-lists, the air temperature in °C, tyres and setup as text — sits on the entry as `conditions`,
+lists, the air temperature in °C (always: `TemperatureDisplayUnit` is only how it is read and
+typed, Settings ▸ Units, #651), tyres and setup as text — sits on the entry as `conditions`,
 beside `notes`; every part optional and the decoder forgiving of words a later build adds (an
 unknown weather reads as not noted rather than failing the entry). `ConditionsEditor` in the
 window's detail writes straight to the entry: pickers and the temperature as set, text fields on
@@ -263,9 +264,9 @@ by content hash — unknown bytes are added, known bytes skipped unless the arri
 (so projects keep their link); an entry whose path no longer resolves takes the copy under
 `Files/` when there is one, or keeps the known entry's file; imported entries keep their own
 `modified` (`Logbook.save(_:keepingModified:)`). **CSV**: one line per session with the numbers,
-conditions and notes, and one per lap, RFC 4180 quoting, seconds and km/h and ISO 8601 dates, so
+conditions and notes, and one per lap, RFC 4180 quoting, seconds and km/h, °C and ISO 8601 dates, so
 a spreadsheet needs no parsing; **Markdown**: a table of the sessions and each session's laps and
-notes. The window exports what the table shows, so a scope or a search is the selection; the CLI
+notes, the air in the unit chosen in Settings (#651). The window exports what the table shows, so a scope or a search is the selection; the CLI
 exports the whole book. Zip is left to the Finder.
 
 ## Personal bests (#351, Milestone E)

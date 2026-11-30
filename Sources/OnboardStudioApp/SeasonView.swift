@@ -129,9 +129,11 @@ struct SeasonPage: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(summary.title).font(forPrint ? .system(size: 22, weight: .bold) : .title2.weight(.semibold))
-                Text(summary.lines.prefix(3).joined(separator: " · ")).font(forPrint ? .system(size: 11) : .callout)
-                    .foregroundStyle(dim)
-                    .accessibilityIdentifier("logbook.season.summary")
+                Text(summary.lines(distance: LogbookWindow.distanceUnit).prefix(3).joined(separator: " · ")).font(
+                    forPrint ? .system(size: 11) : .callout
+                )
+                .foregroundStyle(dim)
+                .accessibilityIdentifier("logbook.season.summary")
             }
             if !summary.circuitBests.isEmpty {
                 bests
@@ -215,7 +217,7 @@ struct SeasonPage: View {
             }
             .frame(height: forPrint ? 160 : 200)
             .accessibilityLabel("Best lap by visit, per circuit")
-            .accessibilityValue(summary.lines.joined(separator: ". "))
+            .accessibilityValue(summary.lines(distance: LogbookWindow.distanceUnit).joined(separator: ". "))
             .accessibilityIdentifier("logbook.season.chart")
         }
     }
@@ -318,7 +320,7 @@ struct SeasonCard: View {
         VStack(alignment: .leading, spacing: 28) {
             Spacer()
             Text(summary.title).font(.system(size: 88, weight: .bold)).foregroundStyle(.white)
-            ForEach(summary.lines, id: \.self) { line in
+            ForEach(summary.lines(distance: LogbookWindow.distanceUnit), id: \.self) { line in
                 Text(line).font(.system(size: 40, weight: .medium)).foregroundStyle(.white.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
             }
