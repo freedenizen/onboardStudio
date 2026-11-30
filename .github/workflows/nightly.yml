@@ -66,6 +66,10 @@ jobs:
           PY
       - name: Unsigned app bundle
         run: brew install xcodegen && Scripts/bundle-app.sh && test -d dist/OnboardStudio.app
+      # Only a release made the disk image, so a release was the first to find that it failed on
+      # a new runner image (#748).
+      - name: The disk image, as a release makes it
+        run: brew install create-dmg && Scripts/make-dmg.sh
       # The archive a release publishes, unpacked and run: two releases shipped an `onboard` that
       # could read no file, because only the release built the archive and nothing ran it (#662).
       - name: The command-line tool, packed as a release packs it
