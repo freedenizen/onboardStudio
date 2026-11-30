@@ -60,6 +60,15 @@ its source; the new-user review holds every release to it, so ask them before th
 - **Errors are in the user's language**, say what to do next, and never show a raw `Error`
   description or a file path the user did not choose.
 - **Help tags** on anything whose label cannot carry the whole meaning.
+- **A title in the toolbar's row silences the toolbar's help tags.** In a window whose title
+  shares a row with its toolbar, no button to the title's right lights up under the pointer or
+  shows its help tag, whatever the button is given (`.help`, an AppKit `toolTip`, an identified
+  toolbar): seen in the editor, in a bare `Window` and in a twenty-line app, on macOS 26.7 (#707).
+  A window with toolbar buttons and a title uses `.windowToolbarStyle(.expanded)`, as the editor
+  does, or takes the title out (`.toolbar(removing: .title)`), as the Logbook does. Under an
+  expanded toolbar the buttons start at the leading edge, and stay there: one pushed to the far
+  end with a `ToolbarItem { Spacer() }` loses its hover again. No test can see a help tag, so
+  rest a pointer on a new toolbar's buttons.
 
 ## Accessibility is not optional
 
