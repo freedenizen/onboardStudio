@@ -34,6 +34,8 @@ struct LapAnalysisView: View {
                 AnalysisLapList(model: model).frame(minWidth: 220, idealWidth: 250, maxWidth: 340)
                 content.frame(minWidth: 620, minHeight: 420).layoutPriority(1)
             }
+            // A clip given to a session by hand has been lined up with it: its picture is there now (#751).
+            .onChange(of: ClipLineUps.shared.finished) { model.refreshFootage() }
         }
     }
 

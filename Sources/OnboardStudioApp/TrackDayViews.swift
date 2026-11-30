@@ -252,7 +252,15 @@ struct TrackDayHeader: View {
                 var changed = day
                 changed.clips[index].sessionID = chosen
                 changed.clips[index].matchedBy = chosen == nil ? nil : .byHand
+                // Where it was lined up with the session it leaves means nothing to the next (#751).
+                changed.clips[index].lineUp = nil
+                ClipLineUps.shared.forget(clip.id)
                 save(changed)
+                // Its own clock may not put it in the session chosen: then its video is lined up
+                // with the session in the background, as Coaching will show.
+                if let chosen, let entry = LogbookModel.shared.entry(id: chosen) {
+                    ClipLineUps.shared.lineUpIfNeeded(entry)
+                }
             })
     }
 

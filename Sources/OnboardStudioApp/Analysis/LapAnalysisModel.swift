@@ -38,6 +38,8 @@ import TelemetryKit
         }
     }
     private var generation = 0
+    /// The picks the analysis was last built from, for their picture to be looked for again.
+    @ObservationIgnored private var builtPicks: [ReplayPick] = []
     /// The home session's laps to begin with, in order, when they are known: Coaching's reference
     /// and lap. Empty is the quickest two.
     private var preferredLaps: [Int] = []
@@ -273,7 +275,8 @@ import TelemetryKit
             gripTarget = await readGripTarget(for: built?.picks.first)
             guard generation == mine else { return }
             picture.stop()
-            footage = await loadFootage(for: built?.picks ?? [])
+            builtPicks = built?.picks ?? []
+            footage = await loadFootage(for: builtPicks)
             guard generation == mine else { return }
             if footage[picture.trace] == nil { picture.trace = footage.keys.min() ?? 0 }
             isBuilding = false
@@ -350,5 +353,22 @@ extension LapAnalysisModel {
         guard let session = reference.session else { return nil }
         let own = await Task.detached(priority: .userInitiated) { GripEnvelope.measure(session) }.value
         return GripTarget.choose(car: nil, session: own)
+    }
+}
+
+extension LapAnalysisModel {
+    /// Looks for the chosen laps' picture again: a clip given to a session by hand has been lined
+    /// up with it since (#751).
+    func refreshFootage() {
+        guard !isBuilding, !builtPicks.isEmpty else { return }
+        let mine = generation
+        Task { @MainActor in
+            let found = await loadFootage(for: builtPicks)
+            guard generation == mine, !isBuilding, found.count != footage.count else { return }
+            picture.stop()
+            footage = found
+            if footage[picture.trace] == nil { picture.trace = footage.keys.min() ?? 0 }
+            showPicture()
+        }
     }
 }

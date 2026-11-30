@@ -498,7 +498,7 @@ as it was before days existed. New outcomes `.clip(_, session:)` and `.clipAlrea
 lines in the user's words.
 
 In the window the day's header lists the clips with a pop-up of the day's sessions (a choice is
-`matchedBy: .byHand`), the session detail lists its clips under *Video*, and **New Project**
+`matchedBy: .byHand`, and clears the clip's `lineUp`), the session detail lists its clips under *Video*, and **New Project**
 (`LogbookOpenRequest`: the entry, its clips' files with their chapters, a template, and what to
 show next) applies the template, adds the videos (`addVideos(at:)`, chapters joined) and then the
 data file, so the editor's own clock sync lines them up. The template is the one the last New

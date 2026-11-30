@@ -60,6 +60,7 @@ struct FindTrafficBar: View {
     let source: any CoachingSource
     let input: Input
     private var jobs = TrafficVideoJobs.shared
+    private var lineUps = ClipLineUps.shared
     /// The session's video files not read yet; `nil` until looked at.
     @State private var unread: [URL]?
     @State private var files: [URL] = []
@@ -112,13 +113,19 @@ struct FindTrafficBar: View {
                 Color.clear.frame(height: 0).accessibilityHidden(true)
             }
         }
-        .task(id: [source.id, input.id.rawValue.uuidString, "\(jobs.generation)"]) {
+        .task(id: [source.id, input.id.rawValue.uuidString, "\(jobs.generation)", "\(linedUp)"]) {
             files = source.trafficVideoFiles(for: input)
             let candidates = files
             unread = await Task.detached(priority: .utility) {
                 candidates.filter { VideoTraffic.saved(for: $0) == nil }
             }.value
         }
+    }
+
+    /// Moves on when a clip of a logbook session has been lined up with it (#751): its files are
+    /// then the session's to read.
+    private var linedUp: Int {
+        (source as? LogbookCoachingSource).map { lineUps.finished[$0.entry.id] ?? 0 } ?? 0
     }
 
     private var findButton: some View {
@@ -157,20 +164,20 @@ extension ProjectCoachingSource {
 }
 
 extension LogbookCoachingSource {
-    private var recordings: [(files: [URL], recordedAt: Date)] {
-        LogbookModel.shared.clips(of: entry).compactMap { clip in
-            guard let recordedAt = clip.recordedAt, let first = clip.resolveFile() else { return nil }
-            let chapters = clip.chapterPaths.map { URL(fileURLWithPath: $0) }
-            return ([first] + chapters, recordedAt)
+    /// The session's recordings, each file and where its session's clock puts the first (#751).
+    private var recordings: [(files: [URL], start: Double)] {
+        guard let session else { return [] }
+        return LogbookModel.shared.placedClips(of: entry, session: session).compactMap { placed in
+            guard let first = placed.clip.resolveFile() else { return nil }
+            let chapters = placed.clip.chapterPaths.map { URL(fileURLWithPath: $0) }
+            return ([first] + chapters, placed.start)
         }
     }
 
     func trafficVideoFiles(for input: Input) -> [URL] { recordings.flatMap(\.files) }
 
     func pictureSamples(for input: Input, session: TelemetrySession) -> [PictureSample]? {
-        let read = recordings.compactMap {
-            VideoTraffic.samples(ofRecording: $0.files, recordedAt: $0.recordedAt, in: session)
-        }
+        let read = recordings.compactMap { VideoTraffic.samples(ofRecording: $0.files, startingAt: $0.start) }
         return read.isEmpty ? nil : read.flatMap { $0 }
     }
 }

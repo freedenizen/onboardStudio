@@ -138,17 +138,13 @@ struct VideoTrafficTests {
         let first = try Self.read(CarSightings(times: [0, 1, 2], widths: [0, 0.05, 0.04], duration: 3))
         let second = try Self.read(CarSightings(times: [0, 1], widths: [0.03, 0], duration: 2))
         defer { Self.forget([first, second]) }
-        let recordedAt = Date(timeIntervalSince1970: 1_800_000_100)
-        // The session's clock starts 100 s before the camera's.
-        let session = TelemetrySession(
-            info: SessionInfo(sourceFormat: "x", createdAt: Date(timeIntervalSince1970: 1_800_000_000)), channels: [])
-        let samples = try #require(
-            VideoTraffic.samples(ofRecording: [first, second], recordedAt: recordedAt, in: session))
+        // The recording starts at the session's second 100, by the clocks or by its lining up (#751).
+        let samples = try #require(VideoTraffic.samples(ofRecording: [first, second], startingAt: 100))
         #expect(samples.map(\.time) == [100, 101, 102, 103, 104])
         #expect(samples.map(\.carAhead) == [false, true, true, true, false])
         // A file not read yet leaves nothing to say.
         let unread = FileManager.default.temporaryDirectory.appending(path: "unread-\(UUID().uuidString).mp4")
-        #expect(VideoTraffic.samples(ofRecording: [first, unread], recordedAt: recordedAt, in: session) == nil)
+        #expect(VideoTraffic.samples(ofRecording: [first, unread], startingAt: 100) == nil)
     }
 
     @Test func aProjectsCameraIsPutOnItsDatasClockThroughTheSync() throws {

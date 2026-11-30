@@ -47,34 +47,33 @@ public enum CornerFootage {
         return clamp(min(start, end)...max(start, end), to: timeMap.outputDuration)
     }
 
-    /// A camera's recording: when it started, by its clock, and how long it ran, every chapter.
+    /// A camera's recording: where it starts on the session's clock, in the session's own seconds
+    /// (`ClipRecord.start(inSession:_:)`, #751), and how long it ran, every chapter.
     public struct Recording: Sendable, Equatable {
-        public let startEpoch: Double
+        public let start: Double
         public let duration: Double
 
-        public init(startEpoch: Double, duration: Double) {
-            self.startEpoch = startEpoch
+        public init(start: Double, duration: Double) {
+            self.start = start
             self.duration = duration
         }
     }
 
     /// The recording that was running when `sessionTimes` began, and the stretch of it, in its own
-    /// seconds, cut to the recording; `nil` when no recording covers the start or the session has
-    /// no clock (`epoch` returns `nil`).
+    /// seconds, cut to the recording; `nil` when no recording covers the start.
     public static func recordingRange(
-        of sessionTimes: ClosedRange<Double>, epoch: (Double) -> Double?, recordings: [Recording]
+        of sessionTimes: ClosedRange<Double>, recordings: [Recording]
     ) -> (recording: Int, range: ClosedRange<Double>)? {
-        guard let start = epoch(sessionTimes.lowerBound), let end = epoch(sessionTimes.upperBound) else { return nil }
+        let start = sessionTimes.lowerBound
+        let end = sessionTimes.upperBound
         // The recording the approach is in; a corner that began before the camera did is shown
         // from the recording's start.
         let index =
-            recordings.firstIndex { start >= $0.startEpoch && start < $0.startEpoch + $0.duration }
-            ?? recordings.firstIndex { end > $0.startEpoch && start < $0.startEpoch + $0.duration }
+            recordings.firstIndex { start >= $0.start && start < $0.start + $0.duration }
+            ?? recordings.firstIndex { end > $0.start && start < $0.start + $0.duration }
         guard let index else { return nil }
         let recording = recordings[index]
-        guard
-            let range = clamp(
-                (start - recording.startEpoch)...(end - recording.startEpoch), to: recording.duration)
+        guard let range = clamp((start - recording.start)...(end - recording.start), to: recording.duration)
         else { return nil }
         return (index, range)
     }

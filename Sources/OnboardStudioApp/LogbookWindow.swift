@@ -152,6 +152,11 @@ import UniformTypeIdentifiers
         NSDocumentController.shared.newDocument(nil)
     }
 
+    /// Shows `day` as it was just written, without reading the whole logbook again.
+    func replaceDay(with day: TrackDay) {
+        if let index = days.firstIndex(where: { $0.id == day.id }) { days[index] = day }
+    }
+
     /// The clips of the session's day that are its picture, in the order they were recorded.
     func clips(of entry: LogbookEntry) -> [ClipRecord] {
         let clips = days.first { $0.id == entry.trackDayID }?.clips.filter { $0.sessionID == entry.id } ?? []

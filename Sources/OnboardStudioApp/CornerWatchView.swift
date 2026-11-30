@@ -1,12 +1,22 @@
 import AVKit
+import ProjectModel
 import SwiftUI
 
 /// Watch, in a corner's step of the coaching walkthrough (#516): this lap's corner, then the
 /// reference lap's, played in the window — Show Me moved a playhead the window itself covered.
 struct CornerWatchView: View {
+    /// The logbook session shown, whose clips given by hand may still be being lined up (#751);
+    /// `nil` for a project.
+    var entry: LogbookEntry?
     let load: () async -> [WatchClip]
 
     @State private var playback = WatchPlayback()
+    private var lineUps = ClipLineUps.shared
+
+    init(entry: LogbookEntry? = nil, load: @escaping () async -> [WatchClip]) {
+        self.entry = entry
+        self.load = load
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -28,15 +38,55 @@ struct CornerWatchView: View {
                         .accessibilityIdentifier("coaching.walkthrough.watching")
                 }
             } else if playback.clips != nil {
-                Text("No video covers this corner.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .accessibilityIdentifier("coaching.walkthrough.noVideo")
+                noVideo
             } else {
                 ProgressView().controlSize(.small)
             }
         }
-        .task { await playback.load(await load()) }
+        // Looked for again each time one of the session's clips has been lined up with it.
+        .task(id: entry.map { lineUps.finished[$0.id] ?? 0 }) { await playback.load(await load()) }
         .onDisappear { playback.stop() }
+    }
+}
+
+extension CornerWatchView {
+    /// Why there is nothing to watch: a clip given to the session by hand is still being lined up
+    /// with it, or could not be (#751); else no clip covers the corner.
+    @ViewBuilder private var noVideo: some View {
+        switch entry.flatMap({ lineUps.state(ofSession: $0.id) }) {
+        case .working(let progress):
+            HStack(spacing: 8) {
+                Group {
+                    if let progress {
+                        ProgressView(value: progress).frame(maxWidth: 80)
+                    } else {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                .accessibilityLabel("Lining Up the Video")
+                Text("Lining the video up with this session from its sound and movement…")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityIdentifier("coaching.walkthrough.liningUp")
+        case .failed(let failure):
+            VStack(alignment: .leading, spacing: 6) {
+                Text(failure.explanation)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("coaching.walkthrough.notLinedUp")
+                if failure == .fileMissing, let entry {
+                    Button("Try Again") { lineUps.retry(entry) }
+                        .controlSize(.small)
+                        .help("Look for the video again and line it up with this session")
+                        .accessibilityIdentifier("coaching.walkthrough.lineUpAgain")
+                }
+            }
+        case nil:
+            Text("No video covers this corner.")
+                .font(.caption).foregroundStyle(.secondary)
+                .accessibilityIdentifier("coaching.walkthrough.noVideo")
+        }
     }
 }
 

@@ -35,19 +35,16 @@ extension VideoTraffic {
         return samples
     }
 
-    /// What a recording showed, its files played back to back from `recordedAt` by the camera's
-    /// clock, in `session`'s time; `nil` until every file has been read, or when the session is not
-    /// on the clock.
-    public static func samples(
-        ofRecording files: [URL], recordedAt: Date, in session: TelemetrySession
-    ) -> [PictureSample]? {
-        var start = recordedAt.timeIntervalSince1970
+    /// What a recording showed, its files played back to back from `start` in the session's own
+    /// seconds — where `ClipRecord.start(inSession:_:)` puts it (#751); `nil` until every file has
+    /// been read.
+    public static func samples(ofRecording files: [URL], startingAt start: Double) -> [PictureSample]? {
+        var start = start
         var samples: [PictureSample] = []
         for file in files {
             guard let sightings = saved(for: file) else { return nil }
             for (time, width) in zip(sightings.times, sightings.widths) {
-                guard let at = session.sessionTime(forEpoch: start + time) else { return nil }
-                samples.append(PictureSample(time: at, carAhead: width > 0))
+                samples.append(PictureSample(time: start + time, carAhead: width > 0))
             }
             start += sightings.duration
         }

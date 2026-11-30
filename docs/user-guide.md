@@ -269,6 +269,18 @@ with its session* — so the day's sessions are in view under the header; click 
 While a clip is waiting for a session the list is open. A clip with GPS in it and no session of its own is entered as a session as well. A
 session's detail lists its clips under **Video**, and they go into a New Project with it.
 
+A clip you give to a session yourself, whose camera clock was wrong, is lined up with that session
+from the sound and the movement of its video, matched against the log's speed — as a project's
+**Auto-Sync by Motion** does — so **Coaching**'s **Watch**, the **Data** view's picture and **Find
+Traffic in Video** show it at the right moment. That happens in the background, once: while it
+runs, **Watch** says it is lining the video up with the session; once it is done, the corner plays.
+The camera's own clock is left as it was. When the video cannot be lined up with confidence —
+a clip with little engine sound or movement, or one that is not of that session — **Watch** says so
+rather than show it at the wrong moment: make a project from the session (**New Project**) and line
+the video up there, with **Sync**. When the clip's file cannot be found, put it back and choose
+**Try Again**. Giving the clip to another session, or to **Not assigned**, forgets where it was
+lined up.
+
 ### Conditions and notes
 
 Under **Conditions** in the detail, note the weather, the surface (dry, damp, wet, drying, greasy),
@@ -1547,7 +1559,8 @@ plays the corner in the window, from a moment before the brakes go on to a momen
 this lap's, then the same corner on the lap it is compared with, when that lap was filmed too (not
 the spliced optimal lap, nor a lap from another session in the Logbook). From a project it plays
 the project's own picture, overlays and all; from the Logbook, the clips of the session's day,
-lined up by the camera's clock and the logger's. When no video covers the corner it says so. Last, the **Plan for Next Time**:
+lined up by the camera's clock and the logger's, or, for a clip you gave the session yourself, by
+its sound and movement (see [The day's clips](#the-days-clips)). When no video covers the corner it says so. Last, the **Plan for Next Time**:
 the corners you chose, as things to try in the analysis's own words, which you can
 edit before **Save Plan**. **Next** (Return) and **Back** (⌘[) move between the steps. The plan is
 kept for the circuit, so it is there when you prepare to go back and on the Season page, and in the
@@ -2127,7 +2140,9 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
 - **One car is spelt two ways.** Choose either under **Cars** in the sidebar, **Rename…**, and type
   the other's name: they become one car, with both cars' notes.
 - **A clip is on no session.** Its row under **Clips** in the day's header says it overlaps none;
-  the pop-up beside it says whose it is.
+  the pop-up beside it says whose it is. Coaching then lines it up with that session from its sound
+  and movement; if it says the video could not be lined up, make a project from the session and line
+  it up there.
 - **A session has no personal best or Trends.** It names no circuit and is listed under **No
   circuit** in the sidebar: name its day's circuit in the day's header.
 - **A line above the sessions offers Read Them Again.** Those sessions were added before a
