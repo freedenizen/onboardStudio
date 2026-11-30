@@ -418,6 +418,7 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         // The RaceRender fixture has no ABS channel, so the light starts unbound and says so.
         XCTAssertTrue(app.staticTexts["This object needs a channel."].waitForExistence(timeout: Self.timeout))
         // #208: the picker names the attribute as the attribute table does — Speed, not `speed`.
+        liftPopUp(showing: "Choose a channel…")
         choose("Speed", inPopUpShowing: "Choose a channel…")
         XCTAssertTrue(app.staticTexts["This object needs a channel."].waitForNonExistence(timeout: Self.timeout))
         XCTAssertTrue(

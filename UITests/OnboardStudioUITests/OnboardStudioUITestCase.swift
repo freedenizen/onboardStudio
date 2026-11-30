@@ -441,3 +441,33 @@ extension OnboardStudioUITestCase {
         entry.click()
     }
 }
+
+extension OnboardStudioUITestCase {
+    /// Scrolls the pop-up showing `value` up its inspector, so that its menu has the screen below it.
+    ///
+    /// A pop-up's menu opens with the item chosen over the button and the rest beneath. At the foot
+    /// of CI's 768-point screen that menu is cut off and scrolls, and a click on an item past its
+    /// fold chose a neighbour: Heading for Speed (#738). `choose` reveals a pop-up only as far as its
+    /// scroll view's edge, which is where the menu has least room; call this first for a long menu.
+    func liftPopUp(showing value: String) {
+        let popUp = app.popUpButtons.matching(NSPredicate(format: "value == %@", value)).firstMatch
+        XCTAssertTrue(popUp.waitForExistence(timeout: Self.timeout), "No pop-up showing “\(value)”")
+        let midX = popUp.frame.midX
+        let around = app.windows.firstMatch.scrollViews.allElementsBoundByIndex
+            .filter { $0.frame.minX <= midX && midX <= $0.frame.maxX }
+            .max { $0.frame.height < $1.frame.height }
+        guard let scrollView = around else { return }
+        var last = popUp.frame
+        var stalls = 0
+        for _ in 0..<12 {
+            let view = scrollView.frame
+            // A third of the way down leaves a step short of the top edge, so it is never scrolled
+            // out of sight.
+            if popUp.frame.midY <= view.minY + view.height / 3 { return }
+            scrollView.scroll(byDeltaX: 0, deltaY: -120)
+            stalls = popUp.frame == last ? stalls + 1 : 0
+            if stalls == 2 { return }
+            last = popUp.frame
+        }
+    }
+}
