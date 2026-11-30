@@ -211,6 +211,11 @@ extension DisplayObject {
         ),
         ("Track Map", .trackMap(TrackMapParams())),
         ("G-Force", .gForce(GForceParams())),
+        // By the words a driver looks for (#706): nothing here said throttle or brake, and Bar had
+        // to be guessed. A brake is a position in one logger, a pressure in another and a switch in
+        // a third: `adapted(to:)` finds the one the file has and `fitted(to:)` takes its scale.
+        ("Throttle Bar", .bar(BarParams(channel: "throttle", label: "THROTTLE", unitLabel: "%"))),
+        ("Brake Bar", .bar(BarParams(channel: "brake", label: "BRAKE", fillColor: .red))),
         ("Bar", .bar(BarParams(channel: "throttle", label: "THROTTLE", unitLabel: "%"))),
         ("Graph", .graph(GraphParams(series: [GraphSeries(channel: "speed")], label: "SPEED"))),
         ("Gear", .gear(GearParams())),

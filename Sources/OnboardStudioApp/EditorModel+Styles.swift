@@ -77,7 +77,9 @@ extension EditorModel {
         if selectedInputID == id { selectedInputID = nil }
     }
 
-    func addObject(_ kind: DisplayObjectKind) {
+    /// Adds an object of `kind`, fitted to the data loaded; `template` is the line of Add Object it
+    /// came from, when it came from one.
+    func addObject(_ kind: DisplayObjectKind, from template: String? = nil) {
         let dataInput = project.dataInputs.first?.id
         let videoInput = project.videoInputs.first?.id
         var kind = kind
@@ -99,11 +101,13 @@ extension EditorModel {
             kind = kind.replacingGaugeParams(params.fitted(to: summaries, speedUnit: unit))
         }
         if case .bar(let params) = kind {
-            kind = .bar(params.fitted(to: summaries, speedUnit: unit))
+            // On the channel this file has for it, first (#706): a brake bar on a pressure.
+            kind = .bar(params.adapted(to: summaries).fitted(to: summaries, speedUnit: unit))
         }
-        let object = DisplayObject.makeDefault(
+        var object = DisplayObject.makeDefault(
             kind: kind, inputID: kind.needsData ? dataInput : videoInput, index: project.displayObjects.count)
-        edit("Add \(kind.typeName)") { $0.displayObjects.append(object) }
+        if let template, DisplayObject.templatesNamingTheirObject.contains(template) { object.label = template }
+        edit("Add \(object.label)") { $0.displayObjects.append(object) }
         selectedObjectID = object.id
     }
 
