@@ -198,4 +198,44 @@ struct TrackDayDateTests {
             PersonalBests.badges(in: [quick, slow, unplaced])[unplaced.id] == .current,
             "a session with no date and no day is still taken last")
     }
+
+    /// #754: the personal best's date is the day it was set on, so a corrected day's card does not
+    /// show two dates for one visit.
+    @Test func aPersonalBestOnACorrectedDayIsDatedOnTheDay() throws {
+        let moved = TrackDay(date: Self.at(days: 7), trackName: "Stadium")
+        let afternoon = Self.at(days: 0, hours: 4)
+        let quick = session("quick", date: afternoon, on: moved, best: 44.0)
+        let slow = session("slow", date: Self.morning, on: moved, best: 45.0)
+        let key = LogbookFilter.circuitKey(of: quick)
+        let best = try #require(PersonalBests.best(in: [quick, slow], circuitKey: key))
+        #expect(best.entryID == quick.id)
+        #expect(best.date == Self.at(days: 7, hours: 4), "the day's new date at the session's own time of day")
+        #expect(quick.date == afternoon, "the session's own date stands")
+        let brief = CircuitBrief.make(entries: [quick, slow], circuitKey: key, calendar: Self.gregorian)
+        let bestDate = try #require(brief.personalBest?.date)
+        let lastVisit = try #require(brief.lastVisit?.date)
+        #expect(Self.gregorian.isDate(bestDate, inSameDayAs: lastVisit))
+        #expect(SeasonSummary.make(entries: [quick, slow], year: 2026).circuitBests.first?.date == best.date)
+        #expect(
+            PersonalBests.detailKeys(in: [quick, slow], circuitKey: key, car: nil)["pbDate"]
+                == Self.at(days: 7).formatted(date: .abbreviated, time: .omitted))
+    }
+
+    /// Where no day's date was corrected the personal best's date is the session's own, exactly,
+    /// and a best whose file gave no date still has none.
+    @Test func aPersonalBestsDateIsAsBeforeWhereNoDayMoved() throws {
+        let day = TrackDay(date: Self.morning, trackName: "Stadium")
+        let onItsDay = session("on", date: Self.at(days: 0, hours: 2), on: day, best: 44.0)
+        let key = LogbookFilter.circuitKey(of: onItsDay)
+        #expect(PersonalBests.best(in: [onItsDay], circuitKey: key)?.date == onItsDay.date)
+        let alone = session("alone", date: Self.at(days: 2), on: nil, best: 44.0)
+        #expect(PersonalBests.best(in: [alone], circuitKey: key)?.date == alone.date)
+
+        let moved = TrackDay(date: Self.at(days: 7), trackName: "Stadium")
+        let undated = session("undated", date: nil, on: moved, best: 43.0)
+        let best = try #require(PersonalBests.best(in: [onItsDay, undated], circuitKey: key))
+        #expect(best.entryID == undated.id)
+        #expect(best.date == nil, "no date where the file gave none, as before")
+        #expect(PersonalBests.detailKeys(in: [onItsDay, undated], circuitKey: key, car: nil)["pbDate"] == nil)
+    }
 }
