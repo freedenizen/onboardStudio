@@ -3,7 +3,8 @@
 the laps, the circuit's shape and the logbook's other sessions, and only numbers to show for them.*
 
 1. Select a session in the **Logbook** and **Replay…** (or **Window ▸ Replay**, ⌃⌘R, for the
-   project in front; or **Replay** in the Coaching window's toolbar). The Replay window opens
+   project in front; or **Replay**, beside the view picker in the Coaching window's toolbar). The
+   Replay window opens
    with the session's three quickest laps ticked in the list on the left and racing from the
    line: the circuit as a road with kerbs over its real elevation, each lap's line painted on
    the tarmac in its colour, a car per lap with its name above it.
@@ -15,8 +16,9 @@ the laps, the circuit's shape and the logbook's other sessions, and only numbers
    car's speed, lap time and gap; the map at the top right shows where everyone is.
 4. The toolbar's camera control: **Chase** behind the car, **Trackside** from a post beside the
    track, **Above** straight down, **In Car**, and **Free** (drag to orbit, scroll or pinch to
-   zoom; the keys 1–5 do the same). **Go to Turn ▸** jumps to just before any corner; the
-   scrubber and ← → step through the lap; **Speed** slows or quickens the replay.
+   zoom; the keys 1–5 do the same). Beside it, **Go to Turn ▸** jumps to just before any corner
+   and **Speed** slows or quickens the replay, each with a help tag under the pointer (#733); the
+   scrubber and ← → step through the lap.
 5. A session whose logger recorded no altitude gets a flat road; nothing is guessed from a map.
 
 Tests: `ReplayUITests.testLapsAreReplayedFromTheLogbook`. Model: `TrackModelTests`,

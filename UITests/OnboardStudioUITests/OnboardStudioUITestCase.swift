@@ -471,3 +471,29 @@ extension OnboardStudioUITestCase {
         }
     }
 }
+
+extension OnboardStudioUITestCase {
+    /// A segment of a toolbar's picker, by its words: a radio button to one macOS and a button to
+    /// another, as `showAllCorners` found.
+    func segment(_ title: String) -> XCUIElement {
+        let radio = app.radioButtons[title].firstMatch
+        return radio.exists ? radio : app.buttons[title].firstMatch
+    }
+
+    /// Holds a toolbar control to its place straight after `anchor`, its picker or neighbour.
+    ///
+    /// A button or menu that a flexible space pushes to a toolbar's far end gets no hover, and so
+    /// shows no help tag (#733, `.claude/rules/appui.md`). No test can see a help tag; a control's
+    /// place is what a test can hold it to.
+    func expect(
+        _ control: XCUIElement, isBeside anchor: XCUIElement, _ name: String, file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        XCTAssertTrue(control.waitForExistence(timeout: Self.timeout), "No \(name)", file: file, line: line)
+        XCTAssertTrue(anchor.exists, "Nothing to find \(name) beside", file: file, line: line)
+        let gap = control.frame.minX - anchor.frame.maxX
+        XCTAssertTrue(
+            (0..<80).contains(gap), "\(name) is \(Int(gap)) points from its neighbour: at the toolbar's far end?",
+            file: file, line: line)
+    }
+}

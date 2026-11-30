@@ -69,7 +69,9 @@ struct CoachingWindow: View {
                 .disabled(active.editor == nil && target.logbookSource == nil)
                 .accessibilityIdentifier("coaching.mode")
             }
-            ToolbarItem(placement: .primaryAction) {
+            // Beside the picker, not at the far end: a toolbar button that a flexible space pushes
+            // to the trailing edge gets no hover, so no help tag (#733, `.claude/rules/appui.md`).
+            ToolbarItem(placement: .principal) {
                 // The same laps, raced round the circuit (#415).
                 Button("Replay", systemImage: "car.side") {
                     if case .logbook = target.kind, let source = target.logbookSource {

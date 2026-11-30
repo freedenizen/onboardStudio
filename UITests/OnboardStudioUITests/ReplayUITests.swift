@@ -60,6 +60,8 @@ final class ReplayUITests: OnboardStudioUITestCase {
         // A jump to a turn: the stadium has two.
         let turns = app.menuButtons["replay.goToTurn"]
         XCTAssertTrue(turns.waitForExistence(timeout: Self.timeout), "No Go to Turn")
+        expect(turns, isBeside: segment("Free"), "Go to Turn")
+        expect(app.menuButtons["replay.rate"], isBeside: turns, "Speed")
         turns.click()
         let turn1 = turns.menus.menuItems["Turn 1"]
         XCTAssertTrue(turn1.waitForExistence(timeout: Self.timeout), "No Turn 1")

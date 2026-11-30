@@ -1772,7 +1772,8 @@ where the reference braked, use **Every corner, one file each** in the export sh
 ![The Replay window: the circuit as a road over its elevation, three laps as coloured lines with a car each, the standings and the scrubber below, the lap list on the left](images/replay.jpg)
 
 Select a session in the **Logbook** and **Replay…** (or **Window ▸ Replay**, ⌃⌘R, for the
-project in front; or **Replay** in the Coaching window's toolbar). The circuit is drawn as a road
+project in front; or **Replay**, beside the view picker in the Coaching window's toolbar). The
+circuit is drawn as a road
 with kerbs over the elevation your logger recorded, from the session's own GPS — nothing comes
 from a map, and a logger without altitude gets a flat road. The session's three quickest laps
 start together, each painted on the tarmac in its own colour with a car and its name; the list
@@ -1783,9 +1784,9 @@ sessions at the circuit — tick one and its lap joins the race.
 to the leader; click a car to follow it. The HUD reads the followed car's speed, lap time and
 gap; the map at the top right shows where everyone is. The cameras in the toolbar: **Chase**
 behind the car, **Trackside** from a post beside the track, **Above** straight down, **In Car**,
-and **Free** (drag to orbit, scroll or pinch to zoom; keys 1–5). **Go to Turn ▸** jumps to just
-before a corner, the scrubber and ← → step through the lap, **Speed** slows or quickens the
-replay.
+and **Free** (drag to orbit, scroll or pinch to zoom; keys 1–5). Beside them, **Go to Turn ▸**
+jumps to just before a corner and **Speed** slows or quickens the replay; the scrubber and ← →
+step through the lap. Rest the pointer on any of them for what it does.
 
 ### Laps as data: the Analysis window
 

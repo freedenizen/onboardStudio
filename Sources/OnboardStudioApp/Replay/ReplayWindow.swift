@@ -222,7 +222,8 @@ struct ReplayWindow: View {
             .help("Chase, trackside, above, in car, or a free camera you drag (1–5)")
             .accessibilityIdentifier("replay.camera")
         }
-        ToolbarItem(placement: .primaryAction) {
+        // Both menus beside the picker, not at the far end, where they showed no help tag (#733).
+        ToolbarItem(placement: .principal) {
             Menu {
                 ForEach(0..<(model.scene?.cornerCount ?? 0), id: \.self) { index in
                     Button("Turn \(index + 1)") { model.goToCorner(index) }
@@ -235,7 +236,7 @@ struct ReplayWindow: View {
             .help("Jump to a few seconds before a corner")
             .accessibilityIdentifier("replay.goToTurn")
         }
-        ToolbarItem(placement: .primaryAction) {
+        ToolbarItem(placement: .principal) {
             Menu {
                 ForEach([0.25, 0.5, 1.0, 2.0], id: \.self) { rate in
                     Button(rate == 1 ? "Normal speed" : "\(rate.formatted())×") { model.rate = rate }
