@@ -74,6 +74,14 @@ public enum Preferences {
     /// else pins it for every project and object that has not pinned its own.
     public static let speedUnit = Preference(key: "speedUnit", unset: SpeedUnitSetting.automatic.rawValue)
 
+    /// The unit the Logbook reads and takes a temperature in (#651), as a
+    /// `TemperatureDisplayUnit` raw value. Empty is the region's.
+    public static let temperatureUnit = Preference(key: "temperatureUnit", unset: "")
+
+    /// The unit the Logbook writes a long distance in (#651), as a `DistanceDisplayUnit` raw
+    /// value. Empty is the region's.
+    public static let distanceUnit = Preference(key: "distanceUnit", unset: "")
+
     /// The global attribute mapping (#111): where each attribute comes from, what the file's
     /// numbers are in, and what objects show it in. The level a project and then an input deviate
     /// from — set once, applied to every later import.

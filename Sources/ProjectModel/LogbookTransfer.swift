@@ -199,16 +199,21 @@ public enum LogbookTransfer {
     // MARK: - Markdown
 
     /// A summary a coach can read: a table of the sessions, then each session's laps.
-    public static func markdown(_ entries: [LogbookEntry], title: String = "Logbook") -> String {
+    /// The air is written in `temperature` (#651): the page is read by a person, where the CSV's
+    /// column is Celsius whoever reads it.
+    public static func markdown(
+        _ entries: [LogbookEntry], title: String = "Logbook", temperature: TemperatureDisplayUnit = .celsius
+    ) -> String {
         var lines = ["# \(title)", ""]
         lines.append("| Date | Circuit | Car | Laps | Best | Optimal | Rolling | Conditions |")
         lines.append("|---|---|---|---:|---:|---:|---:|---|")
         for entry in entries {
+            let conditions = entry.conditions.summary(temperature: temperature)
             let cells = [
                 entry.date.map { $0.formatted(date: .abbreviated, time: .omitted) } ?? "—", entry.circuitTitle,
                 entry.car.isEmpty ? "—" : entry.car, String(entry.completeLapCount), lapTime(entry.bestLap),
                 lapTime(entry.optimalLap), lapTime(entry.fastestRollingLap),
-                entry.conditions.summary.isEmpty ? "—" : entry.conditions.summary,
+                conditions.isEmpty ? "—" : conditions,
             ]
             let escaped = cells.map { $0.replacingOccurrences(of: "|", with: "\\|") }
             lines.append("| " + escaped.joined(separator: " | ") + " |")

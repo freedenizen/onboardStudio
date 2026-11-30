@@ -277,6 +277,13 @@ under **Notes**: pickers and the temperature are kept as soon as set, text on Re
 leave the field; the table's Conditions column shows "Sunny · Dry · 24 °C · RE-71RS · Base" with
 only what you filled in, and the search finds it. Nothing is required.
 
+The air is typed and shown in °C or °F, and a season's distance in kilometres or miles:
+**Settings ▸ Units ▸ Temperature** and **▸ Distance**. Each starts as *Automatic*, which is your
+Mac's region (the picker says which: *Automatic (°F)*), and changing either changes only how the
+Logbook reads, not what it holds. Short distances — a braking point, a GPS error — stay metres or
+feet with the speed. A logbook exported as Markdown writes the air in your unit; as CSV it is
+always °C, so a spreadsheet's column means one thing.
+
 ### The weather, looked up
 
 A session added to the Logbook has its **weather**, **surface** and **air temperature** filled in
@@ -318,7 +325,7 @@ A session loaded from a saved setup keeps its values when the saved one changes 
 A session's details show **Grip**: how much of the car's grip its best lap used while braking and
 turning, how much of the lap was near the limit, and how long it coasted. The grip is the most
 combined G — braking, cornering and both at once — the car has shown in conditions like these: its
-sessions on the same kind of surface, on the same tyres and in much the same air (within 8 °C) when
+sessions on the same kind of surface, on the same tyres and in much the same air (within 8 °C, 14 °F) when
 those were noted. It is a range, from the typical session to the best (*Against 1.02–1.15 G from 6
 sessions, dry, RE-71RS*), and the best is what the lap is read against. With fewer than two
 sessions alike the air and then the tyres are let go, but wet grip never stands for dry. When
@@ -1909,7 +1916,7 @@ or leaves faster.
 ![The Season for 2026: track days, sessions, laps and distance, the best at each circuit, every circuit's best lap by visit, the most improved and most costly corner, a goal reached, and the plan still open](images/season.png)
 
 **Season** sums a year up — pick the year and, with more than one car, the car: track days,
-sessions, laps and kilometres; personal bests set; the best at each circuit with its date, car and
+sessions, laps and the distance driven; personal bests set; the best at each circuit with its date, car and
 visits (track days), starred when it was new; a chart of every circuit's best of each track day; the
 most improved and the most costly corner against the track day before; the goals reached that year;
 and the plans still open at the circuits you visited. **Export as PDF…** for paper (the goals

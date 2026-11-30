@@ -176,8 +176,10 @@ extension DataInputInspector {
     }
 
     func confidence(_ match: CircuitCatalog.Match) -> String {
-        let distance = String(format: "%.2f km from the session centre", match.distanceKm)
-        let runnerUp = match.runnerUpKm.map { String(format: ", next %.0f km", $0) } ?? ""
+        let unit = LogbookWindow.distanceUnit
+        let distance = String(
+            format: "%.2f %@ from the session centre", unit.value(meters: match.distanceKm * 1000), unit.symbol)
+        let runnerUp = match.runnerUpKm.map { ", next \(unit.text(meters: $0 * 1000))" } ?? ""
         return distance + runnerUp + (match.nameAgrees ? ", and the file agrees" : "")
     }
 

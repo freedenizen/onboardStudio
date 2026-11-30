@@ -19,6 +19,9 @@ struct ConditionsEditor: View {
     @State private var editingSetup = false
     @Environment(\.undoManager) private var undoManager
     @State private var temperature = ""
+    /// Settings ▸ Units ▸ Temperature (#651); empty is the region's.
+    @AppStorage(Preferences.temperatureUnit.key) private var temperatureChoice = Preferences.temperatureUnit.unset
+    private var temperatureUnit: TemperatureDisplayUnit { .chosen(temperatureChoice) }
     @State private var tyres = ""
     @State private var setup = ""
     @State private var notesText = ""
@@ -86,11 +89,13 @@ struct ConditionsEditor: View {
                 GridRow {
                     Text("Air").foregroundStyle(.secondary)
                     HStack(spacing: 4) {
-                        TextField("°C", text: $temperature).frame(width: 56)
+                        TextField(temperatureUnit.symbol, text: $temperature).frame(width: 56)
                             .focused($focus, equals: .temperature)
                             .onSubmit(commit)
+                            .accessibilityLabel("Air temperature")
                             .accessibilityIdentifier("logbook.temperature")
-                        Text("°C").foregroundStyle(.secondary)
+                        Text(temperatureUnit.symbol).foregroundStyle(.secondary)
+                            .accessibilityIdentifier("logbook.temperature.unit")
                     }
                 }
                 GridRow {
@@ -127,7 +132,11 @@ struct ConditionsEditor: View {
         // The air looked up while the session is on show (#560): leaving the box must not write
         // the empty text back over it.
         .onChange(of: conditions.ambientCelsius) {
-            if focus != .temperature { temperature = conditions.ambientCelsius.map { Self.format($0) } ?? "" }
+            if focus != .temperature { temperature = shown(conditions.ambientCelsius) }
+        }
+        // The unit changed in Settings while the session is on show (#651).
+        .onChange(of: temperatureChoice) {
+            if focus != .temperature { temperature = shown(conditions.ambientCelsius) }
         }
         .sheet(isPresented: $editingSetup) {
             SetupSheetEditor(
@@ -183,7 +192,7 @@ struct ConditionsEditor: View {
     }
 
     private func load() {
-        temperature = conditions.ambientCelsius.map { Self.format($0) } ?? ""
+        temperature = shown(conditions.ambientCelsius)
         tyres = conditions.tyres
         setup = conditions.setup
         notesText = notes
@@ -193,15 +202,19 @@ struct ConditionsEditor: View {
     private func commit() {
         var changed = conditions
         let trimmed = temperature.trimmingCharacters(in: .whitespaces)
-        let number = Double(trimmed.replacingOccurrences(of: ",", with: "."))
-        changed.ambientCelsius = trimmed.isEmpty ? nil : number
+        // Only what was typed is read back: a temperature shown to a tenth of a degree Fahrenheit
+        // is not the Celsius it came from, and rewriting it would call a looked-up reading typed.
+        if trimmed != shown(conditions.ambientCelsius) {
+            changed.ambientCelsius = trimmed.isEmpty ? nil : temperatureUnit.celsius(fromField: trimmed)
+        }
         changed.tyres = tyres.trimmingCharacters(in: .whitespaces)
         changed.setup = setup.trimmingCharacters(in: .whitespacesAndNewlines)
         let changedNotes = notesText.trimmingCharacters(in: .whitespacesAndNewlines)
         if changed != conditions || changedNotes != notes { save(changed, changedNotes) }
     }
 
-    static func format(_ celsius: Double) -> String {
-        celsius == celsius.rounded() ? String(Int(celsius)) : String(format: "%.1f", celsius)
+    /// The field's text for a stored temperature, in the unit chosen; empty for none.
+    private func shown(_ celsius: Double?) -> String {
+        celsius.map { temperatureUnit.fieldText(celsius: $0) } ?? ""
     }
 }

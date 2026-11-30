@@ -68,11 +68,14 @@ public struct SessionConditions: Hashable, Codable, Sendable {
     public var hasNoSetup: Bool { tyres.isEmpty && sheet.isEmpty }
 
     /// "Sunny · Dry · 24 °C · RE-71RS · Base", with only what was filled in; empty when nothing was.
-    public var summary: String {
+    public var summary: String { summary(temperature: .celsius) }
+
+    /// The same with the air in `temperature` (#651): "Sunny · Dry · 75 °F · RE-71RS · Base".
+    public func summary(temperature: TemperatureDisplayUnit) -> String {
         var parts: [String] = []
         if let weather { parts.append(weather.displayName) }
         if let track { parts.append(track.displayName) }
-        if let ambientCelsius { parts.append("\(Int(ambientCelsius.rounded())) °C") }
+        if let ambientCelsius { parts.append(temperature.text(celsius: ambientCelsius)) }
         if !tyres.isEmpty { parts.append(tyres) }
         if !sheet.name.isEmpty { parts.append(sheet.name) }
         return parts.joined(separator: " · ")
