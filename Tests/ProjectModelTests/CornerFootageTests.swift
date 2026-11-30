@@ -54,21 +54,39 @@ struct CornerFootageTests {
     }
 
     @Test func theDaysClipThatWasRecordingHoldsIt() {
-        // The session's clock: session second t is 1_000 + t on the wall clock.
-        let epoch: (Double) -> Double? = { 1_000 + $0 }
+        // Recordings placed on the session's clock, in its own seconds.
         let recordings = [
-            CornerFootage.Recording(startEpoch: 900, duration: 120),  // 900–1020
-            CornerFootage.Recording(startEpoch: 1_030, duration: 600),  // 1030–1630
+            CornerFootage.Recording(start: -100, duration: 120),  // −100–20
+            CornerFootage.Recording(start: 30, duration: 600),  // 30–630
         ]
-        let found = CornerFootage.recordingRange(of: 100...106, epoch: epoch, recordings: recordings)
+        let found = CornerFootage.recordingRange(of: 100...106, recordings: recordings)
         #expect(found?.recording == 1)
         #expect(found?.range == 70...76)
         // In the gap between recordings, then the next starts: shown from where that one begins.
-        let gap = CornerFootage.recordingRange(of: 25...35, epoch: epoch, recordings: recordings)
+        let gap = CornerFootage.recordingRange(of: 25...35, recordings: recordings)
         #expect(gap?.recording == 1)
         #expect(gap?.range == 0...5)
-        // No recording at the time, or no clock on the session: nothing to watch.
-        #expect(CornerFootage.recordingRange(of: 700...706, epoch: epoch, recordings: recordings) == nil)
-        #expect(CornerFootage.recordingRange(of: 100...106, epoch: { _ in nil }, recordings: recordings) == nil)
+        // No recording at the time: nothing to watch.
+        #expect(CornerFootage.recordingRange(of: 700...706, recordings: recordings) == nil)
+    }
+
+    @Test func aClipLinedUpByItsVideoHoldsTheCornerItsClockDoesNot() {
+        // The session's clock: session second t is 1_000_000 + t on the wall clock; it ran 0–600.
+        let session = UUID()
+        let sessionTime: (Double) -> Double? = { $0 - 1_000_000 }
+        // The camera's clock was three days out, so by its clock the clip is nowhere near the session.
+        var clip = ClipRecord(
+            path: "/v/GX010001.MP4", byteCount: 1, fingerprint: "x", durationSeconds: 500,
+            recordedAt: Date(timeIntervalSince1970: 1_000_000 - 3 * 86_400), sessionID: session, matchedBy: .byHand)
+        let byClock = [clip].compactMap { $0.start(inSession: session, timeRange: 0...600, sessionTime: sessionTime) }
+        #expect(byClock.isEmpty)
+        // Lined up by its sound and movement: its first frame is session second 42.
+        clip.lineUp = ClipRecord.LineUp(sessionID: session, sessionTime: 42)
+        let start = clip.start(inSession: session, timeRange: 0...600, sessionTime: sessionTime)
+        #expect(start == 42)
+        let found = CornerFootage.recordingRange(
+            of: 100...106, recordings: [CornerFootage.Recording(start: start ?? 0, duration: 500)])
+        #expect(found?.recording == 0)
+        #expect(found?.range == 58...64)
     }
 }

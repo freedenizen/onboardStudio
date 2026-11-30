@@ -120,11 +120,15 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
     /// The logbook session it belongs to, when matched.
     public var sessionID: UUID?
     public var matchedBy: Match?
+    /// Where the recording starts on its session's clock, worked out from the sound and movement of
+    /// the video, for a clip given to a session by hand whose own clock does not put it there (#751).
+    /// The camera's clock, `recordedAt`, is left as the camera said.
+    public var lineUp: LineUp?
 
     public init(
         id: UUID = UUID(), path: String, bookmark: Data? = nil, byteCount: Int, fingerprint: String,
         chapterPaths: [String] = [], durationSeconds: Double? = nil, recordedAt: Date? = nil, clock: String? = nil,
-        hasGPS: Bool = false, sessionID: UUID? = nil, matchedBy: Match? = nil
+        hasGPS: Bool = false, sessionID: UUID? = nil, matchedBy: Match? = nil, lineUp: LineUp? = nil
     ) {
         self.id = id
         self.path = path
@@ -138,6 +142,7 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
         self.hasGPS = hasGPS
         self.sessionID = sessionID
         self.matchedBy = matchedBy
+        self.lineUp = lineUp
     }
 
     public var name: String { URL(fileURLWithPath: path).lastPathComponent }
@@ -158,7 +163,7 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, path, bookmark, byteCount, fingerprint, chapterPaths, durationSeconds, recordedAt, clock, hasGPS
-        case sessionID, matchedBy
+        case sessionID, matchedBy, lineUp
     }
 
     public init(from decoder: any Decoder) throws {
@@ -175,6 +180,7 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
         hasGPS = try c.decodeIfPresent(Bool.self, forKey: .hasGPS) ?? false
         sessionID = try c.decodeIfPresent(UUID.self, forKey: .sessionID)
         matchedBy = try? c.decodeIfPresent(Match.self, forKey: .matchedBy)
+        lineUp = try? c.decodeIfPresent(LineUp.self, forKey: .lineUp)
     }
 }
 

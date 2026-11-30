@@ -13,7 +13,7 @@ struct AnalysisFootage {
 extension LapAnalysisModel {
     /// The picture of every chosen lap that has one: in a project, its own composition, overlays
     /// and all, from where the data's sync and any retimes put it; for a logbook session, the day's
-    /// clip that the camera's clock puts the lap in, as Coaching's Watch finds it.
+    /// clip that the session's clock puts the lap in, as Coaching's Watch finds it.
     func loadFootage(for picks: [ReplayPick]) async -> [Int: AnalysisFootage] {
         var found: [Int: AnalysisFootage] = [:]
         var projectItem: AVPlayerItem?
@@ -49,18 +49,16 @@ extension LapAnalysisModel {
         return found
     }
 
-    /// The day's clip a logbook lap was filmed in, by the camera's clock and the logger's.
+    /// The day's clip a logbook lap was filmed in, where its session's clock puts it — by the
+    /// camera's clock and the logger's, or by its sound and movement for a clip given by hand (#751).
     private static func clipFootage(of entry: LogbookEntry, session: TelemetrySession, lap: Lap) async
         -> AnalysisFootage?
     {
-        let records = LogbookModel.shared.clips(of: entry).filter { $0.recordedAt != nil }
-        let recordings = records.map {
-            CornerFootage.Recording(
-                startEpoch: $0.recordedAt?.timeIntervalSince1970 ?? 0, duration: $0.durationSeconds ?? 0)
-        }
+        let placed = LogbookModel.shared.placedClips(of: entry, session: session)
+        let records = placed.map(\.clip)
+        let recordings = placed.map { CornerFootage.Recording(start: $0.start, duration: $0.clip.durationSeconds ?? 0) }
         guard let end = lap.end,
-            let found = CornerFootage.recordingRange(
-                of: lap.start...end, epoch: { session.epoch(forSessionTime: $0) }, recordings: recordings),
+            let found = CornerFootage.recordingRange(of: lap.start...end, recordings: recordings),
             let first = records[found.recording].resolveFile()
         else { return nil }
         let record = records[found.recording]
@@ -69,8 +67,7 @@ extension LapAnalysisModel {
         guard let asset = try? await RecordingAsset.joined([first] + chapters) else { return nil }
         let recording = recordings[found.recording]
         return AnalysisFootage(item: AVPlayerItem(asset: asset)) { t in
-            guard let epoch = session.epoch(forSessionTime: t) else { return nil }
-            let seconds = epoch - recording.startEpoch
+            let seconds = t - recording.start
             return (0...recording.duration).contains(seconds) ? seconds : nil
         }
     }

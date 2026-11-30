@@ -234,6 +234,8 @@ enum CoachingSourceKind: Hashable {
         guard loaded == nil else { return }
         if let read = await LogbookModel.shared.session(for: entry) {
             loaded = read
+            // A clip given to the session by hand and not lined up yet is, from now (#751).
+            ClipLineUps.shared.lineUpIfNeeded(entry, session: read)
         } else {
             problem =
                 "The session's file could not be read. It may have moved: Show in Finder in the Logbook says "

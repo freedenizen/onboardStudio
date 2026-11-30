@@ -139,7 +139,7 @@ struct CoachingWalkthroughView<Change: View>: View {
             }
             .frame(minWidth: 280, maxWidth: .infinity, alignment: .leading)
             VStack(alignment: .leading, spacing: 16) {
-                CornerWatchView { await watch(opportunity.corner) }
+                CornerWatchView(entry: (source as? LogbookCoachingSource)?.entry) { await watch(opportunity.corner) }
                     .id(opportunity.corner.index)
                 CornerLinesView(analysis: analysis, comparison: opportunity.corner, units: units, others: others)
                 PhaseLossBars(comparison: opportunity.corner, units: units)

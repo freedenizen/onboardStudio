@@ -58,17 +58,16 @@ extension ProjectCoachingSource {
 }
 
 /// A logbook session plays the corner from the day's own clips, lined up by the camera's clock
-/// and the logger's, as a project made from the session would line them up.
+/// and the logger's, or — for a clip given to the session by hand — by its sound and movement
+/// (#751), as a project made from the session would line them up.
 extension LogbookCoachingSource {
     func watchClips(
         for comparison: CornerComparison, analysis: CoachingAnalysis, selection: CoachingSelection
     ) async -> [WatchClip] {
         guard let session else { return [] }
-        let records = LogbookModel.shared.clips(of: entry).filter { $0.recordedAt != nil }
-        let recordings = records.map {
-            CornerFootage.Recording(
-                startEpoch: $0.recordedAt?.timeIntervalSince1970 ?? 0, duration: $0.durationSeconds ?? 0)
-        }
+        let placed = LogbookModel.shared.placedClips(of: entry, session: session)
+        let records = placed.map(\.clip)
+        let recordings = placed.map { CornerFootage.Recording(start: $0.start, duration: $0.clip.durationSeconds ?? 0) }
         guard !recordings.isEmpty else { return [] }
         let pieces = CornerFootage.pieces(
             of: comparison, in: analysis, referenceIsFootage: selection.referenceIsThisSession)
@@ -76,8 +75,7 @@ extension LogbookCoachingSource {
         var clips: [WatchClip] = []
         for piece in pieces {
             guard
-                let found = CornerFootage.recordingRange(
-                    of: piece.sessionTimes, epoch: { session.epoch(forSessionTime: $0) }, recordings: recordings)
+                let found = CornerFootage.recordingRange(of: piece.sessionTimes, recordings: recordings)
             else { continue }
             if items[found.recording] == nil {
                 let record = records[found.recording]
