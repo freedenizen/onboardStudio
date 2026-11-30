@@ -152,6 +152,10 @@ final class EditorModel {
 
     // MARK: - Editing (`edit` itself is in EditorModel+Styles.swift, with what it does for speed scales)
 
+    /// Videos just added, to be cropped to fill the frame once their size is known (#705), in the
+    /// order they were added; and what the status line said of adding them, which that adds to.
+    var pendingFill: [InputID] = []
+    var videoAddNote: String?
     /// A data input added by the user that should be synced from timestamps once it has loaded.
     var pendingAutoSync: InputID?
     /// A data input added by the user that goes into the logbook once it has loaded (#349).
@@ -342,6 +346,7 @@ final class EditorModel {
                         // and a file just added still wants its circuit and details looked up.
                         errorMessage = nil
                     }
+                    applyPendingFill()
                     applyPendingAutoSync()
                     applyPendingTrackDefinition()
                     applyPendingDetails()

@@ -33,3 +33,9 @@ ffmpeg -y -hide_banner -loglevel error -display_rotation 180 -i "$TMPDIR/onboard
   Tests/Fixtures/test-rot180.mp4
 rm -f "$TMPDIR/onboard-rot-src.mp4"
 ls -la Tests/Fixtures/test-rot180.mp4
+# 1 s clip of another shape than the frame's (4:3), which a new project crops to fill it (#705).
+ffmpeg -y -hide_banner -loglevel error \
+  -f lavfi -i "testsrc2=size=320x240:rate=25" -t 1 \
+  -c:v libx264 -pix_fmt yuv420p -preset veryfast -crf 30 -an -movflags +faststart \
+  Tests/Fixtures/test-4x3-1s.mp4
+ls -la Tests/Fixtures/test-4x3-1s.mp4
