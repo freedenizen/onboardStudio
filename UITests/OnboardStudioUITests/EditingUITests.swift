@@ -427,6 +427,9 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         let suggest = app.buttons["indicator.suggest"]
         XCTAssertTrue(suggest.waitForExistence(timeout: Self.timeout), "No threshold suggestion")
         let suggested = suggest.label.replacingOccurrences(of: "Suggest ", with: "")
+        // On CI's screen the button lies below the inspector's lower edge, where a click lands on
+        // the window's edge and the threshold stays as it was (#738).
+        reveal(suggest)
         suggest.click()
         expect(app.textFields["indicator.threshold"], toRead: suggested)
         XCTAssertTrue(
