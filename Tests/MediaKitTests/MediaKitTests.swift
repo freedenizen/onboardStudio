@@ -187,19 +187,12 @@ struct ExporterTests {
         task.cancel()
         await #expect(throws: CancellationError.self) { try await task.value }
 
-        func left() -> [String] {
-            let folder = output.deletingLastPathComponent()
-            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
-            return names.filter { $0.hasPrefix(output.lastPathComponent) }
-        }
-        // The job hears of it through the stream ending; give it a moment to stop and tidy up.
-        let deadline = Date().addingTimeInterval(10)
-        while !left().isEmpty, Date() < deadline { try await Task.sleep(for: .milliseconds(50)) }
-        #expect(left().isEmpty, "\(left())")
-        // And it stays gone: the fixture exports in well under a second, so an export that had
-        // carried on would have written its file by now.
-        try await Task.sleep(for: .seconds(2))
-        #expect(left().isEmpty, "\(left())")
+        // The job hears of it through the stream ending and stops on a task of its own, so there is
+        // no moment at which to look once: the folder is as empty before the job has opened its
+        // writer as after it has tidied up (#737). Nothing left is nothing for two seconds together,
+        // and the fixture exports in well under a second, so an export that had carried on would
+        // have written its file in that time.
+        #expect(try await Self.staysGone(output), "\(Self.leftovers(of: output))")
     }
 
     @Test func ffprobeAgreesWhenAvailable() async throws {
