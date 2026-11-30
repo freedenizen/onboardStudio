@@ -102,8 +102,9 @@ a GPU and drive the cameras (`ReplayMeshTests`, `TrackSceneTests`); the window's
 `ReplayUITests`.
 
 **Documentation screenshots** (#304) come from the same machinery: `DocumentationScreenshots` opens
-a real project, applies Cockpit with Graph, shows mph and takes the editor, an inspector, the export
-sheet, Frame Picture, the Attributes window, Compare Laps, the Logbook and the Templates window.
+a real project, applies Cockpit with Graph, shows mph (by the app's own setting) and takes the
+editor, an inspector, the export sheet, Frame Picture, the Attributes window, Compare Laps, the
+Logbook, the Replay window and the Templates window.
 `Scripts/screenshots.sh` runs it and writes them to `docs/images/` (JPEG where the picture shows
 footage, PNG otherwise). It needs a project that is not in the repository, so CI skips it:
 
@@ -112,8 +113,10 @@ TEST_RUNNER_ONBOARD_SCREENSHOT_PROJECT=/path/to/Sonoma.onboardproj \
 TEST_RUNNER_ONBOARD_SCREENSHOT_TIME=687.3 Scripts/screenshots.sh
 ```
 
-The project is never saved. The published pictures show the Sonoma session with the owner's
-permission; retake them only from footage you may publish.
+The project is never saved, and its name is in the title bar of six of the pictures, so run from
+a copy with the name to show. The Logbook is taken at the size your own Logbook window was left at.
+The published pictures show the Sonoma session with the owner's permission; retake them only from
+footage you may publish.
 
 The circuit card, Trends and Season pictures (`circuit-card.png`, `trends.png`, `season.png`, #542)
 need a season of visits that no real logbook should give away, so their logbook is invented.
@@ -124,13 +127,15 @@ October, and one visit to Laguna Seca. To retake the pictures:
 1. Import the sessions into a scratch home, never the app's logbook:
    `onboard logbook add <folder> --car Miata --logbook <home>/Library/Application\ Support/OnboardStudio/Logbook`.
 2. Copy `dist/OnboardStudio.app`, give the copy its own bundle identifier, re-sign it ad hoc with
-   the original entitlements, set its `speedUnit` to `kph` (the other pictures show km/h), and
-   open it with `--env CFFIXED_USER_HOME=<home>`, which moves Application Support (logbook and
-   tracks) but not the preferences — hence the separate bundle identifier.
-3. On Thunderhill's card: **Make a Plan in Coaching…**, walk to **Your Plan**, **Save Plan**
-   (relaunch until #543 is fixed); **Add Goal…** with 1:10.50 and 1:12.50.
-4. Take the middle column of the Sessions view with the circuit chosen, then Trends and Season,
-   at full density.
+   the original entitlements, set its `speedUnit` to `kph` and its `distanceUnit` to `km` (these
+   three pictures are metric), and open it with `--env CFFIXED_USER_HOME=<home>`, which moves
+   Application Support (logbook and tracks) but not the preferences — hence the separate bundle
+   identifier.
+3. On Thunderhill's card: **Make a Plan in Coaching…**, walk to **Plan for Next Time**,
+   **Save Plan**; **Add Goal…** with 1:10.50 and 1:12.50.
+4. With the Logbook window 1320 points wide, so that the middle column is 790 beside the session's
+   detail: take the card at the top of the Sessions view with the circuit chosen, then Trends as
+   far as the corner table, then Season, each at full density.
 
 ## 2. Headless checks with the CLI
 
