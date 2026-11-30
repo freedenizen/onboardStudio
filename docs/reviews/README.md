@@ -6,6 +6,7 @@ the codes in a finding (`C4`, `N9`) are items of [the checklist](../ux-checklist
 
 | Release | Report | Tasks done unaided | Findings (severity 3 and 4) |
 |---|---|---|---|
+| v0.38.0 | [30 November 2026](v0.38.0.md) | 13 of 15 | 6 |
 | v0.37.0 | [22 November 2026](v0.37.0.md) | 11 of 15 | 12 |
 
 The review that came before this process, on 9 November 2026, was filed directly as issues
