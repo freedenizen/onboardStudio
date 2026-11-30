@@ -60,15 +60,19 @@ its source; the new-user review holds every release to it, so ask them before th
 - **Errors are in the user's language**, say what to do next, and never show a raw `Error`
   description or a file path the user did not choose.
 - **Help tags** on anything whose label cannot carry the whole meaning.
-- **A title in the toolbar's row silences the toolbar's help tags.** In a window whose title
-  shares a row with its toolbar, no button to the title's right lights up under the pointer or
-  shows its help tag, whatever the button is given (`.help`, an AppKit `toolTip`, an identified
-  toolbar): seen in the editor, in a bare `Window` and in a twenty-line app, on macOS 26.7 (#707).
-  A window with toolbar buttons and a title uses `.windowToolbarStyle(.expanded)`, as the editor
-  does, or takes the title out (`.toolbar(removing: .title)`), as the Logbook does. Under an
-  expanded toolbar the buttons start at the leading edge, and stay there: one pushed to the far
-  end with a `ToolbarItem { Spacer() }` loses its hover again. No test can see a help tag, so
-  rest a pointer on a new toolbar's buttons.
+- **A toolbar button at the far end shows no help tag.** A button or menu that a flexible space
+  pushes to the toolbar's trailing end does not light up under the pointer and shows no help tag,
+  whatever it is given (`.help`, an AppKit `toolTip`, an identified toolbar): macOS 26.7. That is
+  where `.primaryAction`, `.automatic` and `.confirmationAction` go in a window with a title or a
+  centred item, and anything after a `ToolbarItem { Spacer() }`. The same button at the leading
+  end (`.navigation`) or in the centre beside the view picker (`.principal`, `.status`) shows its
+  tag, with the title in place; a segmented picker shows its own anywhere. Measured with one
+  button at each placement in the Coaching window (#733). So the editor has
+  `.windowToolbarStyle(.expanded)`, under which its buttons start at the leading edge (#707); the
+  Logbook's buttons sit together before its search field and show theirs; Coaching and Replay
+  keep their buttons beside the view picker as `.principal` items. #707 took the title for the cause: it
+  only decided where the buttons went, and taking it out of the Coaching window changed nothing.
+  No test can see a help tag, so rest a pointer on a new toolbar's buttons.
 
 ## Accessibility is not optional
 

@@ -49,7 +49,13 @@ Local run ≈ 5 min for 13 tests.
   `menuButton.menus.menuItems`, `popUp.menus.menuItems`; a sheet's pop-ups fall back to
   `app.menuItems`.
 - Elements below a sheet's or inspector's scroll area get clicked at their off-screen frame and
-  nothing happens — `reveal` them first.
+  nothing happens — `reveal` them first. On CI's screen the editor's inspector ends a title bar
+  higher than it did before #732, so a control that was just inside it is now just outside (#738).
+- A pop-up at the foot of the screen opens a menu that is cut off and scrolls, and a click on an
+  item past its fold chooses a neighbour (Heading for Speed, #738). `choose` reveals a pop-up only
+  as far as the inspector's edge; call `liftPopUp(showing:)` first for a long menu low down.
+- No test can see a help tag, and a toolbar button at the far end shows none (`appui.md`):
+  `expect(_:isBeside:_:)` holds a toolbar control to its place beside its picker (#733).
 - `.accessibilityIdentifier` on an HStack row leaks onto every child. Put it on the `Text`
   (objects) or use `.accessibilityElement(children: .combine)` (inputs).
 - Identifier conventions: `toolbar.*`, `transport.*`, `object.<label>`, `input.<label>`, `tour.*`,

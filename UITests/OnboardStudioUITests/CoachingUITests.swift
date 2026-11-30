@@ -13,6 +13,7 @@ final class CoachingUITests: OnboardStudioUITestCase {
 
         menu("Project", "Coaching…")
         showAllCorners()
+        expect(app.buttons["coaching.replay"], isBeside: segment("Data"), "Replay")
         let table = app.descendants(matching: .any).matching(identifier: "coaching.table").firstMatch
         XCTAssertTrue(table.waitForExistence(timeout: Self.timeout * 2), "The Coaching window did not read the laps")
         let headline = app.staticTexts["coaching.headline"]
