@@ -87,8 +87,9 @@ swift run onboard bench --export --codec hevc --seconds 60
   whose Swift 6.3 failed to compile what Swift 6.4 builds. The `.build` cache is keyed on the Xcode
   version, and `.github/actionlint.yaml` names the label, which actionlint does not know yet.
 - The nightly workflow (`.github/workflows/nightly.yml`) runs what a PR does not wait for:
-  the ffprobe-backed media tests, `onboard render` on the fixture, an unsigned bundle, the
-  command-line archive as a release packs it (`Scripts/make-cli-archive.sh`) and the bench
+  the ffprobe-backed media tests, `onboard render` on the fixture, an unsigned bundle and its
+  disk image (`Scripts/make-dmg.sh`, which tries again when `hdiutil` fails on the runner, #748),
+  the command-line archive as a release packs it (`Scripts/make-cli-archive.sh`) and the bench
   against a budget; and, in a job of its own, the optimised build run
   (`Scripts/smoke-release.sh`, #675): the release-built `onboard` adds the fixture day twice, and
   `TrackDayUITests` runs against a Release build of the app. Nothing else builds Release, so a
