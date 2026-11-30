@@ -35,6 +35,7 @@ extension EditorModel {
             }
         }
         if !notes.isEmpty { statusMessage = notes.joined(separator: " ") }
+        videoAddNote = notes.isEmpty ? nil : statusMessage
     }
 
     /// Adds `url` as a video, joining the chapter files that follow it on disk.
@@ -70,6 +71,7 @@ extension EditorModel {
                 project.displayObjects.insert(object, at: cameras == 0 ? 0 : project.videoObjects.count)
             }
         }
+        pendingFill.append(input.id)
         selectedInputID = input.id
         selectedObjectID = nil
         if let follows, let end = end(of: follows) {
@@ -77,6 +79,36 @@ extension EditorModel {
             leaveRecordingPause(before: input.id, after: follows, nextFile: group[0])
         }
         fillGaps(in: input.id, files: group, firstClipIndex: 0)
+    }
+
+    /// Called after every compile: crops the videos just added so that each fills the frame, now
+    /// that their sizes are known (#705). A camera whose shape is not the frame's would otherwise
+    /// play with a bar either side, the default layout's gauges half on each.
+    ///
+    /// **Only for a video the user just added**, as a step of Undo of its own: opening a saved
+    /// project never crops anything.
+    func applyPendingFill() {
+        guard !pendingFill.isEmpty, let loaded else { return }
+        let sizes = loaded.mediaInfo.filter(\.value.hasVideo).mapValues {
+            PictureSize(width: $0.width, height: $0.height)
+        }
+        // One that is gone or cannot be read is not waited for.
+        let ready = pendingFill.filter { sizes[$0] != nil || project.input($0) == nil || problems[$0] != nil }
+        guard !ready.isEmpty else { return }
+        pendingFill.removeAll(where: ready.contains)
+        var filled: [String] = []
+        edit("Fill the Frame") { project in
+            for id in ready where project.fillFrame(withNew: id, sizes: sizes) {
+                filled.append(project.input(id)?.label ?? "The video")
+            }
+        }
+        guard !filled.isEmpty else { return }
+        let note =
+            "Cropped \(filled.formatted(.list(type: .and))) to fill the frame: Reset Crop, in the video's "
+            + "inspector, shows the whole picture."
+        let added = statusMessage == videoAddNote ? videoAddNote.map { $0 + " " } : nil
+        statusMessage = (added ?? "") + note
+        videoAddNote = nil
     }
 
     /// Appends a recording to a lane; the pause between the recordings becomes a gap.

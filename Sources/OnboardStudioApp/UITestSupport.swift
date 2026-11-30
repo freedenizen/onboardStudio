@@ -341,6 +341,8 @@ struct UITestCommands: Commands {
                 // The RaceChrono logger's archive, whose CAN channels have numbers for names (#657).
                 Button("Add Fixture Data (RaceChrono Archive)") { add(data: "session.rcz") }
                 Button("Add Fixture Data (GPX)") { add(data: "track.gpx") }
+                // A camera of another shape than the frame's, cropped to fill it (#705).
+                Button("Add Fixture Video (4:3)") { add(video: "test-4x3-1s.mp4") }
                 Button("Add Fixture Image") {
                     if let url = UITestSupport.fixture("arrow.png") { editor?.addImage(at: url) }
                 }

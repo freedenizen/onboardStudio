@@ -26,3 +26,4 @@ All fixtures are small and synthetic; none are copied from third-party files.
 | `stereo-1s.mp4` | H.264/AAC | 1 s, 160×90; 440 Hz tone on the left channel only, 880 Hz on the right. Used to verify volume/balance/channel processing. |
 | `arrow.png` | PNG | 32×32 red up-arrow on transparency for image-object tests. |
 | `test-rot180.mp4` | H.264 | 1 s, 320×180 test pattern whose display matrix says rotate 180°, as an upside-down mounted camera records. Guards that the compositor honours the track's preferred transform. |
+| `test-4x3-1s.mp4` | H.264 | 1 s, 320×240 test pattern, no audio: a camera whose shape is not the 16:9 frame's, which a new project crops to fill it (#705). |

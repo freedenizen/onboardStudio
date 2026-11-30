@@ -744,6 +744,17 @@ that file; 0 = whole file), a *Gap before* it (black) and a *Speed* (2 = twice a
 the input's own play speed). Trim, sync, picture settings and the
 data alignment all treat the sequence as a single video, and clips may have different orientations.
 
+**A camera that is not the frame's shape fills it.** A 4:3 recording in a 16:9 project would
+play with a black bar either side, the gauges half on the picture and half on a bar. So a video
+added to play across the whole frame is cropped to the frame's shape as it comes in — an eighth
+off the top and the bottom of a 4:3 picture — and the status line says so. It is an ordinary
+crop: **Edit ▸ Undo Fill the Frame** puts the bars back at once, **Reset Crop** does it later, and
+**Crop on Preview** moves the crop up or down to choose what is kept. A video is left whole when
+filling would cut away more than half of it (a phone held upright), when it plays in a part of the
+frame (picture-in-picture, the band of **Social (9:16)**), and when a video already in the project
+plays with bars, so one project's recordings stay framed alike. Opening a project you saved
+before changes nothing: it keeps the framing it has.
+
 Two settings shape the picture, and they answer different questions:
 
 - **Crop** (this video, in the video inspector) is for what should never show: a visor edge, the

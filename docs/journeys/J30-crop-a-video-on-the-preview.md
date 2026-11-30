@@ -14,6 +14,15 @@ cut; Final Cut Pro, DaVinci Resolve, iMovie and Photos all crop on the picture.*
    (Escape) puts it back as it was; **Reset** shows the whole picture again, upright. **Crop |
    Frame** in the bar switches to framing every video without leaving.
 
-Tests: `CroppingUITests` (an edge dragged in and a quarter turn are one undo step; a square is
+A video whose shape is not the frame's arrives cropped already (#705): added to play across the
+whole frame, a 4:3 recording in a 16:9 project loses an eighth top and bottom so that it fills it,
+as the 16:9 **Shape** here would do, and the status line says so. **Edit ▸ Undo Fill the Frame**
+puts the bars back; so does **Reset** here, and dragging inside the crop chooses what is kept.
+
+Tests: `CropAndFrameUITests.testACameraOfAnotherShapeFillsTheFrame` (a 4:3 clip comes in cut top
+and bottom, and Undo shows it whole with the video still there); model: `FrameFillingTests` (which
+videos are filled and which are left: one of the frame's shape, one cropped already, one in part
+of the frame, one that would lose most of itself, one added to a project with bars).
+`CroppingUITests` (an edge dragged in and a quarter turn are one undo step; a square is
 fitted and Cancel puts it back). Model: `CropEditingTests` (the crop carried through flips and
 turns and back, edges found along their length, limits, a window moved whole, a shape held).

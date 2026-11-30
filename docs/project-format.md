@@ -258,7 +258,7 @@ Video input settings (all optional; older files decode as neutral):
 | `includeAudio` | whether the file's audio is used |
 | `rotation` | degrees clockwise (0/90/180/270) |
 | `mirror` | `{ "horizontal": bool, "vertical": bool }` |
-| `crop` | `top`/`left`/`bottom`/`right` as fractions of the picture (0…0.5) |
+| `crop` | `top`/`left`/`bottom`/`right` as fractions of the picture (0…0.5). A video added to play across the whole frame is given the crop that makes it fill it (#705); that is done once, on adding it, and never on opening a project |
 | `color` | `brightness`, `contrast`, `saturation`, `sharpness` (1 = unchanged), `hue` degrees |
 | `chromaKey` | `{ "color": "#00FF00", "tolerance": 0.3, "softness": 0.1 }` or `null` |
 | `audio` | `volume` (1 = unchanged), `balance` (−1…1), `channels` (`stereo`/`mono`/`left`/`right`), `isMuted` |
