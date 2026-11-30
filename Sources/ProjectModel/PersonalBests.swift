@@ -79,7 +79,7 @@ public enum PersonalBests {
     /// that only equals the best does not take it.
     public static func badges(in entries: [LogbookEntry]) -> [UUID: PersonalBestBadge] {
         let ordered = entries.sorted {
-            ($0.date ?? $0.dayDate ?? .distantFuture, $0.added) < ($1.date ?? $1.dayDate ?? .distantFuture, $1.added)
+            ($0.countedDate ?? .distantFuture, $0.added) < ($1.countedDate ?? .distantFuture, $1.added)
         }
         var bestSoFar: [String: (seconds: Double, holder: UUID)] = [:]
         var setters = Set<UUID>()

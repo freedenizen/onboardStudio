@@ -452,9 +452,10 @@ corrected in its header's **Circuit** row ([Starting a day](#starting-a-day)), a
 **The date.** A day's date is in its header too, under its name: click it and choose another, or
 type one, and the day moves to that date in the sidebar (*Undo Change Date* puts it back). That is
 for a day begun with **New Track Day…** on the wrong date, and for a day made for a recording whose
-camera had no clock. The sessions keep the dates and times their own files gave them, which is what
-Trends and the Season count them by; a session whose file gave no date is counted on its day's date,
-and follows it.
+camera had no clock. The day's sessions are counted on the day's date wherever days are counted —
+the visits on a session's personal best, the circuit's card, the import's report, Trends and the
+Season — so one day is always one visit, in the order its sessions were driven. Each row still shows
+the date and time its own file gave, and a session whose file gave none shows the day's date.
 
 **Configuration.** Most circuits run more than one layout — a long course and a club course, with
 or without a chicane — and a lap of one says nothing about a lap of another. A session at a circuit

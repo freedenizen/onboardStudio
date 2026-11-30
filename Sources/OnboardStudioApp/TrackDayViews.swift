@@ -63,7 +63,10 @@ struct TrackDayHeader: View {
                         .labelsHidden()
                         .datePickerStyle(.compact)
                         .fixedSize()
-                        .help("The day this was driven. Its sessions keep the dates their own files gave them")
+                        .help(
+                            "The day this was driven. Its sessions are counted on this date, "
+                                + "and each keeps the date and time its file gave it"
+                        )
                         .accessibilityLabel("Date")
                         .accessibilityIdentifier("trackday.header.date")
                 }
