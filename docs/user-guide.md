@@ -20,7 +20,7 @@ assumes nothing beyond having a video and, ideally, a data log.
 
 ## 1. Getting started
 
-![The Logbook at launch: track days in the sidebar, a day's sessions in the table with its header above, the selected session's laps with what can be done with it underneath, and the New Project menu in the toolbar](images/logbook.png)
+![The Logbook at launch: track days, circuits, cars and years in the sidebar, a day's sessions in the table with its header above, the selected session's laps and sector times with what can be done with it underneath, and the New Project menu in the toolbar](images/logbook.png)
 
 **Launch Onboard Studio** and the **Logbook** opens: every track day you have driven, with its
 sessions and clips, and the way into everything else. It is three columns, as Mail is — track
@@ -1462,7 +1462,7 @@ had; **Project ▸ Stop Comparing Laps** removes the compared lap and keeps the 
 
 ### Exporting and sharing
 
-![The Export Video sheet: preset, size and frame rate, codec, video bitrate, audio, 360° tag and background](images/export.jpg)
+![The Export Video sheet: what to export, the preset, size and frame rate, codec, video bitrate, audio and its channels, and the 360° tag](images/export.jpg)
 
 *Export* renders through the same pipeline as the preview, so what you see is what you get.
 Presets cover 720p to 4K and vertical video; codecs are H.264, HEVC, HEVC with alpha and ProRes
@@ -1857,7 +1857,7 @@ logbook has nothing to offer.
 
 ### Trends
 
-![Trends for one circuit: the best, optimal and rolling lap of every session from March to October with two goals as dashed lines, the spread of each session's flying laps, and the latest day's best lap against the day before, corner by corner](images/trends.png)
+![Trends for one circuit: the best, optimal and rolling lap of every session from March to October with two goals as dashed lines, the spread of each session's flying laps, how much of the car's grip was used, and the latest day's best lap against the day before, corner by corner](images/trends.png)
 
 **Trends** (with a circuit chosen in the sidebar) answers whether you are getting quicker: a chart
 of the best, optimal and fastest rolling lap of every session with a sentence on how far the best
@@ -1941,7 +1941,7 @@ above its sessions, gathers what to take with you.
 
 ### The circuit's card
 
-![A circuit's card in the Logbook: six visits and the personal best, how the last visit went, a plan for next time with an experiment for each of two corners, a lap-time goal still to reach and one reached, and New Track Day Here](images/circuit-card.png)
+![A circuit's card in the Logbook: six visits and the personal best with Name Turns and New Track Day Here beside them, how the last visit went, a plan for next time with an experiment for each of two corners, and a lap-time goal still to reach and one reached](images/circuit-card.png)
 
 The card says how many visits you have made, your personal best there (when, and in what car) and
 how your last visit went against it. Under **Plan for Next Time** is the plan you made in the

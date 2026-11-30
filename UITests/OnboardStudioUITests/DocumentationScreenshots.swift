@@ -20,8 +20,12 @@ final class DocumentationScreenshots: OnboardStudioUITestCase {
             throw XCTSkip("Set TEST_RUNNER_ONBOARD_SCREENSHOT_PROJECT to take the documentation screenshots")
         }
         let time = environment["ONBOARD_SCREENSHOT_TIME"] ?? "0"
+        // Speeds in mph, by the app's own setting: the project's pop-up sits on the window's lower
+        // edge at the size the pictures are taken, where its menu would not open (#741).
         launch(
-            extraArguments: ["-showGettingStarted", "NO", "-showLogbookGettingStarted", "NO"],
+            extraArguments: [
+                "-showGettingStarted", "NO", "-showLogbookGettingStarted", "NO", "-speedUnit", "mph",
+            ],
             environment: ["ONBOARD_TEST_SCREENSHOT_PROJECT": project, "ONBOARD_TEST_SCREENSHOT_TIME": time])
 
         testing("Open Screenshot Project")
@@ -31,7 +35,6 @@ final class DocumentationScreenshots: OnboardStudioUITestCase {
         testing("Size Window for Screenshots")
         menu("Project", "Apply Template", "Cockpit with Graph")
         app.typeKey("a", modifierFlags: [.command, .shift])
-        choose("mph", inPopUpShowing: "Automatic")  // the project's speed unit, in the inspector
         testing("Seek to Screenshot Time")
         app.typeKey("a", modifierFlags: [.command, .shift])  // Deselect All: no handles on the picture
         settle()
