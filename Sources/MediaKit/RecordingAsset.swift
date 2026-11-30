@@ -19,6 +19,10 @@ public enum RecordingAsset {
                 if video == nil {
                     video = composition.addMutableTrack(
                         withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
+                    // The picture plays the way up the camera recorded it, as one file does on its
+                    // own (#756). Chapters of one recording share a mount, so the first chapter's
+                    // turn stands for them all; a composition track has only one.
+                    video?.preferredTransform = try await picture.load(.preferredTransform)
                 }
                 try video?.insertTimeRange(range, of: picture, at: cursor)
             }
