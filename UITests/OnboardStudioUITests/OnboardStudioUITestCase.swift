@@ -423,3 +423,18 @@ extension OnboardStudioUITestCase {
         return ["-tourSeen", seen, "-logbookTourSeen", seen]
     }
 }
+
+extension OnboardStudioUITestCase {
+    /// Clicks `item` in the `submenu` of a toolbar menu button's menu: Add Object ▸ Light ▸ ABS.
+    func toolbarMenu(_ identifier: String, _ submenu: String, _ item: String) {
+        let button = app.menuButtons[identifier]
+        XCTAssertTrue(button.waitForExistence(timeout: Self.timeout), "No toolbar menu \(identifier)")
+        button.click()
+        let sub = button.menus.menuItems[submenu]
+        XCTAssertTrue(sub.waitForExistence(timeout: Self.timeout), "No \(identifier) ▸ \(submenu)")
+        sub.hover()
+        let entry = sub.menus.menuItems[item]
+        XCTAssertTrue(entry.waitForExistence(timeout: Self.timeout), "No \(identifier) ▸ \(submenu) ▸ \(item)")
+        entry.click()
+    }
+}

@@ -413,7 +413,7 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         addFixtureData()
-        toolbarMenu("toolbar.addObject", "ABS Light")
+        toolbarMenu("toolbar.addObject", "Light", "ABS")
         XCTAssertTrue(sidebarObject("Indicator").waitForExistence(timeout: Self.timeout))
         // The RaceRender fixture has no ABS channel, so the light starts unbound and says so.
         XCTAssertTrue(app.staticTexts["This object needs a channel."].waitForExistence(timeout: Self.timeout))

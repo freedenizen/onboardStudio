@@ -167,10 +167,7 @@ struct EditorToolbar: ToolbarContent {
             .help("Add a data file from a logger or phone app (⇧⌘D)")
             .accessibilityIdentifier("toolbar.addData")
             Menu {
-                ForEach(DisplayObject.templates, id: \.name) { template in
-                    Button(template.name) { editor.addObject(template.kind) }
-                        .disabled(template.kind.needsData && editor.project.dataInputs.isEmpty)
-                }
+                AddObjectMenuItems(editor: editor)
                 Divider()
                 Button("Image…") { editor.addImage() }
             } label: {
@@ -265,6 +262,29 @@ struct StatusLineView: View {
             .padding(.horizontal, 10).padding(.vertical, 5)
             .background(.bar)
             .transition(.move(edge: .bottom))
+        }
+    }
+}
+
+/// The lines of Add Object, in the toolbar's menu and in the Project menu's: every template, the
+/// delta bars on one line and the lights on another (`DisplayObject.templateMenu`).
+struct AddObjectMenuItems: View {
+    let editor: EditorModel?
+
+    var body: some View {
+        ForEach(DisplayObject.templateMenu) { entry in
+            if entry.children.isEmpty {
+                button(for: entry)
+            } else {
+                Menu(entry.title) { ForEach(entry.children) { button(for: $0) } }
+            }
+        }
+    }
+
+    @ViewBuilder private func button(for entry: DisplayObject.TemplateMenuEntry) -> some View {
+        if let name = entry.template, let kind = DisplayObject.template(named: name) {
+            Button(entry.title) { editor?.addObject(kind, from: name) }
+                .disabled(kind.needsData && (editor?.project.dataInputs.isEmpty ?? true))
         }
     }
 }

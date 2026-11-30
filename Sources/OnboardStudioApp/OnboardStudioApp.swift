@@ -214,9 +214,7 @@ struct EditorCommands: Commands {
                 Divider()
                 // The toolbar's name for the same menu (#668).
                 Menu("Add Object") {
-                    ForEach(DisplayObject.templates, id: \.name) { template in
-                        Button(template.name) { editor?.addObject(template.kind) }
-                    }
+                    AddObjectMenuItems(editor: editor)
                     Divider()
                     Button("Image…") { editor?.addImage() }
                 }

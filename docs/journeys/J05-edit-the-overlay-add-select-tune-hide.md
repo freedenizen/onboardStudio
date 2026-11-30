@@ -8,5 +8,9 @@
 4. The eye toggles visibility; the sidebar label reflects it.
 5. **Project ▸ Delete Selected Object** removes it; **⌘Z** brings it back; **⇧⌘Z** removes it
    again.
+6. **Add Object ▸ Throttle Bar** and **▸ Brake Bar** add the two bars a driver looks for, each
+   called by its name in the sidebar and in **Edit ▸ Undo**; the brake bar reads whichever brake
+   channel the file has. Variants of one object share a line: **Delta Bar ▸ Time**, **Light ▸ ABS**.
 
-Tests: `ObjectEditingUITests.testAddRenameRetuneHideDeleteUndo`.
+Tests: `ObjectEditingUITests.testAddRenameRetuneHideDeleteUndo`,
+`NamedBarsUITests.testThrottleAndBrakeBarsAreAddedByName`.
