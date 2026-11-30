@@ -33,6 +33,16 @@ extension LogbookWindow {
         return (setting ?? .automatic).shown()
     }
 
+    /// Settings ▸ Units ▸ Temperature; with nothing chosen there, the region's (#651).
+    static var temperatureUnit: TemperatureDisplayUnit {
+        .chosen(UserDefaults.standard.value(for: Preferences.temperatureUnit))
+    }
+
+    /// Settings ▸ Units ▸ Distance; with nothing chosen there, the region's (#651).
+    static var distanceUnit: DistanceDisplayUnit {
+        .chosen(UserDefaults.standard.value(for: Preferences.distanceUnit))
+    }
+
     /// The corners read at the circuit, as the latest session with any names them.
     func cornerLabels(at key: String) -> [String] {
         model.entries.filter { LogbookFilter.circuitKey(of: $0) == key && !$0.corners.isEmpty }

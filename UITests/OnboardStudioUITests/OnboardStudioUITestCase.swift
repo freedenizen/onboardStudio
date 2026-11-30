@@ -54,6 +54,9 @@ class OnboardStudioUITestCase: XCTestCase {
             // No weather is looked up and no offer for it stands in the way, but in the weather's
             // own journey (#560); there the app answers itself, and nothing is sent.
             "-lookUpWeather", "NO", "-weatherOfferAnswered", "YES",
+            // The air in Celsius and distances in kilometres, whatever region the runner is in:
+            // with nothing chosen they follow it (#651), and a test reads what it typed.
+            "-temperatureUnit", "C", "-distanceUnit", "km",
         ]
         // The test's own arguments last, so that they override these.
         app.launchArguments += Self.firstRunArguments(tourSeen: tourSeen) + extraArguments

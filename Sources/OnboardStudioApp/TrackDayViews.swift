@@ -100,7 +100,8 @@ struct TrackDayHeader: View {
                 HStack(spacing: 6) {
                     Text("Conditions and Notes").font(.subheadline.weight(.semibold))
                     if !day.conditions.summary.isEmpty {
-                        Text(day.conditions.summary).font(.callout).foregroundStyle(.secondary)
+                        Text(day.conditions.summary(temperature: LogbookWindow.temperatureUnit))
+                            .font(.callout).foregroundStyle(.secondary)
                     }
                 }
             }

@@ -103,12 +103,15 @@ public struct SeasonSummary: Sendable, Equatable {
     }
 
     /// The headline numbers as words, for the card and for VoiceOver.
-    public var lines: [String] {
+    public var lines: [String] { lines(distance: .kilometres) }
+
+    /// The same with what was driven in `distance` (#651).
+    public func lines(distance: DistanceDisplayUnit) -> [String] {
         var lines = [
             "\(trackDays) track day\(trackDays == 1 ? "" : "s"), \(sessions) session\(sessions == 1 ? "" : "s"), "
                 + "\(laps) lap\(laps == 1 ? "" : "s")"
         ]
-        if let distanceMeters { lines.append(String(format: "%.0f km driven", distanceMeters / 1000)) }
+        if let distanceMeters { lines.append("\(distance.text(meters: distanceMeters)) driven") }
         lines.append("\(personalBestsSet) personal best\(personalBestsSet == 1 ? "" : "s") set")
         for best in circuitBests {
             lines.append(

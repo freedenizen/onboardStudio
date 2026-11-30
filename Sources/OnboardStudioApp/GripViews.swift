@@ -8,7 +8,8 @@ extension LogbookModel {
     /// The limit `entry` is read against: its car's, in its conditions, as the driver adjusted it.
     func gripLimit(for entry: LogbookEntry) -> CarGripLimit? {
         CarGrip.limit(
-            for: entry, among: entries, adjustment: Garage.car(named: entry.car, in: cars)?.gripAdjustment ?? 1)
+            for: entry, among: entries, adjustment: Garage.car(named: entry.car, in: cars)?.gripAdjustment ?? 1,
+            temperature: LogbookWindow.temperatureUnit)
     }
 
     func setGripAdjustment(_ factor: Double, forCar car: String, undo: UndoManager? = nil) {
@@ -22,7 +23,8 @@ extension LogbookModel {
             var probe = LogbookEntry(file: .init(path: "", contentHash: "", byteCount: 0, importerID: ""))
             probe.car = car
             probe.conditions.track = surface
-            return CarGrip.limit(for: probe, among: entries, adjustment: adjustment)
+            return CarGrip.limit(
+                for: probe, among: entries, adjustment: adjustment, temperature: LogbookWindow.temperatureUnit)
         }
         return (limit(.dry), limit(.wet))
     }

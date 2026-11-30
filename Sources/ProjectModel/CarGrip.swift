@@ -35,9 +35,11 @@ public enum CarGrip {
     /// The limit for `entry`'s car in `entry`'s conditions, from `entries`; `nil` when no session in
     /// the car (this one included) showed its grip. With fewer than two sessions alike, the air
     /// and then the tyres are let go; the surface never is, as wet grip says nothing of dry.
-    public static func limit(for entry: LogbookEntry, among entries: [LogbookEntry], adjustment: Double = 1)
-        -> CarGripLimit?
-    {
+    /// The air's range is written in `temperature` (#651); it is compared in Celsius either way.
+    public static func limit(
+        for entry: LogbookEntry, among entries: [LogbookEntry], adjustment: Double = 1,
+        temperature: TemperatureDisplayUnit = .celsius
+    ) -> CarGripLimit? {
         let inCar = entries.filter { other in
             other.grip != nil
                 && (other.id == entry.id || (!entry.car.isEmpty && Garage.same(other.car, entry.car)))
@@ -67,8 +69,7 @@ public enum CarGrip {
         }
         if usedTyres { basis.append(tyres) }
         if usedAir, let air {
-            basis.append(
-                "\(Int((air - temperatureWindow).rounded()))–\(Int((air + temperatureWindow).rounded())) °C")
+            basis.append(temperature.range(celsius: air - temperatureWindow, air + temperatureWindow))
         }
         guard let range = GripEnvelope.range(of: chosen.compactMap { $0.grip?.envelope }) else { return nil }
         return CarGripLimit(

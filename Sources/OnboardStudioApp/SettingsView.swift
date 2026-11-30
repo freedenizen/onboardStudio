@@ -13,6 +13,8 @@ struct SettingsView: View {
     @AppStorage(Preferences.openLogbookAtLaunch.key) private var openLogbookAtLaunch = Preferences.openLogbookAtLaunch
         .unset
     @AppStorage(Preferences.speedUnit.key) private var speedUnit = Preferences.speedUnit.unset
+    @AppStorage(Preferences.temperatureUnit.key) private var temperatureUnit = Preferences.temperatureUnit.unset
+    @AppStorage(Preferences.distanceUnit.key) private var distanceUnit = Preferences.distanceUnit.unset
     @AppStorage(Preferences.nudgeStepPixels.key) private var nudgeStep = Preferences.nudgeStepPixels.unset
     @AppStorage(Preferences.youTubeClientID.key) private var youtubeClientID = Preferences.youTubeClientID.unset
     @AppStorage(Preferences.youTubeClientSecret.key) private var youtubeClientSecret = Preferences
@@ -37,6 +39,23 @@ struct SettingsView: View {
                         + "when the file records metres per second, as RaceChrono's do. The Logbook, "
                         + "Coaching and Replay use your region's. A project, and any single object, can "
                         + "still choose its own."
+                )
+                .font(.caption).foregroundStyle(.secondary)
+                // What Automatic comes to is said in the picker, not left to be guessed (#651).
+                Picker("Temperature", selection: $temperatureUnit) {
+                    Text("Automatic (\(TemperatureDisplayUnit.regional().symbol))").tag("")
+                    ForEach(TemperatureDisplayUnit.allCases, id: \.self) { Text($0.symbol).tag($0.rawValue) }
+                }
+                .accessibilityIdentifier("settings.temperatureUnit")
+                Picker("Distance", selection: $distanceUnit) {
+                    Text("Automatic (\(DistanceDisplayUnit.regional().symbol))").tag("")
+                    ForEach(DistanceDisplayUnit.allCases, id: \.self) { Text($0.symbol).tag($0.rawValue) }
+                }
+                .accessibilityIdentifier("settings.distanceUnit")
+                Text(
+                    "Temperature and distance are the Logbook's: a session's air temperature, the "
+                        + "distance a season was driven. Automatic is your region's. Short distances, "
+                        + "a braking point or a GPS error, are metres or feet with the speed."
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }

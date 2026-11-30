@@ -81,7 +81,10 @@ struct LogbookTable<RowMenu: View>: View {
         .width(min: 70, ideal: 80)
         TableColumn("GPS", value: \.gpsRank) { entry in GPSRatingBadge(entry: entry) }
             .width(min: 34, ideal: 40)
-        TableColumn("Conditions", value: \.conditions.summary).width(min: 90, ideal: 140)
+        TableColumn("Conditions", value: \.conditions.summary) { entry in
+            Text(entry.conditions.summary(temperature: LogbookWindow.temperatureUnit))
+        }
+        .width(min: 90, ideal: 140)
     }
 
     /// When the session was driven: its own date and time; else the date of the day it is on, with
