@@ -2103,8 +2103,9 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
   Show Activity**) says why. *The video's file creation time puts it 1 day, 16 hours before the
   log starts* means the camera's clock is wrong; Onboard Studio has synced by motion instead. To
   get timestamp sync back, turn GPS on in the camera or let GoPro Quik set its clock.
-- **A GoPro clip appears upside down.** Onboard Studio honours the camera's orientation flag; use
-  Rotation 180° in the Picture section if the camera was mounted inverted without setting it.
+- **A GoPro clip appears upside down.** Onboard Studio honours the camera's orientation flag; select
+  the video and set **Rotation** to 180° in the inspector's **Crop** section if the camera was
+  mounted inverted without setting it.
 - **Stabilisation does little, or nothing.** Choose the method the camera supports: *From camera
   motion data* needs a GoPro HERO8 or later recorded with HyperSmooth off; otherwise use *From the
   picture* or *With Gyroflow*. A shot that is mostly deliberate movement (looking around in the
