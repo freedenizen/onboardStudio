@@ -359,7 +359,7 @@ first mebibyte and its length (a 20 GB clip is not read through), `chapterPaths`
 chapters that follow the first, `recordedAt` when the camera's clock says it started and `clock`
 where that came from, `sessionID` the entry it belongs to and `matchedBy` one of `clock`,
 `onlySessionThatDay`, `byHand`, `onlySessionWithoutClip` (#757: added to a day its clock did not
-say, it went with that day's one session that had no clip; a word a later build adds reads as not
+say, and overlapping none of its sessions, it went with that day's one session that had no clip; a word a later build adds reads as not
 matched). `lineUp` (optional, #751) is `{ sessionID, sessionTime }` for a clip matched other than by
 the clocks — given by hand, or by either of the two `only…` rules — whose camera clock does not put
 it in its session: the session's own seconds at the recording's first frame, found from the

@@ -228,8 +228,10 @@ holding several days' files are filed day by day unasked, and so is a file dated
 logbook already has. `onboard logbook add` cannot ask, and files each by its own date.
 
 A recording added to a day although its clock says another — **Add to That Day** or **Add to This
-Day** — is not matched by that clock: you have said it was wrong. If one session of the day has no
-video yet, the recording goes with that session, and its line says so: *its clock said another day,
+Day** — still goes with a session of the day that its clock overlaps: a folder from another day put
+on this one keeps each recording with its own session. One whose clock overlaps no session of the
+day is taken to have been wrong, as you have said. If one session of the day has no video yet, that
+recording goes with that session, and its line says so: *its clock said another day,
 so it goes with the one session of this day that had no video*. If more than one session has none,
 or every session has its video already, it is kept on the day without a session — its line says how
 many have none — and you assign it under **Clips** on the day. Either way it is not read as a session
@@ -2201,7 +2203,8 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
 - **A session went on the wrong day.** Select it (or several) and choose **Session ▸ Move to Day**,
   or drag it onto the day in the Logbook's sidebar; ⌘Z puts it back. A camera or logger with its
   clock wrong is the usual cause: **Add to This Day** in the import sheet puts such files on the day
-  you chose, and a recording among them goes with the day's one session that has no video.
+  you chose; a recording among them whose clock matches no session there goes with the day's one
+  session that has no video.
 - **One car is spelt two ways.** Choose either under **Cars** in the sidebar, **Rename…**, and type
   the other's name: they become one car, with both cars' notes.
 - **A clip is on no session.** Its row under **Clips** in the day's header says it overlaps none;

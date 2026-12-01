@@ -112,6 +112,88 @@ struct AddFilesSheetTests {
         #expect(logbook.sessions(of: day).count == 1)
     }
 
+    /// A folder of another day put on a chosen day: its sessions keep their own dates, and each
+    /// recording still goes with its own session by the clock — the clock is tried first.
+    @Test func aFolderOfAnotherDayPutOnTheDayKeepsEachRecordingWithItsSession() throws {
+        let logbook = temporaryLogbook()
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        let (day, sessions) = try folderOfAnotherDay(in: logbook)
+        let strays = sessions.compactMap(\.date).map { stray(recordedAt: $0.addingTimeInterval(1)) }
+        let reports = TrackDayImport.place(strays, onto: day, into: logbook)
+        let clips = reports.compactMap { clip(of: $0)?.0 }
+        #expect(clips.map(\.sessionID) == sessions.map(\.id), "\(reports.map(\.line))")
+        #expect(clips.allSatisfy { $0.matchedBy == .clock })
+        #expect(logbook.entries().count == 2)
+    }
+
+    /// The same folder with a third recording whose clock overlaps neither session: the two go by
+    /// the clock, and the third, its clock wrong, finds no session without video and is kept to assign.
+    @Test func aRecordingThatMatchesNoSessionOfTheFolderFollowsTheWrongClockRule() throws {
+        let logbook = temporaryLogbook()
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        let (day, sessions) = try folderOfAnotherDay(in: logbook)
+        let first = try #require(sessions.first?.date)
+        var strays = sessions.compactMap(\.date).map { stray(recordedAt: $0.addingTimeInterval(1)) }
+        strays.append(stray(recordedAt: first.addingTimeInterval(5 * 3600)))
+        let reports = TrackDayImport.place(strays, onto: day, into: logbook)
+        let clips = reports.compactMap { clip(of: $0)?.0 }
+        #expect(clips.count == 3, "\(reports.map(\.line))")
+        #expect(Array(clips.prefix(2)).map(\.sessionID) == sessions.map(\.id))
+        #expect(clips.prefix(2).allSatisfy { $0.matchedBy == .clock })
+        #expect(clips.last?.sessionID == nil && clips.last?.matchedBy == nil)
+        #expect(
+            reports.last?.line.hasSuffix(
+                ": its clock said another day, and every session of this day has its video already; assign it "
+                    + "under Clips on the day") == true, "\(reports.map(\.line))")
+        #expect(logbook.entries().count == 2, "not read as a session of its own")
+    }
+
+    /// A day's only session, undated, with its clip already: the "only session there is" fallback
+    /// does not hand it a wrong-clock recording.
+    @Test func theDaysOnlySessionWithItsClipIsNotGivenAWrongClockRecording() throws {
+        let logbook = temporaryLogbook()
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        let day = TrackDay(date: TrackDay.startOfDay(Self.noon), trackName: "Invented Raceway")
+        var undated = LogbookEntry(
+            file: .init(path: "/day/undated.csv", contentHash: "undated", byteCount: 1, importerID: "x"), car: "")
+        undated.trackDayID = day.id
+        try logbook.save(undated)
+        var filmed = day
+        filmed.clips = [
+            ClipRecord(
+                path: "/day/GX010001.MP4", byteCount: 1, fingerprint: "own", sessionID: undated.id,
+                matchedBy: .onlySessionThatDay)
+        ]
+        try logbook.saveDay(filmed)
+        let reports = TrackDayImport.place(
+            [stray(recordedAt: Self.noon.addingTimeInterval(-86_400))], onto: day, into: logbook)
+        let (clip, session) = try #require(clip(of: reports.first), "\(reports.map(\.line))")
+        #expect(clip.sessionID == nil && session == nil && clip.matchedBy == nil)
+        #expect(
+            reports.first?.line.hasSuffix(
+                "every session of this day has its video already; assign it under Clips on the day") == true,
+            "\(reports.map(\.line))")
+    }
+
+    /// A chosen day with two logger sessions of a folder dated three days before it, keeping their
+    /// own dates (a session put on a chosen day keeps its date, #456).
+    func folderOfAnotherDay(in logbook: Logbook) throws -> (TrackDay, [LogbookEntry]) {
+        let day = TrackDay(date: TrackDay.startOfDay(Self.noon), trackName: "Invented Raceway")
+        try logbook.saveDay(day)
+        let earlier = Self.noon.addingTimeInterval(-3 * 86_400)
+        let sessions = try [0.0, 1.0].enumerated().map { index, hour in
+            var entry = LogbookEntry(
+                file: .init(path: "/old/log\(index).csv", contentHash: "old\(index)", byteCount: 1, importerID: "x"),
+                car: "")
+            entry.date = earlier.addingTimeInterval(hour * 3600)
+            entry.durationSeconds = 1200
+            entry.trackDayID = day.id
+            try logbook.save(entry)
+            return entry
+        }
+        return (day, sessions)
+    }
+
     @Test func aRecordingWhoseClockAgreesIsMatchedByItAsBefore() throws {
         let logbook = temporaryLogbook()
         defer { try? FileManager.default.removeItem(at: logbook.directory) }

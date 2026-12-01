@@ -10,8 +10,9 @@ sent the driver back to the camera's card every time a project was made.*
    file's date) against the log's decides; a clip that overlaps no session says *no session at that
    time; assign it under Clips on the day*.
 2. A clip with GPS in it and no session of its own is entered as a session too, as before, and
-   then goes with that session. A recording added to a day its clock does not say goes with the
-   day's one session that has no video, or is left to assign when there are several (#757).
+   then goes with that session. A recording added to a day its clock does not say, whose clock
+   overlaps none of the day's sessions, goes with the day's one session that has no video, or is
+   left to assign when there are several or none (#757).
 3. The pop-up beside a clip changes whose it is, or leaves it unassigned. A session's detail lists
    its clips under **Video**.
 4. **New Project** on a session starts a project with its clips and its data file, laid out with

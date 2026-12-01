@@ -16,7 +16,8 @@ hundred files one project at a time, so a logbook that only filled that way woul
    A file dated away from the rest — a camera whose clock was wrong — is not filed on a track day
    of its own unasked (#655): the sheet stops and asks, naming the file and listing it first,
    **Add to That Day** (Return), **Put on Its Own Day** or **Leave It Out** (Escape). A recording
-   added to that day goes with the day's one session that has no video (#757).
+   added to that day whose clock matches none of its sessions goes with the day's one session that
+   has no video (#757).
    A damaged file says so in words, and to export it again from the logger (#757).
 3. **Done**. The status bar says how many sessions were added. The same files added again are
    skipped, whatever they are called now — and so is a session in a second export format (a
