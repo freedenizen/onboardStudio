@@ -14,7 +14,8 @@ soon as the file was added.*
 5. **Gauges with nothing to draw** (#658, #755): a template's tachometer, gear and G plot on a data
    file that has no such channel make the next step *Give 3 gauges their data*. When the file has
    channels known only by the logger's numbers — a RaceChrono `.rcz` archive — the bar says that is
-   why, in full, wrapping to a second line in a narrow window. **Map Attributes…** opens the
+   why, in full; where the window is too narrow for the words beside the buttons, the buttons go
+   on a row beneath them, and the window keeps its size. **Map Attributes…** opens the
    attribute window with the attributes those gauges wait for listed and marked (*RPM on the video
    has no data*), the keyboard in the first one's *From*, the window's notice about the numbered
    channels with a **?** to the guide, and each numbered channel's range in the *From* menu.

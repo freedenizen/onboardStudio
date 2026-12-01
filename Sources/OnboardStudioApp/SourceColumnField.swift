@@ -68,7 +68,10 @@ struct SourceColumnField: View {
                     Button(title(of: column)) { set(column) }
                 }
             } label: {
-                Image(systemName: "chevron.down")
+                // Named on the image as well as the menu: once SwiftUI rebuilds a menu whose label
+                // is an image alone, it takes the symbol's own name ("Go Down") as its title
+                // (#691, #755).
+                Image(systemName: "chevron.down").accessibilityLabel("Columns for \(accessibilityName)")
             }
             .menuStyle(.borderlessButton)
             .fixedSize()

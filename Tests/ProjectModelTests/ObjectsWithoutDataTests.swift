@@ -114,13 +114,15 @@ struct ObjectsWithoutDataTests {
         let one = ObjectsWithoutDataWording.detail(["Gear"], unnamedChannels: 1)
         #expect(
             one
-                == "Gear draws nothing: the data file has 1 channel with only the logger's number for a name. "
-                + "Say which is the RPM, the throttle or the brake in Map Attributes, or remove it before you export.")
+                == "Gear draws nothing: the file has 1 channel named only by the logger's number. "
+                + "Say which is the RPM, throttle or brake in Map Attributes.")
         let three = ObjectsWithoutDataWording.detail(["RPM", "Gear", "G"], unnamedChannels: 2)
-        #expect(
-            three.contains(" draw nothing: the data file has 2 channels with only the logger's numbers for names. "))
-        #expect(three.hasSuffix("in Map Attributes, or remove them before you export."))
+        #expect(three.contains(" draw nothing: the file has 2 channels named only by the logger's numbers. "))
+        #expect(three.hasSuffix("in Map Attributes."))
         #expect(!three.contains("no channel in the data file"))
+        // Three lines beside the bar's buttons at the window's narrowest hold about 165 characters.
+        #expect(
+            ObjectsWithoutDataWording.detail(["Throttle", "Brake", "Gear", "RPM"], unnamedChannels: 12).count <= 170)
         // A file that simply has no such channel keeps the general sentence.
         #expect(
             ObjectsWithoutDataWording.detail(["RPM"], unnamedChannels: 0).contains("has no channel in the data file"))

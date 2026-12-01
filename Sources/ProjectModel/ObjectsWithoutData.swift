@@ -102,13 +102,14 @@ public enum ObjectsWithoutDataWording {
         let one = labels.count == 1
         let them = one ? "it" : "them"
         if unnamedChannels > 0 {
+            // Short enough for three lines beside the bar's buttons at the window's narrowest: the
+            // bar is not allowed to make the window taller (#755).
             let channels =
                 unnamedChannels == 1
-                ? "1 channel with only the logger's number for a name"
-                : "\(unnamedChannels) channels with only the logger's numbers for names"
-            return "\(names) \(one ? "draws" : "draw") nothing: the data file has \(channels). "
-                + "Say which is the RPM, the throttle or the brake in Map Attributes, "
-                + "or remove \(them) before you export."
+                ? "1 channel named only by the logger's number"
+                : "\(unnamedChannels) channels named only by the logger's numbers"
+            return "\(names) \(one ? "draws" : "draw") nothing: the file has \(channels). "
+                + "Say which is the RPM, throttle or brake in Map Attributes."
         }
         return "\(names) \(one ? "has" : "have") no channel in the data file and \(one ? "draws" : "draw") nothing. "
             + "Map its columns to \(them), or remove \(them) before you export."

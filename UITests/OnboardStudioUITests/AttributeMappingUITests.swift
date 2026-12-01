@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 // ci-shard: 4
@@ -196,7 +197,6 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheNextStepLeadsToTheAttributesTheGaugesWaitFor() throws {
         let title = makeAProjectFromTheArchiveWithClassicDash()
-        expect(title, toRead: "Next step: Give 3 gauges their data")
         expectTheBarToSayWhyInFull(below: title)
 
         app.buttons["nextStep.action"].click()
@@ -241,16 +241,35 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [ordinary], timeout: Self.timeout * 2), .completed, "RPM still waits")
         XCTAssertEqual(rpmSource.value as? String, "canbus_10024", "The column's own name is not what was mapped")
         expect(title, toRead: "Next step: Give 2 gauges their data")
+        // Rebuilt by the mapping, the column menu keeps its name rather than its symbol's ("Go Down").
+        let name = menuButton.label.isEmpty ? menuButton.title : menuButton.label
+        XCTAssertEqual(name, "Columns for RPM", "The column menu is named for its symbol")
+        XCTAssertFalse(menuButton.title.contains("Go Down"), "The column menu's title is its symbol's name")
     }
+}
 
-    /// A video, the RaceChrono archive lined up with it by a frame, and the Classic Dash: its
-    /// tachometer, gear and G plot have nothing to draw. Returns the next step's title.
+/// The #755 test's steps: a project from the archive, and the bar and window measured.
+extension AttributeMappingUITests {
+    /// A video, the RaceChrono archive lined up with it, and the Classic Dash: its tachometer, gear
+    /// and G plot have nothing to draw. Returns the next step's title. On the way, the bar's step
+    /// with a short detail and the one with the long detail leave the window's minimum height as it
+    /// was: the detail's height once became the window's, more than twice the screen's (#755).
     @MainActor
     private func makeAProjectFromTheArchiveWithClassicDash() -> XCUIElement {
         launch()
         addFixtureVideo()
+        let window = app.windows.firstMatch
+        let size = window.frame.size
+        addTeardownBlock { @MainActor [weak self] in
+            self?.resize(
+                window, by: CGVector(dx: size.width - window.frame.width, dy: size.height - window.frame.height))
+        }
         testing("More Fixtures", "Add Fixture Data (RaceChrono Archive)")
         XCTAssertTrue(sidebarInput("session").waitForExistence(timeout: Self.timeout), "Archive not listed")
+        let title = app.staticTexts["nextStep.title"]
+        expect(title, toRead: "Next step: Line the data up with the video")
+        expectTheWindowToKeep(size, "with the archive added")
+        let shortStepMinimum = minimumHeight(of: window, restoringTo: size)
         // Lined up, by a hundredth of a second in the file's inspector, so the next step is past
         // lining up.
         sidebarInput("session").click()
@@ -262,35 +281,65 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         offset.typeText("0.01\r")
         expect(offset, toRead: "0.01")
         menu("Project", "Apply Template", "Classic Dash")
-        let title = app.staticTexts["nextStep.title"]
         XCTAssertTrue(title.waitForExistence(timeout: Self.timeout * 2), "No next step above the preview")
+        expect(title, toRead: "Next step: Give 3 gauges their data")
+        expectTheWindowToKeep(size, "with the gauges waiting")
+        XCTAssertEqual(
+            minimumHeight(of: window, restoringTo: size), shortStepMinimum,
+            "The long detail changed the window's minimum height")
         return title
     }
 
     /// The bar says the channels are there under numbers, and at the window's narrowest the detail
-    /// wraps instead of ending in "…".
+    /// wraps instead of ending in "…", and the window is no taller for it.
     @MainActor
     private func expectTheBarToSayWhyInFull(below title: XCUIElement) {
         let detail = app.staticTexts["nextStep.detail"]
-        expect(detail, toContain: "only the logger's numbers")
+        expect(detail, toContain: "named only by the logger's numbers")
         let window = app.windows.firstMatch
-        let width = window.frame.width
-        addTeardownBlock { @MainActor [weak self] in self?.resize(window, by: width - window.frame.width) }
-        resize(window, by: -2000)
+        let size = window.frame.size
+        resize(window, by: CGVector(dx: -2000, dy: 0))
         XCTAssertGreaterThan(
             detail.frame.height, title.frame.height * 1.5,
             "The detail is one line at the window's narrowest, \(window.frame.width) pt: it is cut off")
+        XCTAssertLessThan(
+            detail.frame.height, title.frame.height * 3.5, "The detail is more than three lines: it is cut off")
         let showAllSteps = app.buttons["nextStep.showAll"]
-        XCTAssertLessThanOrEqual(detail.frame.maxX, showAllSteps.frame.minX, "The detail runs under the buttons")
-        resize(window, by: width - window.frame.width)
+        // Beside the buttons or, in a narrow window, above them; never under them.
+        XCTAssertTrue(
+            detail.frame.maxX <= showAllSteps.frame.minX || detail.frame.maxY <= showAllSteps.frame.minY,
+            "The detail runs under the buttons: \(detail.frame), \(showAllSteps.frame)")
+        expectTheWindowToKeep(CGSize(width: window.frame.width, height: size.height), "at the window's narrowest")
+        resize(window, by: CGVector(dx: size.width - window.frame.width, dy: 0))
     }
 
-    /// Drags the window's bottom-right corner sideways; it stops at the window's minimum.
+    /// The editor window is the height it was, no taller than the screen has room for, and the
+    /// transport under the preview can be clicked.
     @MainActor
-    private func resize(_ window: XCUIElement, by points: CGFloat) {
-        guard abs(points) > 1, window.exists else { return }
+    private func expectTheWindowToKeep(_ size: CGSize, _ when: String) {
+        let window = app.windows.firstMatch
+        XCTAssertEqual(window.frame.height, size.height, accuracy: 1, "\(when): the window's height changed")
+        if let visible = NSScreen.main?.visibleFrame.height {
+            XCTAssertLessThanOrEqual(window.frame.height, visible, "\(when): the window is taller than the screen")
+        }
+        XCTAssertTrue(app.buttons["transport.play"].isHittable, "\(when): Play cannot be clicked")
+    }
+
+    /// The least height the window can be dragged to, after which it is dragged back to `size`.
+    @MainActor
+    private func minimumHeight(of window: XCUIElement, restoringTo size: CGSize) -> CGFloat {
+        resize(window, by: CGVector(dx: 0, dy: -2000))
+        let height = window.frame.height
+        resize(window, by: CGVector(dx: size.width - window.frame.width, dy: size.height - window.frame.height))
+        return height
+    }
+
+    /// Drags the window's bottom-right corner by `offset`; it stops at the window's minimum.
+    @MainActor
+    private func resize(_ window: XCUIElement, by offset: CGVector) {
+        guard abs(offset.dx) > 1 || abs(offset.dy) > 1, window.exists else { return }
         let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(
             CGVector(dx: -2, dy: -2))
-        corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(CGVector(dx: points, dy: 0)))
+        corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(offset))
     }
 }
