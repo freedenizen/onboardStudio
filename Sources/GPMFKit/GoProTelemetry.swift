@@ -333,12 +333,19 @@ extension GoProTelemetry {
 
 }
 
-public enum GoProImportError: Error, CustomStringConvertible {
+public enum GoProImportError: LocalizedError, CustomStringConvertible {
     case noTelemetry
 
     public var description: String {
         switch self {
         case .noTelemetry: "The GoPro metadata track has no GPS or motion data."
+        }
+    }
+
+    /// In the driver's words (#757).
+    public var errorDescription: String? {
+        switch self {
+        case .noTelemetry: "The camera recorded no GPS or motion in this video; turn GPS on in the camera's settings."
         }
     }
 }

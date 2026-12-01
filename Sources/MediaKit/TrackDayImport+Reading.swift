@@ -63,7 +63,22 @@ extension TrackDayImport {
         if (error as NSError).domain == AVFoundationErrorDomain {
             return "macOS cannot open it as a video. It may be incomplete; copy it from the camera's card again"
         }
-        return error.localizedDescription
+        return reason(error)
+    }
+
+    /// Why a file could not be read, for its line after "could not be read: ": the error's own
+    /// account in the driver's words (#757) — never "The operation couldn't be completed.
+    /// (Importers.ImportError error 0.)" — begun in lower case and without a closing full stop.
+    static func reason(_ error: Error) -> String {
+        var text = Diagnostics.message(for: error).trimmingCharacters(in: .whitespaces)
+        if text.hasSuffix(".") { text.removeLast() }
+        // "It is damaged…" reads on after the colon; "GX010001.MP4 is…" and "macOS…" keep theirs.
+        if let first = text.first, first.isUppercase, text.dropFirst().first?.isLowercase == true,
+            text.hasPrefix("It ") || text.hasPrefix("The ") || text.hasPrefix("Nothing ")
+        {
+            text = first.lowercased() + text.dropFirst()
+        }
+        return text
     }
 
     /// One telemetry file: read, then filed on its day — or kept back, when a day was chosen and
@@ -129,7 +144,7 @@ extension TrackDayImport {
             if lines != nil { entry.readRuns(lines, of: session, among: logbook.entries()) }
             return .read(Reading(entry: entry, fileDriver: session.info.driverName))
         } catch {
-            return .done(Filed(outcome: .failed(error.localizedDescription)))
+            return .done(Filed(outcome: .failed(reason(error))))
         }
     }
 }

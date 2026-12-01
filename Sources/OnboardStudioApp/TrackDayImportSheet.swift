@@ -124,7 +124,7 @@ private struct TrackDayImportReport: View {
                     carSet: run.carSet, set: run.setCar)
             }
         }
-        List(Array(run.reports.enumerated()), id: \.offset) { _, report in
+        List(Array(listed.enumerated()), id: \.offset) { _, report in
             Label(report.line, systemImage: symbol(for: report))
                 .foregroundStyle(report.isAdded || report.isClip || report.isWaiting ? .primary : .secondary)
         }
@@ -134,6 +134,13 @@ private struct TrackDayImportReport: View {
             if run.phase == .asking {
                 answers
             } else {
+                // Stop beside Continue in Background (#757): quitting the app was the only way.
+                if run.activity.canStop || run.isStopping {
+                    Button("Stop", action: run.stop)
+                        .disabled(run.isStopping)
+                        .help(TrackDayImport.Activity.stopHelp)
+                        .accessibilityIdentifier("trackday.stop")
+                }
                 Spacer()
                 if run.phase == .done, let destination = run.progress.destination {
                     Button(destination.buttonTitle) { show(destination) }
@@ -156,11 +163,20 @@ private struct TrackDayImportReport: View {
         }
     }
 
+    /// Every file's line; while the question is up, the files it is about first (#757) — they were
+    /// far down a list that opens a few lines tall.
+    private var listed: [TrackDayImport.Report] {
+        guard run.phase == .asking else { return run.reports }
+        return run.reports.filter(\.isWaiting) + run.reports.filter { !$0.isWaiting }
+    }
+
     /// Which file of how many: the count is known as soon as the folders are listed, and a
     /// spinner beside one file's name for ten seconds said nothing of how far there was to go
     /// (#665).
     @ViewBuilder private var reading: some View {
-        if let step = run.step {
+        if run.isStopping {
+            ProgressView(run.activity.line)
+        } else if let step = run.step {
             ProgressView(value: Double(step.index), total: Double(max(step.count, 1))) {
                 Text(step.sentence).lineLimit(1).truncationMode(.middle)
             }
@@ -219,16 +235,23 @@ private struct TrackDayImportReport: View {
     /// How many are not the day's, and what can be done with them.
     private var question: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(TrackDayImport.Stray.headline(run.strays.count, of: run.reports.count, day: asked?.label ?? ""))
-                .font(.headline)
-                .accessibilityIdentifier("trackday.strays.question")
+            Text(
+                TrackDayImport.Stray.headline(
+                    run.strays.count, of: run.reports.count, day: asked?.label ?? "",
+                    name: run.strays.count == 1 ? run.strays.first?.url.lastPathComponent : nil)
+            )
+            .font(.headline)
+            .accessibilityIdentifier("trackday.strays.question")
             Text(TrackDayImport.Stray.explanation(run.strays.count, chosen: chosen))
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
-    /// The three answers, the one that follows the files' own account as the default.
+    /// The three answers. For files that are not from a day chosen first, the default follows the
+    /// files' own account: Put on Their Own Days. For one file dated unlike the rest of its batch
+    /// (#655, #752) it is Add to That Day, which the sheet calls the answer for a clock that was
+    /// wrong: one odd file in a day's folder is far likelier that than a file of another day (#757).
     @ViewBuilder private var answers: some View {
         let one = run.strays.count == 1
         Button(one ? "Leave It Out" : "Leave Them Out", role: .cancel) {
@@ -240,11 +263,27 @@ private struct TrackDayImportReport: View {
         .help("The other files are in the logbook; \(one ? "this one is" : "these are") not added")
         .accessibilityIdentifier("trackday.strays.leaveOut")
         Spacer()
+        // The default answer trails, as a Mac sheet's default button does: so the two questions
+        // order their buttons differently on purpose (#757).
+        if chosen {
+            addToTheDay
+            ownDays
+        } else {
+            ownDays
+            addToTheDay
+        }
+    }
+
+    private var addToTheDay: some View {
         Button(TrackDayImport.Stray.addTitle(chosen: chosen)) { run.place(onto: asked) }
+            .keyboardShortcut(chosen ? nil : .defaultAction)
             .help(TrackDayImport.Stray.addHelp(chosen: chosen))
             .accessibilityIdentifier("trackday.strays.thisDay")
-        Button(one ? "Put on Its Own Day" : "Put on Their Own Days") { run.place(onto: nil) }
-            .keyboardShortcut(.defaultAction)
+    }
+
+    private var ownDays: some View {
+        Button(run.strays.count == 1 ? "Put on Its Own Day" : "Put on Their Own Days") { run.place(onto: nil) }
+            .keyboardShortcut(chosen ? .defaultAction : nil)
             .help("Each goes on the day its own date and circuit say, made if there is none yet")
             .accessibilityIdentifier("trackday.strays.ownDays")
     }

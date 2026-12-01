@@ -41,28 +41,37 @@ import SwiftUI
     private(set) var isInBackground = false
     /// The showing of the sheet that is up, until a button of its own sends it away.
     @ObservationIgnored private var showing: UUID?
+    /// Stop was pressed (#757): the reading ends after the file in hand, or before the first.
+    private(set) var isStopping = false
+    /// How many of how many files were read before Stop ended the reading.
+    private(set) var stopped: (read: Int, of: Int)?
+    /// The reading, so Stop can end it.
+    @ObservationIgnored private var reading: Task<[TrackDayImport.Report], Never>?
 
     var id: UUID { request.runID }
     var activity: TrackDayImport.Activity {
-        TrackDayImport.Activity(phase: phase, step: step, isInBackground: isInBackground)
+        TrackDayImport.Activity(phase: phase, step: step, isInBackground: isInBackground, isStopping: isStopping)
     }
 
     var strays: [TrackDayImport.Stray] {
         reports.compactMap { if case .waiting(let stray) = $0.outcome { stray } else { nil } }
     }
 
-    var summary: String { TrackDayImport.summary(of: reports, chosenDay: request.day?.id) }
+    var summary: String { TrackDayImport.summary(of: reports, chosenDay: request.day?.id, stopped: stopped) }
 
     /// Something went onto the day chosen before the files: a session, or a recording.
     private var addedToChosenDay = false
     /// The answer to the question was Put on Their Own Days.
     private var putOnOwnDays = false
 
-    /// The sheet's title: the day chosen, until the files have gone on their own days and none on
-    /// it — the title named a day the report then had nothing on (#752).
+    /// The sheet's title: the day chosen while the files are read and asked about, and once
+    /// something went onto it. Not once the files have gone on their own days (#752), nor for a
+    /// report that put nothing there — a folder already in the logbook, added again with a day
+    /// selected (#757): the title named a day the report then had nothing on.
     var title: String {
-        guard let day = request.day, addedToChosenDay || !putOnOwnDays else { return "Add Files to Logbook" }
-        return "Add Sessions to \(day.label)"
+        guard let day = request.day else { return "Add Files to Logbook" }
+        if addedToChosenDay { return "Add Sessions to \(day.label)" }
+        return phase == .done || putOnOwnDays ? "Add Files to Logbook" : "Add Sessions to \(day.label)"
     }
 
     /// The day the question is about: the one chosen before the files, else — a file dated away
@@ -86,9 +95,12 @@ import SwiftUI
 
     /// Reads the files and files them, as far as the question or the report.
     func read() async {
+        // Stopped while it waited its turn: it ended then, with nothing read.
+        guard phase != .done else { return }
         phase = .reading
         if undo != nil { before = AppLogbook.shared.snapshot() }
         if let delay = UITestSupport.importDelay { try? await Task.sleep(for: delay) }
+        if isStopping { return endStopped(with: []) }
         let urls = request.urls
         let day = request.day
         let logbook = AppLogbook.shared
@@ -98,12 +110,37 @@ import SwiftUI
                 self?.step = TrackDayImport.Step(index: index, count: count, name: url.lastPathComponent)
             }
         }
-        let result = await Task.detached(priority: .userInitiated) {
+        let task = Task.detached(priority: .userInitiated) {
             // A file that is not from the chosen day waits for the question, rather than going on
             // the day whatever it says (#456).
             await TrackDayImport.run(urls, into: logbook, tracks: tracks, day: day, strays: .kept, progress: reading)
-        }.value
+        }
+        self.reading = task
+        let result = await task.value
+        self.reading = nil
+        if isStopping { return endStopped(with: result) }
         reports = result
+        if request.day != nil, Self.filedSomething(result) { addedToChosenDay = true }
+        askOrFinish()
+    }
+
+    /// Stop (#757): the reading ends after the file in hand — before the first, while it waits its
+    /// turn — and the report comes up with what was read.
+    func stop() {
+        guard activity.canStop else { return }
+        isStopping = true
+        // Waiting its turn: it ends now, rather than when the import before it does.
+        if phase == .waiting { return endStopped(with: []) }
+        reading?.cancel()
+    }
+
+    /// The files read before Stop: asked about, or reported, as a batch of their own.
+    private func endStopped(with result: [TrackDayImport.Report]) {
+        let count = step?.count ?? TrackDayImport.fileCount(of: request.urls)
+        // Stopped on the last file: they were all read.
+        if result.count < count { stopped = (result.count, count) }
+        reports = result
+        isStopping = false
         if request.day != nil, Self.filedSomething(result) { addedToChosenDay = true }
         askOrFinish()
     }
@@ -155,7 +192,7 @@ import SwiftUI
         // A recording read as a session of its own is one of them (#665): it was left out of the
         // count, and of the progress, the goals and the question about the car with it.
         let ids = reports.compactMap(\.addedEntry?.id)
-        editor?.statusMessage = "Added \(ids.count) session\(ids.count == 1 ? "" : "s") to the logbook."
+        editor?.statusMessage = Self.statusLine(sessions: ids.count, clips: reports.filter(\.isNewClip).count)
         let model = LogbookModel.shared
         model.reload()
         if let before { model.record("Add Files", since: before, undo: undo) }
@@ -164,6 +201,14 @@ import SwiftUI
             goals: model.goals, added: Set(ids), in: model.entries, speed: LogbookWindow.speedUnit)
         carlessDays = Garage.daysWithoutCar(added: Set(ids), entries: model.entries, days: model.days)
         ImportRuns.shared.surface()
+    }
+
+    /// The project window's status line once the files are in: never "Added 0 sessions" for a
+    /// folder that was all there already (#757).
+    static func statusLine(sessions: Int, clips: Int) -> String {
+        if sessions > 0 { return "Added \(sessions) session\(sessions == 1 ? "" : "s") to the logbook." }
+        if clips > 0 { return "Added \(clips) clip\(clips == 1 ? "" : "s") to the logbook." }
+        return "Nothing new was added to the logbook."
     }
 
     /// The car typed in the report goes on the days that had none, once — on Set Car or Return,
@@ -250,6 +295,9 @@ import SwiftUI
             Task { @MainActor in ImportRuns.shared.surface() }
         }
     }
+
+    /// The import reading files, or waiting to: what the Logbook's empty list speaks of (#757).
+    var filling: TrackDayImportRun? { runs.first { $0.activity.isWorking } }
 
     /// The imports whose sheets are away, the oldest first.
     var inBackground: [TrackDayImportRun] { runs.filter(\.isInBackground) }

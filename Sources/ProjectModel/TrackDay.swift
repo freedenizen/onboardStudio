@@ -99,6 +99,9 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
         case onlySessionThatDay
         /// The user said so.
         case byHand
+        /// Added to a day its clock did not say (#757): the user said the clock was wrong, and it
+        /// was the only session of that day with no clip.
+        case onlySessionWithoutClip
     }
 
     public var id: UUID
@@ -146,6 +149,10 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
     }
 
     public var name: String { URL(fileURLWithPath: path).lastPathComponent }
+
+    /// Matched to its session by something other than the clocks — by hand, as the only session
+    /// there was — so its clock may not put it in that session (#751, #757).
+    public var isMatchedWithoutClock: Bool { matchedBy != nil && matchedBy != .clock }
 
     /// The file, wherever it is now: the bookmark first, the path when the bookmark fails.
     public func resolveFile() -> URL? {

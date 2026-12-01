@@ -4,8 +4,9 @@ import Observation
 import ProjectModel
 import TelemetryKit
 
-/// Lining up, in the background, the clips given to a session by hand whose camera clock does not
-/// put them in it (#751): when the clip is given to the session, and whenever Coaching, the
+/// Lining up, in the background, the clips matched to a session other than by the clocks — given
+/// by hand (#751), or added to a day their clock did not say (#757) — whose camera clock does not
+/// put them in it: when the clip is given to the session, and whenever Coaching, the
 /// Analysis picture or Find Traffic in Video meets one that has not been lined up yet. The result
 /// is kept with the clip in the track day, so it is worked out once; what could not be lined up is
 /// remembered until the app quits, so it is not tried again on every corner.
@@ -49,7 +50,7 @@ final class ClipLineUps {
     /// Lines up each of `entry`'s clips that needs it and is not under way or known to fail.
     /// `session` is the entry's as read, when the caller has it.
     func lineUpIfNeeded(_ entry: LogbookEntry, session: TelemetrySession? = nil) {
-        let clips = LogbookModel.shared.clips(of: entry).filter { $0.matchedBy == .byHand && states[$0.id] == nil }
+        let clips = LogbookModel.shared.clips(of: entry).filter { $0.isMatchedWithoutClock && states[$0.id] == nil }
         guard !clips.isEmpty else { return }
         if let session {
             // At once, so what asked sees the line-up under way rather than no video.
@@ -136,7 +137,7 @@ extension LogbookModel {
         guard let index = days.firstIndex(where: { $0.clips.contains { $0.id == clipID } }),
             var day = logbook.day(id: days[index].id),
             let clip = day.clips.firstIndex(where: { $0.id == clipID }),
-            day.clips[clip].sessionID == lineUp.sessionID, day.clips[clip].matchedBy == .byHand
+            day.clips[clip].sessionID == lineUp.sessionID, day.clips[clip].isMatchedWithoutClock
         else { return }
         day.clips[clip].lineUp = lineUp
         try? logbook.saveDay(day)

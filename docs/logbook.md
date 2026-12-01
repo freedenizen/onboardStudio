@@ -510,7 +510,12 @@ session the clock rules out is never a match. `TrackDayImport.run` groups clips 
 then records each clip on its day (`Logbook.day(on:)` by the clock when no day was chosen),
 matches it, and — for a clip with GPS and no session of its own — reads it as a session first,
 as it was before days existed. New outcomes `.clip(_, session:)` and `.clipAlreadyThere`, with
-lines in the user's words.
+lines in the user's words. The clock is tried first, as always. A recording put on a chosen day its clock does not say
+(#757), whose clock overlaps none of the day's sessions, is taken to have a wrong clock: it goes with
+the day's one logger session without a clip (`matchedBy: .onlySessionWithoutClip`), or is kept
+unassigned when there are several or none — not handed to an undated only session by the fallback —
+and is never read as a session of its own while the day has a logger session. Like a clip given by
+hand, it is lined up by its video on demand (`ClipRecord.isMatchedWithoutClock`).
 
 In the window the day's header lists the clips with a pop-up of the day's sessions (a choice is
 `matchedBy: .byHand`, and clears the clip's `lineUp`), the session detail lists its clips under *Video*, and **New Project**

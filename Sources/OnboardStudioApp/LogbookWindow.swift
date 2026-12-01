@@ -372,7 +372,9 @@ struct LogbookWindow: View {
     }
 
     @ViewBuilder private var content: some View {
-        if model.entries.isEmpty, model.days.isEmpty {
+        if model.entries.isEmpty, model.days.isEmpty, let filling = ImportRuns.shared.filling {
+            ImportFillingView(run: filling)
+        } else if model.entries.isEmpty, model.days.isEmpty {
             ContentUnavailableView {
                 Label("No Track Days Yet", systemImage: "book.closed")
             } description: {

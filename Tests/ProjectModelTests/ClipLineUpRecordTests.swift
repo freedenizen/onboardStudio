@@ -88,9 +88,9 @@ struct ClipLineUpRecordTests {
         #expect(start(clockless) == 3)
     }
 
-    @Test func aClipNotGivenByHandIsNeverLinedUp() {
-        // Matched by the clocks or as the day's only session, its clock outside the session.
-        for match: ClipRecord.Match? in [.clock, .onlySessionThatDay, nil] {
+    @Test func aClipMatchedByTheClocksOrNotAtAllIsNeverLinedUp() {
+        // Matched by the clocks, or by nothing, its clock outside the session.
+        for match: ClipRecord.Match? in [.clock, nil] {
             var clip = Self.clip(recordedAt: 1_000_000 - 86_400, by: match)
             #expect(!needsLineUp(clip))
             clip.lineUp = ClipRecord.LineUp(sessionID: Self.session, sessionTime: 42)
@@ -109,5 +109,23 @@ struct ClipLineUpRecordTests {
         #expect(clip.needsLineUp(inSession: Self.session, timeRange: Self.range, sessionTime: none))
         clip.lineUp = ClipRecord.LineUp(sessionID: Self.session, sessionTime: 12)
         #expect(clip.start(inSession: Self.session, timeRange: Self.range, sessionTime: none) == 12)
+    }
+
+    /// #757: a recording put on a day its clock did not say goes with the day's one session with no
+    /// clip; the day's only session takes a clip whatever its clock says. Neither clock places it,
+    /// so it is lined up by its video, as a clip given by hand is — one rule for all three.
+    @Test func aClipMatchedWithoutTheClocksIsLinedUpLikeOneGivenByHand() {
+        for match: ClipRecord.Match in [.onlySessionWithoutClip, .onlySessionThatDay, .byHand] {
+            var clip = Self.clip(recordedAt: 1_000_000 - 3 * 86_400, by: match)
+            #expect(clip.isMatchedWithoutClock)
+            #expect(start(clip) == nil && needsLineUp(clip), "\(match)")
+            clip.lineUp = ClipRecord.LineUp(sessionID: Self.session, sessionTime: 42)
+            #expect(start(clip) == 42 && !needsLineUp(clip), "\(match)")
+            // A clock that puts it in the session still wins.
+            #expect(start(Self.clip(recordedAt: 1_000_100, by: match)) == 100)
+            #expect(!needsLineUp(Self.clip(recordedAt: 1_000_100, by: match)))
+        }
+        #expect(!Self.clip(recordedAt: nil, by: .clock).isMatchedWithoutClock)
+        #expect(!Self.clip(recordedAt: nil, by: nil).isMatchedWithoutClock)
     }
 }

@@ -73,6 +73,8 @@ public enum TrackDayImport {
             default: false
             }
         }
+        /// A recording put on its day by this file, rather than found there already (#757).
+        public var isNewClip: Bool { if case .clip = outcome { return true } else { return false } }
         /// Kept back until the user says where it goes (#456).
         public var isWaiting: Bool { if case .waiting = outcome { return true } else { return false } }
 
@@ -103,10 +105,20 @@ public enum TrackDayImport {
                     let own = Self.describe(session, time: true)
                     return "\(name) — \(what): no logger session at that time, so a session of its own: \(own)"
                 }
-                if let session {
-                    return "\(name) — \(what): the picture of \(Self.describe(session, time: true))"
+                if let session, clip.matchedBy == .onlySessionWithoutClip {
+                    // Its clock was said to be wrong (#757): not matched by it.
+                    let only = Self.describe(session, time: true)
+                    return "\(name) — \(what): its clock said another day, so it goes with the one session of "
+                        + "this day that had no video: \(only)"
                 }
-                return "\(name) — \(what): no session at that time, assign it in the logbook"
+                if let session {
+                    return "\(name) — \(what): goes with the session \(Self.describe(session, time: true))"
+                }
+                if !notes.isEmpty {
+                    return "\(name) — \(what): its clock said another day, and \(notes.joined(separator: "; ")); "
+                        + "assign it under Clips on the day"
+                }
+                return "\(name) — \(what): no session at that time; assign it under Clips on the day"
             case .clipAlreadyThere: return "\(name) — video already on the day"
             case .ownExport(let entry):
                 return "\(name) — not added: a video exported from \(Self.describe(entry)), not a recording"
@@ -165,6 +177,8 @@ public enum TrackDayImport {
     /// day's, else the last session at the same circuit's car; `driver` likewise, else what the
     /// file says. With `strays: .kept`, a file that is not from the chosen day is read and kept
     /// back for `place` (#456). `progress` is told the index, the count and the file before each one.
+    /// Cancelling the task stops the reading after the file in hand (#757): the reports are those
+    /// of the files read, and the files not reached are left as they were.
     public static func run(
         _ urls: [URL], into logbook: Logbook, tracks: TrackLibrary? = nil, car: String? = nil, driver: String? = nil,
         day: TrackDay? = nil, strays: Strays = .ontoTheDay,
@@ -181,6 +195,8 @@ public enum TrackDayImport {
         }
         var reports: [Report] = []
         for (index, url) in telemetry.enumerated() {
+            // Stopped (#757): what was read stays, and the files not reached have no line.
+            if Task.isCancelled { return reports }
             progress(index, count, url)
             reports.append(report(importOne(url, into: logbook, batch: batch), for: url, chosen: day, logbook: logbook))
             await Task.yield()
@@ -188,11 +204,20 @@ public enum TrackDayImport {
         // The clips after the sessions, so a clip and its log in one batch pair up (#394).
         for (index, group) in clips.enumerated() {
             guard let first = group.first else { continue }
+            if Task.isCancelled { return reports }
             progress(telemetry.count + index, count, first)
             let filed = await importClip(first, chapters: Array(group.dropFirst()), into: logbook, batch: batch)
+            if wasStopped(filed) { return reports }
             reports.append(report(filed, for: first, chosen: day, logbook: logbook))
+            await Task.yield()
         }
         return reports
+    }
+
+    /// A recording whose reading the stop broke off: not read, rather than one that could not be.
+    static func wasStopped(_ filed: Filed) -> Bool {
+        guard Task.isCancelled, case .failed = filed.outcome else { return false }
+        return true
     }
 
     /// What one Add Track Day… was told: the track library to read lines from, the car and
@@ -213,13 +238,15 @@ public enum TrackDayImport {
         var tookDayCircuit = false
         /// A recording that matched no session was read as one of its own.
         var madeSession = false
+        /// Said of a recording kept on the day with no session (#757): why, in the line.
+        var notes: [String] = []
     }
 
     /// The report for an outcome: naming the day a session was put on when none was chosen, and
     /// saying what a chosen day decided for it (#456) — the circuit, or the date.
     static func report(_ filed: Filed, for url: URL, chosen day: TrackDay?, logbook: Logbook) -> Report {
         var label: String?
-        var notes: [String] = []
+        var notes = filed.notes
         if case .added(let entry) = filed.outcome {
             if let day {
                 if filed.tookDayCircuit { notes.append("no circuit recognised in the file, so the day's") }

@@ -4,7 +4,8 @@ import Foundation
 /// description type and pull its samples out of `mdat`. AVFoundation does not expose GoPro's
 /// `gpmd` metadata track at all, so this reads the tables directly and never loads the whole file.
 public enum MP4Boxes {
-    public enum ReadError: Error, CustomStringConvertible {
+    /// `errorDescription` in the driver's words (#757), naming the file the user chose.
+    public enum ReadError: LocalizedError, CustomStringConvertible {
         case notAnMP4(URL)
         case noTrack(String, URL)
         case malformed(String)
@@ -14,6 +15,15 @@ public enum MP4Boxes {
             case .notAnMP4(let url): "\(url.lastPathComponent) is not an MP4/MOV file."
             case .noTrack(let type, let url): "\(url.lastPathComponent) has no '\(type)' track."
             case .malformed(let why): "Malformed MP4: \(why)"
+            }
+        }
+
+        public var errorDescription: String? {
+            switch self {
+            case .notAnMP4(let url): "\(url.lastPathComponent) is not a camera video this app reads."
+            case .noTrack(_, let url): "\(url.lastPathComponent) has no GPS or motion recorded in it."
+            case .malformed:
+                "The video is damaged or cut short. It may be incomplete; copy it from the camera's card again."
             }
         }
     }

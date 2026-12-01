@@ -24,7 +24,8 @@ struct ZipArchive {
         let method: UInt16
     }
 
-    enum Failure: Error, CustomStringConvertible {
+    /// `errorDescription` in the driver's words (#757): a RaceChrono archive that will not open.
+    enum Failure: LocalizedError, CustomStringConvertible {
         case notAZip
         case truncated
         case unsupportedCompression(UInt16)
@@ -36,6 +37,15 @@ struct ZipArchive {
             case .truncated: "The archive ends in the middle of a record."
             case .unsupportedCompression(let method): "Unsupported zip compression method \(method)."
             case .corrupt(let what): "The archive is damaged: \(what)."
+            }
+        }
+
+        var errorDescription: String? {
+            switch self {
+            case .notAZip, .corrupt: "The archive is damaged; export it again from the logger."
+            case .truncated: "The archive is cut short, as a copy that did not finish is; export it again."
+            case .unsupportedCompression:
+                "The archive is packed in a way this app cannot unpack; export it again from the logger."
             }
         }
     }

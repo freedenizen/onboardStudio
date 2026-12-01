@@ -102,6 +102,8 @@ extension TrackDayImport {
         let count = telemetry.count + clips.count
         var apart = Apart(logbook: logbook, batch: batch, count: count)
         for (index, url) in telemetry.enumerated() {
+            // Stopped (#757): the files read are filed — or asked about — as a batch of their own.
+            if Task.isCancelled { return apart.finish() }
             progress(index, count, url)
             switch read(url, in: logbook, batch: batch) {
             case .done(let filed): apart.reports[index] = report(filed, for: url, chosen: nil, logbook: logbook)
@@ -110,14 +112,18 @@ extension TrackDayImport {
             await Task.yield()
         }
         // The clips after the sessions, so a clip and its log in one batch pair up (#394).
-        for (offset, group) in clips.enumerated() {
+        clipLoop: for (offset, group) in clips.enumerated() {
             guard let first = group.first else { continue }
+            if Task.isCancelled { break }
             let index = telemetry.count + offset
             progress(index, count, first)
             switch await probe(first, chapters: Array(group.dropFirst()), in: logbook) {
-            case .done(let filed): apart.reports[index] = report(filed, for: first, chosen: nil, logbook: logbook)
+            case .done(let filed):
+                if wasStopped(filed) { break clipLoop }
+                apart.reports[index] = report(filed, for: first, chosen: nil, logbook: logbook)
             case .read(let clip): apart.take(.clip(clip), dated: clip.recordedAt, at: first, index: index)
             }
+            await Task.yield()
         }
         return apart.finish()
     }

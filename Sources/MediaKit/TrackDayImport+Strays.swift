@@ -57,12 +57,16 @@ extension TrackDayImport {
         }
 
         /// "3 of these 16 files are not from Nov 9, 2026 · Sonoma Raceway.": what the sheet asks
-        /// about, `count` of the `files` it read for the day labelled `day`.
-        public static func headline(_ count: Int, of files: Int, day: String) -> String {
+        /// about, `count` of the `files` it read for the day labelled `day`. One file is named
+        /// (#757): "1 of these 16 files is not from …: GX010042.MP4."
+        public static func headline(_ count: Int, of files: Int, day: String, name: String? = nil) -> String {
+            let named = name.map { ": \($0)." } ?? "."
             if count == files {
-                return files == 1 ? "This file is not from \(day)." : "None of these \(files) files is from \(day)."
+                return files == 1
+                    ? "This file is not from \(day)\(named)" : "None of these \(files) files is from \(day)."
             }
-            return "\(count) of these \(files) files \(count == 1 ? "is" : "are") not from \(day)."
+            let verb = count == 1 ? "is" : "are"
+            return "\(count) of these \(files) files \(verb) not from \(day)\(count == 1 ? named : ".")"
         }
 
         /// What can be done with them, under the headline. `chosen` is a day chosen before the
@@ -221,7 +225,17 @@ extension TrackDayImport {
 
     /// A camera recording onto its day (#394): the chosen one, else the day its clock says.
     /// Matched against the day's sessions; a clip with GPS that matches none is read as a session
-    /// of its own first, as it was before days existed, and is then the picture of that session.
+    /// of its own first, as it was before days existed, and then goes with that session.
+    ///
+    /// The clock is tried first, against the sessions' own times, as always: a folder of another
+    /// day put on a chosen day keeps each recording with the session its clock overlaps. A recording
+    /// whose clock overlaps no session of a chosen day, and says another day than the day's, is
+    /// taken to have a wrong clock (#757): the user put it on this day anyway. It goes with the one
+    /// session from a logger on the day that has no clip, if there is exactly one; else it is kept
+    /// on the day for the user to assign — not read as a session of its own, which would leave the
+    /// session it filmed without it, and not given to a day's only session that has its clip
+    /// already. A day with no session from a logger at all is matched as any other: a day filmed
+    /// with a camera alone still gets its sessions.
     static func fileClip(_ record: ClipRecord, first: URL, into logbook: Logbook, batch: Batch) throws -> Filed {
         var clip = record
         var day: TrackDay
@@ -233,15 +247,33 @@ extension TrackDayImport {
         }
         var sessions = logbook.sessions(of: day)
         var matched = ClipMatcher.match(clip, to: sessions)
-        // The day is settled by now, so the clip's own session is not asked about again.
-        var onDay = batch
-        onDay.day = day
-        onDay.strays = .ontoTheDay
+        var notes: [String] = []
         var madeSession = false
-        if matched == nil, clip.hasGPS, case .added(let own) = importOne(first, into: logbook, batch: onDay).outcome {
-            matched = (own.id, .clock)
-            sessions.append(own)
-            madeSession = true
+        let loggers = sessions.filter { !$0.isCameraRecording }
+        let saysAnotherDay = clip.recordedAt.map { TrackDay.startOfDay($0) != day.date } ?? false
+        if batch.day != nil, saysAnotherDay, matched?.by != .clock, !loggers.isEmpty {
+            // Not by the day's only session either: that fallback is for a clip with no clock.
+            let filmed = Set(day.clips.compactMap(\.sessionID))
+            let bare = loggers.filter { !filmed.contains($0.id) }
+            if bare.count == 1, let only = bare.first {
+                matched = (only.id, .onlySessionWithoutClip)
+            } else {
+                matched = nil
+                notes.append(
+                    bare.isEmpty
+                        ? "every session of this day has its video already"
+                        : "\(bare.count) sessions of this day have no video")
+            }
+        } else if matched == nil, clip.hasGPS {
+            // The day is settled by now, so the clip's own session is not asked about again.
+            var onDay = batch
+            onDay.day = day
+            onDay.strays = .ontoTheDay
+            if case .added(let own) = importOne(first, into: logbook, batch: onDay).outcome {
+                matched = (own.id, .clock)
+                sessions.append(own)
+                madeSession = true
+            }
         }
         clip.sessionID = matched?.id
         clip.matchedBy = matched?.by
@@ -249,7 +281,7 @@ extension TrackDayImport {
         day.clips.append(clip)
         try logbook.saveDay(day)
         let session = matched.flatMap { id, _ in sessions.first { $0.id == id } }
-        return Filed(outcome: .clip(clip, session: session), madeSession: madeSession)
+        return Filed(outcome: .clip(clip, session: session), madeSession: madeSession, notes: notes)
     }
 
     /// Files a session as read: onto the batch's day — with its circuit when the file has none,
@@ -291,7 +323,7 @@ extension TrackDayImport {
             try logbook.save(entry)
             return Filed(outcome: .added(entry), tookDayCircuit: tookDayCircuit)
         } catch {
-            return Filed(outcome: .failed(error.localizedDescription))
+            return Filed(outcome: .failed(reason(error)))
         }
     }
 }
