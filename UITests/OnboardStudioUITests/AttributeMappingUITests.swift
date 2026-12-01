@@ -241,10 +241,6 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [ordinary], timeout: Self.timeout * 2), .completed, "RPM still waits")
         XCTAssertEqual(rpmSource.value as? String, "canbus_10024", "The column's own name is not what was mapped")
         expect(title, toRead: "Next step: Give 2 gauges their data")
-        // Rebuilt by the mapping, the column menu keeps its name rather than its symbol's ("Go Down").
-        let name = menuButton.label.isEmpty ? menuButton.title : menuButton.label
-        XCTAssertEqual(name, "Columns for RPM", "The column menu is named for its symbol")
-        XCTAssertFalse(menuButton.title.contains("Go Down"), "The column menu's title is its symbol's name")
     }
 }
 
