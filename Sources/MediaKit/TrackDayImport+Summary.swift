@@ -6,9 +6,11 @@ extension TrackDayImport {
     ///
     /// The sessions counted are the ones the logbook's table then shows. A recording that matched
     /// no logger session is read as a session of its own, and was counted as a clip alone: the
-    /// line said six sessions and the table had nine (#665). `onChosenDay` is for files added to a
-    /// day chosen first, where a session that went elsewhere is said to have (#456).
-    public static func summary(of reports: [Report], onChosenDay: Bool) -> String {
+    /// line said six sessions and the table had nine (#665). `chosenDay` is the day the files were
+    /// added to, when one was chosen first: a session that went on another day is said to have
+    /// (#456) — a recording read as a session of its own among them, which the line used to leave
+    /// out, so that it said some had gone elsewhere when all had (#752).
+    public static func summary(of reports: [Report], chosenDay: UUID?) -> String {
         guard !reports.isEmpty else { return "Nothing in those files that this app reads." }
         let added = reports.filter(\.isAdded).count
         let fromClips = reports.filter(\.madeSession).count
@@ -16,7 +18,8 @@ extension TrackDayImport {
         let skipped = reports.filter(\.isAlreadyThere).count
         let clips = reports.filter(\.isClip).count
         var parts = ["\(sessions) session\(sessions == 1 ? "" : "s") added"]
-        let elsewhere = onChosenDay ? reports.filter { $0.isAdded && $0.dayLabel != nil }.count : 0
+        let elsewhere =
+            chosenDay.map { chosen in reports.compactMap(\.addedEntry).filter { $0.trackDayID != chosen }.count } ?? 0
         if elsewhere > 0 {
             let days = elsewhere == 1 ? "its own day" : "their own days"
             parts.append(elsewhere == sessions ? "on \(days)" : "\(elsewhere) of them on \(days)")

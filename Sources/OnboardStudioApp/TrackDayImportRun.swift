@@ -51,7 +51,27 @@ import SwiftUI
         reports.compactMap { if case .waiting(let stray) = $0.outcome { stray } else { nil } }
     }
 
-    var summary: String { TrackDayImport.summary(of: reports, onChosenDay: request.day != nil) }
+    var summary: String { TrackDayImport.summary(of: reports, chosenDay: request.day?.id) }
+
+    /// Something went onto the day chosen before the files: a session, or a recording.
+    private var addedToChosenDay = false
+    /// The answer to the question was Put on Their Own Days.
+    private var putOnOwnDays = false
+
+    /// The sheet's title: the day chosen, until the files have gone on their own days and none on
+    /// it — the title named a day the report then had nothing on (#752).
+    var title: String {
+        guard let day = request.day, addedToChosenDay || !putOnOwnDays else { return "Add Files to Logbook" }
+        return "Add Sessions to \(day.label)"
+    }
+
+    /// The day the question is about: the one chosen before the files, else — a file dated away
+    /// from the rest (#655), with no day chosen or once the rest went on their own days (#752) —
+    /// the day the others went on.
+    var askedDay: TrackDay? { strays.first?.rest ?? request.day }
+
+    /// The question is about the day chosen before the files, not the one the others went on.
+    var asksAboutChosenDay: Bool { request.day != nil && strays.first?.rest == nil }
 
     init(request: TrackDayRequest, home: Home, editor: EditorModel?, undo: UndoManager?, waits: Bool) {
         self.request = request
@@ -84,6 +104,13 @@ import SwiftUI
             await TrackDayImport.run(urls, into: logbook, tracks: tracks, day: day, strays: .kept, progress: reading)
         }.value
         reports = result
+        if request.day != nil, Self.filedSomething(result) { addedToChosenDay = true }
+        askOrFinish()
+    }
+
+    /// The question while a file waits, else the report. Put on Their Own Days can leave one file
+    /// to ask about again: dated unlike the others, which went on one day of their own (#752).
+    private func askOrFinish() {
         if strays.isEmpty {
             finish()
         } else {
@@ -93,19 +120,33 @@ import SwiftUI
         }
     }
 
+    /// A session or a recording was put on a day, rather than found there already or left out.
+    private static func filedSomething(_ reports: [TrackDayImport.Report]) -> Bool {
+        reports.contains { report in
+            switch report.outcome {
+            case .added, .clip: true
+            default: false
+            }
+        }
+    }
+
     /// Files the waiting files where the user said, each line taking its file's place in the list.
+    /// With no day, one of them may wait again for a second question (#752); the import ends —
+    /// and becomes one step of Undo — only when none waits.
     func place(onto day: TrackDay?) {
         let waiting = strays
         let logbook = AppLogbook.shared
         let tracks = tracks
         phase = .placing
+        if day == nil { putOnOwnDays = true }
         Task {
             let placed = await Task.detached(priority: .userInitiated) {
                 TrackDayImport.place(waiting, onto: day, into: logbook, tracks: tracks)
             }.value
+            if let day, day.id == request.day?.id, Self.filedSomething(placed) { addedToChosenDay = true }
             let lines = Dictionary(placed.map { ($0.url, $0) }, uniquingKeysWith: { first, _ in first })
             reports = reports.map { report in report.isWaiting ? lines[report.url] ?? report : report }
-            finish()
+            askOrFinish()
         }
     }
 

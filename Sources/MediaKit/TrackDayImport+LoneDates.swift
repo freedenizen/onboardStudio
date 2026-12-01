@@ -7,7 +7,8 @@ import ProjectModel
 /// one file of twenty was dated differently. Such a file now waits, and the sheet asks — as it
 /// does for a file that is not from a day chosen first (#456).
 extension TrackDayImport {
-    /// The files of one batch as they are read. A file is filed once a second file of the batch
+    /// The files of one batch as they are read — or, after Put on Their Own Days, the files that
+    /// were read for a chosen day and are not from it (#752). A file is filed once a second file of the batch
     /// shares its calendar day, so a day's folder still goes in file by file; the first of each
     /// day waits for that second. What is still alone at the end is asked about — when every
     /// other dated file was of one day, so there is a day it may belong to — or else filed on
@@ -72,7 +73,10 @@ extension TrackDayImport {
 
         /// Onto the day its own date and circuit say.
         private func file(_ stray: Stray) -> Report? {
-            place([stray], onto: nil, into: logbook, tracks: batch.tracks, car: batch.car, driver: batch.driver).first
+            var own = batch
+            own.day = nil
+            own.strays = .ontoTheDay
+            return placeEach([stray], into: logbook, batch: own).first
         }
 
         /// The track day most of the batch's sessions of that date went on; a day of that date.

@@ -72,9 +72,9 @@ struct TrackDayImportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(request.day.map { "Add Sessions to \($0.label)" } ?? "Add Files to Logbook").font(.title2)
+            Text(title).font(.title2)
             if let run = held ?? runs.run(for: request) {
-                TrackDayImportReport(run: run, day: request.day, show: { show($0, run) }, close: { dismiss() })
+                TrackDayImportReport(run: run, show: { show($0, run) }, close: { dismiss() })
             } else {
                 ProgressView("Looking for files…")
             }
@@ -84,6 +84,12 @@ struct TrackDayImportSheet: View {
         .task { held = runs.begin(request, home: home, editor: editor, undo: undo) }
         // The window closed under the sheet, or it went some way that pressed no button.
         .onDisappear { (held ?? runs.run(for: request))?.sheetGone(request.id) }
+    }
+
+    /// The day chosen, while the files are read — or the import's, once they are placed (#752).
+    private var title: String {
+        (held ?? runs.run(for: request))?.title
+            ?? request.day.map { "Add Sessions to \($0.label)" } ?? "Add Files to Logbook"
     }
 
     /// The Logbook, brought forward, on the circuit's Trends or on the Season.
@@ -99,7 +105,6 @@ struct TrackDayImportSheet: View {
 /// another day, then the report.
 private struct TrackDayImportReport: View {
     @Bindable var run: TrackDayImportRun
-    let day: TrackDay?
     let show: (ImportProgress.Destination) -> Void
     let close: () -> Void
 
@@ -205,9 +210,11 @@ private struct TrackDayImportReport: View {
 
     // MARK: - Files of another day (#456)
 
-    /// The day the question is about: the one chosen before the files, else — a file dated away
-    /// from the rest (#655) — the day the others went on.
-    private var asked: TrackDay? { day ?? run.strays.first?.rest }
+    /// The day the question is about (`TrackDayImportRun.askedDay`), and whether it is the one
+    /// chosen before the files: after Put on Their Own Days, a file dated unlike the others is
+    /// asked about against the day they went on (#752).
+    private var asked: TrackDay? { run.askedDay }
+    private var chosen: Bool { run.asksAboutChosenDay }
 
     /// How many are not the day's, and what can be done with them.
     private var question: some View {
@@ -215,7 +222,7 @@ private struct TrackDayImportReport: View {
             Text(TrackDayImport.Stray.headline(run.strays.count, of: run.reports.count, day: asked?.label ?? ""))
                 .font(.headline)
                 .accessibilityIdentifier("trackday.strays.question")
-            Text(TrackDayImport.Stray.explanation(run.strays.count, chosen: day != nil))
+            Text(TrackDayImport.Stray.explanation(run.strays.count, chosen: chosen))
                 .font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -233,8 +240,8 @@ private struct TrackDayImportReport: View {
         .help("The other files are in the logbook; \(one ? "this one is" : "these are") not added")
         .accessibilityIdentifier("trackday.strays.leaveOut")
         Spacer()
-        Button(TrackDayImport.Stray.addTitle(chosen: day != nil)) { run.place(onto: asked) }
-            .help(TrackDayImport.Stray.addHelp(chosen: day != nil))
+        Button(TrackDayImport.Stray.addTitle(chosen: chosen)) { run.place(onto: asked) }
+            .help(TrackDayImport.Stray.addHelp(chosen: chosen))
             .accessibilityIdentifier("trackday.strays.thisDay")
         Button(one ? "Put on Its Own Day" : "Put on Their Own Days") { run.place(onto: nil) }
             .keyboardShortcut(.defaultAction)

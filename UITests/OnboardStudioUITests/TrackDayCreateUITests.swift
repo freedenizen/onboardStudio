@@ -87,17 +87,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
     @MainActor
     func testFilesOfOtherDaysGoOnTheirOwnDaysWhenToldTo() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout))
-        app.buttons["logbook.newTrackDay"].click()
-        let search = app.textFields["trackday.new.circuit"]
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout), "No New Track Day sheet")
-        search.click()
-        search.typeText("Sonoma")
-        let match = app.descendants(matching: .any).matching(identifier: "trackday.new.match.Sonoma Raceway").firstMatch
-        XCTAssertTrue(match.waitForExistence(timeout: Self.timeout), "The catalogue did not offer Sonoma")
-        match.click()
-        app.buttons["trackday.new.create"].click()
-        XCTAssertTrue(app.staticTexts["trackday.header.title"].waitForExistence(timeout: Self.timeout))
+        beginADayAtSonoma()
 
         testing("Add Fixture Sessions to Selected Day")
         let summary = finishAddingToDay(.ownDays)
@@ -136,6 +126,74 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         let days = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.day.'"))
         XCTAssertTrue(days.firstMatch.waitForExistence(timeout: Self.timeout), "No track day in the sidebar")
         XCTAssertEqual(days.count, 1, "A track day was made for the file dated apart")
+    }
+
+    /// #752: with a day chosen, Put on Their Own Days put a file dated unlike the rest on a track
+    /// day of its own, and the question about that one file (#655) was never asked. Now it is,
+    /// against the day the others went on, and the sheet stops naming the chosen day once nothing
+    /// went on it.
+    @MainActor
+    func testPutOnTheirOwnDaysAsksAboutTheFileDatedApart() throws {
+        launch(logbook: true)
+        let chosen = dayLabel(for: "Sonoma Raceway")
+        beginADayAtSonoma()
+
+        testing("More Fixtures", "Add Fixture Day With One File Dated Apart to Selected Day")
+        let question = app.staticTexts["trackday.strays.question"]
+        XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 3), "No question about the files")
+        XCTAssertEqual(text(of: question), "None of these 4 files is from \(chosen).")
+        XCTAssertTrue(app.staticTexts["Add Sessions to \(chosen)"].exists, "The sheet does not name the chosen day")
+        app.buttons[StrayAnswer.ownDays.rawValue].click()
+
+        // The second question: the one file, against the day the other three went on.
+        let again = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value BEGINSWITH '1 of these 4 files is not from '"), object: question)
+        XCTAssertEqual(XCTWaiter().wait(for: [again], timeout: Self.timeout * 3), .completed, text(of: question))
+        XCTAssertFalse(text(of: question).contains(chosen), text(of: question))
+        XCTAssertTrue(app.staticTexts["Add Files to Logbook"].exists, "The sheet still names the chosen day")
+        let add = app.buttons[StrayAnswer.thisDay.rawValue]
+        XCTAssertEqual(add.label.isEmpty ? add.title : add.label, "Add to That Day")
+        add.click()
+
+        let summary = app.staticTexts["trackday.summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout * 3), "No summary")
+        XCTAssertTrue(text(of: summary).hasPrefix("4 sessions added, on their own days"), text(of: summary))
+        XCTAssertTrue(app.staticTexts["Add Files to Logbook"].exists, "The report names a day it has nothing on")
+        XCTAssertFalse(app.staticTexts["Add Sessions to \(chosen)"].exists)
+        app.buttons["trackday.done"].click()
+
+        // Two days in the sidebar, the chosen one and the others': none for the file's own date.
+        let days = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.day.'"))
+        XCTAssertTrue(days.firstMatch.waitForExistence(timeout: Self.timeout), "No track day in the sidebar")
+        openEveryYear()
+        XCTAssertEqual(days.count, 2, "A track day was made for the file dated apart")
+    }
+
+    /// New Track Day… at Sonoma, which leaves the day chosen in the sidebar.
+    private func beginADayAtSonoma() {
+        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout))
+        app.buttons["logbook.newTrackDay"].click()
+        let search = app.textFields["trackday.new.circuit"]
+        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout), "No New Track Day sheet")
+        search.click()
+        search.typeText("Sonoma")
+        let match = app.descendants(matching: .any).matching(identifier: "trackday.new.match.Sonoma Raceway").firstMatch
+        XCTAssertTrue(match.waitForExistence(timeout: Self.timeout), "The catalogue did not offer Sonoma")
+        match.click()
+        app.buttons["trackday.new.create"].click()
+        XCTAssertTrue(app.staticTexts["trackday.header.title"].waitForExistence(timeout: Self.timeout))
+    }
+
+    /// Unfolds every year of the sidebar, so each day has its row (#485 folds all but the chosen
+    /// day's once the days span more than one).
+    private func openEveryYear() {
+        let years = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.year.'"))
+        for index in 0..<years.count {
+            let year = years.element(boundBy: index)
+            let row = app.outlineRows.containing(.staticText, identifier: year.identifier).firstMatch
+            let triangle = row.disclosureTriangles.firstMatch
+            if triangle.exists, (triangle.value as? Int) != 1 { triangle.click() }
+        }
     }
 
     /// The rows of the Logbook's table of sessions.

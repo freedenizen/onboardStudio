@@ -23,9 +23,12 @@ is kept in groups sessions under a day or an event first.*
    23 Aug 2026 · Sonoma Raceway*, each listed with what is different. **Put on Their Own Days**
    (the default) files each on the day its own date and circuit say; **Add to This Day** puts
    them on this day anyway, for a logger or a camera whose clock was wrong; **Leave Them Out**
-   adds none of them. Nothing is filed for them before the answer. When the new days are in
-   other years, the sidebar folds its days under their years; the year of the day you are on
-   stays open, with its row selected (#485).
+   adds none of them. Nothing is filed for them before the answer. Put on their own days, a file
+   dated unlike the others — a camera whose clock was wrong — is asked about once more, against
+   the day they went on: **Add to That Day**, **Put on Its Own Day** or **Leave It Out** (#752),
+   and the sheet's title, with nothing on the chosen day, says *Add Files to Logbook*. When the
+   new days are in other years, the sidebar folds its days under their years; the year of the
+   day you are on stays open, with its row selected (#485).
 5. **Add Files…** with no day chosen still works as before: each file goes on the day its date and
    circuit say, made if need be, and the sheet's line says which (*…, in 23 Aug 2026 · Sonoma*).
    Sessions from before days existed are placed the same way the first time the window opens.
@@ -33,5 +36,7 @@ is kept in groups sessions under a day or an event first.*
    the logbook; the files are not touched.
 
 Tests: `TrackDayCreateUITests.testADayIsBegunAndItsSessionsAddedUnderIt`,
-`TrackDayCreateUITests.testFilesOfOtherDaysGoOnTheirOwnDaysWhenToldTo`. Model: `TrackDayTests`,
-`TrackDayImportTests.filesGoOnTheChosenDayOrOnTheDayTheySay`, `TrackDayStraysTests`.
+`TrackDayCreateUITests.testFilesOfOtherDaysGoOnTheirOwnDaysWhenToldTo`,
+`TrackDayCreateUITests.testPutOnTheirOwnDaysAsksAboutTheFileDatedApart`. Model: `TrackDayTests`,
+`TrackDayImportTests.filesGoOnTheChosenDayOrOnTheDayTheySay`, `TrackDayStraysTests`,
+`TrackDayStraysOwnDaysTests`.
