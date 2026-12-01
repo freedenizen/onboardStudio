@@ -88,8 +88,13 @@ struct GPSRatingBadge: View {
     }
 
     static func help(_ gps: GPSQuality, units: CoachingUnits = .app) -> String {
-        (["GPS \(gps.rating.title.lowercased()): \(gps.measurements(units: units))"] + gps.messages(units: units))
+        (["GPS \(gps.rating.title.lowercased()): \(gps.measurements(units: units))"] + lines(gps, units: units))
             .joined(separator: "\n")
+    }
+
+    /// The findings, then what the Logbook's figures leave out (#753).
+    static func lines(_ gps: GPSQuality, units: CoachingUnits) -> [String] {
+        gps.messages(units: units) + [gps.leftOutMessage].compactMap(\.self)
     }
 }
 
@@ -111,7 +116,7 @@ struct GPSQualityGridRow: View {
                 }
                 Text(gps.measurements(units: units)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                ForEach(gps.messages(units: units), id: \.self) { message in
+                ForEach(GPSRatingBadge.lines(gps, units: units), id: \.self) { message in
                     Text(message).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }

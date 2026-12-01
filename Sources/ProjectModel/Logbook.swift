@@ -126,6 +126,9 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
     /// The grip the session showed (#558), and which reading said so (0: not yet).
     public var grip: GripRecord?
     public var gripMeasurement: Int
+    /// Which reading put `topSpeed`, `distanceMeters` and the laps' speeds on the entry (#753); 0
+    /// before they were read around the stretches its GPS cannot be trusted in.
+    public var figuresMeasurement: Int
     /// The track day the session belongs to (#392); `nil` only until `Logbook.ensureDays` runs.
     public var trackDayID: UUID?
     /// How long the file runs, from its first sample to its last (#392), so a clip can be matched
@@ -202,6 +205,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
         self.splitsMeasurement = 0
         self.gpsMeasurement = 0
         self.gripMeasurement = 0
+        self.figuresMeasurement = 0
         self.trackDayID = trackDayID
         self.durationSeconds = durationSeconds
         self.coaching = coaching
@@ -213,18 +217,6 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
 
     /// Whether its file is timed in runs of a point-to-point course (#552) rather than laps.
     public var isRuns: Bool { runLines != nil }
-
-    /// How to read its file again: with the importer that read it first, and in runs between its
-    /// lines when it is timed in runs, so a reference, a personal best or a re-reading of its laps
-    /// sees the same laps the logbook lists.
-    public var readingSettings: DataInputSettings {
-        var settings = DataInputSettings()
-        settings.importerID = file.importerID
-        settings.lapLine = runLines?.start
-        settings.runFinishLine = runLines?.finish
-        settings.measuresPerformance = measuresPerformance
-        return settings
-    }
 
     /// "Sonoma", else the file's track name, else the file's name.
     /// "Lot 4 – Course of 12 Oct 2026" for runs (#552), the circuit's name for laps.
@@ -288,7 +280,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
             modified
         case runLines, course, coursePath, penaltyPerCone, measuresPerformance, performance
         case lapMarks, optimalSources, gps, gpsMeasurement, grip, gripMeasurement
-        case weatherLookedUp
+        case weatherLookedUp, figuresMeasurement
     }
 
     public init(from decoder: any Decoder) throws {
@@ -326,6 +318,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
         // Absent before #558: the grip was never read.
         grip = try? c.decodeIfPresent(GripRecord.self, forKey: .grip)
         gripMeasurement = try c.decodeIfPresent(Int.self, forKey: .gripMeasurement) ?? 0
+        figuresMeasurement = try c.decodeIfPresent(Int.self, forKey: .figuresMeasurement) ?? 0
         trackDayID = try c.decodeIfPresent(UUID.self, forKey: .trackDayID)
         durationSeconds = try c.decodeIfPresent(Double.self, forKey: .durationSeconds)
         coaching = try? c.decodeIfPresent(CoachingSettings.self, forKey: .coaching)
@@ -360,12 +353,12 @@ extension LogbookEntry {
             ?? (try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil))
         let source = SourceFile(
             path: url.path, bookmark: bookmark, contentHash: hash, byteCount: bytes, importerID: importerID)
-        let stats = SessionStats(session: session)
         var entry = LogbookEntry(
             file: source, circuitID: circuitID, trackName: session.info.trackName, date: session.info.createdAt,
             car: car, driver: driver ?? session.info.driverName ?? "",
-            topSpeed: stats.topSpeed, distanceMeters: distance(of: session),
             durationSeconds: session.duration > 0 ? session.duration : nil)
+        // The top speed, the distance and the laps' speeds, read around the stretches its GPS
+        // cannot be trusted in (#753).
         entry.readLaps(of: session)
         return entry
     }

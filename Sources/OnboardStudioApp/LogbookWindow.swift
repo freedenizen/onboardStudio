@@ -21,6 +21,9 @@ import UniformTypeIdentifiers
     /// Sessions whose weather this run has asked for, so a failed request is not repeated on every
     /// reload; the next launch asks again.
     @ObservationIgnored var weatherAttempted: Set<UUID> = []
+    /// Sessions whose figures this run has read again (#753), so one whose file is gone is not
+    /// tried on every reload.
+    @ObservationIgnored var figuresAttempted: Set<UUID> = []
     /// The plan kept for each circuit (#330), by its catalogue id: what its card shows (#460).
     var plans: [String: NextSessionPlan] = [:]
     /// Every track definition kept, read with the plans: the configurations named at each circuit
@@ -99,6 +102,7 @@ import UniformTypeIdentifiers
         goals = logbook.goals()
         hasLoaded = true
         lookUpNewWeather()
+        readFiguresAgain()
     }
 
     /// Writes an edited day — its car, driver, conditions, notes, clips — and shows it. A change
@@ -122,25 +126,6 @@ import UniformTypeIdentifiers
         }
     }
 
-    /// Reads the sector times and speeds (#557), the GPS quality (#555) and the grip (#558) of a session entered
-    /// before they were kept, once, off the main thread, and writes them with no step of Undo:
-    /// they are the file's, not an edit, and Undo of an edit made before puts back laps that are
-    /// read again when next shown. A session whose file cannot be found is left as it was.
-    func readSplits(of entry: LogbookEntry) async {
-        guard entry.needsAReading, let session = await session(for: entry),
-            var latest = AppLogbook.shared.entry(id: entry.id), latest.needsAReading
-        else { return }
-        if latest.needsSplitReading { latest.readSplits(of: session) }
-        if latest.needsGPSReading { latest.readGPS(of: session) }
-        if latest.needsGripReading {
-            // Every lap's profile and the corners: off the main actor.
-            latest.grip = await Task.detached(priority: .utility) { GripRecord(session: session) }.value
-            latest.gripMeasurement = LogbookEntry.gripMeasurement
-        }
-        try? AppLogbook.shared.save(latest)
-        if let index = entries.firstIndex(where: { $0.id == latest.id }) { entries[index] = latest }
-    }
-
     // MARK: - Into a project
 
     /// A new project with the session's data file, its clips and `template` (#394), showing
@@ -150,6 +135,11 @@ import UniformTypeIdentifiers
         PendingLogbookOpen.shared.request = LogbookOpenRequest(
             entry: entry, clips: clipURLs(of: entry), template: template, then: then)
         NSDocumentController.shared.newDocument(nil)
+    }
+
+    /// Shows `entry` as it was just written, without reading the whole logbook again.
+    func replaceEntry(with entry: LogbookEntry) {
+        if let index = entries.firstIndex(where: { $0.id == entry.id }) { entries[index] = entry }
     }
 
     /// Shows `day` as it was just written, without reading the whole logbook again.

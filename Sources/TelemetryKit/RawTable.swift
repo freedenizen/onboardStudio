@@ -57,6 +57,10 @@ public struct RawTable: Sendable {
     public var lapMarkers: [RawLapMarker]
     /// Start/finish and sector gates the file carried, if it carried any (#71).
     public var lapGeometry = LapGeometry()
+    /// Where the file says its GPS receiver had no full fix (#753): the times of the rows it marks
+    /// so, as stretches. Only an importer that knows what its format's fix kinds mean reports them,
+    /// and the channels carry those rows as they always did; the Logbook's figures leave them out.
+    public var withoutFix: [GPSQuality.Gap] = []
 
     public init(info: SessionInfo, times: [Double], columns: [RawColumn], lapMarkers: [RawLapMarker] = []) {
         self.info = info

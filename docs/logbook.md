@@ -44,7 +44,22 @@ logbooks first and analysers second.
   `LogbookEntry+GPS.swift`): the rating's findings, the rate, dropouts, jumps, the logged
   accuracy, HDOP and satellites and the distance precision. `gpsMeasurement` says which reading it
   is from; an entry from before #555 reads 0 and is read the first time the session is shown, as
-  its splits are. A file without positions keeps no `gps` but is still marked read;
+  its splits are. A file without positions keeps no `gps` but is still marked read. Since #753
+  `gps` also keeps `unsoundStretches` — where the importer said the receiver had no full fix
+  (`RawTable.withoutFix`, GoPro only for now) joined with `jumpMarginSeconds` (5 s) either side
+  of each jump — and `distanceFromPositions`; a `gps` written before reads neither;
+- **the figures read around unsound GPS** (#753, `LogbookEntry+Figures.swift`) — the top speed,
+  the laps' top and lowest speeds, and a distance the builder derived from positions
+  (`TelemetrySession.isDerivedFromPositions(.distance)`) are read without `unsoundStretches`, a
+  derived distance as the path over the sound positions with a straight line across each stretch
+  — counted only when it is no faster than the session's top speed read the same way, else
+  nothing; with no speed every stretch is bridged, and steps between neighbouring sound
+  positions are never judged; a distance channel the file gave is max − min as before. With no stretch the figures are
+  exactly what they were. `figuresMeasurement` says which reading they are from: an entry from
+  before reads 0, and one whose figures could differ (a camera's recording, positions that jumped,
+  GPS never judged) is read again off the main thread when the Logbook loads
+  (`LogbookModel.readFiguresAgain` → `LogbookReferences.readFiguresAgain`), with no step of
+  Undo; one whose file cannot be read keeps its figures and is tried at the next launch;
 - **words** — notes and tags now; weather, track condition, temperature, tyres and setup come with
   #348, as optional keys the decoder already tolerates;
 - **the projects** made from it, by path and name (#349 fills them in);

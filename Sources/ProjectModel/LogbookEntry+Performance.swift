@@ -35,10 +35,23 @@ extension LogbookEntry {
             measuresPerformanceInForce ? session.performance ?? PerformanceRuns.measure(in: session) : nil
     }
 
-    /// How far the session drove, from its distance channel; `nil` without one.
+    /// How far the session drove, from its distance channel; `nil` without one. A distance the
+    /// builder worked out from the positions is measured again without the stretches its GPS
+    /// cannot be trusted in (#753), each bridged by a straight line when the car could have covered
+    /// it at no more than its top speed as the Logbook reads it, and counting nothing when it could
+    /// not; with no speed, every stretch is bridged. A distance the file gave is its own.
     public static func distance(of session: TelemetrySession) -> Double? {
-        guard let channel = session[.distance], let low = channel.minValue, let high = channel.maxValue, high > low
-        else { return nil }
+        guard let channel = session[.distance] else { return nil }
+        let stretches = session.unsoundStretches
+        if !stretches.isEmpty, session.isDerivedFromPositions(.distance), let latitude = session[.latitude],
+            let longitude = session[.longitude]
+        {
+            let top = SessionStats.topSpeed(of: session, leavingOut: stretches)
+            let path = DerivedChannels.pathLength(
+                latitude: latitude, longitude: longitude, leavingOut: stretches, fastestBridge: top)
+            return path.flatMap { $0 > 0 ? $0 : nil }
+        }
+        guard let low = channel.minValue, let high = channel.maxValue, high > low else { return nil }
         return high - low
     }
 }

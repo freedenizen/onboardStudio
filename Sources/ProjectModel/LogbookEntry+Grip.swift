@@ -33,8 +33,11 @@ extension LogbookEntry {
     /// Whether its grip is still to be read: it was entered before it was.
     public var needsGripReading: Bool { gripMeasurement < Self.gripMeasurement }
 
-    /// Something kept with the entry is from before it was read: sectors, GPS or grip.
-    public var needsAReading: Bool { needsSplitReading || needsGPSReading || needsGripReading }
+    /// Something kept with the entry is from before it was read: sectors, GPS, grip, or the
+    /// figures read around unsound GPS (#753).
+    public var needsAReading: Bool {
+        needsSplitReading || needsGPSReading || needsGripReading || needsFigureReading
+    }
 
     public mutating func readGrip(of session: TelemetrySession) {
         grip = GripRecord(session: session)

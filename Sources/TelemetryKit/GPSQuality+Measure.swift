@@ -12,9 +12,11 @@ extension GPSQuality {
     ///
     /// `latitude` and `longitude` are the channels as the file gave them, before any resampling,
     /// because a resampled channel has the resampler's rate rather than the logger's. Without them
-    /// the session's own channels are read.
+    /// the session's own channels are read. `withoutFix` is where the file says its receiver had no
+    /// full fix, as its importer reports it (`RawTable.withoutFix`); it is not part of the rating,
+    /// only of the stretches the Logbook's figures leave out.
     public static func measure(
-        _ session: TelemetrySession, latitude: Channel? = nil, longitude: Channel? = nil,
+        _ session: TelemetrySession, latitude: Channel? = nil, longitude: Channel? = nil, withoutFix: [Gap] = [],
         options: Options = Options()
     ) -> GPSQuality? {
         guard let latitude = latitude ?? session[.latitude], let longitude = longitude ?? session[.longitude]
@@ -31,7 +33,29 @@ extension GPSQuality {
         measured.longLaps = longLaps(in: session, factor: options.longLapFactor)
         measured.precisionMeters = (noise * noise + measured.precisionMeters * measured.precisionMeters).squareRoot()
         measured.findings = findings(of: measured, options: options)
+        measured.unsoundStretches = unsoundStretches(
+            withoutFix: withoutFix, jumps: measured.jumps, margin: options.jumpMarginSeconds)
+        measured.distanceFromPositions = session.isDerivedFromPositions(.distance)
         return measured
+    }
+
+    /// The stretches a figure read from the samples leaves out (#753): `withoutFix`, and `margin`
+    /// seconds either side of each jump; in order, overlapping ones joined. Dropouts alone are not
+    /// among them: a speed of the car's own reads true where the positions stopped.
+    public static func unsoundStretches(withoutFix: [Gap], jumps: [Double], margin: Double) -> [Gap] {
+        let margin = margin.isFinite ? max(margin, 0) : 0
+        let all = (withoutFix + jumps.map { Gap(start: $0 - margin, end: $0 + margin) })
+            .filter { $0.start.isFinite && $0.end.isFinite && $0.end >= $0.start }
+            .sorted { $0.start < $1.start }
+        var joined: [Gap] = []
+        for gap in all {
+            if let last = joined.last, gap.start <= last.end {
+                joined[joined.count - 1].end = max(last.end, gap.end)
+            } else {
+                joined.append(gap)
+            }
+        }
+        return joined
     }
 
     /// The GPS's own count of positions a second, when the file logs it: a column the file says came
@@ -229,11 +253,16 @@ extension GPSQuality {
 
 extension SessionBuilder {
     /// The session's GPS quality and its `gpsRate` channel, from the positions as they arrived.
+    /// `arrived` holds the positions as the file gave them; `withoutFix` is where it says its
+    /// receiver had no full fix (#753).
     static func addGPSQuality(
-        to session: inout TelemetrySession, latitude: Channel?, longitude: Channel?, options: Options
+        to session: inout TelemetrySession, arrived: [ChannelRole: Channel], withoutFix: [GPSQuality.Gap],
+        options: Options
     ) {
+        let latitude = arrived[.latitude]
+        let longitude = arrived[.longitude]
         session.gpsQuality = GPSQuality.measure(
-            session, latitude: latitude, longitude: longitude, options: options.gpsQuality)
+            session, latitude: latitude, longitude: longitude, withoutFix: withoutFix, options: options.gpsQuality)
         guard session[.gpsRate] == nil else { return }
         // The GPS's own figure when it logs one; the times say nothing when positions fill every row.
         if let logged = GPSQuality.loggedRate(in: session) {

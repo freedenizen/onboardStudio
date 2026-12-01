@@ -78,6 +78,59 @@ public enum DerivedChannels {
             role: .distance, name: "Distance (from GPS)", unit: .meters, times: pairs.times, values: cumulative)
     }
 
+    /// How far the positions travelled, leaving out those inside `stretches` (#753). Measured on
+    /// the same positions `distance(latitude:longitude:)` sums, and with no stretch exactly that sum.
+    ///
+    /// A step between two neighbouring positions is counted as it is. A step that spans a stretch
+    /// left out — two neighbouring kept positions with a stretch between their times — is the
+    /// straight line between them, as a dropout is bridged, but only when the car could have
+    /// covered it: no faster than `fastestBridge` (m/s), the session's top speed. A straight line
+    /// is shorter than the path the car took, so a true bridge is always slower than that; a
+    /// faster one joins a receiver that came back somewhere else to one that knew where the car
+    /// was, the two disagree, and it counts nothing. Without `fastestBridge` every bridge counts.
+    public static func pathLength(
+        latitude: Channel, longitude: Channel, leavingOut stretches: [GPSQuality.Gap], fastestBridge: Double? = nil
+    ) -> Double? {
+        guard let pairs = alignedPositions(latitude, longitude) else { return nil }
+        var outside = StretchCursor(stretches)
+        // The first stretch that ends after the last kept position: whether one lies between it
+        // and the next kept position.
+        var nextStretch = 0
+        var total = 0.0
+        var previous: Position?
+        var counted = 0
+        for index in pairs.times.indices where !outside.covers(pairs.times[index]) {
+            let time = pairs.times[index]
+            let lat = pairs.lat[index]
+            let lon = pairs.lon[index]
+            guard lat.isFinite, lon.isFinite else { continue }
+            if let previous {
+                let step = distance(lat1: previous.lat, lon1: previous.lon, lat2: lat, lon2: lon)
+                while nextStretch < stretches.count, stretches[nextStretch].end <= previous.time { nextStretch += 1 }
+                let bridges = nextStretch < stretches.count && stretches[nextStretch].start < time
+                if !bridges || Self.couldCover(step, in: time - previous.time, atMost: fastestBridge) {
+                    total += step
+                }
+            }
+            previous = Position(time: time, lat: lat, lon: lon)
+            counted += 1
+        }
+        return counted >= 2 ? total : nil
+    }
+
+    private struct Position {
+        let time: Double
+        let lat: Double
+        let lon: Double
+    }
+
+    /// Whether `metres` in `seconds` is no faster than `speed`; any distance when there is no speed.
+    private static func couldCover(_ metres: Double, in seconds: Double, atMost speed: Double?) -> Bool {
+        guard let speed else { return true }
+        guard seconds > 0 else { return metres == 0 }
+        return metres / seconds <= speed
+    }
+
     private struct AlignedPositions {
         let times: [Double]
         let lat: [Double]
