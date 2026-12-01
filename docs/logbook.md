@@ -51,8 +51,10 @@ logbooks first and analysers second.
 - **the figures read around unsound GPS** (#753, `LogbookEntry+Figures.swift`) — the top speed,
   the laps' top and lowest speeds, and a distance the builder derived from positions
   (`TelemetrySession.isDerivedFromPositions(.distance)`) are read without `unsoundStretches`, a
-  derived distance as the path over the sound positions with a straight line across each stretch;
-  a distance channel the file gave is max − min as before. With no stretch the figures are
+  derived distance as the path over the sound positions with a straight line across each stretch
+  — counted only when it is no faster than the session's top speed read the same way, else
+  nothing; with no speed every stretch is bridged, and steps between neighbouring sound
+  positions are never judged; a distance channel the file gave is max − min as before. With no stretch the figures are
   exactly what they were. `figuresMeasurement` says which reading they are from: an entry from
   before reads 0, and one whose figures could differ (a camera's recording, positions that jumped,
   GPS never judged) is read again off the main thread when the Logbook loads

@@ -14,7 +14,12 @@ struct SoundGPSFiguresTests {
     struct Drive {
         var seconds = 60.0
         var bad: ClosedRange<Double>?
-        /// Whether the importer reports `bad` as without a full fix.
+        /// A second stretch like `bad`.
+        var alsoBad: ClosedRange<Double>?
+        /// Positions 5 km east of the circle, as from a receiver that came back from a stretch
+        /// without a fix somewhere else and called it a full fix; the speed reads true.
+        var away: ClosedRange<Double>?
+        /// Whether the importer reports `bad` and `alsoBad` as without a full fix.
         var reported = true
         /// One position 20 m east of where the car is…
         var jumpAt: Double?
@@ -26,7 +31,7 @@ struct SoundGPSFiguresTests {
 
         static func cleanSpeed(_ time: Double) -> Double { 25 + 5 * sin(time / 5) }
 
-        func isBad(_ time: Double) -> Bool { bad?.contains(time) ?? false }
+        func isBad(_ time: Double) -> Bool { [bad, alsoBad].contains { $0?.contains(time) ?? false } }
 
         func table() -> RawTable {
             let times = (0..<Int(seconds * 10)).map { Double($0) / 10 }
@@ -40,6 +45,7 @@ struct SoundGPSFiguresTests {
                 var east = 100 * (1 - cos(angle))
                 if isBad(time) { east += index.isMultiple(of: 2) ? 400 : -400 }
                 if let jumpAt, abs(time - jumpAt) < 0.05 { east += 20 }
+                if away?.contains(time) ?? false { east += 5000 }
                 lat.append(38 + north / 110_540)
                 lon.append(-122 + east / (111_320 * cos(38 * Double.pi / 180)))
                 let fast = isBad(time) || (fastAroundJump?.contains(time) ?? false)
@@ -57,7 +63,11 @@ struct SoundGPSFiguresTests {
             var table = RawTable(
                 info: SessionInfo(sourceFormat: "test", createdAt: Date(timeIntervalSince1970: 1_780_000_000)),
                 times: times, columns: columns)
-            if let bad, reported { table.withoutFix = [GPSQuality.Gap(start: bad.lowerBound, end: bad.upperBound)] }
+            if reported {
+                table.withoutFix = [bad, alsoBad].compactMap { $0 }.map {
+                    GPSQuality.Gap(start: $0.lowerBound, end: $0.upperBound)
+                }
+            }
             return table
         }
 
@@ -104,6 +114,28 @@ struct SoundGPSFiguresTests {
         #expect((Self.raw(session).distance ?? 0) > 3 * distance, "not the leaps")
         #expect(entry.gps?.leftOutMessage?.hasPrefix("Top speed and distance are read without") == true)
         #expect(entry.figuresMeasurement == LogbookEntry.figuresMeasurement && !entry.needsFigureReading)
+    }
+
+    /// The receiver came back from a stretch without a fix 5 km away and drove on there, sure of
+    /// itself, until it leapt back across a second stretch: neither leap is a bridge the car could
+    /// have driven, so neither counts, and the drive at the far place is its steps.
+    @Test func aBridgeFasterThanTheCarCountsNothing() throws {
+        let drive = Drive(bad: 20...22, alsoBad: 28...30, away: 22.1...27.9, jumpMargin: 0)
+        let session = drive.session()
+        let entry = try drive.entry()
+        let distance = try #require(entry.distanceMeters)
+        // 0–19.9 s and 30.1–59.9 s on the circle, 22.1–27.9 s at the far place, all at 25 m/s.
+        let expected = 25 * (19.9 + (59.9 - 30.1) + (27.9 - 22.1))
+        #expect(abs(distance - expected) / expected < 0.015, "\(distance) against \(expected)")
+        #expect(distance < 2_000, "not the two 5 km leaps")
+        #expect(entry.topSpeed == drive.cleanTop { !(20...22).contains($0) && !(28...30).contains($0) })
+
+        // With no speed to judge a bridge by, every stretch is bridged, as before.
+        var unspeeded = session
+        unspeeded.remove(.speed)
+        let bridged = try #require(LogbookEntry.distance(of: unspeeded))
+        #expect(bridged > expected + 9_000, "both leaps")
+        #expect(bridged < (Self.raw(session).distance ?? 0), "still not the leaps inside the stretches")
     }
 
     @Test func aJumpIsLeftOutWithItsMarginAndAMarginOfNothingLeavesThemIn() throws {

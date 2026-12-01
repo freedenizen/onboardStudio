@@ -557,8 +557,9 @@ and the **distance** it drove are read only where its GPS could be trusted. Left
 stretches where the file says the receiver had no proper fix — a camera that has lost the sky goes
 on reporting speeds, often twice the car's — and five seconds either side of a position that jumped.
 A distance the session worked out from its positions is measured round those stretches, with a
-straight line across each, rather than counting every leap; a distance the logger recorded itself
-is used as it is. When anything was left out, the session's GPS line says so: *Top speed and
+straight line across each, rather than counting every leap. A straight line the car could not have
+covered at its top speed counts nothing: the receiver came back somewhere else, and nobody can say
+how far the car went in between. A distance the logger recorded itself is used as it is. When anything was left out, the session's GPS line says so: *Top speed and
 distance are read without the stretches where the GPS had no proper fix or a position jumped.*
 The rating is not changed by it, the channels keep every reading, and a speedometer or a Stat Card
 in a video still shows what the file says. Sessions added before this was done are read again from

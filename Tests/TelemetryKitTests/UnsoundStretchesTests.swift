@@ -86,6 +86,32 @@ struct UnsoundStretchesTests {
         let sound = try #require(
             DerivedChannels.pathLength(latitude: latitude, longitude: longitude, leavingOut: [Gap(start: 40, end: 49)]))
         #expect(abs(sound - 990) < 1, "39 s, the straight line from 39 s to 50 s, 49 s: 99 s at 10 m/s")
+        // The bridge is 110 m in 11 s: a car that does 10.1 m/s could have covered it, one that
+        // does 9.9 could not, and then it counts nothing.
+        let coverable = try #require(
+            DerivedChannels.pathLength(
+                latitude: latitude, longitude: longitude, leavingOut: [Gap(start: 40, end: 49)], fastestBridge: 10.1))
+        #expect(abs(coverable - sound) < 1e-9)
+        let uncoverable = try #require(
+            DerivedChannels.pathLength(
+                latitude: latitude, longitude: longitude, leavingOut: [Gap(start: 40, end: 49)], fastestBridge: 9.9))
+        #expect(abs(uncoverable - 880) < 1, "the bridge left out")
+        // Steps between neighbouring positions are never judged: with no stretch, every leap counts.
+        #expect(
+            DerivedChannels.pathLength(latitude: latitude, longitude: longitude, leavingOut: [], fastestBridge: 1)
+                == all)
+    }
+
+    @Test func aStretchWithNoSampleInsideStillMakesItsStepABridge() throws {
+        // A jump's own moment, between two samples: the step across it is a bridge, judged.
+        let times: [Double] = [0, 1, 2, 3]
+        let longitudes = [0, 10, 1_010, 1_020].map { $0 / 111_195.0 }
+        let latitude = Channel(role: .latitude, name: "lat", unit: .degrees, times: times, values: [0, 0, 0, 0])
+        let longitude = Channel(role: .longitude, name: "lon", unit: .degrees, times: times, values: longitudes)
+        let path = try #require(
+            DerivedChannels.pathLength(
+                latitude: latitude, longitude: longitude, leavingOut: [Gap(start: 1.5, end: 1.5)], fastestBridge: 20))
+        #expect(abs(path - 20) < 0.01, "10 m, the 1 km leap left out, 10 m")
     }
 
     @Test func aReadingKeptBeforeHasNoStretches() throws {
