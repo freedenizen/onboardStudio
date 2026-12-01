@@ -196,6 +196,13 @@ logger's or a camera's clock was wrong; **Leave Them Out** adds none of them. A 
 its own goes on the day, and one in which no circuit was recognised takes the day's — its line says
 so. A day whose circuit you typed, rather than chose from the catalogue, is compared by date alone.
 
+**Put on Their Own Days** then asks about a file dated unlike the rest, as adding with no day chosen
+does (below): when the files are another day's and one of them is dated a third day, the sheet stops
+again — *1 of these 4 files is not from* the day the others went on — with **Add to That Day**,
+**Put on Its Own Day** and **Leave It Out**. It asks that once. When nothing went on the day you
+chose, the sheet's title says **Add Files to Logbook** rather than naming it, and the report's first
+line says the sessions went on their own days.
+
 The circuit is recognised, the date read from the file, and a file already in the logbook is
 skipped, whatever it is called now. So is a session the logbook already has from another file:
 RaceChrono exports one session as CSV v2, CSV v3 and `.rcz`, and a folder holding more than one of

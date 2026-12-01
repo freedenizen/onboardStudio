@@ -128,13 +128,28 @@ extension TrackDayImport {
     }
 
     /// Files the kept-back files now that the user has said where: onto `day` whatever they say,
-    /// or — with no day — each onto the day its own date and circuit say, as `run` does when no
-    /// day is chosen. Nothing is read again except a clip's own GPS, when no session is its.
+    /// or — with no day — as `run` files a batch when no day is chosen. Nothing is read again
+    /// except a clip's own GPS, when no session is its.
+    ///
+    /// With no day, files read for a chosen day go through the rule for a file dated away from the
+    /// rest (#655, #752): one that is alone on its date, when the others' dated files are of one
+    /// day, comes back `.waiting` with `rest` set to that day, so the sheet can ask about it. Each
+    /// went on the day its own date said, and a recording from a camera whose clock was wrong
+    /// became a track day of its own. A file that has been asked about that once — its `rest` is
+    /// set — goes on its own day, and is not asked about again.
     public static func place(
         _ strays: [Stray], onto day: TrackDay?, into logbook: Logbook, tracks: TrackLibrary? = nil,
         car: String? = nil, driver: String? = nil
     ) -> [Report] {
         let batch = Batch(tracks: tracks, car: car, driver: driver, day: day)
+        guard day == nil else { return placeEach(strays, into: logbook, batch: batch) }
+        let asked = strays.filter { $0.rest != nil }
+        return placeApart(strays.filter { $0.rest == nil }, into: logbook, batch: batch)
+            + placeEach(asked, into: logbook, batch: batch)
+    }
+
+    /// Each file onto the batch's day, else onto the day its own date and circuit say.
+    static func placeEach(_ strays: [Stray], into logbook: Logbook, batch: Batch) -> [Report] {
         var reports: [Report] = []
         // The sessions before the clips, as `run` has them, so a clip and its log pair up.
         for stray in strays {
@@ -146,7 +161,7 @@ extension TrackDayImport {
             } else {
                 filed = file(reading, into: logbook, batch: batch)
             }
-            reports.append(report(filed, for: stray.url, chosen: day, logbook: logbook))
+            reports.append(report(filed, for: stray.url, chosen: batch.day, logbook: logbook))
         }
         for stray in strays {
             guard case .clip(let clip) = stray.kind else { continue }
@@ -156,9 +171,37 @@ extension TrackDayImport {
             } else {
                 filed = fileClipOrSayWhy(clip, first: stray.url, into: logbook, batch: batch)
             }
-            reports.append(report(filed, for: stray.url, chosen: day, logbook: logbook))
+            reports.append(report(filed, for: stray.url, chosen: batch.day, logbook: logbook))
         }
         return reports
+    }
+
+    /// Files read for a chosen day, filed with no day as `runApart` files a batch (#752): by the
+    /// date each was read with — `Stray.date` is `nil` for a file that is a stray by its circuit
+    /// alone — the sessions before the clips.
+    static func placeApart(_ strays: [Stray], into logbook: Logbook, batch: Batch) -> [Report] {
+        let ordered = strays.filter { !$0.isClip } + strays.filter(\.isClip)
+        var apart = Apart(logbook: logbook, batch: batch, count: ordered.count)
+        for (index, stray) in ordered.enumerated() {
+            switch stray.kind {
+            case .session(let reading):
+                // The same bytes filed since they were read — the file given twice.
+                if let existing = logbook.entry(forContentHash: reading.entry.file.contentHash) {
+                    let filed = Filed(outcome: .alreadyThere(existing))
+                    apart.reports[index] = report(filed, for: stray.url, chosen: nil, logbook: logbook)
+                } else {
+                    apart.take(stray.kind, dated: reading.entry.date, at: stray.url, index: index)
+                }
+            case .clip(let clip):
+                if let known = knownClip(clip, in: logbook) {
+                    let filed = Filed(outcome: .clipAlreadyThere(known))
+                    apart.reports[index] = report(filed, for: stray.url, chosen: nil, logbook: logbook)
+                } else {
+                    apart.take(stray.kind, dated: clip.recordedAt, at: stray.url, index: index)
+                }
+            }
+        }
+        return apart.finish()
     }
 
     /// The clip already on a day of the logbook, known by its fingerprint.

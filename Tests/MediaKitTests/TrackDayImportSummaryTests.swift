@@ -34,7 +34,7 @@ struct TrackDayImportSummaryTests {
         reports += (1...6).map { clip("GX01000\($0).MP4") }
         reports += (7...9).map { clip("GX01000\($0).MP4", madeSession: true) }
         #expect(
-            TrackDayImport.summary(of: reports, onChosenDay: false)
+            TrackDayImport.summary(of: reports, chosenDay: nil)
                 == "9 sessions added, 3 of them from camera recordings with no logger session, 9 clips.")
         #expect(reports.compactMap(\.addedEntry).count == 9)
     }
@@ -42,23 +42,58 @@ struct TrackDayImportSummaryTests {
     @Test func recordingsAloneAreSessionsToo() {
         let one = [clip("GX010001.MP4", madeSession: true)]
         #expect(
-            TrackDayImport.summary(of: one, onChosenDay: false)
+            TrackDayImport.summary(of: one, chosenDay: nil)
                 == "1 session added, from a camera recording with no logger session, 1 clip.")
         let two = one + [clip("GX010002.MP4", madeSession: true)]
         #expect(
-            TrackDayImport.summary(of: two, onChosenDay: false)
+            TrackDayImport.summary(of: two, chosenDay: nil)
                 == "2 sessions added, from camera recordings with no logger session, 2 clips.")
     }
 
+    /// #752: a recording read as a session of its own was never counted among the sessions that
+    /// went on their own days, so the line said some had when all had.
+    @Test func sessionsOnTheirOwnDaysAreCountedWithTheRecordingsReadAsSessions() {
+        let chosen = UUID()
+        let elsewhere = UUID()
+        func onDay(_ report: TrackDayImport.Report, _ day: UUID) -> TrackDayImport.Report {
+            let moved: TrackDayImport.Outcome
+            switch report.outcome {
+            case .added(var entry):
+                entry.trackDayID = day
+                moved = .added(entry)
+            case .clip(let clip, var session?):
+                session.trackDayID = day
+                moved = .clip(clip, session: session)
+            default: moved = report.outcome
+            }
+            return TrackDayImport.Report(url: report.url, outcome: moved, madeSession: report.madeSession)
+        }
+        let all = [
+            onDay(added("a.csv"), elsewhere), onDay(added("b.csv"), elsewhere),
+            onDay(clip("GX010001.MP4", madeSession: true), elsewhere),
+        ]
+        #expect(
+            TrackDayImport.summary(of: all, chosenDay: chosen)
+                == "3 sessions added, on their own days, 1 of them from a camera recording with no logger session, "
+                + "1 clip.")
+        let one = [onDay(clip("GX010001.MP4", madeSession: true), elsewhere)]
+        #expect(TrackDayImport.summary(of: one, chosenDay: chosen).hasPrefix("1 session added, on its own day, "))
+        let mixed = all + [onDay(added("c.csv"), chosen), onDay(clip("GX010002.MP4", madeSession: true), chosen)]
+        let said = TrackDayImport.summary(of: mixed, chosenDay: chosen)
+        #expect(said.hasPrefix("5 sessions added, 3 of them on their own days, "), "\(said)")
+        // With no day chosen, there is no elsewhere to speak of.
+        #expect(TrackDayImport.summary(of: all, chosenDay: nil).hasPrefix("3 sessions added, 1 of them from"))
+    }
+
     @Test func theRestOfTheLineIsAsItWas() {
-        #expect(TrackDayImport.summary(of: [], onChosenDay: false) == "Nothing in those files that this app reads.")
+        #expect(TrackDayImport.summary(of: [], chosenDay: nil) == "Nothing in those files that this app reads.")
         let reports = [
             added("a.csv"), clip("a.MP4"),
             TrackDayImport.Report(url: URL(fileURLWithPath: "/day/b.csv"), outcome: .alreadyThere(entry("b.csv"))),
             TrackDayImport.Report(url: URL(fileURLWithPath: "/day/notes.csv"), outcome: .notRecognised),
         ]
         #expect(
-            TrackDayImport.summary(of: reports, onChosenDay: false)
+            TrackDayImport.summary(of: reports, chosenDay: nil)
                 == "1 session added, 1 clip, 1 already in the logbook, 1 not read.")
     }
 

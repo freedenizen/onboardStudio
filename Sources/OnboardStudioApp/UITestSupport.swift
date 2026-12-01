@@ -338,6 +338,13 @@ struct UITestCommands: Commands {
                     LogbookModel.shared.trackDayRequest = TrackDayRequest(
                         urls: names.compactMap(UITestSupport.fixture))
                 }
+                // The same files added to the day chosen in the sidebar: none is from it (#752).
+                Button("Add Fixture Day With One File Dated Apart to Selected Day") {
+                    let names = ["racechrono-v2.csv", "session.vbo", "track.nmea", "racechrono-v3.csv"]
+                    let model = LogbookModel.shared
+                    model.trackDayRequest = TrackDayRequest(
+                        urls: names.compactMap(UITestSupport.fixture), day: model.selectedDay)
+                }
                 // The RaceChrono logger's archive, whose CAN channels have numbers for names (#657).
                 Button("Add Fixture Data (RaceChrono Archive)") { add(data: "session.rcz") }
                 Button("Add Fixture Data (GPX)") { add(data: "track.gpx") }
