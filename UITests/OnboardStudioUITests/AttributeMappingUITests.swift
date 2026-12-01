@@ -186,4 +186,111 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         expectAttributeWindow()
         expect(app.staticTexts["attributes.explanation"], toContain: "This file only")
     }
+
+    /// #755 (J61, J13): a project from a RaceChrono archive, whose engine channels have only the
+    /// logger's numbers, with the Classic Dash on it. The next step says why its gauges draw nothing,
+    /// whole even in a narrow window; Map Attributes… lists the attributes they wait for with
+    /// *Show every attribute* off and puts the keyboard on the first; the window says what the
+    /// inspector says about numbered channels; a numbered channel's entry in a column menu carries
+    /// its range; and mapping one makes its row ordinary and the count of gauges drop.
+    @MainActor
+    func testTheNextStepLeadsToTheAttributesTheGaugesWaitFor() throws {
+        let title = makeAProjectFromTheArchiveWithClassicDash()
+        expect(title, toRead: "Next step: Give 3 gauges their data")
+        expectTheBarToSayWhyInFull(below: title)
+
+        app.buttons["nextStep.action"].click()
+        expectAttributeWindow()
+        let showAll = app.descendants(matching: .any).matching(identifier: "attributes.showAll").firstMatch
+        XCTAssertTrue(showAll.waitForExistence(timeout: Self.timeout))
+        XCTAssertEqual(showAll.value as? Int, 0, "Show every attribute is on")
+        for attribute in ["rpm", "gear", "lateralG", "longitudinalG"] {
+            let row = app.staticTexts["attribute.\(attribute)"]
+            XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "\(attribute) is not listed")
+            XCTAssertTrue(text(of: row).contains("has no data"), "\(attribute) does not say why: \(text(of: row))")
+        }
+        XCTAssertFalse(app.staticTexts["attribute.brakePressureFront"].exists, "Every attribute is listed")
+        XCTAssertFalse(text(of: app.staticTexts["attribute.speed"]).contains("no data"), "Speed has its data")
+        let rpmSource = app.textFields["attribute.rpm.source"]
+        let focused = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in self.hasKeyboardFocus(rpmSource) }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [focused], timeout: Self.timeout), .completed, "RPM's column has no focus")
+
+        let notice = app.descendants(matching: .any).matching(identifier: "attributes.window.unnamed").firstMatch
+        XCTAssertTrue(
+            notice.waitForExistence(timeout: Self.timeout), "The window does not say the channels have no names")
+        XCTAssertTrue(text(of: notice).contains("2 channels have no name"), "Notice: \(text(of: notice))")
+        XCTAssertTrue(
+            app.buttons["attributes.window.unnamed.help"].exists, "No way from the notice to the guide")
+
+        let menuButton = app.menuButtons["attribute.rpm.source.menu"]
+        menuButton.click()
+        let entries = menuButton.menus.menuItems
+        let numbered = entries.matching(NSPredicate(format: "title BEGINSWITH 'canbus_10024 — '")).firstMatch
+        XCTAssertTrue(numbered.waitForExistence(timeout: Self.timeout), "The numbered channel has no range")
+        XCTAssertTrue(numbered.title.contains(" to "), "Not a range: \(numbered.title)")
+        XCTAssertFalse(
+            entries.matching(NSPredicate(format: "title BEGINSWITH 'speed — '")).firstMatch.exists,
+            "A named column is given a range")
+        numbered.click()
+
+        let rpm = app.staticTexts["attribute.rpm"]
+        let ordinary = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "NOT (label CONTAINS 'no data') AND NOT (value CONTAINS 'no data')"),
+            object: rpm)
+        XCTAssertEqual(XCTWaiter().wait(for: [ordinary], timeout: Self.timeout * 2), .completed, "RPM still waits")
+        XCTAssertEqual(rpmSource.value as? String, "canbus_10024", "The column's own name is not what was mapped")
+        expect(title, toRead: "Next step: Give 2 gauges their data")
+    }
+
+    /// A video, the RaceChrono archive lined up with it by a frame, and the Classic Dash: its
+    /// tachometer, gear and G plot have nothing to draw. Returns the next step's title.
+    @MainActor
+    private func makeAProjectFromTheArchiveWithClassicDash() -> XCUIElement {
+        launch()
+        addFixtureVideo()
+        testing("More Fixtures", "Add Fixture Data (RaceChrono Archive)")
+        XCTAssertTrue(sidebarInput("session").waitForExistence(timeout: Self.timeout), "Archive not listed")
+        // Lined up, by a hundredth of a second in the file's inspector, so the next step is past
+        // lining up.
+        sidebarInput("session").click()
+        let offset = app.textFields["sync.offset"]
+        XCTAssertTrue(offset.waitForExistence(timeout: Self.timeout), "No offset in the file's inspector")
+        reveal(offset)
+        offset.doubleClick()
+        app.typeKey("a", modifierFlags: .command)
+        offset.typeText("0.01\r")
+        expect(offset, toRead: "0.01")
+        menu("Project", "Apply Template", "Classic Dash")
+        let title = app.staticTexts["nextStep.title"]
+        XCTAssertTrue(title.waitForExistence(timeout: Self.timeout * 2), "No next step above the preview")
+        return title
+    }
+
+    /// The bar says the channels are there under numbers, and at the window's narrowest the detail
+    /// wraps instead of ending in "…".
+    @MainActor
+    private func expectTheBarToSayWhyInFull(below title: XCUIElement) {
+        let detail = app.staticTexts["nextStep.detail"]
+        expect(detail, toContain: "only the logger's numbers")
+        let window = app.windows.firstMatch
+        let width = window.frame.width
+        addTeardownBlock { @MainActor [weak self] in self?.resize(window, by: width - window.frame.width) }
+        resize(window, by: -2000)
+        XCTAssertGreaterThan(
+            detail.frame.height, title.frame.height * 1.5,
+            "The detail is one line at the window's narrowest, \(window.frame.width) pt: it is cut off")
+        let showAllSteps = app.buttons["nextStep.showAll"]
+        XCTAssertLessThanOrEqual(detail.frame.maxX, showAllSteps.frame.minX, "The detail runs under the buttons")
+        resize(window, by: width - window.frame.width)
+    }
+
+    /// Drags the window's bottom-right corner sideways; it stops at the window's minimum.
+    @MainActor
+    private func resize(_ window: XCUIElement, by points: CGFloat) {
+        guard abs(points) > 1, window.exists else { return }
+        let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(
+            CGVector(dx: -2, dy: -2))
+        corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(CGVector(dx: points, dy: 0)))
+    }
 }

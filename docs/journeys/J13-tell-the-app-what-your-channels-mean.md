@@ -16,11 +16,16 @@ logger names its channels differently.*
 7. **All of it from the keyboard** (#200): ⌘F, type `pressure (front)`, Return lands in that row's
    *From* field, type `brake_pressure_front` and Return. Tab walks the rows in reading order and
    Escape abandons a half-typed column.
+8. **Channels with no names** (#657, #755): an attribute that gauges on the video wait for is
+   listed even with *Show every attribute* off, and says so; above the rows, the window says how
+   many channels have only the logger's number, with a **?** to the guide; and each such channel
+   in the *From* menu shows its range in the file (`canbus_10024 — 780 to 7,150 · 20 Hz`).
 
 Tests: `AttributeMappingUITests` (mapping units, hiding unsupplied attributes, the scope sidebar,
 the resolved source, `testTabWalksTheTableInReadingOrder`,
 `testFilterAndReturnMapAnAttributeWithoutTheMouse`, `testEscapeAbandonsATypedColumn`,
-`testTheShortcutOpensTheWindowOnTheSelectedFile`),
+`testTheShortcutOpensTheWindowOnTheSelectedFile`,
+`testTheNextStepLeadsToTheAttributesTheGaugesWaitFor`),
 `ImportReportUITests.testAPressureAttributeIsMappedToAColumnAndShownInBar`,
 `testASourceChannelIsNotListedAsAnAttribute`. Model: `AttributeMappingTests`,
 `AttributeVocabularyTests`, `DisplayUnitTests`, `AttributeFilterTests`, `AttributeMappingScopeTests`.

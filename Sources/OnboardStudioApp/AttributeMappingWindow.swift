@@ -25,6 +25,9 @@ struct AttributeMappingWindow: View {
     @State private var filterSubmits = 0
     @FocusState private var filterFocused: Bool
     @FocusState private var focus: AttributeFocus?
+    /// Set by a request from the next step's Map Attributes…, for the table to put the keyboard on
+    /// the first attribute the gauges wait for (#755).
+    @State private var focusFirstWaiting = false
 
     private var active = ActiveEditor.shared
     private var router = AttributeWindowRouter.shared
@@ -116,7 +119,7 @@ struct AttributeMappingWindow: View {
         case .attributes:
             AttributeMappingGrid(
                 scope: scope, editor: active.editor, filter: filter, filterSubmits: filterSubmits,
-                showAll: $showEveryAttribute, focus: $focus)
+                showAll: $showEveryAttribute, focus: $focus, focusFirstWaiting: $focusFirstWaiting)
         }
     }
 
@@ -176,6 +179,7 @@ struct AttributeMappingWindow: View {
         router.request = nil
         if let scope = request.scope { storedScope = scope.storageValue }
         storedTab = request.tab
+        if request.focusesWaiting, request.tab == .attributes { focusFirstWaiting = true }
     }
 }
 
@@ -185,9 +189,11 @@ extension AttributeMappingWindow {
     /// Opens the window on `scope` and `tab`. The scope is the selected data input's when there is
     /// one, because that is the file the user was looking at when they asked.
     static func open(
-        _ openWindow: OpenWindowAction, scope: AttributeMappingScope? = nil, tab: Tab = .attributes
+        _ openWindow: OpenWindowAction, scope: AttributeMappingScope? = nil, tab: Tab = .attributes,
+        focusesWaiting: Bool = false
     ) {
-        AttributeWindowRouter.shared.request = AttributeWindowRouter.Request(scope: scope, tab: tab)
+        AttributeWindowRouter.shared.request = AttributeWindowRouter.Request(
+            scope: scope, tab: tab, focusesWaiting: focusesWaiting)
         openWindow(id: windowID)
     }
 
@@ -217,6 +223,9 @@ enum AttributeFocus: Hashable {
     struct Request: Equatable {
         var scope: AttributeMappingScope?
         var tab: AttributeMappingWindow.Tab
+        /// Whether the keyboard goes to the first attribute that gauges wait for: what the next
+        /// step's Map Attributes… sent the user to map (#755).
+        var focusesWaiting = false
         /// Two identical requests in a row are still two requests: the second must reapply what
         /// the user changed in between.
         let id = UUID()
@@ -235,21 +244,26 @@ struct OpenAttributeWindowButton: View {
     let identifier: String
     let scope: AttributeMappingScope?
     let tab: AttributeMappingWindow.Tab
+    let focusesWaiting: Bool
     @Environment(\.openWindow) private var openWindow
 
     init(
         _ title: String = "Map Attributes…", identifier: String = "attributes.open",
-        scope: AttributeMappingScope? = nil, tab: AttributeMappingWindow.Tab = .attributes
+        scope: AttributeMappingScope? = nil, tab: AttributeMappingWindow.Tab = .attributes,
+        focusesWaiting: Bool = false
     ) {
         self.title = title
         self.identifier = identifier
         self.scope = scope
         self.tab = tab
+        self.focusesWaiting = focusesWaiting
     }
 
     var body: some View {
-        Button(title) { AttributeMappingWindow.open(openWindow, scope: scope, tab: tab) }
-            .accessibilityIdentifier(identifier)
+        Button(title) {
+            AttributeMappingWindow.open(openWindow, scope: scope, tab: tab, focusesWaiting: focusesWaiting)
+        }
+        .accessibilityIdentifier(identifier)
     }
 }
 

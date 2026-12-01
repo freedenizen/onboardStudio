@@ -53,4 +53,33 @@ public enum UnnamedChannels {
     public static func notice(for session: TelemetrySession, namesInCSV: Bool) -> String? {
         notice(unnamed: count(in: session), rawAxes: hasOnlyRawAxes(session), namesInCSV: namesInCSV)
     }
+
+    /// The notice for `session`, saying that the CSV export carries the names when the file is a
+    /// RaceChrono archive: what the data file's inspector and the attribute window both say (#755).
+    public static func notice(for session: TelemetrySession) -> String? {
+        notice(for: session, namesInCSV: session.info.sourceFormat == "RaceChrono archive")
+    }
+
+    /// What tells a channel with no name apart where it is chosen (#755): its lowest and highest
+    /// value in the file, in the file's own numbers, and how often it was sampled — "4,100 to
+    /// 5,340 · 20 Hz", which is what `onboard probe` lists. `nil` for a channel with a name, or one
+    /// with no samples.
+    public static func range(of channel: Channel, locale: Locale = .current) -> String? {
+        guard isUnnamed(channel.role), let low = channel.minValue, let high = channel.maxValue else { return nil }
+        let number = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...2)).locale(locale)
+        var text = "\(low.formatted(number)) to \(high.formatted(number))"
+        if let rate = channel.sampleRate, rate.isFinite, rate > 0 {
+            let hertz = FloatingPointFormatStyle<Double>.number.precision(.significantDigits(1...3)).locale(locale)
+            text += " · \(rate.formatted(hertz)) Hz"
+        }
+        return text
+    }
+
+    /// The range of every channel of `session` that has no name, by the column it was read from:
+    /// what the attribute window's column menu shows beside each.
+    public static func ranges(in session: TelemetrySession, locale: Locale = .current) -> [String: String] {
+        session.orderedChannels.reduce(into: [:]) { ranges, channel in
+            if let text = range(of: channel, locale: locale) { ranges[channel.name] = text }
+        }
+    }
 }

@@ -17,6 +17,9 @@ struct SourceColumnField: View {
     let detected: String?
     /// Every column the file in view offers.
     let columns: [String]
+    /// What tells a column with no name apart — its range in the file — by column (#755). Shown
+    /// beside the column's name; what is written is still the name alone.
+    var columnRanges: [String: String] = [:]
     let identifier: String
     /// The attribute's name, for what VoiceOver calls the field and its menu.
     let accessibilityName: String
@@ -46,7 +49,7 @@ struct SourceColumnField: View {
                 // Completions as you type, chosen with ↓ and Return, so a column can be picked
                 // without leaving the keyboard.
                 .textInputSuggestions(suggestions, id: \.self) { column in
-                    Text(column).textInputCompletion(column)
+                    Text(title(of: column)).textInputCompletion(column)
                 }
                 // Escape abandons what was typed and ends the edit, as `CommittingTextField` does
                 // (#205).
@@ -62,7 +65,7 @@ struct SourceColumnField: View {
                 Button("Automatic") { set(nil) }
                 if !matches.isEmpty { Divider() }
                 ForEach(matches.prefix(40), id: \.self) { column in
-                    Button(column) { set(column) }
+                    Button(title(of: column)) { set(column) }
                 }
             } label: {
                 Image(systemName: "chevron.down")
@@ -88,6 +91,12 @@ struct SourceColumnField: View {
     /// come from (#196).
     private var placeholder: String {
         detected.map { "Automatic (\($0))" } ?? "Automatic"
+    }
+
+    /// A column as the menu shows it: its name, and for one the file gave no name, its range —
+    /// "canbus_10024 — 780 to 7,150 · 20 Hz" — which is how the RPM is told from a pedal (#755).
+    private func title(of column: String) -> String {
+        columnRanges[column].map { "\(column) — \($0)" } ?? column
     }
 
     private func set(_ column: String?) {

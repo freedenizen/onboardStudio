@@ -42,6 +42,45 @@ extension Project {
             return needed.allSatisfy { !names.contains($0) }
         }
     }
+
+    /// The channels the objects without data are waiting for, each with the labels of the objects
+    /// waiting, in the order the objects are drawn. These are what *Map Attributes…* sends the
+    /// user to map, so the attribute window lists them whatever else it shows (#755). `input`
+    /// narrows it to the objects reading that data input.
+    public func channelsWaitingForData(
+        _ channels: [InputID: [ChannelSummary]], input: InputID? = nil
+    ) -> [WaitingChannel] {
+        var waiting: [WaitingChannel] = []
+        for object in objectsWithoutData(channels) where input == nil || object.inputID == input {
+            for identifier in object.kind.neededChannels where !identifier.isEmpty {
+                if let index = waiting.firstIndex(where: { $0.identifier == identifier }) {
+                    if !waiting[index].objects.contains(object.label) { waiting[index].objects.append(object.label) }
+                } else {
+                    waiting.append(WaitingChannel(identifier: identifier, objects: [object.label]))
+                }
+            }
+        }
+        return waiting
+    }
+}
+
+/// A channel that objects on show need and their data file does not have (#755).
+public struct WaitingChannel: Hashable, Sendable {
+    /// The channel's identifier: an attribute's, such as `rpm`, for the objects a template lays out.
+    public var identifier: String
+    /// The labels of the objects waiting for it.
+    public var objects: [String]
+
+    public init(identifier: String, objects: [String]) {
+        self.identifier = identifier
+        self.objects = objects
+    }
+
+    /// What the attribute's row says of it: "RPM on the video has no data".
+    public var reason: String {
+        let names = ListFormatter.localizedString(byJoining: objects)
+        return "\(names) on the video \(objects.count == 1 ? "has" : "have") no data"
+    }
 }
 
 /// What the window says about objects with nothing to draw, before it suggests exporting (#658).
@@ -53,13 +92,26 @@ public enum ObjectsWithoutDataWording {
 
     /// "RPM, Gear and G have no channel in the data file and draw nothing. Map its columns to
     /// them, or remove them before you export."
-    public static func detail(_ labels: [String]) -> String {
+    ///
+    /// When the data file has channels known only by the logger's numbers (`unnamedChannels`), that
+    /// is the likelier reason, and saying it is what tells the user the data is there (#755).
+    public static func detail(_ labels: [String], unnamedChannels: Int = 0) -> String {
         let shown = Array(labels.prefix(3))
         let rest = labels.count - shown.count
         let names = ListFormatter.localizedString(byJoining: rest > 0 ? shown + ["\(rest) more"] : shown)
         let one = labels.count == 1
+        let them = one ? "it" : "them"
+        if unnamedChannels > 0 {
+            let channels =
+                unnamedChannels == 1
+                ? "1 channel with only the logger's number for a name"
+                : "\(unnamedChannels) channels with only the logger's numbers for names"
+            return "\(names) \(one ? "draws" : "draw") nothing: the data file has \(channels). "
+                + "Say which is the RPM, the throttle or the brake in Map Attributes, "
+                + "or remove \(them) before you export."
+        }
         return "\(names) \(one ? "has" : "have") no channel in the data file and \(one ? "draws" : "draw") nothing. "
-            + "Map its columns to \(one ? "it" : "them"), or remove \(one ? "it" : "them") before you export."
+            + "Map its columns to \(them), or remove \(them) before you export."
     }
 
     /// "Remove It" / "Remove Them".

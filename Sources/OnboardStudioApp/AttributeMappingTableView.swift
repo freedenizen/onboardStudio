@@ -70,8 +70,7 @@ struct DataInputAttributesSection: View {
     /// binds to a number, and the gauges that drew nothing did not say that this was why.
     @ViewBuilder
     private func unnamedChannels(in session: TelemetrySession) -> some View {
-        let fromArchive = session.info.sourceFormat == "RaceChrono archive"
-        if let notice = UnnamedChannels.notice(for: session, namesInCSV: fromArchive) {
+        if let notice = UnnamedChannels.notice(for: session) {
             Label(notice, systemImage: "questionmark.circle")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

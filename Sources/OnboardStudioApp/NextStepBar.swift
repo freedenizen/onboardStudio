@@ -22,7 +22,10 @@ struct NextStepBar: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Next step: \(step.title)").font(.callout.weight(.semibold))
                         .accessibilityIdentifier("nextStep.title")
-                    Text(step.detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    // Wrapped, not cut off: at the window's first-launch width the reason the
+                    // gauges draw nothing ended in "…" (#755). The help tag stays for a glance.
+                    Text(step.detail).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("nextStep.detail")
                         .help(step.detail)
                 }

@@ -76,4 +76,53 @@ struct ObjectsWithoutDataTests {
         #expect(ObjectsWithoutDataWording.removeTitle(1) == "Remove It")
         #expect(ObjectsWithoutDataWording.removeTitle(2) == "Remove Them")
     }
+
+    /// #755: what Map Attributes… sends the user to map, for the attribute window to list.
+    @Test func theChannelsWaitingAreTheOnesTheGaugesNeed() {
+        let input = InputID()
+        let project = project(input: input)
+        let gpsOnly = [input: channels(["speed", "latitude", "longitude", "canbus:10024"])]
+        let waiting = project.channelsWaitingForData(gpsOnly)
+        #expect(Set(waiting.map(\.identifier)) == ["rpm", "gear", "lateralG", "longitudinalG"])
+        #expect(waiting.first { $0.identifier == "rpm" }?.objects == ["RPM"])
+        #expect(waiting.first { $0.identifier == "lateralG" }?.objects == ["G"])
+        #expect(project.channelsWaitingForData(gpsOnly, input: InputID()).isEmpty, "another input's objects")
+        #expect(project.channelsWaitingForData(gpsOnly, input: input).count == 4)
+
+        // Once RPM is there, its row is an ordinary one again.
+        let withRPM = [input: channels(["speed", "rpm"])]
+        #expect(!project.channelsWaitingForData(withRPM).contains { $0.identifier == "rpm" })
+        let all = channels(["speed", "rpm", "gear", "lateralG", "longitudinalG"])
+        #expect(project.channelsWaitingForData([input: all]).isEmpty)
+    }
+
+    @Test func aChannelTwoObjectsWaitForNamesBoth() throws {
+        let input = InputID()
+        var project = project(input: input)
+        var second = try #require(project.displayObjects.first { $0.label == "RPM" })
+        second.id = DisplayObjectID()
+        second.label = "Rev Counter"
+        project.displayObjects.append(second)
+        let waiting = project.channelsWaitingForData([input: channels(["speed"])])
+        let rpm = waiting.first { $0.identifier == "rpm" }
+        #expect(rpm?.objects == ["RPM", "Rev Counter"])
+        #expect(rpm?.reason == "RPM and Rev Counter on the video have no data")
+        #expect(waiting.first { $0.identifier == "gear" }?.reason == "Gear on the video has no data")
+    }
+
+    @Test func theWordsSayWhenTheChannelsAreThereUnderNumbers() {
+        let one = ObjectsWithoutDataWording.detail(["Gear"], unnamedChannels: 1)
+        #expect(
+            one
+                == "Gear draws nothing: the data file has 1 channel with only the logger's number for a name. "
+                + "Say which is the RPM, the throttle or the brake in Map Attributes, or remove it before you export.")
+        let three = ObjectsWithoutDataWording.detail(["RPM", "Gear", "G"], unnamedChannels: 2)
+        #expect(
+            three.contains(" draw nothing: the data file has 2 channels with only the logger's numbers for names. "))
+        #expect(three.hasSuffix("in Map Attributes, or remove them before you export."))
+        #expect(!three.contains("no channel in the data file"))
+        // A file that simply has no such channel keeps the general sentence.
+        #expect(
+            ObjectsWithoutDataWording.detail(["RPM"], unnamedChannels: 0).contains("has no channel in the data file"))
+    }
 }
