@@ -95,6 +95,54 @@ struct TrackDayStraysOwnDaysTests {
         }
     }
 
+    /// The case #752 reported: the file dated apart is a camera recording whose clock was wrong.
+    @Test("A recording dated apart is asked about, and goes on the others' day or its own")
+    func aRecordingDatedApart() async throws {
+        for ontoTheRest in [true, false] {
+            let logbook = temporaryLogbook()
+            defer { try? FileManager.default.removeItem(at: logbook.directory) }
+            let chosen = try aDayInThePast(in: logbook)
+            let reports = await TrackDayImport.run(fixtures(Self.sameDay), into: logbook, day: chosen, strays: .kept)
+            let sessions = waiting(in: reports)
+            #expect(sessions.count == 3, "\(reports.map(\.line))")
+            // A recording with no GPS, its clock on a day neither the logs' nor the chosen one's.
+            let record = ClipRecord(
+                path: "/cards/GX010009.MP4", byteCount: 1, fingerprint: "invented-wrong-clock", durationSeconds: 60,
+                recordedAt: Date(timeIntervalSince1970: 1_600_000_000))
+            let clip = TrackDayImport.Stray(
+                url: URL(fileURLWithPath: record.path), date: record.recordedAt, kind: .clip(record))
+            #expect(clip.rest == nil)
+
+            let placed = TrackDayImport.place(sessions + [clip], onto: nil, into: logbook)
+            let entries = added(in: placed)
+            #expect(entries.count == 3, "\(placed.map(\.line))")
+            let ids = Set(entries.compactMap(\.trackDayID))
+            #expect(ids.count == 1 && !ids.contains(chosen.id))
+            let rest = try #require(ids.first.flatMap { logbook.day(id: $0) })
+            let odd = try #require(waiting(in: placed).first, "\(placed.map(\.line))")
+            #expect(waiting(in: placed).count == 1)
+            #expect(odd.isClip && odd.rest?.id == rest.id)
+            // No day for the recording yet, and it is on none.
+            #expect(Set(logbook.days().map(\.id)) == [chosen.id, rest.id])
+            #expect(logbook.days().allSatisfy { $0.clips.isEmpty })
+
+            let second = TrackDayImport.place([odd], onto: ontoTheRest ? rest : nil, into: logbook)
+            #expect(waiting(in: second).isEmpty, "\(second.map(\.line))")
+            #expect(second.first?.isClip == true, "\(second.map(\.line))")
+            if ontoTheRest {
+                #expect(logbook.day(id: rest.id)?.clips.map(\.fingerprint) == ["invented-wrong-clock"])
+                #expect(Set(logbook.days().map(\.id)) == [chosen.id, rest.id])
+            } else {
+                // Asked once, then put on a day of its own date.
+                let own = try #require(logbook.days().first { $0.id != chosen.id && $0.id != rest.id })
+                #expect(own.date == TrackDay.startOfDay(Date(timeIntervalSince1970: 1_600_000_000)))
+                #expect(own.clips.map(\.fingerprint) == ["invented-wrong-clock"])
+                #expect(logbook.days().count == 3)
+                #expect(logbook.day(id: rest.id)?.clips.isEmpty == true)
+            }
+        }
+    }
+
     @Test("Files of several days are all filed, none asked about")
     func severalDaysAreNotAskedAbout() async throws {
         let logbook = temporaryLogbook()
