@@ -86,6 +86,27 @@ enum UITestSupport {
         }
     }
 
+    /// Four more clips on the day chosen in the Logbook, copies of its first under other names, not
+    /// assigned to a session: more than the unfolded list shows at once (#758).
+    @MainActor
+    static func copyTheDaysClips() {
+        let model = LogbookModel.shared
+        guard var day = model.selectedDay.flatMap({ chosen in model.days.first { $0.id == chosen.id } }),
+            let first = day.clips.first
+        else { return }
+        for number in 1...4 {
+            var copy = first
+            copy.id = UUID()
+            let folder = URL(fileURLWithPath: first.path).deletingLastPathComponent()
+            copy.path = folder.appending(path: "copy-\(number).mp4").path
+            copy.fingerprint = "copy-\(number)-\(copy.id.uuidString)"
+            copy.sessionID = nil
+            copy.matchedBy = nil
+            day.clips.append(copy)
+        }
+        model.saveDay(day)
+    }
+
     /// Sets a preference given at launch as an argument, which no write to the preferences can
     /// override, to `value`: the setting changed while the app runs, as Settings changes it.
     static func setArgument(_ key: String, to value: String) {
@@ -387,6 +408,8 @@ struct UITestCommands: Commands {
                 // Settings ▸ Units ▸ Temperature changed while a window is on show (#758). The tests
                 // fix the unit with a launch argument, which Settings cannot override; this changes
                 // the argument instead, and never the Mac's own setting.
+                // A day of more clips than its list shows unfolded: copies of the selected day's (#758).
+                Button("Add Copies of the Day's Clips") { UITestSupport.copyTheDaysClips() }
                 Button("Show the Air in Fahrenheit") {
                     UITestSupport.setArgument(Preferences.temperatureUnit.key, to: "F")
                 }

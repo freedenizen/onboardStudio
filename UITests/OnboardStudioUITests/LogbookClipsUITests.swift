@@ -103,12 +103,29 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
         XCTAssertEqual(
             XCTWaiter().wait(for: [opened], timeout: Self.timeout), .completed, "A click on the word did not open it")
 
-        // Open: each pop-up at its own width, inside the window, and the sessions still there to
-        // click. (Its value is the whole title however it is drawn: a cut title is for the eye.)
+        // Open: each pop-up at its own width, inside the window. (Its value is the whole title
+        // however it is drawn: a cut title is for the eye.) Four clips: every row whole, its
+        // camera's times under its name, and nothing to scroll.
         let clips = app.popUpButtons.matching(NSPredicate(format: "identifier BEGINSWITH 'trackday.clip.'"))
         XCTAssertTrue(clips.firstMatch.waitForExistence(timeout: Self.timeout), "No clip listed")
         let first = clips.firstMatch.frame
         XCTAssertTrue(app.windows["Logbook"].frame.contains(first), "A clip's pop-up runs out of the window: \(first)")
+        let scrolling = app.scrollViews["trackday.header.clipList"]
+        XCTAssertFalse(scrolling.exists, "Four clips scroll")
+        expectEveryVisibleClipWhole(clips, within: nil)
+
+        // More than the list shows at once: it scrolls, at least two rows tall — not a slot of
+        // half a row — and each row in view is whole.
+        testing("More Fixtures", "Add Copies of the Day's Clips")
+        let more = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 8"), object: clips)
+        XCTAssertEqual(XCTWaiter().wait(for: [more], timeout: Self.timeout), .completed, "\(clips.count) clips")
+        XCTAssertTrue(scrolling.waitForExistence(timeout: Self.timeout), "Eight clips do not scroll")
+        let pitch = clips.element(boundBy: 1).frame.minY - clips.element(boundBy: 0).frame.minY
+        XCTAssertGreaterThan(pitch, 0)
+        XCTAssertGreaterThanOrEqual(
+            scrolling.frame.height, pitch * 2, "The list is \(scrolling.frame.height) tall, a row is \(pitch)")
+        XCTAssertLessThan(scrolling.frame.height, pitch * 8, "The list is not bounded")
+        expectEveryVisibleClipWhole(clips, within: scrolling.frame)
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
         let rowTypes = NSPredicate(
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
@@ -121,5 +138,21 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "The session could not be chosen")
         XCTAssertEqual(app.windows["Logbook"].frame, window, "The window changed its size")
+    }
+
+    /// Each clip whose pop-up is in view, within `area` when given, has its second line, the
+    /// camera's times, under it.
+    @MainActor
+    private func expectEveryVisibleClipWhole(_ clips: XCUIElementQuery, within area: CGRect?) {
+        var seen = 0
+        for index in 0..<clips.count {
+            let clip = clips.element(boundBy: index)
+            if let area, !area.contains(clip.frame) { continue }
+            seen += 1
+            let times = app.staticTexts["\(clip.identifier).recorded"]
+            XCTAssertTrue(times.exists, "No times under \(clip.identifier)")
+            if let area { XCTAssertLessThanOrEqual(times.frame.maxY, area.maxY + 1, "\(clip.identifier) is cut") }
+        }
+        XCTAssertGreaterThanOrEqual(seen, area == nil ? 4 : 2, "Only \(seen) clips in view")
     }
 }

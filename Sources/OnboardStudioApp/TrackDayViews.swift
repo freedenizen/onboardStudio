@@ -32,7 +32,13 @@ struct TrackDayHeader: View {
     private var units = AppUnits()
     /// How tall the unfolded clips may be before they scroll within themselves: four clips and a
     /// half, so the list says there is more, and the sessions under it stay in view (#758).
-    @ScaledMetric(relativeTo: .callout) private var clipListHeight = 170.0
+    @ScaledMetric(relativeTo: .callout) private var clipListHeight = 205.0
+    /// The clips' own height as last laid out, at the width they have.
+    @State private var clipListContent = 0.0
+    /// The unfolded list's height: its clips', up to the bound; the bound until they are measured.
+    private var shownClipListHeight: Double {
+        min(clipListContent > 0 ? clipListContent : clipListHeight, clipListHeight)
+    }
 
     enum Field: Hashable { case car, driver }
     enum ClipsShown { case automatic, open, closed }
@@ -201,9 +207,20 @@ struct TrackDayHeader: View {
         ) {
             Group {
                 if day.clips.count > 4 {
-                    ScrollView { clipList.padding(.trailing, 12) }
-                        .frame(maxHeight: clipListHeight)
-                        .accessibilityIdentifier("trackday.header.clipList")
+                    // As tall as the clips are, up to the bound: a scroll view takes whatever
+                    // height it is offered, and with only a maximum the table under it took the
+                    // room and left the list a slot of half a row. The height is measured at the
+                    // width the list has, so a line that wraps is measured again, never fixed.
+                    ScrollView {
+                        clipList.padding(.trailing, 12)
+                            .onGeometryChange(for: Double.self) {
+                                $0.size.height
+                            } action: { height in
+                                clipListContent = height
+                            }
+                    }
+                    .frame(height: shownClipListHeight)
+                    .accessibilityIdentifier("trackday.header.clipList")
                 } else {
                     clipList
                 }
@@ -250,6 +267,7 @@ struct TrackDayHeader: View {
                     let recorded = ClipMatcher.describe(clip)
                     Text(recorded).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
                         .help(recorded)
+                        .accessibilityIdentifier("trackday.clip.\(clip.name).recorded")
                         // Under the name, past the camera's symbol.
                         .padding(.leading, 24)
                 }
