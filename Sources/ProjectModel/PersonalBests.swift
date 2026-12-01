@@ -6,6 +6,9 @@ public struct PersonalBest: Hashable, Sendable {
     public var entryID: UUID
     public var seconds: Double
     public var lapNumber: Int?
+    /// When it was set: the date its session counts on (#754) — on a track day whose date was
+    /// corrected, the day's date at the session's own time of day; else the session's own date.
+    /// `nil` when the session's file gave no date, as before #754.
     public var date: Date?
     public var car: String
 
@@ -43,7 +46,8 @@ public enum PersonalBests {
             let seconds = quickest.bestLap
         else { return nil }
         return PersonalBest(
-            entryID: quickest.id, seconds: seconds, lapNumber: quickest.bestLapNumber, date: quickest.date,
+            entryID: quickest.id, seconds: seconds, lapNumber: quickest.bestLapNumber,
+            date: quickest.date == nil ? nil : quickest.countedDate,
             car: quickest.car)
     }
 
@@ -79,7 +83,7 @@ public enum PersonalBests {
     /// that only equals the best does not take it.
     public static func badges(in entries: [LogbookEntry]) -> [UUID: PersonalBestBadge] {
         let ordered = entries.sorted {
-            ($0.date ?? $0.dayDate ?? .distantFuture, $0.added) < ($1.date ?? $1.dayDate ?? .distantFuture, $1.added)
+            ($0.countedDate ?? .distantFuture, $0.added) < ($1.countedDate ?? .distantFuture, $1.added)
         }
         var bestSoFar: [String: (seconds: Double, holder: UUID)] = [:]
         var setters = Set<UUID>()
