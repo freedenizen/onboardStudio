@@ -552,6 +552,19 @@ poor above 3) and satellites (good from 8, poor below 5). Between good and poor 
 one re-rates every session in the Logbook and the import report at once, without reading a file
 again; **Restore Default Thresholds** puts them back.
 
+**What the Logbook's figures leave out.** A session's **top speed**, each lap's **Top** and **Min**,
+and the **distance** it drove are read only where its GPS could be trusted. Left out are the
+stretches where the file says the receiver had no proper fix — a camera that has lost the sky goes
+on reporting speeds, often twice the car's — and five seconds either side of a position that jumped.
+A distance the session worked out from its positions is measured round those stretches, with a
+straight line across each, rather than counting every leap; a distance the logger recorded itself
+is used as it is. When anything was left out, the session's GPS line says so: *Top speed and
+distance are read without the stretches where the GPS had no proper fix or a position jumped.*
+The rating is not changed by it, the channels keep every reading, and a speedometer or a Stat Card
+in a video still shows what the file says. Sessions added before this was done are read again from
+their files in the background when the Logbook opens, so the Season's distance comes right
+without choosing each one; one whose file cannot be found keeps the figures it had.
+
 ### What you can do with a session
 
 What can be done with the session stays at the foot of its detail, in view however many laps are
@@ -1950,7 +1963,8 @@ or leaves faster.
 ![The Season for 2026: track days, sessions, laps and distance, the best at each circuit, every circuit's best lap by visit, the most improved and most costly corner, a goal reached, and the plan still open](images/season.png)
 
 **Season** sums a year up — pick the year and, with more than one car, the car: track days,
-sessions, laps and the distance driven; personal bests set; the best at each circuit with its date, car and
+sessions, laps and the distance driven (each session's distance read where its GPS could be
+trusted — [what the Logbook's figures leave out](#how-good-a-sessions-gps-is)); personal bests set; the best at each circuit with its date, car and
 visits (track days), starred when it was new; a chart of every circuit's best of each track day; the
 most improved and the most costly corner against the track day before; the goals reached that year;
 and the plans still open at the circuits you visited. **Export as PDF…** for paper (the goals

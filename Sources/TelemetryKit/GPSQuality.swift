@@ -59,7 +59,8 @@ public struct GPSQuality: Hashable, Sendable, Codable {
         }
     }
 
-    /// A stretch with no position while the car was moving.
+    /// A stretch of the session's time: one with no position while the car was moving, one the
+    /// file says its receiver had no full fix in, or one a figure leaves out.
     public struct Gap: Hashable, Sendable, Codable {
         public var start: Double
         public var end: Double
@@ -86,6 +87,10 @@ public struct GPSQuality: Hashable, Sendable, Codable {
         public var poorDropoutSeconds = 3.0
         /// The change of speed between two fixes beyond which a position is a jump (m/s², ≈ 3 g).
         public var jumpAcceleration = 30.0
+        /// Seconds either side of a jump that the Logbook's top speed, lap speeds and distance leave
+        /// out (#753): a receiver that lost the car reports wrong speeds before and after the
+        /// position that gave it away.
+        public var jumpMarginSeconds = 5.0
         /// This many jumps make the data poor.
         public var poorJumpCount = 5.0
         /// Assumed error of a position when the file does not say (m).
@@ -123,11 +128,19 @@ public struct GPSQuality: Hashable, Sendable, Codable {
     public var precisionMeters: Double
     /// Everything that counts against the session, worst first. Empty when it is good.
     public var findings: [Finding]
+    /// The stretches whose speeds and positions the Logbook's figures leave out (#753), in order
+    /// and not overlapping: where the file says its receiver had no full fix, and the margin
+    /// either side of each jump. Empty when every stretch is sound, which is when the figures are
+    /// read from every sample. Not part of the rating.
+    public var unsoundStretches: [Gap]
+    /// Whether the session's distance was measured from these positions rather than given by the
+    /// file, so that leaving a stretch out shortens it.
+    public var distanceFromPositions: Bool
 
     public init(
         rateHertz: Double, dropouts: [Gap] = [], jumps: [Double] = [], accuracyMeters: Double? = nil,
         hdop: Double? = nil, satellites: Double? = nil, longLaps: [Int] = [], precisionMeters: Double,
-        findings: [Finding] = []
+        findings: [Finding] = [], unsoundStretches: [Gap] = [], distanceFromPositions: Bool = false
     ) {
         self.rateHertz = rateHertz
         self.dropouts = dropouts
@@ -138,6 +151,30 @@ public struct GPSQuality: Hashable, Sendable, Codable {
         self.longLaps = longLaps
         self.precisionMeters = precisionMeters
         self.findings = findings
+        self.unsoundStretches = unsoundStretches
+        self.distanceFromPositions = distanceFromPositions
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case rateHertz, dropouts, jumps, accuracyMeters, hdop, satellites, longLaps, precisionMeters, findings
+        case unsoundStretches, distanceFromPositions
+    }
+
+    /// A reading kept before #753 has no stretches: its figures were read from every sample, and
+    /// it says so until the file is read again.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        rateHertz = try c.decode(Double.self, forKey: .rateHertz)
+        dropouts = try c.decode([Gap].self, forKey: .dropouts)
+        jumps = try c.decode([Double].self, forKey: .jumps)
+        accuracyMeters = try c.decodeIfPresent(Double.self, forKey: .accuracyMeters)
+        hdop = try c.decodeIfPresent(Double.self, forKey: .hdop)
+        satellites = try c.decodeIfPresent(Double.self, forKey: .satellites)
+        longLaps = try c.decode([Int].self, forKey: .longLaps)
+        precisionMeters = try c.decode(Double.self, forKey: .precisionMeters)
+        findings = try c.decode([Finding].self, forKey: .findings)
+        unsoundStretches = try c.decodeIfPresent([Gap].self, forKey: .unsoundStretches) ?? []
+        distanceFromPositions = try c.decodeIfPresent(Bool.self, forKey: .distanceFromPositions) ?? false
     }
 
     /// The worst of the findings; good when there are none.

@@ -17,6 +17,14 @@ extension GPSQuality {
         findings.map { message(of: $0, units: units) }
     }
 
+    /// What the Logbook's figures leave out (#753), said after the findings; `nil` when they are
+    /// read from every sample.
+    public var leftOutMessage: String? {
+        guard !unsoundStretches.isEmpty else { return nil }
+        let figures = distanceFromPositions ? "Top speed and distance are" : "Top speed is"
+        return "\(figures) read without the stretches where the GPS had no proper fix or a position jumped."
+    }
+
     public func message(of finding: Finding, units: CoachingUnits) -> String {
         switch finding.issue {
         case .rate(let hertz, let wanted):

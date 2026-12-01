@@ -216,7 +216,11 @@ GoPro recordings carry a `gpmd` metadata track (GPMF) with GPS, accelerometer, g
 camera sensor streams. AVFoundation does not expose it, so `GPMFKit` reads the MP4 sample tables
 directly and parses the KLV payloads. HERO11 and later write `GPS9` (position, altitude, 2D/3D
 speed, UTC days and seconds, DOP, fix) at 10 Hz; samples without a fix keep their time but carry no
-position. The accelerometer and gyro (`ACCL`, `GYRO`, 200 Hz) become `aux:accel_x/y/z` in G and
+position. Rows without a full fix — a 2D fix, no fix, or a DOP above `maximumDOP` (10) — are
+reported beside the table as stretches (`RawTable.withoutFix`, #753): a 2D fix's speed and position
+stay in the channels as they always were, and only the Logbook's top speed, lap speeds and a
+distance worked out from the positions leave them out. `GPS5` (HERO10 and before) has no fix per
+row, so a recording that writes it reports none. The accelerometer and gyro (`ACCL`, `GYRO`, 200 Hz) become `aux:accel_x/y/z` in G and
 `aux:gyro_x/y/z` in rad/s, axes re-ordered by the stream's `ORIN` string.
 
 HERO8 and later also write `CORI` (camera orientation) and `IORI` (the orientation of the picture

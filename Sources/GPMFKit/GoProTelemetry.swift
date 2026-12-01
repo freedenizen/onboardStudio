@@ -240,9 +240,33 @@ public enum GoProTelemetry {
         if let start = zip(gathered.gps.times, gathered.gps.epochs).first(where: { $0.1 != nil }), let epoch = start.1 {
             info.createdAt = Date(timeIntervalSince1970: epoch - start.0)
         }
-        return RawTable(info: info, times: times, columns: columns)
+        var table = RawTable(info: info, times: times, columns: columns)
+        table.withoutFix = withoutFix(gathered.gps)
+        return table
     }
 
+    /// The stretches of GPS rows without a full fix (#753): a 2D fix or none, or a dilution of
+    /// precision worse than `maximumDOP`, a run of such rows one stretch from its first to its last.
+    /// A camera that has lost the sky still reports a speed and, with a 2D fix, a position, and both
+    /// can be far from the truth. The columns keep them as they were; this only says where they are.
+    /// GPS5 carries no fix of its own per row, so a GPS5 recording reports none.
+    static func withoutFix(_ gps: Series) -> [GPSQuality.Gap] {
+        var stretches: [GPSQuality.Gap] = []
+        var open: GPSQuality.Gap?
+        for (time, row) in zip(gps.times, gps.rows).sorted(by: { $0.0 < $1.0 }) {
+            let full = row[6] >= 3 && row[5] <= maximumDOP
+            if full {
+                if let stretch = open { stretches.append(stretch) }
+                open = nil
+            } else if open != nil {
+                open?.end = time
+            } else {
+                open = GPSQuality.Gap(start: time, end: time)
+            }
+        }
+        if let open { stretches.append(open) }
+        return stretches
+    }
 }
 
 // MARK: - Columns

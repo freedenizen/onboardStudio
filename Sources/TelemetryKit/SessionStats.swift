@@ -58,6 +58,14 @@ public struct SessionStats: Sendable, Equatable {
     /// unit (m/s). A lap still running when the file ends is read to its end; a lap with no speed
     /// sample is left out.
     public static func speedRanges(of laps: [Lap], in session: TelemetrySession) -> [Int: ClosedRange<Double>] {
+        speedRanges(of: laps, in: session, leavingOut: [])
+    }
+
+    /// The same, without the readings inside `stretches` (#753): a lap wholly inside them has no
+    /// range. With none, exactly what `speedRanges(of:in:)` gives.
+    public static func speedRanges(
+        of laps: [Lap], in session: TelemetrySession, leavingOut stretches: [GPSQuality.Gap]
+    ) -> [Int: ClosedRange<Double>] {
         guard let speed = session[.speed], let last = session.timeRange?.upperBound ?? speed.lastTime else {
             return [:]
         }
@@ -67,9 +75,10 @@ public struct SessionStats: Sendable, Equatable {
             var index = speed.times.firstIndex(atOrAfter: lap.start)
             var slowest = Double.infinity
             var fastest = -Double.infinity
+            var outside = StretchCursor(stretches)
             while index < speed.count, speed.times[index] <= end {
                 let value = speed.values[index]
-                if value.isFinite {
+                if value.isFinite, !outside.covers(speed.times[index]) {
                     slowest = min(slowest, value)
                     fastest = max(fastest, value)
                 }
@@ -80,9 +89,37 @@ public struct SessionStats: Sendable, Equatable {
         return ranges
     }
 
+    /// The session's top speed as the Logbook reads it (#753): the highest reading outside
+    /// `stretches`, in m/s. With none, exactly what `SessionStats(session:)` gives — a Stat Card
+    /// reads that one, and a saved project goes on showing the number it showed.
+    public static func topSpeed(of session: TelemetrySession, leavingOut stretches: [GPSQuality.Gap]) -> Double? {
+        guard let speed = session[.speed] else { return nil }
+        guard !stretches.isEmpty else { return speed.maxValue }
+        var outside = StretchCursor(stretches)
+        var top: Double?
+        for (time, value) in zip(speed.times, speed.values) where value.isFinite && !outside.covers(time) {
+            top = max(top ?? value, value)
+        }
+        return top
+    }
+
     private static func best(of laps: [Lap]) -> LapTime? {
         laps.compactMap { lap in lap.duration.map { LapTime(number: lap.number, seconds: $0) } }
             .min { $0.seconds < $1.seconds }
+    }
+}
+
+/// Whether each of a run of times, in order, falls inside one of `stretches`: one pass over both.
+struct StretchCursor {
+    private let stretches: [GPSQuality.Gap]
+    private var index = 0
+
+    init(_ stretches: [GPSQuality.Gap]) { self.stretches = stretches }
+
+    /// `time` must not be earlier than the one asked before.
+    mutating func covers(_ time: Double) -> Bool {
+        while index < stretches.count, stretches[index].end < time { index += 1 }
+        return index < stretches.count && stretches[index].start <= time
     }
 }
 

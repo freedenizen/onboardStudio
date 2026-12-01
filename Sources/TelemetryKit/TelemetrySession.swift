@@ -104,6 +104,9 @@ public struct TelemetrySession: Sendable {
     /// How far the positions can be trusted (#555), measured from the file's own positions before
     /// any resampling; `nil` without positions.
     public var gpsQuality: GPSQuality?
+    /// The roles whose channels the builder worked out from the positions rather than read from
+    /// the file (#753). Replacing such a channel takes its role out.
+    public private(set) var derivedFromPositions: Set<ChannelRole> = []
 
     public init(info: SessionInfo, channels: [Channel], laps: [Lap] = [], sectors: SectorAnalysis? = nil) {
         self.info = info
@@ -128,10 +131,27 @@ public struct TelemetrySession: Sendable {
 
     public mutating func add(_ channel: Channel) {
         channels[channel.role] = channel
+        derivedFromPositions.remove(channel.role)
     }
+
+    /// Adds a channel worked out from the positions, as the builder does when the file has none.
+    public mutating func addDerivedFromPositions(_ channel: Channel) {
+        add(channel)
+        derivedFromPositions.insert(channel.role)
+    }
+
+    /// Whether `role`'s channel was worked out from the positions rather than given by the file.
+    public func isDerivedFromPositions(_ role: ChannelRole) -> Bool {
+        channels[role] != nil && derivedFromPositions.contains(role)
+    }
+
+    /// The stretches the Logbook's figures leave out (#753); empty when the GPS was sound
+    /// throughout or the session has none.
+    public var unsoundStretches: [GPSQuality.Gap] { gpsQuality?.unsoundStretches ?? [] }
 
     public mutating func remove(_ role: ChannelRole) {
         channels[role] = nil
+        derivedFromPositions.remove(role)
     }
 
     /// Channels ordered: standard roles first (in a fixed order), then vehicle/aux alphabetically.

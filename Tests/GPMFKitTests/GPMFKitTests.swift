@@ -39,6 +39,7 @@ enum GPMFFixture {
         var days: Int
         var secs: Double
         var fix: Int
+        var dop = 1.5
     }
 
     struct AccelSample {
@@ -58,7 +59,7 @@ enum GPMFFixture {
             payload += be(Int32(row.speed * 1000 + 100))
             payload += be(Int32(row.days))
             payload += be(Int32(row.secs * 1000))
-            payload += be(Int16(150))  // DOP 1.5
+            payload += be(Int16(row.dop * 100))
             payload += be(Int16(row.fix))
         }
         var scale = Data()

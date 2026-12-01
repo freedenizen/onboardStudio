@@ -147,6 +147,27 @@ public enum LogbookReferences {
         return unread
     }
 
+    /// Reads again the files of the entries whose top speed, distance and lap speeds were read
+    /// before they left out the stretches the GPS cannot be trusted in (#753), and writes the
+    /// figures they come to now, with what the GPS said. Laps, times and everything the driver
+    /// wrote are left alone; each entry is fetched again just before it is written, so an edit
+    /// made while its file was read is kept. Returns the ids of those whose file could not be
+    /// found or read: they keep the figures they have.
+    public static func readFiguresAgain(of ids: [UUID], in logbook: Logbook) -> [UUID] {
+        var unread: [UUID] = []
+        for id in ids {
+            guard let entry = logbook.entry(id: id), entry.needsFigureReading else { continue }
+            guard let session = load(entry) else {
+                unread.append(id)
+                continue
+            }
+            guard var latest = logbook.entry(id: id), latest.needsFigureReading else { continue }
+            latest.readFigures(of: session)
+            try? logbook.save(latest)
+        }
+        return unread
+    }
+
     /// The reference lap's profile: `lap` of the entry's session, else its best lap.
     public static func profile(of entry: LogbookEntry, lap: Int?, session: TelemetrySession) -> LapProfile? {
         let number = lap ?? entry.bestLapNumber

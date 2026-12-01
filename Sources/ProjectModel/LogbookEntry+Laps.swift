@@ -47,8 +47,8 @@ extension LogbookEntry {
         fastestRollingLap = CoachingReference.fastestRolling.resolve(in: session)?.duration
         lapMeasurement = Self.lapMeasurement
         applyPenalties()
-        readSplits(of: session)
-        readGPS(of: session)
+        // The laps' sectors and speeds, the GPS and the top speed and distance (#753).
+        readFigures(of: session)
         readGrip(of: session)
         readCorners(of: session)
         readPerformance(of: session)
@@ -86,7 +86,8 @@ extension LogbookEntry {
     public mutating func readSplits(of session: TelemetrySession) {
         let sectors = session.sectors
         let listed = session.laps.listed
-        let speeds = SessionStats.speedRanges(of: listed, in: session)
+        // Not from the stretches its GPS cannot be trusted in (#753).
+        let speeds = SessionStats.speedRanges(of: listed, in: session, leavingOut: session.unsoundStretches)
         let unseenStarts = Set(
             listed.filter { lap in
                 !lap.isComplete && session.timeRange.map { lap.start <= $0.lowerBound + 0.5 } ?? false
@@ -131,6 +132,18 @@ extension LogbookEntry {
     public var bestMinSpeed: Double? { laps.filter(\.isComplete).compactMap(\.minSpeed).max() }
 
     // MARK: - The file
+
+    /// How to read its file again: with the importer that read it first, and in runs between its
+    /// lines when it is timed in runs, so a reference, a personal best or a re-reading of its laps
+    /// sees the same laps the logbook lists.
+    public var readingSettings: DataInputSettings {
+        var settings = DataInputSettings()
+        settings.importerID = file.importerID
+        settings.lapLine = runLines?.start
+        settings.runFinishLine = runLines?.finish
+        settings.measuresPerformance = measuresPerformance
+        return settings
+    }
 
     /// SHA-256 of the file, streamed, and its length.
     public static func hash(of url: URL) throws -> (hex: String, byteCount: Int) {

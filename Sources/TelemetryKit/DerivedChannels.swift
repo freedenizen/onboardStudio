@@ -78,6 +78,28 @@ public enum DerivedChannels {
             role: .distance, name: "Distance (from GPS)", unit: .meters, times: pairs.times, values: cumulative)
     }
 
+    /// How far the positions travelled, leaving out those inside `stretches` (#753): each gap is
+    /// bridged by the straight line between the positions either side, as a dropout is. Measured
+    /// on the same positions `distance(latitude:longitude:)` sums.
+    public static func pathLength(
+        latitude: Channel, longitude: Channel, leavingOut stretches: [GPSQuality.Gap]
+    ) -> Double? {
+        guard let pairs = alignedPositions(latitude, longitude) else { return nil }
+        var outside = StretchCursor(stretches)
+        var total = 0.0
+        var previous: (lat: Double, lon: Double)?
+        var counted = 0
+        for index in pairs.times.indices where !outside.covers(pairs.times[index]) {
+            let lat = pairs.lat[index]
+            let lon = pairs.lon[index]
+            guard lat.isFinite, lon.isFinite else { continue }
+            if let previous { total += distance(lat1: previous.lat, lon1: previous.lon, lat2: lat, lon2: lon) }
+            previous = (lat, lon)
+            counted += 1
+        }
+        return counted >= 2 ? total : nil
+    }
+
     private struct AlignedPositions {
         let times: [Double]
         let lat: [Double]

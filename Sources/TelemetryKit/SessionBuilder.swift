@@ -169,7 +169,7 @@ public enum SessionBuilder {
         // Pit-lane fragments cannot be the best lap, and every object can read the deltas to it.
         session.laps = LapDeltas.demotingShortLaps(session.laps, distance: session[.distance])
         for channel in LapDeltas.channels(for: session) { session.add(channel) }
-        addGPSQuality(to: &session, latitude: arrived[.latitude], longitude: arrived[.longitude], options: options)
+        addGPSQuality(to: &session, arrived: arrived, withoutFix: table.withoutFix, options: options)
         if let gripUsed = GripEnvelope.gripUsedChannel(of: session) { session.add(gripUsed) }
         // Before the sectors, whose corner-aware boundaries are placed between its corners.
         session.readCorners(as: options)
@@ -207,17 +207,17 @@ public enum SessionBuilder {
         if options.deriveSpeedFromPosition, session[.speed] == nil,
             let speed = DerivedChannels.speed(latitude: lat, longitude: lon)
         {
-            session.add(speed)
+            session.addDerivedFromPositions(speed)
         }
         if options.deriveHeadingFromPosition, session[.heading] == nil,
             let heading = DerivedChannels.heading(latitude: lat, longitude: lon)
         {
-            session.add(heading)
+            session.addDerivedFromPositions(heading)
         }
         if options.deriveDistanceFromPosition, session[.distance] == nil,
             let distance = DerivedChannels.distance(latitude: lat, longitude: lon)
         {
-            session.add(distance)
+            session.addDerivedFromPositions(distance)
         }
     }
 
