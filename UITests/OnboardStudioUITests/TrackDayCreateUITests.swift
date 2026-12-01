@@ -127,6 +127,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         let first = app.descendants(matching: .any)["trackday.report"].staticTexts.firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: Self.timeout), "No list of the files")
         XCTAssertTrue(text(of: first).hasPrefix(name), "\(text(of: first)) is first, not \(name)")
+        expectTrailing(.thisDay)
         // Return gives the answer the sheet recommends for one odd file: Add to That Day.
         app.typeKey(.return, modifierFlags: [])
         let summaryText = app.staticTexts["trackday.summary"]
@@ -155,6 +156,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 3), "No question about the files")
         XCTAssertEqual(text(of: question), "None of these 4 files is from \(chosen).")
         XCTAssertTrue(app.staticTexts["Add Sessions to \(chosen)"].exists, "The sheet does not name the chosen day")
+        expectTrailing(.ownDays)
         app.buttons[StrayAnswer.ownDays.rawValue].click()
 
         // The second question: the one file, against the day the other three went on.
@@ -165,6 +167,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.staticTexts["Add Files to Logbook"].exists, "The sheet still names the chosen day")
         let add = app.buttons[StrayAnswer.thisDay.rawValue]
         XCTAssertEqual(add.label.isEmpty ? add.title : add.label, "Add to That Day")
+        expectTrailing(.thisDay)
         add.click()
 
         let summary = app.staticTexts["trackday.summary"]
@@ -179,6 +182,16 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         XCTAssertTrue(days.firstMatch.waitForExistence(timeout: Self.timeout), "No track day in the sidebar")
         openEveryYear()
         XCTAssertEqual(days.count, 2, "A track day was made for the file dated apart")
+    }
+
+    /// The question's default answer is its trailing button, as a Mac sheet's default is (#757):
+    /// Put on Their Own Days for a day chosen first, Add to That Day for one file dated apart.
+    private func expectTrailing(_ answer: StrayAnswer, file: StaticString = #filePath, line: UInt = #line) {
+        let buttons = [StrayAnswer.thisDay.rawValue, StrayAnswer.ownDays.rawValue, "trackday.strays.leaveOut"]
+            .map { app.buttons[$0] }
+        let trailing = buttons.max { $0.frame.maxX < $1.frame.maxX }
+        XCTAssertEqual(
+            trailing?.identifier, answer.rawValue, "The default answer is not the last button", file: file, line: line)
     }
 
     /// New Track Day… at Sonoma, which leaves the day chosen in the sidebar.

@@ -263,11 +263,26 @@ private struct TrackDayImportReport: View {
         .help("The other files are in the logbook; \(one ? "this one is" : "these are") not added")
         .accessibilityIdentifier("trackday.strays.leaveOut")
         Spacer()
+        // The default answer trails, as a Mac sheet's default button does: so the two questions
+        // order their buttons differently on purpose (#757).
+        if chosen {
+            addToTheDay
+            ownDays
+        } else {
+            ownDays
+            addToTheDay
+        }
+    }
+
+    private var addToTheDay: some View {
         Button(TrackDayImport.Stray.addTitle(chosen: chosen)) { run.place(onto: asked) }
             .keyboardShortcut(chosen ? nil : .defaultAction)
             .help(TrackDayImport.Stray.addHelp(chosen: chosen))
             .accessibilityIdentifier("trackday.strays.thisDay")
-        Button(one ? "Put on Its Own Day" : "Put on Their Own Days") { run.place(onto: nil) }
+    }
+
+    private var ownDays: some View {
+        Button(run.strays.count == 1 ? "Put on Its Own Day" : "Put on Their Own Days") { run.place(onto: nil) }
             .keyboardShortcut(chosen ? .defaultAction : nil)
             .help("Each goes on the day its own date and circuit say, made if there is none yet")
             .accessibilityIdentifier("trackday.strays.ownDays")
