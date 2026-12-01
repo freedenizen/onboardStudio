@@ -46,4 +46,35 @@ struct UnnamedChannelsTests {
         #expect(axes.hasPrefix("Its accelerometer is in the logger's own axes"))
         #expect(!axes.contains("RaceChrono"), "the CSV's names are about the unnamed channels")
     }
+
+    /// #755: a channel with no name is told apart by its range where it is chosen.
+    @Test func aNumberedChannelReadsItsRangeAndANamedOneNothing() {
+        let english = Locale(identifier: "en_US")
+        let times = (0..<21).map { Double($0) / 20 }
+        let numbered = Channel(
+            role: .canbus("10024"), name: "canbus_10024", unit: .none, times: times,
+            values: times.map { 780 + $0 * 6370 })
+        #expect(UnnamedChannels.range(of: numbered, locale: english) == "780 to 7,150 · 20 Hz")
+        let fractional = Channel(
+            role: .canbus("7"), name: "canbus_7", unit: .none, times: [0], values: [0.125])
+        #expect(UnnamedChannels.range(of: fractional, locale: english) == "0.12 to 0.12", "one sample has no rate")
+        let named = Channel(role: .rpm, name: "rpm", unit: .none, times: times, values: times)
+        #expect(UnnamedChannels.range(of: named, locale: english) == nil)
+        let namedCAN = Channel(
+            role: .canbus("coolant_temp"), name: "coolant_temp", unit: .none, times: times, values: times)
+        #expect(UnnamedChannels.range(of: namedCAN, locale: english) == nil)
+        let german = UnnamedChannels.range(of: numbered, locale: Locale(identifier: "de_DE"))
+        #expect(german == "780 to 7.150 · 20 Hz", "the system's own number formatting")
+    }
+
+    @Test func theArchivesNumberedColumnsAreTheOnesWithARange() throws {
+        let archive = try RCZImporter().importSession(
+            at: Self.fixtures.appending(path: "session.rcz"), options: SessionBuilder.Options())
+        let ranges = UnnamedChannels.ranges(in: archive, locale: Locale(identifier: "en_US"))
+        #expect(ranges.count == 2)
+        for column in ranges.keys {
+            #expect(archive.sourceColumns.contains(column), "\(column) is not a column the menu offers")
+        }
+        #expect(ranges["speed"] == nil)
+    }
 }

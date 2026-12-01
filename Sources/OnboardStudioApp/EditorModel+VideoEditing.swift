@@ -1,6 +1,7 @@
 import Foundation
 import MediaKit
 import ProjectModel
+import TelemetryKit
 
 // MARK: - Clip sequences, arrangement and framing (M15)
 
@@ -154,7 +155,9 @@ extension EditorModel {
             steps.append(
                 GettingStartedStep(
                     title: ObjectsWithoutDataWording.title(withoutData.count), done: false,
-                    detail: ObjectsWithoutDataWording.detail(withoutData.map(\.label)), action: .mapAttributes))
+                    detail: ObjectsWithoutDataWording.detail(
+                        withoutData.map(\.label), unnamedChannels: unnamedChannelsBehindObjectsWithoutData),
+                    action: .mapAttributes))
         }
         steps.append(
             GettingStartedStep(
@@ -165,6 +168,20 @@ extension EditorModel {
 
     /// The objects on show whose data file has none of the channels they draw.
     var objectsWithoutData: [DisplayObject] { project.objectsWithoutData(loaded?.channelSummaries ?? [:]) }
+
+    /// The channels those objects wait for, with who is waiting (#755): what the attribute window
+    /// lists whatever else it shows. `input` narrows it to one data file's objects.
+    func channelsWaitingForData(input: InputID? = nil) -> [WaitingChannel] {
+        project.channelsWaitingForData(loaded?.channelSummaries ?? [:], input: input)
+    }
+
+    /// How many channels the data files of the objects without data know only by the logger's
+    /// number: when there are any, that is why the objects draw nothing, and the next step says so
+    /// rather than that the file has no such channel (#755).
+    var unnamedChannelsBehindObjectsWithoutData: Int {
+        let inputs = Set(objectsWithoutData.compactMap(\.inputID))
+        return inputs.reduce(0) { total, id in total + (sessions[id].map(UnnamedChannels.count(in:)) ?? 0) }
+    }
 
     /// Takes them out of the project: one step of Undo.
     func removeObjectsWithoutData() {

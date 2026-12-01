@@ -913,26 +913,8 @@ brake sensor is `brake_pressure_front` in a RaceChrono CSV and `66569` in the `.
 same session. **Attributes** are the app's names for what those numbers *mean* — Speed, Brake
 pressure (front), Coolant temperature, ABS — and they are the same whatever file you opened.
 
-**Channels with no names.** Some files carry channels with numbers for names. A RaceChrono `.rcz`
-archive is one: its engine channels — RPM, throttle, brake, gear, whatever the car's CAN bus gave
-the logger — are `canbus:10024`, `canbus:66569` and so on, because the archive does not hold the
-names. Nothing can draw from a number, so a tachometer, a gear readout or a throttle bar shows
-nothing until you say which channel it is. The data file's inspector says so above **Map
-Attributes…**, with how many there are. Three ways to tell them apart:
-
-- **Export the session from RaceChrono as CSV** and add that instead, or as well: the CSV carries
-  the names, and the app treats the two files as one session.
-- **Draw one.** Add a **Graph**, choose a numbered channel in its inspector and play a lap: RPM
-  climbs and falls with the gears, the throttle sits at one end or the other, a brake pressure
-  spikes before each corner.
-- **Read its range.** `onboard probe session.rcz` lists every channel with its lowest and highest
-  value and how often it was sampled; a channel from a few hundred to several thousand is the RPM,
-  one from 0 to 100 a pedal.
-
-The same archive holds the logger's accelerometer as **x_acc**, **y_acc** and **z_acc**: the
-logger's own axes, not the car's. The G plot draws nothing from them until you map the axis that
-points across the car to **Lateral G** and the one along it to **Longitudinal G**, which depends on
-how the logger is mounted.
+Some files name their channels only by numbers, which nothing can draw from until you say what
+each is: see [Channels with no names](#channels-with-no-names).
 
 **Project ▸ Map Attributes…** (⌥⌘A), or **Map Attributes…** in the data inspector or in Settings,
 opens the attribute window, pointed at the data file you have selected. One row per attribute,
@@ -976,6 +958,40 @@ explanation.
 The window remembers which level it was showing, which view, and whether every attribute was
 listed, between launches. Without a project open it still edits *All projects*: there are no
 columns to choose from then, but you can type a column's name.
+
+##### Channels with no names
+
+Some files carry channels with numbers for names. A RaceChrono `.rcz` archive is one: its engine
+channels — RPM, throttle, brake, gear, whatever the car's CAN bus gave the logger — are
+`canbus:10024`, `canbus:66569` and so on, because the archive does not hold the names. Nothing can
+draw from a number, so a tachometer, a gear readout or a throttle bar shows nothing until you say
+which channel it is.
+
+The app says so where you will look. The next step above the preview says the gauges draw nothing
+because the file's channels have only the logger's numbers, and its **Map Attributes…** opens the
+attribute window with the attributes those gauges wait for listed — *RPM on the video has no
+data* under the attribute — even while *Show every attribute* is off, and the keyboard in the first
+one's *From* field. Above the rows, the window says how many channels have no name, as the data
+file's inspector does; its **?** button opens this page. In the *From* menu each numbered channel
+shows its lowest and highest value in the file and how often it was sampled, such as
+`canbus_10024 — 780 to 7,150 · 20 Hz`. Choose one and the attribute is mapped to it; once the
+gauges have their data, their rows are ordinary rows again.
+
+Three ways to tell them apart:
+
+- **Export the session from RaceChrono as CSV** and add that instead, or as well: the CSV carries
+  the names, and the app treats the two files as one session.
+- **Draw one.** Add a **Graph**, choose a numbered channel in its inspector and play a lap: RPM
+  climbs and falls with the gears, the throttle sits at one end or the other, a brake pressure
+  spikes before each corner.
+- **Read its range.** The *From* menu shows each numbered channel's range beside its number;
+  `onboard probe session.rcz` lists the same, with every other channel. A channel from a few
+  hundred to several thousand is the RPM, one from 0 to 100 a pedal.
+
+The same archive holds the logger's accelerometer as **x_acc**, **y_acc** and **z_acc**: the
+logger's own axes, not the car's. The G plot draws nothing from them until you map the axis that
+points across the car to **Lateral G** and the one along it to **Longitudinal G**, which depends on
+how the logger is mounted. The window's notice says this too.
 
 #### What the import read
 

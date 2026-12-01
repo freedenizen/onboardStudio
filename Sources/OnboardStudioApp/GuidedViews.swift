@@ -320,9 +320,11 @@ struct StepButtons: View {
 
     /// Map Attributes… and Remove Them, neither losing the end of its name.
     @ViewBuilder private var dataButtons: some View {
+        // The window lists the attributes the gauges wait for and puts the keyboard on the first
+        // one's column (#755): what the step sent the user to map is where they land.
         OpenAttributeWindowButton(
             GettingStartedSection.label(for: step.action), identifier: identifier,
-            scope: AttributeMappingWindow.scope(for: editor)
+            scope: AttributeMappingWindow.scope(for: editor), focusesWaiting: true
         )
         .fixedSize()
         Button(ObjectsWithoutDataWording.removeTitle(editor.objectsWithoutData.count)) {
