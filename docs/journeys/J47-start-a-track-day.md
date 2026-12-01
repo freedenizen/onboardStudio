@@ -25,8 +25,10 @@ is kept in groups sessions under a day or an event first.*
    them on this day anyway, for a logger or a camera whose clock was wrong; **Leave Them Out**
    adds none of them. Nothing is filed for them before the answer. Put on their own days, a file
    dated unlike the others — a camera whose clock was wrong — is asked about once more, against
-   the day they went on: **Add to That Day**, **Put on Its Own Day** or **Leave It Out** (#752),
-   and the sheet's title, with nothing on the chosen day, says *Add Files to Logbook*. When the
+   the day they went on: **Add to That Day** (the default since #757), **Put on Its Own Day** or
+   **Leave It Out** (#752), and the sheet's title, with nothing on the chosen day, says *Add Files
+   to Logbook* — as it does for a folder that was all in the logbook already (#757). The files a
+   question is about are listed first. When the
    new days are in other years, the sidebar folds its days under their years; the year of the
    day you are on stays open, with its row selected (#485).
 5. **Add Files…** with no day chosen still works as before: each file goes on the day its date and

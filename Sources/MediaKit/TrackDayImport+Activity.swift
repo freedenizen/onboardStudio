@@ -21,12 +21,18 @@ extension TrackDayImport {
         public var step: Step?
         /// Its sheet was sent away with Continue in Background.
         public var isInBackground: Bool
+        /// Stop was pressed, and the file in hand is being finished (#757).
+        public var isStopping: Bool
 
-        public init(phase: Phase, step: Step? = nil, isInBackground: Bool = false) {
+        public init(phase: Phase, step: Step? = nil, isInBackground: Bool = false, isStopping: Bool = false) {
             self.phase = phase
             self.step = step
             self.isInBackground = isInBackground
+            self.isStopping = isStopping
         }
+
+        /// Stop can end it: the files are still to be read, or being read (#757).
+        public var canStop: Bool { (phase == .waiting || phase == .reading) && !isStopping }
 
         /// The sheet comes back unasked: there is a question only the user can answer, or the
         /// report to read.
@@ -41,7 +47,8 @@ extension TrackDayImport {
 
         /// The line beside the progress bar.
         public var line: String {
-            switch phase {
+            if isStopping, phase == .waiting || phase == .reading { return "Stopping after the file being read…" }
+            return switch phase {
             case .waiting: "Waiting for the files before these…"
             case .reading: step?.sentence ?? "Looking for files…"
             case .asking: "Some files are from another day."
@@ -71,5 +78,16 @@ extension TrackDayImport {
         /// What the project's status line says when the sheet is sent away from its window.
         public static let sentToBackground =
             "Adding the files to the logbook. The report comes back when they are in."
+
+        /// Stop's help tag, in the sheet and in the Logbook's bar.
+        public static let stopHelp =
+            "Stop after the file being read: what was added stays, and the report says how far it got"
+
+        /// The Logbook's empty list while files are read into it (#757): it said "No Track Days Yet"
+        /// and offered to add a first day. "Reading file 3 of 20 into the logbook."
+        public var fillingSentence: String {
+            guard phase == .reading, let step else { return "Files are being added to the logbook." }
+            return "Reading file \(step.index + 1) of \(step.count) into the logbook."
+        }
     }
 }

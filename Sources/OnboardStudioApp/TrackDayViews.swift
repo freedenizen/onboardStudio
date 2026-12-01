@@ -206,8 +206,8 @@ struct TrackDayHeader: View {
         return "\(clips), \(unassigned) not assigned to a session"
     }
 
-    /// The camera's clips, each with the session it is the picture of — matched by the clocks,
-    /// or chosen here.
+    /// The camera's clips, each with the session it goes with — matched by the clocks, or chosen
+    /// here.
     private var clipList: some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(day.clips) { clip in
@@ -224,15 +224,25 @@ struct TrackDayHeader: View {
                     }
                     .labelsHidden()
                     .frame(maxWidth: 240)
-                    .help(
-                        clip.matchedBy == .clock
-                            ? "Matched by the camera's clock and the log's" : "The session this clip is the picture of"
-                    )
+                    .help(Self.matchHelp(clip.matchedBy))
                     .accessibilityLabel("Session of \(clip.name)")
                     .accessibilityIdentifier("trackday.clip.\(clip.name)")
                 }
                 .font(.callout)
             }
+        }
+    }
+
+    /// How the clip came to go with its session, for the pop-up's help tag: never "by the
+    /// camera's clock" for a clip that was not matched by it (#757).
+    static func matchHelp(_ match: ClipRecord.Match?) -> String {
+        switch match {
+        case .clock: "Matched by the camera's clock and the log's"
+        case .onlySessionThatDay: "The day's only session; the camera's clock did not place it"
+        case .onlySessionWithoutClip:
+            "Its clock said another day, so it went with the one session of this day that had no video"
+        case .byHand: "The session you gave this clip"
+        case nil: "The session this clip goes with"
         }
     }
 

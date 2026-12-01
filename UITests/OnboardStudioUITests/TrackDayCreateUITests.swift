@@ -109,7 +109,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
 
     /// #655: with no day chosen, a file dated away from the rest went on a track day of its own
     /// without a word. The sheet asks, as it does for a day chosen first, and the answer for a
-    /// clock that was wrong puts the file on the day of the others.
+    /// clock that was wrong puts the file on the day of the others — Return's answer since #757.
     @MainActor
     func testAFileDatedAwayFromTheRestIsAskedAboutWithNoDayChosen() throws {
         launch(logbook: true)
@@ -117,10 +117,22 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         testing("More Fixtures", "Add Fixture Day With One File Dated Apart")
         let question = app.staticTexts["trackday.strays.question"]
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 3), "The sheet did not ask about the file")
-        XCTAssertTrue(text(of: question).hasPrefix("1 of these 4 files is not from "), text(of: question))
+        let asked = text(of: question)
+        XCTAssertTrue(asked.hasPrefix("1 of these 4 files is not from "), asked)
         let add = app.buttons[StrayAnswer.thisDay.rawValue]
         XCTAssertEqual(add.label.isEmpty ? add.title : add.label, "Add to That Day")
-        let summary = finishAddingToDay(.thisDay)
+        // #757: the question names its file, and the file's line is first in the list beneath.
+        let name = try XCTUnwrap(asked.components(separatedBy: ": ").last?.dropLast().description, asked)
+        XCTAssertTrue(name.contains("."), asked)
+        let first = app.descendants(matching: .any)["trackday.report"].staticTexts.firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: Self.timeout), "No list of the files")
+        XCTAssertTrue(text(of: first).hasPrefix(name), "\(text(of: first)) is first, not \(name)")
+        // Return gives the answer the sheet recommends for one odd file: Add to That Day.
+        app.typeKey(.return, modifierFlags: [])
+        let summaryText = app.staticTexts["trackday.summary"]
+        XCTAssertTrue(summaryText.waitForExistence(timeout: Self.timeout * 3), "Return did not answer the question")
+        let summary = text(of: summaryText)
+        app.buttons["trackday.done"].click()
         XCTAssertTrue(summary.hasPrefix("4 sessions added"), summary)
         // One day holds all four: none was made for the file's own date.
         let days = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.day.'"))

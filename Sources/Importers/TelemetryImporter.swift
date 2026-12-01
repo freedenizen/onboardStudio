@@ -1,7 +1,11 @@
 import Foundation
 import TelemetryKit
 
-public enum ImportError: Error, Equatable, CustomStringConvertible {
+/// Why a logger's file could not be read. `description` is the reader's account, for the log and
+/// the command line; `errorDescription` is the driver's (#757): what is wrong with the file and what
+/// to do, with no type name and no number — the Logbook's report printed "The operation couldn't be
+/// completed. (Importers.ImportError error 0.)". A new case gets both.
+public enum ImportError: LocalizedError, Equatable, CustomStringConvertible {
     case unreadableText
     case unrecognisedFormat
     case missingHeader(String)
@@ -17,6 +21,20 @@ public enum ImportError: Error, Equatable, CustomStringConvertible {
         case .missingColumn(let name): "Required column not found: \(name)."
         case .noData: "The file contains no data rows."
         case .malformed(let detail): "Malformed file: \(detail)."
+        }
+    }
+
+    public var errorDescription: String? {
+        switch self {
+        case .unreadableText: "It is not text this app can read, so it may be damaged; export it again from the logger."
+        case .unrecognisedFormat: "It is not a data file this app reads."
+        case .missingHeader:
+            "The start of the file, where the logger says what it recorded, is missing or damaged; export it "
+                + "again from the logger."
+        case .missingColumn(let name):
+            "It has no \(name) column, which a file of its kind always has; export it again from the logger."
+        case .noData: "Nothing was recorded in it. If the logger recorded that session, export it again."
+        case .malformed: "It is damaged or cut short; export it again from the logger."
         }
     }
 }

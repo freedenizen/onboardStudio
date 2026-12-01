@@ -14,7 +14,7 @@ public enum DataFileCheck {
             return "“\(name)” was not added: it is not a data file this app reads. "
                 + "Help ▸ Supported Data Formats lists the ones it does."
         } catch {
-            return "“\(name)” was not added: it could not be read (\(error.localizedDescription))."
+            return "“\(name)” was not added: \(TrackDayImport.reason(error))."
         }
     }
 }

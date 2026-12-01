@@ -232,18 +232,22 @@ struct TrackDayImportTests {
         defer { try? FileManager.default.removeItem(at: logbook.directory) }
         let day = TrackDay(date: Date(timeIntervalSince1970: 1_700_000_000), trackName: "Fixtures")
         try logbook.saveDay(day)
-        // A dated session the clip's file date is nowhere near: the clip is kept, unassigned.
         _ = await TrackDayImport.run([Self.fixtures.appending(path: "racechrono-v3.csv")], into: logbook, day: day)
+        let session = try #require(logbook.entries().first)
+        // The fixture has no camera clock, so its file's date is its clock — never the day's. Put on
+        // the day anyway, it is not matched by that clock (#757): it goes with the day's one
+        // session with no video.
         let reports = await TrackDayImport.run([Self.fixtures.appending(path: "test-3s.mp4")], into: logbook, day: day)
         let report = try #require(reports.first)
         #expect(report.isClip && !report.isAdded)
-        guard case .clip(let clip, let session) = report.outcome else {
+        guard case .clip(let clip, let owner) = report.outcome else {
             Issue.record("not a clip: \(report.line)")
             return
         }
-        #expect(session == nil && clip.sessionID == nil)
+        #expect(owner?.id == session.id && clip.sessionID == session.id && clip.matchedBy == .onlySessionWithoutClip)
         #expect(
-            report.line.contains("video") && report.line.contains("assign it in the logbook"),
+            report.line.contains(
+                "its clock said another day, so it goes with the one session of this day that had no video"),
             Comment(rawValue: report.line))
         let kept = try #require(logbook.day(id: day.id))
         #expect(kept.clips.count == 1 && kept.clips[0].name == "test-3s.mp4")
@@ -252,18 +256,15 @@ struct TrackDayImportTests {
         let again = await TrackDayImport.run([Self.fixtures.appending(path: "test-3s.mp4")], into: logbook, day: day)
         #expect(again.first?.line.hasSuffix("video already on the day") == true)
         #expect(logbook.day(id: day.id)?.clips.count == 1)
-        // On a day whose one session is undated, the clip is that session's.
-        let other = TrackDay(date: Date(timeIntervalSince1970: 1_600_000_000), trackName: "Elsewhere")
-        try logbook.saveDay(other)
-        var undated = LogbookEntry(
-            file: .init(path: "/s/u.csv", contentHash: "u", byteCount: 1, importerID: "x"), car: "Miata")
-        undated.trackDayID = other.id
-        try logbook.save(undated)
-        let matched = await TrackDayImport.run(
-            [Self.fixtures.appending(path: "test-rot180.mp4")], into: logbook, day: other)
-        guard case .clip(let second, let owner) = try #require(matched.first).outcome else { return }
-        #expect(owner?.id == undated.id && second.matchedBy == .onlySessionThatDay)
-        #expect(matched.first?.line.contains("the picture of") == true)
+        // A second recording: the session has its video, so this one is left to assign.
+        let second = await TrackDayImport.run(
+            [Self.fixtures.appending(path: "test-rot180.mp4")], into: logbook, day: day)
+        #expect(logbook.day(id: day.id)?.clips.last.map { $0.sessionID == nil && $0.matchedBy == nil } == true)
+        #expect(
+            second.first?.line.hasSuffix(
+                "its clock said another day, and every session of this day has its video already; assign it under "
+                    + "Clips on the day") == true, "\(second.map(\.line))")
+        #expect(logbook.entries().count == 1)
     }
 
     /// The lookup behind "video already on the day" (#653). In the release build it handed back a

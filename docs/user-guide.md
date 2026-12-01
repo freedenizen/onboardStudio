@@ -189,8 +189,9 @@ carries no date goes on the day its file is dated, not the day you added it.
 
 A file that is not from that day is not put on it unasked. If a file is dated another day, or was
 recorded at another circuit than the day's, the sheet adds the files that could be the day's and
-then stops: it says how many are not from the day and lists each with what is different. **Put on
-Their Own Days** files each where its own date and circuit say, as **Add Files…** does when no day
+then stops: it says how many are not from the day — naming the file when there is one — and lists
+each first, with what is different, above the lines of the files it added. **Put on Their Own
+Days**, the button Return presses here, files each where its own date and circuit say, as **Add Files…** does when no day
 is chosen; **Add to This Day** puts them on the day you chose anyway, which is the answer when a
 logger's or a camera's clock was wrong; **Leave Them Out** adds none of them. A file with no date of
 its own goes on the day, and one in which no circuit was recognised takes the day's — its line says
@@ -200,8 +201,9 @@ so. A day whose circuit you typed, rather than chose from the catalogue, is comp
 does (below): when the files are another day's and one of them is dated a third day, the sheet stops
 again — *1 of these 4 files is not from* the day the others went on — with **Add to That Day**,
 **Put on Its Own Day** and **Leave It Out**. It asks that once. When nothing went on the day you
-chose, the sheet's title says **Add Files to Logbook** rather than naming it, and the report's first
-line says the sessions went on their own days.
+chose — the files went on their own days, or were all in the logbook already — the sheet's title
+says **Add Files to Logbook** rather than naming it, and the report's first line says where the
+sessions went.
 
 The circuit is recognised, the date read from the file, and a file already in the logbook is
 skipped, whatever it is called now. So is a session the logbook already has from another file:
@@ -217,13 +219,24 @@ or the car of the day they go on when it names one.
 
 One file dated away from the rest is asked about here too. When the other dated files are all from
 one day and a file is dated another — a recording from a camera whose clock was wrong, most often —
-the sheet adds the rest, then stops: *1 of these 12 files is not from* that day, with the file's own
-date in its line. **Add to That Day** puts it on the day the other files went on, where a recording
-is matched to the session it filmed; **Put on Its Own Day** files it by its own date, as before;
-**Leave It Out** adds nothing for it. Until you answer, nothing is in the logbook for that file and
+the sheet adds the rest, then stops: *1 of these 12 files is not from* that day, and the file's name,
+with its line first in the list and its own date in it. **Add to That Day**, the button Return
+presses, puts it on the day the other files went on; **Put on Its Own Day** files it by its own date,
+as before; **Leave It Out**, or Escape, adds nothing for it. Until you answer, nothing is in the logbook for that file and
 no track day is made for it. It is asked only when there is one day it could belong to: folders
 holding several days' files are filed day by day unasked, and so is a file dated a track day the
 logbook already has. `onboard logbook add` cannot ask, and files each by its own date.
+
+A recording added to a day although its clock says another — **Add to That Day** or **Add to This
+Day** — is not matched by that clock: you have said it was wrong. If one session of the day has no
+video yet, the recording goes with that session, and its line says so: *its clock said another day,
+so it goes with the one session of this day that had no video*. If more than one session has none,
+or every session has its video already, it is kept on the day without a session — its line says how
+many have none — and you assign it under **Clips** on the day. Either way it is not read as a session
+of its own. A day with no session from a logger, filmed by a camera alone, still gets its sessions
+from the recordings. Coaching, the **Data** view's picture and **Find Traffic in Video** line such a
+recording up with its session by its sound and movement, as they do a clip you give a session
+yourself (see [the day's clips](#the-days-clips)).
 
 ### What the import says
 
@@ -237,16 +250,27 @@ Progress** there brings the sheet back. When the files are in, the sheet comes b
 its report — or with its question, if some files are from another day — on the window you added
 them from. If another sheet is open on that window just then, the report waits for it to go, and
 the bar says *The files are in the logbook* with **Show Report**. Files added while others are
-still being read wait their turn. Quitting stops the reading: the files read so far are in the
-logbook, and adding the folder again adds the rest.
+still being read wait their turn.
+
+**Stop**, beside **Continue in Background** on the sheet and in the Logbook's bar, ends the reading
+once the file in hand is read: what was added stays in the logbook, and the report comes up as usual,
+its first line saying how many of the files were read before it stopped (*Stopped after 3 of 20
+files.*). The files not reached are not listed. **Edit ▸ Undo Add Files** still takes back what was
+added, and adding the folder again adds the rest. Files waiting their turn behind another import can
+be stopped before any is read. While the first files go into an empty logbook, the Logbook's list
+says they are being read — which file of how many — rather than that there are no track days.
 
 When the files are in, its first line counts what was added: *9 sessions added, 3 of them from
-camera recordings with no logger session, 9 clips*. The sessions counted are the rows the Logbook
-then shows, so a recording that was read as a session of its own (see [the day's
-clips](#the-days-clips)) is one of them, and its line in the list says so. A recording's line names
-the session it is the picture of with the time that session began, which is what tells two sessions
-of one day apart. A file that could not be read says why: an empty video file is said to be empty,
-and to copy it from the camera's card again.
+camera recordings with no logger session, 9 clips added, 2 sessions already in the logbook*. The
+sessions counted are the rows the Logbook then shows, so a recording that was read as a session of
+its own (see [the day's clips](#the-days-clips)) is one of them, and its line in the list says so.
+Clips added are counted apart from clips that were on their day already. A folder added a second
+time says so in a sentence of its own: *Nothing new was added: 9 sessions and 7 clips were already in
+the logbook.*, and the project window's status line says nothing new was added. A recording's line
+names the session it goes with, with the time that session began, which is what tells two sessions
+of one day apart. A file that could not be read says why, in words: an empty video file is said to
+be empty, and to copy it from the camera's card again; a logger's file that is damaged or cut short
+is said to be, and to export it again from the logger.
 
 The sheet then says how the day went at each circuit: the day's best lap against
 your last visit there (*1:42.31, 0.84 s quicker than your last visit (12 Oct) — a personal best*),
@@ -269,16 +293,17 @@ their sessions. A car typed there and not set is set when you close the sheet.
 
 The camera's clips live on the day too. Each recording added — GoPro chapters joined — is listed
 under **Clips** in the day's header with when it started and how long it ran, and is matched to the
-session it is the picture of by the camera's clock (a GoPro's GPS clock, else the file's date)
+session it goes with by the camera's clock (a GoPro's GPS clock, else the file's date)
 against the log's; a clip that overlaps no session says so, and the pop-up beside it lets you say
 whose it is. Once every clip has its session the list folds into one line — *Clips  9 clips, each
 with its session* — so the day's sessions are in view under the header; click the line to open it.
 While a clip is waiting for a session the list is open. A clip with GPS in it and no session of its own is entered as a session as well. A
 session's detail lists its clips under **Video**, and they go into a New Project with it.
 
-A clip you give to a session yourself, whose camera clock was wrong, is lined up with that session
-from the sound and the movement of its video, matched against the log's speed — as a project's
-**Auto-Sync by Motion** does — so **Coaching**'s **Watch**, the **Data** view's picture and **Find
+A clip you give to a session yourself whose camera clock was wrong, or one that went with the day's
+one session without video when you added it to a day its clock did not say, is lined up with that
+session from the sound and the movement of its video, matched against the log's speed — as a
+project's **Auto-Sync by Motion** does — so **Coaching**'s **Watch**, the **Data** view's picture and **Find
 Traffic in Video** show it at the right moment. That happens in the background, once: while it
 runs, **Watch** says it is lining the video up with the session; once it is done, the corner plays.
 The camera's own clock is left as it was. When the video cannot be lined up with confidence —
@@ -2176,7 +2201,7 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
 - **A session went on the wrong day.** Select it (or several) and choose **Session ▸ Move to Day**,
   or drag it onto the day in the Logbook's sidebar; ⌘Z puts it back. A camera or logger with its
   clock wrong is the usual cause: **Add to This Day** in the import sheet puts such files on the day
-  you chose.
+  you chose, and a recording among them goes with the day's one session that has no video.
 - **One car is spelt two ways.** Choose either under **Cars** in the sidebar, **Rename…**, and type
   the other's name: they become one car, with both cars' notes.
 - **A clip is on no session.** Its row under **Clips** in the day's header says it overlaps none;

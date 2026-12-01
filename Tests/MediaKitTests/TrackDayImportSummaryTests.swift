@@ -35,7 +35,7 @@ struct TrackDayImportSummaryTests {
         reports += (7...9).map { clip("GX01000\($0).MP4", madeSession: true) }
         #expect(
             TrackDayImport.summary(of: reports, chosenDay: nil)
-                == "9 sessions added, 3 of them from camera recordings with no logger session, 9 clips.")
+                == "9 sessions added, 3 of them from camera recordings with no logger session, 9 clips added.")
         #expect(reports.compactMap(\.addedEntry).count == 9)
     }
 
@@ -43,11 +43,11 @@ struct TrackDayImportSummaryTests {
         let one = [clip("GX010001.MP4", madeSession: true)]
         #expect(
             TrackDayImport.summary(of: one, chosenDay: nil)
-                == "1 session added, from a camera recording with no logger session, 1 clip.")
+                == "1 session added, from a camera recording with no logger session, 1 clip added.")
         let two = one + [clip("GX010002.MP4", madeSession: true)]
         #expect(
             TrackDayImport.summary(of: two, chosenDay: nil)
-                == "2 sessions added, from camera recordings with no logger session, 2 clips.")
+                == "2 sessions added, from camera recordings with no logger session, 2 clips added.")
     }
 
     /// #752: a recording read as a session of its own was never counted among the sessions that
@@ -75,7 +75,7 @@ struct TrackDayImportSummaryTests {
         #expect(
             TrackDayImport.summary(of: all, chosenDay: chosen)
                 == "3 sessions added, on their own days, 1 of them from a camera recording with no logger session, "
-                + "1 clip.")
+                + "1 clip added.")
         let one = [onDay(clip("GX010001.MP4", madeSession: true), elsewhere)]
         #expect(TrackDayImport.summary(of: one, chosenDay: chosen).hasPrefix("1 session added, on its own day, "))
         let mixed = all + [onDay(added("c.csv"), chosen), onDay(clip("GX010002.MP4", madeSession: true), chosen)]
@@ -85,7 +85,7 @@ struct TrackDayImportSummaryTests {
         #expect(TrackDayImport.summary(of: all, chosenDay: nil).hasPrefix("3 sessions added, 1 of them from"))
     }
 
-    @Test func theRestOfTheLineIsAsItWas() {
+    @Test func theRestOfTheLineCountsWhatWasThereApart() {
         #expect(TrackDayImport.summary(of: [], chosenDay: nil) == "Nothing in those files that this app reads.")
         let reports = [
             added("a.csv"), clip("a.MP4"),
@@ -94,7 +94,7 @@ struct TrackDayImportSummaryTests {
         ]
         #expect(
             TrackDayImport.summary(of: reports, chosenDay: nil)
-                == "1 session added, 1 clip, 1 already in the logbook, 1 not read.")
+                == "1 session added, 1 clip added, 1 session already in the logbook, 1 not read.")
     }
 
     @Test func aRecordingReadAsItsOwnSessionSaysSoAndWhenItBegan() {
@@ -103,9 +103,11 @@ struct TrackDayImportSummaryTests {
         let own = clip("GX010007.MP4", madeSession: true, at: began).line
         #expect(own.contains("no logger session at that time, so a session of its own"))
         #expect(own.contains(time), "two sessions of a day are told apart by when they began")
-        let picture = clip("GX010001.MP4", at: began).line
-        #expect(picture.contains("the picture of") && picture.contains(time))
-        #expect(clip("GX010001.MP4").addedEntry == nil, "a session's picture adds no session")
+        let matched = clip("GX010001.MP4", at: began).line
+        // #757: "the picture of" outlived #665; a clip goes with its session, as the day's Clips say.
+        #expect(matched.contains(": goes with the session Test Circuit, ") && matched.contains(time), "\(matched)")
+        #expect(!matched.contains("picture"))
+        #expect(clip("GX010001.MP4").addedEntry == nil, "a session's clip adds no session")
     }
 
     @Test func anEmptyVideoIsSaidToBeEmptyAndWhatToDo() async throws {
@@ -124,5 +126,67 @@ struct TrackDayImportSummaryTests {
     @Test func progressSaysWhichFileOfHowMany() {
         let step = TrackDayImport.Step(index: 2, count: 20, name: "session_3.csv")
         #expect(step.sentence == "Reading 3 of 20: session_3.csv…")
+    }
+
+    // MARK: - #757
+
+    private func there(_ name: String) -> TrackDayImport.Report {
+        TrackDayImport.Report(url: URL(fileURLWithPath: "/day/\(name)"), outcome: .alreadyThere(entry(name)))
+    }
+
+    private func clipThere(_ name: String) -> TrackDayImport.Report {
+        TrackDayImport.Report(
+            url: URL(fileURLWithPath: "/day/\(name)"),
+            outcome: .clipAlreadyThere(ClipRecord(path: "/day/\(name)", byteCount: 1, fingerprint: name)))
+    }
+
+    /// A folder added a second time read "0 sessions added, 7 clips, 9 already in the logbook":
+    /// seven clips added, when none was.
+    @Test func aFolderAddedAgainSaysNothingNewWasAdded() {
+        let again = (1...9).map { there("log\($0).csv") } + (1...7).map { clipThere("GX01000\($0).MP4") }
+        #expect(
+            TrackDayImport.summary(of: again, chosenDay: nil)
+                == "Nothing new was added: 9 sessions and 7 clips were already in the logbook.")
+        #expect(
+            TrackDayImport.summary(of: [there("a.csv")], chosenDay: nil)
+                == "Nothing new was added: 1 session was already in the logbook.")
+        let unread = TrackDayImport.Report(url: URL(fileURLWithPath: "/day/notes.csv"), outcome: .notRecognised)
+        #expect(
+            TrackDayImport.summary(of: [clipThere("a.MP4"), unread], chosenDay: nil)
+                == "Nothing new was added: 1 clip was already in the logbook. 1 file not read.")
+        #expect(TrackDayImport.summary(of: [unread], chosenDay: nil) == "Nothing was added: 1 file not read.")
+    }
+
+    @Test func clipsAddedAreCountedApartFromClipsAlreadyOnTheirDay() {
+        let mixed = [added("a.csv"), there("b.csv"), clip("GX010001.MP4"), clipThere("GX010002.MP4")]
+        #expect(
+            TrackDayImport.summary(of: mixed, chosenDay: nil)
+                == "1 session added, 1 clip added, 1 session and 1 clip already in the logbook.")
+        // Clips alone: no "0 sessions added" before them.
+        #expect(
+            TrackDayImport.summary(of: [there("b.csv"), clip("GX010001.MP4")], chosenDay: nil)
+                == "1 clip added, 1 session already in the logbook.")
+        // A file left out at the question is not "not read".
+        let left = TrackDayImport.Report(
+            url: URL(fileURLWithPath: "/day/c.csv"),
+            outcome: .waiting(
+                TrackDayImport.Stray(
+                    url: URL(fileURLWithPath: "/day/c.csv"), date: nil,
+                    kind: .clip(
+                        ClipRecord(path: "/day/c.MP4", byteCount: 1, fingerprint: "c")))))
+        #expect(TrackDayImport.summary(of: [added("a.csv"), left], chosenDay: nil) == "1 session added, 1 left out.")
+    }
+
+    /// Stop (#757): the first line says how far the reading got.
+    @Test func aStoppedReadingSaysHowManyFilesWereRead() {
+        #expect(
+            TrackDayImport.summary(of: [added("a.csv")], chosenDay: nil, stopped: (1, 3))
+                == "Stopped after 1 of 3 files. 1 session added.")
+        #expect(
+            TrackDayImport.summary(of: [], chosenDay: nil, stopped: (0, 3))
+                == "Stopped before any file was read. Nothing was added.")
+        #expect(
+            TrackDayImport.summary(of: [there("a.csv")], chosenDay: nil, stopped: (1, 2))
+                == "Stopped after 1 of 2 files. Nothing new was added: 1 session was already in the logbook.")
     }
 }

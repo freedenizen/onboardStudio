@@ -24,7 +24,7 @@ public struct MediaInfo: Sendable, Equatable {
     public var sidecarCreationDate: Date?
 }
 
-public enum MediaProbeError: Error, CustomStringConvertible {
+public enum MediaProbeError: LocalizedError, CustomStringConvertible {
     case unreadable(URL)
     case noVideoTrack(URL)
 
@@ -32,6 +32,15 @@ public enum MediaProbeError: Error, CustomStringConvertible {
         switch self {
         case .unreadable(let url): "Cannot read media file \(url.lastPathComponent)."
         case .noVideoTrack(let url): "\(url.lastPathComponent) has no video track."
+        }
+    }
+
+    /// In the driver's words (#757): the Logbook's report printed a type name and a number.
+    public var errorDescription: String? {
+        switch self {
+        case .unreadable:
+            "macOS cannot open it as a video. It may be incomplete; copy it from the camera's card again."
+        case .noVideoTrack: "It has no picture in it: it is not a camera's video."
         }
     }
 }

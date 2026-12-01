@@ -23,13 +23,14 @@ extension ClipRecord {
     ///
     /// - by the camera's clock, when that puts the recording inside the session's time — every
     ///   clip matched by the clocks, and a clip given by hand whose clock was right;
-    /// - else, for a clip given to the session by hand, where its video was lined up with it;
+    /// - else, for a clip matched to the session other than by the clocks — given by hand (#751),
+    ///   or added to a day its clock did not say (#757) — where its video was lined up with it;
     /// - else `nil`: nothing places it.
     public func start(
         inSession sessionID: UUID, timeRange: ClosedRange<Double>?, sessionTime: (Double) -> Double?
     ) -> Double? {
         if let clock = clockStart(timeRange: timeRange, sessionTime: sessionTime) { return clock }
-        if matchedBy == .byHand, let lineUp, lineUp.sessionID == sessionID { return lineUp.sessionTime }
+        if isMatchedWithoutClock, let lineUp, lineUp.sessionID == sessionID { return lineUp.sessionTime }
         return nil
     }
 
@@ -38,12 +39,12 @@ extension ClipRecord {
         start(inSession: sessionID, timeRange: session.timeRange, sessionTime: session.sessionTime(forEpoch:))
     }
 
-    /// Whether the clip was given to `sessionID` by hand and nothing places it on that session's
-    /// clock yet: its video has to be lined up with the session first.
+    /// Whether the clip was matched to `sessionID` other than by the clocks and nothing places it
+    /// on that session's clock yet: its video has to be lined up with the session first.
     public func needsLineUp(
         inSession sessionID: UUID, timeRange: ClosedRange<Double>?, sessionTime: (Double) -> Double?
     ) -> Bool {
-        matchedBy == .byHand && self.sessionID == sessionID
+        isMatchedWithoutClock && self.sessionID == sessionID
             && start(inSession: sessionID, timeRange: timeRange, sessionTime: sessionTime) == nil
     }
 

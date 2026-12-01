@@ -44,9 +44,10 @@ final class TrackDayUITests: OnboardStudioUITestCase {
                 summary.waitForExistence(timeout: Self.timeout * 3), "The import did not finish, pass \(pass)")
             let text = summary.value as? String ?? summary.label
             if pass == 1 {
-                XCTAssertFalse(text.hasPrefix("0 "), text)
+                XCTAssertFalse(text.hasPrefix("0 ") || text.hasPrefix("Nothing"), text)
             } else {
-                XCTAssertTrue(text.hasPrefix("0 sessions added"), text)
+                // #757: "0 sessions added, 7 clips, …" read as clips added; nothing was.
+                XCTAssertTrue(text.hasPrefix("Nothing new was added: "), text)
                 XCTAssertTrue(text.contains("already in the logbook"), text)
             }
             done.click()
@@ -66,16 +67,40 @@ final class TrackDayUITests: OnboardStudioUITestCase {
         let done = app.buttons["trackday.done"]
         XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Files sheet")
         XCTAssertEqual(done.label.isEmpty ? done.title : done.label, "Continue in Background")
+        XCTAssertTrue(app.buttons["trackday.stop"].exists, "The sheet has no Stop beside Continue in Background")
         done.click()
         let show = app.buttons["logbook.import.show"]
         XCTAssertTrue(show.waitForExistence(timeout: Self.timeout), "Nothing in the Logbook says files are being read")
         XCTAssertTrue(app.staticTexts["logbook.import.line"].exists, "The Logbook's bar has no line")
+        XCTAssertTrue(app.buttons["logbook.import.stop"].exists, "The Logbook's bar has no Stop")
+        // #757: the list, empty while the files are read, said "No Track Days Yet".
+        XCTAssertTrue(app.staticTexts["logbook.empty.filling"].exists, "The empty Logbook does not say files are read")
+        XCTAssertFalse(app.staticTexts["No Track Days Yet"].exists)
         // Nobody asks for it: the report is back when the files are in.
         let summary = app.staticTexts["trackday.summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout * 3), "The report did not come back")
         let text = summary.value as? String ?? summary.label
         XCTAssertTrue(text.contains("sessions added"), text)
         XCTAssertFalse(show.exists, "The Logbook still says files are being read")
+        XCTAssertEqual(done.label.isEmpty ? done.title : done.label, "Done")
+        done.click()
+        XCTAssertTrue(done.waitForNonExistence(timeout: Self.timeout))
+    }
+
+    /// #757: a day's reading could not be stopped but by quitting. Stop ends it, and the report
+    /// says how far it got.
+    @MainActor
+    func testAReadingIsStoppedAndTheReportSaysSo() throws {
+        launch(logbook: true, environment: ["ONBOARD_TEST_IMPORT_DELAY": "6"])
+        testing("Add Fixture Track Day")
+        let stop = app.buttons["trackday.stop"]
+        XCTAssertTrue(stop.waitForExistence(timeout: Self.timeout), "No Stop on the Add Files sheet")
+        stop.click()
+        let summary = app.staticTexts["trackday.summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout * 3), "No report after Stop")
+        XCTAssertTrue(text(of: summary).hasPrefix("Stopped "), text(of: summary))
+        XCTAssertFalse(stop.exists, "Stop is still there with the report")
+        let done = app.buttons["trackday.done"]
         XCTAssertEqual(done.label.isEmpty ? done.title : done.label, "Done")
         done.click()
         XCTAssertTrue(done.waitForNonExistence(timeout: Self.timeout))
