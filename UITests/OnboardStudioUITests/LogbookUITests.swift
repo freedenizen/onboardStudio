@@ -143,4 +143,52 @@ final class LogbookUITests: OnboardStudioUITestCase {
             XCTAssertGreaterThan(control.frame.width, titleWidth, "\(title) is cut short")
         }
     }
+
+    /// Another session chosen (#758): its detail starts at its top, with its name and Car field in
+    /// view, and a car typed into the last one and not committed goes to that session, as one step
+    /// of Undo — never to the one chosen next.
+    @MainActor
+    func testAnotherSessionShowsItsTopAndWhatWasTypedStaysWithItsSession() throws {
+        launch(logbook: true)
+        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        testing("Add Fixture Track Day")
+        XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
+        app.buttons["trackday.done"].click()
+        let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
+        let rowTypes = NSPredicate(
+            format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
+            XCUIElement.ElementType.outlineRow.rawValue)
+        let rows = table.descendants(matching: .any).matching(rowTypes)
+        let several = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count > 1"), object: rows)
+        XCTAssertEqual(XCTWaiter().wait(for: [several], timeout: Self.timeout), .completed, "Not two sessions")
+
+        // The first session's car typed, and the detail scrolled down before it is committed.
+        rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
+        let car = app.textFields["logbook.detail.car"]
+        XCTAssertTrue(car.waitForExistence(timeout: Self.timeout), "No Car field")
+        let before = car.value as? String ?? ""
+        car.click()
+        car.typeKey("a", modifierFlags: .command)
+        car.typeText("Typed Car")
+        let detail = app.scrollViews["logbook.detail"]
+        detail.scroll(byDeltaX: 0, deltaY: -2000)
+
+        // Another session: its top, and its own car.
+        rows.element(boundBy: 1).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
+        let other = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value != 'Typed Car'"), object: car)
+        XCTAssertEqual(XCTWaiter().wait(for: [other], timeout: Self.timeout), .completed, "The typing followed")
+        XCTAssertTrue(car.isHittable, "The next session's detail did not start at its top")
+
+        // The first has the car typed for it, a step of Undo.
+        rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
+        expect(car, toRead: "Typed Car")
+        let undo = app.menuBarItems["Edit"].menus.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'Undo'"))
+            .firstMatch
+        app.menuBarItems["Edit"].click()
+        XCTAssertTrue(undo.waitForExistence(timeout: Self.timeout))
+        XCTAssertNotEqual(undo.title, "Undo", "Committing it was not a step of Undo")
+        undo.click()
+        expect(car, toRead: before)
+    }
 }

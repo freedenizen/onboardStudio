@@ -64,4 +64,62 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [both], timeout: Self.timeout), .completed, "No data input beside it")
         XCTAssertTrue(sidebarObject("Speed").waitForExistence(timeout: Self.timeout), "Classic Dash was not applied")
     }
+
+    /// A day's Clips (#758): a click on the word opens and folds the list, not only its arrow; each
+    /// clip's pop-up shows its session whole; open, the list keeps the sessions in view.
+    @MainActor
+    func testTheClipsHeadingOpensTheListAndTheSessionsStayInView() throws {
+        launch(logbook: true)
+        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        // A day, and the fixtures onto it: its clips wait for their sessions, so the list is open.
+        let newDay = app.buttons["logbook.newTrackDay"]
+        XCTAssertTrue(newDay.waitForExistence(timeout: Self.timeout))
+        newDay.click()
+        let search = app.textFields["trackday.new.circuit"]
+        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout), "No New Track Day sheet")
+        search.click()
+        search.typeText("Thunderhill")
+        app.descendants(matching: .any).matching(identifier: "trackday.new.useTyped").firstMatch.click()
+        app.buttons["trackday.new.create"].click()
+        XCTAssertTrue(app.staticTexts["trackday.header.title"].waitForExistence(timeout: Self.timeout))
+        testing("Add Fixture Sessions to Selected Day")
+        finishAddingToDay(.thisDay)
+        let window = app.windows["Logbook"].frame
+        let heading = app.descendants(matching: .any).matching(identifier: "trackday.header.clips").firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: Self.timeout), "No Clips on the day")
+
+        // The word, not the arrow: the left of the heading past the arrow's width. The heading is
+        // one disclosure control, 1 open and 0 folded.
+        let word = heading.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: 34, dy: heading.frame.height / 2))
+        func isOpen() -> Bool { "\(heading.value ?? "")" == "1" }
+        XCTAssertTrue(isOpen(), "The list of clips waiting for a session is folded")
+        word.click()
+        let folded = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !isOpen() }, object: nil)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [folded], timeout: Self.timeout), .completed, "A click on the word did not fold it")
+        word.click()
+        let opened = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in isOpen() }, object: nil)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [opened], timeout: Self.timeout), .completed, "A click on the word did not open it")
+
+        // Open: each pop-up at its own width, inside the window, and the sessions still there to
+        // click. (Its value is the whole title however it is drawn: a cut title is for the eye.)
+        let clips = app.popUpButtons.matching(NSPredicate(format: "identifier BEGINSWITH 'trackday.clip.'"))
+        XCTAssertTrue(clips.firstMatch.waitForExistence(timeout: Self.timeout), "No clip listed")
+        let first = clips.firstMatch.frame
+        XCTAssertTrue(app.windows["Logbook"].frame.contains(first), "A clip's pop-up runs out of the window: \(first)")
+        let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
+        let rowTypes = NSPredicate(
+            format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
+            XCUIElement.ElementType.outlineRow.rawValue)
+        let row = table.descendants(matching: .any).matching(rowTypes).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No sessions listed")
+        // In the window, and a click on it chooses it.
+        XCTAssertTrue(
+            app.windows["Logbook"].frame.contains(row.frame), "The open list pushed the sessions out of sight")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
+        XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "The session could not be chosen")
+        XCTAssertEqual(app.windows["Logbook"].frame, window, "The window changed its size")
+    }
 }

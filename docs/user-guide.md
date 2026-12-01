@@ -37,7 +37,9 @@ each ticked as you do it, with a button that does or shows it. The video is tick
 made from a session has been saved, or a video exported from one.
 
 Untick *Open the Logbook at launch* in **Settings ▸ Logbook** to start on a blank project instead;
-**Window ▸ Logbook** (⌃⌘L) brings it back. **Help ▸ Open the Sample Project** opens a short clip
+**Window ▸ Logbook** (⌃⌘L) brings it back. While it is open it is also listed by name at the foot
+of the **Window** menu with the other open windows, so a project in front of it never hides it;
+Coaching, Replay, Analysis and the app's other windows are listed there too while they are open. **Help ▸ Open the Sample Project** opens a short clip
 with a synthetic log if you just want to poke around.
 
 **Coming back to it.** The Logbook opens where you left it: on the day, circuit, car or year
@@ -298,8 +300,11 @@ under **Clips** in the day's header with when it started and how long it ran, an
 session it goes with by the camera's clock (a GoPro's GPS clock, else the file's date)
 against the log's; a clip that overlaps no session says so, and the pop-up beside it lets you say
 whose it is. Once every clip has its session the list folds into one line — *Clips  9 clips, each
-with its session* — so the day's sessions are in view under the header; click the line to open it.
-While a clip is waiting for a session the list is open. A clip with GPS in it and no session of its own is entered as a session as well. A
+with its session* — so the day's sessions are in view under the header; click the line, the word
+*Clips* as well as its arrow, to open it (with the keyboard, Tab to it and press Space). While a clip
+is waiting for a session the list is open. Open, each clip's pop-up shows its session whole — the
+time it began is what tells two apart — with the camera's times under the clip's name, and past a
+handful of clips the list scrolls within itself, so the sessions under it stay in view. A clip with GPS in it and no session of its own is entered as a session as well. A
 session's detail lists its clips under **Video**, and they go into a New Project with it.
 
 A clip you give to a session yourself whose camera clock was wrong, or one that went with the day's
@@ -320,13 +325,16 @@ lined up.
 Under **Conditions** in the detail, note the weather, the surface (dry, damp, wet, drying, greasy),
 the air temperature, the tyres, what was changed on the car under **Changes**, and anything else
 under **Notes**: pickers and the temperature are kept as soon as set, text on Return or when you
-leave the field; the table's Conditions column shows "Sunny · Dry · 24 °C · RE-71RS · Base" with
+leave the field — choosing another session or day leaves it too, and what you typed is kept for the
+one you typed it for, a step of **Edit ▸ Undo** like any other; the table's Conditions column shows "Sunny · Dry · 24 °C · RE-71RS · Base" with
 only what you filled in, and the search finds it. Nothing is required.
 
 The air is typed and shown in °C or °F, and a season's distance in kilometres or miles:
 **Settings ▸ Units ▸ Temperature** and **▸ Distance**. Each starts as *Automatic*, which is your
 Mac's region (the picker says which: *Automatic (°F)*), and changing either changes only how the
-Logbook reads, not what it holds. Short distances — a braking point, a GPS error — stay metres or
+Logbook reads, not what it holds. A change shows at once in what is on screen — a session's
+detail and its Grip line, the day's header, the car's card, the table and the Season — without
+choosing another session. Short distances — a braking point, a GPS error — stay metres or
 feet with the speed. A logbook exported as Markdown writes the air in your unit; as CSV it is
 always °C, so a spreadsheet's column means one thing.
 
@@ -2013,6 +2021,14 @@ visits (track days), starred when it was new; a chart of every circuit's best of
 most improved and the most costly corner against the track day before; the goals reached that year;
 and the plans still open at the circuits you visited. **Export as PDF…** for paper (the goals
 reached are in it too), **Export Card…** for a 1080 × 1920 picture to post.
+
+The Season follows the Logbook's sidebar. Choose a year there and the page is that year; a car,
+and it is that car's (its **Car** pop-up says so); a circuit, and the page is that circuit alone —
+its days, sessions and laps, its best, its laps by visit and its goals reached — with the heading
+saying so, *Season 2026 at Sonoma Raceway*, as the PDF and the card exported from it do. A track
+day limits it to the day's circuit in the day's year, whichever layout each session drove. **All
+Sessions** is the whole year again. The page's own pop-ups work the other way too: with a year or a
+car chosen in the sidebar, another year or car chosen on the page is chosen in the sidebar as well.
 
 ## 6. Before you go back
 

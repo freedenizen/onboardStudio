@@ -13,8 +13,11 @@ sent the driver back to the camera's card every time a project was made.*
    then goes with that session. A recording added to a day its clock does not say, whose clock
    overlaps none of the day's sessions, goes with the day's one session that has no video, or is
    left to assign when there are several or none (#757).
-3. The pop-up beside a clip changes whose it is, or leaves it unassigned. A session's detail lists
-   its clips under **Video**.
+3. The pop-up beside a clip changes whose it is, or leaves it unassigned, and shows the session
+   whole, with the time it began. Once every clip has its session the list folds into its heading;
+   a click on the word **Clips** opens it as the arrow does, and past a handful of clips it scrolls
+   within itself, so the sessions stay in view (#758). A session's detail lists its clips under
+   **Video**.
 4. **New Project** on a session starts a project with its clips and its data file, laid out with
    the template the last New Project used (Classic Dash to begin with); the arrow on the button
    offers every template, or a blank project. The toolbar's **New Project** menu makes the same
@@ -22,6 +25,7 @@ sent the driver back to the camera's card every time a project was made.*
    picture by the clocks, as it does when the files are added by hand.
 5. A logbook exported as files lists the clips by path; the videos are not copied.
 
-Tests: `LogbookClipsUITests.testAClipIsAssignedAndANewProjectHasVideoAndData`. Model:
+Tests: `LogbookClipsUITests.testAClipIsAssignedAndANewProjectHasVideoAndData`,
+`LogbookClipsUITests.testTheClipsHeadingOpensTheListAndTheSessionsStayInView`. Model:
 `ClipMatcherTests`, `TrackDayImportTests.aClipGoesOnTheDayAndIsMatchedOrLeftToAssign`,
 `AddFilesSheetTests`, `ClipLineUpRecordTests`.

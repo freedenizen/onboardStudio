@@ -28,6 +28,11 @@ struct TrackDayHeader: View {
     /// when each has its session and listed when one is waiting for one (#681).
     @State private var clipsShown = ClipsShown.automatic
     @FocusState private var focus: Field?
+    /// Settings ▸ Units, observed: the conditions' temperature follows a change at once (#758).
+    private var units = AppUnits()
+    /// How tall the unfolded clips may be before they scroll within themselves: four clips and a
+    /// half, so the list says there is more, and the sessions under it stay in view (#758).
+    @ScaledMetric(relativeTo: .callout) private var clipListHeight = 170.0
 
     enum Field: Hashable { case car, driver }
     enum ClipsShown { case automatic, open, closed }
@@ -103,12 +108,13 @@ struct TrackDayHeader: View {
                 HStack(spacing: 6) {
                     Text("Conditions and Notes").font(.subheadline.weight(.semibold))
                     if !day.conditions.summary.isEmpty {
-                        Text(day.conditions.summary(temperature: LogbookWindow.temperatureUnit))
+                        Text(day.conditions.summary(temperature: units.temperature))
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }
             }
-            .accessibilityIdentifier("trackday.header.conditions")
+            // Its heading opens it as the Clips' under it does (#758).
+            .disclosureGroupStyle(HeadingDisclosureStyle(identifier: "trackday.header.conditions"))
             if !day.clips.isEmpty { clipsDisclosure }
             if sessionCount == 0 {
                 Text("No sessions yet. Add Files… or drop the day's files here.")
@@ -124,6 +130,9 @@ struct TrackDayHeader: View {
         }
         .onChange(of: day.circuitKey) { loadCircuit() }
         .onChange(of: focus) { old, new in if old != nil, new != old { commit() } }
+        // Another day chosen: what was typed goes to this day (#758). The window gives each day a
+        // header of its own, so this one still holds the day it shows.
+        .onDisappear(perform: commit)
     }
 
     private var sessionCount: Int { sessions.count }
@@ -179,6 +188,10 @@ struct TrackDayHeader: View {
     /// The clips in one line, to be opened: a day's nine recordings were nine lines above its
     /// sessions, and at the size the Logbook first opens they left three session rows in view
     /// (#681). Open by itself while a clip has no session, which is when the list is needed.
+    ///
+    /// The whole heading opens it, the word as well as the arrow, as one control (#758). Open, the
+    /// list scrolls within itself past a handful of clips: a day's nine pushed the sessions out of
+    /// the window.
     private var clipsDisclosure: some View {
         let unassigned = day.clips.filter { $0.sessionID == nil }.count
         return DisclosureGroup(
@@ -186,72 +199,63 @@ struct TrackDayHeader: View {
                 get: { clipsShown == .automatic ? unassigned > 0 : clipsShown == .open },
                 set: { clipsShown = $0 ? .open : .closed })
         ) {
-            clipList.padding(.top, 4)
+            Group {
+                if day.clips.count > 4 {
+                    ScrollView { clipList.padding(.trailing, 12) }
+                        .frame(maxHeight: clipListHeight)
+                        .accessibilityIdentifier("trackday.header.clipList")
+                } else {
+                    clipList
+                }
+            }
+            .padding(.top, 4)
         } label: {
             HStack(spacing: 6) {
                 Text("Clips").font(.subheadline.weight(.semibold))
-                // The identifier is on the words: on the group it replaced each clip's own, and
-                // the journeys that assign a clip could no longer find it (#681).
                 Text(Self.clipSummary(count: day.clips.count, unassigned: unassigned))
                     .font(.callout).foregroundStyle(.secondary)
-                    .accessibilityIdentifier("trackday.header.clips")
             }
         }
-    }
-
-    /// "9 clips, each with its session", "9 clips, 2 not assigned to a session".
-    static func clipSummary(count: Int, unassigned: Int) -> String {
-        let clips = "\(count) clip\(count == 1 ? "" : "s")"
-        if unassigned == 0 { return count == 1 ? "\(clips), with its session" : "\(clips), each with its session" }
-        return "\(clips), \(unassigned) not assigned to a session"
+        // The identifier is on the heading's control: on the group it replaced each clip's own,
+        // and the journeys that assign a clip could no longer find it (#681).
+        .disclosureGroupStyle(HeadingDisclosureStyle(identifier: "trackday.header.clips"))
     }
 
     /// The camera's clips, each with the session it goes with — matched by the clocks, or chosen
     /// here.
     private var clipList: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
             ForEach(day.clips) { clip in
-                HStack(spacing: 8) {
-                    Image(systemName: "video").foregroundStyle(.secondary).accessibilityHidden(true)
-                    Text(clip.name)
-                    Text(ClipMatcher.describe(clip)).foregroundStyle(.secondary)
-                    Spacer()
-                    Picker("Session", selection: sessionBinding(for: clip)) {
-                        Text("Not assigned").tag(UUID?.none)
-                        ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
-                            Text(Self.sessionLabel(session, index: sessions.count - index)).tag(Optional(session.id))
+                // The pop-up whole, at its own width: the time a session began is what tells two
+                // apart, and beside the clip's name and its times there was room for "Session 2 ·
+                // 1…" (#758). What the camera recorded goes under the name, and gives way first.
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "video").foregroundStyle(.secondary).accessibilityHidden(true)
+                        Text(clip.name).lineLimit(1).truncationMode(.middle).help(clip.name)
+                        Spacer(minLength: 8)
+                        Picker("Session", selection: sessionBinding(for: clip)) {
+                            Text("Not assigned").tag(UUID?.none)
+                            ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
+                                Text(Self.sessionLabel(session, index: sessions.count - index))
+                                    .tag(Optional(session.id))
+                            }
                         }
+                        .labelsHidden()
+                        .fixedSize()
+                        .help(Self.matchHelp(clip.matchedBy))
+                        .accessibilityLabel("Session of \(clip.name)")
+                        .accessibilityIdentifier("trackday.clip.\(clip.name)")
                     }
-                    .labelsHidden()
-                    .frame(maxWidth: 240)
-                    .help(Self.matchHelp(clip.matchedBy))
-                    .accessibilityLabel("Session of \(clip.name)")
-                    .accessibilityIdentifier("trackday.clip.\(clip.name)")
+                    let recorded = ClipMatcher.describe(clip)
+                    Text(recorded).foregroundStyle(.secondary).lineLimit(1).truncationMode(.tail)
+                        .help(recorded)
+                        // Under the name, past the camera's symbol.
+                        .padding(.leading, 24)
                 }
                 .font(.callout)
             }
         }
-    }
-
-    /// How the clip came to go with its session, for the pop-up's help tag: never "by the
-    /// camera's clock" for a clip that was not matched by it (#757).
-    static func matchHelp(_ match: ClipRecord.Match?) -> String {
-        switch match {
-        case .clock: "Matched by the camera's clock and the log's"
-        case .onlySessionThatDay: "The day's only session; the camera's clock did not place it"
-        case .onlySessionWithoutClip:
-            "Its clock said another day, so it went with the one session of this day that had no video"
-        case .byHand: "The session you gave this clip"
-        case nil: "The session this clip goes with"
-        }
-    }
-
-    /// "Session 2 · 12:04 · 12 laps".
-    static func sessionLabel(_ session: LogbookEntry, index: Int) -> String {
-        var parts = ["Session \(index)"]
-        if let date = session.date { parts.append(date.formatted(date: .omitted, time: .shortened)) }
-        parts.append("\(session.completeLapCount) laps")
-        return parts.joined(separator: " · ")
     }
 
     private func sessionBinding(for clip: ClipRecord) -> Binding<UUID?> {
@@ -298,99 +302,34 @@ struct TrackDayHeader: View {
     }
 }
 
-/// Where a track day begins (#393): the date, the circuit, the car and driver, what the day was
-/// like — before a single file exists. Create saves the day and shows it.
-struct NewTrackDaySheet: View {
-    let knownCars: [String]
-    /// The circuit names typed into the logbook before (#455).
-    var knownCircuits: [String] = []
-    let lastDay: TrackDay?
-    /// The circuit to begin with: New Track Day Here… on a circuit's card (#460).
-    var circuitKey: String?
-    let create: (TrackDay) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var date = Date()
-    @State private var circuit: Circuit?
-    @State private var typedName = ""
-    @State private var car = ""
-    @State private var driver = ""
-    @State private var weather: SessionConditions.Weather?
-    @State private var track: SessionConditions.Track?
-    @State private var notes = ""
+// What the header's clips say, outside the type's body.
+extension TrackDayHeader {
+    /// "9 clips, each with its session", "9 clips, 2 not assigned to a session".
+    static func clipSummary(count: Int, unassigned: Int) -> String {
+        let clips = "\(count) clip\(count == 1 ? "" : "s")"
+        if unassigned == 0 { return count == 1 ? "\(clips), with its session" : "\(clips), each with its session" }
+        return "\(clips), \(unassigned) not assigned to a session"
+    }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("New Track Day").font(.title2)
-            Form {
-                DatePicker("Date", selection: $date, displayedComponents: .date)
-                    .accessibilityIdentifier("trackday.new.date")
-                LabeledContent("Circuit") { circuitField }
-                LabeledContent("Car") {
-                    HStack {
-                        // The row is labelled already: a second title would be drawn beside it as
-                        // "Car · What you drove" (#457). The prompt is the hint inside the field.
-                        TextField("Car", text: $car, prompt: Text("What you drove")).labelsHidden()
-                            .accessibilityLabel("Car")
-                            .accessibilityIdentifier("trackday.new.car")
-                        if !knownCars.isEmpty {
-                            Menu {
-                                ForEach(knownCars, id: \.self) { known in Button(known) { car = known } }
-                            } label: {
-                                Label("Cars in the Logbook", systemImage: "car")
-                            }
-                            .labelStyle(.iconOnly).fixedSize()
-                            .accessibilityLabel("Cars in the Logbook")
-                            .help("A car the logbook already knows")
-                        }
-                    }
-                }
-                TextField("Driver", text: $driver).accessibilityIdentifier("trackday.new.driver")
-                Picker("Weather", selection: $weather) {
-                    Text("Not noted").tag(SessionConditions.Weather?.none)
-                    ForEach(SessionConditions.Weather.allCases, id: \.self) { Text($0.displayName).tag(Optional($0)) }
-                }
-                // "Surface", not "Track": two rows under Circuit, "Track" asked which track (#468).
-                Picker("Surface", selection: $track) {
-                    Text("Not noted").tag(SessionConditions.Track?.none)
-                    ForEach(SessionConditions.Track.allCases, id: \.self) { Text($0.displayName).tag(Optional($0)) }
-                }
-                TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...4)
-                    .accessibilityIdentifier("trackday.new.notes")
-            }
-            .formStyle(.grouped)
-            HStack {
-                Spacer()
-                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                    .accessibilityIdentifier("trackday.new.cancel")
-                Button("Create", action: commit).keyboardShortcut(.defaultAction)
-                    .accessibilityIdentifier("trackday.new.create")
-            }
-        }
-        .padding(20)
-        .frame(width: 480)
-        .onAppear {
-            car = lastDay?.car ?? ""
-            driver = lastDay?.driver ?? ""
-            if let circuitKey {
-                circuit = CircuitCatalog.circuit(id: circuitKey)
-                if circuit == nil { typedName = circuitKey }
-            }
+    /// How the clip came to go with its session, for the pop-up's help tag: never "by the
+    /// camera's clock" for a clip that was not matched by it (#757).
+    static func matchHelp(_ match: ClipRecord.Match?) -> String {
+        switch match {
+        case .clock: "Matched by the camera's clock and the log's"
+        case .onlySessionThatDay: "The day's only session; the camera's clock did not place it"
+        case .onlySessionWithoutClip:
+            "Its clock said another day, so it went with the one session of this day that had no video"
+        case .byHand: "The session you gave this clip"
+        case nil: "The session this clip goes with"
         }
     }
 
-    /// The circuit chosen, or a search of the catalogue; a name the catalogue lacks is kept as typed.
-    private var circuitField: some View {
-        CircuitChooser(circuit: $circuit, typedName: $typedName, knownNames: knownCircuits, identifier: "trackday.new")
-    }
-
-    private func commit() {
-        let day = TrackDay(
-            date: date, circuitID: circuit?.id, trackName: circuit == nil && !typedName.isEmpty ? typedName : nil,
-            car: car.trimmingCharacters(in: .whitespaces), driver: driver.trimmingCharacters(in: .whitespaces),
-            notes: notes.trimmingCharacters(in: .whitespacesAndNewlines),
-            conditions: SessionConditions(weather: weather, track: track))
-        create(day)
-        dismiss()
+    /// "Session 2 · 12:04 · 12 laps".
+    static func sessionLabel(_ session: LogbookEntry, index: Int) -> String {
+        var parts = ["Session \(index)"]
+        if let date = session.date { parts.append(date.formatted(date: .omitted, time: .shortened)) }
+        parts.append("\(session.completeLapCount) laps")
+        return parts.joined(separator: " · ")
     }
 }
 

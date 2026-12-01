@@ -65,32 +65,36 @@ struct OnboardStudioApp: App {
             CoachingSheetCommands()
             if UITestSupport.isActive { UITestCommands() }
         }
-        // The template cards with their right-click management (#44), once the welcome window.
+        // The template cards with their right-click management (#44), once the welcome window. Each
+        // single window is listed among the Window menu's open windows (`WindowsMenuListing`, #758).
         Window("Templates", id: TemplatesWindow.windowID) {
-            TemplatesWindow()
+            TemplatesWindow().background(WindowsMenuListing())
         }
         .defaultSize(width: 760, height: 440)
         Window("Attributes", id: AttributeMappingWindow.windowID) {
-            AttributeMappingWindow()
+            AttributeMappingWindow().background(WindowsMenuListing())
         }
         .defaultSize(width: 900, height: 560)
         Window("Coaching", id: CoachingWindow.windowID) {
-            CoachingWindow()
+            CoachingWindow().background(WindowsMenuListing())
         }
         .defaultSize(width: 1000, height: 640)
         // Laps as data (#556): delta-T, traces, map and friction circle, one cursor across them.
         Window("Analysis", id: AnalysisWindow.windowID) {
-            AnalysisWindow()
+            AnalysisWindow().background(WindowsMenuListing())
         }
         .defaultSize(width: 1180, height: 760)
         // Laps raced round the circuit in 3D (#415); ⌃⌘R, as Coaching is ⌃⌘C.
         Window("Replay", id: ReplayWindow.windowID) {
-            ReplayWindow()
+            ReplayWindow().background(WindowsMenuListing())
         }
         .defaultSize(width: 1100, height: 700)
         .keyboardShortcut("r", modifiers: [.command, .control])
-        // A Window scene lists itself in the Window menu; ⌃⌘L opens it (#347), the pattern Show
-        // Project Details (⌃⌘I) and Coaching (⌃⌘C) set for "show me a view".
+        // A Window scene's command in the Window menu opens it; ⌃⌘L opens it (#347), the pattern Show
+        // Project Details (⌃⌘I) and Coaching (⌃⌘C) set for "show me a view". Each single window
+        // is also listed at the menu's foot while it is open, by its name, as a document window is
+        // (#758): SwiftUI leaves it out, with only its command to stand for it. The Logbook's
+        // listing is in its view.
         // And the window at launch (#395): where a track day begins, and every project after it.
         Window("Logbook", id: LogbookWindow.windowID) {
             LogbookWindow()
@@ -99,7 +103,7 @@ struct OnboardStudioApp: App {
         .keyboardShortcut("l", modifiers: [.command, .control])
         .defaultLaunchBehavior(LaunchOptions.openLogbook ? .presented : .suppressed)
         Window("Keyboard Shortcuts", id: "shortcuts") {
-            ShortcutsView()
+            ShortcutsView().background(WindowsMenuListing())
         }
         .windowResizability(.contentSize)
         Settings {

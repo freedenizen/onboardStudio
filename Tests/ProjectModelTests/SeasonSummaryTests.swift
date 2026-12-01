@@ -79,4 +79,64 @@ struct SeasonSummaryTests {
         let empty = SeasonSummary.make(entries: entries, year: 2024)
         #expect(empty.sessions == 0 && empty.circuitBests.isEmpty && empty.distanceMeters == nil)
     }
+
+    /// The Season limited to the circuit chosen in the Logbook's sidebar (#758): its totals, its
+    /// best, its visits, and a heading that says so; nothing for a circuit not driven that year.
+    @Test func aSeasonIsLimitedToACircuit() {
+        let sonoma = "Q112563"
+        let entries = [
+            session(Spec(hash: "a", circuit: sonoma, day: "2026-04-12", car: "Miata", best: 118.0, laps: 10)),
+            session(Spec(hash: "b", circuit: sonoma, day: "2026-08-23", car: "Miata", best: 116.9, laps: 12)),
+            session(
+                Spec(
+                    hash: "c", circuit: "Thunderhill", day: "2026-06-01", car: "GR86", best: 125.0, laps: 9,
+                    distance: 4_000)),
+            session(Spec(hash: "d", circuit: "Thunderhill", day: "2025-06-01", car: "GR86", best: 126.0, laps: 5)),
+        ]
+        let thunderhill = SeasonSummary.Circuit(key: "Thunderhill", title: "Thunderhill")
+        let season = SeasonSummary.make(entries: entries, year: 2026, circuit: thunderhill)
+        #expect(season.trackDays == 1 && season.sessions == 1 && season.laps == 9)
+        #expect(season.distanceMeters == 4_000)
+        #expect(season.circuitBests.map(\.title) == ["Thunderhill"])
+        #expect(season.circuitBests.first?.best == 125.0 && season.circuitBests.first?.visits == 1)
+        #expect(season.title == "Season 2026 at Thunderhill")
+        #expect(season.lines[0] == "1 track day, 1 session, 9 laps")
+        // With a car as well, the heading names both.
+        let inTheCar = SeasonSummary.make(entries: entries, year: 2026, car: "GR86", circuit: thunderhill)
+        #expect(inTheCar.title == "2026 in the GR86 at Thunderhill")
+        // A circuit with no session that year: nothing, said in words.
+        let none = SeasonSummary.make(
+            entries: entries, year: 2026, circuit: .init(key: "Laguna Seca", title: "Laguna Seca"))
+        #expect(none.sessions == 0 && none.circuitBests.isEmpty && none.distanceMeters == nil)
+        #expect(none.emptyMessage == "No sessions in this year at Laguna Seca.")
+        #expect(SeasonSummary.make(entries: entries, year: 2026).emptyMessage == "No sessions in this year.")
+        let wrongCar = SeasonSummary.make(entries: entries, year: 2026, car: "Miata", circuit: thunderhill)
+        #expect(wrongCar.emptyMessage == "No sessions in this year in the Miata at Thunderhill.")
+        // The sessions that name no circuit.
+        let nameless = SeasonSummary.make(entries: entries, year: 2026, circuit: .init(key: "", title: "No circuit"))
+        #expect(nameless.title == "Season 2026 with no circuit named")
+    }
+
+    /// What each choice in the sidebar makes of the Season (#758).
+    @Test func theSidebarsChoiceFocusesTheSeason() {
+        let day = TrackDay(date: ProjectDetails.day("2025-06-01") ?? Date(), trackName: "Thunderhill")
+        let days = [day]
+        #expect(SeasonFocus.of(.all, days: days) == SeasonFocus())
+        #expect(SeasonFocus.of(.year(2025), days: days) == SeasonFocus(year: 2025))
+        #expect(SeasonFocus.of(.car("GR86"), days: days) == SeasonFocus(car: "GR86"))
+        #expect(
+            SeasonFocus.of(.circuit(id: "Thunderhill", title: "Thunderhill"), days: days)
+                == SeasonFocus(circuit: .init(key: "Thunderhill", title: "Thunderhill")))
+        // A day: its circuit, whatever the layout, in its year.
+        let focus = SeasonFocus.of(.day(id: day.id, title: day.label), days: days)
+        #expect(focus.year == 2025 && focus.car.isEmpty)
+        #expect(focus.circuit == .init(key: "Thunderhill", title: "Thunderhill", byVenue: true))
+        var onTheLongCourse = session(
+            Spec(hash: "e", circuit: "Thunderhill", day: "2025-06-01", car: "GR86", best: 126.0, laps: 5))
+        onTheLongCourse.configuration = "Long Course"
+        #expect(focus.circuit?.contains(onTheLongCourse) == true)
+        #expect(SeasonSummary.Circuit(key: "Thunderhill", title: "Thunderhill").contains(onTheLongCourse) == false)
+        // A day the logbook no longer has: the whole year.
+        #expect(SeasonFocus.of(.day(id: UUID(), title: ""), days: days) == SeasonFocus())
+    }
 }

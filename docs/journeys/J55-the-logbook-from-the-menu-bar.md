@@ -21,7 +21,12 @@ the Project menu stood enabled with no project open, its items doing nothing.*
 6. **File ▸ Add Files to Logbook…** adds a day's files from any window: on the day chosen in the
    Logbook, else each on its own day. The Logbook's exports and **Import Logbook Export…** are in
    File while it is in front.
+7. With a project in front of it, the Logbook is listed by name at the foot of the **Window** menu
+   with the other open windows, and choosing it there brings it forward; so are Coaching, Replay,
+   Analysis, Attributes, Templates and Keyboard Shortcuts while they are open (#758). It was only
+   the command **Window ▸ Logbook** (⌃⌘L).
 
 Tests: `LogbookMenuUITests.testTheSessionMenuActsOnTheSelectedSession`,
-`LogbookMenuUITests.testTheKeysSwitchViewsFindAndRemove`; File ▸ Add Files to Logbook… in
+`LogbookMenuUITests.testTheKeysSwitchViewsFindAndRemove`,
+`LogbookMenuUITests.testTheLogbookIsListedInTheWindowMenu`; File ▸ Add Files to Logbook… in
 `TrackDayUITests.testAFolderOfSessionsIsEnteredAndReportedPerFile`.

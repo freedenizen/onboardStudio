@@ -13,15 +13,47 @@ struct SeasonView: View {
     let plans: [TrackDefinition]
     /// The goals set (#461): those reached in the year are listed on its page.
     var goals: [Goal] = []
+    /// The Logbook's sidebar (#758): its choice sets the page's year, car or circuit, and the
+    /// page's own Year and Car pop-ups set it back where the choice there was a year or a car.
+    @Binding var scope: LogbookScope
+    /// The logbook's track days, for the circuit and year of the day chosen in the sidebar.
+    var days: [TrackDay] = []
+    /// The sidebar's cars, by name, for the Car pop-up to choose the sidebar's row.
+    var sidebarCars: [String] = []
     let onOpen: (UUID) -> Void
     @State private var year: Int = 0
     @State private var car = ""
+    /// The circuit the sidebar limits the page to (#758); `nil` for every circuit.
+    @State private var circuit: SeasonSummary.Circuit?
     @State private var message: String?
+    /// Settings ▸ Units, observed: the distance driven follows a change at once.
+    private var units = AppUnits()
 
-    private var years: [Int] { SeasonSummary.years(in: entries) }
-    private var cars: [String] { Array(Set(entries.map(\.car).filter { !$0.isEmpty })).sorted() }
+    init(
+        entries: [LogbookEntry], plans: [TrackDefinition], goals: [Goal] = [], scope: Binding<LogbookScope>,
+        days: [TrackDay] = [], sidebarCars: [String] = [], onOpen: @escaping (UUID) -> Void
+    ) {
+        self.entries = entries
+        self.plans = plans
+        self.goals = goals
+        _scope = scope
+        self.days = days
+        self.sidebarCars = sidebarCars
+        self.onOpen = onOpen
+    }
+
+    /// The logbook's years, and the one shown if no session has it yet (a day begun with none).
+    private var years: [Int] {
+        let all = SeasonSummary.years(in: entries)
+        return year == 0 || all.contains(year) ? all : (all + [year]).sorted(by: >)
+    }
+    /// The cars the sessions name, and the one the sidebar chose if none of them names it so.
+    private var cars: [String] {
+        let named = Array(Set(entries.map(\.car).filter { !$0.isEmpty })).sorted()
+        return car.isEmpty || named.contains(car) ? named : (named + [car]).sorted()
+    }
     private var summary: SeasonSummary {
-        SeasonSummary.make(entries: entries, year: year, car: car.isEmpty ? nil : car, plans: plans)
+        SeasonSummary.make(entries: entries, year: year, car: car.isEmpty ? nil : car, circuit: circuit, plans: plans)
     }
 
     var body: some View {
@@ -29,14 +61,47 @@ struct SeasonView: View {
             VStack(alignment: .leading, spacing: 16) {
                 header
                 SeasonPage(
-                    summary: summary, entries: entries, forPrint: false, goalsReached: goalsReached, onOpen: onOpen)
+                    summary: summary, entries: entries, forPrint: false, goalsReached: goalsReached,
+                    distance: units.distance, onOpen: onOpen)
                 if let message { Text(message).font(.callout).foregroundStyle(.secondary) }
             }
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear { if year == 0 { year = years.first ?? Calendar.current.component(.year, from: Date()) } }
+        .onChange(of: scope, initial: true) { follow(SeasonFocus.of(scope, days: days)) }
+        .onChange(of: year) { yearChosen() }
+        .onChange(of: car) { carChosen() }
         .accessibilityIdentifier("logbook.season")
+    }
+
+    /// The sidebar's choice, on the page.
+    private func follow(_ focus: SeasonFocus) {
+        if let chosen = focus.year { year = chosen }
+        // The page's own spelling of the car, when a session names it so.
+        let named = entries.map(\.car).first { !$0.isEmpty && Garage.same($0, focus.car) }
+        car = focus.car.isEmpty ? "" : named ?? focus.car
+        circuit = focus.circuit
+    }
+
+    /// Another year on the page, with a year chosen in the sidebar: the sidebar follows it.
+    private func yearChosen() {
+        guard case .year(let chosen) = scope, chosen != year,
+            LogbookFilter.years(in: entries).contains(where: { $0.scope == .year(year) })
+        else { return }
+        scope = .year(year)
+    }
+
+    /// Another car on the page, with All Sessions or a car chosen in the sidebar: the sidebar
+    /// follows it. With a circuit, a day or a year chosen there, the car narrows the page alone.
+    private func carChosen() {
+        switch scope {
+        case .all, .car:
+            let row = sidebarCars.first { !car.isEmpty && Garage.same($0, car) }
+            let target: LogbookScope = row.map { .car($0) } ?? .all
+            if target != scope, car.isEmpty || row != nil { scope = target }
+        default: break
+        }
     }
 
     /// "1:40.00 lap at Stadium, reached on 12 Oct 2026", for the goals first met in the year.
@@ -47,37 +112,63 @@ struct SeasonView: View {
                 return (id, title)
             }, uniquingKeysWith: { first, _ in first })
         let calendar = Calendar.current
-        return goals.map { GoalProgress.make($0, entries: entries) }
+        return goals.filter { circuit?.contains(circuitKey: $0.circuitKey) ?? true }
+            .map { GoalProgress.make($0, entries: entries) }
             .filter { progress in
                 guard let day = progress.reachedOn, calendar.component(.year, from: day) == year else { return false }
                 return car.isEmpty || progress.goal.car.isEmpty || progress.goal.car == car
             }
             .sorted { ($0.reachedOn ?? .distantPast) < ($1.reachedOn ?? .distantPast) }
             .map { progress in
-                let title = CircuitGoalsSection.heading(progress.goal, speed: LogbookWindow.speedUnit)
+                let title = CircuitGoalsSection.heading(progress.goal, speed: units.speed)
                 let place = titles[progress.goal.circuitKey] ?? progress.goal.circuitKey
                 let day = progress.reachedOn?.formatted(date: .abbreviated, time: .omitted) ?? ""
                 return "\(title) at \(place), reached on \(day)"
             }
     }
 
+    /// The pop-ups and the export buttons on one line, or the buttons under the pop-ups where the
+    /// column is too narrow for both: each pop-up shows what it has chosen whole — the Car pop-up
+    /// read "Ever…" in the column's default width (#758).
     private var header: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack {
+                pickers
+                Spacer()
+                exportButtons
+            }
+            VStack(alignment: .leading) {
+                pickers
+                exportButtons
+            }
+        }
+    }
+
+    private var pickers: some View {
         HStack {
             Picker("Year", selection: $year) { ForEach(years, id: \.self) { Text(String($0)).tag($0) } }
-                .frame(maxWidth: 140)
+                .fixedSize()
+                // The pop-up's own name, not only the word drawn beside it (#758).
+                .accessibilityLabel("Year")
                 .accessibilityIdentifier("logbook.season.year")
             if !cars.isEmpty {
                 Picker("Car", selection: $car) {
                     Text("Every car").tag("")
                     ForEach(cars, id: \.self) { Text($0).tag($0) }
                 }
-                .frame(maxWidth: 220)
+                .fixedSize()
+                .accessibilityLabel("Car")
                 .accessibilityIdentifier("logbook.season.car")
             }
-            Spacer()
+        }
+    }
+
+    private var exportButtons: some View {
+        HStack {
             Button("Export as PDF…") { exportPDF() }.accessibilityIdentifier("logbook.season.pdf")
             Button("Export Card…") { exportCard() }.accessibilityIdentifier("logbook.season.card")
         }
+        .fixedSize()
     }
 
     // MARK: - Out the door
@@ -89,7 +180,8 @@ struct SeasonView: View {
                 title: "Export Season", suggestedName: "\(summary.title) season", type: .pdf, fileExtension: "pdf")
         else { return }
         do {
-            try SeasonExport.writePDF(summary, entries: entries, goalsReached: goalsReached, to: url)
+            try SeasonExport.writePDF(
+                summary, entries: entries, goalsReached: goalsReached, distance: units.distance, to: url)
             message = "Wrote \(url.lastPathComponent)."
         } catch {
             message = "Could not write the PDF: \(error.localizedDescription)"
@@ -103,7 +195,7 @@ struct SeasonView: View {
                 title: "Export Season Card", suggestedName: "\(summary.title) card", type: .png, fileExtension: "png")
         else { return }
         do {
-            try SeasonExport.writeCard(summary, to: url)
+            try SeasonExport.writeCard(summary, distance: units.distance, to: url)
             message = "Wrote \(url.lastPathComponent)."
         } catch {
             message = "Could not write the card: \(error.localizedDescription)"
@@ -118,6 +210,8 @@ struct SeasonPage: View {
     let forPrint: Bool
     /// The goals first reached in the year (#461), a line each.
     var goalsReached: [String] = []
+    /// Settings ▸ Units ▸ Distance, as the window observes it (#758).
+    var distance: DistanceDisplayUnit = LogbookWindow.distanceUnit
     var onOpen: (UUID) -> Void = { _ in }
 
     private var ink: Color { forPrint ? .black : .primary }
@@ -129,7 +223,8 @@ struct SeasonPage: View {
         VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(summary.title).font(forPrint ? .system(size: 22, weight: .bold) : .title2.weight(.semibold))
-                Text(summary.lines(distance: LogbookWindow.distanceUnit).prefix(3).joined(separator: " · ")).font(
+                    .accessibilityIdentifier("logbook.season.title")
+                Text(summary.lines(distance: distance).prefix(3).joined(separator: " · ")).font(
                     forPrint ? .system(size: 11) : .callout
                 )
                 .foregroundStyle(dim)
@@ -139,8 +234,8 @@ struct SeasonPage: View {
                 bests
                 chart
             } else {
-                Text("No sessions in this year\(summary.car.map { $0.isEmpty ? "" : " in the \($0)" } ?? "").")
-                    .foregroundStyle(dim)
+                Text(summary.emptyMessage).foregroundStyle(dim)
+                    .accessibilityIdentifier("logbook.season.empty")
             }
             movements
             if !goalsReached.isEmpty { goals }
@@ -217,7 +312,7 @@ struct SeasonPage: View {
             }
             .frame(height: forPrint ? 160 : 200)
             .accessibilityLabel("Best lap by visit, per circuit")
-            .accessibilityValue(summary.lines(distance: LogbookWindow.distanceUnit).joined(separator: ". "))
+            .accessibilityValue(summary.lines(distance: distance).joined(separator: ". "))
             .accessibilityIdentifier("logbook.season.chart")
         }
     }
@@ -279,12 +374,15 @@ enum SeasonExport {
 
     @MainActor
     static func writePDF(
-        _ summary: SeasonSummary, entries: [LogbookEntry], goalsReached: [String] = [], to url: URL
+        _ summary: SeasonSummary, entries: [LogbookEntry], goalsReached: [String] = [],
+        distance: DistanceDisplayUnit = LogbookWindow.distanceUnit, to url: URL
     ) throws {
-        let page = SeasonPage(summary: summary, entries: entries, forPrint: true, goalsReached: goalsReached)
-            .padding(36)
-            .frame(width: pageSize.width, height: pageSize.height, alignment: .topLeading)
-            .background(Color.white)
+        let page = SeasonPage(
+            summary: summary, entries: entries, forPrint: true, goalsReached: goalsReached, distance: distance
+        )
+        .padding(36)
+        .frame(width: pageSize.width, height: pageSize.height, alignment: .topLeading)
+        .background(Color.white)
         let renderer = ImageRenderer(content: page)
         renderer.proposedSize = ProposedViewSize(pageSize)
         var box = CGRect(origin: .zero, size: pageSize)
@@ -302,8 +400,10 @@ enum SeasonExport {
     /// The card: the title and the headline lines, big, on a dark ground, 1080 × 1920 — the
     /// Social template's shape, as a picture to post.
     @MainActor
-    static func writeCard(_ summary: SeasonSummary, to url: URL) throws {
-        let renderer = ImageRenderer(content: SeasonCard(summary: summary))
+    static func writeCard(
+        _ summary: SeasonSummary, distance: DistanceDisplayUnit = LogbookWindow.distanceUnit, to url: URL
+    ) throws {
+        let renderer = ImageRenderer(content: SeasonCard(summary: summary, distance: distance))
         renderer.proposedSize = ProposedViewSize(cardSize)
         renderer.scale = 1
         guard let image = renderer.nsImage, let tiff = image.tiffRepresentation,
@@ -315,12 +415,13 @@ enum SeasonExport {
 
 struct SeasonCard: View {
     let summary: SeasonSummary
+    var distance: DistanceDisplayUnit = LogbookWindow.distanceUnit
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             Spacer()
             Text(summary.title).font(.system(size: 88, weight: .bold)).foregroundStyle(.white)
-            ForEach(summary.lines(distance: LogbookWindow.distanceUnit), id: \.self) { line in
+            ForEach(summary.lines(distance: distance), id: \.self) { line in
                 Text(line).font(.system(size: 40, weight: .medium)).foregroundStyle(.white.opacity(0.85))
                     .fixedSize(horizontal: false, vertical: true)
             }

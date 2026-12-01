@@ -57,7 +57,7 @@ extension LogbookWindow {
                 notes: Garage.car(named: car, in: model.cars)?.notes ?? "", entries: model.entries,
                 saveNotes: { model.saveNotes($0, forCar: car, undo: undoManager) },
                 rename: { renamingCar = CarRename(name: car) }, remove: { removeCar(car) },
-                grip: model.gripLimits(ofCar: car),
+                grip: model.gripLimits(ofCar: car, temperature: units.temperature),
                 gripAdjustment: Garage.car(named: car, in: model.cars)?.gripAdjustment ?? 1,
                 adjustGrip: { model.setGripAdjustment($0, forCar: car, undo: undoManager) }
             )

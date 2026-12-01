@@ -39,6 +39,10 @@ struct SessionCarFields: View {
                     .onChange(of: entry.car) { load() }
                     .onChange(of: entry.driver) { load() }
                     .onChange(of: focus) { old, new in if old != nil, new != old { commit() } }
+                    // Another session chosen: what was typed goes to this one, the session it was
+                    // typed for (#758). The detail is a new view for each session, so this view
+                    // still holds this session's entry and the words typed.
+                    .onDisappear(perform: commit)
                 if !others.isEmpty {
                     Menu {
                         ForEach(others, id: \.self) { known in
