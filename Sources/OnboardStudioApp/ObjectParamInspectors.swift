@@ -62,7 +62,10 @@ struct CameraCropSection: View {
         Section {
             if let video {
                 LabeledContent("Current crop") {
+                    // A new identity for new words: macOS 27 goes on reading a changed Text's
+                    // first words to VoiceOver otherwise (#509, appui.md).
                     Text(video.settings.pictureSummary)
+                        .id(video.settings.pictureSummary)
                         .accessibilityIdentifier("cameraCrop.summary")
                 }
                 ViewThatFits(in: .horizontal) {
