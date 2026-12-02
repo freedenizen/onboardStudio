@@ -72,12 +72,13 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
         XCTAssertTrue(items["New Project Without a Session"].waitForExistence(timeout: Self.timeout))
         let heading = items.matching(NSPredicate(format: "title BEGINSWITH 'From '")).firstMatch
         XCTAssertTrue(heading.exists, "The menu does not say which session the project is from")
-        // The project is called what the heading calls the session, not "Untitled" (#481).
+        // The project is called what the heading calls the session, not "Untitled" (#481), and the
+        // time the session began (#759).
         let name = String(heading.title.dropFirst("From ".count))
         XCTAssertFalse(items["From a Template"].exists, "The templates are the session's while it is selected")
         items["Blank Project"].click()
-        let project = app.windows[name]
-        XCTAssertTrue(project.waitForExistence(timeout: Self.timeout), "No project called “\(name)”")
+        let project = app.windows.matching(NSPredicate(format: "title BEGINSWITH %@", "\(name), ")).firstMatch
+        XCTAssertTrue(project.waitForExistence(timeout: Self.timeout), "No project called “\(name), <time>”")
         let inputs = project.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'input.'"))
         XCTAssertTrue(inputs.firstMatch.waitForExistence(timeout: Self.timeout * 2), "The session's file is not in it")
 
