@@ -216,6 +216,8 @@ struct LogbookWindow: View {
         }
     }
     @State var scope: LogbookScope = .all
+    /// The sessions table's height as laid out, `nil` while it is not shown (#758).
+    @State var tableHeight: Double?
     @State private var search = ""
     /// The sessions selected: several at once, to correct a mistaken import in one go (#454).
     @State var selection: Set<UUID> = []
@@ -416,7 +418,8 @@ struct LogbookWindow: View {
                             }
                         },
                         addSessions: addFiles, remove: { removeDay(day) },
-                        knownCircuits: LogbookFilter.typedCircuits(in: model.entries, days: model.days)
+                        knownCircuits: LogbookFilter.typedCircuits(in: model.entries, days: model.days),
+                        tableHeight: tableHeight
                     )
                     // A header of its own for each day: what was typed in one goes to it when
                     // another is chosen, never to the next (#758).
@@ -440,6 +443,13 @@ struct LogbookWindow: View {
                         selection: $selection, sortOrder: $sortOrder
                     ) { ids in sessionMenu(for: ids) }
                     .focused($sessionsFocused)
+                    // For the day's unfolded clips to give way to (#758).
+                    .onGeometryChange(for: Double.self) {
+                        $0.size.height
+                    } action: { height in
+                        tableHeight = height
+                    }
+                    .onDisappear { tableHeight = nil }
                     // A click on a session gives the sessions the keyboard, as it does by itself on
                     // macOS 26 and not on macOS 27 (#509).
                     .background(TableClick(onRow: { sessionsFocused = true }))

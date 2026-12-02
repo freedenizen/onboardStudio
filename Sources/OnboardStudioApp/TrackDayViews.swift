@@ -30,14 +30,30 @@ struct TrackDayHeader: View {
     @FocusState private var focus: Field?
     /// Settings ▸ Units, observed: the conditions' temperature follows a change at once (#758).
     private var units = AppUnits()
-    /// How tall the unfolded clips may be before they scroll within themselves: four clips and a
-    /// half, so the list says there is more, and the sessions under it stay in view (#758).
-    @ScaledMetric(relativeTo: .callout) private var clipListHeight = 205.0
-    /// The clips' own height as last laid out, at the width they have.
+    /// The height of the sessions table under the header as last laid out, `nil` when there is
+    /// none: the unfolded clips give way to it (#758).
+    var tableHeight: Double?
+    /// One clip in the unfolded list, its name and pop-up over its camera's times.
+    @ScaledMetric(relativeTo: .callout) private var clipRowHeight = 46.0
+    /// The clips' own height, and the list's, as last laid out at the width they have.
     @State private var clipListContent = 0.0
-    /// The unfolded list's height: its clips', up to the bound; the bound until they are measured.
+    @State private var clipListShown = 0.0
+
+    /// What the table needs for its column headings and three sessions. Its rows are the system's
+    /// and do not grow with the text size.
+    private static let tableForThreeSessions = 34.0 + 3 * 25.0
+
+    /// The unfolded list's height (#758). As tall as its clips, up to four and a half of them, so
+    /// it says there is more; but no taller than leaves three sessions in view in the table under
+    /// it, from the room the two share as laid out — the window's size, not a constant, decides.
+    /// Never less than two whole clips: where even that does not fit, the table scrolls. A fixed
+    /// bound of four and a half pushed the table out of sight on CI's 1024 × 768 screen.
     private var shownClipListHeight: Double {
-        min(clipListContent > 0 ? clipListContent : clipListHeight, clipListHeight)
+        let bound = clipRowHeight * 4.5
+        let wanted = min(clipListContent > 0 ? clipListContent : bound, bound)
+        guard let tableHeight, clipListShown > 0 else { return wanted }
+        let room = clipListShown + tableHeight - Self.tableForThreeSessions
+        return max(min(wanted, clipRowHeight * 2), min(wanted, room))
     }
 
     enum Field: Hashable { case car, driver }
@@ -205,26 +221,25 @@ struct TrackDayHeader: View {
                 get: { clipsShown == .automatic ? unassigned > 0 : clipsShown == .open },
                 set: { clipsShown = $0 ? .open : .closed })
         ) {
-            Group {
-                if day.clips.count > 4 {
-                    // As tall as the clips are, up to the bound: a scroll view takes whatever
-                    // height it is offered, and with only a maximum the table under it took the
-                    // room and left the list a slot of half a row. The height is measured at the
-                    // width the list has, so a line that wraps is measured again, never fixed.
-                    ScrollView {
-                        clipList.padding(.trailing, 12)
-                            .onGeometryChange(for: Double.self) {
-                                $0.size.height
-                            } action: { height in
-                                clipListContent = height
-                            }
+            // A height worked out, not only a maximum: a scroll view takes whatever height it is
+            // offered, and with a maximum alone the table under it took the room and left the list
+            // a slot of half a row. The clips are measured at the width the list has, so a line
+            // that wraps is measured again, never fixed. While they fit, nothing scrolls.
+            ScrollView {
+                clipList.padding(.trailing, 12)
+                    .onGeometryChange(for: Double.self) {
+                        $0.size.height
+                    } action: { height in
+                        clipListContent = height
                     }
-                    .frame(height: shownClipListHeight)
-                    .accessibilityIdentifier("trackday.header.clipList")
-                } else {
-                    clipList
-                }
             }
+            .frame(height: shownClipListHeight)
+            .onGeometryChange(for: Double.self) {
+                $0.size.height
+            } action: { height in
+                clipListShown = height
+            }
+            .accessibilityIdentifier("trackday.header.clipList")
             .padding(.top, 4)
         } label: {
             HStack(spacing: 6) {
