@@ -30,31 +30,21 @@ struct TrackDayHeader: View {
     @FocusState private var focus: Field?
     /// Settings ▸ Units, observed: the conditions' temperature follows a change at once (#758).
     private var units = AppUnits()
-    /// The height of the sessions table under the header as last laid out, `nil` when there is
-    /// none: the unfolded clips give way to it (#758).
-    var tableHeight: Double?
+    /// The room in the column a day's unfolded clips may take, from heights the list does not
+    /// change (#758); `nil` outside the Logbook's column.
+    var room: LogbookColumnRoom?
     /// One clip in the unfolded list, its name and pop-up over its camera's times.
     @ScaledMetric(relativeTo: .callout) private var clipRowHeight = 46.0
-    /// The clips' own height, and the list's, as last laid out at the width they have.
+    /// The clips' own height at the width they have, and where the list begins in the column: neither
+    /// moves when the list's height changes.
     @State private var clipListContent = 0.0
-    @State private var clipListShown = 0.0
+    @State private var clipListTop = 0.0
 
     /// What the table needs for its column headings and three sessions. Its rows are the system's
     /// and do not grow with the text size.
     private static let tableForThreeSessions = 34.0 + 3 * 25.0
-
-    /// The unfolded list's height (#758). As tall as its clips, up to four and a half of them, so
-    /// it says there is more; but no taller than leaves three sessions in view in the table under
-    /// it, from the room the two share as laid out — the window's size, not a constant, decides.
-    /// Never less than two whole clips: where even that does not fit, the table scrolls. A fixed
-    /// bound of four and a half pushed the table out of sight on CI's 1024 × 768 screen.
-    private var shownClipListHeight: Double {
-        let bound = clipRowHeight * 4.5
-        let wanted = min(clipListContent > 0 ? clipListContent : bound, bound)
-        guard let tableHeight, clipListShown > 0 else { return wanted }
-        let room = clipListShown + tableHeight - Self.tableForThreeSessions
-        return max(min(wanted, clipRowHeight * 2), min(wanted, room))
-    }
+    /// The header's padding under the list, and the divider under the header.
+    private static let underTheList = 16.0 + 1
 
     enum Field: Hashable { case car, driver }
     enum ClipsShown { case automatic, open, closed }
@@ -230,14 +220,14 @@ struct TrackDayHeader: View {
                     .onGeometryChange(for: Double.self) {
                         $0.size.height
                     } action: { height in
-                        clipListContent = height
+                        if let moved = LogbookColumnRoom.moved(clipListContent, height) { clipListContent = moved }
                     }
             }
             .frame(height: shownClipListHeight)
             .onGeometryChange(for: Double.self) {
-                $0.size.height
-            } action: { height in
-                clipListShown = height
+                $0.frame(in: .named(LogbookColumnRoom.space)).minY
+            } action: { top in
+                if let moved = LogbookColumnRoom.moved(clipListTop, top) { clipListTop = moved }
             }
             .accessibilityIdentifier("trackday.header.clipList")
             .padding(.top, 4)
@@ -337,6 +327,23 @@ struct TrackDayHeader: View {
 
 // What the header's clips say, outside the type's body.
 extension TrackDayHeader {
+    /// The unfolded list's height (#758). As tall as its clips, up to four and a half of them, so it
+    /// says there is more; but no taller than leaves the table its headings and three sessions,
+    /// in the room the column has under the list's top; and never less than two whole clips, where
+    /// the table scrolls instead. Every input is a height the list does not change — the column's,
+    /// the list's top, what stands between the header and the table and under it, the clips' own —
+    /// so a height set here cannot set itself again. A fixed bound pushed the table out of sight on
+    /// CI's screen (`b4afcfb`); one worked out from the list's and the table's heights as laid out
+    /// depended on itself, and never settled on CI (`612212a`).
+    fileprivate var shownClipListHeight: Double {
+        let bound = (clipRowHeight * 4.5).rounded()
+        let wanted = min(clipListContent > 0 ? clipListContent : bound, bound)
+        guard let room, room.hasTable, room.column > 0, clipListTop > 0 else { return wanted }
+        let free =
+            room.column - clipListTop - Self.underTheList - room.between - room.below - Self.tableForThreeSessions
+        return max(min(wanted, (clipRowHeight * 2).rounded()), min(wanted, free.rounded()))
+    }
+
     /// "9 clips, each with its session", "9 clips, 2 not assigned to a session".
     static func clipSummary(count: Int, unassigned: Int) -> String {
         let clips = "\(count) clip\(count == 1 ? "" : "s")"

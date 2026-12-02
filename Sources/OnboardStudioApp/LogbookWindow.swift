@@ -216,8 +216,8 @@ struct LogbookWindow: View {
         }
     }
     @State var scope: LogbookScope = .all
-    /// The sessions table's height as laid out, `nil` while it is not shown (#758).
-    @State var tableHeight: Double?
+    /// The room a day's unfolded clips may take in the column (#758).
+    @State var columnRoom = LogbookColumnRoom()
     @State private var search = ""
     /// The sessions selected: several at once, to correct a mistaken import in one go (#454).
     @State var selection: Set<UUID> = []
@@ -419,17 +419,25 @@ struct LogbookWindow: View {
                         },
                         addSessions: addFiles, remove: { removeDay(day) },
                         knownCircuits: LogbookFilter.typedCircuits(in: model.entries, days: model.days),
-                        tableHeight: tableHeight
+                        room: columnRoom
                     )
                     // A header of its own for each day: what was typed in one goes to it when
                     // another is chosen, never to the next (#758).
                     .id(day.id)
                     Divider()
                 }
-                carHeader
-                circuitCard
-                lapReadingOffer
-                weatherOffer
+                VStack(spacing: 0) {
+                    carHeader
+                    circuitCard
+                    lapReadingOffer
+                    weatherOffer
+                }
+                // What stands between a day's header and its sessions, for its clips (#758).
+                .onGeometryChange(for: Double.self) {
+                    $0.size.height
+                } action: {
+                    columnRoom.setBetween($0)
+                }
                 if shown.isEmpty, isSearching {
                     // Not an empty striped table (#457).
                     ContentUnavailableView.search(text: search).frame(maxHeight: .infinity)
@@ -443,23 +451,35 @@ struct LogbookWindow: View {
                         selection: $selection, sortOrder: $sortOrder
                     ) { ids in sessionMenu(for: ids) }
                     .focused($sessionsFocused)
-                    // For the day's unfolded clips to give way to (#758).
-                    .onGeometryChange(for: Double.self) {
-                        $0.size.height
-                    } action: { height in
-                        tableHeight = height
-                    }
-                    .onDisappear { tableHeight = nil }
+                    // For the day's unfolded clips to keep three sessions in view (#758).
+                    .onAppear { columnRoom.setHasTable(true) }
+                    .onDisappear { columnRoom.setHasTable(false) }
                     // A click on a session gives the sessions the keyboard, as it does by itself on
                     // macOS 26 and not on macOS 27 (#509).
                     .background(TableClick(onRow: { sessionsFocused = true }))
                 }
                 if let message {
-                    Divider()
-                    Text(message).font(.callout).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(8)
-                        .accessibilityIdentifier("logbook.message")
+                    VStack(spacing: 0) {
+                        Divider()
+                        Text(message).font(.callout).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(8)
+                            .accessibilityIdentifier("logbook.message")
+                    }
+                    .onGeometryChange(for: Double.self) {
+                        $0.size.height
+                    } action: {
+                        columnRoom.setBelow($0)
+                    }
+                    .onDisappear { columnRoom.setBelow(0) }
                 }
+            }
+            // The column's own height, which nothing in it changes, and the space the day's list
+            // is placed in (#758).
+            .coordinateSpace(.named(LogbookColumnRoom.space))
+            .onGeometryChange(for: Double.self) {
+                $0.size.height
+            } action: {
+                columnRoom.setColumn($0)
             }
         }
     }
