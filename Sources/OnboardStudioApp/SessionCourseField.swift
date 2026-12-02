@@ -27,6 +27,8 @@ struct SessionCourseField: View {
                     .onAppear { name = course.name }
                     .onChange(of: course) { name = course.name }
                     .onChange(of: focused) { old, new in if old, !new { commit() } }
+                    // Another session chosen: to this session's course, not the next's (#758).
+                    .onDisappear(perform: commit)
                     .accessibilityIdentifier("logbook.detail.course")
                     .help("Renames the course for every session driven on it")
                 Menu {

@@ -216,6 +216,8 @@ struct LogbookWindow: View {
         }
     }
     @State var scope: LogbookScope = .all
+    /// The room a day's unfolded clips may take in the column (#758).
+    @State var columnRoom = LogbookColumnRoom()
     @State private var search = ""
     /// The sessions selected: several at once, to correct a mistaken import in one go (#454).
     @State var selection: Set<UUID> = []
@@ -243,6 +245,10 @@ struct LogbookWindow: View {
     /// other (#450).
     @FocusState var searchFocused: Bool
     @FocusState var sessionsFocused: Bool
+    /// Settings ▸ Units, observed: a figure the window works out in a unit — the detail's Grip
+    /// line, the car's grip, the circuit's goals, the table's conditions — follows a change at
+    /// once rather than when another session is chosen (#758).
+    var units = AppUnits()
 
     static func open(_ openWindow: OpenWindowAction) { openWindow(id: windowID) }
 
@@ -251,6 +257,9 @@ struct LogbookWindow: View {
             .overlay { if isDropTarget { dropHighlight } }
             .overlay { LogbookTourOverlay(model: model) }
             .background(LogbookPlaceKeeper(scope: $scope, view: $view, selection: $selection))
+            // Among the Window menu's open windows, by its name, though its title is not in the
+            // toolbar (#758).
+            .background(WindowsMenuListing())
             // The session, the view and the window's actions, for the menu bar (#450).
             .focusedSceneValue(\.logbook, commandContext)
             .sheet(item: $model.trackDayRequest) { request in
@@ -390,7 +399,7 @@ struct LogbookWindow: View {
         } else if view == .season {
             SeasonView(
                 entries: model.entries, plans: (active.editor?.trackLibrary ?? TrackLibrary.app).all(),
-                goals: model.goals, onOpen: show)
+                goals: model.goals, scope: $scope, days: model.days, sidebarCars: carRows, onOpen: show)
         } else if view == .analysis {
             LogbookAnalysisView(entry: selectedEntries.count == 1 ? selectedEntries.first : nil)
         } else if view == .trends {
@@ -402,15 +411,33 @@ struct LogbookWindow: View {
                 if let day = selectedDay {
                     TrackDayHeader(
                         day: day, sessions: model.entries.filter { $0.trackDayID == day.id },
-                        save: { model.saveDay($0, undo: undoManager) }, addSessions: addFiles,
-                        remove: { removeDay(day) },
-                        knownCircuits: LogbookFilter.typedCircuits(in: model.entries, days: model.days))
+                        save: { changed in
+                            // Not a day removed while its field was being typed in (#758).
+                            if model.days.contains(where: { $0.id == changed.id }) {
+                                model.saveDay(changed, undo: undoManager)
+                            }
+                        },
+                        addSessions: addFiles, remove: { removeDay(day) },
+                        knownCircuits: LogbookFilter.typedCircuits(in: model.entries, days: model.days),
+                        room: columnRoom
+                    )
+                    // A header of its own for each day: what was typed in one goes to it when
+                    // another is chosen, never to the next (#758).
+                    .id(day.id)
                     Divider()
                 }
-                carHeader
-                circuitCard
-                lapReadingOffer
-                weatherOffer
+                VStack(spacing: 0) {
+                    carHeader
+                    circuitCard
+                    lapReadingOffer
+                    weatherOffer
+                }
+                // What stands between a day's header and its sessions, for its clips (#758).
+                .onGeometryChange(for: Double.self) {
+                    $0.size.height
+                } action: {
+                    columnRoom.setBetween($0)
+                }
                 if shown.isEmpty, isSearching {
                     // Not an empty striped table (#457).
                     ContentUnavailableView.search(text: search).frame(maxHeight: .infinity)
@@ -420,63 +447,42 @@ struct LogbookWindow: View {
                     LogbookTable(
                         entries: shown, bests: PersonalBests.badges(in: model.entries),
                         dayDates: Dictionary(model.days.map { ($0.id, $0.date) }) { first, _ in first },
+                        temperature: units.temperature,
                         selection: $selection, sortOrder: $sortOrder
                     ) { ids in sessionMenu(for: ids) }
                     .focused($sessionsFocused)
+                    // For the day's unfolded clips to keep three sessions in view (#758).
+                    .onAppear { columnRoom.setHasTable(true) }
+                    .onDisappear { columnRoom.setHasTable(false) }
                     // A click on a session gives the sessions the keyboard, as it does by itself on
                     // macOS 26 and not on macOS 27 (#509).
                     .background(TableClick(onRow: { sessionsFocused = true }))
                 }
                 if let message {
-                    Divider()
-                    Text(message).font(.callout).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(8)
-                        .accessibilityIdentifier("logbook.message")
+                    VStack(spacing: 0) {
+                        Divider()
+                        Text(message).font(.callout).foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(8)
+                            .accessibilityIdentifier("logbook.message")
+                    }
+                    .onGeometryChange(for: Double.self) {
+                        $0.size.height
+                    } action: {
+                        columnRoom.setBelow($0)
+                    }
+                    .onDisappear { columnRoom.setBelow(0) }
                 }
+            }
+            // The column's own height, which nothing in it changes, and the space the day's list
+            // is placed in (#758).
+            .coordinateSpace(.named(LogbookColumnRoom.space))
+            .onGeometryChange(for: Double.self) {
+                $0.size.height
+            } action: {
+                columnRoom.setColumn($0)
             }
         }
     }
-
-    /// The selected session: its numbers, its laps, and what can be done with it.
-    private func detail(of entry: LogbookEntry) -> some View {
-        LogbookDetail(
-            entry: entry, clips: model.clips(of: entry), hasProject: active.editor != nil,
-            templates: LogbookModel.templates, newProject: { openAsProject(entry, template: $0) },
-            coach: { coach(entry) },
-            compare: { compare(entry, with: $0) }, comparisons: comparisons(for: entry),
-            debrief: {
-                model.openAsProject(entry, template: ProjectTemplate.coachingDebrief, then: .debrief)
-            },
-            replay: { ReplayWindow.open(openWindow, entry: entry) },
-            analyse: { AnalysisWindow.open(openWindow, entry: entry) },
-            exportTelemetry: { exportingTelemetry = entry },
-            addToProject: { addToCurrentProject(entry) },
-            save: { model.save($0, undo: undoManager) },
-            gripLimit: model.gripLimit(for: entry),
-            knownCars: model.knownCars,
-            knownConfigurations: LogbookFilter.configurations(
-                at: LogbookFilter.venueKey(of: entry), in: model.entries, definitions: model.trackDefinitions),
-            personalBest: PersonalBests.best(in: model.entries, circuitKey: circuitKey(of: entry)),
-            visits: PersonalBests.trackDays(in: model.entries, circuitKey: circuitKey(of: entry)),
-            otherCourses: otherCourses(than: entry),
-            renameCourse: { name in entry.course.map { model.renameCourse($0.id, to: name, undo: undoManager) } },
-            joinCourse: { model.move([entry.id], toCourse: $0, undo: undoManager) },
-            separateCourse: { model.separateCourse([entry.id], undo: undoManager) },
-            measurePerformance: { await model.measurePerformance($0, of: entry, undo: undoManager) },
-            readSplits: { await model.readSplits(of: entry) },
-            markLap: { number, reason in await model.markLap(number, of: entry.id, as: reason, undo: undoManager) }
-        )
-    }
-
-    /// The courses another session could be on instead of this one's: those at its venue first.
-    private func otherCourses(than entry: LogbookEntry) -> [CourseTag] {
-        let venue = LogbookFilter.venueKey(of: entry)
-        let here = Set(model.entries.filter { LogbookFilter.venueKey(of: $0) == venue }.compactMap(\.course?.id))
-        let others = model.courses.filter { $0.id != entry.course?.id }
-        return others.filter { here.contains($0.id) } + others.filter { !here.contains($0.id) }
-    }
-
-    private func circuitKey(of entry: LogbookEntry) -> String { LogbookFilter.circuitKey(of: entry) }
 
     static func urls(from providers: [NSItemProvider]) async -> [URL] {
         var urls: [URL] = []

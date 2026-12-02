@@ -138,4 +138,32 @@ final class LogbookMenuUITests: OnboardStudioUITestCase {
         app.typeKey("z", modifierFlags: .command)
         expectRows(count, "⌘Z did not bring it back")
     }
+
+    /// The Logbook is one of the Window menu's open windows, by its name, with a project in front
+    /// of it (#758); choosing it there brings it back. It was listed only as the command ⌃⌘L.
+    @MainActor
+    func testTheLogbookIsListedInTheWindowMenu() throws {
+        launch(logbook: true)
+        let logbook = app.windows["Logbook"]
+        XCTAssertTrue(logbook.waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        app.typeKey("n", modifierFlags: .command)
+        XCTAssertTrue(projectWindows.firstMatch.waitForExistence(timeout: Self.timeout), "No new project")
+
+        let bar = app.menuBars.menuBarItems["Window"]
+        bar.click()
+        // The command that opens it, and the window listed at the menu's foot.
+        let named = NSPredicate(format: "title == 'Logbook' OR label == 'Logbook'")
+        let items = bar.menus.menuItems.matching(named)
+        let listed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 2"), object: items)
+        let titles = bar.menus.menuItems.allElementsBoundByIndex.map { $0.title.isEmpty ? $0.label : $0.title }
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [listed], timeout: Self.timeout), .completed,
+            "The Logbook is not among the open windows: \(titles)")
+        items.element(boundBy: 1).click()
+        let inFront = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in self.app.windows.firstMatch.title == "Logbook" },
+            object: nil)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [inFront], timeout: Self.timeout), .completed, "Choosing it did not bring it forward")
+    }
 }

@@ -11,5 +11,11 @@ still planned.*
    costly corner against the track day before; and the plans still open at the circuits visited.
 3. **Export as PDF…** writes the page for printing; **Export Card…** writes a 1080 × 1920 picture
    of the title and the headline lines, the Social template's shape, to post.
+4. The page follows the sidebar (#758): a year there is the page's year, a car its car, a circuit
+   limits the page to that circuit — *Season 2026 at Sonoma Raceway*, in the heading, the PDF and
+   the card — and a track day to the day's circuit in its year. **All Sessions** is the whole year.
+   With a year or a car chosen in the sidebar, the page's **Year** and **Car** pop-ups choose there
+   too.
 
-Tests: `SeasonUITests.testTheSeasonPageSumsTheYearAndExportsACard`. Model: `SeasonSummaryTests`.
+Tests: `SeasonUITests.testTheSeasonPageSumsTheYearAndExportsACard`,
+`SeasonUITests.testTheSeasonFollowsTheSidebar`. Model: `SeasonSummaryTests`.

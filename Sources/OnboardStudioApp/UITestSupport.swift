@@ -86,6 +86,55 @@ enum UITestSupport {
         }
     }
 
+    /// Four more clips on the day chosen in the Logbook, copies of its first under other names, not
+    /// assigned to a session: more than the unfolded list shows at once (#758).
+    @MainActor
+    static func copyTheDaysClips() {
+        let model = LogbookModel.shared
+        guard var day = model.selectedDay.flatMap({ chosen in model.days.first { $0.id == chosen.id } }),
+            let first = day.clips.first
+        else { return }
+        for number in 1...4 {
+            var copy = first
+            copy.id = UUID()
+            let folder = URL(fileURLWithPath: first.path).deletingLastPathComponent()
+            copy.path = folder.appending(path: "copy-\(number).mp4").path
+            copy.fingerprint = "copy-\(number)-\(copy.id.uuidString)"
+            copy.sessionID = nil
+            copy.matchedBy = nil
+            day.clips.append(copy)
+        }
+        model.saveDay(day)
+    }
+
+    /// Sets a preference given at launch as an argument, which no write to the preferences can
+    /// override, to `value`: the setting changed while the app runs, as Settings changes it.
+    static func setArgument(_ key: String, to value: String) {
+        var arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+        arguments[key] = value
+        UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+    }
+
+    /// A copy of the logbook's first session with its grip read, an hour later, in its car (Test Car
+    /// when it names none), with the air noted on both: the car's grip in like air then comes from two sessions, and the Grip line of
+    /// either names the air's range (#758).
+    @MainActor
+    static func addSessionWithAirNoted() {
+        let logbook = AppLogbook.shared
+        guard var first = logbook.entries().first(where: { $0.grip != nil }) else { return }
+        first.conditions.ambientCelsius = 20
+        // Both in one car, as the car's grip is the car's.
+        if first.car.isEmpty { first.car = "Test Car" }
+        var second = first
+        second.id = UUID()
+        second.file.contentHash = "copy-\(second.id.uuidString)"
+        second.date = first.date?.addingTimeInterval(3600)
+        second.conditions.ambientCelsius = 22
+        try? logbook.save(first)
+        try? logbook.save(second)
+        LogbookModel.shared.reload()
+    }
+
     /// The coaching fixture one row shorter under its own name, entered straight into the logbook
     /// as `car` — a second visit to the same place in another car (#354).
     @MainActor
@@ -352,6 +401,17 @@ struct UITestCommands: Commands {
                 Button("Add Fixture Video (4:3)") { add(video: "test-4x3-1s.mp4") }
                 Button("Add Fixture Image") {
                     if let url = UITestSupport.fixture("arrow.png") { editor?.addImage(at: url) }
+                }
+                // The car's grip read from two sessions in like air, so a session's Grip line names
+                // the air's range, in the unit chosen (#758).
+                Button("Add Second Session in the Car With the Air Noted") { UITestSupport.addSessionWithAirNoted() }
+                // Settings ▸ Units ▸ Temperature changed while a window is on show (#758). The tests
+                // fix the unit with a launch argument, which Settings cannot override; this changes
+                // the argument instead, and never the Mac's own setting.
+                // A day of more clips than its list shows unfolded: copies of the selected day's (#758).
+                Button("Add Copies of the Day's Clips") { UITestSupport.copyTheDaysClips() }
+                Button("Show the Air in Fahrenheit") {
+                    UITestSupport.setArgument(Preferences.temperatureUnit.key, to: "F")
                 }
             }
             // What Save does, to a file of the tests' own in place of the save panel: a saved

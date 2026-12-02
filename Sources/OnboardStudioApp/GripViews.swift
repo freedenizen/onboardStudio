@@ -6,10 +6,14 @@ import TelemetryKit
 
 extension LogbookModel {
     /// The limit `entry` is read against: its car's, in its conditions, as the driver adjusted it.
-    func gripLimit(for entry: LogbookEntry) -> CarGripLimit? {
+    /// The air's range in its summary is written in `temperature`: a view showing it passes the unit
+    /// it observes, so the line follows Settings ▸ Units at once (#758).
+    func gripLimit(
+        for entry: LogbookEntry, temperature: TemperatureDisplayUnit = LogbookWindow.temperatureUnit
+    ) -> CarGripLimit? {
         CarGrip.limit(
             for: entry, among: entries, adjustment: Garage.car(named: entry.car, in: cars)?.gripAdjustment ?? 1,
-            temperature: LogbookWindow.temperatureUnit)
+            temperature: temperature)
     }
 
     func setGripAdjustment(_ factor: Double, forCar car: String, undo: UndoManager? = nil) {
@@ -17,14 +21,16 @@ extension LogbookModel {
     }
 
     /// The car's limits on a dry and on a wet surface, for its card.
-    func gripLimits(ofCar car: String) -> (dry: CarGripLimit?, wet: CarGripLimit?) {
+    func gripLimits(
+        ofCar car: String, temperature: TemperatureDisplayUnit = LogbookWindow.temperatureUnit
+    ) -> (dry: CarGripLimit?, wet: CarGripLimit?) {
         let adjustment = Garage.car(named: car, in: cars)?.gripAdjustment ?? 1
         func limit(_ surface: SessionConditions.Track) -> CarGripLimit? {
             var probe = LogbookEntry(file: .init(path: "", contentHash: "", byteCount: 0, importerID: ""))
             probe.car = car
             probe.conditions.track = surface
             return CarGrip.limit(
-                for: probe, among: entries, adjustment: adjustment, temperature: LogbookWindow.temperatureUnit)
+                for: probe, among: entries, adjustment: adjustment, temperature: temperature)
         }
         return (limit(.dry), limit(.wet))
     }

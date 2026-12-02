@@ -144,6 +144,9 @@ struct ConditionsEditor: View {
             ) { save($0, notes) }
         }
         .onChange(of: focus) { old, new in if old != nil, new != old { commit() } }
+        // Another session or day chosen, or the list folded: what was typed goes to the one it
+        // was typed for (#758).
+        .onDisappear(perform: commit)
     }
 
     /// Which fields came from the weather record, and whose record it is (#560).

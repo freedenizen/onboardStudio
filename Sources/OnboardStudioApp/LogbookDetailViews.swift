@@ -13,6 +13,8 @@ struct LogbookTable<RowMenu: View>: View {
     var bests: [UUID: PersonalBestBadge] = [:]
     /// The date of each track day, for a session whose file gives none (#667).
     var dayDates: [UUID: Date] = [:]
+    /// Settings ▸ Units ▸ Temperature, as the window observes it (#758).
+    var temperature: TemperatureDisplayUnit = LogbookWindow.temperatureUnit
     @Binding var selection: Set<UUID>
     @Binding var sortOrder: [KeyPathComparator<LogbookEntry>]
     /// The right-click menu of the sessions clicked: the selection, when the row is in it.
@@ -82,7 +84,7 @@ struct LogbookTable<RowMenu: View>: View {
         TableColumn("GPS", value: \.gpsRank) { entry in GPSRatingBadge(entry: entry) }
             .width(min: 34, ideal: 40)
         TableColumn("Conditions", value: \.conditions.summary) { entry in
-            Text(entry.conditions.summary(temperature: LogbookWindow.temperatureUnit))
+            Text(entry.conditions.summary(temperature: temperature))
         }
         .width(min: 90, ideal: 140)
     }
@@ -179,9 +181,9 @@ struct LogbookDetail: View {
     var markLap: (Int, LapMark.Reason?) async -> Bool = { _, _ in false }
     /// The template the last New Project used; the next one uses it too.
     @AppStorage("logbook.projectTemplate") private var templateName = "Classic Dash"
-    /// Settings ▸ Units ▸ Speed; with nothing chosen there, the region's (#464).
-    @AppStorage(Preferences.speedUnit.key) private var appSpeedUnit = Preferences.speedUnit.unset
-    private var speedUnit: SpeedDisplayUnit { (SpeedUnitSetting(rawValue: appSpeedUnit) ?? .automatic).shown() }
+    /// Settings ▸ Units, observed, so every figure here follows a change at once (#464, #758).
+    private var units = AppUnits()
+    private var speedUnit: SpeedDisplayUnit { units.speed }
 
     /// "lap", or "run" for a point-to-point course (#552).
     private var noun: String { entry.isRuns ? "run" : "lap" }
@@ -237,7 +239,7 @@ struct LogbookDetail: View {
                         "\(entry.completeLapCount) \(entry.isRuns ? "finished" : "complete") of \(entry.laps.count)",
                         identifier: "logbook.detail.laps")
                     row("Personal best here", personalBestText, detail: visits > 1 ? "\(visits) visits" : nil)
-                    if let gps = entry.gps { GPSQualityGridRow(measured: gps) }
+                    if let gps = entry.gps { GPSQualityGridRow(measured: gps, units: units.coaching) }
                     if let gripLimit, let use = entry.gripUse(against: gripLimit) {
                         GripGridRow(use: use, limit: gripLimit)
                     }

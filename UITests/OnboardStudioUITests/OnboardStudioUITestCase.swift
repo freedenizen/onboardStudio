@@ -114,7 +114,8 @@ class OnboardStudioUITestCase: XCTestCase {
         let bar = app.menuBars.menuBarItems[menu]
         XCTAssertTrue(bar.waitForExistence(timeout: Self.timeout), "No \(menu) menu")
         bar.click()
-        let entry = bar.menus.menuItems[item]
+        // The first: an open window is also listed at the Window menu's foot under its name (#758).
+        let entry = bar.menus.menuItems[item].firstMatch
         XCTAssertTrue(entry.waitForExistence(timeout: Self.timeout), "No \(menu) ▸ \(item)")
         entry.click()
     }
