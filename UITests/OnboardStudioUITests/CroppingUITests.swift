@@ -40,10 +40,29 @@ final class CroppingUITests: OnboardStudioUITestCase {
     }
 
     /// #759: the crop tool's reset is called Reset Crop, as it is in the inspectors, and a session
-    /// that ends on it is the same step of Undo.
+    /// that ends on it is the same step of Undo. At the window's narrowest, as on CI's 1024-point
+    /// screen, the bar keeps every button on it, whole.
     @MainActor
     func testResetCropInTheToolIsTheSameStep() throws {
         openCropping()
+        let window = app.windows.firstMatch
+        let wide = window.frame.width
+        let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(
+            CGVector(dx: -2, dy: -2))
+        corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(CGVector(dx: -1000, dy: 0)))
+        addTeardownBlock { @MainActor in
+            guard window.exists else { return }
+            let back = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(
+                CGVector(dx: -2, dy: -2))
+            back.click(forDuration: 0.3, thenDragTo: back.withOffset(CGVector(dx: wide - window.frame.width, dy: 0)))
+        }
+        // Left of the inspector, whose own Crop on Preview button marks where it begins.
+        let inspector = app.buttons["crop.onPreview"].frame.minX
+        for id in ["framing.reset", "framing.cancel", "framing.done"] {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.isHittable, "\(id) is off the bar at the window's narrowest")
+            XCTAssertLessThan(button.frame.maxX, inspector, "\(id) runs under the inspector")
+        }
         choosePopUpItem("Square", in: app.popUpButtons["crop.aspect"])
         expect(left, toRead: "22")
         app.buttons["framing.done"].click()
