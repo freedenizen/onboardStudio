@@ -39,6 +39,60 @@ final class CroppingUITests: OnboardStudioUITestCase {
         XCTAssertEqual(rotation.value as? String, "0°")
     }
 
+    /// #759: the crop tool's reset is called Reset Crop, as it is in the inspectors, and a session
+    /// that ends on it is the same step of Undo.
+    @MainActor
+    func testResetCropInTheToolIsTheSameStep() throws {
+        openCropping()
+        choosePopUpItem("Square", in: app.popUpButtons["crop.aspect"])
+        expect(left, toRead: "22")
+        app.buttons["framing.done"].click()
+        XCTAssertTrue(app.buttons["framing.done"].waitForNonExistence(timeout: Self.timeout))
+
+        let button = app.buttons["crop.onPreview"]
+        reveal(button)
+        button.click()
+        let reset = app.buttons["framing.reset"]
+        XCTAssertTrue(reset.waitForExistence(timeout: Self.timeout), "No reset in the crop tool")
+        XCTAssertEqual(name(of: reset), "Reset Crop", "The crop tool's button is not Reset Crop")
+        reset.click()
+        app.buttons["framing.done"].click()
+        XCTAssertTrue(app.buttons["framing.done"].waitForNonExistence(timeout: Self.timeout))
+        expect(left, toRead: "0")
+        XCTAssertEqual(undoRedoTitles().undo, "Undo Reset Crop")
+    }
+
+    /// #759: the Camera object's inspector says what its video's crop is, resets it, and leads
+    /// to the video's own controls.
+    @MainActor
+    func testTheCameraObjectHasTheCrop() throws {
+        openCropping()
+        choosePopUpItem("Square", in: app.popUpButtons["crop.aspect"])
+        expect(left, toRead: "22")
+        app.buttons["framing.done"].click()
+        XCTAssertTrue(app.buttons["framing.done"].waitForNonExistence(timeout: Self.timeout))
+
+        sidebarObject("Camera").click()
+        let summary = app.staticTexts["cameraCrop.summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout), "No crop in the Camera object's inspector")
+        reveal(summary)
+        XCTAssertTrue(text(of: summary).hasPrefix("Left 22%"), "The crop is not said: \(text(of: summary))")
+        let reset = app.buttons["cameraCrop.reset"]
+        reveal(reset)
+        XCTAssertEqual(name(of: reset), "Reset Crop")
+        reset.click()
+        expect(summary, toRead: "Whole picture")
+        XCTAssertEqual(undoRedoTitles().undo, "Undo Reset Crop")
+
+        let show = app.buttons["cameraCrop.showVideo"]
+        reveal(show)
+        show.click()
+        XCTAssertTrue(top.waitForExistence(timeout: Self.timeout), "Show Crop Settings did not open the video's")
+    }
+
+    /// A button's words: its label on macOS 26, its title on macOS 27 (uitests.md).
+    func name(of button: XCUIElement) -> String { button.label.isEmpty ? button.title : button.label }
+
     /// A fixed shape is applied at once, as large as it fits; Cancel puts the picture back.
     @MainActor
     func testASquareIsFittedAndCancelPutsItBack() throws {

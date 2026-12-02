@@ -41,3 +41,63 @@ struct ProjectNamingTests {
         #expect(ProjectNaming.fileName("  ") == "Untitled")
     }
 }
+
+@Suite("A new project's name and an export's file name (#759)")
+struct NewProjectAndExportNameTests {
+    let utc = TimeZone(secondsFromGMT: 0) ?? .current
+    let english = Locale(identifier: "en_US")
+
+    /// Two sessions of one day make two projects of two names: the time each began is in them.
+    @Test func twoSessionsOfOneDayHaveTwoNames() throws {
+        let morning = try #require(ISO8601DateFormatter().date(from: "2026-09-22T09:05:00Z"))
+        let afternoon = try #require(ISO8601DateFormatter().date(from: "2026-09-22T15:40:00Z"))
+        let first = ProjectNaming.projectName(title: "Circuit", date: morning, timeZone: utc, locale: english)
+        let second = ProjectNaming.projectName(title: "Circuit", date: afternoon, timeZone: utc, locale: english)
+        #expect(first != second)
+        #expect(first.hasPrefix(ProjectNaming.name(title: "Circuit", date: morning) + ", "))
+        #expect(first.hasSuffix("9.05\u{202F}AM") || first.hasSuffix("9.05 AM"), "\(first)")
+        // A colon cannot stand in a file's name on a Mac, and the name is what Save suggests.
+        #expect(!first.contains(":") && !second.contains(":"))
+        // A session whose day is unknown is its circuit alone, as before.
+        #expect(ProjectNaming.projectName(title: "Circuit", date: nil) == "Circuit")
+    }
+
+    @Test func anExportOfOneLapSaysWhichLap() {
+        #expect(ProjectNaming.exportName(base: "Circuit", range: .laps(first: 3, last: 3)) == "Circuit – Lap 3")
+        #expect(ProjectNaming.exportName(base: "Circuit", range: .laps(first: 3, last: 5)) == "Circuit – Laps 3–5")
+        #expect(
+            ProjectNaming.exportName(base: "Circuit", range: .laps(first: 2, last: 2), runs: true) == "Circuit – Run 2")
+    }
+
+    /// The sheet starts a lap range on the best lap, by its number: the name says that number.
+    @Test func theBestLapIsNamedByItsNumber() {
+        let best = 7
+        #expect(ProjectNaming.exportName(base: "Circuit", range: .laps(first: best, last: best)) == "Circuit – Lap 7")
+    }
+
+    @Test func theWholeSessionOrARangeIsTheProjectsName() {
+        #expect(ProjectNaming.exportName(base: "Circuit", range: .whole) == "Circuit")
+        #expect(ProjectNaming.exportName(base: "Circuit", range: .span(start: 10, end: 40)) == "Circuit")
+    }
+}
+
+@Suite("What a video's crop is, in a line (#759)")
+struct PictureSummaryTests {
+    @Test func aWholePictureSaysSo() {
+        #expect(VideoInputSettings().pictureSummary == "Whole picture")
+        #expect(!VideoInputSettings().hasPictureChanges)
+    }
+
+    @Test func edgesTurnAndFlipAreEachSaid() {
+        var settings = VideoInputSettings()
+        settings.crop = CropInsets(top: 0.125, bottom: 0.125)
+        #expect(settings.pictureSummary == "Top 13%, bottom 13%")
+        settings.rotation = 90
+        settings.mirror = Mirror(horizontal: true)
+        #expect(settings.pictureSummary == "Top 13%, bottom 13% · turned 90° · flipped horizontally")
+        #expect(settings.hasPictureChanges)
+        var turned = VideoInputSettings()
+        turned.rotation = 180
+        #expect(turned.pictureSummary == "Turned 180°")
+    }
+}

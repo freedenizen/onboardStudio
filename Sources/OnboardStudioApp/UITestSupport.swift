@@ -399,6 +399,18 @@ struct UITestCommands: Commands {
                 Button("Add Fixture Data (GPX)") { add(data: "track.gpx") }
                 // A camera of another shape than the frame's, cropped to fill it (#705).
                 Button("Add Fixture Video (4:3)") { add(video: "test-4x3-1s.mp4") }
+                // A video of two files played as one, for the fields under a chapter (#759).
+                Button("Add Fixture Video With a Second File") {
+                    guard let editor, let second = UITestSupport.fixture("test-rot180.mp4") else { return }
+                    add(video: "test-3s.mp4")
+                    guard let input = editor.project.videoInputs.last else { return }
+                    let clip = VideoClip(source: MediaReference.make(for: second, relativeTo: editor.fileURL))
+                    editor.updateInput(input.id, name: "Add Clips") { input in
+                        guard case .video(var settings) = input.kind else { return }
+                        settings.clips.append(clip)
+                        input.kind = .video(settings)
+                    }
+                }
                 Button("Add Fixture Image") {
                     if let url = UITestSupport.fixture("arrow.png") { editor?.addImage(at: url) }
                 }

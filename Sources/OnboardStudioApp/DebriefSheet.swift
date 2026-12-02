@@ -18,6 +18,8 @@ struct DebriefSheet: View {
     @State private var task: Task<Void, Never>?
     @State private var finishedURL: URL?
     @State private var failure: String?
+    /// A cancel the user asked for is said as a remark, not as an error (#759).
+    @State private var cancelled = false
 
     private static let narrationHelp =
         "The system voice reads the title card, each corner's note and the plan over the video; "
@@ -66,6 +68,7 @@ struct DebriefSheet: View {
                 }
             }
             if let failure { Text(failure).foregroundStyle(.red) }
+            if cancelled { Text("Export cancelled.").foregroundStyle(.secondary) }
             buttons
         }
         .padding(20)
@@ -151,6 +154,7 @@ struct DebriefSheet: View {
                 fileExtension: settings.fileExtension)
         else { return }
         failure = nil
+        cancelled = false
         finishedURL = nil
         progress = ExportProgress(fraction: 0, framesWritten: 0, currentTime: 0)
         task = Task {
@@ -169,7 +173,7 @@ struct DebriefSheet: View {
                 editor.recordExportInLogbook(url)
                 editor.statusMessage = "Exported the coaching debrief."
             } catch is CancellationError {
-                failure = "Export cancelled."
+                cancelled = true
                 progress = nil
             } catch {
                 failure = "\(error)"

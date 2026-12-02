@@ -95,10 +95,7 @@ extension EditorModel {
                     return
                 }
                 updateInput(dataID, name: "Auto-Sync by Motion") { $0.sync = suggestion.sync }
-                let quality = suggestion.isConvincing ? "good match" : "weak match, check the sync wizard"
-                statusMessage =
-                    "Synced \(suggestion.source) against the log's \(suggestion.channel) (\(quality), correlation "
-                    + String(format: "%.2f", suggestion.score) + ")."
+                statusMessage = suggestion.sentence
             } catch is CancellationError {
                 motionSyncProgress = nil
                 statusMessage = "Motion sync cancelled."

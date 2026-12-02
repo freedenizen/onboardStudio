@@ -48,6 +48,8 @@ struct VerticalClipSheet: View {
     @State private var task: Task<Void, Never>?
     @State private var finishedURL: URL?
     @State private var failure: String?
+    /// A cancel the user asked for is said as a remark, not as an error (#759).
+    @State private var cancelled = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -74,6 +76,7 @@ struct VerticalClipSheet: View {
                 }
             }
             if let failure { Text(failure).foregroundStyle(.red) }
+            if cancelled { Text("Export cancelled.").foregroundStyle(.secondary) }
             HStack {
                 Spacer()
                 if task != nil {
@@ -112,6 +115,7 @@ struct VerticalClipSheet: View {
         else { return }
         loaded.project = clip
         failure = nil
+        cancelled = false
         finishedURL = nil
         progress = ExportProgress(fraction: 0, framesWritten: 0, currentTime: 0)
         let range = request.start...request.end
@@ -130,7 +134,7 @@ struct VerticalClipSheet: View {
                 editor.recordExportInLogbook(url)
                 editor.statusMessage = "Exported \(request.title) as a vertical clip."
             } catch is CancellationError {
-                failure = "Export cancelled."
+                cancelled = true
                 progress = nil
             } catch {
                 failure = "\(error)"

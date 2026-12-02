@@ -9,8 +9,10 @@ rule) with no lap's time shown, and the file was called "Onboard Studio Export".
 3. For a run of laps, move either end: one moved past the other brings the other with it, so the
    range never runs backwards.
 4. **Export…**: the file is named after the project — its file once saved, otherwise its window's
-   name, which for a project made from a Logbook session is the session (*Sonoma Raceway, Sep 22,
-   2026.mp4*).
+   name, which for a project made from a Logbook session is the session and the time it began —
+   and the lap (#759): *Sonoma Raceway, Sep 22, 2026, 3.15 PM – Lap 7.mp4*.
+5. Close the sheet and open it again: it shows the range chosen last, for as long as the project's
+   window is open (#759).
 
 Tests: `ExportBestLapUITests.testTheBestLapIsOfferedFirstAndExportedUnderTheProjectsName`. Model:
-`ProjectNamingTests`.
+`ProjectNamingTests`, `NewProjectAndExportNameTests`.

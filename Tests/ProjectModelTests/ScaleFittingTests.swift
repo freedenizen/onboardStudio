@@ -72,10 +72,15 @@ struct ScaleFittingTests {
         #expect(bar.fitted(to: []) == bar)
     }
 
-    /// An empty unit leaves the label alone rather than blanking a label somebody wrote.
-    @Test func aChannelWithNoUnitLeavesTheLabel() {
+    /// A new bar's caption is its channel's unit, and none when the channel has none (#759): the
+    /// template's "%" was a guess, and a Brake Bar on a pressure was captioned with it. A gauge's
+    /// label is the template's until the channel has a unit of its own.
+    @Test func aChannelWithNoUnitShowsNoneOnABar() {
         let bar = BarParams(channel: "aux:x", label: "X", unitLabel: "%")
-        #expect(bar.fitted(to: [summary("aux:x", 0, 40)]).unitLabel == "%")
+        #expect(bar.fitted(to: [summary("aux:x", 0, 40)]).unitLabel.isEmpty)
+        let gauge = GaugeParams(
+            channel: "aux:x", title: "X", minValue: 0, maxValue: 100, unitLabel: "%", majorTick: 20, minorTick: 5)
+        #expect(gauge.fitted(to: [summary("aux:x", 0, 40)]).unitLabel == "%")
     }
 
     /// A redline at 6500 of 8000 is a statement about the scale it was drawn against; moving the

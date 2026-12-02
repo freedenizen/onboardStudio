@@ -57,6 +57,42 @@ final class CropAndFrameUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarInput("test-4x3-1s").exists, "Undoing the fill took the video away")
     }
 
+    /// #759: the four fields under a chapter in Clips are two to a row, each labelled on one line
+    /// above it, and the buttons under them whole, at the size the window first opens. Four in a
+    /// row squeezed each label to a letter a line and cut two buttons to "…".
+    @MainActor
+    func testAChaptersFieldsAreLabelledOnOneLine() throws {
+        launch()
+        testing("More Fixtures", "Add Fixture Video With a Second File")
+        XCTAssertTrue(sidebarInput("test-3s").waitForExistence(timeout: Self.timeout), "Video not listed")
+        sidebarInput("test-3s").click()
+        let window = projectWindows.firstMatch
+        let reference = app.textFields["clip.0.in"]
+        XCTAssertTrue(reference.waitForExistence(timeout: Self.timeout), "No fields under the second file")
+        reveal(reference)
+        for field in ["in", "out", "gap", "speed"] {
+            let label = app.staticTexts["clip.0.\(field).label"]
+            XCTAssertTrue(label.exists, "No label for \(field)")
+            // A caption's line is about 14 pt; two lines would be twice that.
+            XCTAssertLessThan(label.frame.height, 22, "The \(field) label wraps: \(label.frame)")
+            XCTAssertGreaterThan(label.frame.width, 15, "The \(field) label is squeezed: \(label.frame)")
+            let input = app.textFields["clip.0.\(field)"]
+            XCTAssertGreaterThan(input.frame.width, 40, "The \(field) field is squeezed: \(input.frame)")
+            XCTAssertLessThanOrEqual(input.frame.maxX, window.frame.maxX, "The \(field) field is off the window")
+        }
+        // Two to a row: In and Out side by side, Gap before and Speed under them.
+        let gap = app.textFields["clip.0.gap"]
+        XCTAssertGreaterThan(gap.frame.minY, reference.frame.maxY, "Gap before is not under In")
+        XCTAssertEqual(app.textFields["clip.0.out"].frame.minY, reference.frame.minY, accuracy: 2)
+        for (title, width) in [("Add Clips…", 60.0), ("Add Following Chapters", 130.0)] {
+            let button = app.buttons[title]
+            reveal(button)
+            XCTAssertTrue(button.exists, "No \(title)")
+            XCTAssertLessThanOrEqual(button.frame.maxX, window.frame.maxX, "\(title) is off the window")
+            XCTAssertGreaterThan(button.frame.width, width, "\(title) is cut short")
+        }
+    }
+
     /// Frame is in the project inspector, and moving it needs a zoom first.
     @MainActor
     func testFrameIsInTheProjectInspector() throws {

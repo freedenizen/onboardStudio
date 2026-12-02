@@ -18,6 +18,9 @@ struct VideoPicture: Equatable {
     var crop: CropInsets
     var rotation: Double
     var mirror: Mirror
+
+    /// The whole picture, upright and unflipped: what Reset Crop leaves.
+    static let whole = VideoPicture(crop: .none, rotation: 0, mirror: .none)
 }
 
 /// What an open tool had when it was opened.
@@ -114,12 +117,14 @@ extension EditorModel {
             let final = project.settings.framing
             if final != entry {
                 setFramingLive(entry)
-                setFraming({ $0 = final }, name: "Reframe Videos")
+                setFraming({ $0 = final }, name: final == .none ? "Reset Frame" : "Reframe Videos")
             }
         case .picture(let id, let entry):
             if let final = videoPicture(of: id), final != entry {
                 setVideoPictureLive(id, entry)
-                updateInput(id, name: "Crop Video") { input in
+                // A session that ended on Reset Crop is the same step as Reset Crop anywhere else (#759).
+                let name = final == .whole ? "Reset Crop" : "Crop Video"
+                updateInput(id, name: name) { input in
                     guard case .video(var settings) = input.kind else { return }
                     settings.crop = final.crop
                     settings.rotation = final.rotation
@@ -144,11 +149,25 @@ extension EditorModel {
         pictureTool = nil
     }
 
+    /// Reset Crop, in the video's inspector and the Camera object's (#759): the whole picture
+    /// again, upright and unflipped, as one step of Undo with the name the crop tool's own Reset
+    /// Crop leaves.
+    func resetCrop(_ id: InputID) {
+        guard pictureTool == nil, let picture = videoPicture(of: id), picture != .whole else { return }
+        updateInput(id, name: "Reset Crop") { input in
+            guard case .video(var settings) = input.kind else { return }
+            settings.crop = .none
+            settings.rotation = 0
+            settings.mirror = .none
+            input.kind = .video(settings)
+        }
+    }
+
     /// Reset in the bar: the whole shot, or the whole picture upright and unflipped.
     func resetPictureTool() {
         switch pictureTool {
         case .frame: adjustFraming { _ in .none }
-        case .crop: adjustPicture { _ in VideoPicture(crop: .none, rotation: 0, mirror: .none) }
+        case .crop: adjustPicture { _ in .whole }
         case nil: break
         }
     }

@@ -34,12 +34,70 @@ struct VideoObjectInspector: View {
                     get: { params.channelMask.blue }, set: { v in update("Blue Channel") { $0.channelMask.blue = v } })
             )
         }
+        CameraCropSection(editor: editor, object: object)
     }
 
     func update(_ name: String, _ change: (inout VideoObjectParams) -> Void) {
         var new = params
         change(&new)
         editor.updateObject(object.id, name: "Change \(name)") { $0.kind = .video(new) }
+    }
+}
+
+/// The crop of the video a Camera object shows (#759). The crop belongs to the video, not to the
+/// object, and its controls are in the video's inspector; a driver looking for it starts at the
+/// camera on the preview. So this says what the crop is now, offers Reset Crop and Crop on Preview
+/// — the same actions as the video's own section — and leads to the rest.
+struct CameraCropSection: View {
+    @Bindable var editor: EditorModel
+    let object: DisplayObject
+
+    var video: (input: Input, settings: VideoInputSettings)? {
+        guard let id = object.inputID, let input = editor.project.input(id), case .video(let settings) = input.kind
+        else { return nil }
+        return (input, settings)
+    }
+
+    var body: some View {
+        Section {
+            if let video {
+                LabeledContent("Current crop") {
+                    Text(video.settings.pictureSummary)
+                        .accessibilityIdentifier("cameraCrop.summary")
+                }
+                ViewThatFits(in: .horizontal) {
+                    HStack { buttons(video.input.id, video.settings) }
+                    VStack(alignment: .leading) { buttons(video.input.id, video.settings) }
+                }
+                Button("Show Crop Settings") {
+                    editor.deselectAll()
+                    editor.selectedInputID = video.input.id
+                }
+                .fixedSize()
+                .help("Open \(video.input.label)'s inspector, with every edge, the rotation and the flips")
+                .accessibilityIdentifier("cameraCrop.showVideo")
+            } else {
+                Text("This camera shows no video yet. Add one, and its crop is set here or in the video's inspector.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("Crop")
+        } footer: {
+            if let video {
+                Text("The crop is \(video.input.label)'s own: every object showing that video shows it cropped.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder func buttons(_ id: InputID, _ settings: VideoInputSettings) -> some View {
+        Button("Crop on Preview") { editor.beginCropping(id) }
+            .fixedSize()
+            .disabled(editor.pictureTool != nil)
+            .help("Drag the crop over the whole picture on the preview (⇧C)")
+            .accessibilityIdentifier("cameraCrop.onPreview")
+        ResetCropButton(editor: editor, inputID: id, settings: settings, identifier: "cameraCrop.reset")
+            .fixedSize()
     }
 }
 

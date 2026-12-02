@@ -35,6 +35,15 @@ struct InputInspector: View {
     @Bindable var editor: EditorModel
     let input: Input
 
+    @ViewBuilder var videoStartButtons: some View {
+        Button("Start After Previous Video") { editor.chainAfterPreviousVideo(input.id) }
+            .fixedSize()
+            .disabled(editor.previousVideo(before: input.id) == nil)
+        Button("Start at 0") { editor.setOffset(of: input.id, to: 0, name: "Move Video to Start") }
+            .fixedSize()
+            .disabled(input.sync.offsetInProject == 0)
+    }
+
     var body: some View {
         Section(input.kind.isVideo ? "Video" : "Data") {
             LabeledContent("File", value: input.source.path).font(.caption)
@@ -46,7 +55,7 @@ struct InputInspector: View {
                 .accessibilityIdentifier("input.label")
             if let session = editor.sessions[input.id] {
                 LabeledContent("Format", value: session.info.sourceFormat)
-                LabeledContent("Channels", value: "\(session.channels.count)")
+                LabeledContent("Channels", value: session.importReport.channelsFigure(channels: session.channels.count))
                 LabeledContent("Laps", value: "\(session.laps.count)")
                 if let range = session.timeRange {
                     // A log on the wall clock says when it ran, not a count of seconds since 1970 (#457).
@@ -89,11 +98,11 @@ struct InputInspector: View {
             NumberField("Play speed", value: binding(\.sync.playSpeed, name: "Change Speed"))
                 .accessibilityIdentifier("sync.speed")
             if input.kind.isVideo {
-                HStack {
-                    Button("Start After Previous Video") { editor.chainAfterPreviousVideo(input.id) }
-                        .disabled(editor.previousVideo(before: input.id) == nil)
-                    Button("Start at 0") { editor.setOffset(of: input.id, to: 0, name: "Move Video to Start") }
-                        .disabled(input.sync.offsetInProject == 0)
+                // Whole at the inspector's narrowest, one above the other there (#759): side by
+                // side, the first was cut to "Start After Previo…".
+                ViewThatFits(in: .horizontal) {
+                    HStack { videoStartButtons }
+                    VStack(alignment: .leading) { videoStartButtons }
                 }
                 if let end = editor.end(of: input) {
                     Text("Plays from \(fmt(input.sync.offsetInProject)) s to \(fmt(end)) s of the project.")
@@ -303,7 +312,9 @@ struct ObjectInspector: View {
                 // Negative positions and sizes past 100% are legitimate: objects may hang off
                 // the frame, as the Glass Cockpit steering wheel does.
                 frame = ObjectGeometry.clamped(frame)
-                editor.setOverridable(object.id, name: "Move Object") { $0.frame = frame }
+                editor.setOverridable(object.id, name: "Move \(editor.project.undoName(forObjects: [object.id]))") {
+                    $0.frame = frame
+                }
             })
     }
 
@@ -312,7 +323,8 @@ struct ObjectInspector: View {
         Binding(
             get: { object.isLocked },
             set: { value in
-                editor.edit(value ? "Lock Object" : "Unlock Object") { $0.setLocked(value, [object.id]) }
+                let name = editor.project.undoName(forObjects: editor.project.expandingGroups([object.id]))
+                editor.edit("\(value ? "Lock" : "Unlock") \(name)") { $0.setLocked(value, [object.id]) }
             })
     }
 

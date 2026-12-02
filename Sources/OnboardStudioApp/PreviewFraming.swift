@@ -231,7 +231,10 @@ struct PictureToolBar: View {
             .accessibilityIdentifier("pictureTool.switch")
             if cropping { cropControls } else { frameSummary }
             Spacer()
-            Button("Reset") { editor.resetPictureTool() }
+            // Named as the same action is everywhere else (#759): Reset Crop in the video's and the
+            // Camera object's inspector, Reset Frame in the project's.
+            Button(cropping ? "Reset Crop" : "Reset Frame") { editor.resetPictureTool() }
+                .fixedSize()
                 .disabled(!canReset)
                 .help(cropping ? "Show the whole picture again, upright" : "Show the whole shot again")
                 .accessibilityIdentifier("framing.reset")
@@ -252,7 +255,7 @@ struct PictureToolBar: View {
 
     var canReset: Bool {
         if let id = editor.pictureTool?.cropInput {
-            return editor.videoPicture(of: id) != VideoPicture(crop: .none, rotation: 0, mirror: .none)
+            return editor.videoPicture(of: id) != .whole
         }
         return editor.project.settings.framing != .none
     }

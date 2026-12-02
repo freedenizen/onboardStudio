@@ -290,9 +290,9 @@ the whole clip; it decodes in seconds) is correlated against the log's speed, or
 magnitude when there is no speed channel. When the clip is silent or the match is weak, the change
 between video frames (the fraction of a 64-pixel-wide thumbnail that moved, over the first three
 minutes after the video's start position) is tried as well and the better match wins. The best
-correlation gives the data start position; the status line reports which signals matched, the
-correlation and whether the match stands out clearly ("good match") or should be checked in the
-sync wizard. On the HERO13 + RaceChrono reference session the audio match lands within 2 s of the
+correlation gives the data start position; the status line says, in a driver's words, which
+signals matched and whether the match stands out clearly ("a good match") or should be checked
+with Synchronize with Video… (#759). The correlation itself is printed by `onboard sync`. On the HERO13 + RaceChrono reference session the audio match lands within 2 s of the
 GPS-verified offset with a correlation of 0.9, whereas picture motion alone is unreliable on
 dash-cam footage (people walking past a parked car change as many pixels as driving does), which is
 why it is only the fallback. `onboard sync --dump signals.csv` writes the signals for inspection.
