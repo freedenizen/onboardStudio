@@ -1992,7 +1992,7 @@ days, so six sessions in one day read as clearly as visits months apart. A lap-t
 [goal](#goals) is drawn as a dashed line on the lap chart, a consistency goal on the consistency
 chart. Click a point to open that session.
 
-A session's spread needs three flying laps — complete laps that count, within 10 % of its best. A
+A session's spread needs three flying laps — complete laps that count, within 10% of its best. A
 session with fewer has no bar: a small hollow mark sits at the foot of the chart in its place (its
 help tag, and VoiceOver, say why), and the line under the chart says how many sessions have none
 and why.

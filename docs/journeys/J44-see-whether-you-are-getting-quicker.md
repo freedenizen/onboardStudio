@@ -12,7 +12,7 @@ where, and nothing in the app could answer it; every logbook draws the lap-time 
    when the logbook has more than one there. Click a point to open that session in the Sessions
    view.
 3. **Consistency** shows each session's spread of flying laps, one bar under each point of the
-   chart above; lower is steadier. A session with fewer than three flying laps (within 10 % of
+   chart above; lower is steadier. A session with fewer than three flying laps (within 10% of
    its best) has a hollow mark in place of a bar, and a line under the chart says how many and why
    (#760).
 4. **Corner by corner** reads the best lap of the latest track day against the best of the track

@@ -100,7 +100,7 @@ public enum LogbookTrends {
         }
     }
 
-    /// How much slower than the session's best a lap may be and still be a flying lap: 10 %.
+    /// How much slower than the session's best a lap may be and still be a flying lap: 10%.
     public static let flyingLapTolerance = 0.10
     /// How many flying laps a session needs for a spread.
     public static let flyingLapsForSpread = 3
@@ -211,18 +211,22 @@ public enum LogbookTrends {
             + "\(change(from: from, to: to)) over \(days.count) days, \(dated.count) sessions."
     }
 
-    /// "10 %": the flying-lap tolerance as the Consistency chart says it.
-    static func percent(_ tolerance: Double) -> String { "\(Int((tolerance * 100).rounded())) %" }
+    /// "10%", or "10 %" where the region writes it so: the flying-lap tolerance in the system's
+    /// own percent format.
+    public static func percent(_ tolerance: Double, locale: Locale = .current) -> String {
+        tolerance.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+    }
 
     /// The line under the Consistency chart when some sessions have no bar (#760): how many, and
     /// why — the rule `lapSpread` applies, in its own numbers. `nil` when every session has a bar.
     public static func missingSpreadNote(
-        missing: Int, tolerance: Double = flyingLapTolerance, needed: Int = flyingLapsForSpread
+        missing: Int, tolerance: Double = flyingLapTolerance, needed: Int = flyingLapsForSpread,
+        locale: Locale = .current
     ) -> String? {
         guard missing > 0 else { return nil }
         let sessions = missing == 1 ? "1 session" : "\(missing) sessions"
-        return "No bar for \(sessions): a session needs \(words(needed)) flying laps (within \(percent(tolerance)) "
-            + "of its best)."
+        let within = percent(tolerance, locale: locale)
+        return "No bar for \(sessions): a session needs \(words(needed)) flying laps (within \(within) of its best)."
     }
 
     /// What the mark in a barless session's place says, to VoiceOver and as its help tag (#760).
@@ -231,16 +235,17 @@ public enum LogbookTrends {
     }
 
     /// The line under the chart: what the bars are, in the rule's numbers.
-    public static func spreadCaption(tolerance: Double = flyingLapTolerance) -> String {
-        "Lower is steadier: the standard deviation of the laps within \(percent(tolerance)) of the best."
+    public static func spreadCaption(tolerance: Double = flyingLapTolerance, locale: Locale = .current) -> String {
+        let within = percent(tolerance, locale: locale)
+        return "Lower is steadier: the standard deviation of the laps within \(within) of the best."
     }
 
     /// Said in place of the chart when no session has a bar.
-    public static func noSpreadNote(tolerance: Double = flyingLapTolerance, needed: Int = flyingLapsForSpread)
-        -> String
-    {
-        "No session here has \(words(needed)) flying laps (within \(percent(tolerance)) of its best) to measure "
-            + "a spread."
+    public static func noSpreadNote(
+        tolerance: Double = flyingLapTolerance, needed: Int = flyingLapsForSpread, locale: Locale = .current
+    ) -> String {
+        let within = percent(tolerance, locale: locale)
+        return "No session here has \(words(needed)) flying laps (within \(within) of its best) to measure a spread."
     }
 
     /// Small counts in words, as the sentences read: "three flying laps".

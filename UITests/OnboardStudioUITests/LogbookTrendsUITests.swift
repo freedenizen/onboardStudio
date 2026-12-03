@@ -38,7 +38,11 @@ final class LogbookTrendsUITests: OnboardStudioUITestCase {
         // Consistency says why the short session has no bar, and marks its place (#760).
         let missing = app.staticTexts["logbook.trends.consistency.missing"]
         XCTAssertTrue(missing.waitForExistence(timeout: Self.timeout), "No word for the session without a bar")
-        expect(missing, toRead: "No bar for 1 session: a session needs three flying laps (within 10 % of its best).")
+        // The percentage as this Mac's region writes it, as the app does.
+        let tenPercent = 0.10.formatted(.percent.precision(.fractionLength(0)))
+        expect(
+            missing,
+            toRead: "No bar for 1 session: a session needs three flying laps (within \(tenPercent) of its best).")
         // Its mark in the chart is named for VoiceOver (and its help tag says the same).
         let mark = app.descendants(matching: .any).matching(
             NSPredicate(format: "label BEGINSWITH 'Session ' AND label ENDSWITH ': fewer than three flying laps'")

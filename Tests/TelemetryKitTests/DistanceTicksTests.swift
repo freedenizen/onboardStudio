@@ -39,4 +39,18 @@ struct DistanceTicksTests {
         #expect(DistanceTicks.scaleLength(atMost: 0, metresPerUnit: 1) == 0)
         #expect(DistanceTicks.scaleLength(atMost: 10, metresPerUnit: 0) == 0)
     }
+
+    /// Kept in from the ends (#760): on a span such as -560 to 540 ft the label of a mark at
+    /// 500 ft, centred on it, was cut to "…".
+    @Test func marksKeptInFromTheEndsLeaveRoomForTheirLabels() {
+        let feet = 0.3048
+        let span = (-560 * feet)...(540 * feet)
+        let marks = DistanceTicks.positions(in: span, metresPerUnit: feet, target: 5, inset: 0.08)
+        let margin = (span.upperBound - span.lowerBound) * 0.08
+        #expect(marks.count >= 3, "\(marks.map { $0 / feet })")
+        #expect(marks.allSatisfy { $0 >= span.lowerBound + margin && $0 <= span.upperBound - margin })
+        #expect(!marks.contains { abs($0 / feet - 500) < 1 })
+        // No inset: the marks of old, to the ends.
+        #expect(DistanceTicks.positions(in: 0...1000, metresPerUnit: 1).last == 1000)
+    }
 }

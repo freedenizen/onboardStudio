@@ -153,7 +153,11 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         let over = app.staticTexts["coaching.walkthrough.over"]
         XCTAssertTrue(over.exists, "Nothing says the walk is over")
         expect(over, toContain: "end of the walk")
+        // A click into a note changes nothing: still saved, still over.
         experiment.click()
+        XCTAssertTrue(startOver.exists, "A click into a note, with nothing typed, unsaved the plan")
+        XCTAssertFalse(savePlan.exists)
+        XCTAssertTrue(over.exists)
         experiment.typeKey(.downArrow, modifierFlags: .command)
         experiment.typeText(words)
         XCTAssertTrue(savePlan.waitForExistence(timeout: Self.timeout), "No Save Plan after an edit")

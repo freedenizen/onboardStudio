@@ -8,8 +8,20 @@ public enum DistanceTicks {
     ///
     /// `metresPerUnit` is 1 for metres and 0.3048 for feet; about `target` marks are made, at a
     /// step of 1, 2 or 5 times a power of ten.
-    public static func positions(in span: ClosedRange<Double>, metresPerUnit: Double, target: Int = 6) -> [Double] {
+    ///
+    /// `inset`, a fraction of the span, keeps the marks that far from either end, so a label
+    /// centred on a mark at the very edge of a narrow chart is not cut short (#760).
+    public static func positions(
+        in span: ClosedRange<Double>, metresPerUnit: Double, target: Int = 6, inset: Double = 0
+    ) -> [Double] {
         guard metresPerUnit > 0, target > 0 else { return [] }
+        if inset > 0 {
+            // The marks of the span within, so a step is chosen for the room the labels have.
+            let margin = (span.upperBound - span.lowerBound) * min(inset, 0.45)
+            return positions(
+                in: (span.lowerBound + margin)...(span.upperBound - margin), metresPerUnit: metresPerUnit,
+                target: target)
+        }
         let lower = span.lowerBound / metresPerUnit
         let upper = span.upperBound / metresPerUnit
         guard upper > lower, (upper - lower).isFinite else { return [] }

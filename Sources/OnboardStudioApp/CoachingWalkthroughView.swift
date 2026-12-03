@@ -240,9 +240,12 @@ struct CoachingWalkthroughView<Change: View>: View {
         Binding(
             get: { draft?.experiments.indices.contains(index) == true ? draft?.experiments[index].text ?? "" : "" },
             set: { text in
-                guard draft?.experiments.indices.contains(index) == true else { return }
+                guard let experiments = draft?.experiments, experiments.indices.contains(index) else { return }
+                let old = experiments[index].text
+                // A click into a note sets it unchanged: only new words make the plan unsaved (#760).
+                let trimmed = { (text: String) in text.trimmingCharacters(in: .whitespacesAndNewlines) }
+                if trimmed(text) != trimmed(old) { savedFor = nil }
                 draft?.experiments[index].text = text
-                savedFor = nil
             })
     }
 

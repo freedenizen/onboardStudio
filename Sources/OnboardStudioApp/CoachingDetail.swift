@@ -326,6 +326,11 @@ struct CornerSpeedChart: View {
 
     private var metresPerUnit: Double { units.distance == .feet ? 0.3048 : 1 }
 
+    /// The distance marks: round, about five, none within 8 % of the chart's ends.
+    static func distanceTicks(in span: ClosedRange<Double>, metresPerUnit: Double) -> [Double] {
+        DistanceTicks.positions(in: span, metresPerUnit: metresPerUnit, target: 5, inset: 0.08)
+    }
+
     private func speed(_ metresPerSecond: Double) -> Double {
         TelemetryUnit.metersPerSecond.convert(metresPerSecond, to: units.speed) ?? metresPerSecond
     }
@@ -356,8 +361,8 @@ struct CornerSpeedChart: View {
             .chartXScale(domain: trace.span)
             .chartYScale(domain: .automatic(includesZero: false))
             .chartXAxis {
-                AxisMarks(values: DistanceTicks.positions(in: trace.span, metresPerUnit: metresPerUnit, target: 4)) {
-                    value in
+                // Kept in from the ends: a label centred on a mark at the edge was cut to "…" (#760).
+                AxisMarks(values: Self.distanceTicks(in: trace.span, metresPerUnit: metresPerUnit)) { value in
                     AxisGridLine()
                     AxisTick()
                     AxisValueLabel {
