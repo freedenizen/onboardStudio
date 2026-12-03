@@ -24,4 +24,14 @@ public enum DistanceTicks {
         }
         return marks
     }
+
+    /// The longest round length — 1, 2 or 5 times a power of ten in the unit shown — no longer than
+    /// `metres`, in metres: what a map's scale bar measures (#760). 0 for nothing to measure.
+    public static func scaleLength(atMost metres: Double, metresPerUnit: Double) -> Double {
+        guard metresPerUnit > 0, metres.isFinite, metres > 0 else { return 0 }
+        let inUnit = metres / metresPerUnit
+        let magnitude = pow(10, floor(log10(inUnit)))
+        let step = [5.0, 2, 1].map { $0 * magnitude }.first { $0 <= inUnit * (1 + 1e-9) } ?? magnitude
+        return step * metresPerUnit
+    }
 }

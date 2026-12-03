@@ -1654,7 +1654,11 @@ The window opens on a **walkthrough** that takes you through the lap one step at
 a sentence: how far behind it finished and against what (**Change…** chooses the lap, what it is
 compared with and how the two are lined up). Then its three biggest losses, one corner per step:
 what happened, the whole of what to try next time, **Watch**, the corner on the map with both
-lines, where the time went phase by phase, and **Try this next time**, on to begin with. **Watch**
+lines (a scale bar in its corner, in feet or metres with the app's unit), the speed through the
+corner — this lap against the one it is compared with, speed in the app's unit up the side and the
+distance from the apex along the bottom, before it negative, the brake points as circles and the
+slowest points as squares as on the map — where the time went phase by phase,
+and **Try this next time**, on to begin with. **Watch**
 plays the corner in the window, from a moment before the brakes go on to a moment after the exit:
 this lap's, then the same corner on the lap it is compared with, when that lap was filmed too (not
 the spliced optimal lap, nor a lap from another session in the Logbook). From a project it plays
@@ -1662,11 +1666,17 @@ the project's own picture, overlays and all; from the Logbook, the clips of the 
 lined up by the camera's clock and the logger's, or, for a clip you gave the session yourself, by
 its sound and movement (see [The day's clips](#the-days-clips)). When no video covers the corner it says so. Last, the **Plan for Next Time**:
 the corners you chose, as things to try in the analysis's own words, which you can
-edit before **Save Plan**. **Next** (Return) and **Back** (⌘[) move between the steps. The plan is
+edit before **Save Plan**. Once it is saved the page says the walk is over and where the plan now
+is, and **Start Over** (Return) takes the place of **Save Plan**, back to the lap; change a note and
+**Save Plan** is back. **Next** (Return) and **Back** (⌘[) move between the steps. The plan is
 kept for the circuit, so it is there when you prepare to go back and on the Season page, and in the
 project when there is one, undoably; from the Logbook it needs no project, only a circuit the
 Logbook knows, and it is a step of the Logbook window's Edit ▸ Undo. **All Corners**, beside **Walkthrough** in the toolbar, shows the whole analysis at
-once, as described below, and the window opens next time on whichever you used last.
+once, as described below, and the window opens next time on whichever you used last. **Coach…** and **Compare With** in the
+Logbook start the walkthrough again at the lap, even with the window open on a corner. The sentence
+about the lap names the other lap once: against another session's lap it reads *against
+Thunderhill, 23 Aug 2026, lap 3 (1:43.20)*, and against your best lap *against your best lap (Lap 4,
+1:41.80)*.
 
 ### All corners
 
@@ -1915,7 +1925,8 @@ the reference (above the line slower, below quicker); **Speed** is in the app's 
 it are the channels from **Panels ▸ Add Trace**: throttle and brake to begin with, and any channel
 the logger recorded, such as RPM, steering or an oil pressure. The distance along the bottom of each
 is in feet or metres with the app's unit, marked at round numbers of it, and a panel for a channel
-that none of the laps shown recorded says so in place of its lines. In the list of laps each
+that none of the laps shown recorded says so in place of its lines. Each panel's distance axis is
+titled *Distance into the lap*, with the unit. In the list of laps each
 session is headed by its date and the time it began, so the sessions of one day can be told apart.
 Move the pointer over a trace and a
 cursor moves on all of them, each lap's car moves on the **track map** and in the **friction
@@ -1981,10 +1992,18 @@ days, so six sessions in one day read as clearly as visits months apart. A lap-t
 [goal](#goals) is drawn as a dashed line on the lap chart, a consistency goal on the consistency
 chart. Click a point to open that session.
 
+A session's spread needs three flying laps — complete laps that count, within 10 % of its best. A
+session with fewer has no bar: a small hollow mark sits at the foot of the chart in its place (its
+help tag, and VoiceOver, say why), and the line under the chart says how many sessions have none
+and why.
+
 Below the charts, corner by corner, the best lap of your latest track day against the best of the
 track day before and against your personal best — brake point, minimum speed and time in the
 corner. Minimum speed is in the app's speed unit, and brake points are in feet when that is mph
-and in metres otherwise, as Coaching gives them; the line under the table names both. A line
+and in metres otherwise, as Coaching gives them; the line under the table names both. With one
+track day there is nothing to compare: the table holds that day's own readings, and the line under
+it says what each column measures — how far before the apex the braking began, the slowest speed,
+and the time from turning in to the end of the corner. A line
 above the table names the laps it reads, and a comparison's columns appear only when there is one
 to make: none against the personal best when the latest day set it. Sessions entered before
 corners were kept offer **Read Their Corners**, as do sessions whose corners were measured before

@@ -42,6 +42,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         XCTAssertEqual(tryIt.value as? Int, 1, "A corner is not chosen to try to begin with")
         tryIt.click()
         XCTAssertEqual(tryIt.value as? Int, 0)
+        expectTheCornersSpeedWithAxes()
 
         // Back and forth keeps what was chosen.
         back.click()
@@ -66,12 +67,15 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
             "The plan was not saved")
         XCTAssertEqual(undoRedoTitles().undo, "Undo Make Plan")
 
+        let edited = second + " Twice."
+        endTheWalk(editing: experiment, adding: " Twice.")
+
         // All Corners shows the same plan, beside every corner.
         showAllCorners()
         XCTAssertTrue(app.staticTexts["coaching.headline"].waitForExistence(timeout: Self.timeout), "No All Corners")
         let planned = app.textFields["coaching.plan.experiment.1"]
         XCTAssertTrue(planned.waitForExistence(timeout: Self.timeout), "All Corners does not show the plan")
-        XCTAssertEqual(planned.value as? String, second)
+        XCTAssertEqual(planned.value as? String, edited)
         XCTAssertFalse(app.textFields["coaching.plan.experiment.2"].exists)
     }
 
@@ -123,6 +127,41 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         let explanation = app.staticTexts.matching(NSPredicate(format: "value CONTAINS 'does not know'")).firstMatch
         XCTAssertTrue(explanation.exists, "The plan step does not say why the plan cannot be kept")
         XCTAssertFalse(app.buttons["coaching.walkthrough.savePlan"].isEnabled, "Save Plan with nowhere to keep it")
+    }
+
+    /// The corner's speed has axes with numbers and units (#760), and VoiceOver hears them.
+    @MainActor
+    private func expectTheCornersSpeedWithAxes() {
+        let speed = app.descendants(matching: .any).matching(identifier: "coaching.walkthrough.speedChart").firstMatch
+        XCTAssertTrue(speed.exists, "No speed through the corner")
+        XCTAssertTrue(speed.label.hasPrefix("Speed through turn"), speed.label)
+        // The axes' units, whichever the Mac's region gives.
+        let units = #" in (mph|km/h|m/s), by distance from the apex in (ft|m)$"#
+        let said = speed.label.range(of: units, options: .regularExpression)
+        XCTAssertNotNil(said, "The chart does not say its units: \(speed.label)")
+    }
+
+    /// A saved plan ends the walk (#760): it says so and offers Start Over, not Save Plan again; an
+    /// edit brings Save Plan back; saved again, Start Over goes back to The Lap.
+    @MainActor
+    private func endTheWalk(editing experiment: XCUIElement, adding words: String) {
+        let savePlan = app.buttons["coaching.walkthrough.savePlan"]
+        let startOver = app.buttons["coaching.walkthrough.startOver"]
+        XCTAssertTrue(startOver.waitForExistence(timeout: Self.timeout), "No Start Over after Save Plan")
+        XCTAssertFalse(savePlan.exists, "Save Plan is offered again for the plan just saved")
+        XCTAssertTrue(back.isEnabled, "Back went")
+        let over = app.staticTexts["coaching.walkthrough.over"]
+        XCTAssertTrue(over.exists, "Nothing says the walk is over")
+        expect(over, toContain: "end of the walk")
+        experiment.click()
+        experiment.typeKey(.downArrow, modifierFlags: .command)
+        experiment.typeText(words)
+        XCTAssertTrue(savePlan.waitForExistence(timeout: Self.timeout), "No Save Plan after an edit")
+        XCTAssertFalse(startOver.exists)
+        savePlan.click()
+        XCTAssertTrue(startOver.waitForExistence(timeout: Self.timeout), "No Start Over after saving the edit")
+        startOver.click()
+        expect(step, toRead: "The Lap")
     }
 
     /// The corner step's "Turn N · number of count", and its suggestion, which it returns.

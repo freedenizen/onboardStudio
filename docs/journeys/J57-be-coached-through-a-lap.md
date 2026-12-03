@@ -7,8 +7,9 @@ the session had to assemble it from the parts.*
    the walkthrough: **The Lap** says, in a sentence, how far behind the lap finished and against
    what; **Change…** chooses the lap, what it is compared with and how the two are lined up.
 2. **Next** (Return): the biggest loss first, one corner per step — *Turn 4 · 1 of 3* — with what
-   happened, the whole of what to try, the corner on the map with both lines and where the time
-   went phase by phase. **Watch** plays the corner in the window — this lap's, then the compared
+   happened, the whole of what to try, the corner on the map with both lines and a scale bar, the
+   speed through it with its axes — speed in the app's unit, distance from the apex in feet or
+   metres (#760) — and where the time went phase by phase. **Watch** plays the corner in the window — this lap's, then the compared
    lap's when it was filmed — from the project's picture, or from the Logbook from the day's clips;
    with no video of the corner it says so (#516). **Try this next time** is on; turn it off for a corner you will leave.
    **Back** (⌘[) goes a step back and keeps what was chosen.
@@ -16,10 +17,15 @@ the session had to assemble it from the parts.*
    words, editable. **Save Plan** keeps it for the circuit — there when preparing to go back and on
    the Season page — and in the project, undoably, when there is one. From the Logbook it needs no
    project; a session whose circuit the Logbook does not know says so, and cannot keep a plan.
+   Saved, the page says the walk is over and where the plan is now, and **Start Over** takes the
+   place of **Save Plan**, back to **The Lap**; editing a note brings **Save Plan** back (#760).
 4. **All Corners**, in the toolbar, is the whole analysis at once (J33); the window opens next time
-   on whichever was used last.
+   on whichever was used last. **Coach…** or **Compare With** from the Logbook starts the walk at
+   **The Lap** again, wherever it was left (#760).
 
 Tests: `CoachingWalkthroughUITests.testTheLapItsCornersAndAPlanOneStepAtATime`,
-`CoachingWalkthroughUITests.testASessionIsWalkedThroughWithNoProjectOpen`. Model:
-`CoachingWalkthroughTests`, `CornerFootageTests`, `RecordingAssetTests`. Watch playing real footage
+`CoachingWalkthroughUITests.testASessionIsWalkedThroughWithNoProjectOpen`,
+`CoachingFromLogbookUITests.testCoachAndCompareWithStartTheWalkAtTheLap`. Model:
+`CoachingWalkthroughTests`, `CoachingHeadlineTests`, `CornerSpeedTraceTests`, `DistanceTicksTests`,
+`CornerFootageTests`, `RecordingAssetTests`. Watch playing real footage
 is checked by hand: the fixtures' videos are seconds long and reach no corner.

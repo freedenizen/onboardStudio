@@ -27,4 +27,16 @@ struct DistanceTicksTests {
         #expect(DistanceTicks.positions(in: 5...5, metresPerUnit: 1).isEmpty)
         #expect(DistanceTicks.positions(in: 0...100, metresPerUnit: 0).isEmpty)
     }
+
+    /// A map's scale bar is a round length in the unit shown (#760).
+    @Test func aScaleBarIsARoundLengthInTheUnitShown() {
+        #expect(DistanceTicks.scaleLength(atMost: 80, metresPerUnit: 1) == 50)
+        #expect(DistanceTicks.scaleLength(atMost: 50, metresPerUnit: 1) == 50)
+        #expect(DistanceTicks.scaleLength(atMost: 30, metresPerUnit: 1) == 20)
+        #expect(DistanceTicks.scaleLength(atMost: 9, metresPerUnit: 1) == 5)
+        // 80 m is 262 ft: 200 ft, written in metres.
+        #expect(abs(DistanceTicks.scaleLength(atMost: 80, metresPerUnit: 0.3048) - 200 * 0.3048) < 1e-9)
+        #expect(DistanceTicks.scaleLength(atMost: 0, metresPerUnit: 1) == 0)
+        #expect(DistanceTicks.scaleLength(atMost: 10, metresPerUnit: 0) == 0)
+    }
 }

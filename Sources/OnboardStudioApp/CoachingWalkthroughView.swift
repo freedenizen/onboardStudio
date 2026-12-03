@@ -142,6 +142,7 @@ struct CoachingWalkthroughView<Change: View>: View {
                 CornerWatchView(entry: (source as? LogbookCoachingSource)?.entry) { await watch(opportunity.corner) }
                     .id(opportunity.corner.index)
                 CornerLinesView(analysis: analysis, comparison: opportunity.corner, units: units, others: others)
+                CornerSpeedChart(analysis: analysis, comparison: opportunity.corner, units: units, others: others)
                 PhaseLossBars(comparison: opportunity.corner, units: units)
             }
             .frame(width: 320)
@@ -195,6 +196,9 @@ struct CoachingWalkthroughView<Change: View>: View {
                 )
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("coaching.walkthrough.saved")
+                // The walk is over (#760): it said nothing, and still offered Back and Save Plan.
+                Text(Self.walkIsOver(savedFor: savedFor))
+                    .accessibilityIdentifier("coaching.walkthrough.over")
             }
         }
     }
@@ -224,6 +228,11 @@ struct CoachingWalkthroughView<Change: View>: View {
         for index in plan.experiments.indices {
             if let text = edited[plan.experiments[index].cornerLabel] { plan.experiments[index].text = text }
         }
+        // A plan chosen differently on the way round again is not the one saved.
+        func said(_ plan: NextSessionPlan?) -> [String] {
+            plan?.experiments.map { "\($0.cornerLabel)\n\($0.text)" } ?? []
+        }
+        if said(plan) != said(draft) { savedFor = nil }
         draft = plan
     }
 
@@ -261,7 +270,13 @@ struct CoachingWalkthroughView<Change: View>: View {
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("coaching.walkthrough.step")
             Spacer()
-            if step == .plan {
+            if step == .plan, savedFor != nil {
+                // Saved and unchanged: the walk is over, and the way on is round again (#760).
+                Button("Start Over") { go(.lap) }
+                    .keyboardShortcut(.defaultAction)
+                    .help("Back to the lap, to go through its corners again")
+                    .accessibilityIdentifier("coaching.walkthrough.startOver")
+            } else if step == .plan {
                 Button("Save Plan", action: save)
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canSave)
@@ -315,5 +330,16 @@ extension CoachingWalkthroughView {
         self.change = change
         self.watch = watch
         _chosen = State(initialValue: Set(analysis.top.map(\.corner.index)))
+    }
+}
+
+extension CoachingWalkthroughView {
+    /// What follows a saved plan, in a sentence: where it is now and where to look closer.
+    static func walkIsOver(savedFor circuit: String) -> String {
+        let kept =
+            circuit.isEmpty
+            ? "the plan is in the project"
+            : "the plan is on \(circuit)'s card in the Logbook when you prepare to go back"
+        return "That is the end of the walk: \(kept). To look closer at the laps, choose Data in the toolbar."
     }
 }

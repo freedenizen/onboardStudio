@@ -1,3 +1,4 @@
+import Charts
 import ProjectModel
 import SwiftUI
 import TelemetryKit
@@ -178,9 +179,21 @@ struct CornerLinesView: View {
     }
 
     private var accessibilityDescription: String {
-        "Map of turn \(comparison.label): this lap's line and \(analysis.reference.label)'s line, "
-            + "with the brake points and slowest points marked."
+        let lines = lines()
+        let all = lines.reference + lines.lap
+        var across = ""
+        if let minX = all.map(\.x).min(), let maxX = all.map(\.x).max(), let minY = all.map(\.y).min(),
+            let maxY = all.map(\.y).max()
+        {
+            let format = CoachingNotes.Formatter(units: units)
+            across = " It shows about \(format.metres(max(maxX - minX, maxY - minY))) from side to side."
+        }
+        return "Map of turn \(comparison.label): this lap's line and \(analysis.reference.label)'s line, "
+            + "with the brake points and slowest points marked.\(across)"
     }
+
+    /// 1 for metres, 0.3048 for feet: the unit the scale bar is round in.
+    private var metresPerUnit: Double { units.distance == .feet ? 0.3048 : 1 }
 
     struct Lines {
         var reference: [CGPoint] = []
@@ -258,6 +271,7 @@ struct CornerLinesView: View {
         for other in lines.others { context.stroke(path(other), with: .color(.secondary.opacity(0.35)), lineWidth: 1) }
         context.stroke(path(reference), with: .color(.secondary), lineWidth: 2)
         context.stroke(path(lap), with: .color(.accentColor), lineWidth: 2)
+        drawScale(in: &context, size: size, pointsPerMetre: scale, padding: padding)
         for mark in marks {
             let at = place(mark.point)
             let rect = CGRect(x: at.x - 4, y: at.y - 4, width: 8, height: 8)
@@ -268,6 +282,142 @@ struct CornerLinesView: View {
                 context.fill(Path(rect), with: shading)
             }
         }
+    }
+}
+
+extension CornerLinesView {
+    /// A scale bar in the bottom corner, a round length in the user's distance unit (#760): the
+    /// map had no numbers and no unit.
+    func drawScale(in context: inout GraphicsContext, size: CGSize, pointsPerMetre: Double, padding: Double) {
+        guard pointsPerMetre > 0 else { return }
+        let metres = DistanceTicks.scaleLength(atMost: size.width / 4 / pointsPerMetre, metresPerUnit: metresPerUnit)
+        guard metres > 0 else { return }
+        let length = metres * pointsPerMetre
+        let y = size.height - 8
+        var bar = Path()
+        bar.move(to: CGPoint(x: padding, y: y - 4))
+        bar.addLine(to: CGPoint(x: padding, y: y))
+        bar.addLine(to: CGPoint(x: padding + length, y: y))
+        bar.addLine(to: CGPoint(x: padding + length, y: y - 4))
+        context.stroke(bar, with: .color(.secondary), lineWidth: 1)
+        let label = "\(Int((metres / metresPerUnit).rounded())) \(units.distance.symbol)"
+        context.draw(
+            Text(label).font(.caption2).foregroundStyle(.secondary), at: CGPoint(x: padding, y: y - 5),
+            anchor: .bottomLeading)
+    }
+}
+
+/// The speed through the corner, this lap against the reference, with its axes (#760): distance
+/// from the apex in the user's distance unit, speed in their speed unit.
+struct CornerSpeedChart: View {
+    let analysis: CoachingAnalysis
+    let comparison: CornerComparison
+    let units: CoachingUnits
+    var others: [LapProfile] = []
+    /// A modest, fixed height that grows with the text size; never measured from itself.
+    @ScaledMetric(relativeTo: .caption) private var height: CGFloat = 140
+
+    private struct Row: Identifiable {
+        var id: String { "\(series)-\(fromApex)" }
+        var series: String
+        var fromApex: Double
+        var speed: Double
+    }
+
+    private var metresPerUnit: Double { units.distance == .feet ? 0.3048 : 1 }
+
+    private func speed(_ metresPerSecond: Double) -> Double {
+        TelemetryUnit.metersPerSecond.convert(metresPerSecond, to: units.speed) ?? metresPerSecond
+    }
+
+    var body: some View {
+        let trace = CornerSpeedTrace(analysis: analysis, comparison: comparison, others: others)
+        if !trace.isEmpty {
+            let rows = rows(of: trace)
+            Chart {
+                ForEach(rows) { row in
+                    LineMark(
+                        x: .value("Distance from the apex", row.fromApex), y: .value("Speed", row.speed),
+                        series: .value("Lap", row.series)
+                    )
+                    .foregroundStyle(style(of: row.series))
+                    .lineStyle(StrokeStyle(lineWidth: row.series.hasPrefix("other") ? 1 : 2))
+                }
+                // As the map marks them: a circle at the brake point, a square at the slowest.
+                ForEach(Array(trace.marks.enumerated()), id: \.offset) { _, mark in
+                    PointMark(
+                        x: .value("Distance from the apex", mark.fromApex), y: .value("Speed", speed(mark.speed))
+                    )
+                    .symbol(mark.kind == .brakePoint ? .circle : .square)
+                    .symbolSize(30)
+                    .foregroundStyle(mark.isReference ? Color.secondary : Color.accentColor)
+                }
+            }
+            .chartXScale(domain: trace.span)
+            .chartYScale(domain: .automatic(includesZero: false))
+            .chartXAxis {
+                AxisMarks(values: DistanceTicks.positions(in: trace.span, metresPerUnit: metresPerUnit, target: 4)) {
+                    value in
+                    AxisGridLine()
+                    AxisTick()
+                    AxisValueLabel {
+                        if let metres = value.as(Double.self) { Text("\(Int((metres / metresPerUnit).rounded()))") }
+                    }
+                }
+            }
+            .chartYAxis {
+                AxisMarks(position: .leading, values: .automatic(desiredCount: 4)) { value in
+                    AxisGridLine()
+                    AxisValueLabel { if let number = value.as(Double.self) { Text("\(Int(number.rounded()))") } }
+                }
+            }
+            .chartXAxisLabel("Distance from the apex (\(units.distance.symbol))", alignment: .center)
+            .chartYAxisLabel("Speed (\(units.speed.symbol))", position: .leading)
+            .chartLegend(.hidden)
+            .frame(height: height)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(
+                "Speed through turn \(comparison.label) in \(units.speed.symbol), by distance from the apex in "
+                    + "\(units.distance.symbol)"
+            )
+            .accessibilityValue(spoken(trace))
+            .accessibilityIdentifier("coaching.walkthrough.speedChart")
+            .help(
+                "Speed through the corner: this lap in the accent colour, \(analysis.reference.label) in grey, "
+                    + "brake points as circles and the slowest points as squares. Distance runs from before the "
+                    + "apex (negative) to after it.")
+        }
+    }
+
+    private func rows(of trace: CornerSpeedTrace) -> [Row] {
+        var rows: [Row] = []
+        for (index, line) in trace.others.enumerated() {
+            rows += line.map { Row(series: "other\(index)", fromApex: $0.fromApex, speed: speed($0.speed)) }
+        }
+        rows += trace.reference.map { Row(series: "reference", fromApex: $0.fromApex, speed: speed($0.speed)) }
+        rows += trace.lap.map { Row(series: "lap", fromApex: $0.fromApex, speed: speed($0.speed)) }
+        return rows
+    }
+
+    private func style(of series: String) -> Color {
+        switch series {
+        case "lap": .accentColor
+        case "reference": .secondary
+        default: Color.secondary.opacity(0.35)
+        }
+    }
+
+    /// The slowest of each, in words: what VoiceOver says of the chart.
+    private func spoken(_ trace: CornerSpeedTrace) -> String {
+        let symbol = units.speed.symbol
+        func slowest(_ line: [CornerSpeedTrace.Point]) -> String? {
+            line.map(\.speed).min().map { "\(Int(speed($0).rounded())) \(symbol)" }
+        }
+        let parts = [
+            slowest(trace.lap).map { "This lap's slowest \($0)" },
+            slowest(trace.reference).map { "\(analysis.reference.label)'s slowest \($0)" },
+        ]
+        return parts.compactMap { $0 }.joined(separator: ", ")
     }
 }
 

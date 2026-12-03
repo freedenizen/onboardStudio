@@ -2,13 +2,32 @@ import Foundation
 
 /// The analysis as words and cells, the same in the window and on the command line.
 extension CoachingAnalysis {
-    /// "Lap 2 (1:56.90) against your best lap (Lap 4, 1:56.88): 0.01 s behind"
+    /// "Lap 2 (1:56.90) against your best lap (Lap 4, 1:56.88): 0.01 s behind". The other lap is
+    /// named once (#760): when the phrase already names it — "Sonoma, 23 Aug 2026, lap 3", "lap 3" —
+    /// the parenthesis keeps its time alone.
     public func headline(lapNumber: Int, units: CoachingUnits) -> String {
         let format = CoachingNotes.Formatter(units: units)
         let behind = totalLoss >= 0 ? "behind" : "ahead"
+        let time = TimeParsing.lapTimeString(reference.duration, decimals: 2)
+        let about = Self.phrase(referencePhrase, names: reference.label) ? time : "\(reference.label), \(time)"
         return "Lap \(lapNumber) (\(TimeParsing.lapTimeString(lap.duration, decimals: 2))) against "
-            + "\(referencePhrase) (\(reference.label), \(TimeParsing.lapTimeString(reference.duration, decimals: 2))): "
-            + "\(format.seconds(abs(totalLoss))) \(behind)" + trafficClause(format: format)
+            + "\(referencePhrase) (\(about)): \(format.seconds(abs(totalLoss))) \(behind)"
+            + trafficClause(format: format)
+    }
+
+    /// Whether `phrase` already says `label`, as whole words in any case: "…, lap 3" names "Lap 3",
+    /// "…, lap 31" does not.
+    static func phrase(_ phrase: String, names label: String) -> Bool {
+        guard !label.isEmpty else { return false }
+        var searched = phrase.startIndex..<phrase.endIndex
+        while let found = phrase.range(of: label, options: .caseInsensitive, range: searched) {
+            let before = found.lowerBound == phrase.startIndex ? nil : phrase[phrase.index(before: found.lowerBound)]
+            let after = found.upperBound == phrase.endIndex ? nil : phrase[found.upperBound]
+            let isWord = { (character: Character?) in character.map { $0.isLetter || $0.isNumber } ?? false }
+            if !isWord(before), !isWord(after) { return true }
+            searched = found.upperBound..<phrase.endIndex
+        }
+        return false
     }
 
     /// ", 1.80 s of it held up by traffic", when the lap lost time in corners marked as traffic.
