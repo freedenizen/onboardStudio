@@ -73,9 +73,85 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         XCTAssertEqual(projectWindows.count, 1, "A second project")
     }
 
-    /// The Logbook at launch, a day added, and the coaching fixture's session selected.
+    /// #760: Coach… and Compare With, asked for while the walk was left on a corner page, start
+    /// the walk again at The Lap; on the Data view the session asked for is ticked and drawn.
     @MainActor
-    private func selectTheCoachingSession() {
+    func testCoachAndCompareWithStartTheWalkAtTheLap() throws {
+        selectTheCoachingSession(visits: 2)
+        let coach = app.buttons["logbook.coach"]
+        XCTAssertTrue(coach.waitForExistence(timeout: Self.timeout), "No Coach… in the detail")
+        coach.click()
+        let step = app.staticTexts["coaching.walkthrough.step"]
+        let next = app.buttons["coaching.walkthrough.next"]
+        XCTAssertTrue(step.waitForExistence(timeout: Self.timeout * 2), "The window did not open on the walkthrough")
+        expect(step, toRead: "The Lap")
+        try leaveTheWalkOnACorner()
+
+        // Coach… again, for the same lap and the same reference: back to the start.
+        menu("Window", "Logbook")
+        XCTAssertTrue(coach.waitForExistence(timeout: Self.timeout))
+        coach.click()
+        expect(step, toRead: "The Lap")
+        XCTAssertTrue(next.waitForExistence(timeout: Self.timeout))
+        try leaveTheWalkOnACorner()
+
+        // Compare With the other visit: a new comparison, from its start.
+        menu("Window", "Logbook")
+        compareWithTheOtherVisit()
+        let headline = app.staticTexts["coaching.walkthrough.headline"]
+        XCTAssertTrue(headline.waitForExistence(timeout: Self.timeout * 2), "Compare With did not open on The Lap")
+        expect(step, toRead: "The Lap")
+        // The other visit's lap is named once (#760): the parenthesis keeps its time alone.
+        let words = headline.value as? String ?? headline.label
+        XCTAssertFalse(words.range(of: #"lap \d+ \(Lap \d+,"#, options: .regularExpression) != nil, words)
+
+        // On Data, the same choice ticks the other visit's lap beside this session's and draws them.
+        let data = app.radioButtons["Data"].exists ? app.radioButtons["Data"] : app.buttons["Data"]
+        data.click()
+        menu("Window", "Logbook")
+        compareWithTheOtherVisit()
+        let delta = app.descendants(matching: .any).matching(identifier: "analysis.delta").firstMatch
+        XCTAssertTrue(delta.waitForExistence(timeout: Self.timeout * 2), "No delta-T on the Data view")
+        let ticked = app.checkBoxes.matching(
+            NSPredicate(format: "identifier BEGINSWITH 'analysis.lap.' AND value == 1"))
+        let two = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count >= 2"), object: ticked)
+        XCTAssertEqual(XCTWaiter().wait(for: [two], timeout: Self.timeout * 2), .completed, "Two laps are not ticked")
+        let sessions = Set(ticked.allElementsBoundByIndex.map { $0.identifier.components(separatedBy: "#")[0] })
+        XCTAssertEqual(sessions.count, 2, "The other visit's lap is not ticked: \(sessions)")
+    }
+
+    /// Next until a corner page shows, the walk then left there.
+    @MainActor
+    private func leaveTheWalkOnACorner() throws {
+        let next = app.buttons["coaching.walkthrough.next"]
+        let step = app.staticTexts["coaching.walkthrough.step"]
+        // The best lap against itself has no corner to go through: the slow lap has two.
+        app.buttons["coaching.walkthrough.change"].click()
+        let lapPicker = app.popUpButtons["coaching.lap"]
+        XCTAssertTrue(lapPicker.waitForExistence(timeout: Self.timeout), "No lap to choose under Change…")
+        choosePopUpItem("Lap 2 — 0:44.60", in: lapPicker)
+        app.typeKey(.escape, modifierFlags: [])
+        expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 2")
+        expect(step, toRead: "The Lap")
+        next.click()
+        XCTAssertTrue(app.staticTexts["coaching.walkthrough.corner"].waitForExistence(timeout: Self.timeout))
+        expect(step, toContain: "1 of")
+    }
+
+    @MainActor
+    private func compareWithTheOtherVisit() {
+        let compare = app.menuButtons["logbook.compareWith"]
+        XCTAssertTrue(compare.waitForExistence(timeout: Self.timeout), "No Compare With")
+        compare.click()
+        let choice = compare.menus.menuItems.firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: Self.timeout), "Nothing to compare with")
+        choice.click()
+    }
+
+    /// The Logbook at launch, a day added, and the coaching fixture's session selected; with two
+    /// visits, a second visit to its circuit too, and the first of the two selected.
+    @MainActor
+    private func selectTheCoachingSession(visits: Int = 1) {
         launch(logbook: true)
         XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
@@ -83,6 +159,12 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Track Day sheet")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
+        if visits > 1 {
+            testing("Add Fixture Second Visit")
+            XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Track Day sheet")
+            XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
+            done.click()
+        }
 
         // Found by its file name.
         let search = app.searchFields.firstMatch
@@ -94,7 +176,8 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let rows = table.descendants(matching: .any).matching(rowTypes)
-        let narrowed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: rows)
+        let narrowed = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "count == %d", visits), object: rows)
         XCTAssertEqual(XCTWaiter().wait(for: [narrowed], timeout: Self.timeout), .completed, "Search did not narrow")
         rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
     }

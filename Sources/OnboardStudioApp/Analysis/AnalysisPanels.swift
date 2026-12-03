@@ -21,6 +21,8 @@ struct AnalysisTracePanel: View {
     /// Metres shown as the axis's unit: 1 for metres, 0.3048 for feet.
     let metresPerUnit: Double
     let unitSymbol: String
+    /// The distance axis's title, with its unit: "Distance into the lap (ft)" (#760).
+    let distanceTitle: String
     @Binding var cursor: Double?
     var zeroLine = false
     /// Said in place of the lines when no lap shown has anything to draw: an empty Throttle or
@@ -60,6 +62,8 @@ struct AnalysisTracePanel: View {
                     }
                 }
             }
+            // On every panel: a panel stack taller than the window lost a title under the last (#760).
+            .chartXAxisLabel(distanceTitle, position: .bottom, alignment: .trailing)
             .chartYAxis {
                 AxisMarks(position: .leading) { value in
                     AxisGridLine()

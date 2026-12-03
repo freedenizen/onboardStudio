@@ -137,3 +137,9 @@ struct OtherReference: Sendable {
     let label: String
     let lap: Int
 }
+
+/// What a walkthrough is the walkthrough of: a lap and its reference, as asked for once (#760).
+struct WalkthroughKey: Hashable {
+    let selection: CoachingSelection
+    let request: Int
+}

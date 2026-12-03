@@ -260,7 +260,8 @@ extension CoachingContent {
                     mark: { markLap(selection.lapNumber, as: $0, undo: undoManager) }),
                 change: { choices(selection: selection, laps: laps) }
             )
-            .id(selection)
+            // Afresh for each lap and reference, and each Coach… or Compare With (#760).
+            .id(WalkthroughKey(selection: selection, request: CoachingTarget.shared.requests))
         } else if isAnalysing {
             ProgressView("Reading the laps…").frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {

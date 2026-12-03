@@ -31,7 +31,7 @@ struct LogbookTrendsView: View {
             .sorted()
     }
 
-    private var points: [LogbookTrends.Point] {
+    var points: [LogbookTrends.Point] {
         guard let circuitKey else { return [] }
         return LogbookTrends.points(for: narrowed, circuitKey: circuitKey, car: car.isEmpty ? nil : car)
     }
@@ -107,7 +107,7 @@ struct LogbookTrendsView: View {
     // MARK: - Lap times across visits
 
     /// Both charts' y labels take this width, so their plots, and a session's point and bar, line up.
-    private static let yAxisWidth: CGFloat = 52
+    static let yAxisWidth: CGFloat = 52
 
     private struct Row: Identifiable {
         var id: String { "\(kind)-\(entryID)" }
@@ -206,7 +206,7 @@ struct LogbookTrendsView: View {
                 // Up to nine columns once there is a visit to compare with.
                 cornerGrid(trends, last: comparison?.previous != nil, best: comparison?.best != nil)
                     .scrolledSideways()
-                Text(cornerFormat.note)
+                Text(cornerFormat.note(comparing: comparison?.previous != nil || comparison?.best != nil))
                     .font(.caption).foregroundStyle(.secondary)
                     .accessibilityIdentifier("logbook.trends.corners.note")
             }
@@ -296,64 +296,12 @@ struct LogbookTrendsView: View {
 extension LogbookTrendsView {
     /// Sessions evenly spaced in date order, grouped by track day (#424): a time axis squeezed a
     /// day's sessions into a sliver and spent the width on the months between visits.
-    private var layout: TrendsChartLayout { LogbookTrends.chartLayout(of: points) }
+    var layout: TrendsChartLayout { LogbookTrends.chartLayout(of: points) }
 
     private func rows(in layout: TrendsChartLayout) -> [Row] {
         zip(points, layout.positions).flatMap { point, position -> [Row] in
             [("Best", point.best), ("Optimal", point.optimal), ("Rolling", point.rolling)].compactMap { kind, value in
                 value.map { Row(kind: kind, entryID: point.entryID, position: position, seconds: $0) }
-            }
-        }
-    }
-
-    // MARK: - Consistency
-
-    var consistency: some View {
-        let layout = layout
-        let spreads = zip(points, layout.positions).filter { $0.0.spread != nil }
-        return VStack(alignment: .leading, spacing: 6) {
-            Text("Consistency: spread of the flying laps").font(.subheadline.weight(.semibold))
-            if spreads.isEmpty {
-                Text("Needs three flying laps in a session.").font(.callout).foregroundStyle(.secondary)
-            } else {
-                // One bar per session at the lap chart's positions; by day, a day's bars stacked (#424).
-                Chart {
-                    layout.dayRules
-                    ForEach(spreads, id: \.0.entryID) { point, position in
-                        BarMark(
-                            x: .value("Session", position), y: .value("Spread", point.spread ?? 0), width: .fixed(10)
-                        )
-                        .foregroundStyle(Color.accentColor.opacity(0.7))
-                    }
-                    ForEach(spreadGoals, id: \.id) { goal in
-                        RuleMark(y: .value("Goal", goal.target.value))
-                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [5, 4]))
-                            .foregroundStyle(.secondary)
-                    }
-                }
-                .chartXScale(domain: layout.domain)
-                .chartXAxis { layout.dayAxis }
-                .chartYAxis {
-                    AxisMarks { value in
-                        AxisGridLine()
-                        AxisValueLabel {
-                            Text("\(value.as(Double.self) ?? 0, format: .number) s").monospacedDigit()
-                                .frame(width: Self.yAxisWidth, alignment: .leading)
-                        }
-                    }
-                }
-                .frame(height: 120)
-                .accessibilityLabel("Consistency by visit")
-                .accessibilityValue(
-                    spreads.map { point, _ in
-                        "\(layout.label(point.date)) \(String(format: "%.2f", point.spread ?? 0)) seconds"
-                    }
-                    .joined(separator: ", "))
-                Text("Lower is steadier: the standard deviation of the laps within ten percent of the best.")
-                    .font(.caption).foregroundStyle(.secondary)
-                if !spreadGoals.isEmpty {
-                    Text(goalCaption(spreadGoals)).font(.caption).foregroundStyle(.secondary)
-                }
             }
         }
     }

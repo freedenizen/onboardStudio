@@ -100,9 +100,14 @@ public enum LogbookTrends {
         }
     }
 
+    /// How much slower than the session's best a lap may be and still be a flying lap: 10%.
+    public static let flyingLapTolerance = 0.10
+    /// How many flying laps a session needs for a spread.
+    public static let flyingLapsForSpread = 3
+
     /// How consistent a session was: the standard deviation of its flying laps — complete laps
     /// that count (#554) within `tolerance` of the best — in seconds; `nil` with fewer than three.
-    public static func lapSpread(of entry: LogbookEntry, tolerance: Double = 0.10) -> Double? {
+    public static func lapSpread(of entry: LogbookEntry, tolerance: Double = flyingLapTolerance) -> Double? {
         guard let best = entry.bestLap else { return nil }
         let flying = entry.laps.compactMap { lap -> Double? in
             guard lap.isComplete, lap.counts, let seconds = lap.seconds, seconds <= best * (1 + tolerance) else {
@@ -110,7 +115,7 @@ public enum LogbookTrends {
             }
             return seconds
         }
-        guard flying.count >= 3 else { return nil }
+        guard flying.count >= flyingLapsForSpread else { return nil }
         let mean = flying.reduce(0, +) / Double(flying.count)
         let variance = flying.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(flying.count - 1)
         return variance.squareRoot()
@@ -204,6 +209,49 @@ public enum LogbookTrends {
         let to = days.last?.value.compactMap(\.best).min() ?? b
         return "Best lap \(lapTime(from)) in \(month(first.date)) to \(lapTime(to)) in \(month(last.date)): "
             + "\(change(from: from, to: to)) over \(days.count) days, \(dated.count) sessions."
+    }
+
+    /// "10%", or "10 %" where the region writes it so: the flying-lap tolerance in the system's
+    /// own percent format.
+    public static func percent(_ tolerance: Double, locale: Locale = .current) -> String {
+        tolerance.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+    }
+
+    /// The line under the Consistency chart when some sessions have no bar (#760): how many, and
+    /// why — the rule `lapSpread` applies, in its own numbers. `nil` when every session has a bar.
+    public static func missingSpreadNote(
+        missing: Int, tolerance: Double = flyingLapTolerance, needed: Int = flyingLapsForSpread,
+        locale: Locale = .current
+    ) -> String? {
+        guard missing > 0 else { return nil }
+        let sessions = missing == 1 ? "1 session" : "\(missing) sessions"
+        let within = percent(tolerance, locale: locale)
+        return "No bar for \(sessions): a session needs \(words(needed)) flying laps (within \(within) of its best)."
+    }
+
+    /// What the mark in a barless session's place says, to VoiceOver and as its help tag (#760).
+    public static func missingSpreadLabel(session: String, needed: Int = flyingLapsForSpread) -> String {
+        "Session \(session): fewer than \(words(needed)) flying laps"
+    }
+
+    /// The line under the chart: what the bars are, in the rule's numbers.
+    public static func spreadCaption(tolerance: Double = flyingLapTolerance, locale: Locale = .current) -> String {
+        let within = percent(tolerance, locale: locale)
+        return "Lower is steadier: the standard deviation of the laps within \(within) of the best."
+    }
+
+    /// Said in place of the chart when no session has a bar.
+    public static func noSpreadNote(
+        tolerance: Double = flyingLapTolerance, needed: Int = flyingLapsForSpread, locale: Locale = .current
+    ) -> String {
+        let within = percent(tolerance, locale: locale)
+        return "No session here has \(words(needed)) flying laps (within \(within) of its best) to measure a spread."
+    }
+
+    /// Small counts in words, as the sentences read: "three flying laps".
+    static func words(_ count: Int) -> String {
+        let names = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"]
+        return names.indices.contains(count) ? names[count] : "\(count)"
     }
 
     static func change(from a: Double, to b: Double) -> String {
@@ -312,9 +360,18 @@ extension LogbookTrends {
             metersPerSecond.map { speed.changeText(metersPerSecond: $0) } ?? "—"
         }
 
-        /// The line under the table, in the units the table shows.
-        public var note: String {
+        /// The line under the table, in the units the table shows, comparing two visits.
+        public var note: String { note(comparing: true) }
+
+        /// The line under the table (#760). With a visit to compare with, what the signs of the
+        /// differences mean; with one visit the table holds that visit's own readings, so it says
+        /// what each column measures and nothing about signs.
+        public func note(comparing: Bool) -> String {
             let length = distance == .feet ? "feet" : "metres"
+            guard comparing else {
+                return "Brake point: \(length) before the apex where braking began. Minimum speed in "
+                    + "\(speed.symbol). Time: seconds from turning in to the end of the corner."
+            }
             return "Brake point in \(length): positive means later than the other visit. Minimum speed in "
                 + "\(speed.symbol). Time: negative means quicker through the corner."
         }

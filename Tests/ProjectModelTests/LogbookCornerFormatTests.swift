@@ -53,6 +53,34 @@ struct LogbookCornerFormatTests {
         #expect(format.note.contains("Minimum speed in m/s."))
     }
 
+    /// One visit (#760): the table holds that visit's own readings, so the note says what each
+    /// column measures and nothing about signs against another visit.
+    @Test func oneVisitIsCaptionedWithWhatItsColumnsMeasure() {
+        let imperial = LogbookTrends.CornerFormat(setting: .mph, locale: Self.german)
+        let single = imperial.note(comparing: false)
+        #expect(
+            single == "Brake point: feet before the apex where braking began. Minimum speed in mph. "
+                + "Time: seconds from turning in to the end of the corner.")
+        #expect(!single.contains("other visit"))
+        #expect(!single.contains("positive") && !single.contains("negative"))
+
+        let metric = LogbookTrends.CornerFormat(setting: .kph, locale: Self.american)
+        #expect(
+            metric.note(comparing: false) == "Brake point: metres before the apex where braking began. "
+                + "Minimum speed in km/h. Time: seconds from turning in to the end of the corner.")
+    }
+
+    /// Two visits keep the sentence about what the signs mean, in either unit system.
+    @Test func aComparisonKeepsItsSigns() {
+        for (setting, length, speed) in [(SpeedUnitSetting.mph, "feet", "mph"), (.kph, "metres", "km/h")] {
+            let note = LogbookTrends.CornerFormat(setting: setting, locale: Self.american).note(comparing: true)
+            #expect(
+                note == "Brake point in \(length): positive means later than the other visit. Minimum speed in "
+                    + "\(speed). Time: negative means quicker through the corner.")
+            #expect(note == LogbookTrends.CornerFormat(setting: setting, locale: Self.american).note)
+        }
+    }
+
     @Test func missingValuesAreDashes() {
         let format = LogbookTrends.CornerFormat(setting: .mph)
         #expect(format.brakePoint(nil) == "—")

@@ -19,13 +19,19 @@ enum CoachingSourceKind: Hashable {
     private(set) var kind: CoachingSourceKind = .frontProject
     /// The session being read, kept while the window shows it so its file is read once.
     private(set) var logbookSource: LogbookCoachingSource?
+    /// Steps each time Coach…, Compare With or Project ▸ Coaching… asks for a reading, so the
+    /// Walkthrough starts again at The Lap even when the lap and the reference are the ones it
+    /// was left on, a corner page further in (#760).
+    private(set) var requests = 0
 
     func showFrontProject() {
+        requests += 1
         kind = .frontProject
         logbookSource = nil
     }
 
     func show(_ entry: LogbookEntry) {
+        requests += 1
         if case .logbook(let id) = kind, id == entry.id, let logbookSource {
             logbookSource.entry = entry
             return

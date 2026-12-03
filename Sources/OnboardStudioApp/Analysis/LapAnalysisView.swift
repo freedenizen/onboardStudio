@@ -15,6 +15,8 @@ struct LapAnalysisView: View {
     }
     private var metresPerUnit: Double { CoachingUnits.app.distance == .feet ? 0.3048 : 1 }
     private var distanceSymbol: String { CoachingUnits.app.distance == .feet ? "ft" : "m" }
+    /// Every trace's distance axis says what it is and in what (#760).
+    private var distanceTitle: String { "Distance into the lap (\(distanceSymbol))" }
     private var colors: [Color] { (0..<LapAnalysis.maximumLaps).map(LapAnalysisModel.color) }
 
     var body: some View {
@@ -100,8 +102,9 @@ struct LapAnalysisView: View {
                 AnalysisTracePanel(
                     title: "Delta-T to \(analysis.reference.label) (s)",
                     series: series(analysis) { analysis.delta($0, at: grid) }, span: model.span,
-                    height: layout.traceHeight, metresPerUnit: metresPerUnit, unitSymbol: "s", cursor: $model.cursor,
-                    zeroLine: true, format: { String(format: "%+.2f", $0) }
+                    height: layout.traceHeight, metresPerUnit: metresPerUnit, unitSymbol: "s",
+                    distanceTitle: distanceTitle, cursor: $model.cursor, zeroLine: true,
+                    format: { String(format: "%+.2f", $0) }
                 )
                 .accessibilityIdentifier("analysis.delta")
             }
@@ -115,7 +118,8 @@ struct LapAnalysisView: View {
                 AnalysisTracePanel(
                     title: "Speed (\(speedUnit.symbol))", series: speeds, span: model.span, height: layout.traceHeight,
                     metresPerUnit: metresPerUnit,
-                    unitSymbol: speedUnit.symbol, cursor: $model.cursor, format: { String(format: "%.0f", $0) }
+                    unitSymbol: speedUnit.symbol, distanceTitle: distanceTitle, cursor: $model.cursor,
+                    format: { String(format: "%.0f", $0) }
                 )
                 .accessibilityIdentifier("analysis.speed")
             }
@@ -124,15 +128,14 @@ struct LapAnalysisView: View {
                 AnalysisTracePanel(
                     title: unit.isEmpty ? role.displayName : "\(role.displayName) (\(unit))",
                     series: series(analysis) { analysis.values(of: role, $0, at: grid) }, span: model.span,
-                    height: layout.traceHeight, metresPerUnit: metresPerUnit, unitSymbol: unit, cursor: $model.cursor,
+                    height: layout.traceHeight, metresPerUnit: metresPerUnit, unitSymbol: unit,
+                    distanceTitle: distanceTitle, cursor: $model.cursor,
                     emptyNote: "None of the laps shown recorded \(role.displayName.lowercased()). "
                         + "It is drawn for laps whose data file has that channel."
                 )
                 .contextMenu { Button("Remove Trace") { model.layout.remove(role) } }
                 .accessibilityIdentifier("analysis.trace.\(role.identifier)")
             }
-            Text("Distance into \(analysis.reference.label) (\(distanceSymbol))")
-                .font(.caption).foregroundStyle(.secondary)
         }
     }
 

@@ -381,6 +381,9 @@ struct UITestCommands: Commands {
             // and what is here for a check by hand, goes in this submenu:
             // `testing("More Fixtures", …)` chooses from it.
             Menu("More Fixtures") {
+                // A third visit to the coaching fixture's circuit, cut short after two laps: too
+                // few flying laps for a spread, so Trends ▸ Consistency has no bar for it (#760).
+                Button("Add Fixture Short Visit") { UITestSupport.addShortVisit(to: editor) }
                 // A day's files with one of them dated another day, and no day chosen (#655).
                 Button("Add Fixture Day With One File Dated Apart") {
                     let names = ["racechrono-v2.csv", "session.vbo", "track.nmea", "racechrono-v3.csv"]
