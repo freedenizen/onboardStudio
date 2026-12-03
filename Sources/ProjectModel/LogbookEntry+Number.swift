@@ -7,10 +7,10 @@ public struct SessionPlace: Comparable, Hashable, Sendable {
     /// The day's date, then the day itself: two days on one date stay apart.
     public let dayDate: Date
     public let dayID: UUID
-    /// A session with no time of its own comes first on its day, in the order it was added — as
-    /// the table's Date column puts it — then the timed ones by the time they began.
+    /// A session with no time of its own comes first on its day, in the order it was added; then
+    /// the timed ones by their own date and time — the order the table's Date column puts them in.
     let hasTime: Bool
-    let began: Date
+    let began: Date?
     let added: Date
     let entryID: UUID
 
@@ -18,20 +18,22 @@ public struct SessionPlace: Comparable, Hashable, Sendable {
         if lhs.dayDate != rhs.dayDate { return lhs.dayDate < rhs.dayDate }
         if lhs.dayID != rhs.dayID { return lhs.dayID.uuidString < rhs.dayID.uuidString }
         if lhs.hasTime != rhs.hasTime { return !lhs.hasTime }
-        if lhs.began != rhs.began { return lhs.began < rhs.began }
+        if let a = lhs.began, let b = rhs.began, a != b { return a < b }
         if lhs.added != rhs.added { return lhs.added < rhs.added }
         return lhs.entryID.uuidString < rhs.entryID.uuidString
     }
 }
 
 extension LogbookEntry {
-    /// Its place among its day's sessions; `nil` on no day. The time it began is the time it counts
-    /// on (`countedDate`), so a day whose date was corrected keeps its sessions' order.
+    /// Its place among its day's sessions; `nil` on no day. Timed by its own date, as its row
+    /// shows it, not the date it counts on (`countedDate`): on a day sessions were moved to by hand
+    /// from other dates, the numbers follow the Date column, and a session driven past midnight
+    /// comes after the evening's.
     public var sessionPlace: SessionPlace? {
         guard let trackDayID else { return nil }
         return SessionPlace(
-            dayDate: dayDate ?? .distantPast, dayID: trackDayID, hasTime: date != nil,
-            began: date.map { countedDate ?? $0 } ?? .distantPast, added: added, entryID: id)
+            dayDate: dayDate ?? .distantPast, dayID: trackDayID, hasTime: date != nil, began: date, added: added,
+            entryID: id)
     }
 
     /// Each session's number on its track day (#773): 1 for the earliest, then 2, 3… — the

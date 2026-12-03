@@ -65,13 +65,13 @@ struct SessionNumberTests {
         #expect(numbers == [sooner.id: 1, later.id: 2, timed.id: 3])
     }
 
-    /// A day whose date was corrected counts its sessions on it at their own times of day
-    /// (`countedDate`): the order is the time of day, not the dates the files gave.
-    @Test func aCorrectedDayKeepsItsSessionsInTheirTimeOfDay() {
+    /// On a day sessions were moved to from other dates, or whose date was corrected, they are
+    /// numbered by their own dates, as the Date column sorts them — not by their times of day.
+    @Test func sessionsFromOtherDatesAreNumberedByTheirOwnDates() {
         let day = TrackDay(date: Self.date(22, hour: 0))
-        let early = Self.entry("early", on: day, at: Self.date(21, hour: 9))
-        let late = Self.entry("late", on: day, at: Self.date(20, hour: 15))
-        #expect(LogbookEntry.sessionNumbers(in: [early, late]) == [early.id: 1, late.id: 2])
+        let morningAfter = Self.entry("morningAfter", on: day, at: Self.date(21, hour: 9))
+        let afternoon = Self.entry("afternoon", on: day, at: Self.date(20, hour: 15))
+        #expect(LogbookEntry.sessionNumbers(in: [morningAfter, afternoon]) == [afternoon.id: 1, morningAfter.id: 2])
     }
 
     @Test func aSessionOnNoDayHasNoNumber() {
