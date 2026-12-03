@@ -14,7 +14,8 @@ sent the driver back to the camera's card every time a project was made.*
    overlaps none of the day's sessions, goes with the day's one session that has no video, or is
    left to assign when there are several or none (#757).
 3. The pop-up beside a clip changes whose it is, or leaves it unassigned, and shows the session
-   whole, with the time it began. Once every clip has its session the list folds into its heading;
+   whole, with the time it began. It names each session by its number on the day — the number in
+   the table's **Session** column (#773). Once every clip has its session the list folds into its heading;
    a click on the word **Clips** opens it as the arrow does, and past a handful of clips it scrolls
    within itself, so the sessions stay in view (#758). A session's detail lists its clips under
    **Video**.
@@ -27,5 +28,5 @@ sent the driver back to the camera's card every time a project was made.*
 
 Tests: `LogbookClipsUITests.testAClipIsAssignedAndANewProjectHasVideoAndData`,
 `LogbookClipsUITests.testTheClipsHeadingOpensTheListAndTheSessionsStayInView`. Model:
-`ClipMatcherTests`, `TrackDayImportTests.aClipGoesOnTheDayAndIsMatchedOrLeftToAssign`,
+`ClipMatcherTests`, `SessionNumberTests`, `TrackDayImportTests.aClipGoesOnTheDayAndIsMatchedOrLeftToAssign`,
 `AddFilesSheetTests`, `ClipLineUpRecordTests`.
