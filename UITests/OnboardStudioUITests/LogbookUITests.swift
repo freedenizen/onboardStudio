@@ -25,6 +25,12 @@ final class LogbookUITests: OnboardStudioUITestCase {
         let listed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count > 3"), object: rows)
         XCTAssertEqual(XCTWaiter().wait(for: [listed], timeout: Self.timeout), .completed, "No sessions listed")
         let total = rows.count
+        // When it was driven: the date, then the session's number on its day (#773).
+        let headers = table.descendants(matching: .button).allElementsBoundByIndex
+            .filter { $0.frame.width > 0 }
+            .sorted { $0.frame.minX < $1.frame.minX }
+            .prefix(3).map { $0.title.isEmpty ? $0.label : $0.title }
+        XCTAssertEqual(headers, ["PB", "Date", "Session"], "The Session column is not beside the date")
 
         // A session's date carries its time, so a day's sessions read apart (#564): a year, then a
         // time of day. A lap time ("1:23.456") has no year.

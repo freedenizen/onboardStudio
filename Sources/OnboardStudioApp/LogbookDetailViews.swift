@@ -13,6 +13,8 @@ struct LogbookTable<RowMenu: View>: View {
     var bests: [UUID: PersonalBestBadge] = [:]
     /// The date of each track day, for a session whose file gives none (#667).
     var dayDates: [UUID: Date] = [:]
+    /// Each session's number on its day (#773), counted over the whole logbook, not the rows shown.
+    var sessionNumbers: [UUID: Int] = [:]
     /// Settings ▸ Units ▸ Temperature, as the window observes it (#758).
     var temperature: TemperatureDisplayUnit = LogbookWindow.temperatureUnit
     @Binding var selection: Set<UUID>
@@ -56,6 +58,20 @@ struct LogbookTable<RowMenu: View>: View {
             Text(dateText(of: entry))
         }
         .width(min: 130, ideal: 160)
+        // Beside the date, so the two read as when it was driven: the day, then which of its
+        // sessions. Sorted by day, then number, so several days' sessions never interleave (#773).
+        TableColumn("Session", value: \.sessionPlace, comparator: OptionalComparator()) { entry in
+            Group {
+                if let number = sessionNumbers[entry.id] {
+                    Text("\(number)").monospacedDigit().accessibilityLabel("Session \(number)")
+                } else {
+                    Text("—").foregroundStyle(.secondary).accessibilityLabel("On no track day")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .accessibilityIdentifier("logbook.sessionNumber")
+        }
+        .width(min: 56, ideal: 62)
         // The circuit the session names, and a dash when it names none: the file's name stood
         // here, as if it were a place, for a session the sidebar files under "No circuit" (#667).
         TableColumn("Circuit", value: \.namedCircuit) { entry in
@@ -69,14 +85,17 @@ struct LogbookTable<RowMenu: View>: View {
         TableColumn("Car", value: \.car).width(min: 70, ideal: 100)
         TableColumn("Laps", value: \.completeLapCount) { entry in Text("\(entry.completeLapCount)") }
             .width(min: 40, ideal: 50)
-        TableColumn("Best", value: \.bestLap, comparator: OptionalDoubleComparator()) { entry in
-            Text(entry.bestLap.map { TimeParsing.lapTimeString($0) } ?? "—").monospacedDigit()
+        // Best and optimal as one: a table's builder takes ten columns at most.
+        Group {
+            TableColumn("Best", value: \LogbookEntry.bestLap, comparator: OptionalDoubleComparator()) { entry in
+                Text(entry.bestLap.map { TimeParsing.lapTimeString($0) } ?? "—").monospacedDigit()
+            }
+            .width(min: 70, ideal: 80)
+            TableColumn("Optimal", value: \LogbookEntry.optimalLap, comparator: OptionalDoubleComparator()) { entry in
+                Text(entry.optimalLap.map { TimeParsing.lapTimeString($0) } ?? "—").monospacedDigit()
+            }
+            .width(min: 70, ideal: 80)
         }
-        .width(min: 70, ideal: 80)
-        TableColumn("Optimal", value: \.optimalLap, comparator: OptionalDoubleComparator()) { entry in
-            Text(entry.optimalLap.map { TimeParsing.lapTimeString($0) } ?? "—").monospacedDigit()
-        }
-        .width(min: 70, ideal: 80)
         TableColumn("Rolling", value: \.fastestRollingLap, comparator: OptionalDoubleComparator()) { entry in
             Text(entry.fastestRollingLap.map { TimeParsing.lapTimeString($0) } ?? "—").monospacedDigit()
         }
@@ -108,6 +127,21 @@ nonisolated struct OptionalDoubleComparator: SortComparator {
         let b = rhs ?? .infinity
         let result: ComparisonResult = a < b ? .orderedAscending : (a > b ? .orderedDescending : .orderedSame)
         return order == .forward ? result : result.reversed
+    }
+}
+
+/// Sorts optionals with `nil` last whichever way the column points.
+nonisolated struct OptionalComparator<Value: Comparable>: SortComparator {
+    var order: SortOrder = .forward
+    func compare(_ lhs: Value?, _ rhs: Value?) -> ComparisonResult {
+        switch (lhs, rhs) {
+        case (nil, nil): return .orderedSame
+        case (nil, _): return .orderedDescending
+        case (_, nil): return .orderedAscending
+        case let (a?, b?):
+            let result: ComparisonResult = a < b ? .orderedAscending : (a > b ? .orderedDescending : .orderedSame)
+            return order == .forward ? result : result.reversed
+        }
     }
 }
 
@@ -164,6 +198,8 @@ struct LogbookDetail: View {
     /// there (#426).
     var personalBest: PersonalBest?
     var visits = 0
+    /// Its number on its day and how many sessions the day has (#773): "Session 3 of 9".
+    var numberOnDay: (number: Int, of: Int)?
     /// For a session in runs (#552): the logbook's other courses, and what renaming the course,
     /// joining another or starting a new one does.
     var otherCourses: [CourseTag] = []
@@ -428,6 +464,7 @@ extension LogbookDetail {
 
     private var subtitle: String {
         let parts: [String?] = [
+            numberOnDay.map { "Session \($0.number) of \($0.of)" },
             entry.date.map { $0.formatted(date: .long, time: .shortened) },
             entry.car.isEmpty ? nil : entry.car,
             entry.driver.isEmpty ? nil : entry.driver,

@@ -157,9 +157,19 @@ The window shows it all in three columns, as Mail does: a sidebar of track days 
 when there is more than one, the year of the day you have chosen open; each is its date with the
 circuit beneath, so two days on one date read apart), circuits (ending with **No circuit** when
 some sessions name none), cars and years with how many sessions each; a table of sessions (a
-personal-best star, the date and time it was driven, circuit, car, laps, best, optimal and fastest
-rolling lap) sortable by any column and narrowed by the search field; and, for the selected session,
-its numbers, every lap with the best marked, the notes, the projects made from it and where the file is.
+personal-best star, the date and time it was driven, its number on the day, circuit, car, laps,
+best, optimal and fastest rolling lap) sortable by any column and narrowed by the search field; and,
+for the selected session, its numbers, every lap with the best marked, the notes, the projects made
+from it and where the file is.
+
+**Session** is the session's number on its track day: 1 for the first driven, then 2, 3 and on, by
+the time each began. A session whose file gives no time comes before the day's timed ones, in the
+order it was added. The day's whole list is counted, whatever the search or the sidebar shows, and
+every session counts, even one whose laps were all left out. Move a session to another day, or
+remove one, and the numbers close up: they are always the day as it is now. The pop-up beside a
+day's clips names the sessions by the same numbers, and the selected session's detail says *Session
+3 of 9*. Sorting by the column sorts by day, then number, so a list of several days keeps each day
+together.
 
 The session stays beside **Trends** and the **Season** too, and the column says **No Session
 Selected** when none is. A search that finds nothing says so, and the detail is of a session the

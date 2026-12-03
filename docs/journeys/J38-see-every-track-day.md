@@ -4,8 +4,9 @@ circuit, car or year, with the numbers a driver asks about, and a way from any r
 
 1. **Window ▸ Logbook** (⌃⌘L): three columns, as in Mail. The sidebar lists **All Sessions**,
    then the circuits, cars and years the logbook knows, each with how many sessions; the table
-   shows the personal-best star first, then date and time, circuit, car, laps, best, optimal and
-   fastest rolling lap, sortable by any column.
+   shows the personal-best star first, then date and time, the session's number on its day
+   (1 for the first driven, #773), circuit, car, laps, best, optimal and fastest rolling lap,
+   sortable by any column; sorted by **Session**, each day's sessions stay together, in order.
 2. Type in the search field to narrow by circuit, car, driver, notes, tags or file name; pick a
    circuit, car or year in the sidebar to narrow to it.
 3. Select a session: the third column shows its numbers, every lap with the best marked, the
@@ -22,5 +23,6 @@ circuit, car or year, with the numbers a driver asks about, and a way from any r
 
 Tests: `LogbookUITests.testTheLogbookListsSessionsAndAddsOneToTheProject`,
 `LogbookColumnsUITests.testTheToolbarFollowsTheColumnsAndTheStarLeads`,
-`SessionProjectNameUITests.testASessionsProjectIsCalledAfterItUntilItIsSaved`. Model:
-`LogbookFilterTests`, `LogbookTests`, `ProjectNamingTests`.
+`SessionProjectNameUITests.testASessionsProjectIsCalledAfterItUntilItIsSaved`,
+`LogbookClipsUITests.testAClipIsAssignedAndANewProjectHasVideoAndData` (the Session column). Model:
+`LogbookFilterTests`, `LogbookTests`, `ProjectNamingTests`, `SessionNumberTests`.

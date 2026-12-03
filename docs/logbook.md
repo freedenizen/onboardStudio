@@ -109,7 +109,10 @@ do it on the command line. Under UI tests the app's logbook is a scratch folder
 `Window` scene like Attributes and Coaching, not a document: a three-column `NavigationSplitView`
 whose sidebar is the scopes `LogbookFilter` computes (all, circuits by most sessions, cars, years),
 whose content is a sortable `Table` (or Trends, or the Season) and whose detail is `LogbookDetail`
-(#503). `LogbookFilter`
+(#503). The table's **Session** column, the day's Clips pop-up and the detail's *Session 3 of 9*
+all number a session by `LogbookEntry.sessionNumbers(in:)` over every entry, not the rows shown
+(#773): computed, never stored, so a move or a removal renumbers the day at once; the column sorts
+by `sessionPlace` (the day's date, the day, then the place on it). `LogbookFilter`
 (`ProjectModel/LogbookFilter.swift`) does the choosing — scope and a case-insensitive any-word
 search over circuit, car, driver, notes, tags and file name — so it is tested without a view.
 `LogbookModel.shared` holds the entries and re-reads them after any write. **Open as Project**

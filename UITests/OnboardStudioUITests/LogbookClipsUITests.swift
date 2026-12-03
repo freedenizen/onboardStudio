@@ -46,13 +46,14 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
             XCUIElement.ElementType.outlineRow.rawValue)
         let rows = table.descendants(matching: .any).matching(rowTypes)
         let video = app.descendants(matching: .any).matching(identifier: "logbook.clip.test-3s.mp4").firstMatch
-        var found = false
-        for index in 0..<min(rows.count, 8) where !found {
+        var found: Int?
+        for index in 0..<min(rows.count, 8) where found == nil {
             rows.element(boundBy: index).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
             XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout))
-            found = video.waitForExistence(timeout: 1)
+            if video.waitForExistence(timeout: 1) { found = index }
         }
-        XCTAssertTrue(found, "No session lists the clip under Video")
+        let withClip = try XCTUnwrap(found, "No session lists the clip under Video")
+        try expectTheSessionsNumberedAsTheClipsPopUpHasThem(rows, withClip: withClip, clip: clip, in: table)
 
         // New Project: the clip and the data file, laid out.
         pressSplitButton(sessionNewProject)
@@ -131,6 +132,35 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
         expectThreeSessionsInView(in: logbook)
         XCTAssertGreaterThanOrEqual(
             scrolling.frame.height, pitch * 2 - 1, "The list is \(scrolling.frame.height) tall, a row is \(pitch)")
+    }
+
+    /// The Session column (#773): the day's sessions are 1, 2, 3…, the session the clip went to has
+    /// the number its pop-up shows, read aloud as "Session N", and sorting by it puts them in order.
+    @MainActor
+    private func expectTheSessionsNumberedAsTheClipsPopUpHasThem(
+        _ rows: XCUIElementQuery, withClip: Int, clip: XCUIElement, in table: XCUIElement
+    ) throws {
+        func number(_ index: Int) -> String {
+            rows.element(boundBy: index).staticTexts.matching(identifier: "logbook.sessionNumber").firstMatch.label
+        }
+        let count = rows.count
+        let numbers = (0..<count).map(number)
+        XCTAssertEqual(
+            Set(numbers), Set((1...count).map { "Session \($0)" }), "The day's sessions are not numbered 1 to \(count)")
+        let shown = number(withClip)
+        XCTAssertTrue(
+            (clip.value as? String ?? "").hasPrefix(shown + " ·"),
+            "The table says \(shown), the clip's pop-up \(clip.value as? String ?? "")")
+
+        let header = table.buttons.matching(NSPredicate(format: "title == 'Session' OR label == 'Session'")).firstMatch
+        XCTAssertTrue(header.exists, "No Session column")
+        header.click()
+        let ascending = (1...count).map { "Session \($0)" }
+        let sorted = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in (0..<count).map(number) == ascending }, object: nil)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [sorted], timeout: Self.timeout), .completed,
+            "Sorted by Session: \((0..<count).map(number))")
     }
 
     /// Each clip whose pop-up is in view within `area`, at least `count` of them, has its second

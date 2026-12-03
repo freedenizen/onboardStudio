@@ -258,8 +258,11 @@ struct TrackDayHeader: View {
                         Spacer(minLength: 8)
                         Picker("Session", selection: sessionBinding(for: clip)) {
                             Text("Not assigned").tag(UUID?.none)
-                            ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
-                                Text(Self.sessionLabel(session, index: sessions.count - index))
+                            // Newest first, each with its number on the day, as the table's Session
+                            // column has it (#773).
+                            let numbers = LogbookEntry.sessionNumbers(in: sessions)
+                            ForEach(sessions.sorted { (numbers[$0.id] ?? 0) > (numbers[$1.id] ?? 0) }) { session in
+                                Text(Self.sessionLabel(session, number: numbers[session.id]))
                                     .tag(Optional(session.id))
                             }
                         }
@@ -364,9 +367,9 @@ extension TrackDayHeader {
         }
     }
 
-    /// "Session 2 · 12:04 · 12 laps".
-    static func sessionLabel(_ session: LogbookEntry, index: Int) -> String {
-        var parts = ["Session \(index)"]
+    /// "Session 2 · 12:04 · 12 laps", numbered by `LogbookEntry.sessionNumbers(in:)`.
+    static func sessionLabel(_ session: LogbookEntry, number: Int?) -> String {
+        var parts = [number.map { "Session \($0)" } ?? "Session"]
         if let date = session.date { parts.append(date.formatted(date: .omitted, time: .shortened)) }
         parts.append("\(session.completeLapCount) laps")
         return parts.joined(separator: " · ")

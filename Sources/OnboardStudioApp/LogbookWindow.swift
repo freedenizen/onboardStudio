@@ -447,6 +447,7 @@ struct LogbookWindow: View {
                     LogbookTable(
                         entries: shown, bests: PersonalBests.badges(in: model.entries),
                         dayDates: Dictionary(model.days.map { ($0.id, $0.date) }) { first, _ in first },
+                        sessionNumbers: LogbookEntry.sessionNumbers(in: model.entries),
                         temperature: units.temperature,
                         selection: $selection, sortOrder: $sortOrder
                     ) { ids in sessionMenu(for: ids) }

@@ -4,6 +4,13 @@ import SwiftUI
 // MARK: - A session's detail
 
 extension LogbookWindow {
+    /// The session's number on its day, as the table's Session column has it, and of how many (#773).
+    func numberOnDay(of entry: LogbookEntry) -> (number: Int, of: Int)? {
+        guard let dayID = entry.trackDayID else { return nil }
+        let day = model.entries.filter { $0.trackDayID == dayID }
+        return LogbookEntry.sessionNumbers(in: day)[entry.id].map { ($0, day.count) }
+    }
+
     /// The selected session: its numbers, its laps, and what can be done with it.
     func detail(of entry: LogbookEntry) -> some View {
         LogbookDetail(
@@ -28,6 +35,7 @@ extension LogbookWindow {
                 at: LogbookFilter.venueKey(of: entry), in: model.entries, definitions: model.trackDefinitions),
             personalBest: PersonalBests.best(in: model.entries, circuitKey: circuitKey(of: entry)),
             visits: PersonalBests.trackDays(in: model.entries, circuitKey: circuitKey(of: entry)),
+            numberOnDay: numberOnDay(of: entry),
             otherCourses: otherCourses(than: entry),
             renameCourse: { name in entry.course.map { model.renameCourse($0.id, to: name, undo: undoManager) } },
             joinCourse: { model.move([entry.id], toCourse: $0, undo: undoManager) },
