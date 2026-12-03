@@ -23,4 +23,33 @@ final class NamedBarsUITests: OnboardStudioUITestCase {
         toolbarMenu("toolbar.addObject", "Delta Bar", "Time")
         XCTAssertTrue(sidebarObject("Bar").waitForExistence(timeout: Self.timeout), "No delta bar")
     }
+
+    /// #759: a new object lands where it covers nothing. A Throttle Bar and a Brake Bar added one
+    /// after the other landed on the tachometer and on each other.
+    @MainActor
+    func testNewBarsLandClearOfEachOtherAndTheTachometer() throws {
+        launch()
+        addFixtureVideo()
+        addFixtureData()
+        toolbarMenu("toolbar.addObject", "Tachometer")
+        toolbarMenu("toolbar.addObject", "Throttle Bar")
+        toolbarMenu("toolbar.addObject", "Brake Bar")
+        let labels = ["Tachometer", "Throttle Bar", "Brake Bar"]
+        var frames: [String: CGRect] = [:]
+        for label in labels {
+            let element = app.buttons["preview.object.\(label)"]
+            XCTAssertTrue(element.waitForExistence(timeout: Self.timeout), "\(label) is not on the preview")
+            frames[label] = element.frame
+        }
+        for (index, first) in labels.enumerated() {
+            for second in labels.dropFirst(index + 1) {
+                let a = try XCTUnwrap(frames[first])
+                let b = try XCTUnwrap(frames[second])
+                // Frames that only touch along an edge share a line, not an area.
+                XCTAssertTrue(
+                    a.intersection(b).width < 1 || a.intersection(b).height < 1,
+                    "\(second) landed on \(first): \(a) and \(b)")
+            }
+        }
+    }
 }

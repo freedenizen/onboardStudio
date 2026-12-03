@@ -48,7 +48,7 @@ extension EditorModel {
     /// the segment at the playhead when there is one, as a single object's move is.
     func moveObjects(_ frames: [DisplayObjectID: UnitRect]) {
         guard !frames.isEmpty else { return }
-        edit(frames.count == 1 ? "Move Object" : "Move Objects") { project in
+        edit("Move \(project.undoName(forObjects: Set(frames.keys)))") { project in
             for (id, frame) in frames {
                 if let segment = project.timeline.segment(at: currentTime) {
                     var override = segment.overrides[id] ?? ObjectOverride()
@@ -102,7 +102,7 @@ extension EditorModel {
         let ids = selectedObjectIDs
         guard !ids.isEmpty else { return }
         let lock = !selectionIsLocked
-        let noun = project.expandingGroups(ids).count == 1 ? "Object" : "Objects"
-        edit("\(lock ? "Lock" : "Unlock") \(noun)") { $0.setLocked(lock, ids) }
+        let name = project.undoName(forObjects: project.expandingGroups(ids))
+        edit("\(lock ? "Lock" : "Unlock") \(name)") { $0.setLocked(lock, ids) }
     }
 }

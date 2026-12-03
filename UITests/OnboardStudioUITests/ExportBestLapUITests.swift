@@ -3,7 +3,8 @@ import XCTest
 // ci-shard: 3
 /// J56: export your best lap (#467). The range is the first thing in the Export Video sheet; a lap
 /// range starts on the best lap, every lap listed with its time, and never runs backwards; and
-/// the file is named after the project, not "Onboard Studio Export".
+/// the file is named after the project, not "Onboard Studio Export", and says which lap (#759);
+/// opened again, the sheet shows the range chosen last.
 final class ExportBestLapUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheBestLapIsOfferedFirstAndExportedUnderTheProjectsName() throws {
@@ -44,12 +45,32 @@ final class ExportBestLapUITests: OnboardStudioUITestCase {
         choosePopUpItem(best, in: from)
         let project = projectWindows.firstMatch.title
         XCTAssertFalse(project.isEmpty, "The project window has no title")
-        let file = Self.exportDirectory.appending(path: "\(project).mp4")
+        // One lap says which, by its number (#759): "… – Lap 7".
+        let lap = try XCTUnwrap(best.split(separator: " · ").first.map(String.init), "No lap in “\(best)”")
+        let file = Self.exportDirectory.appending(path: "\(project) – \(lap).mp4")
         try? FileManager.default.removeItem(at: file)
         app.buttons["export.start"].click()
         XCTAssertTrue(app.buttons["export.reveal"].waitForExistence(timeout: 90), "The export did not finish")
         XCTAssertTrue(FileManager.default.fileExists(atPath: file.path), "No \(file.lastPathComponent)")
         try? FileManager.default.removeItem(at: file)
+
+        // Closed and opened again, the sheet shows the range chosen last (#759): another lap than
+        // the best, which it would otherwise open on.
+        if last != best {
+            choosePopUpItem(last, in: to)
+        } else {
+            choosePopUpItem(first, in: from)
+        }
+        let chosen = (from.value as? String, to.value as? String)
+        app.buttons["export.close"].click()
+        XCTAssertTrue(range.waitForNonExistence(timeout: Self.timeout), "The sheet did not close")
+        app.buttons["toolbar.export"].click()
+        XCTAssertTrue(range.waitForExistence(timeout: Self.timeout), "The sheet did not open again")
+        XCTAssertEqual(range.value as? String, "Laps", "The sheet forgot the range chosen")
+        XCTAssertTrue(from.waitForExistence(timeout: Self.timeout), "No first lap")
+        XCTAssertEqual(from.value as? String, chosen.0, "The sheet forgot the first lap chosen")
+        XCTAssertEqual(to.value as? String, chosen.1, "The sheet forgot the last lap chosen")
+        app.buttons["export.close"].click()
     }
 
     /// The titles of a pop-up's items, read with its menu open, which Escape then closes.

@@ -1,9 +1,9 @@
 import XCTest
 
 // ci-shard: 5
-/// J38: a project made from a session is called after the session, as the Logbook lists it, until
-/// it is saved (#481) — not "Untitled" — a second one from the same session is numbered, and a
-/// saved one is called by its file.
+/// J38: a project made from a session is called after the session, as the Logbook lists it, and
+/// the time it began (#759), until it is saved (#481) — not "Untitled" — a second one from the
+/// same session is numbered, and a saved one is called by its file.
 final class SessionProjectNameUITests: OnboardStudioUITestCase {
     @MainActor
     func testASessionsProjectIsCalledAfterItUntilItIsSaved() throws {
@@ -39,14 +39,21 @@ final class SessionProjectNameUITests: OnboardStudioUITestCase {
         app.typeKey(.escape, modifierFlags: [])
 
         pressSplitButton(sessionNewProject)
-        XCTAssertTrue(app.windows[name].waitForExistence(timeout: Self.timeout), "No project called “\(name)”")
+        // With the time the session began (#759), so two sessions of one day make two names.
+        let first = app.windows.matching(NSPredicate(format: "title BEGINSWITH %@", "\(name), ")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: Self.timeout), "No project called “\(name), <time>”")
+        let projectName = first.title
+        XCTAssertTrue(
+            projectName.dropFirst(name.count + 2).contains(where: \.isNumber),
+            "The project's name does not end in a time: \(projectName)")
+        XCTAssertFalse(projectName.contains(":"), "A colon cannot stand in a file's name: \(projectName)")
         XCTAssertFalse(app.windows["Untitled"].exists, "The project is still Untitled")
 
         // Another from the same session is numbered, as a second Untitled is.
         menu("Window", "Logbook")
         pressSplitButton(sessionNewProject)
-        let second = app.windows["\(name) 2"]
-        XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "No project called “\(name) 2”")
+        let second = app.windows["\(projectName) 2"]
+        XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "No project called “\(projectName) 2”")
 
         // Saved, it is called by its file.
         second.click()
@@ -54,6 +61,6 @@ final class SessionProjectNameUITests: OnboardStudioUITestCase {
         let saved = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Saved Track Day'")).firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: Self.timeout), "Saved, the project is not called by its file")
         XCTAssertTrue(second.waitForNonExistence(timeout: Self.timeout), "Saved, it kept the session's name")
-        XCTAssertTrue(app.windows[name].exists, "The first project lost its name")
+        XCTAssertTrue(app.windows[projectName].exists, "The first project lost its name")
     }
 }

@@ -63,9 +63,10 @@ extension EditorModel {
             }
         } else {
             var object = DisplayObject.makeDefault(
-                kind: style.kind, inputID: style.kind.needsData ? project.dataInputs.first?.id : nil,
-                index: project.displayObjects.count)
+                kind: style.kind, inputID: style.kind.needsData ? project.dataInputs.first?.id : nil, index: 0)
             style.apply(to: &object)
+            // The style may size it; the place is found for the size it has (#759).
+            object.frame = project.freePlace(for: object.frame) ?? object.frame
             edit(name) { $0.displayObjects.append(object) }
             selectedObjectID = object.id
         }
@@ -104,8 +105,9 @@ extension EditorModel {
             // On the channel this file has for it, first (#706): a brake bar on a pressure.
             kind = .bar(params.adapted(to: summaries).fitted(to: summaries, speedUnit: unit))
         }
+        // Where it covers nothing already on the frame (#759): a Brake Bar under the Throttle Bar.
         var object = DisplayObject.makeDefault(
-            kind: kind, inputID: kind.needsData ? dataInput : videoInput, index: project.displayObjects.count)
+            kind: kind, inputID: kind.needsData ? dataInput : videoInput, placedIn: project)
         if let template, DisplayObject.templatesNamingTheirObject.contains(template) { object.label = template }
         edit("Add \(object.label)") { $0.displayObjects.append(object) }
         selectedObjectID = object.id
@@ -121,12 +123,13 @@ extension EditorModel {
             if !selectedObjectIDs.isEmpty { statusMessage = "Locked objects are not deleted. Unlock them first (⌘L)." }
             return
         }
-        edit(ids.count == 1 ? "Delete Object" : "Delete Objects") { $0.removeObjects(ids) }
+        // Which, as every other step says (#759): "Undo Delete RPM", "Undo Delete 3 Objects".
+        edit("Delete \(project.undoName(forObjects: ids))") { $0.removeObjects(ids) }
         selectedObjectID = nil
     }
 
     func moveObject(_ id: DisplayObjectID, frame: UnitRect) {
-        setOverridable(id, name: "Move Object") { $0.frame = frame }
+        setOverridable(id, name: "Move \(project.undoName(forObjects: [id]))") { $0.frame = frame }
     }
 }
 

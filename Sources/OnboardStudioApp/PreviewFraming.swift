@@ -219,40 +219,76 @@ struct PictureToolBar: View {
     var cropping: Bool { editor.pictureTool?.cropInput != nil }
 
     var body: some View {
-        HStack(spacing: 12) {
-            Picker("Tool", selection: Binding(get: { cropping }, set: { editor.switchPictureTool(toCrop: $0) })) {
-                Label("Crop", systemImage: "crop").tag(true)
-                Label("Frame", systemImage: "viewfinder").tag(false)
+        Group {
+            if cropping {
+                // The crop's controls and its buttons are all whole words; on a narrow preview (a
+                // 1024-point screen) they take two rows rather than push Done off the bar (#759).
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        toolSwitch
+                        cropControls
+                        Spacer()
+                        actions
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 12) {
+                            toolSwitch
+                            cropControls
+                        }
+                        HStack(spacing: 12) {
+                            Spacer()
+                            actions
+                        }
+                    }
+                }
+            } else {
+                HStack(spacing: 12) {
+                    toolSwitch
+                    frameSummary
+                    Spacer()
+                    actions
+                }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-            .help("Crop cuts this video's own picture; Frame chooses what every video shows")
-            .accessibilityIdentifier("pictureTool.switch")
-            if cropping { cropControls } else { frameSummary }
-            Spacer()
-            Button("Reset") { editor.resetPictureTool() }
-                .disabled(!canReset)
-                .help(cropping ? "Show the whole picture again, upright" : "Show the whole shot again")
-                .accessibilityIdentifier("framing.reset")
-            Button("Cancel") { editor.cancelPictureTool() }
-                .keyboardShortcut(.cancelAction)
-                .help("Put it back as it was (Escape)")
-                .accessibilityIdentifier("framing.cancel")
-            Button("Done") { editor.finishPictureTool() }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
-                .help("Keep it (Return)")
-                .accessibilityIdentifier("framing.done")
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .background(.bar)
     }
 
+    var toolSwitch: some View {
+        Picker("Tool", selection: Binding(get: { cropping }, set: { editor.switchPictureTool(toCrop: $0) })) {
+            Label("Crop", systemImage: "crop").tag(true)
+            Label("Frame", systemImage: "viewfinder").tag(false)
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .fixedSize()
+        .help("Crop cuts this video's own picture; Frame chooses what every video shows")
+        .accessibilityIdentifier("pictureTool.switch")
+    }
+
+    @ViewBuilder var actions: some View {
+        // Named as the same action is everywhere else (#759): Reset Crop in the video's and the
+        // Camera object's inspector, Reset Frame in the project's.
+        Button(cropping ? "Reset Crop" : "Reset Frame") { editor.resetPictureTool() }
+            .fixedSize()
+            .disabled(!canReset)
+            .help(cropping ? "Show the whole picture again, upright" : "Show the whole shot again")
+            .accessibilityIdentifier("framing.reset")
+        Button("Cancel") { editor.cancelPictureTool() }
+            .keyboardShortcut(.cancelAction)
+            .help("Put it back as it was (Escape)")
+            .accessibilityIdentifier("framing.cancel")
+        Button("Done") { editor.finishPictureTool() }
+            .keyboardShortcut(.defaultAction)
+            .buttonStyle(.borderedProminent)
+            .help("Keep it (Return)")
+            .accessibilityIdentifier("framing.done")
+    }
+
     var canReset: Bool {
         if let id = editor.pictureTool?.cropInput {
-            return editor.videoPicture(of: id) != VideoPicture(crop: .none, rotation: 0, mirror: .none)
+            return editor.videoPicture(of: id) != .whole
         }
         return editor.project.settings.framing != .none
     }

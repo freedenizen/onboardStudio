@@ -118,7 +118,8 @@ struct SidebarView: View {
                         .accessibilityIdentifier("object.\(object.label).lock")
                         let visible = editor.resolvedObject(object.id)?.isVisible ?? object.isVisible
                         Button {
-                            editor.setOverridable(object.id, name: visible ? "Hide Object" : "Show Object") {
+                            let name = editor.project.undoName(forObjects: [object.id])
+                            editor.setOverridable(object.id, name: visible ? "Hide \(name)" : "Show \(name)") {
                                 $0.isVisible = !visible
                             }
                         } label: {

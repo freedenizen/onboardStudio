@@ -151,9 +151,11 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.buttons["Show Speedo"].waitForExistence(timeout: Self.timeout))
         app.buttons["Show Speedo"].click()
         XCTAssertTrue(app.buttons["Hide Speedo"].waitForExistence(timeout: Self.timeout))
+        XCTAssertEqual(undoRedoTitles().undo, "Undo Show Speedo")  // which object, as every step says (#759)
         // Delete, undo, redo.
         menu("Project", "Delete Selected Object")
         XCTAssertTrue(sidebarObject("Speedo").waitForNonExistence(timeout: Self.timeout))
+        XCTAssertEqual(undoRedoTitles().undo, "Undo Delete Speedo")
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(sidebarObject("Speedo").waitForExistence(timeout: Self.timeout), "Undo restores the object")
         app.typeKey("z", modifierFlags: [.command, .shift])

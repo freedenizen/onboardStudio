@@ -107,6 +107,9 @@ in the project:
    reads days off — the clocks put the video outside the log, so Onboard Studio says how far
    apart they are and syncs by motion instead. Otherwise select the data input and press **Auto-Sync by Motion** (matches the video's
    sound and motion against the log's speed) or **Synchronize with Video…** for the manual panel.
+   The status line says what was matched and how well: *Lined up the video and the data by the
+   video's sound and the car's speed: a good match.* A weak match says so, and to check it with
+   **Synchronize with Video…**.
 4. **Add gauges.** **Project ▸ Apply Template ▸ Classic Dash** gives a speedometer, tachometer,
    track map, g-force plot and lap timer at once; **Add Object** adds them one by one. Drag objects
    on the preview to move them, drag the handles to resize, and tune them in the inspector on the
@@ -613,9 +616,11 @@ and the next time the app opens).
 - **New Project** starts a project with that session's data file and its clips, laid out with the
   template the last New Project used (Classic Dash to begin with); the arrow on the button offers
   every template, or a blank project. The project is called after the session, as the Logbook lists
-  it — *Sonoma Raceway, Sep 22, 2026*, not *Untitled* — in its window, the Window menu and the name
-  Save suggests, and a second one from the same session is numbered; once saved, it is called by
-  its file. It opens with nothing selected, so the inspector shows the project's own page — what to
+  it, and the time the session began, in your Mac's short time format — *Sonoma Raceway, Sep 22,
+  2026, 3.15 PM*, not *Untitled* — in its window, the Window menu and the name Save suggests, so two
+  sessions of one day make two names. The time's colon is a full stop, because a colon cannot stand
+  in a file's name on a Mac. A second project from the same session is numbered; once saved, it is
+  called by its file, and a project made before keeps its name. It opens with nothing selected, so the inspector shows the project's own page — what to
   do next, the output and its details — and not the data file's settings. A project not made from a
   session takes its name from its Details when they give the track or the day. The toolbar's **New Project** menu does the same while a session is selected,
   under a heading that names the session, so the two never disagree; its **New Project Without a
@@ -762,7 +767,8 @@ also puts the playhead where you clicked, as in any editor. The magnet button (N
   timeline, and brings it back; the app remembers which you chose. The window fits displays 1024 points wide. What you type in a
   text field takes effect when you press Return or leave the field, so a whole name is one step
   of Edit ▸ Undo; Escape abandons what you typed. The Edit menu says what Undo and Redo will do —
-  *Undo Change Sweep*, *Redo Rename Object* — before you choose them.
+  *Undo Change Sweep*, *Redo Rename Object*, *Undo Delete RPM* — before you choose them; a step on
+  an object names it, and one on several counts them (*Undo Delete 3 Objects*).
 - **Status line (bottom)**: what the app last did for you — chapters joined, data synced, a file
   refused. Nothing it says is lost when the next message replaces it: the clock button at its right,
   or **View ▸ Show Activity** (⌥⌘L), lists everything the app has told you in this project, newest
@@ -809,9 +815,9 @@ seam, with a break where the camera was stopped between files. Chapters are join
 when you add or drop the first one, and further recordings added with **Add Video** join the
 sequence too (the status line says so; undo or remove a clip to split it),
 **Add Clips…** appends files, **Add Following Chapters** finds the camera's numbered
-continuations, and the arrows reorder. Each clip has its own *In* and *Out* trim (seconds inside
-that file; 0 = whole file), a *Gap before* it (black) and a *Speed* (2 = twice as fast, on top of
-the input's own play speed). Trim, sync, picture settings and the
+continuations, and the arrows reorder. Under each clip after the first are its own *In* and *Out*
+trim (seconds inside that file; 0 = whole file), and below them a *Gap before* it (black) and a
+*Speed* (2 = twice as fast, on top of the input's own play speed). Trim, sync, picture settings and the
 data alignment all treat the sequence as a single video, and clips may have different orientations.
 
 **A camera that is not the frame's shape fills it.** A 4:3 recording in a 16:9 project would
@@ -830,6 +836,10 @@ Two settings shape the picture, and they answer different questions:
 - **Crop** (this video, in the video inspector) is for what should never show: a visor edge, the
   bonnet, the mount. Cut any edge back with **Top**, **Bottom**, **Left** and **Right**, turn the
   picture with **Rotation** and flip it; **Reset Crop** shows the whole picture again, upright.
+  **Reset Crop** is also in the inspector of the **Camera** object that shows the video — whose
+  **Crop** section says what the crop is now, has **Crop on Preview**, and **Show Crop Settings**
+  for every edge — and in the bar above the preview while you crop on it. All three are one step
+  of Undo, *Undo Reset Crop*.
   To crop by eye, choose **Crop on Preview** (or **View ▸ Crop Picture**, ⇧C): the preview shows
   the whole picture with the crop over it, the cut-away parts dimmed. Drag an edge or a corner in,
   or inside to move it; **Shape** holds it to 16:9, 9:16, 4:3, Square or the picture's own shape;
@@ -847,11 +857,11 @@ Two settings shape the picture, and they answer different questions:
   the overlays put away and the frame drawn over it, the rest dimmed: drag a corner in to zoom (or
   pinch, ⌥-scroll, or press **+** and **−**), drag inside it or press the arrow keys to move it.
   **Done** (Return) keeps it as one step of Undo; **Cancel** (Escape) puts it back as it was;
-  **Reset** shows the whole shot. **Trim** cuts
+  **Reset Frame** shows the whole shot. **Trim** cuts
   the same amount from every video's edges before zooming, on top of each video's own crop.
   **Reset Frame** shows the whole shot again.
 
-![Frame Picture: the whole camera shot with the frame drawn over it, handles at its corners, and Crop, Frame, Reset, Cancel and Done above the preview](images/frame-picture.jpg)
+![Frame Picture: the whole camera shot with the frame drawn over it, handles at its corners, and Crop, Frame, Reset Frame, Cancel and Done above the preview](images/frame-picture.jpg)
 
 **Multiple cameras.** Add each camera as its own video input, line them up in the video lane (or
 with the sync fields), then arrange them with **Layout** (picture-in-picture, split, quad) and
@@ -1039,6 +1049,11 @@ everything read cleanly says so in one line. The filter field searches every col
 group or what it became. Select rows and press **⌘C** to copy them as text, for a message to
 whoever wired the logger. Without a data file the tab says so and offers **Add Data File…**.
 
+The data inspector counts the file's columns once, above **Map Attributes…**: *Of 31 columns, 4
+need a look*, or *All 31 columns read cleanly*. Its **Channels** figure counts what the app made
+of them, and says how many it worked out from the others when there are some — a distance from the
+positions, say.
+
 **How good the GPS is.** Above the columns, a GPS line rates the file's positions **Good**,
 **Fair** or **Poor**, and says what it measured: how many positions arrived a second, the
 logger's own accuracy, HDOP and satellites when the file records them, and how close a distance
@@ -1127,6 +1142,11 @@ lights** (ABS, traction/stability, brake, warning triangle or text, lit when a c
 threshold, with hold time, flash and glow), text data with formatting and warning zones, shapes, text, images (data-driven rotation, opacity, flashing) and **Script** objects
 that draw with JavaScript ([scripting.md](scripting.md)).
 
+**Add Object** puts a new object where it covers nothing already on the frame: its usual place
+when that is free, else the nearest free place beside what is in the way, so a **Brake Bar** added
+after a **Throttle Bar** sits under it with a gap, clear of the tachometer. When the frame is full
+it takes its usual place. A video is not in the way: the overlays are drawn over it.
+
 Wherever the inspector asks for a channel it lists the file's channels by the attribute they are —
 *Lateral G*, *Brake pressure (front)* — and a channel the file named itself by that name, with
 where it came from: `analog_1 (CAN bus)`. Hover over a control whose one-word label does not say
@@ -1177,7 +1197,8 @@ channel. A brake is recorded differently by every logger — a pedal position in
 pressure in another, a switch in a third — so the brake bar reads the file's brake channel when
 it has one, else its brake pressure (front, then rear), else a column the logger named for the
 brake (not a brake temperature or the brake bias), and takes its scale and its unit from the
-file: 0–100 % for a position, the pressure's own range, off and on for a switch. The inspector's
+file: 0–100 % for a position, the pressure's own range and unit, off and on for a switch. A channel
+the file gives no unit shows none. A bar you saved before keeps the caption it has. The inspector's
 channel picker changes which it reads.
 When the file has none of them the step before Export says the bar has nothing to draw
 ([Getting started](#1-getting-started)).
@@ -1564,8 +1585,13 @@ another with the settings as they now are.
 with I and O, or a run of laps. **Laps** starts on your best lap: the **From** and **To** menus list
 every lap with its time, the best one marked, so one lap is a single choice. Moving one end past the
 other brings the other with it. The file is named after the project: its file once it is saved,
-otherwise the name its window shows — for a project made from a Logbook session, the session, as
-in `Sonoma Raceway, Sep 22, 2026.mp4`.
+otherwise the name its window shows — for a project made from a Logbook session, the session and
+the time it began, as in `Sonoma Raceway, Sep 22, 2026, 3.15 PM.mp4`. One lap says which,
+`… – Lap 7.mp4` (the best lap by its number too), and a run of laps says which,
+`… – Laps 3–5.mp4`; the whole project, a time span and in to out are the project's name alone.
+Closed and opened again while the project's window is open, the sheet shows the range you chose
+last, where it still exists; a range marked with I and O since then comes first. **Cancel** stops an
+export and says *Export cancelled.*
 
 **Every lap, one file each** (in *Range*) writes each lap as its own video, into a folder you
 choose, named for the project and the lap: `Sonoma – Lap 7.mp4`. *Complete laps only* (on at first)

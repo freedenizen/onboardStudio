@@ -127,7 +127,7 @@ struct EditorView: View {
         guard let request = PendingLogbookOpen.shared.request, editor.project.inputs.isEmpty else { return }
         PendingLogbookOpen.shared.request = nil
         // Called as the Logbook lists the session until it is saved, not "Untitled" (#481).
-        editor.sessionName = ProjectNaming.name(title: request.entry.title, date: request.entry.date)
+        editor.sessionName = ProjectNaming.projectName(title: request.entry.title, date: request.entry.date)
         if let template = request.template, editor.project.displayObjects.isEmpty { editor.apply(template) }
         if !request.clips.isEmpty { editor.addVideos(at: request.clips) }
         if let url = request.entry.resolveFile() { editor.addData(at: url) }

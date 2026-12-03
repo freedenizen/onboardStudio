@@ -84,11 +84,12 @@ struct DataInputAttributesSection: View {
         if report.columns.isEmpty {
             Text("Nothing imported yet.").font(.caption).foregroundStyle(.secondary)
         } else if report.needingAttention.isEmpty {
-            Label("Every column read cleanly.", systemImage: "checkmark.circle")
+            // One count of the columns (#759): the Channels figure above counts something else.
+            Label(report.inspectorSummary, systemImage: "checkmark.circle")
                 .font(.caption).foregroundStyle(.secondary)
                 .accessibilityIdentifier("import.clean")
         } else {
-            Label(report.summary, systemImage: "exclamationmark.triangle")
+            Label(report.inspectorSummary, systemImage: "exclamationmark.triangle")
                 .font(.caption).foregroundStyle(.secondary)
                 .accessibilityIdentifier("import.inspectorSummary")
         }

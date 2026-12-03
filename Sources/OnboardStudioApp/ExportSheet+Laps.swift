@@ -1,3 +1,4 @@
+import MediaKit
 import ProjectModel
 import SwiftUI
 import TelemetryKit
@@ -42,5 +43,45 @@ extension ExportSheet {
         }
         firstLap = min(max(firstLap, lapNumbers.lowerBound), lapNumbers.upperBound)
         lastLap = min(max(lastLap, firstLap), lapNumbers.upperBound)
+    }
+}
+
+// MARK: - Every lap (#150)
+
+extension ExportSheet {
+    /// The laps the current options keep, as the files they will become.
+    var lapExports: [LapExport] {
+        guard let loaded = editor.loadedForExport else { return [] }
+        return ProjectCompiler.lapExports(finalSettings.range, in: loaded, duration: editor.duration)
+    }
+
+}
+
+extension ExportSheet {
+    @ViewBuilder var eachLapOptions: some View {
+        Toggle(areRuns ? "Finished runs only" : "Complete laps only", isOn: $completeLapsOnly)
+            .accessibilityIdentifier("export.completeLapsOnly")
+            .help(
+                areRuns
+                    ? "Leave out the runs that did not reach the finish"
+                    : "Leave out the out-lap and the in-lap, which do not start or end at the line")
+        Toggle(areRuns ? "Skip slow runs" : "Skip slow laps", isOn: $skipSlowLaps)
+            .accessibilityIdentifier("export.skipSlowLaps")
+            .help(
+                areRuns
+                    ? "Leave out the runs slower than the best run by more than this"
+                    : "Leave out cool-down and traffic laps: those slower than the best lap by more than this")
+        if skipSlowLaps {
+            Stepper("Slower than the best by more than \(slowLapPercent) %", value: $slowLapPercent, in: 1...50)
+        }
+        let laps = lapExports
+        Text(
+            laps.isEmpty
+                ? "No \(areRuns ? "runs" : "laps") match; nothing would be written."
+                : "Writes \(laps.count) \(laps.count == 1 ? "file" : "files"): "
+                    + laps.map(\.title).joined(separator: ", ") + "."
+        )
+        .font(.caption).foregroundStyle(.secondary)
+        .accessibilityIdentifier("export.lapFiles")
     }
 }

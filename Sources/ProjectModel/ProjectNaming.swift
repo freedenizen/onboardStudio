@@ -12,6 +12,23 @@ public enum ProjectNaming {
         return "\(title), \(date.formatted(date: .abbreviated, time: .omitted))"
     }
 
+    /// What a new project made from a Logbook session is called (#759): the session as the Logbook
+    /// lists it and the time it began, in this Mac's short time format — "Sonoma Raceway, Sep 22,
+    /// 2026, 3.15 PM" — so that two sessions of one day make two projects of two names. The name
+    /// is also what Save suggests, and a colon cannot stand in a file's name on a Mac (the Finder
+    /// shows it as a slash), so the time's colons are full stops, as the time is written in many
+    /// languages. Only a new project's name; a saved project is called by its file.
+    public static func projectName(
+        title: String, date: Date?, timeZone: TimeZone = .current, locale: Locale = .current
+    ) -> String {
+        let base = name(title: title, date: date)
+        guard let date else { return base }
+        var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)
+        style.timeZone = timeZone
+        let time = date.formatted(style).replacingOccurrences(of: ":", with: ".")
+        return "\(base), \(time)"
+    }
+
     /// From a project's Details: the track and the day when both are given, else whichever is;
     /// `nil` when neither is, and the project stays "Untitled".
     public static func name(details: ProjectDetails) -> String? {
@@ -32,6 +49,16 @@ public enum ProjectNaming {
         var number = 2
         while taken.contains("\(name) \(number)") { number += 1 }
         return "\(name) \(number)"
+    }
+
+    /// The name an export of `range` suggests, before its extension (#467, #759): the project's
+    /// name, and when what is exported is laps, which — "Sonoma Raceway – Lap 3", "… – Laps 3–5";
+    /// `runs` when the file is timed in runs (#552). The whole project, a time span and in to out
+    /// are the project's name alone. The best lap is named by its number, as any other.
+    public static func exportName(base: String, range: ExportRange, runs: Bool = false) -> String {
+        guard case .laps(let first, let last) = range else { return base }
+        let noun = runs ? "Run" : "Lap"
+        return first == last ? "\(base) – \(noun) \(first)" : "\(base) – \(noun)s \(first)–\(last)"
     }
 
     /// `name` as the name of a file: a slash or a colon, which the file system and the Finder each

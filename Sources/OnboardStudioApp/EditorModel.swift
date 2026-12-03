@@ -44,6 +44,9 @@ final class EditorModel {
         didSet { UserDefaults.standard.set(showInspector, forKey: "showInspector") }
     }
     var showExport = false
+    /// The range last chosen in the export sheet, which it opens on next time (#759): in memory,
+    /// for as long as the window is open, and never in the project file.
+    @ObservationIgnored var exportRangeChoice: ExportRangeChoice?
     /// Framing or cropping the picture on the preview (#275, #276); `nil` when neither is on.
     /// See EditorModel+Framing.swift.
     var pictureTool: PictureTool? { didSet { if pictureTool != oldValue { scheduleCompile() } } }
@@ -277,8 +280,7 @@ final class EditorModel {
             label: url.deletingPathExtension().lastPathComponent,
             source: MediaReference.make(for: url, relativeTo: fileURL),
             kind: .image(ImageInputSettings()))
-        let object = DisplayObject.makeDefault(
-            kind: .image(ImageObjectParams()), inputID: input.id, index: project.displayObjects.count)
+        let object = DisplayObject.makeDefault(kind: .image(ImageObjectParams()), inputID: input.id, placedIn: project)
         edit("Add Image") { project in
             project.inputs.append(input)
             project.displayObjects.append(object)

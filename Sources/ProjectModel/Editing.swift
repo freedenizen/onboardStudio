@@ -320,6 +320,12 @@ extension BarParams {
     /// The same bar, scaled to what its channel actually reads in this data (#180). Zones pin the
     /// scale here for the same reason they do on a gauge — the delta bars are built from them.
     /// A bar of speed is scaled in the unit it is drawn in, when that is known (#487).
+    ///
+    /// The caption's unit is the channel's own (#759), and none when the channel has none: a Brake
+    /// Bar on a pressure was captioned "%" by the template it came from. A channel read in per cent
+    /// that stays within 0–100 gets the whole 0–100 scale, so a pedal never pressed past half reads
+    /// as half a bar rather than a full one. Like the scale, this is worked out once, when the bar
+    /// is made, and stored: a bar saved before draws as it did.
     public func fitted(to channels: [ChannelSummary], speedUnit: SpeedDisplayUnit? = nil) -> BarParams {
         guard zones.isEmpty, let recorded = channels.first(where: { $0.identifier == channel }) else { return self }
         var summary = recorded
@@ -327,13 +333,15 @@ extension BarParams {
             guard let speedUnit else { return self }
             summary = recorded.shown(in: speedUnit)
         }
-        guard let bounds = summary.suggestedBounds else { return self }
         var result = self
+        // A speed is labelled by its unit setting, not by this.
+        if !recorded.isConvertedForDisplay { result.unitLabel = summary.unit }
+        guard let bounds = summary.suggestedBounds else { return result }
         result.scaleUnit = recorded.isConvertedForDisplay ? speedUnit : nil
         result.minValue = bounds.min
         result.maxValue =
             channel == "speed" ? GaugeParams.speedScale(top: summary.maxValue ?? bounds.max).max : bounds.max
-        if !summary.unit.isEmpty, !recorded.isConvertedForDisplay { result.unitLabel = summary.unit }
+        if summary.unit == "%", bounds.min == 0, let top = summary.maxValue, top <= 100 { result.maxValue = 100 }
         return result
     }
 }

@@ -137,3 +137,22 @@ struct RealMotionSyncTests {
         #expect(suggestion.isConvincing, "score \(suggestion.score) prominence \(suggestion.prominence)")
     }
 }
+
+/// The status line after Auto-Sync by Motion, in a driver's words (#759).
+@Suite("What Auto-Sync by Motion says (#759)")
+struct MotionSyncSentenceTests {
+    @Test func aGoodMatchSaysWhatWasMatched() {
+        let sentence = MotionSync.Suggestion.sentence(source: "audio loudness", channel: "speed", isConvincing: true)
+        #expect(sentence == "Lined up the video and the data by the video's sound and the car's speed: a good match.")
+        #expect(!sentence.contains("correlation"))
+        #expect(sentence.rangeOfCharacter(from: .decimalDigits) == nil)
+    }
+
+    @Test func aWeakMatchSaysWhereToCheckIt() {
+        let sentence = MotionSync.Suggestion.sentence(source: "picture motion", channel: "g-force", isConvincing: false)
+        #expect(sentence.contains("the movement in the picture and the car's g-forces"))
+        #expect(sentence.contains("weak"))
+        #expect(sentence.contains("Synchronize with Video…"))
+        #expect(!sentence.contains("correlation"))
+    }
+}

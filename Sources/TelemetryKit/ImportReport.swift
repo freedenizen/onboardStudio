@@ -93,6 +93,28 @@ public struct ImportReport: Hashable, Sendable {
         let readPart = "\(columns), \(read) read"
         return attention == 0 ? readPart : "\(readPart), \(attention) worth a look"
     }
+
+    /// The data inspector's one count of the file's columns (#759): how many it has and how many
+    /// of them need a look — "Of 31 columns, 4 need a look." — or, when none does, that every one
+    /// read cleanly. How many were read, and why, is the Import tab's (`summary`).
+    public var inspectorSummary: String {
+        let count = columns.count
+        let attention = needingAttention.count
+        guard attention > 0 else {
+            return count == 1 ? "The file's one column read cleanly." : "All \(count) columns read cleanly."
+        }
+        let of = count == 1 ? "Of 1 column" : "Of \(count) columns"
+        return attention == 1 ? "\(of), 1 needs a look." : "\(of), \(attention) need a look."
+    }
+
+    /// The data inspector's Channels figure (#759), saying what it counts when that is not the
+    /// columns read: "34, 3 worked out from the others" when some channels were calculated from
+    /// other columns (distance from position, say).
+    public func channelsFigure(channels: Int) -> String {
+        let worked = channels - read.count
+        guard !columns.isEmpty, worked > 0 else { return "\(channels)" }
+        return "\(channels), \(worked) worked out from the others"
+    }
 }
 
 extension ImportReport.Note {

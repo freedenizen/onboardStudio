@@ -275,3 +275,29 @@ public struct StabilisationSettings: Hashable, Codable, Sendable {
     /// The largest move of a frame, in picture heights, that the zoom still hides.
     public var maxShift: Double { max(zoom - 1, 0) / (2 * zoom) }
 }
+
+extension VideoInputSettings {
+    /// Whether the picture is cropped, turned or flipped: what Reset Crop takes away.
+    public var hasPictureChanges: Bool { !crop.isEmpty || rotation != 0 || mirror != .none }
+
+    /// What the crop does to this video's picture, in a line for the Camera object's inspector
+    /// (#759): "Whole picture", or "Top 13%, bottom 13% · turned 90° · flipped horizontally".
+    public var pictureSummary: String {
+        var parts: [String] = []
+        let edges = [("top", crop.top), ("bottom", crop.bottom), ("left", crop.left), ("right", crop.right)]
+            .filter { $0.1 != 0 }
+            .map { "\($0.0) \(Int(($0.1 * 100).rounded()))%" }
+        if !edges.isEmpty { parts.append(edges.joined(separator: ", ")) }
+        let turn = rotation.truncatingRemainder(dividingBy: 360)
+        if turn != 0 { parts.append("turned \(Int((turn < 0 ? turn + 360 : turn).rounded()))°") }
+        switch (mirror.horizontal, mirror.vertical) {
+        case (true, true): parts.append("flipped both ways")
+        case (true, false): parts.append("flipped horizontally")
+        case (false, true): parts.append("flipped vertically")
+        case (false, false): break
+        }
+        guard !parts.isEmpty else { return "Whole picture" }
+        let line = parts.joined(separator: " · ")
+        return line.prefix(1).uppercased() + line.dropFirst()
+    }
+}

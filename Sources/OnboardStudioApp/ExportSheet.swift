@@ -9,9 +9,9 @@ struct ExportSheet: View {
     @AppStorage(Preferences.defaultExportPreset.key) private var defaultPreset = Preferences.defaultExportPreset.unset
     @State private var preset = "project"
     @State var settings = ExportSettings()
-    @State private var rangeMode = "whole"
-    @State private var spanStart = 0.0
-    @State private var spanEnd = 0.0
+    @State var rangeMode = "whole"
+    @State var spanStart = 0.0
+    @State var spanEnd = 0.0
     @State var firstLap = 1
     @State var lastLap = 1
     @State private var keyColor = Color.blue
@@ -19,17 +19,19 @@ struct ExportSheet: View {
     @State private var exportTask: Task<Void, Never>?
     @State private var finishedURL: URL?
     @State private var failure: String?
+    /// "Export cancelled.": what the user asked for, said as a remark rather than an error (#759).
+    @State private var cancelled: String?
     /// Every-lap export (#150): which laps, and which lap of how many is being written.
-    @State private var completeLapsOnly = true
-    @State private var skipSlowLaps = false
-    @State private var slowLapPercent = 10
+    @State var completeLapsOnly = true
+    @State var skipSlowLaps = false
+    @State var slowLapPercent = 10
     @State private var batchLabel: String?
     /// Every-corner export (#326): only the corners that lost time, and the files it would write.
-    @State private var onlyOpportunityCorners = false
+    @State var onlyOpportunityCorners = false
     @State private var cornerFiles: [CornerExport] = []
     /// A fresh Every Corner export slows the braking zone and holds a sight picture (#360); one
     /// saved without them keeps playing at speed.
-    @State private var cornerRetime = CornerRetimeChoice(.standard)
+    @State var cornerRetime = CornerRetimeChoice(.standard)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -152,6 +154,9 @@ struct ExportSheet: View {
                 }
             }
             if let failure { Text(failure).foregroundStyle(.red) }
+            if let cancelled {
+                Text(cancelled).foregroundStyle(.secondary).accessibilityIdentifier("export.cancelled")
+            }
             HStack {
                 Spacer()
                 if exportTask != nil {
@@ -183,6 +188,8 @@ struct ExportSheet: View {
         // Escape, asked here before Close's own shortcut: for Close as well as for Done (#668).
         .onExitCommand { if exportTask == nil { dismiss() } }
         .onAppear(perform: load)
+        // The range chosen is the one the sheet opens on next time, while the window is open (#759).
+        .onDisappear(perform: rememberRange)
     }
 
     static let audioBitrates = [96_000, 128_000, 192_000, 256_000, 320_000]
@@ -226,6 +233,7 @@ extension ExportSheet {
         if editor.inOutRange != nil { rangeMode = "inout" }
         if case .keyColor(let c) = settings.background { keyColor = Color(c) }
         if lapCount > 0 { startLapRange() }
+        if let remembered = editor.exportRangeChoice { restore(remembered) }
     }
 
     func applyPreset(_ key: String) {
@@ -319,7 +327,9 @@ extension ExportSheet {
                 cornerFiles.map { BatchFile(title: $0.title, range: $0.range, retimes: $0.retimes) }, noun: "corner")
         }
         let settings = finalSettings
-        let base = editor.exportBaseName
+        rememberRange()
+        // One lap says which (#759); the whole project, a span or in to out is the project's name.
+        let base = ProjectNaming.exportName(base: editor.exportBaseName, range: settings.range, runs: areRuns)
         guard
             let destination = OpenPanels.chooseExportDestination(
                 suggestedName: base + "." + settings.fileExtension, fileExtension: settings.fileExtension)
@@ -333,6 +343,7 @@ extension ExportSheet {
             return
         }
         failure = nil
+        cancelled = nil
         finishedURL = nil
         progress = ExportProgress(fraction: 0, framesWritten: 0, currentTime: 0)
         editor.edit("Change Export Settings") { $0.export = settings }
@@ -353,7 +364,7 @@ extension ExportSheet {
                 editor.hasExported = true
                 editor.recordExportInLogbook(destination)
             } catch is CancellationError {
-                failure = "Export cancelled."
+                cancelled = "Export cancelled."
                 progress = nil
             } catch {
                 failure = "\(error)"
@@ -364,45 +375,7 @@ extension ExportSheet {
     }
 }
 
-// MARK: - Every lap (#150)
-
 extension ExportSheet {
-    /// The laps the current options keep, as the files they will become.
-    var lapExports: [LapExport] {
-        guard let loaded = editor.loadedForExport else { return [] }
-        return ProjectCompiler.lapExports(finalSettings.range, in: loaded, duration: editor.duration)
-    }
-
-}
-
-extension ExportSheet {
-    @ViewBuilder var eachLapOptions: some View {
-        Toggle(areRuns ? "Finished runs only" : "Complete laps only", isOn: $completeLapsOnly)
-            .accessibilityIdentifier("export.completeLapsOnly")
-            .help(
-                areRuns
-                    ? "Leave out the runs that did not reach the finish"
-                    : "Leave out the out-lap and the in-lap, which do not start or end at the line")
-        Toggle(areRuns ? "Skip slow runs" : "Skip slow laps", isOn: $skipSlowLaps)
-            .accessibilityIdentifier("export.skipSlowLaps")
-            .help(
-                areRuns
-                    ? "Leave out the runs slower than the best run by more than this"
-                    : "Leave out cool-down and traffic laps: those slower than the best lap by more than this")
-        if skipSlowLaps {
-            Stepper("Slower than the best by more than \(slowLapPercent) %", value: $slowLapPercent, in: 1...50)
-        }
-        let laps = lapExports
-        Text(
-            laps.isEmpty
-                ? "No \(areRuns ? "runs" : "laps") match; nothing would be written."
-                : "Writes \(laps.count) \(laps.count == 1 ? "file" : "files"): "
-                    + laps.map(\.title).joined(separator: ", ") + "."
-        )
-        .font(.caption).foregroundStyle(.secondary)
-        .accessibilityIdentifier("export.lapFiles")
-    }
-
     /// Every corner's clip, read off the main thread when the choice changes (#326).
     @ViewBuilder var eachCornerOptions: some View {
         Toggle("Only corners that lost time", isOn: $onlyOpportunityCorners)
@@ -454,7 +427,9 @@ extension ExportSheet {
         }
         guard let folder = OpenPanels.chooseExportFolder() else { return }
         let base = editor.exportBaseName
+        rememberRange()
         failure = nil
+        cancelled = nil
         finishedURL = nil
         progress = ExportProgress(fraction: 0, framesWritten: 0, currentTime: 0)
         editor.edit("Change Export Settings") { $0.export = settings }
@@ -486,7 +461,7 @@ extension ExportSheet {
                 let count = laps.count == 1 ? "1 \(noun)" : "\(laps.count) \(noun)s"
                 editor.statusMessage = "Exported \(count) to \(folder.lastPathComponent)."
             } catch is CancellationError {
-                failure = "Export cancelled. The \(noun)s already written are kept."
+                cancelled = "Export cancelled. The \(noun)s already written are kept."
                 progress = nil
                 batchLabel = nil
             } catch {

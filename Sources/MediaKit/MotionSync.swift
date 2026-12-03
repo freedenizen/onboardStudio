@@ -46,6 +46,26 @@ public enum MotionSync {
         /// alignment. (Lap after lap of similar speed traces makes rival alignments one lap away
         /// score almost as well, so prominence alone would reject perfectly good matches.)
         public var isConvincing: Bool { score >= 0.8 || (score >= 0.5 && prominence >= 0.25) }
+
+        /// What the status line says once the data is lined up, in a driver's words (#759): what was
+        /// matched on each side and how well, without the correlation or its number, which are for
+        /// the sync panel.
+        public var sentence: String { Self.sentence(source: source, channel: channel, isConvincing: isConvincing) }
+
+        /// "Lined up the video and the data by the video's sound and the car's speed: a good match."
+        public static func sentence(source: String, channel: String, isConvincing: Bool) -> String {
+            let video = source == "audio loudness" ? "the video's sound" : "the movement in the picture"
+            let data =
+                switch channel {
+                case "speed": "the car's speed"
+                case "g-force": "the car's g-forces"
+                default: "the log's \(channel)"
+                }
+            let by = "Lined up the video and the data by \(video) and \(data)"
+            return isConvincing
+                ? "\(by): a good match."
+                : "\(by), but the match is weak: check it with Synchronize with Video…"
+        }
     }
 
     public enum MotionError: Error, CustomStringConvertible {

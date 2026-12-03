@@ -16,9 +16,11 @@ struct VideoInputInspector: View {
                 )
                 ClipTrimRow(clip: clip, index: index, editor: editor, inputID: input.id)
             }
-            HStack {
-                Button("Add Clips…") { editor.addClips(to: input.id) }
-                Button("Add Following Chapters") { editor.addFollowingChapters(to: input.id) }
+            // Side by side where the column is wide enough, else one above the other: never cut
+            // to "Add Follow…" (#759).
+            ViewThatFits(in: .horizontal) {
+                HStack { addButtons }
+                VStack(alignment: .leading) { addButtons }
             }
             Text(
                 settings.clips.isEmpty
@@ -60,16 +62,7 @@ struct VideoInputInspector: View {
                 Toggle("Horizontal", isOn: field(\.mirror.horizontal, name: "Mirror Picture")).toggleStyle(.button)
                 Toggle("Vertical", isOn: field(\.mirror.vertical, name: "Mirror Picture")).toggleStyle(.button)
             }
-            Button("Reset Crop") {
-                update("Reset Crop") {
-                    $0.crop = .none
-                    $0.rotation = 0
-                    $0.mirror = .none
-                }
-            }
-            .disabled(settings.crop.isEmpty && settings.rotation == 0 && settings.mirror == .none)
-            .help("Show this video's whole picture again, upright and unflipped")
-            .accessibilityIdentifier("crop.reset")
+            ResetCropButton(editor: editor, inputID: input.id, settings: settings)
             Text(
                 "This video's own picture: cut off what should never show, such as a visor edge or the bonnet. "
                     + "To choose which part of the shot every video shows, use Frame in the project inspector."
@@ -171,6 +164,11 @@ struct VideoInputInspector: View {
         }
     }
 
+    @ViewBuilder var addButtons: some View {
+        Button("Add Clips…") { editor.addClips(to: input.id) }.fixedSize()
+        Button("Add Following Chapters") { editor.addFollowingChapters(to: input.id) }.fixedSize()
+    }
+
     func field<T>(_ keyPath: WritableKeyPath<VideoInputSettings, T>, name: String) -> Binding<T> {
         Binding(get: { settings[keyPath: keyPath] }, set: { value in update(name) { $0[keyPath: keyPath] = value } })
     }
@@ -227,7 +225,9 @@ struct ClipRow: View {
     }
 }
 
-/// Start/end inside one clip's file and the gap before it.
+/// Start/end inside one clip's file, the gap before it and its speed: two fields to a row, each
+/// labelled above it, so that the inspector's narrowest column (280 pt) reads every label on one
+/// line (#759). Four in a row squeezed the labels to a letter a line.
 struct ClipTrimRow: View {
     let clip: VideoClip
     let index: Int
@@ -235,46 +235,77 @@ struct ClipTrimRow: View {
     let inputID: InputID
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .top, spacing: 8) {
             // Indents the trim under the file name by exactly the film icon's width, at any text size.
             Image(systemName: "film").hidden().accessibilityHidden(true)
-            NumberField(
-                "In (s)",
-                value: Binding(
-                    get: { clip.trim.start ?? 0 },
-                    set: { v in
-                        editor.updateClip(index, in: inputID, name: "Trim Clip") { $0.trim.start = v > 0 ? v : nil }
-                    }),
-                fractionDigits: 0...2)
-            NumberField(
-                "Out (s)",
-                value: Binding(
-                    get: { clip.trim.end ?? 0 },
-                    set: { v in
-                        editor.updateClip(index, in: inputID, name: "Trim Clip") { $0.trim.end = v > 0 ? v : nil }
-                    }),
-                fractionDigits: 0...2)
-            NumberField(
-                "Gap before (s)",
-                value: Binding(
-                    get: { clip.gapBefore },
-                    set: { v in
-                        editor.updateClip(index, in: inputID, name: "Change Clip Gap") { $0.gapBefore = max(0, v) }
-                    }),
-                fractionDigits: 0...2)
-            NumberField(
-                "Speed",
-                value: Binding(
-                    get: { clip.speed },
-                    set: { v in
-                        editor.updateClip(index, in: inputID, name: "Change Clip Speed") {
-                            $0.speed = min(max(v, 0.1), 16)
-                        }
-                    }),
-                fractionDigits: 0...2)
+            Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 6) {
+                GridRow {
+                    cell("In (s)", identifier: "in", value: trimStart)
+                    cell("Out (s)", identifier: "out", value: trimEnd)
+                }
+                GridRow {
+                    cell("Gap before (s)", identifier: "gap", value: gapBefore)
+                    cell("Speed", identifier: "speed", value: speed)
+                }
+            }
         }
-        .font(.caption)
         .help("In/Out trim this file (0 = whole file); the gap is black before it; speed 2 plays it twice as fast.")
+    }
+
+    /// A field with its label above it, one line, the field as wide as its column.
+    func cell(_ title: String, identifier: String, value: Binding<Double>) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                .accessibilityIdentifier("clip.\(index).\(identifier).label")
+            NumberField(title, value: value, fractionDigits: 0...2)
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .accessibilityLabel(title)
+                .accessibilityIdentifier("clip.\(index).\(identifier)")
+        }
+        .gridColumnAlignment(.leading)
+    }
+
+    var trimStart: Binding<Double> {
+        Binding(
+            get: { clip.trim.start ?? 0 },
+            set: { v in editor.updateClip(index, in: inputID, name: "Trim Clip") { $0.trim.start = v > 0 ? v : nil } })
+    }
+
+    var trimEnd: Binding<Double> {
+        Binding(
+            get: { clip.trim.end ?? 0 },
+            set: { v in editor.updateClip(index, in: inputID, name: "Trim Clip") { $0.trim.end = v > 0 ? v : nil } })
+    }
+
+    var gapBefore: Binding<Double> {
+        Binding(
+            get: { clip.gapBefore },
+            set: { v in editor.updateClip(index, in: inputID, name: "Change Clip Gap") { $0.gapBefore = max(0, v) } })
+    }
+
+    var speed: Binding<Double> {
+        Binding(
+            get: { clip.speed },
+            set: { v in
+                editor.updateClip(index, in: inputID, name: "Change Clip Speed") { $0.speed = min(max(v, 0.1), 16) }
+            })
+    }
+}
+
+/// Reset Crop (#759): the same button, the same undo step, in the video's inspector and in the
+/// inspector of a Camera object showing it.
+struct ResetCropButton: View {
+    let editor: EditorModel
+    let inputID: InputID
+    let settings: VideoInputSettings
+    var identifier = "crop.reset"
+
+    var body: some View {
+        Button("Reset Crop") { editor.resetCrop(inputID) }
+            .disabled(!settings.hasPictureChanges || editor.pictureTool != nil)
+            .help("Show this video's whole picture again, upright and unflipped")
+            .accessibilityIdentifier(identifier)
     }
 }
 
