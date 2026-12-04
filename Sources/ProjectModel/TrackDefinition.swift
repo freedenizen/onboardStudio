@@ -31,6 +31,10 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
     /// The turn names pinned to their apexes (#548), which name the corners in place of
     /// `cornerLabels` when there are any. A definition saved before has none.
     public var turnNames: [TurnName]
+    /// `turnNames` are the configuration's turns, set by hand in Name Turns… (#794): every session
+    /// here is measured at them and at nothing else. `false` until a driver adds or moves a turn,
+    /// and for every definition saved before; the corners are then found on the laps, as before.
+    public var turnsSetByHand: Bool
     /// When it was last written. Two drivers swapping definitions need to know which is newer.
     public var modified: Date
     /// What the driver planned to try next time here (#330), kept so the next project at this
@@ -50,6 +54,7 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
         sectors: SectorSpec = SectorSpec(),
         cornerLabels: [String] = [],
         turnNames: [TurnName] = [],
+        turnsSetByHand: Bool = false,
         modified: Date = Date(),
         plan: NextSessionPlan? = nil
     ) {
@@ -62,6 +67,7 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
         self.sectors = sectors
         self.cornerLabels = cornerLabels
         self.turnNames = turnNames
+        self.turnsSetByHand = turnsSetByHand
         self.modified = modified
         self.plan = plan
     }
@@ -105,7 +111,7 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case circuitID, configuration, name, latitude, longitude, startFinish, sectors, cornerLabels, turnNames,
-            modified, plan, credit
+            turnsSetByHand, modified, plan, credit
     }
 
     public init(from decoder: any Decoder) throws {
@@ -119,6 +125,8 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
         sectors = try c.decodeIfPresent(SectorSpec.self, forKey: .sectors) ?? SectorSpec()
         cornerLabels = try c.decodeIfPresent([String].self, forKey: .cornerLabels) ?? []
         turnNames = try c.decodeIfPresent([TurnName].self, forKey: .turnNames) ?? []
+        // Absent before #794, when every list of turns only named the corners a lap found.
+        turnsSetByHand = try c.decodeIfPresent(Bool.self, forKey: .turnsSetByHand) ?? false
         modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? Date(timeIntervalSince1970: 0)
         plan = try c.decodeIfPresent(NextSessionPlan.self, forKey: .plan)
         credit = try c.decodeIfPresent(String.self, forKey: .credit)

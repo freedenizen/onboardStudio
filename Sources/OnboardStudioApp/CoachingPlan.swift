@@ -60,7 +60,8 @@ extension EditorModel {
                 circuitID: match.circuit.id, configuration: settings.configuration, name: match.circuit.name,
                 latitude: match.circuit.latitude,
                 longitude: match.circuit.longitude, startFinish: settings.lapLine, sectors: settings.sectors,
-                cornerLabels: settings.cornerLabels, turnNames: settings.turnNames)
+                cornerLabels: settings.cornerLabels, turnNames: settings.turnNames,
+                turnsSetByHand: settings.turnsSetByHand)
         }
         // The circuit's card in the Logbook shows the plan as it is now (#543).
         LogbookModel.shared.reloadPlans()

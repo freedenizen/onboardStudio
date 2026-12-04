@@ -134,14 +134,14 @@ public enum CornerDetector {
 
     /// A lap's positions at a uniform spacing, which is what makes curvature comparable between
     /// a slow corner sampled densely and a straight sampled sparsely.
-    struct Path {
+    public struct Path: Sendable {
         /// Distance into the lap of each point, `0, step, 2 * step, …`.
-        let distances: [Double]
-        let latitude: [Double]
-        let longitude: [Double]
-        let step: Double
+        public let distances: [Double]
+        public let latitude: [Double]
+        public let longitude: [Double]
+        public let step: Double
 
-        init?(lap: Lap, session: TelemetrySession, step: Double) {
+        public init?(lap: Lap, session: TelemetrySession, step: Double) {
             guard let latChannel = session[.latitude], let lonChannel = session[.longitude],
                 let distanceChannel = session[.distance], let end = lap.end, end > lap.start,
                 let startDistance = distanceChannel.value(at: lap.start),
@@ -172,7 +172,7 @@ public enum CornerDetector {
         }
 
         /// The profile's positions, re-read at `step` from its finer grid.
-        init?(profile: LapProfile, step: Double) {
+        public init?(profile: LapProfile, step: Double) {
             guard profile.hasPosition, profile.lengthMeters > step * 4 else { return nil }
             var distances: [Double] = []
             var latitudes: [Double] = []
@@ -192,12 +192,12 @@ public enum CornerDetector {
             self.step = step
         }
 
-        var count: Int { distances.count }
-        var length: Double { distances[distances.count - 1] }
+        public var count: Int { distances.count }
+        public var length: Double { distances[distances.count - 1] }
 
         /// Whether the lap comes back to where it started, which a circuit lap does and a
         /// point-to-point stage does not. Only a closed lap may have its curvature wrapped.
-        var isClosed: Bool {
+        public var isClosed: Bool {
             let gap = DerivedChannels.distance(
                 lat1: latitude[0], lon1: longitude[0], lat2: latitude[count - 1], lon2: longitude[count - 1])
             return gap < step * 2

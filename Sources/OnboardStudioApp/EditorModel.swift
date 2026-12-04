@@ -240,6 +240,7 @@ final class EditorModel {
             settings.sectors = definition.sectors
             settings.cornerLabels = definition.cornerLabels
             settings.turnNames = definition.turnNames
+            settings.turnsSetByHand = definition.turnsSetByHand
             $0.kind = .data(settings)
         }
         let place = CircuitKey.title(definition.name, configuration: configuration)
@@ -264,7 +265,8 @@ final class EditorModel {
             circuitID: match.circuit.id, configuration: settings.configuration, name: match.circuit.name,
             latitude: match.circuit.latitude,
             longitude: match.circuit.longitude, startFinish: settings.lapLine, sectors: settings.sectors,
-            cornerLabels: settings.cornerLabels, turnNames: settings.turnNames)
+            cornerLabels: settings.cornerLabels, turnNames: settings.turnNames,
+            turnsSetByHand: settings.turnsSetByHand)
         do {
             try trackLibrary.save(definition)
             statusMessage = "Saved the start/finish, sectors and turn names for \(definition.title)."

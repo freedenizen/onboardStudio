@@ -185,8 +185,10 @@ public struct CoachingAnalysis: Sendable {
             self.sameSession = sameSession
             // The session's laps vote on a reference of its own; a reference from another session
             // is read as it is, its own laps not being here (#585).
+            // The turns set by hand are the circuit's, so they are a reference's from any session
+            // there (#794).
             corners =
-                sameSession
+                sameSession || session.turnsSetByHand
                 ? session.agreedCorners(of: profile, options: options.corners)
                 : CornerDetector.corners(of: profile, options: options.corners)
             metrics = CornerMetrics.measure(corners: corners, of: profile, options: options.metrics)

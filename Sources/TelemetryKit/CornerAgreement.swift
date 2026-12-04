@@ -61,8 +61,13 @@ extension TelemetrySession {
     /// The corners of `reference`, one of this session's laps, that the session's laps agree on:
     /// its own that most laps find (#585), and those most laps find that it does not (#598).
     /// Every corner the lap finds in a project saved before #585 (`legacyCornersPerLap`), and none
-    /// added in one saved before #598 (`legacyCornersOnlyDropped`).
+    /// added in one saved before #598 (`legacyCornersOnlyDropped`). The turns set by hand, where
+    /// the driver has set them (#794).
     public func agreedCorners(of reference: Lap, options: CornerDetector.Options = .init()) -> [Corner] {
+        if let turns = handSetTurns(along: CornerDetector.Path(lap: reference, session: self, step: options.stepMeters))
+        {
+            return turns
+        }
         let corners = CornerDetector.corners(of: reference, in: self, options: options)
         guard !legacyCornersPerLap else { return corners }
         let others = CornerAgreement.cornersOfOtherLaps(in: self, excluding: reference.number, options: options)
@@ -72,14 +77,33 @@ extension TelemetrySession {
 
     /// The corners of `profile`, read from this session, that the session's laps agree on (#585,
     /// #598). A profile of one of the session's laps votes for its own corners; a spliced or
-    /// re-based one is only voted on.
+    /// re-based one is only voted on. The turns set by hand, where the driver has set them (#794),
+    /// on a profile of any session at the circuit.
     public func agreedCorners(of profile: LapProfile, options: CornerDetector.Options = .init()) -> [Corner] {
+        if let turns = handSetTurns(along: CornerDetector.Path(profile: profile, step: options.stepMeters)) {
+            return turns
+        }
         let corners = CornerDetector.corners(of: profile, options: options)
         guard !legacyCornersPerLap else { return corners }
         let lap = profile.isSpliced ? nil : profile.pieces.first.map(\.lapNumber).flatMap { $0 == 0 ? nil : $0 }
         let others = CornerAgreement.cornersOfOtherLaps(in: self, excluding: lap, options: options)
         let path = CornerDetector.Path(profile: profile, step: options.stepMeters)
         return agreeing(corners, with: others, includesReference: lap != nil, along: path)
+    }
+
+    /// The corners the laps find, as if no turn were set by hand: what Name Turns… shows beside
+    /// the turns the driver set, and what tells a circuit's configurations apart (#549).
+    public func detectedCorners(of profile: LapProfile, options: CornerDetector.Options = .init()) -> [Corner] {
+        var detecting = self
+        detecting.turnsSetByHand = false
+        return detecting.agreedCorners(of: profile, options: options)
+    }
+
+    /// The turns set by hand on `path`; `nil` when none are set, and the corners are found.
+    private func handSetTurns(along path: CornerDetector.Path?) -> [Corner]? {
+        guard turnsSetByHand, !turnNames.isEmpty else { return nil }
+        guard let path else { return [] }
+        return HandSetTurns.corners(turnNames, along: path)
     }
 
     private func agreeing(

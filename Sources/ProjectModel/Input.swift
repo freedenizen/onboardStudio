@@ -266,6 +266,10 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// names the corners and `cornerLabels` is not read; a project saved before has none, and
     /// keeps the names its list gave.
     public var turnNames: [TurnName]
+    /// `turnNames` are the circuit's turns, set by hand (#794; `TrackDefinition.turnsSetByHand`),
+    /// copied from the circuit with its names. `false` finds the corners on the laps, as every
+    /// project saved before did.
+    public var turnsSetByHand = false
     /// Which of the circuit's configurations the file drove (#549): "Club Course"; `nil` for the
     /// circuit's unnamed configuration, which is every file added before configurations existed.
     /// Which saved start/finish, sectors, turn names and plan belong to it.
@@ -354,7 +358,7 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case importerID, roleOverrides, unitOverrides, attributeMappings
         case deriveSpeedFromPosition, deriveHeadingFromPosition
         case resampleHertz, smoothingSeconds, calculatedFields, lapLine, runFinishLine, sectors, circuitID
-        case cornerLabels, turnNames, configuration, trim
+        case cornerLabels, turnNames, turnsSetByHand, configuration, trim
         case logbookEntryID, legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown
         case measuresPerformance, unsoundBridgeSeconds
@@ -388,6 +392,9 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         cornerLabels = try c.decodeIfPresent([String].self, forKey: .cornerLabels) ?? []
         // Absent before names were pinned (#548): the list above names the corners, as it did.
         turnNames = try c.decodeIfPresent([TurnName].self, forKey: .turnNames) ?? []
+        // Absent before #794. No project saved before had turns set by hand, so `false` is what it
+        // always meant: the corners are found on the laps.
+        turnsSetByHand = try c.decodeIfPresent(Bool.self, forKey: .turnsSetByHand) ?? false
         configuration = try c.decodeIfPresent(String.self, forKey: .configuration)
         // Absent in projects saved before data could be trimmed; no trim is the right reading.
         trim = try c.decodeIfPresent(TrimRange.self, forKey: .trim) ?? .none

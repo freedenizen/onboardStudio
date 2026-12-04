@@ -84,6 +84,23 @@ struct TrackDefinitionTests {
         #expect(old.cornerLabels == ["1", "3a"])
         #expect(old.turnNames.isEmpty)
     }
+
+    @Test func turnsSetByHandAreKeptAndAnOldFileHasNone() throws {
+        // #794: the list is the circuit's turns, on the definition and on a project's input.
+        var definition = TrackDefinition(name: "Test Circuit", latitude: 47, longitude: 11)
+        definition.turnNames = [TurnName(label: "3a", latitude: 47.001, longitude: 11.002)]
+        definition.turnsSetByHand = true
+        let decoded = try JSONDecoder().decode(TrackDefinition.self, from: try JSONEncoder().encode(definition))
+        #expect(decoded.turnsSetByHand)
+        var settings = DataInputSettings()
+        settings.turnsSetByHand = true
+        #expect(
+            try JSONDecoder().decode(DataInputSettings.self, from: try JSONEncoder().encode(settings)).turnsSetByHand)
+        // Before #794 every list only named the corners found.
+        let old = try JSONDecoder().decode(TrackDefinition.self, from: Data(#"{"turnNames":[]}"#.utf8))
+        #expect(!old.turnsSetByHand)
+        #expect(!(try JSONDecoder().decode(DataInputSettings.self, from: Data("{}".utf8))).turnsSetByHand)
+    }
 }
 
 @Suite("Track library")

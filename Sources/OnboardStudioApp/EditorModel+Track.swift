@@ -140,6 +140,7 @@ extension EditorModel {
             settings.sectors = definition.sectors
             settings.cornerLabels = definition.cornerLabels
             settings.turnNames = definition.turnNames
+            settings.turnsSetByHand = definition.turnsSetByHand
             settings.configuration = definition.configuration
             $0.kind = .data(settings)
         }
@@ -159,7 +160,8 @@ extension EditorModel {
                 circuitID: match.circuit.id, configuration: settings.configuration, name: match.circuit.name,
                 latitude: match.circuit.latitude,
                 longitude: match.circuit.longitude, startFinish: settings.lapLine, sectors: settings.sectors,
-                cornerLabels: settings.cornerLabels, turnNames: settings.turnNames)
+                cornerLabels: settings.cornerLabels, turnNames: settings.turnNames,
+                turnsSetByHand: settings.turnsSetByHand)
         }
         guard let session = sessions[id], let latitude = session[.latitude]?.values.first,
             let longitude = session[.longitude]?.values.first
@@ -167,7 +169,7 @@ extension EditorModel {
         return TrackDefinition(
             name: project.input(id)?.label ?? "Track", latitude: latitude, longitude: longitude,
             startFinish: settings.lapLine, sectors: settings.sectors, cornerLabels: settings.cornerLabels,
-            turnNames: settings.turnNames)
+            turnNames: settings.turnNames, turnsSetByHand: settings.turnsSetByHand)
     }
 
     // MARK: - Placing the line on the map
@@ -273,6 +275,7 @@ extension EditorModel {
                 settings.sectors = saved.sectors
                 settings.cornerLabels = saved.cornerLabels
                 settings.turnNames = saved.turnNames
+                settings.turnsSetByHand = saved.turnsSetByHand
             }
             $0.kind = .data(settings)
         }

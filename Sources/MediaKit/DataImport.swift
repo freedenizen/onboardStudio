@@ -64,6 +64,7 @@ extension ProjectCompiler {
             cornerLabels: settings.cornerLabels,
             trimStart: settings.trim.start, trimEnd: settings.trim.end, legacyFirstLap: settings.legacyFirstLap)
         options.turnNames = settings.turnNames
+        options.turnsSetByHand = settings.turnsSetByHand
         options.legacyCornersPerLap = settings.legacyCornersPerLap
         options.legacyCornersOnlyDropped = settings.legacyCornersOnlyDropped
         options.legacyExactDistances = settings.legacyExactDistances
