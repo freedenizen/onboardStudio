@@ -264,3 +264,21 @@ public struct TrackLibrary: Sendable {
         try encoder.encode(definition).write(to: url, options: .atomic)
     }
 }
+
+extension DataInputSettings {
+    /// Whether the circuit's `definition` has turns — names or a list set by hand — other than the
+    /// ones this file was given (#794): a project saved before the driver set the circuit's turns,
+    /// or before they renamed them, keeps its own until it is told to take the circuit's.
+    public func turnsDiffer(from definition: TrackDefinition) -> Bool {
+        guard !definition.turnNames.isEmpty || !definition.cornerLabels.isEmpty else { return false }
+        return turnNames != definition.turnNames || turnsSetByHand != definition.turnsSetByHand
+            || cornerLabels != definition.cornerLabels
+    }
+
+    /// The circuit's turns, as `definition` keeps them, in place of this file's.
+    public mutating func takeTurns(of definition: TrackDefinition) {
+        turnNames = definition.turnNames
+        turnsSetByHand = definition.turnsSetByHand
+        cornerLabels = definition.cornerLabels
+    }
+}
