@@ -150,13 +150,12 @@ class OnboardStudioUITestCase: XCTestCase {
         entry.click()
     }
 
-    /// A toolbar menu is called `name` by every name it has. macOS 26 gives the name as the
-    /// menu's label and macOS 27 as its title, with the label empty (#509); a menu SwiftUI has
-    /// rebuilt kept the right one of those and was called by its symbol in the other — "Share",
-    /// "doc.badge.plus" — which is what some assistive tools read (#691).
-    func expectToolbarMenu(_ identifier: String, isNamed name: String) {
+    /// A menu, in a toolbar or a view, is called `name` by every name it has: macOS 26 gives it as
+    /// the label, macOS 27 as the title (#509). A rebuilt menu was called by its symbol in one of
+    /// them — "Share", "Go Down" — which is what some assistive tools read (#691, #769).
+    func expectMenu(_ identifier: String, isNamed name: String) {
         let menu = app.menuButtons[identifier]
-        XCTAssertTrue(menu.waitForExistence(timeout: Self.timeout), "No toolbar menu \(identifier)")
+        XCTAssertTrue(menu.waitForExistence(timeout: Self.timeout), "No menu \(identifier)")
         let names = [menu.label, menu.title].filter { !$0.isEmpty }
         XCTAssertFalse(names.isEmpty, "\(identifier) has no name")
         XCTAssertEqual(

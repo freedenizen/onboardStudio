@@ -102,7 +102,6 @@ extension DataInputInspector {
                             systemImage: SessionConfigurationField.symbol)
                     }
                     .labelStyle(.iconOnly).fixedSize()
-                    .accessibilityLabel("Configurations at This Circuit")
                     .help("A configuration already named at this circuit")
                 }
             }

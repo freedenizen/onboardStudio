@@ -44,7 +44,6 @@ struct SessionCourseField: View {
                     Label("Change Course", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
                 }
                 .labelStyle(.iconOnly).fixedSize()
-                .accessibilityLabel("Change Course")
                 .help("Put this session on another course, or on a course of its own")
                 .accessibilityIdentifier("logbook.detail.course.change")
             }

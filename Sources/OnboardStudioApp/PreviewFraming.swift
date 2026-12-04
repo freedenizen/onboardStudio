@@ -385,7 +385,6 @@ struct PictureToolMenu: View {
         .labelStyle(.iconOnly)
         .disabled(editor.pictureTool != nil)
         .help("Crop (⇧C) or frame (⇧T) the picture on the preview")
-        .accessibilityLabel("Picture Tools")
         .accessibilityIdentifier("preview.tools")
     }
 }

@@ -95,6 +95,27 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
             "Automatic does not say what it resolves to: \(source.placeholderValue ?? "nil")")
     }
 
+    /// #769: the menu beside each *From* field is named for the attribute whose columns it lists,
+    /// and stays so once a mapping has rebuilt it. Named by its bare chevron, it was "Go Down".
+    @MainActor
+    func testColumnMenusKeepTheirNamesAfterAMapping() throws {
+        launch()
+        addFixtureData()
+        openWindowOnTheFixtureInput()
+
+        expectMenu("attribute.speed.source.menu", isNamed: "Columns for Speed")
+        let speed = app.menuButtons["attribute.speed.source.menu"]
+        speed.click()
+        let column = speed.menus.menuItems.matching(NSPredicate(format: "title != 'Automatic' AND title != ''"))
+            .firstMatch
+        XCTAssertTrue(column.waitForExistence(timeout: Self.timeout), "No column in Speed's menu")
+        let mapped = column.title
+        column.click()
+        expect(app.textFields["attribute.speed.source"], toRead: mapped)
+        expectMenu("attribute.speed.source.menu", isNamed: "Columns for Speed")
+        expectMenu("attribute.rpm.source.menu", isNamed: "Columns for RPM")
+    }
+
     /// Whether keyboard focus is in `element`: the field editor that takes the typing is the
     /// field's child, so the field itself may not report focus while it is being edited.
     @MainActor
@@ -240,6 +261,9 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
             object: rpm)
         XCTAssertEqual(XCTWaiter().wait(for: [ordinary], timeout: Self.timeout * 2), .completed, "RPM still waits")
         XCTAssertEqual(rpmSource.value as? String, "canbus_10024", "The column's own name is not what was mapped")
+        // Rebuilt by the mapping, the menu is still named for what it lists, not for its chevron
+        // (#769).
+        expectMenu("attribute.rpm.source.menu", isNamed: "Columns for RPM")
         expect(title, toRead: "Next step: Give 2 gauges their data")
     }
 }

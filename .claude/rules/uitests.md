@@ -40,7 +40,7 @@ Local run ≈ 5 min for 13 tests.
   A new item goes in **Testing ▸ More Fixtures** and is chosen with
   `testing("More Fixtures", "…")`, unless a row is taken out of the top level for it.
 - Base class `OnboardStudioUITestCase` provides `launch()`, `menu(_:_:)`, `menu(_:_:_:)`,
-  `toolbarMenu`, `expectToolbarMenu(_:isNamed:)`, `choose(_:inPopUpShowing:)`, `reveal`, `expectStatus`, `repeatUntil` (redo a click or key that is safe to repeat until the element shows it — for input the runner drops, #308),
+  `toolbarMenu`, `expectMenu(_:isNamed:)`, `choose(_:inPopUpShowing:)`, `reveal`, `expectStatus`, `repeatUntil` (redo a click or key that is safe to repeat until the element shows it — for input the runner drops, #308),
   `sidebarInput`/`sidebarObject`. Use these rather than raw queries.
 
 ## Query pitfalls

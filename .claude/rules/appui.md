@@ -87,7 +87,18 @@ its source; the new-user review holds every release to it, so ask them before th
   import refreshes the toolbar — the rebuilt control also has a *title*, taken from the symbol
   ("Share" for `square.and.arrow.up`), and a tool that reads titles gets that. Give the menu
   `Label(toolbarMenu:systemImage:)`, which names the symbol itself, as well as the modifier; a
-  UI test holds both names to it with `expectToolbarMenu(_:isNamed:)` (#691).
+  UI test holds both names to it with `expectMenu(_:isNamed:)` (#691).
+- **An icon-only `Menu` in a view takes no `.accessibilityLabel`.** On macOS 27 that modifier
+  made the menu's label its symbol's name — "go down" for `chevron.down` — from the start,
+  whatever the label view was; and a bare `Image` as the label also made its title the symbol's
+  name once SwiftUI rebuilt the menu ("Go Down", which macOS 26.7 shows from the start). What held
+  on both, measured with each candidate on CI's macOS 27 (#769): `Label("Columns for RPM",
+  systemImage: "chevron.down")` with `.labelStyle(.iconOnly)` and **no** modifier — the label is
+  empty and the title is the Label's words, before and after a rebuild. `Menu(_:systemImage:)`
+  and an image named with `.accessibilityLabel` did not, with the menu's modifier kept. Toolbar
+  menus are another case (above). Every icon-only menu in a view is built this way (Cars in the
+  Logbook, Configurations at This Circuit, Change Course, Picture Tools, the column menus); hold a
+  new one to `expectMenu(_:isNamed:)`, which reads both names.
 - A `TextField` whose label is hidden (`.labelsHidden()`), or whose title is only the hint
   inside it, has **no name** in the accessibility tree: VoiceOver reads "edit text". Give it
   `.accessibilityLabel` with the word shown beside it (#673). A `Picker` keeps its label when

@@ -43,7 +43,6 @@ struct NewTrackDaySheet: View {
                                 Label("Cars in the Logbook", systemImage: "car")
                             }
                             .labelStyle(.iconOnly).fixedSize()
-                            .accessibilityLabel("Cars in the Logbook")
                             .help("A car the logbook already knows")
                         }
                     }

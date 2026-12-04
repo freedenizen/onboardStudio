@@ -68,12 +68,15 @@ struct SourceColumnField: View {
                     Button(title(of: column)) { set(column) }
                 }
             } label: {
-                Image(systemName: "chevron.down")
+                // Named by the label's words and shown as its symbol alone, with no
+                // `.accessibilityLabel` on the menu: on macOS 27 that modifier made the menu's
+                // label the symbol's name, "go down", and a bare `Image` its title too (#769).
+                Label("Columns for \(accessibilityName)", systemImage: "chevron.down")
             }
+            .labelStyle(.iconOnly)
             .menuStyle(.borderlessButton)
             .fixedSize()
             .help("Choose from the columns of the open file")
-            .accessibilityLabel("Columns for \(accessibilityName)")
             .accessibilityIdentifier("\(identifier).menu")
         }
         .onAppear { text = pinned ?? "" }

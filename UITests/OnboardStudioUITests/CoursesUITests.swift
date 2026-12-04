@@ -41,6 +41,7 @@ final class CoursesUITests: OnboardStudioUITestCase {
         course.typeText("Spring layout\r")
         let renamed = app.staticTexts["Spring layout"]
         XCTAssertTrue(renamed.waitForExistence(timeout: Self.timeout), "The sidebar did not follow the rename")
+        expectMenu("logbook.detail.course.change", isNamed: "Change Course")  // #769
         menu("Edit", "Undo Rename Course")
         XCTAssertTrue(renamed.waitForNonExistence(timeout: Self.timeout), "Undo did not take the name back")
     }

@@ -63,7 +63,6 @@ struct ProjectDetailsSection: View {
                     Label("Cars in the Logbook", systemImage: "car")
                 }
                 .labelStyle(.iconOnly).fixedSize()
-                .accessibilityLabel("Cars in the Logbook")
                 .help("A car from the logbook's garage")
                 .accessibilityIdentifier("details.car.known")
             }

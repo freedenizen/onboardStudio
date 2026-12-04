@@ -56,7 +56,6 @@ struct SessionConfigurationField: View {
                             systemImage: Self.symbol)
                     }
                     .labelStyle(.iconOnly).fixedSize()
-                    .accessibilityLabel("Configurations at This Circuit")
                     .help("A configuration already named at this circuit")
                     .accessibilityIdentifier("logbook.detail.configuration.known")
                 }

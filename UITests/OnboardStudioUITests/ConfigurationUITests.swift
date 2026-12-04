@@ -36,6 +36,7 @@ final class ConfigurationUITests: OnboardStudioUITestCase {
         field.typeKey("a", modifierFlags: .command)
         field.typeText("Club Course\n")
         expect(field, toRead: "Club Course")
+        expectMenu("logbook.detail.configuration.known", isNamed: "Configurations at This Circuit")  // #769
 
         let club = sidebar.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " — Club Course")).firstMatch
         XCTAssertTrue(club.waitForExistence(timeout: Self.timeout), "The club course is not a circuit of its own")
