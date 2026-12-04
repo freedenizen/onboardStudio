@@ -2218,6 +2218,24 @@ starts with them. Each name stays on its turn on every lap and every visit, even
 kink the best lap did not. **Edit ▸ Undo Name Turns** puts them back. Names are kept for a circuit
 the catalogue knows, as a plan is.
 
+#### Adding and moving turns
+
+The laps cannot find every turn a circuit numbers — a fast kink is barely a bend — and the place
+they find a long bend's apex is not always where the circuit's map puts it. In **Name Turns…**,
+**click the track line** to add a turn there: it is named after the turn before it (*3a* after
+*3*), and its field is marked **Added**. **Drag a turn** along the line to move it, or select it and
+use the **arrow keys** (Shift moves it ten times as far); **Add Turn** adds one halfway to the next.
+**Right-click** a turn you added to remove it. **Zoom In** and **Zoom Out** at the map's corner, or a
+pinch, bring a turn close enough to place precisely. While the sheet is open, Edit ▸ Undo takes back
+each change, and **Done** is still one step: **Edit ▸ Undo Name Turns**.
+
+Once you have added or moved a turn, the list *is* the circuit's turns — the sheet says *Every
+session here is measured at these turns.* Each is measured on every lap like a corner the app
+found: the speed at its apex where you put it, the time through it, the brake point. A kink one lap
+happens to find is no longer a turn, so every session at the circuit has the same turns to compare
+in Coaching, Trends and goals, and on a new project's track map. Until you add or move one, corners
+are found on each session's laps as before. A turn left blank is not one of the circuit's turns.
+
 ### Goals
 
 **Goals** are on the same card. **Add Goal…** sets what you are aiming for at the circuit: a **lap

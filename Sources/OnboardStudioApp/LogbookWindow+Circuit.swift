@@ -122,14 +122,16 @@ extension LogbookWindow {
         return TurnNamingSheet(
             request: request, load: { await model.session(for: request.entry) },
             pinned: definition?.turnNames ?? [], legacy: definition?.cornerLabels ?? [],
-            save: { model.saveTurnNames($0, for: request.key, undo: undoManager) })
+            setByHand: definition?.turnsSetByHand ?? false,
+            save: { model.saveTurnNames($0, setByHand: $1, for: request.key, undo: undoManager) })
     }
 }
 
 extension LogbookModel {
-    /// Keeps `names` as the turn names of the circuit and configuration keyed `key`, as one step of
-    /// the Logbook window's Undo, and reads the corners of the sessions there again by them (#550).
-    func saveTurnNames(_ names: [TurnName], for key: String, undo: UndoManager?) {
+    /// Keeps `names` as the turn names of the circuit and configuration keyed `key` — and as its
+    /// turns, when `setByHand` (#794) — as one step of the Logbook window's Undo, and reads the
+    /// corners of the sessions there again by them (#550).
+    func saveTurnNames(_ names: [TurnName], setByHand: Bool = false, for key: String, undo: UndoManager?) {
         guard let circuit = CircuitCatalog.circuit(id: CircuitKey.base(of: key)) else { return }
         let library = TrackLibrary.app
         let before = library.definition(id: key)
@@ -138,25 +140,30 @@ extension LogbookModel {
             ?? TrackDefinition(
                 circuitID: circuit.id, configuration: CircuitKey.configuration(of: key), name: circuit.name,
                 latitude: circuit.latitude, longitude: circuit.longitude)
-        guard definition.turnNames != names else { return }
+        guard definition.turnNames != names || definition.turnsSetByHand != setByHand else { return }
         definition.turnNames = names
+        definition.turnsSetByHand = setByHand
         // The pinned names are read from now on; the list from before would only mislead (#548).
         if !names.isEmpty { definition.cornerLabels = [] }
         try? library.save(definition)
         afterTurnNamesChanged(at: key)
         undo?.registerUndo(withTarget: self) { model in
-            MainActor.assumeIsolated { model.restoreTurnNames(before, for: key, names: names, undo: undo) }
+            MainActor.assumeIsolated {
+                model.restoreTurnNames(before, for: key, names: names, setByHand: setByHand, undo: undo)
+            }
         }
         undo?.setActionName("Name Turns")
     }
 
     /// Undo of `saveTurnNames`: the definition as it was, or none, and Redo back to `names`.
-    private func restoreTurnNames(_ before: TrackDefinition?, for key: String, names: [TurnName], undo: UndoManager?) {
+    private func restoreTurnNames(
+        _ before: TrackDefinition?, for key: String, names: [TurnName], setByHand: Bool, undo: UndoManager?
+    ) {
         let library = TrackLibrary.app
         if let before { try? library.save(before) } else { try? library.remove(id: key) }
         afterTurnNamesChanged(at: key)
         undo?.registerUndo(withTarget: self) { model in
-            MainActor.assumeIsolated { model.saveTurnNames(names, for: key, undo: undo) }
+            MainActor.assumeIsolated { model.saveTurnNames(names, setByHand: setByHand, for: key, undo: undo) }
         }
         undo?.setActionName("Name Turns")
     }
