@@ -44,6 +44,8 @@ public enum SessionBuilder {
         /// The circuit's turn names pinned to their apexes (#548); used instead of `cornerLabels`
         /// when there are any.
         public var turnNames: [TurnName] = []
+        /// `turnNames` are the circuit's turns, set by hand (#794; `TelemetrySession.turnsSetByHand`).
+        public var turnsSetByHand = false
         /// What counts against the positions (#555).
         public var gpsQuality = GPSQuality.Options()
         /// Read every corner of the reference lap, as before #585, or only drop corners, as between
@@ -177,6 +179,7 @@ public enum SessionBuilder {
         session.sectors = Sectors.analyse(mode: options.sectorMode, session: session)
         session.cornerLabels = options.cornerLabels
         session.turnNames = options.turnNames
+        session.turnsSetByHand = options.turnsSetByHand
         return session
     }
 

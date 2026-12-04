@@ -135,6 +135,7 @@ extension TrackDayImport {
             let configuration = ConfigurationMatch.configuration(of: session, among: kept)
             if let definition = kept.first(where: { $0.configuration == configuration }) {
                 session.turnNames = definition.turnNames
+                session.turnsSetByHand = definition.turnsSetByHand
                 session.cornerLabels = definition.cornerLabels
             }
             // As the file alone describes it; the day's circuit, car and driver come with the filing.

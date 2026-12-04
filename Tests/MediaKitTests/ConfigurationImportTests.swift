@@ -46,6 +46,32 @@ struct ConfigurationImportTests {
         #expect(again.turnNames == names)
     }
 
+    @Test func aSessionAtACircuitWhoseTurnsAreSetIsMeasuredAtThem() async throws {
+        // #794: the configuration's turns, set by hand — here every turn the fixture finds but the
+        // first — are the session's turns when it is entered and whenever it is read again.
+        let session = try FormatDetector.importSession(at: Self.csv, options: SessionBuilder.Options())
+        let circuit = try #require(CircuitCatalog.identify(session)).circuit
+        let best = try #require(LapDeltas.sessionBest(in: session))
+        let profile = try #require(LapProfile(lap: best, in: session))
+        let corners = CornerDetector.corners(of: profile)
+        try #require(corners.count >= 2)
+        let names = corners.dropFirst().enumerated().compactMap {
+            TurnName(label: "T\($0.offset + 2)", corner: $0.element)
+        }
+        let tracks = TrackLibrary(directory: scratch("tracks"))
+        var definition = TrackDefinition(
+            circuitID: circuit.id, name: circuit.name, latitude: 0, longitude: 0, turnNames: names)
+        definition.turnsSetByHand = true
+        try tracks.save(definition)
+        let logbook = Logbook(directory: scratch("logbook"))
+        _ = await TrackDayImport.run([Self.csv], into: logbook, tracks: tracks)
+        let entry = try #require(logbook.entries().first)
+        #expect(entry.corners.map(\.label) == names.map(\.label))
+        let again = try #require(LogbookReferences.load(entry, tracks: tracks))
+        #expect(again.turnsSetByHand)
+        #expect(LogbookEntry.cornerRecords(of: again).map(\.label) == names.map(\.label))
+    }
+
     @Test func withoutConfigurationsASessionGoesWhereItAlwaysWent() async throws {
         let logbook = Logbook(directory: scratch("logbook"))
         _ = await TrackDayImport.run([Self.csv], into: logbook, tracks: TrackLibrary(directory: scratch("tracks")))

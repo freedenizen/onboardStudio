@@ -124,6 +124,7 @@ public enum LogbookReferences {
             let definition = tracks.definition(id: LogbookFilter.circuitKey(of: entry))
         {
             settings.turnNames = definition.turnNames
+            settings.turnsSetByHand = definition.turnsSetByHand
             settings.cornerLabels = definition.cornerLabels
         }
         return try? ProjectCompiler.importData(at: url, settings: settings)

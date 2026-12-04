@@ -31,8 +31,9 @@ extension LogbookEntry {
     /// entries read before it are offered a fresh reading (#438). 2: braking that begins after a
     /// corner has ended is the next corner's. 3: a corner most of the session's laps do not find
     /// is not one of its corners (#585). 4: a corner most of them find is one, though the best lap
-    /// drove through it (#598).
-    public static let cornerMeasurement = 4
+    /// drove through it (#598). 5: at a circuit whose turns are set by hand, those turns and no
+    /// others (#794).
+    public static let cornerMeasurement = 5
 
     /// Whether Trends should offer to read this entry's corners: it was entered before corners
     /// were kept, or they were kept from a measurement since corrected. Either way an earlier

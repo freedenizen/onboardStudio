@@ -162,7 +162,7 @@ struct LogbookTrendsTests {
         earlyJSON.removeValue(forKey: "cornerMeasurement")
         early = try JSONDecoder().decode(LogbookEntry.self, from: JSONSerialization.data(withJSONObject: earlyJSON))
         #expect(early.corners.isEmpty && early.needsCornerReading)
-        #expect(LogbookEntry.cornerMeasurement == 4, "4: the corners the laps agree on, added too (#598)")
+        #expect(LogbookEntry.cornerMeasurement == 5, "5: the turns set by hand where they are set (#794)")
     }
 
     @Test func cornersAreComparedWithTheLastVisitAndThePersonalBest() {
@@ -217,6 +217,27 @@ struct LogbookTrendsTests {
                 label: "Hairpin", latitude: try #require(second.apexLatitude), longitude: second.apexLongitude ?? 0)
         ]
         #expect(LogbookEntry.cornerRecords(of: session).map(\.label) == ["Hairpin–Hairpin", "Hairpin"])
+    }
+
+    @Test func anEntryAtACircuitWhoseTurnsAreSetKeepsThoseTurns() throws {
+        // #794: the second turn as found, and one the driver added halfway between the two, are
+        // the circuit's turns; the first turn, left out of the list, is not one.
+        var session = try RaceRenderCSVImporter().importSession(at: Self.fixture, options: SessionBuilder.Options())
+        let best = try #require(LapDeltas.sessionBest(in: session))
+        let profile = try #require(LapProfile(lap: best, in: session))
+        let path = try #require(CornerDetector.Path(profile: profile, step: 5))
+        let found = CornerDetector.corners(of: profile)
+        try #require(found.count == 2)
+        let between = Int(((found[0].endDistance + found[1].startDistance) / 2 / path.step).rounded())
+        session.turnNames = [
+            HandSetTurns.turn(label: "1a", apex: between, before: 20, after: 20, on: path),
+            try #require(TurnName(label: "2", corner: found[1])),
+        ]
+        session.turnsSetByHand = true
+        let records = LogbookEntry.cornerRecords(of: session)
+        #expect(records.map(\.label) == ["1a", "2"])
+        // The added turn is measured like the found one.
+        #expect(records.allSatisfy { $0.minimumSpeed > 1 && $0.timeInCorner > 0.1 })
     }
 }
 

@@ -46,6 +46,10 @@ public struct TelemetrySession: Sendable {
     /// The circuit's turn names, each pinned to its apex (#548). When there are any they are used
     /// and `cornerLabels` is not: read both through `cornerNames(for:)`.
     public var turnNames: [TurnName] = []
+    /// `turnNames` are the circuit's turns, set by hand (#794): every lap is measured at those turns
+    /// and nowhere else, whatever its curvature finds (`HandSetTurns`). `false` finds the corners
+    /// on the laps, as before, and the names only name them.
+    public var turnsSetByHand = false
     /// Every corner the reference lap finds is a corner, as builds before #585 read them; `false`
     /// keeps only the corners most of the session's laps agree on (`agreedCorners(of:)`). Set
     /// from the data input of a project saved before that, so its map, sectors and coaching
