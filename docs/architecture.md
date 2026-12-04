@@ -98,6 +98,10 @@ two thin executables.
   and falls back to the page on the web when the app runs without its bundle (`swift run`). A
   link in the guide to a heading that is not there stops the build; `Scripts/test-make-help-book.sh`
   (Lint (fast), the pre-commit hook) checks the book as built from the real guide.
+  Help ▸ Search finds pages, not headings: `hiutil` makes one search item per page, at its first
+  anchor. A heading with `<!-- help-topic -->` on the line above it is written as a page of its
+  own too (`topic-<anchor>.html`, its anchors prefixed `topic-`), so a search for what it defines
+  lands on it (#761); the chapter keeps the heading's own anchor for the help buttons.
 - `Scripts/bundle-app.sh` → `Scripts/make-dmg.sh` → `Scripts/notarize.sh` (optional) →
   `Scripts/make-appcast.sh` mirror `.github/workflows/release.yml`, which runs on every `v*` tag and
   publishes the DMG, `appcast.xml` and a CLI tarball as a GitHub Release. The tarball is

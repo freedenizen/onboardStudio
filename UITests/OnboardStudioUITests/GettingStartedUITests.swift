@@ -72,4 +72,73 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         menu("Help", "Show Getting Started")
         XCTAssertTrue(title.waitForExistence(timeout: Self.timeout), "Show Getting Started did not bring it back")
     }
+
+    /// J62: the Logbook's tour at first launch, with the checklist showing. The first card is
+    /// about the sidebar and sits just beside it, as the other two sit beside what they describe,
+    /// off the Getting Started list and off the middle's buttons it names (#761): it used to be
+    /// on the far side of the window, on the list. The same in the narrowest window, which is what
+    /// CI's 1,024-point screen gives.
+    @MainActor
+    func testTheTourStartsBesideTheSidebar() throws {
+        launch(tourSeen: false, logbook: true)
+        let window = app.windows["Logbook"]
+        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        let step = app.staticTexts["tour.step"]
+        XCTAssertTrue(step.waitForExistence(timeout: Self.timeout), "No tour at first launch")
+        expect(step, toRead: "1 of 3")
+        XCTAssertTrue(
+            app.staticTexts["logbook.gettingStarted.title"].waitForExistence(timeout: Self.timeout),
+            "No Getting Started beside the tour")
+
+        try expectTheFirstCardBesideTheSidebar("at first launch")
+        let wide = window.frame.width
+        addTeardownBlock { [self] in MainActor.assumeIsolated { widen(window, by: wide - window.frame.width) } }
+        widen(window, by: -900)
+        try expectTheFirstCardBesideTheSidebar("in the narrowest window")
+
+        app.buttons["tour.next"].click()
+        expect(step, toRead: "2 of 3")
+        app.buttons["tour.skip"].click()
+        XCTAssertTrue(step.waitForNonExistence(timeout: Self.timeout), "Skip left the tour")
+    }
+
+    @MainActor
+    private func expectTheFirstCardBesideTheSidebar(_ when: String) throws {
+        let card = app.descendants(matching: .any).matching(identifier: "tour.card").firstMatch
+        let sidebar = app.descendants(matching: .any).matching(identifier: "logbook.sidebar").firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: Self.timeout), "\(when): no tour card")
+        XCTAssertTrue(sidebar.exists, "\(when): no sidebar")
+        let checklist = [
+            app.staticTexts["logbook.gettingStarted.title"], app.buttons["logbook.gettingStarted.hide"],
+            app.buttons["logbook.gettingStarted.action.1"],
+        ]
+        let gap = card.frame.minX - sidebar.frame.maxX
+        XCTAssertGreaterThanOrEqual(gap, 0, "\(when): the card \(card.frame) is on the sidebar \(sidebar.frame)")
+        XCTAssertLessThan(gap, 40, "\(when): the card \(card.frame) is not beside the sidebar \(sidebar.frame)")
+        XCTAssertGreaterThan(
+            card.frame.maxY, sidebar.frame.minY, "\(when): the card \(card.frame) is above the sidebar")
+        for element in checklist {
+            XCTAssertTrue(element.exists, "\(when): \(element) is not in the checklist")
+            XCTAssertFalse(
+                card.frame.intersects(element.frame),
+                "\(when): the card \(card.frame) is on the checklist's \(element.identifier) \(element.frame)")
+        }
+        // The buttons in the middle the card says to press stay in view under it.
+        let newTrackDay = app.buttons["logbook.empty.newTrackDay"]
+        XCTAssertTrue(newTrackDay.exists, "\(when): no New Track Day in the empty Logbook")
+        XCTAssertFalse(
+            card.frame.intersects(newTrackDay.frame),
+            "\(when): the card \(card.frame) is on New Track Day \(newTrackDay.frame)")
+    }
+
+    /// Drags the window's bottom-right corner sideways; it stops at the window's minimum. The frame
+    /// is kept in the real preferences, so the test widens it back when it ends (as
+    /// `LogbookColumnsUITests` does).
+    @MainActor
+    private func widen(_ window: XCUIElement, by points: CGFloat) {
+        guard abs(points) > 1, window.exists else { return }
+        let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(
+            CGVector(dx: -2, dy: -2))
+        corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(CGVector(dx: points, dy: 0)))
+    }
 }

@@ -4,7 +4,9 @@ with it. The tour covered the editor only, Help ▸ Take the Tour was dimmed in 
 ▸ Show Getting Started changed nothing that could be seen there.*
 
 1. The first time the Logbook opens, a three-step tour shows its sidebar, its sessions and the
-   chosen session's detail. **Help ▸ Take the Tour** runs it again while the Logbook is in front.
+   chosen session's detail. Each card sits beside what it is about: the first just past the
+   sidebar, at the top of the middle, off the Getting Started list and off the empty Logbook's
+   **New Track Day…** (#761). **Help ▸ Take the Tour** runs it again while the Logbook is in front.
 2. With no session chosen, the detail column holds **Getting Started**: add a track day's files,
    say what was driven, make a video of a session, be coached through a lap, see how you are getting
    on. Each step is ticked from what the logbook holds (a car on every session, a project made from
@@ -14,4 +16,5 @@ with it. The tour covered the editor only, Help ▸ Take the Tour was dimmed in 
 4. **Hide** puts it away, leaving *No Session Selected*; **Help ▸ Show Getting Started** brings it
    back.
 
-Tests: `GettingStartedUITests.testTheLogbookHasAChecklistAndATour`.
+Tests: `GettingStartedUITests.testTheLogbookHasAChecklistAndATour`,
+`GettingStartedUITests.testTheTourStartsBesideTheSidebar`.

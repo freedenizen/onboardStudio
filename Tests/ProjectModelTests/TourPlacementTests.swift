@@ -23,6 +23,16 @@ struct TourPlacementTests {
         #expect(TourPlacement.card(avoiding: [.center]) == .trailing)
     }
 
+    /// The Logbook's first card sits just past the sidebar's edge, wherever that is (#761).
+    @Test func aCalloutBesideAColumnStartsPastItsEdge() {
+        #expect(TourPlacement.inset(besideColumnEndingAt: 200, tourStart: 0) == 216)
+        #expect(TourPlacement.inset(besideColumnEndingAt: 280, tourStart: 30, gap: 10) == 260)
+        // A hidden sidebar, or one not laid out yet: back to its third of the window.
+        #expect(TourPlacement.inset(besideColumnEndingAt: 0, tourStart: 0) == nil)
+        #expect(TourPlacement.inset(besideColumnEndingAt: 40, tourStart: 0) == nil)
+        #expect(TourPlacement.inset(besideColumnEndingAt: .nan, tourStart: 0) == nil)
+    }
+
     @Test func aCalloutPointsTowardsItsSubject() {
         #expect(TourPlacement.direction(from: .center, to: .leading) == -1)
         #expect(TourPlacement.direction(from: .trailing, to: .leading) == -1)

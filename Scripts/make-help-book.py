@@ -7,6 +7,13 @@ Writes <directory>/OnboardStudio.help: one page per `## ` section of the guide, 
 sheet, the images the guide uses and, on a Mac, the search indexes `hiutil` builds. Standard
 library only.
 
+Help Viewer's search finds pages, not headings: `hiutil` makes one search item per page, at the
+page's first anchor, so a search for a word lands at the top of its chapter. A heading with the
+line `<!-- help-topic -->` just above it is also written as a page of its own, `topic-<anchor>.html`,
+holding that heading and what follows it up to the next heading of its level or higher, so that a
+search for what it defines lands on it (#761). The chapter keeps the heading and its anchor; the
+topic page's anchors are `topic-<anchor>`, so `openHelpAnchor` still opens the chapter.
+
 The converter handles exactly the Markdown the guide uses: headings, wrapped paragraphs, bold,
 italic, inline code, links, images, ordered and unordered lists (nested, with multi-line and
 multi-paragraph items), tables, fenced code blocks and backslash escapes. A link to a heading that
@@ -38,6 +45,7 @@ class BuildError(Exception):
 # Block parsing
 
 LIST_RE = re.compile(r"^( *)([-*+]|\d{1,9}[.)])( +)(\S.*)?$")
+TOPIC_MARK_RE = re.compile(r"^<!-- help-topic -->\s*$")
 HEADING_RE = re.compile(r"^ {0,3}(#{1,6})[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
 FENCE_RE = re.compile(r"^ {0,3}(`{3,}|~{3,})\s*([^`\s]*)")
 TABLE_SEP_RE = re.compile(r"^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$")
@@ -450,6 +458,18 @@ def build(source, out_dir, version):
     repo_rel_dir = "docs" if rel.startswith("..") else ("" if rel == "." else rel.replace(os.sep, "/"))
     with open(source, encoding="utf-8") as f:
         lines = [l.rstrip("\n").expandtabs(4) for l in f.read().split("\n")]
+    # A topic mark is taken out (a blank line keeps the numbering) and remembered by the line of
+    # the heading under it.
+    topic_lines, fence = set(), False
+    for i, line in enumerate(lines):
+        if FENCE_RE.match(line):
+            fence = not fence
+        if fence or not TOPIC_MARK_RE.match(line):
+            continue
+        if i + 1 >= len(lines) or not HEADING_RE.match(lines[i + 1]) or HEADING_RE.match(lines[i + 1]).group(1) in ("#", "##"):
+            raise BuildError("%s:%d: a help-topic mark must be the line just above a ### or deeper heading" % (source, i + 1))
+        topic_lines.add(i + 2)
+        lines[i] = ""
     blocks = parse_blocks(lines, 1)
 
     # Slugs for every heading, in document order, the way GitHub makes them; and which page each
@@ -521,6 +541,44 @@ def build(source, out_dir, version):
             "\n".join(body),
         )
 
+    # The marked headings, each a page of its own as well (see the module's notes).
+    topics_written = 0
+    for s in sections:
+        chapter = s["slug"] + ".html"
+        for i, b in enumerate(s["blocks"]):
+            if b[0] != "h" or b[3] not in topic_lines:
+                continue
+            end = i + 1
+            while end < len(s["blocks"]) and not (s["blocks"][end][0] == "h" and s["blocks"][end][1] <= b[1]):
+                end += 1
+            part = s["blocks"][i:end]
+            own = dict(headings)
+            for h in part:
+                if h[0] == "h":
+                    own[id(h)] = "topic-" + headings[id(h)]
+            fname = "topic-%s.html" % headings[id(b)]
+            if fname in pages:
+                raise BuildError("two topic pages would be called %s" % fname)
+            ctx.page = fname
+            body = [
+                '<nav class="top"><a href="index.html">%s</a> &rsaquo; <a href="%s#%s">%s</a></nav>'
+                % (
+                    html.escape(title, quote=False),
+                    chapter,
+                    urllib.parse.quote(headings[id(b)], safe="-_"),
+                    inline(ctx, s["heading"][2]),
+                )
+            ]
+            render_blocks(ctx, part, own, body)
+            pages[fname] = page_html(
+                "%s - %s" % (plain_text(b[2]), BOOK_TITLE),
+                first_sentence(part),
+                "\n".join(body),
+            )
+            topics_written += 1
+    if topics_written != len(topic_lines):
+        raise BuildError("%d help-topic marks, %d topic pages written" % (len(topic_lines), topics_written))
+
     for fname, content in pages.items():
         with open(os.path.join(lproj, fname), "w", encoding="utf-8") as f:
             f.write(content)
@@ -558,7 +616,10 @@ def build(source, out_dir, version):
     else:
         print("make-help-book: hiutil not found; skipping the search indexes", file=sys.stderr)
 
-    print("wrote %s (%d pages: the index and %d sections)" % (bundle, len(pages), len(sections)))
+    print(
+        "wrote %s (%d pages: the index, %d sections and %d topic pages)"
+        % (bundle, len(pages), len(sections), topics_written)
+    )
 
 
 def main():

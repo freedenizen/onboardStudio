@@ -1,6 +1,7 @@
 import MediaKit
 import ProjectModel
 import SwiftUI
+import TelemetryKit
 
 /// The Corner Callout's inspector (#323): when the card appears and leaves, what it says, and its
 /// colours. What it compares with is the project's coaching reference, set in Project ▸ Coaching….
@@ -62,5 +63,26 @@ struct CornerCalloutInspector: View {
         var new = params
         change(&new)
         editor.updateObject(object.id, name: "Change \(name)") { $0.kind = .cornerCallout(new) }
+    }
+}
+
+extension CoachingSettings.Reference {
+    /// The session's own laps that Compared With offers, in its order: no rolling lap for a
+    /// session of runs (#552).
+    static func sessionLaps(runs: Bool) -> [Self] {
+        runs ? [.sessionBest, .compositeOptimal] : [.sessionBest, .fastestRolling, .compositeOptimal]
+    }
+
+    /// Its row in Compared With: the name, and what it is as its help tag, in the words of a
+    /// session's detail in the Logbook (#761).
+    @ViewBuilder var sessionLapChoice: some View {
+        let (name, term): (String, LapTerm?) =
+            switch self {
+            case .sessionBest: (CoachingReference.sessionBest.displayName, .best)
+            case .fastestRolling: (CoachingReference.fastestRolling.displayName, .fastestRolling)
+            case .compositeOptimal: (CoachingReference.compositeOptimal.displayName, .optimal)
+            default: ("", nil)
+            }
+        if let term { Text(name).tag(self).help(term.help()) }
     }
 }

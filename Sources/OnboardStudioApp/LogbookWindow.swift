@@ -44,8 +44,9 @@ import UniformTypeIdentifiers
     var trackDayRequest: TrackDayRequest?
     /// File ▸ New Track Day… asked for the sheet (#393).
     var newDayRequested = false
-    /// The Logbook's tour (#452): which callout is up, if any.
+    /// The Logbook's tour (#452): which callout is up, if any; and where the sidebar ends (#761).
     var tourStep: Int?
+    var sidebarEdge: CGFloat?
     /// Show Trends or Show Season in an import's report (#459), for the window to go to.
     var requestedView: ImportProgress.Destination?
     /// The day chosen in the sidebar, for the Testing menu and the ways in.

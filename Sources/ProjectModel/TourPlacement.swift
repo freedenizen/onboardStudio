@@ -16,6 +16,20 @@ public enum TourPlacement {
         [TourRegion.center, .trailing, .leading].first { !subjects.contains($0) } ?? .center
     }
 
+    /// How far in from the tour's leading edge a callout sits to be just beside a column — the
+    /// Logbook's sidebar — whose trailing edge is at `columnEdge`, with the tour's own leading edge
+    /// at `tourStart` in the same coordinates: `gap` past the column. `nil` when the column is out
+    /// of sight (hidden, or not yet laid out), and the callout goes back to its third of the
+    /// window. The Logbook's first card said "the sidebar" from the far side of the window, on
+    /// the Getting Started list, while the other two sat beside what they describe (#761).
+    public static func inset(
+        besideColumnEndingAt columnEdge: Double, tourStart: Double, gap: Double = 16, minimumColumn: Double = 80
+    ) -> Double? {
+        let column = columnEdge - tourStart
+        guard column.isFinite, column >= minimumColumn else { return nil }
+        return column + gap
+    }
+
     /// Which way a callout in `card` points to show `subject`: -1 towards the leading side, 1
     /// towards the trailing, 0 when it is on it (which `card(avoiding:)` never chooses).
     public static func direction(from card: TourRegion, to subject: TourRegion) -> Int {

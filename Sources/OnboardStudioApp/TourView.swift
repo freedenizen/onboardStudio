@@ -7,6 +7,9 @@ struct TourStep {
     let title: String
     let text: String
     let subjects: [TourRegion]
+    /// Sits just past the window's leading column — the Logbook's sidebar — when that is in view,
+    /// rather than in a third of the window (#761).
+    var besideLeadingColumn = false
 
     /// Where the callout sits: off everything it talks about (#672).
     var region: TourRegion { TourPlacement.card(avoiding: Set(subjects)) }
@@ -35,11 +38,20 @@ struct TourStep {
 struct TourCallouts: View {
     let steps: [TourStep]
     @Binding var step: Int?
+    /// Where the window's leading column ends, in global coordinates, for a step that sits beside
+    /// it; `nil` where no step does.
+    var leadingColumnEdge: CGFloat?
+    /// Where the tour's own leading edge is, in the same coordinates.
+    @State private var start: CGFloat = 0
 
     var body: some View {
         if let index = step, steps.indices.contains(index) {
             let current = steps[index]
-            ZStack(alignment: current.alignment) {
+            let inset =
+                current.besideLeadingColumn
+                ? leadingColumnEdge.flatMap { TourPlacement.inset(besideColumnEndingAt: $0, tourStart: start) } : nil
+            let arrow = inset == nil ? current.arrow : "arrow.left"
+            ZStack(alignment: inset == nil ? current.alignment : .topLeading) {
                 Color.black.opacity(0.35).ignoresSafeArea()
                     .onTapGesture { advance() }
                 VStack(alignment: .leading, spacing: 10) {
@@ -47,11 +59,11 @@ struct TourCallouts: View {
                         .accessibilityIdentifier("tour.step")
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         // Which way to look: the callout is beside what it describes, not on it.
-                        if let arrow = current.arrow, arrow == "arrow.left" {
+                        if let arrow, arrow == "arrow.left" {
                             Image(systemName: arrow).accessibilityHidden(true)
                         }
                         Text(current.title)
-                        if let arrow = current.arrow, arrow == "arrow.right" {
+                        if let arrow, arrow == "arrow.right" {
                             Image(systemName: arrow).accessibilityHidden(true)
                         }
                     }
@@ -69,7 +81,17 @@ struct TourCallouts: View {
                 .frame(width: 340)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
                 .shadow(radius: 12)
-                .padding(40)
+                // The card as one element, for a test to find where it is (#761).
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("tour.card")
+                .padding(
+                    inset.map { EdgeInsets(top: 24, leading: $0, bottom: 40, trailing: 40) }
+                        ?? EdgeInsets(top: 40, leading: 40, bottom: 40, trailing: 40))
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.frame(in: .global).minX
+            } action: {
+                start = $0
             }
         }
     }
@@ -123,8 +145,10 @@ struct LogbookTourOverlay: View {
                 title: "Days, circuits and cars",
                 text: "The sidebar narrows the sessions to a track day, a circuit, a car or a year. Begin a day "
                     + "with New Track Day…, or drop a day's files and videos on the window.",
-                // The sidebar, and the middle too: its buttons are what this says to press.
-                subjects: [.leading, .center]),
+                // The sidebar, and the middle too: its buttons are what this says to press. Beside
+                // the sidebar, at the top of the middle, over neither (#761); in the far third, as
+                // before, while the sidebar is hidden.
+                subjects: [.leading, .center], besideLeadingColumn: true),
             TourStep(
                 title: "Sessions",
                 text: isEmpty
@@ -143,9 +167,12 @@ struct LogbookTourOverlay: View {
     }
 
     var body: some View {
-        TourCallouts(steps: Self.steps(isEmpty: model.entries.isEmpty), step: $model.tourStep)
-            // A sheet is not part of the tour (#672).
-            .onChange(of: model.trackDayRequest?.id) { _, request in if request != nil { model.tourStep = nil } }
-            .onChange(of: model.newDayRequested) { _, asked in if asked { model.tourStep = nil } }
+        TourCallouts(
+            steps: Self.steps(isEmpty: model.entries.isEmpty), step: $model.tourStep,
+            leadingColumnEdge: model.sidebarEdge
+        )
+        // A sheet is not part of the tour (#672).
+        .onChange(of: model.trackDayRequest?.id) { _, request in if request != nil { model.tourStep = nil } }
+        .onChange(of: model.newDayRequested) { _, asked in if asked { model.tourStep = nil } }
     }
 }

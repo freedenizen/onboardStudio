@@ -147,7 +147,7 @@ struct LogbookTrendsView: View {
                     }
                 }
             }
-            .chartForegroundStyleScale(["Best": Color.accentColor, "Optimal": Color.green, "Rolling": Color.orange])
+            .lapLineStyles()
             .chartOverlay { proxy in
                 GeometryReader { geometry in
                     Rectangle().fill(.clear).contentShape(Rectangle())
@@ -160,7 +160,7 @@ struct LogbookTrendsView: View {
             .accessibilityLabel("Lap times by visit")
             .accessibilityValue(LogbookTrends.summary(of: points))
             .accessibilityIdentifier("logbook.trends.chart")
-            Text("Click a point to open that session.").font(.caption).foregroundStyle(.secondary)
+            Self.lapLegend
             if !lapGoals.isEmpty {
                 Text(goalCaption(lapGoals)).font(.caption).foregroundStyle(.secondary)
                     .accessibilityIdentifier("logbook.trends.goal")
@@ -300,7 +300,7 @@ extension LogbookTrendsView {
 
     private func rows(in layout: TrendsChartLayout) -> [Row] {
         zip(points, layout.positions).flatMap { point, position -> [Row] in
-            [("Best", point.best), ("Optimal", point.optimal), ("Rolling", point.rolling)].compactMap { kind, value in
+            zip(Self.lapLines.map(\.name), [point.best, point.optimal, point.rolling]).compactMap { kind, value in
                 value.map { Row(kind: kind, entryID: point.entryID, position: position, seconds: $0) }
             }
         }
@@ -427,5 +427,52 @@ extension View {
     /// Scrolled sideways where its column is narrower than it is, rather than clipped (#659).
     fileprivate func scrolledSideways() -> some View {
         ScrollView(.horizontal) { self }.scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+    }
+}
+
+/// The lap-time chart's three lines and its legend (#761).
+extension LogbookTrendsView {
+    /// A line of the lap-time chart: its name in the legend, its colour and the term it stands for.
+    struct LapLine {
+        let name: String
+        let color: Color
+        let term: LapTerm
+    }
+
+    static let lapLines = [
+        LapLine(name: "Best", color: .accentColor, term: .best),
+        LapLine(name: "Optimal", color: .green, term: .optimal),
+        LapLine(name: "Rolling", color: .orange, term: .fastestRolling),
+    ]
+
+    /// The legend, each name with what it is as its help tag, and what a click on the chart does.
+    static var lapLegend: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                ForEach(lapLines, id: \.name) { line in
+                    HStack(spacing: 4) {
+                        Circle().fill(line.color).frame(width: 8, height: 8).accessibilityHidden(true)
+                        Text(line.name)
+                    }
+                    .font(.caption).foregroundStyle(.secondary)
+                    .help(line.term.help())
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("logbook.trends.legend.\(line.name)")
+                }
+            }
+            Text("Click a point to open that session.").font(.caption).foregroundStyle(.secondary)
+        }
+    }
+}
+
+extension View {
+    /// The lap-time chart's colours. Its legend is a view of its own under the chart, for each name
+    /// to carry what it means as a help tag, as it does in a session's detail (#761): a chart's
+    /// legend is part of the chart's one accessibility element.
+    fileprivate func lapLineStyles() -> some View {
+        chartForegroundStyleScale(
+            domain: LogbookTrendsView.lapLines.map(\.name), range: LogbookTrendsView.lapLines.map(\.color)
+        )
+        .chartLegend(.hidden)
     }
 }

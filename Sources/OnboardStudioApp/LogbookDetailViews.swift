@@ -259,13 +259,17 @@ struct LogbookDetail: View {
                     }
                     row(
                         "Best \(noun)", entry.bestLap.map { TimeParsing.lapTimeString($0) },
-                        detail: entry.bestLapNumber.map { "\(noun) \($0)" }, identifier: "logbook.detail.best")
+                        detail: entry.bestLapNumber.map { "\(noun) \($0)" }, help: LapTerm.best.help(noun: noun),
+                        identifier: "logbook.detail.best", termsHelp: true)
                     row(
                         "Optimal \(noun)", entry.optimalLap.map { TimeParsing.lapTimeString($0) },
-                        detail: LapCountsMenu.sources(of: entry, noun: noun), identifier: "logbook.detail.optimal")
+                        detail: LapCountsMenu.sources(of: entry, noun: noun), help: LapTerm.optimal.help(noun: noun),
+                        identifier: "logbook.detail.optimal")
                     // A run's course ends at the finish: there is no rolling lap (#552).
                     if !entry.isRuns {
-                        row("Fastest rolling lap", entry.fastestRollingLap.map { TimeParsing.lapTimeString($0) })
+                        row(
+                            "Fastest rolling lap", entry.fastestRollingLap.map { TimeParsing.lapTimeString($0) },
+                            help: LapTerm.fastestRolling.help(), identifier: "logbook.detail.rolling")
                     }
                     row(
                         "Top speed", entry.topSpeed.map { speedUnit.text(metersPerSecond: $0) },
@@ -472,18 +476,22 @@ extension LogbookDetail {
         return parts.compactMap { $0 }.joined(separator: " · ")
     }
 
+    /// `help` is the label's help tag: what a term such as *Optimal lap* means. `termsHelp` ends the
+    /// row with the guide's help button for the best, optimal and rolling laps (#761).
     @ViewBuilder private func row(
-        _ label: String, _ value: String?, detail: String? = nil, identifier: String = ""
+        _ label: String, _ value: String?, detail: String? = nil, help: String? = nil, identifier: String = "",
+        termsHelp: Bool = false
     ) -> some View {
         if let value {
             GridRow {
-                Text(label).foregroundStyle(.secondary)
+                Text(label).foregroundStyle(.secondary).help(help ?? "")
                 HStack(spacing: 6) {
                     Text(value).monospacedDigit().accessibilityIdentifier(identifier)
                     if let detail {
                         Text(detail).foregroundStyle(.secondary)
                             .accessibilityIdentifier(identifier.isEmpty ? "" : identifier + ".detail")
                     }
+                    if termsHelp { LapTermsHelpButton(noun: noun) }
                 }
             }
         }

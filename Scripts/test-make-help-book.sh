@@ -41,14 +41,36 @@ for f in "$bundle/Contents/Info.plist" "$lproj/index.html" "$lproj/style.css"; d
 done
 check "the generator exits 0 and writes Info.plist, index.html and style.css" "$missing"
 
-# 2. One page per `## ` heading (headings inside fenced code do not count).
+# 2. One page per `## ` heading (headings inside fenced code do not count), and one more for
+# each heading marked as a help topic (#761).
 want=$(awk '/^```/ { fence = !fence } !fence && /^## / { n++ } END { print n + 0 }' "$guide")
-have=$(find "$lproj" -maxdepth 1 -name '*.html' ! -name index.html | wc -l | tr -d ' ')
+have=$(find "$lproj" -maxdepth 1 -name '*.html' ! -name index.html ! -name 'topic-*' | wc -l | tr -d ' ')
 if [ "$want" = "$have" ] && [ "$want" -gt 0 ]; then
   pass "one page per section ($have pages for $want '## ' headings)"
 else
   fail "one page per section" "the guide has $want '## ' headings, the bundle has $have section pages"
 fi
+marks=$(awk '/^```/ { fence = !fence } !fence && /^<!-- help-topic -->/ { n++ } END { print n + 0 }' "$guide")
+topics=$(find "$lproj" -maxdepth 1 -name 'topic-*.html' | wc -l | tr -d ' ')
+problems=""
+[ "$marks" = "$topics" ] || problems="$marks marks, $topics topic pages"
+check "one topic page per help-topic mark ($topics for $marks)" "$problems"
+# The lap terms are what the mark was made for: a search for them lands on their definition.
+lap_anchor="best-lap-optimal-lap-and-fastest-rolling-lap"
+lap_topic="topic-$lap_anchor.html"
+problems=""
+if [ -s "$lproj/$lap_topic" ]; then
+  grep -q "<a name=\"topic-$lap_anchor\"></a>" "$lproj/$lap_topic" ||
+    problems="its heading's anchor is not topic-$lap_anchor"$'\n'
+  grep -q "href=\"2-your-track-days-the-logbook.html#$lap_anchor\"" "$lproj/$lap_topic" ||
+    problems="${problems}no link back to the definition in its chapter"$'\n'
+  # The chapter keeps the anchor the app's help button opens, and only the chapter has it.
+  n=$(cat "$lproj"/*.html | grep -c "<a name=\"$lap_anchor\"></a>" || true)
+  [ "$n" = 1 ] || problems="${problems}the help button's anchor is in $n pages, not 1"
+else
+  problems="$lap_topic is missing"
+fi
+check "the lap terms have a topic page of their own, and the chapter keeps the anchor" "$problems"
 
 # 3 to 6 share a python helper that reads the generated pages.
 pycheck() {
@@ -157,8 +179,37 @@ if command -v hiutil >/dev/null 2>&1; then
     [ -s "$lproj/$f" ] || problems="$problems$f is missing or empty"$'\n'
   done
   check "both search indexes exist and are not empty" "$problems"
+  # hiutil 2's own listing modes (-F, -A, -T) answer "Index format no longer supported", so the
+  # Spotlight index is read for what it is: an LZFSE-compressed keyed archive holding one search
+  # item per page, at the page's path and first anchor. Help Viewer lists these items as its
+  # results, so a page of its own is what makes a search for the lap terms land on them (#761).
+  if command -v compression_tool >/dev/null 2>&1; then
+    compression_tool -decode -a lzfse -i "$lproj/search.cshelpindex" -o "$work/cs.plist"
+    problems=$(python3 -I -c '
+import plistlib, sys
+archive = plistlib.load(open(sys.argv[1], "rb"))
+items = [o for o in archive["$objects"] if isinstance(o, bytes) and b"CSSearchableItemAttributeSet" in o]
+want = ("/%s.html#%s" % (sys.argv[2], sys.argv[2])).encode()
+found = [o for o in items if want in o]
+if not found:
+    print("no search item for %s among %d" % (want.decode(), len(items)))
+elif not all(w in found[0].lower() for w in (b"optimal", b"rolling")):
+    print("the search item of the topic page does not hold the words optimal and rolling")
+' "$work/cs.plist" "topic-$lap_anchor")
+    check "the search index has an item for the lap terms' topic page" "$problems"
+  else
+    pass "the search index has an item for the lap terms' topic page (skipped: no compression_tool)"
+  fi
 else
   pass "both search indexes exist and are not empty (skipped: no hiutil)"
+fi
+
+# 8b. A topic mark that is not above a heading fails the build.
+printf '# A guide\n\n## First\n\n<!-- help-topic -->\nNot a heading.\n' >"$work/mark.md"
+if "$scripts/make-help-book.py" --source "$work/mark.md" --out "$work/mark-out" >/dev/null 2>&1; then
+  fail "a help-topic mark above no heading fails the build" "the generator exited 0"
+else
+  pass "a help-topic mark above no heading fails the build"
 fi
 
 # 9. A broken link in the source fails the build.
