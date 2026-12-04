@@ -31,8 +31,8 @@ documentation='^(docs/|\.claude/|[^/]+\.md$|LICENSE$)'
 # had done it (#693). ci.yml, the two ui-shard workflows it calls and this script are here
 # because the build-once/shard plumbing and the decision to run it live in them: a change to any
 # of them that skipped the suite would be a change to the UI tests that the UI tests never saw
-# (#142).
-app='^(Sources/|Tests/Fixtures/|UITests/|Package\.(swift|resolved)$|project\.yml$|\.github/workflows/(ci|ui-shard|ui-shard-run)\.yml$|Scripts/ci-changes\.sh$)'
+# (#142). resolve-packages.sh is that plumbing too: the build job and every shard run it (#779).
+app='^(Sources/|Tests/Fixtures/|UITests/|Package\.(swift|resolved)$|project\.yml$|\.github/workflows/(ci|ui-shard|ui-shard-run)\.yml$|Scripts/(ci-changes|resolve-packages)\.sh$)'
 
 # The one target under Sources/ that the app does not link: the `onboard` tool's own commands.
 command_line='^Sources/OnboardStudioCLI/'
