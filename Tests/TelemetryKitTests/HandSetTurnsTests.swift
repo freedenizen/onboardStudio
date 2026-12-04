@@ -130,6 +130,11 @@ struct HandSetTurnsTests {
         #expect(abs(reach.before - 35) < 6)
         #expect(abs(reach.after - 55) < 6)
         #expect(HandSetTurns.reach(of: TurnName(label: "x", latitude: 0, longitude: 0)).before == 40)
+        // On the lap it was set on, its apex is exactly where it was put, whatever its reach.
+        for apex in [100, 101, 102, 200] {
+            let set = HandSetTurns.turn(label: "4", apex: apex, before: 35, after: 55, on: path)
+            #expect(HandSetTurns.corner(for: set, on: path)?.apexDistance == path.distances[apex])
+        }
     }
 
     @Test func aReferenceFromAnotherSessionHasTheCircuitsTurns() throws {

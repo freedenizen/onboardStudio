@@ -37,19 +37,33 @@ public enum HandSetTurns {
             let exit: Int
             let score: Double
         }
-        var best: Pass?
-        for index in 0..<path.count {
-            let apart = metres(path, index, turn.latitude, turn.longitude)
-            guard apart <= CornerNaming.matchRadiusMeters else { continue }
-            let entry = path.offset(index, by: -before) ?? 0
-            let exit = path.offset(index, by: after) ?? path.count - 1
-            var score = apart
-            if let entryPoint { score += metres(path, entry, entryPoint.latitude, entryPoint.longitude) }
-            if let exitPoint { score += metres(path, exit, exitPoint.latitude, exitPoint.longitude) }
-            if best.map({ score < $0.score }) ?? true {
-                best = Pass(apex: index, entry: entry, exit: exit, score: score)
+        // Each pass of the lap within reach of the apex, at its point nearest the apex: a pass is a
+        // run of points within reach, so a lap that passes twice has two.
+        var passes: [[Int]] = []
+        for index in 0..<path.count
+        where metres(path, index, turn.latitude, turn.longitude) <= CornerNaming.matchRadiusMeters {
+            if let last = passes.last?.last, last == index - 1 {
+                passes[passes.count - 1].append(index)
+            } else {
+                passes.append([index])
             }
         }
+        // Where the apex sits is where the driver put it; the entry and exit only tell the passes
+        // apart.
+        let candidates = passes.compactMap { pass -> Pass? in
+            guard
+                let apex = pass.min(by: {
+                    metres(path, $0, turn.latitude, turn.longitude) < metres(path, $1, turn.latitude, turn.longitude)
+                })
+            else { return nil }
+            let entry = path.offset(apex, by: -before) ?? 0
+            let exit = path.offset(apex, by: after) ?? path.count - 1
+            var score = metres(path, apex, turn.latitude, turn.longitude)
+            if let entryPoint { score += metres(path, entry, entryPoint.latitude, entryPoint.longitude) }
+            if let exitPoint { score += metres(path, exit, exitPoint.latitude, exitPoint.longitude) }
+            return Pass(apex: apex, entry: entry, exit: exit, score: score)
+        }
+        let best = candidates.min { $0.score < $1.score }
         guard let best else { return nil }
         let indices = path.walk(from: best.entry, to: best.exit)
         let bearings = zip(indices, indices.dropFirst()).map { path.bearing(from: $0, to: $1) }
