@@ -14,7 +14,12 @@ another day — only removed and added again.*
    circuit say, the days at its circuit, then the others. Choose one and the session moves, with
    its clips; it takes the new day's car and driver if it had the old day's.
 4. Or drag the session from the table onto a day in the sidebar.
+5. A day on the wrong date is put right in its header's **Date** field. Its calendar closes with
+   Escape or a click outside it, the window carries on taking clicks, and **Edit ▸ Undo Change
+   Date** takes the date back.
 
 Tests: `LogbookCorrectionsUITests.testSeveralSessionsAreRemovedAndUndone`,
-`LogbookCorrectionsUITests.testASessionIsMovedByItsMenuAndByADrag`, `LogbookMenuUITests` (⌘⌫ and
+`LogbookCorrectionsUITests.testASessionIsMovedByItsMenuAndByADrag`,
+`LogbookCorrectionsUITests.testEscapeOnADaysCalendarLeavesTheLogbookTakingClicks` (a day's date
+put right, its calendar closed with Escape, #788), `LogbookMenuUITests` (⌘⌫ and
 ⌘Z). Model: `LogbookCorrectionsTests`.
