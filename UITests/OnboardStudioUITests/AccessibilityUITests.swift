@@ -25,8 +25,11 @@ final class AccessibilityUITests: OnboardStudioUITestCase {
         XCTAssertEqual(unnamed, [], "Controls VoiceOver cannot name")
         // The toolbar's menus in particular were read by their symbols' names (#153), and by
         // one of their two names still were once SwiftUI had rebuilt them (#691).
-        expectToolbarMenu("toolbar.addObject", isNamed: "Add Object")
-        expectToolbarMenu("toolbar.layout", isNamed: "Layout")
+        expectMenu("toolbar.addObject", isNamed: "Add Object")
+        expectMenu("toolbar.layout", isNamed: "Layout")
+        // And a menu in a view: with `.accessibilityLabel` on it, macOS 27 named it by its symbol
+        // (#769).
+        expectMenu("preview.tools", isNamed: "Picture Tools")
     }
 
     /// Text reads against what is behind it in the light appearance, which is what CI runners and

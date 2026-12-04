@@ -46,7 +46,6 @@ struct SessionsSelectionDetail: View {
                                 Label("Cars in the Logbook", systemImage: "car")
                             }
                             .labelStyle(.iconOnly).fixedSize()
-                            .accessibilityLabel("Cars in the Logbook")
                             .help("Give all of them a car the logbook already knows")
                             .accessibilityIdentifier("logbook.selection.car.known")
                         }

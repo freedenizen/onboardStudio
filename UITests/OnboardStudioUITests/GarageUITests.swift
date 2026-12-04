@@ -106,6 +106,8 @@ final class GarageUITests: OnboardStudioUITestCase {
         retype(sessionCar, "Loan Car")
         let loan = sidebar.staticTexts["Loan Car"]
         XCTAssertTrue(loan.waitForExistence(timeout: Self.timeout), "No Loan Car")
+        // Named for what it lists, not for its symbol, once the edit has rebuilt it (#769).
+        expectMenu("logbook.detail.car.known", isNamed: "Cars in the Logbook")
         loan.click()
         expect(subtitle, toContain: "1 session on 1 day")
         XCTAssertTrue(notes.waitForExistence(timeout: Self.timeout), "No notes for the car")
