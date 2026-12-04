@@ -156,14 +156,10 @@ struct CoachingContent: View {
                     get: { selection.reference }, set: { setReference($0, selection: selection) })
             ) {
                 Section("This session") {
-                    Text(CoachingReference.sessionBest.displayName).tag(CoachingSettings.Reference.sessionBest)
                     // A run's course ends at the finish: there is no rolling lap to offer (#552).
-                    if !laps.areRuns {
-                        Text(CoachingReference.fastestRolling.displayName)
-                            .tag(CoachingSettings.Reference.fastestRolling)
+                    ForEach(CoachingSettings.Reference.sessionLaps(runs: laps.areRuns), id: \.self) { reference in
+                        reference.sessionLapChoice
                     }
-                    Text(CoachingReference.compositeOptimal.displayName)
-                        .tag(CoachingSettings.Reference.compositeOptimal)
                     ForEach(laps.filter { $0.number != selection.lapNumber }, id: \.number) { lap in
                         Text(lapTitle(lap, selection: selection)).tag(CoachingSettings.Reference.lap(lap.number))
                     }

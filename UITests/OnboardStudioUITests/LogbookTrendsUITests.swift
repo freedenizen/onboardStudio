@@ -31,6 +31,11 @@ final class LogbookTrendsUITests: OnboardStudioUITestCase {
         // One circuit in the logbook, so the trends are of it without choosing: the chart and the corners.
         let chart = app.descendants(matching: .any).matching(identifier: "logbook.trends.chart").firstMatch
         XCTAssertTrue(chart.waitForExistence(timeout: Self.timeout), "No lap-time chart")
+        // Its legend is the view's own, for each name to carry what it means as a help tag (#761).
+        for name in ["Best", "Optimal", "Rolling"] {
+            let entry = app.descendants(matching: .any).matching(identifier: "logbook.trends.legend.\(name)").firstMatch
+            XCTAssertTrue(entry.exists, "No \(name) in the lap-time chart's legend")
+        }
         let summary = app.staticTexts["logbook.trends.summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout))
         // Both fixture sessions carry no date, so both are the day they were entered (#424).

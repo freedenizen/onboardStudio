@@ -40,7 +40,8 @@ Untick *Open the Logbook at launch* in **Settings ▸ Logbook** to start on a bl
 **Window ▸ Logbook** (⌃⌘L) brings it back. While it is open it is also listed by name at the foot
 of the **Window** menu with the other open windows, so a project in front of it never hides it;
 Coaching, Replay, Analysis and the app's other windows are listed there too while they are open. **Help ▸ Open the Sample Project** opens a short clip
-with a synthetic log if you just want to poke around.
+with a synthetic log if you just want to poke around, and **Help ▸ Keyboard Shortcuts** lists every
+key the app has ([The menu bar and the keyboard](#the-menu-bar-and-the-keyboard)).
 
 **Coming back to it.** The Logbook opens where you left it: on the day, circuit, car or year
 chosen in the sidebar, in the view it was showing (Sessions, Trends, Season or Analysis), with the
@@ -269,7 +270,8 @@ them from. If another sheet is open on that window just then, the report waits f
 the bar says *The files are in the logbook* with **Show Report**. Files added while others are
 still being read wait their turn.
 
-**Stop**, beside **Continue in Background** on the sheet and in the Logbook's bar, ends the reading
+**Stopping the reading.** To stop or cancel adding files part of the way, press **Stop**, beside
+**Continue in Background** on the sheet and in the Logbook's bar. It ends the reading
 once the file in hand is read: what was added stays in the logbook, and the report comes up as usual,
 its first line saying how many of the files were read before it stopped (*Stopped after 3 of 20
 files.*). The files not reached are not listed. **Edit ▸ Undo Add Files** still takes back what was
@@ -332,6 +334,21 @@ rather than show it at the wrong moment: make a project from the session (**New 
 the video up there, with **Sync**. When the clip's file cannot be found, put it back and choose
 **Try Again**. Giving the clip to another session, or to **Not assigned**, forgets where it was
 lined up.
+
+**A recording that became a session of its own.** A camera recording whose clock was wrong and
+that was filed by its own date (**Put on Its Own Day**, or an earlier version's **Add to That
+Day**) is a session of its own: a row in the table read from the camera's GPS, while the session it
+filmed has no video. To give it to its session:
+
+1. If it is on another day, select its session and choose **Session ▸ Move to Day** with the day it
+   was filmed on, or drag it onto that day in the sidebar. Its clip goes with it.
+2. Under **Clips** in that day's header, choose the session it filmed in the clip's pop-up. The
+   recording is then that session's video, and is lined up with it as above.
+3. The recording's own session is left behind with no video. Select it and choose **Remove from
+   Logbook** (⌘⌫): the clip stays on the day with the session you gave it.
+
+Each step is one ⌘Z, and the day you moved it from stays, empty, until you remove it with the trash
+button in its header.
 
 ### Conditions and notes
 
@@ -550,6 +567,28 @@ archive it ran from the start of the log, out-lap and all — so a best lap can 
 of complete laps can go up by one. A session whose file is not where the logbook has it is named in
 the line and left as it was; it is offered again once the file is back.
 
+<!-- help-topic -->
+### Best lap, optimal lap and fastest rolling lap
+
+A session's detail sums it up in its best lap, its optimal lap and its fastest rolling lap. Each
+name has a help tag that says what it is (rest the pointer on it), and the round **?** button at the
+end of the **Best lap** row opens the guide here.
+
+- **Best lap**: the session's quickest complete lap, timed from the line to the line, as a timing
+  screen shows it.
+- **Optimal lap**: the best sector of each lap spliced together, a lap you have already driven in
+  pieces. The row says which laps it is made of ("laps 4, 6 and 7"), and the sectors are the ones in
+  the lap table under it ([A session's laps](#a-sessions-laps)).
+- **Fastest rolling lap**: the quickest lap-length stretch of the session starting anywhere, not
+  only at the timing line. The line often cuts your best run of corners in two, so the rolling lap
+  is often quicker than any timed lap.
+
+A session of runs on a point-to-point course has a **Best run** and an **Optimal run**, and no
+rolling one ([Runs and courses](#runs-and-courses)). A lap you leave out is never any of the three
+([Laps that don't count](#laps-that-dont-count)). **Trends** draws all three for every session at a
+circuit ([Trends](#trends)), and **Coaching** can read a lap against any of them
+([All corners](#all-corners)).
+
 ### A session's laps
 
 The detail lists a session's laps as a timing screen does, one row a lap:
@@ -613,6 +652,20 @@ The rating is not changed by it, the channels keep every reading, and a speedome
 in a video still shows what the file says. Sessions added before this was done are read again from
 their files in the background when the Logbook opens, so the Season's distance comes right
 without choosing each one; one whose file cannot be found keeps the figures it had.
+
+**A camera's recording rated poor, with no logger file.** A camera's GPS is often poorer than a
+logger's: it sits inside the car, behind glass. What you can do about such a session:
+
+- **Add the logger's file**, if one was recording: **Add Files…** with the day chosen. The logger's
+  session is added beside the camera's, with its own rating. Under **Clips** in the day's header,
+  give the recording to the logger's session if its pop-up does not name it already, then remove
+  the camera's own session (**Remove from Logbook**, ⌘⌫), as for
+  [a recording that became a session of its own](#the-days-clips).
+- **Leave it as it is.** Its top speed, its laps' **Top** and **Min** and its distance already leave
+  out the stretches with no proper fix and the jumps (above). Its lap times, the corners and
+  Coaching are read from the positions as they are, so a lap timed across a jump can be wrong:
+  leave such a lap out ([Laps that don't count](#laps-that-dont-count)). The video is not affected.
+- **Remove it** from the Logbook (**Remove from Logbook**, ⌘⌫) if it tells you nothing.
 
 ### What you can do with a session
 
@@ -683,7 +736,9 @@ knows where it is, once, when the project opens.
 
 ### The menu bar and the keyboard
 
-Everything the Logbook does is in the menu bar too, with keys for the common things. The
+Everything the Logbook does is in the menu bar too, with keys for the common things.
+**Help ▸ Keyboard Shortcuts** opens a window listing every key the app has, the Logbook's and the
+editor's. The
 **Session** menu, between View and Project, acts on the session whose detail is on show, as the
 buttons at the foot of the detail do: **New Project from Session** (⇧⌘N, with the template the last
 New Project used) or **New Project from Session with Template**, **Add to Current Project**,
@@ -699,7 +754,7 @@ buttons' names under their icons, or leaves out the ones you never use. **Edit �
 Files…** does, from any window: on the day chosen in the sidebar, else each file on its own day.
 With no project in front, the project's own menus — Project, Arrange, Marker, Playback — are dimmed
 and their keys are left alone, so Space, Delete and the letters do nothing unexpected in the
-Logbook. **Help ▸ Keyboard Shortcuts** lists the Logbook's keys with the rest.
+Logbook.
 
 ### A session's telemetry, for another app
 
@@ -834,7 +889,8 @@ data alignment all treat the sequence as a single video, and clips may have diff
 play with a black bar either side, the gauges half on the picture and half on a bar. So a video
 added to play across the whole frame is cropped to the frame's shape as it comes in — an eighth
 off the top and the bottom of a 4:3 picture — and the status line says so. It is an ordinary
-crop: **Edit ▸ Undo Fill the Frame** puts the bars back at once, **Reset Crop** does it later, and
+crop: **Edit ▸ Undo Fill the Frame** puts the bars back at once, **Reset Crop** does it later
+(select the video in the sidebar: it is in the inspector's **Crop** section), and
 **Crop on Preview** moves the crop up or down to choose what is kept. A video is left whole when
 filling would cut away more than half of it (a phone held upright), when it plays in a part of the
 frame (picture-in-picture, the band of **Social (9:16)**), and when a video already in the project
@@ -843,13 +899,17 @@ before changes nothing: it keeps the framing it has.
 
 Two settings shape the picture, and they answer different questions:
 
-- **Crop** (this video, in the video inspector) is for what should never show: a visor edge, the
-  bonnet, the mount. Cut any edge back with **Top**, **Bottom**, **Left** and **Right**, turn the
-  picture with **Rotation** and flip it; **Reset Crop** shows the whole picture again, upright.
+- **Crop** (this video: select it in the sidebar, and it is the inspector's **Crop** section) is
+  for what should never show: a visor edge, the bonnet, the mount. Cut any edge back with **Top**,
+  **Bottom**, **Left** and **Right**, turn the picture with **Rotation** and flip it; **Reset Crop**
+  shows the whole picture again, upright.
   **Reset Crop** is also in the inspector of the **Camera** object that shows the video — whose
   **Crop** section says what the crop is now, has **Crop on Preview**, and **Show Crop Settings**
-  for every edge — and in the bar above the preview while you crop on it. All three are one step
-  of Undo, *Undo Reset Crop*.
+  for every edge — and in the bar above the preview while you crop on it. All three are the same
+  button: they reset this one video's own picture, and each is one step of Undo, *Undo Reset Crop*.
+  The bar's other tool, **Frame**, is the project's and not the video's: there the button reads
+  **Reset Frame** and shows the whole shot of every video again, leaving each video's crop as it
+  is.
   To crop by eye, choose **Crop on Preview** (or **View ▸ Crop Picture**, ⇧C): the preview shows
   the whole picture with the crop over it, the cut-away parts dimmed. Drag an edge or a corner in,
   or inside to move it; **Shape** holds it to 16:9, 9:16, 4:3, Square or the picture's own shape;
@@ -1691,10 +1751,11 @@ Thunderhill, 23 Aug 2026, lap 3 (1:43.20)*, and against your best lap *against y
 ### All corners
 
 In All Corners, choose the **Lap** (it starts on the lap at the playhead)
-and what it is **Compared with**: your **best lap**; the **fastest rolling lap** — the quickest
-lap-length stretch of the session starting anywhere, which the timing line often cuts in two and
-which is frequently quicker than any timed lap; the **optimal lap (spliced)** — the best sector of
-each lap joined into one, the lap you have already shown you can do; **another lap**; or a lap of
+and what it is **Compared with**: your **best lap**; the **fastest rolling lap**, often quicker
+than any timed lap; the **optimal lap (spliced)**, the best sector of each lap joined into one (the
+three are explained under
+[Best lap, optimal lap and fastest rolling lap](#best-lap-optimal-lap-and-fastest-rolling-lap), and
+each has that sentence as its help tag in the menu); **another lap**; or a lap of
 **another data file** in the project, which is how you compare with a friend's or an instructor's
 session (the two lines are matched by position, so a different line through a corner still meets
 the same corner); or, when the logbook has other sessions at this circuit, a **Logbook** session —
@@ -1994,7 +2055,8 @@ logbook has nothing to offer.
 ![Trends for one circuit: the best, optimal and rolling lap of every session from March to October with two goals as dashed lines, the spread of each session's flying laps, how much of the car's grip was used, and the latest day's best lap against the day before, corner by corner](images/trends.png)
 
 **Trends** (with a circuit chosen in the sidebar) answers whether you are getting quicker: a chart
-of the best, optimal and fastest rolling lap of every session with a sentence on how far the best
+of the best, optimal and fastest rolling lap of every session (rest the pointer on **Best**,
+**Optimal** or **Rolling** in its legend for what each is) with a sentence on how far the best
 moved from your first day there to your last, narrowed to one car when you have more than one there;
 each session's spread of flying laps as consistency. Both charts space the sessions evenly in the
 order you drove them, grouped by track day with the date under each day and a dashed line between
@@ -2256,7 +2318,10 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
   get timestamp sync back, turn GPS on in the camera or let GoPro Quik set its clock.
 - **A GoPro clip appears upside down.** Onboard Studio honours the camera's orientation flag; select
   the video and set **Rotation** to 180° in the inspector's **Crop** section if the camera was
-  mounted inverted without setting it.
+  mounted inverted without setting it. Coaching's **Watch** and the **Data** view's picture play
+  the recording as the camera wrote it, chapters joined, and leave a project's **Rotation** aside:
+  a recording the camera marked as upside down plays upright there, and one it did not mark plays
+  upside down there even when the video you make from a project is upright.
 - **Stabilisation does little, or nothing.** Choose the method the camera supports: *From camera
   motion data* needs a GoPro HERO8 or later recorded with HyperSmooth off; otherwise use *From the
   picture* or *With Gyroflow*. A shot that is mostly deliberate movement (looking around in the
@@ -2275,7 +2340,8 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
   or drag it onto the day in the Logbook's sidebar; ⌘Z puts it back. A camera or logger with its
   clock wrong is the usual cause: **Add to This Day** in the import sheet puts such files on the day
   you chose; a recording among them whose clock matches no session there goes with the day's one
-  session that has no video.
+  session that has no video. A recording that is a session of its own is put with the session it
+  filmed in three steps: [A recording that became a session of its own](#the-days-clips).
 - **One car is spelt two ways.** Choose either under **Cars** in the sidebar, **Rename…**, and type
   the other's name: they become one car, with both cars' notes.
 - **A clip is on no session.** Its row under **Clips** in the day's header says it overlaps none;

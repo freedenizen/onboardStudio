@@ -1,5 +1,6 @@
 import ProjectModel
 import SwiftUI
+import TelemetryKit
 
 /// The stat card's title, what it counts over and which numbers it shows (#151).
 struct StatCardInspector: View {
@@ -21,13 +22,17 @@ struct StatCardInspector: View {
             .accessibilityIdentifier("statCard.scope")
             Toggle(
                 params.scope == .session ? "Best lap" : "Difference to the best",
-                isOn: field(\.showBestLap, "Best Lap"))
+                isOn: field(\.showBestLap, "Best Lap")
+            )
+            .help(
+                params.scope == .session
+                    ? LapTerm.best.help() : "How far the lap at the playhead was off the session's best lap")
             Toggle("Top speed", isOn: field(\.showTopSpeed, "Top Speed"))
             if params.showTopSpeed {
                 SpeedUnitPicker(editor: editor, object: object, selection: field(\.speedUnit, "Speed Unit"))
             }
             Toggle("Optimal lap", isOn: field(\.showOptimalLap, "Optimal Lap"))
-                .help("The best sectors of the session spliced into one lap; shown when the data has sectors")
+                .help(LapTerm.optimal.help() + "; shown when the data has sectors")
             if params.scope == .session { Toggle("Laps completed", isOn: field(\.showLapCount, "Laps Completed")) }
             Toggle("0–60 time", isOn: field(\.showLaunch, "0–60 Time"))
                 .help("The quickest launch from standing still: 0–60 mph, or 0–100 km/h in km/h")

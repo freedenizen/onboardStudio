@@ -136,6 +136,12 @@ extension LogbookWindow {
             }
         }
         .accessibilityIdentifier("logbook.sidebar")
+        // Where it ends, in global coordinates, for the tour's first card to sit beside it (#761).
+        .onGeometryChange(for: CGFloat.self) {
+            $0.frame(in: .global).maxX
+        } action: {
+            model.sidebarEdge = $0
+        }
     }
 
     /// A car's right-click menu in the sidebar: the car header's corrections (#490, #454).

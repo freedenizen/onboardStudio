@@ -98,6 +98,10 @@ final class LogbookUITests: OnboardStudioUITestCase {
         XCTAssertEqual(read.label, "Read It Again")
         read.click()
         expect(laps, toRead: "1 complete of 2")
+        // The best lap's row ends with the help button on the three lap terms (#761).
+        let termsHelp = app.buttons["logbook.detail.lapTermsHelp"]
+        XCTAssertTrue(termsHelp.waitForExistence(timeout: Self.timeout), "No help button beside the best lap")
+        XCTAssertEqual(termsHelp.label, "Help on Best, Optimal and Rolling Laps")
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: offer)
         XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: Self.timeout), .completed, "Still offered once read")
     }
