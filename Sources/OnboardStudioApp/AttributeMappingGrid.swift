@@ -31,21 +31,24 @@ struct AttributeMappingGrid: View {
     @ScaledMetric(relativeTo: .body) private var rowInset: CGFloat = 4
 
     var body: some View {
-        Group {
-            if rows.isEmpty {
-                ContentUnavailableView.search(text: filter)
-            } else {
-                table
-            }
-        }
-        .safeAreaInset(edge: .top, spacing: 0) {
+        // The notice sits above the table rather than in a safe-area inset of it. An inset whose
+        // height settles only once its words wrap moved the scroll view's content under the pinned
+        // header after it had been laid out, so the window opened with its first row half hidden
+        // (#789). Above the scroll view, it leaves the content where it starts.
+        VStack(spacing: 0) {
             if let notice = unnamedNotice {
-                VStack(spacing: 0) {
-                    unnamedChannels(notice)
-                    Divider()
-                }
-                .background(.bar)
+                unnamedChannels(notice)
+                    .background(.bar)
+                Divider()
             }
+            Group {
+                if rows.isEmpty {
+                    ContentUnavailableView.search(text: filter)
+                } else {
+                    table
+                }
+            }
+            .frame(maxHeight: .infinity)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
@@ -64,15 +67,17 @@ struct AttributeMappingGrid: View {
     /// loop is the reading order — along a row, then down to the next.
     private var table: some View {
         let waiting = waiting
-        let ranges = columnRanges
+        let details = columnDetails
+        let likely = likelyColumns
+        let columns = sourceColumns
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                     Section {
                         ForEach(Array(rows.enumerated()), id: \.element.identifier) { index, role in
                             AttributeRow(
-                                role: role, level: scope.level, resolver: resolver, columns: sourceColumns,
-                                columnRanges: ranges,
+                                role: role, level: scope.level, resolver: resolver, columns: columns,
+                                columnDetails: details, likely: likely[role] ?? [],
                                 detected: detectedUnits[role.identifier],
                                 detectedSource: detectedSources[role.identifier],
                                 waiting: waiting[role.identifier],
@@ -151,6 +156,8 @@ struct AttributeMappingGrid: View {
         }
         .font(.caption).foregroundStyle(.secondary)
         .accessibilityAddTraits(.isHeader)
+        // On each title, as an HStack's identifier is: what a test measures the rows against.
+        .accessibilityIdentifier("attributes.header")
         .padding(.horizontal)
         .padding(.vertical, rowInset)
         .background(.bar)
@@ -222,11 +229,18 @@ struct AttributeMappingGrid: View {
     /// The columns to offer as sources. Taken from whichever file is in view even at the wider
     /// scopes: a logger writes the same columns every time, so the open file is the best list
     /// there is for saying what every later import should do.
-    private var sourceColumns: [String] { session?.sourceColumns ?? [] }
+    /// Each name once: a name the file gives more than one column is one choice, since the first
+    /// of them is the one read (#789).
+    private var sourceColumns: [String] { SourceColumnList.unique(session?.sourceColumns ?? []) }
 
-    /// The lowest and highest value of each column the file gave no name, by column, for the
-    /// column menu to tell them apart (#755). Named columns have none.
-    private var columnRanges: [String: String] { session.map { UnnamedChannels.ranges(in: $0) } ?? [:] }
+    /// What tells the columns apart, by column, for the column menu: the lowest and highest value
+    /// of each the file gave no name (#755), and what the others of a repeated name are (#789).
+    private var columnDetails: [String: String] { session.map { SourceColumnList.details(in: $0) } ?? [:] }
+
+    /// The columns with no name likeliest to be each attribute, which the menu offers first (#789).
+    private var likelyColumns: [ChannelRole: [String]] {
+        editor?.likelyColumns(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
+    }
 
     /// The attributes that gauges on show need and have no data for, by identifier (#755). They
     /// are what the next step's Map Attributes… sent the user to map, so they are always listed.

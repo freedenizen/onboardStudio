@@ -168,7 +168,10 @@ Channel members are named `channel_<deviceType>_<deviceId>_<canId>_<channelId>_<
   that device's time axis as `int64` milliseconds; channel 2 is distance travelled in millimetres
   (also `int64` — reading it as `int32` truncates it and makes every lap delta nonsense); channel
   3 is position, an `int32` pair over **6,000,000** — degrees × 60 × 10⁵, minutes rather than the
-  1e7 most formats use. Everything else is an `int32` scalar over a fixed power of ten: speed,
+  1e7 most formats use. Only the GPS device's distance is read: the accelerometer's and the gyro's
+  are the GPS distance again, interpolated to their own clocks (on every real archive tried they
+  agree to the millimetre), and each once became another column called `distance` (#789).
+  Everything else is an `int32` scalar over a fixed power of ten: speed,
   altitude, heading, accuracy and battery over 1000, accelerometer over 10 000, gyro over 1000,
   satellites and fix type unscaled.
 - **CAN channels** are logged at their own rates, so each has three members: `…_1_1` its

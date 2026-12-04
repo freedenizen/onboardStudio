@@ -48,6 +48,11 @@ public struct DisplayUnits: Sendable, Hashable {
         return conversion.from.convert(value, to: conversion.to) ?? value
     }
 
+    /// The conversion `identifier` is drawn with, or `nil` when it is drawn as stored.
+    public func conversion(for identifier: String) -> Conversion? {
+        conversions[identifier]
+    }
+
     /// The label to draw, or `nil` when nothing was chosen and the object's own unit label stands.
     public func label(for identifier: String) -> String? {
         conversions[identifier]?.label

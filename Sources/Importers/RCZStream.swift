@@ -64,7 +64,6 @@ extension RCZImporter {
         case (1, 30002): Meaning(name: "satellites", role: .aux("satellites"), unit: .count)
         case (1, 30003): Meaning(name: "fix_type", role: .aux("fix_type"), unit: .count)
         case (1, 30007): Meaning(name: "accuracy", role: .accuracy, unit: .meters)
-        case (2, 2), (3, 2): Meaning(name: "distance", role: nil, unit: .meters)
         case (2, 9): Meaning(name: "x_acc", role: .aux("x_acc"), unit: .gForce)
         case (2, 10): Meaning(name: "y_acc", role: .aux("y_acc"), unit: .gForce)
         case (2, 11): Meaning(name: "z_acc", role: .aux("z_acc"), unit: .gForce)
@@ -85,7 +84,6 @@ extension RCZImporter {
         case (1, 2): 0.001  // millimetres
         case (1, 4), (1, 5), (1, 6), (1, 46), (1, 30007): 0.001
         case (1, 30002), (1, 30003): 1
-        case (2, 2), (3, 2): 0.001
         case (2, _): 0.0001  // accelerometer, G × 10⁴
         case (3, _): 0.001  // gyro, deg/s × 10³
         default: nil
@@ -117,10 +115,13 @@ extension RCZImporter {
             switch parsed.channel {
             case 1:
                 byDevice[key]?.timestamps = Self.int64s(data)
-            case 2 where parsed.canID == nil:
+            case 2:
                 // Distance travelled, as int64 millimetres rather than one of the int32 scalars.
-                // A CAN stream has one too, but it only repeats the GPS device's, sampled on the
-                // CAN channel's clock — keeping it would give every CAN channel a twin.
+                // Every device writes one, but only the GPS device's is its own: the CAN, the
+                // accelerometer's and the gyro's repeat it on their own clocks (#789; on every real
+                // archive tried, the IMU's equal the GPS distance interpolated to their times).
+                // Kept, each gave the column menu another `distance` with nothing to tell it apart.
+                guard deviceType == 1, parsed.canID == nil else { continue }
                 byDevice[key]?.values[2] = Self.int64s(data).map { Double($0) / 1000 }
             case 3 where deviceType == 1:
                 byDevice[key]?.positions = Self.positions(data)

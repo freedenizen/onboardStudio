@@ -17,9 +17,13 @@ struct SourceColumnField: View {
     let detected: String?
     /// Every column the file in view offers.
     let columns: [String]
-    /// What tells a column with no name apart — its range in the file — by column (#755). Shown
-    /// beside the column's name; what is written is still the name alone.
-    var columnRanges: [String: String] = [:]
+    /// What tells a column apart, by column: the range of one with no name (#755), and where the
+    /// others of a name the file repeats came from (#789). Shown beside the column's name; what is
+    /// written is still the name alone.
+    var columnDetails: [String: String] = [:]
+    /// The columns with no name that behave most like this attribute, best first (#789): the menu
+    /// offers them before the rest. Never chosen for the user.
+    var likely: [String] = []
     let identifier: String
     /// The attribute's name, for what VoiceOver calls the field and its menu.
     let accessibilityName: String
@@ -63,8 +67,19 @@ struct SourceColumnField: View {
                 .accessibilityIdentifier(identifier)
             Menu {
                 Button("Automatic") { set(nil) }
-                if !matches.isEmpty { Divider() }
-                ForEach(matches.prefix(40), id: \.self) { column in
+                // The likeliest first, under a header that says what they are likely to be: a
+                // range alone fits both an engine speed and a brake pressure in the thousands, and
+                // the one in view was the one picked (#789).
+                if !likelyMatches.isEmpty {
+                    Divider()
+                    Section("Most Likely for \(accessibilityName)") {
+                        ForEach(likelyMatches, id: \.self) { column in
+                            Button(title(of: column)) { set(column) }
+                        }
+                    }
+                }
+                if !otherMatches.isEmpty { Divider() }
+                ForEach(otherMatches.prefix(40), id: \.self) { column in
                     Button(title(of: column)) { set(column) }
                 }
             } label: {
@@ -83,6 +98,18 @@ struct SourceColumnField: View {
         .onChange(of: pinned) { _, new in if !focused { text = new ?? "" } }
     }
 
+    /// The likely columns the typed text leaves, in the order of likelihood.
+    private var likelyMatches: [String] {
+        let matching = Set(matches)
+        return likely.filter(matching.contains)
+    }
+
+    /// Every other column the typed text leaves, in the file's order.
+    private var otherMatches: [String] {
+        let shown = Set(likelyMatches)
+        return matches.filter { !shown.contains($0) }
+    }
+
     /// Offered while typing, and only then: a list that opened the moment the field was focused
     /// would cover the next row.
     private var suggestions: [String] {
@@ -97,9 +124,10 @@ struct SourceColumnField: View {
     }
 
     /// A column as the menu shows it: its name, and for one the file gave no name, its range —
-    /// "canbus_10024 — 780 to 7,150 · 20 Hz" — which is how the RPM is told from a pedal (#755).
+    /// "canbus_10024 — 780 to 7,150 · 20 Hz" — which is how the RPM is told from a pedal (#755);
+    /// for a name the file repeats, what the others are (#789).
     private func title(of column: String) -> String {
-        columnRanges[column].map { "\(column) — \($0)" } ?? column
+        columnDetails[column].map { "\(column) — \($0)" } ?? column
     }
 
     private func set(_ column: String?) {
