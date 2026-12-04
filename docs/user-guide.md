@@ -648,8 +648,9 @@ straight line across each, rather than counting every leap. A straight line the 
 covered at its top speed counts nothing: the receiver came back somewhere else, and nobody can say
 how far the car went in between. A distance the logger recorded itself is used as it is. When anything was left out, the session's GPS line says so: *Top speed and
 distance are read without the stretches where the GPS had no proper fix or a position jumped.*
-The rating is not changed by it, the channels keep every reading, and a speedometer or a Stat Card
-in a video still shows what the file says. Sessions added before this was done are read again from
+The rating is not changed by it and the channels keep every reading. A project made since leaves
+the same stretches out of the speed it shows
+([Speed where the GPS was unsound](#speed-where-the-gps-was-unsound)). Sessions added before this was done are read again from
 their files in the background when the Logbook opens, so the Season's distance comes right
 without choosing each one; one whose file cannot be found keeps the figures it had.
 
@@ -1004,6 +1005,30 @@ misdetected column is fixed and every column's fate is listed (see below). *Proc
 resampling, smoothing, speed/heading from GPS and calculated fields (`kph = speed * 3.6`).
 *Laps* come from the file when it has them, or from a start/finish line you pick on the map.
 
+#### Speed where the GPS was unsound
+
+A camera that has lost the sky goes on reporting speeds, often twice the car's, and a position
+that jumps throws the speed with it. *Unsound GPS* in a data input's inspector decides what the
+video shows there. With **Leave out speed where the GPS was unsound** on, as it is in every
+project made since this version, those readings are not drawn — the stretches are the ones
+[the Logbook's figures leave out](#how-good-a-sessions-gps-is). A stretch no longer than
+**Bridge up to** (3 s at first) runs straight from the speed just before it to the speed just
+after. A longer one shows no reading:
+
+- a **dial** has no needle (or no arc) and its value reads `--`;
+- **text** and a **bar**'s value read `--`, and the bar is left empty;
+- the **Lap Panel**'s speed reads `-`, and its marker against the other lap is hidden;
+- a **graph**'s line breaks, with no dot at the playhead and `--` for its value;
+- a **track map** coloured by speed leaves those stretches uncoloured;
+- an **indicator** that watches speed stays off.
+
+The same goes for the speed against the best lap and for a calculated field worked out from
+speed. A **Stat Card**'s top speed, of the session or of a lap, is the highest sound reading, as
+in the Logbook. The data file itself keeps every reading: exporting telemetry, **Line Up with…**,
+coaching and the import report read it as the file has it. A project saved by an earlier
+version shows every reading, as it did, with the switch off; turn it on to leave them out.
+The section says how many such stretches the file has. Each change is undoable.
+
 A file that is not a logger's — a note, a picture, a video with no GPS in it — is not added: the
 status line says it is not a data file the app reads, and **Help ▸ Supported Data Formats** lists
 the ones it does.
@@ -1284,7 +1309,9 @@ you share: a title — `{track} · {date}` at first, filled from the project's d
 lap and its number, top speed, the optimal lap (best sectors spliced together, when the data has
 sectors) and how many laps were completed. Switch *Counts* to **The lap at the playhead** and the
 card follows whichever lap is playing instead: its time, how far off the best it is (or *Best lap*),
-and its top speed. Each number can be turned off; top speed is in the card's own speed unit.
+and its top speed. Each number can be turned off; top speed is in the card's own speed unit, and
+leaves out the readings where the GPS was unsound
+([Speed where the GPS was unsound](#speed-where-the-gps-was-unsound)).
 
 The card can also show a straight-line session's **0–60 time**, **Quarter mile** (with its trap
 speed) and **60–0 braking distance**, from its

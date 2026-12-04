@@ -16,13 +16,19 @@ extension TrackMapRenderer {
     struct ChannelScale: Sendable {
         let identifier: String
         let channel: Channel
+        /// Where the project shows no reading of it (#780); empty when it shows every reading.
+        let shown: ShownReading?
         let low: Double
         let high: Double
 
         init?(session: TelemetrySession, identifier: String) {
-            guard let role = ChannelRole(identifier: identifier), let channel = session[role], !channel.isEmpty else {
-                return nil
-            }
+            guard let role = ChannelRole(identifier: identifier), let recorded = session[role], !recorded.isEmpty
+            else { return nil }
+            // Without the readings a project leaves out (#780), so a spike there neither paints
+            // the line nor stretches the scale.
+            shown = session.shownReadings[role]
+            let channel = shown?.channel ?? recorded
+            guard !channel.isEmpty else { return nil }
             let complete = session.laps.filter(\.isComplete)
             let values: [Double]
             if complete.isEmpty {
@@ -41,6 +47,12 @@ extension TrackMapRenderer {
             self.channel = channel
             low = percentile(0.02)
             high = percentile(0.98)
+        }
+
+        /// The value painted at `time`: `nil` where the project shows no reading (#780).
+        func value(at time: Double) -> Double? {
+            guard shown?.hasReading(at: time) ?? true else { return nil }
+            return channel.value(at: time)
         }
 
         /// Where `value` sits between the low and the high; the middle when they are the same.
@@ -81,7 +93,7 @@ extension TrackMapRenderer {
         for index in from..<latitude.count {
             let time = latitude.times[index]
             guard time <= end else { break }
-            guard let lon = longitude.value(at: time), let value = scale.channel.value(at: time) else { continue }
+            guard let lon = longitude.value(at: time), let value = scale.value(at: time) else { continue }
             let point = projection.point(latitude: latitude.values[index], longitude: lon, in: bounds)
             // Points closer than a pixel add strokes without adding anything to see.
             if let last = samples.last?.point, hypot(point.x - last.x, point.y - last.y) < 1 { continue }
@@ -95,7 +107,7 @@ extension TrackMapRenderer {
         cg.setLineCap(.round)
         // Each stretch takes the colour of the sample it starts from. A stretch ends where that
         // colour changes and across a gap in the positions, where joining the two sides would rule
-        // a line across the circuit.
+        // a line across the circuit, or in the readings a project leaves out (#780).
         var stretch = [samples[0].point]
         var level = samples[0].level
         func flush() {

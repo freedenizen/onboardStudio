@@ -74,16 +74,20 @@ public struct StatCardRenderer: OverlayDrawing {
     /// The rows the card shows at project `time`, in order.
     func rows(at time: Double) -> [Row] {
         guard let session = context.sampler?.session else { return [] }
+        // The stretches where the GPS was unsound, when the project leaves them out (#780).
+        let leftOut = session.speedLeftOut
         switch params.scope {
         case .session:
-            return sessionRows(SessionStats(session: session)) + performanceRows(session.performance, at: nil)
+            return sessionRows(SessionStats(session: session, leavingOut: leftOut))
+                + performanceRows(session.performance, at: nil)
         case .lapAtPlayhead:
             let inputTime = context.inputTime(time)
             let performance = performanceRows(session.performance, at: inputTime)
             guard let lap = session.laps.first(where: { $0.isListed && $0.contains(inputTime) }) else {
-                return sessionRows(SessionStats(session: session)) + performance
+                return sessionRows(SessionStats(session: session, leavingOut: leftOut)) + performance
             }
-            return lapRows(SessionStats(lap: lap, in: session), lapNumber: lap.number) + performance
+            return lapRows(SessionStats(lap: lap, in: session, leavingOut: leftOut), lapNumber: lap.number)
+                + performance
         }
     }
 

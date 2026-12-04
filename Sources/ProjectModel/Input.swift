@@ -299,6 +299,18 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// Coaching says nothing of grip, as builds before #558 did. Set by `Project.migrateIfNeeded()`
     /// on the inputs of a project saved at schema 7 or earlier; `false` for every input since.
     public var legacyNoGripNotes = false
+    /// Objects show every speed reading, those where the GPS was unsound included, and a Stat
+    /// Card's top speed is the highest of them, as builds before #780 did. Set by
+    /// `Project.migrateIfNeeded()` on the inputs of a project saved at schema 9 or earlier;
+    /// `false` for every input since.
+    public var legacyUnsoundSpeedShown = false
+    /// The longest stretch of unsound GPS, in seconds, whose speed is bridged from the sound
+    /// readings either side (#780); a longer one shows no reading. Read only when
+    /// `legacyUnsoundSpeedShown` is off.
+    public var unsoundBridgeSeconds = DataInputSettings.defaultUnsoundBridgeSeconds
+    /// The bridge a new data input gets: a few seconds, long enough to carry a speedometer through
+    /// a brief loss of fix and short enough not to invent a corner's speeds.
+    public static let defaultUnsoundBridgeSeconds = 3.0
 
     public init(
         importerID: String? = nil,
@@ -344,8 +356,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case resampleHertz, smoothingSeconds, calculatedFields, lapLine, runFinishLine, sectors, circuitID
         case cornerLabels, turnNames, configuration, trim
         case logbookEntryID, legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
-            legacyNoGripNotes
-        case measuresPerformance
+            legacyNoGripNotes, legacyUnsoundSpeedShown
+        case measuresPerformance, unsoundBridgeSeconds
     }
 
     public init(from decoder: any Decoder) throws {
@@ -391,6 +403,11 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         legacyExactDistances = try c.decodeIfPresent(Bool.self, forKey: .legacyExactDistances) ?? false
         // Absent before schema 8; the migration sets it on an older project.
         legacyNoGripNotes = try c.decodeIfPresent(Bool.self, forKey: .legacyNoGripNotes) ?? false
+        // Absent before schema 10; the migration sets it on an older project.
+        legacyUnsoundSpeedShown = try c.decodeIfPresent(Bool.self, forKey: .legacyUnsoundSpeedShown) ?? false
+        // Absent before schema 10, where the flag above keeps every reading, so it is never read.
+        unsoundBridgeSeconds =
+            try c.decodeIfPresent(Double.self, forKey: .unsoundBridgeSeconds) ?? Self.defaultUnsoundBridgeSeconds
     }
 }
 

@@ -20,17 +20,20 @@ public struct TelemetrySampler: Sendable {
         self.session = session
     }
 
-    /// Interpolated value of one role at `time`.
+    /// Interpolated value of one role at `time`, as an object shows it: `nil` inside a stretch
+    /// the session's project shows no reading for (#780).
     public func value(of role: ChannelRole, at time: Double) -> Double? {
-        session[role]?.value(at: time)
+        session.shownValue(of: role, at: time)
     }
 
-    /// Every channel's value at `time`. Channels without data are omitted.
+    /// Every channel's value at `time`. Channels without data, or without a reading then (#780), are
+    /// omitted.
     public func sample(at time: Double) -> TelemetrySample {
         var values: [ChannelRole: Double] = [:]
         values.reserveCapacity(session.channels.count)
         for (role, channel) in session.channels {
-            if let value = channel.value(at: time) { values[role] = value }
+            let value = session.shownReadings[role].map { $0.value(at: time) } ?? channel.value(at: time)
+            if let value { values[role] = value }
         }
         return TelemetrySample(time: time, values: values, lapTiming: LapTiming.resolve(at: time, laps: session.laps))
     }

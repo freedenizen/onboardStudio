@@ -26,11 +26,18 @@ public struct SessionStats: Sendable, Equatable {
 
     /// The whole session.
     public init(session: TelemetrySession) {
+        self.init(session: session, leavingOut: [])
+    }
+
+    /// The whole session, its top speed read without the readings inside `stretches` (#780), as
+    /// a Stat Card in a project made since schema 10 reads it. With none, exactly
+    /// `init(session:)`.
+    public init(session: TelemetrySession, leavingOut stretches: [GPSQuality.Gap]) {
         let complete = session.laps.filter(\.isComplete)
         bestLap = Self.best(of: complete.counting(in: session))
         lap = nil
         deltaToBest = nil
-        topSpeed = session[.speed]?.maxValue
+        topSpeed = Self.topSpeed(of: session, leavingOut: stretches)
         let sectors = session.countedSectors
         optimalLap = sectors?.theoreticalLapTime
         optimalSources = sectors?.optimalSources ?? []
@@ -39,6 +46,12 @@ public struct SessionStats: Sendable, Equatable {
 
     /// One lap of the session: its time, its top speed and how it compares with the best.
     public init(lap: Lap, in session: TelemetrySession) {
+        self.init(lap: lap, in: session, leavingOut: [])
+    }
+
+    /// One lap, its top speed read without the readings inside `stretches` (#780). With none,
+    /// exactly `init(lap:in:)`.
+    public init(lap: Lap, in session: TelemetrySession, leavingOut stretches: [GPSQuality.Gap]) {
         let complete = session.laps.filter(\.isComplete)
         let best = Self.best(of: complete.counting(in: session))
         bestLap = best
@@ -46,7 +59,9 @@ public struct SessionStats: Sendable, Equatable {
         deltaToBest = zip2(self.lap?.seconds, best?.seconds).map { $0 - $1 }
         let end = lap.end ?? session.timeRange?.upperBound ?? lap.start
         topSpeed = session[.speed].flatMap { channel in
-            zip(channel.times, channel.values).filter { $0.0 >= lap.start && $0.0 <= end }.map(\.1).max()
+            var outside = StretchCursor(stretches)
+            return zip(channel.times, channel.values).filter { $0.0 >= lap.start && $0.0 <= end }
+                .filter { !outside.covers($0.0) }.map(\.1).max()
         }
         let sectors = session.countedSectors
         optimalLap = sectors?.theoreticalLapTime
@@ -91,7 +106,8 @@ public struct SessionStats: Sendable, Equatable {
 
     /// The session's top speed as the Logbook reads it (#753): the highest reading outside
     /// `stretches`, in m/s. With none, exactly what `SessionStats(session:)` gives — a Stat Card
-    /// reads that one, and a saved project goes on showing the number it showed.
+    /// in a project saved before schema 10 reads that one, and goes on showing the number it
+    /// showed (#780).
     public static func topSpeed(of session: TelemetrySession, leavingOut stretches: [GPSQuality.Gap]) -> Double? {
         guard let speed = session[.speed] else { return nil }
         guard !stretches.isEmpty else { return speed.maxValue }

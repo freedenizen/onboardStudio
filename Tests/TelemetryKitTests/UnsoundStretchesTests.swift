@@ -44,7 +44,7 @@ struct UnsoundStretchesTests {
         measured.gpsQuality = GPSQuality(
             rateHertz: 10, precisionMeters: 1, unsoundStretches: [Gap(start: 19.95, end: 30.05)])
         #expect(measured.unsoundStretches.count == 1)
-        // What `StatCardRenderer` and `Debrief` call, unchanged by the stretches.
+        // What a Stat Card in a project saved before #780 reads, unchanged by the stretches.
         #expect(SessionStats(session: measured).topSpeed == 40)
         let lap = Lap(number: 1, start: 0, end: 60, isComplete: true)
         #expect(SessionStats(lap: lap, in: measured).topSpeed == 40)

@@ -82,6 +82,16 @@ public struct ObjectContext: Sendable {
         sampler?.sample(at: inputTime(time))
     }
 
+    /// Whether the data has `identifier` but the project shows no reading of it at project `time`
+    /// (#780): inside a long stretch where the GPS was unsound. `false` for a channel the data does
+    /// not have, which every object goes on drawing as it always has.
+    public func hasNoReading(_ identifier: String, at time: Double) -> Bool {
+        guard let role = ChannelValue.role(identifier), let shown = sampler?.session.shownReadings[role] else {
+            return false
+        }
+        return !shown.hasReading(at: inputTime(time))
+    }
+
     /// The time in this object's data file for project `projectTime` — the compared lap's moment
     /// at the same point round the lap, for an object that follows it.
     public func inputTime(_ projectTime: Double) -> Double {

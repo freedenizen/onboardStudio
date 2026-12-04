@@ -89,7 +89,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 9
+    public static let currentSchemaVersion = 10
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -264,6 +264,12 @@ public struct Project: Hashable, Codable, Sendable {
             // whatever unit was drawn — 0–140 was 0–140 in km/h too.
             drawSpeedScalesAsWritten()
             schemaVersion = 9
+        }
+        if schemaVersion < 10 {
+            // 9 → 10 (#780): speed showed every reading, those where the GPS had no proper fix or a
+            // position jumped included, and a Stat Card's top speed was the highest of them.
+            onEveryDataInput { $0.legacyUnsoundSpeedShown = true }
+            schemaVersion = 10
         }
         schemaVersion = Self.currentSchemaVersion
     }
