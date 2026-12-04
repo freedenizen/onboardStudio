@@ -24,7 +24,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     /// Before any document opens, restored or from the Finder: edits wait for File ▸ Save (#300).
     func applicationWillFinishLaunching(_ notification: Notification) {
-        MainActor.assumeIsolated { ManualSaving.install() }
+        MainActor.assumeIsolated {
+            ManualSaving.install()
+            KeyWindowRepair.install()
+        }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
