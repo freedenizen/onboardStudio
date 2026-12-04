@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # The copy of a release that the new-user review drives (docs/new-user-review.md). It has its own
-# bundle identifier, so its preferences start empty, and its own home folder, so its Logbook, track
-# library and templates do: the app behaves as it does for someone who has never run it, and the
-# real app's settings and logbook are neither read nor written.
+# bundle identifier, whose preferences `make` empties and checks, and its own home folder, so its
+# Logbook, track library and templates start empty too: the app behaves as it does for someone who
+# has never run it, and the real app's settings and logbook are neither read nor written.
 #
 #   Scripts/review-copy.sh make   <version> <OnboardStudio.app | OnboardStudio-x.y.z.dmg>
 #   Scripts/review-copy.sh stage  <version> <folder>...   # the data, as APFS clones: no bytes copied
-#   Scripts/review-copy.sh launch <version>
+#   Scripts/review-copy.sh launch <version>               # warns when saved window frames exist
 #   Scripts/review-copy.sh info   <version>               # where things are; window frames in points
 #   Scripts/review-copy.sh clean  <version>               # the copy, its home, its clones; notes stay
 #
 # Everything lives in $ONBOARD_REVIEW_DIR/v<version> (default ~/OnboardStudioReview), outside the
 # checkout: Scripts/bundle-app.sh empties build/, and a worktree does not outlive its session.
-# Compatible with the bash 3.2 that ships with macOS.
+# Compatible with the bash 3.2 that ships with macOS. Scripts/test-review-copy.sh sources it.
 set -euo pipefail
 
 REVIEW_ID=com.freedenizen.onboardstudio.review
@@ -23,25 +23,133 @@ usage() {
   exit 64
 }
 
-[[ $# -ge 2 ]] || usage
-command=$1
-version=${2#v}
-shift 2
-[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a version: $version (want 0.37.0)" >&2; exit 64; }
-
 base=${ONBOARD_REVIEW_DIR:-$HOME/OnboardStudioReview}
-root="$base/v$version"
-app="$root/OnboardStudio.app"
-home="$root/home"
-data="$root/Track Days"
+home=""
+
+set_version() {
+  version=${1#v}
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a version: $version (want 0.37.0)" >&2; exit 64; }
+  root="$base/v$version"
+  app="$root/OnboardStudio.app"
+  home="$root/home"
+  data="$root/Track Days"
+}
 
 running() { pgrep -f "$app/Contents/MacOS/" >/dev/null 2>&1; }
+
+# Every running review copy, one "pid executable" a line: by its bundle identifier, wherever it was
+# launched from, and by path for any copy in the review folder, whatever its version (all of them
+# share the one preferences domain). The real app has another identifier and lives elsewhere, so
+# it is never matched.
+running_copies() {
+  local asn pid line
+  {
+    for asn in $(lsappinfo find "bundleid=$REVIEW_ID" 2>/dev/null | grep -o 'ASN:0x[0-9a-fA-F]*-0x[0-9a-fA-F]*-' || true); do
+      pid=$(lsappinfo info -only pid "$asn" 2>/dev/null | tr -cd '0-9')
+      [[ -z "$pid" ]] || echo "$pid $(ps -o comm= -p "$pid" 2>/dev/null || true)"
+    done
+    ps -axww -o pid=,comm= | while IFS= read -r line; do
+      line=${line#"${line%%[![:space:]]*}"}
+      case "${line#* }" in
+        "$base"/*.app/Contents/MacOS/*) echo "$line" ;;
+      esac
+    done
+  } | sort -u -n
+}
+
+# make and launch would start a copy that writes its preferences back over the ones just checked.
+refuse_while_running() {
+  local copies
+  copies=$(running_copies)
+  [[ -n "$copies" ]] || return 0
+  {
+    echo "A review copy ($REVIEW_ID) is running, and it would write its preferences back:"
+    sed 's/^/  pid /' <<<"$copies"
+    echo "Quit it (Onboard Studio ▸ Quit, or: osascript -e 'tell application id \"$REVIEW_ID\" to quit'), then run this again."
+  } >&2
+  exit 75
+}
+
+# What a preferences domain holds, as `defaults read` prints it; nothing when it is absent or empty.
+# `preference_keys <id> -currentHost` reads the per-host domain.
+preference_keys() {
+  local out
+  out=$(defaults ${2:+"$2"} read "$1" 2>/dev/null) || return 0
+  [[ -n "$(tr -d '{}()[:space:]' <<<"$out")" ]] || return 0
+  echo "$out"
+}
+
+# Every file that could hold the domain's preferences: the plist cfprefsd writes, the per-host one,
+# a sandbox container's (the app is not sandboxed today, but an entitlement could change that) and
+# one under the copy's own home, in case CFFIXED_USER_HOME ever reaches the preferences.
+preference_files() {
+  local id=$1 f
+  for f in "$HOME/Library/Preferences/$id.plist" \
+    "$HOME"/Library/Preferences/ByHost/"$id".*.plist \
+    "$HOME/Library/Containers/$id/Data/Library/Preferences/$id.plist" \
+    ${home:+"$home/Library/Preferences/$id.plist"}; do
+    [[ ! -e "$f" ]] || echo "$f"
+  done
+}
+
+# Fails, saying what is left and how to clear it, unless the domain is empty and has no file.
+check_preferences_empty() {
+  local id=$1 keys files
+  keys=$(preference_keys "$id"; preference_keys "$id" -currentHost)
+  files=$(preference_files "$id")
+  [[ -n "$keys$files" ]] || return 0
+  {
+    echo "The preferences of $id are not empty, so the copy would not start as a first launch."
+    if [[ -n "$keys" ]]; then
+      echo "defaults read $id still gives:"
+      head -n 20 <<<"$keys" | sed 's/^/  /'
+    fi
+    if [[ -n "$files" ]]; then
+      echo "These files are still there:"
+      sed 's/^/  /' <<<"$files"
+    fi
+    echo "Quit anything that uses $id, then clear it by hand:"
+    echo "  defaults delete $id; defaults -currentHost delete $id"
+    [[ -z "$files" ]] || echo "  rm the files above"
+    echo "and check that 'defaults read $id' says the domain does not exist."
+  } >&2
+  return 1
+}
+
+# Empties the domain and removes its files, then checks. `defaults delete` goes first: cfprefsd
+# keeps the domain in memory and would write a removed file back from it. Other work that uses
+# the identifier (a test, a walk by hand) leaves tour-seen flags, a place in the Logbook and window
+# frames behind, and a first launch on those is no first launch (#762).
+clear_preferences() {
+  local id=$1 keys files count f
+  keys=$(preference_keys "$id"; preference_keys "$id" -currentHost)
+  files=$(preference_files "$id")
+  defaults delete "$id" >/dev/null 2>&1 || true
+  defaults -currentHost delete "$id" >/dev/null 2>&1 || true
+  if [[ -n "$files" ]]; then
+    # A file that cannot be removed is left for the check below to name.
+    while IFS= read -r f; do rm -f "$f" 2>/dev/null || true; done <<<"$files"
+  fi
+  check_preferences_empty "$id" || return 1
+  if [[ -z "$keys$files" ]]; then
+    echo "Preferences of $id: empty, nothing to clear"
+  else
+    # Top-level keys are the lines `defaults read` indents by exactly four spaces.
+    count=$(grep -cE '^    [^ ]' <<<"$keys" || true)
+    echo "Preferences of $id: cleared ${count:-0} leftover keys$([[ -z "$files" ]] || echo " and removed $(tr '\n' ' ' <<<"$files" | sed 's/ $//')")"
+  fi
+}
+
+# Saved window frames are what a launch leaves behind; before a first launch there are none.
+saved_window_frames() { preference_keys "$REVIEW_ID" | grep 'NSWindow Frame' || true; }
 
 make_copy() {
   [[ $# -eq 1 ]] || usage
   local source=$1 mount=""
   [[ -e "$source" ]] || { echo "No such file: $source" >&2; exit 66; }
   [[ ! -e "$app" ]] || { echo "$app exists already: Scripts/review-copy.sh clean $version first" >&2; exit 73; }
+  refuse_while_running
+  clear_preferences "$REVIEW_ID" || exit 73
   mkdir -p "$root" "$home"
 
   if [[ "$source" == *.dmg ]]; then
@@ -112,6 +220,17 @@ stage_data() {
 
 launch() {
   [[ -d "$app" ]] || { echo "No review copy: Scripts/review-copy.sh make $version <app or dmg>" >&2; exit 66; }
+  refuse_while_running
+  # The script cannot tell a first launch from a later one, so it warns rather than refuses.
+  local frames
+  frames=$(saved_window_frames)
+  if [[ -n "$frames" ]]; then
+    {
+      echo "warning: $REVIEW_ID has saved window frames, so this is not a first launch."
+      echo "If it is meant to be one, quit, run clean and make again. The frames:"
+      sed 's/^/  /' <<<"$frames"
+    } >&2
+  fi
   # -didMigrateFromOverlayGen stops LegacyMigration copying the real settings of the app's former
   # name into the empty preferences. No -uiTesting: the real panels, tour and menus are the point.
   open -n "$app" --env "CFFIXED_USER_HOME=$home" --args -didMigrateFromOverlayGen YES
@@ -126,7 +245,9 @@ info() {
   echo "Preferences     $REVIEW_ID"
   echo "Running         $(running && echo yes || echo no)"
   # Window sizes for a finding come from here, in points, never from the pixels of a screenshot.
-  defaults read "$REVIEW_ID" 2>/dev/null | grep 'NSWindow Frame' || echo "No saved window frames yet"
+  local frames
+  frames=$(saved_window_frames)
+  echo "${frames:-No saved window frames yet}"
 }
 
 clean() {
@@ -149,6 +270,13 @@ clean() {
   echo "Removed the review copy, its home and the staged data. What is left in $root:"
   ls -1 "$root" 2>/dev/null || true
 }
+
+[[ "${BASH_SOURCE[0]}" == "$0" ]] || return 0
+
+[[ $# -ge 2 ]] || usage
+command=$1
+set_version "$2"
+shift 2
 
 case "$command" in
   make) make_copy "$@" ;;

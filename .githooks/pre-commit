@@ -37,6 +37,13 @@ if grep -q '^Scripts/\(test-\)\{0,1\}release-notes\.sh$' <<< "$staged"; then
   Scripts/test-release-notes.sh >/dev/null
 fi
 
+# The copy the new-user review drives: a first launch on leftover preferences is no first launch.
+# It needs macOS's `defaults`, so it runs here and not on Lint (fast)'s Linux runner (#762).
+if grep -q '^Scripts/\(test-\)\{0,1\}review-copy\.sh$' <<< "$staged"; then
+  echo "pre-commit: review copy"
+  Scripts/test-review-copy.sh >/dev/null
+fi
+
 # The user guide is the app's help book: a link to a heading that is not there fails the build.
 if grep -q '^docs/user-guide\.md$\|^docs/images/\|^Scripts/\(test-\)\{0,1\}make-help-book\.' <<< "$staged"; then
   echo "pre-commit: help book"

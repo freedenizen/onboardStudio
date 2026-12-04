@@ -111,8 +111,16 @@ Scripts/review-copy.sh clean 0.37.0     # when the review is over; the notes sta
 ```
 
 - `make` records what Gatekeeper says about the download in `install-check.txt` before it changes
-  anything, then gives the copy its own bundle identifier (empty preferences) and re-signs it.
-  `launch` gives it its own home folder (an empty Logbook, track library and template folder).
+  anything, then gives the copy its own bundle identifier and re-signs it. `launch` gives it its
+  own home folder (an empty Logbook, track library and template folder).
+- `make` also empties the preferences of that identifier and checks that they are empty, and says
+  in one line what it cleared. Other work that used the identifier since the last `clean` leaves
+  tour-seen flags, a place in the Logbook and window frames behind, and a launch on those is no
+  first launch (#762). If something cannot be cleared, `make` stops and names it.
+- `make` and `launch` refuse while a review copy is running, which would write its preferences
+  back; quit it first. `launch` warns when saved window frames exist: expected from the second
+  launch on, but before the first it means the preferences are not empty — `clean` and `make`
+  again.
 - `stage` puts the track days in the review folder as APFS clones: a day of video is tens of
   gigabytes, a clone of it takes no space and no time, and the originals cannot be altered through
   it. It refuses rather than copy in full.

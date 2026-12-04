@@ -43,6 +43,8 @@ Scripts/review-copy.sh launch $ARGUMENTS
 ```
 
 `make` prints what Gatekeeper said about the download: that is the first evidence for task T0.
+It also empties the review copy's preferences and checks them; if `launch` then warns of saved
+window frames before the first launch, stop: it is not a first launch (`clean`, `make` again).
 Keep `notes.md` and `shots/` in the review folder (`Scripts/review-copy.sh info $ARGUMENTS`).
 Write the release's own tasks from the release notes before the first launch, in the same form as
 the core tasks — a goal, no button names.
