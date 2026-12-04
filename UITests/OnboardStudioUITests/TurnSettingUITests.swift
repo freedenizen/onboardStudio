@@ -57,9 +57,25 @@ final class TurnSettingUITests: OnboardStudioUITestCase {
         circuit.click()
     }
 
-    /// Metres into the lap, read from a marker's value: "412 metres into the lap, added".
+    /// Metres into the lap, read from a marker's label: "Turn 1a, 412 metres into the lap, added".
     private func metres(of element: XCUIElement) -> Int? {
-        (element.value as? String).flatMap { Int($0.prefix { $0.isNumber }) }
+        guard let comma = element.label.range(of: ", ") else { return nil }
+        return Int(element.label[comma.upperBound...].prefix { $0.isNumber })
+    }
+
+    /// A dragged marker moves along the line — turn 1, halfway toward `other` on the screen, where
+    /// the line between them runs — and Edit ▸ Undo Move Turn puts it back.
+    @MainActor
+    private func dragTurnOne(toward other: XCUIElement) throws {
+        let first = marker("1")
+        let before = try XCTUnwrap(metres(of: first))
+        let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let toward = CGVector(
+            dx: (other.frame.midX - first.frame.midX) / 2, dy: (other.frame.midY - first.frame.midY) / 2)
+        start.click(forDuration: 0.2, thenDragTo: start.withOffset(toward))
+        XCTAssertNotEqual(metres(of: first), before, "Dragging turn 1 did not move it")
+        menu("Edit", "Undo Move Turn")
+        XCTAssertEqual(metres(of: first), before, "Undo Move Turn did not put turn 1 back")
     }
 
     @MainActor
@@ -74,7 +90,12 @@ final class TurnSettingUITests: OnboardStudioUITestCase {
         // Shift.
         let second = marker("2")
         let found = try XCTUnwrap(metres(of: second), "Turn 2 says nowhere on the lap")
-        let foundAt = second.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // Where turn 2 is on the screen now, not wherever it goes: a coordinate taken from an
+        // element follows the element.
+        let window = app.windows["Logbook"]
+        let foundAt = window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(
+                CGVector(dx: second.frame.midX - window.frame.minX, dy: second.frame.midY - window.frame.minY))
         foundAt.click()
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertEqual(metres(of: second), found + 5, "The arrow key did not move turn 2 on along the lap")
@@ -88,25 +109,18 @@ final class TurnSettingUITests: OnboardStudioUITestCase {
         expectTurns(3, "A click on the line added no turn")
         let added = marker("1a")
         XCTAssertTrue(added.exists, "The added turn is not called 1a: \(markers.allElementsBoundByIndex.map(\.label))")
-        XCTAssertEqual(metres(of: added).map { abs($0 - found) <= 5 }, true, "The turn was not added where clicked")
+        // A point on the map is a few metres of track at this scale.
+        XCTAssertEqual(
+            metres(of: added).map { abs($0 - found) <= 15 }, true,
+            "The turn was not added where clicked: \(added.label), turn 2 was at \(found)")
 
-        // A dragged marker moves along the line.
-        let first = marker("1")
-        let before = try XCTUnwrap(metres(of: first))
-        let start = first.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        // Toward the added turn: the line between them is where it goes.
-        let toward = CGVector(
-            dx: (added.frame.midX - first.frame.midX) / 2, dy: (added.frame.midY - first.frame.midY) / 2)
-        start.click(forDuration: 0.2, thenDragTo: start.withOffset(toward))
-        XCTAssertNotEqual(metres(of: first), before, "Dragging turn 1 did not move it")
-        menu("Edit", "Undo Move Turn")
-        XCTAssertEqual(metres(of: first), before, "Undo Move Turn did not put turn 1 back")
+        try dragTurnOne(toward: added)
 
         // Add Turn adds one after the selected turn; a right-click removes it, and Undo restores it.
         app.buttons["turns.add"].click()
         expectTurns(4, "Add Turn added no turn")
         let extra = try XCTUnwrap(
-            markers.allElementsBoundByIndex.first { ($0.value as? String)?.contains("selected") == true },
+            markers.allElementsBoundByIndex.first { $0.isSelected },
             "The turn Add Turn added is not selected")
         let extraName = extra.identifier
         extra.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).rightClick()

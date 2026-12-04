@@ -118,10 +118,10 @@ struct TurnMap: View {
             .position(view.points[turn.apex])
             .allowsHitTesting(false)
             .accessibilityElement()
-            .accessibilityLabel("Turn \(name)")
-            .accessibilityValue(
-                "\(Int(editor.distance(of: turn).rounded())) metres into the lap"
-                    + (turn.isAdded ? ", added" : "") + (turn.id == editor.selected ? ", selected" : "")
+            // Where it is goes in the label: macOS gives a value only to controls that have one.
+            .accessibilityLabel(
+                "Turn \(name), \(Int(editor.distance(of: turn).rounded())) metres into the lap"
+                    + (turn.isAdded ? ", added" : "")
             )
             .accessibilityAddTraits(turn.id == editor.selected ? .isSelected : [])
             .accessibilityAdjustableAction { direction in
