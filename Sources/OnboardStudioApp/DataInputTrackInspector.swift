@@ -134,13 +134,15 @@ extension DataInputInspector {
     /// it does not matter that a curvature detector and a circuit's official count disagree.
     @ViewBuilder var cornerSection: some View {
         Section("Corners") {
+            CircuitTurnsOffer(editor: editor, input: input.id)
             let corners = editor.corners(for: input.id)
             let names = editor.cornerNames(for: input.id)
             if corners.isEmpty {
                 Text("Naming corners needs laps and a GPS trace to find them in.")
                     .font(.caption).foregroundStyle(.secondary)
             } else {
-                DisclosureGroup("\(corners.count) found", isExpanded: $showCorners) {
+                let setByHand = editor.turnsSetByHand(for: input.id)
+                DisclosureGroup("\(corners.count) \(setByHand ? "set" : "found")", isExpanded: $showCorners) {
                     ForEach(Array(corners.enumerated()), id: \.offset) { index, corner in
                         LabeledContent("Corner \(index + 1)") {
                             HStack {

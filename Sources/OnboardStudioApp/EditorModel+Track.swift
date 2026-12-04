@@ -291,6 +291,31 @@ extension EditorModel {
             at: match.circuit.id, in: AppLogbook.shared.entries(), definitions: trackLibrary.all())
     }
 
+    /// The circuit's definition, when its turns are not the ones `id` has (#794): what **Use the
+    /// Circuit's Turns** offers. Never applied on its own — opening a project changes nothing.
+    func circuitTurns(for id: InputID) -> TrackDefinition? {
+        guard case .data(let settings) = project.input(id)?.kind, let key = trackKey(for: id),
+            let definition = trackLibrary.definition(id: key), settings.turnsDiffer(from: definition)
+        else { return nil }
+        return definition
+    }
+
+    /// Gives `id` the circuit's turns, as one step of Undo.
+    func useCircuitTurns(for id: InputID) {
+        guard let definition = circuitTurns(for: id) else { return }
+        updateInput(id, name: "Use the Circuit's Turns") {
+            guard case .data(var settings) = $0.kind else { return }
+            settings.takeTurns(of: definition)
+            $0.kind = .data(settings)
+        }
+    }
+
+    /// Whether `id`'s turns are the circuit's, set by hand (#794), rather than found on its laps.
+    func turnsSetByHand(for id: InputID) -> Bool {
+        guard case .data(let settings) = project.input(id)?.kind else { return false }
+        return settings.turnsSetByHand
+    }
+
     /// What each corner of `id`'s reference lap is called, and why (#548).
     func cornerNames(for id: InputID) -> [CornerName] {
         guard let session = sessions[id] else { return [] }

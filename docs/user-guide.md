@@ -2236,6 +2236,12 @@ happens to find is no longer a turn, so every session at the circuit has the sam
 in Coaching, Trends and goals, and on a new project's track map. Until you add or move one, corners
 are found on each session's laps as before. A turn left blank is not one of the circuit's turns.
 
+A project you saved before keeps the turns it had, so its video draws what it always drew. When the
+circuit's turns have changed since — set or renamed in the Logbook — its **Track Map** inspector
+(and the data file's **Corners**) says so and offers **Use the Circuit's Turns**, which gives the
+project the circuit's list in one step; **Edit ▸ Undo Use the Circuit's Turns** puts its own back.
+A project made afterwards starts with the circuit's turns.
+
 ### Goals
 
 **Goals** are on the same card. **Add Goal…** sets what you are aiming for at the circuit: a **lap

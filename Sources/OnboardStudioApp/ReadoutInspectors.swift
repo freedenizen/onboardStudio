@@ -311,9 +311,14 @@ struct TrackMapInspector: View {
                 Text(sectorNote).font(.caption).foregroundStyle(.secondary)
             }
             if params.showCornerNumbers {
-                Text("Corners are found from the reference lap's curvature, not from a published map.")
-                    .font(.caption).foregroundStyle(.secondary)
+                Text(
+                    object.inputID.map(editor.turnsSetByHand(for:)) == true
+                        ? "The circuit's turns, as set in Name Turns… on its card in the Logbook."
+                        : "Corners are found from the reference lap's curvature, not from a published map."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             }
+            if let input = object.inputID { CircuitTurnsOffer(editor: editor, input: input) }
         }
         Section("Lap Colour") {
             lapColourPicker
