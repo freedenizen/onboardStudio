@@ -46,7 +46,13 @@ final class TurnSettingUITests: OnboardStudioUITestCase {
     @MainActor
     private func showThunderhill() {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        let logbook = app.windows["Logbook"]
+        XCTAssertTrue(logbook.waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        // The Logbook's default size, which fits CI's screen: the sheet has to fit it, buttons and
+        // all. Window frames are kept in the real preferences, so the size is put back afterwards.
+        let original = logbook.frame.size
+        resize(logbook, to: CGSize(width: 1000, height: 620))
+        addTeardownBlock { [self] in MainActor.assumeIsolated { resize(logbook, to: original) } }
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -55,6 +61,31 @@ final class TurnSettingUITests: OnboardStudioUITestCase {
         let circuit = sidebar.staticTexts["Thunderhill Raceway Park"]
         XCTAssertTrue(circuit.waitForExistence(timeout: Self.timeout), "No Thunderhill under Circuits")
         circuit.click()
+    }
+
+    /// Set by hand, the sheet still fits the Logbook at its default size, and each added turn's
+    /// field is named by the turn before it, not just "Added".
+    @MainActor
+    private func expectTheSheetFitsWithTwoTurnsAdded() {
+        let done = app.buttons["turns.done"]
+        XCTAssertTrue(
+            done.isHittable && done.frame.maxY <= app.windows["Logbook"].frame.maxY,
+            "Done is off the bottom of a 620-point Logbook: \(done.frame) in \(app.windows["Logbook"].frame)")
+        // Each added turn's field is named by the turn before it, not just "Added".
+        let addedFields = fields.allElementsBoundByIndex.map(\.label).filter { $0.hasPrefix("Added turn after") }
+        XCTAssertEqual(Set(addedFields).count, 2, "The added turns' fields are not told apart: \(addedFields)")
+    }
+
+    /// Drags the window's lower right corner until it is `size`.
+    @MainActor
+    private func resize(_ window: XCUIElement, to size: CGSize) {
+        guard window.exists, window.frame.size != size else { return }
+        let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(
+            CGVector(dx: -2, dy: -2))
+        corner.click(
+            forDuration: 0.3,
+            thenDragTo: corner.withOffset(
+                CGVector(dx: size.width - window.frame.width, dy: size.height - window.frame.height)))
     }
 
     /// Metres into the lap, read from a marker's label: "Turn 1a, 412 metres into the lap, added".
@@ -119,6 +150,7 @@ final class TurnSettingUITests: OnboardStudioUITestCase {
         // Add Turn adds one after the selected turn; a right-click removes it, and Undo restores it.
         app.buttons["turns.add"].click()
         expectTurns(4, "Add Turn added no turn")
+        expectTheSheetFitsWithTwoTurnsAdded()
         let extra = try XCTUnwrap(
             markers.allElementsBoundByIndex.first { $0.isSelected },
             "The turn Add Turn added is not selected")

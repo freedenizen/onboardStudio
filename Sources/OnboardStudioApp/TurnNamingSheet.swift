@@ -47,6 +47,10 @@ struct TurnNamingSheet: View {
 
     enum Phase { case loading, unreadable, noLap, ready }
 
+    /// How tall the map and the list are: as much as lets the sheet fit a Logbook at its default
+    /// 1000 × 620 under its toolbar, with the explanation and the buttons.
+    static let contentHeight: CGFloat = 340
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Name the Turns").font(.title2)
@@ -94,7 +98,7 @@ struct TurnNamingSheet: View {
     @ViewBuilder private var content: some View {
         switch phase {
         case .loading:
-            ProgressView("Reading the lap…").frame(maxWidth: .infinity, minHeight: 420)
+            ProgressView("Reading the lap…").frame(maxWidth: .infinity, minHeight: Self.contentHeight)
         case .unreadable:
             ContentUnavailableView(
                 "The Lap Cannot Be Read", systemImage: "doc.questionmark",
@@ -102,14 +106,14 @@ struct TurnNamingSheet: View {
                     "The file of the best session here is not where the logbook has it. Find it, or add the "
                         + "session again, to name the turns on its lap.")
             )
-            .frame(minHeight: 420)
+            .frame(minHeight: Self.contentHeight)
         case .noLap:
             ContentUnavailableView(
                 "No Lap to Draw", systemImage: "point.topleft.down.to.point.bottomright.curvepath",
                 description: Text(
                     "The best session here has no complete lap with a GPS trace to place turns on.")
             )
-            .frame(minHeight: 420)
+            .frame(minHeight: Self.contentHeight)
         case .ready:
             if let editor { ready(editor) }
         }
@@ -117,15 +121,20 @@ struct TurnNamingSheet: View {
 
     private func ready(_ editor: TurnEditor) -> some View {
         HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                TurnMap(editor: editor, zoom: $zoom, isFocused: $mapFocused)
-                    .frame(width: 480, height: 420)
-                if editor.setByHand {
-                    Label("Every session here is measured at these turns.", systemImage: "info.circle")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .accessibilityIdentifier("turns.setByHand")
+            // The sheet has to fit the Logbook at its default 620 points: the note that the turns
+            // are set sits on the map, so setting them does not push the buttons off the bottom.
+            TurnMap(editor: editor, zoom: $zoom, isFocused: $mapFocused)
+                .frame(width: 480, height: Self.contentHeight)
+                .overlay(alignment: .bottomLeading) {
+                    if editor.setByHand {
+                        Label("Every session here is measured at these turns.", systemImage: "info.circle")
+                            .font(.caption).foregroundStyle(.secondary)
+                            .padding(.horizontal, 6).padding(.vertical, 3)
+                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 5))
+                            .padding(6)
+                            .accessibilityIdentifier("turns.setByHand")
+                    }
                 }
-            }
             ScrollViewReader { scroller in
                 ScrollView {
                     Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 6) {
@@ -143,7 +152,7 @@ struct TurnNamingSheet: View {
                     }
                     .padding(.trailing, 4)
                 }
-                .frame(height: 420)
+                .frame(height: Self.contentHeight)
                 .overlay {
                     if editor.turns.isEmpty {
                         ContentUnavailableView(
@@ -172,7 +181,7 @@ struct TurnNamingSheet: View {
                 .labelsHidden()
                 .frame(width: 120)
                 .focused($focused, equals: turn.id)
-                .accessibilityLabel("\(name) name")
+                .accessibilityLabel("\(spokenName(of: turn, number: number, editor: editor)) name")
                 .accessibilityIdentifier("turns.name.\(number)")
                 .contextMenu {
                     Button("Number the Following Turns from Here") { numberOn(editor, from: number - 1) }
@@ -182,6 +191,16 @@ struct TurnNamingSheet: View {
                     }
                 }
         }
+    }
+
+    /// What VoiceOver calls a turn's field: its corner on the lap, or, for one the driver added,
+    /// the turn it comes after — two added turns are not both "Added".
+    private func spokenName(of turn: TurnEditor.Turn, number: Int, editor: TurnEditor) -> String {
+        if let found = turn.found { return "Corner \(found)" }
+        guard number > 1 else { return "Added turn before the others" }
+        let before = editor.turns[number - 2]
+        let label = before.label.trimmingCharacters(in: .whitespaces)
+        return "Added turn after \(label.isEmpty ? before.placeholder : label)"
     }
 
     /// The name field of the turn `id`, kept by the turn and not by its place in the list, which
