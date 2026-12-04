@@ -163,6 +163,11 @@ detector=$(commit "detector")
 expect "this script needs the UI tests" "$(classify "$m0" "$detector")" code=true app=true
 git checkout -q "$m0" -- Scripts/ci-changes.sh
 
+branch package-resolver "$m0"
+write Scripts/resolve-packages.sh '#!/bin/bash'
+package_resolver=$(commit "package resolver")
+expect "the script that resolves the shards' packages needs the UI tests" "$(classify "$m0" "$package_resolver")" code=true app=true
+
 branch bump "$m0"
 write project.yml 'settings:
   base:

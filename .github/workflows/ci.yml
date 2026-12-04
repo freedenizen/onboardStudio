@@ -197,12 +197,16 @@ jobs:
           echo "version=$(xcodebuild -version | awk 'NR == 1 { print $2 }')" >> "$GITHUB_OUTPUT"
       - name: Generate Xcode project
         run: brew install xcodegen && xcodegen generate --quiet
+      # The one download of the packages in the run: the shards are handed what this resolves
+      # (#779). A download that fails is tried again before the job is called red.
+      - name: Resolve packages
+        run: Scripts/resolve-packages.sh build/DerivedData
       - name: Build for testing
         run: |
           set -o pipefail
           xcodebuild build-for-testing -project OnboardStudio.xcodeproj -scheme OnboardStudio \
             -configuration Debug -destination 'platform=macOS' \
-            -derivedDataPath build/DerivedData \
+            -derivedDataPath build/DerivedData -disableAutomaticPackageResolution -skipPackageUpdates \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual | tail -20
       # Tarred, not uploaded as a directory: the upload does not preserve the executable bit, so
       # the app and the test runner come back unlaunchable ("Launchd job spawn failed").
@@ -212,6 +216,14 @@ jobs:
           # The generated project travels too, so a shard needs neither brew nor xcodegen —
           # which was costing each of them over a minute before the tests even started.
           tar -rf products.tar OnboardStudio.xcodeproj
+          # And the resolved packages, with the Package.resolved Xcode wrote (it pins Sparkle, which
+          # the committed one, SwiftPM's, does not): xcodebuild resolves them again before it tests,
+          # and each shard used to download Sparkle's zip from GitHub for it. One of five failing
+          # to was a red check and a stalled merge (#779). The checkouts' git objects are in
+          # repositories/, so the whole folder goes.
+          tar -C build/DerivedData -rf products.tar SourcePackages
+          tar -rf products.tar Package.resolved
+          ls -l products.tar
       - name: Keep the built products for the shards
         uses: actions/upload-artifact@v7
         with:

@@ -51,7 +51,10 @@ until they pass. A run asks for a Mac only for what the change can affect
 Test, and the XCUITest journeys run when anything they are built from changed: the app, a
 library it links (everything under `Sources/` but `Sources/OnboardStudioCLI/`), the fixture
 files in `Tests/Fixtures/`, the UI tests, `Package.swift` and `Package.resolved`, `project.yml`,
-`ci.yml` or that script. A release's version bump — the version line of `project.yml` and of
+`ci.yml`, the two `ui-shard` workflows, that script or `Scripts/resolve-packages.sh`. The
+packages are downloaded once, by `UI tests (build)`, and handed to the shards with the built
+products; a shard that fails with **Package download** could not resolve them, and no test ran
+(#779). A release's version bump — the version line of `project.yml` and of
 `Sources/ProjectModel/Version.swift` — does not count. A library was not in that list until
 #695: a change to one reordered the Logbook's sessions and merged with two journeys broken and
 unrun (#693). What a PR does not wait for runs afterwards: the push to
