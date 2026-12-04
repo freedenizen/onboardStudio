@@ -11,7 +11,8 @@ final class UnsoundSpeedUITests: OnboardStudioUITestCase {
         addFixtureData()
         sidebarInput("racerender-basic").click()
 
-        let leaveOut = app.checkBoxes["data.leaveOutUnsoundSpeed"]
+        // A toggle in the inspector's grouped form is a switch.
+        let leaveOut = app.switches["data.leaveOutUnsoundSpeed"]
         XCTAssertTrue(leaveOut.waitForExistence(timeout: Self.timeout), "No Unsound GPS section for the data")
         reveal(leaveOut)
         XCTAssertEqual(leaveOut.value as? Int, 1, "A new project does not leave the readings out")
