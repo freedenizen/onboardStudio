@@ -721,7 +721,7 @@ before this shows that once a lap of it has been left out or its laps are read a
 
 The mark is kept with the session in the Logbook, so a project made from the session and the
 Coaching window read the same laps as left out. A video counts every lap as it was driven: the
-overlays' best lap, deltas, Lap Panel, Stat Card and Sector Times are unchanged by a lap left out.
+overlays' best lap, deltas, Timing Panel, Stat Card and Sector Times are unchanged by a lap left out.
 Telemetry and another car's log only *suggest* traffic ([Traffic and flags](#traffic-and-flags));
 a suggested lap counts until you leave it out. A whole lap is for a lap that should not count at
 all; when only one corner was held up, mark the corner instead and the rest of the lap still counts.
@@ -1017,7 +1017,7 @@ after. A longer one shows no reading:
 
 - a **dial** has no needle (or no arc) and its value reads `--`;
 - **text** and a **bar**'s value read `--`, and the bar is left empty;
-- the **Lap Panel**'s speed reads `-`, and its marker against the other lap is hidden;
+- the **Timing Panel**'s speed reads `-`, and its marker against the other lap is hidden;
 - a **graph**'s line breaks, with no dot at the playhead and `--` for its value;
 - a **track map** coloured by speed leaves those stretches uncoloured;
 - an **indicator** that watches speed stays off.
@@ -1755,7 +1755,7 @@ lines (a scale bar in its corner, in feet or metres with the app's unit), the sp
 corner — this lap against the one it is compared with, speed in the app's unit up the side and the
 distance from the apex along the bottom, before it negative, the brake points as circles and the
 slowest points as squares as on the map — where the time went phase by phase,
-and **Try this next time**, on to begin with. **Watch**
+and **Add to the plan for next time**, on to begin with. **Watch**
 plays the corner in the window, from a moment before the brakes go on to a moment after the exit:
 this lap's, then the same corner on the lap it is compared with, when that lap was filmed too (not
 the spliced optimal lap, nor a lap from another session in the Logbook). From a project it plays
