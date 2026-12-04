@@ -35,9 +35,15 @@ public struct GaugeRenderer: OverlayDrawing {
         }
 
         let value = displayValue(of: params.channel, at: time)
+        // No reading (#780) hides the needle or the arc, as a dual gauge's second needle hides
+        // without data, rather than resting it at a speed the car was not doing. A channel the
+        // data does not have still rests at the start of the scale.
+        let shown = value != nil || !context.hasNoReading(params.channel, at: time)
         switch params.style {
         case .needle:
-            drawNeedle(value: value ?? params.minValue, color: needleColor(for: value), in: cg, geometry: geometry)
+            if shown {
+                drawNeedle(value: value ?? params.minValue, color: needleColor(for: value), in: cg, geometry: geometry)
+            }
             drawHub(in: cg, geometry: geometry)
         case .dualNeedle:
             let second = params.secondChannel.isEmpty ? nil : displayValue(of: params.secondChannel, at: time)
@@ -45,10 +51,14 @@ public struct GaugeRenderer: OverlayDrawing {
                 drawNeedle(
                     value: second, color: params.secondNeedleColor, in: cg, geometry: geometry, scale: 0.75)
             }
-            drawNeedle(value: value ?? params.minValue, color: needleColor(for: value), in: cg, geometry: geometry)
+            if shown {
+                drawNeedle(value: value ?? params.minValue, color: needleColor(for: value), in: cg, geometry: geometry)
+            }
             drawHub(in: cg, geometry: geometry)
         case .arc:
-            drawArc(value: value ?? params.minValue, color: needleColor(for: value), in: cg, geometry: geometry)
+            if shown {
+                drawArc(value: value ?? params.minValue, color: needleColor(for: value), in: cg, geometry: geometry)
+            }
         }
         if params.showValue {
             drawReadout(value: value, in: cg, geometry: geometry)
@@ -60,6 +70,8 @@ public struct GaugeRenderer: OverlayDrawing {
     /// The channel value in display units, divided by `valueDivisor`, smoothed if requested.
     func displayValue(of channel: String, at time: Double) -> Double? {
         let smoothing = params.needle.smoothingSeconds
+        // Smoothing must not carry a reading into a stretch that has none (#780).
+        if smoothing > 0, context.hasNoReading(channel, at: time) { return nil }
         guard smoothing > 0, let sampler = context.sampler, let role = ChannelValue.role(channel) else {
             let raw = ChannelValue.display(channel, in: context.sample(at: time), units: context.units)
             return raw.map { $0 / params.valueDivisor }

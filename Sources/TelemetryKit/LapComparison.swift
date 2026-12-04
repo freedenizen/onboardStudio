@@ -185,10 +185,12 @@ extension LapComparison {
         speedDelta(at: time, session: session, reference: .best)
     }
 
-    /// Speed now minus the reference lap's speed at the same distance into the lap (m/s).
+    /// Speed now minus the reference lap's speed at the same distance into the lap (m/s); `nil`
+    /// where either has no reading in a project that leaves unsound readings out (#780).
     public static func speedDelta(at time: Double, session: TelemetrySession, reference: Reference) -> Double? {
-        guard let speed = session[.speed], let match = matchingMoment(at: time, session: session, reference: reference),
-            let now = speed.value(at: time), let then = speed.value(at: match.referenceTime)
+        guard session[.speed] != nil, let match = matchingMoment(at: time, session: session, reference: reference),
+            let now = session.shownValue(of: .speed, at: time),
+            let then = session.shownValue(of: .speed, at: match.referenceTime)
         else { return nil }
         return now - then
     }

@@ -31,6 +31,23 @@ public struct GraphRenderer: OverlayDrawing {
         var cursor: CGPoint?
         /// Drawn fainter towards its start, as a trail (the channel axis).
         var fades = false
+        /// The indices in `points` that start a new run of the line: the line breaks before each,
+        /// where the project shows no reading between them (#780). Empty draws one line.
+        var breaks: [Int] = []
+        /// The current moment has no reading (#780): no cursor, and the readout is a dash.
+        var noReadingNow = false
+
+        /// `mapped` (the points, placed) in its unbroken runs.
+        func runs(of mapped: [CGPoint]) -> [ArraySlice<CGPoint>] {
+            guard !breaks.isEmpty else { return [mapped[...]] }
+            var runs: [ArraySlice<CGPoint>] = []
+            var start = 0
+            for index in breaks + [mapped.count] where index > start {
+                runs.append(mapped[start..<index])
+                start = index
+            }
+            return runs
+        }
     }
 
     struct Layout {
@@ -141,25 +158,33 @@ extension GraphRenderer {
         for trace in traces.sorted(by: { $0.isGhost && !$1.isGhost }) where trace.points.count > 1 {
             let mapped = trace.points.map { plot.map($0, using: trace.ownRange) }
             if trace.fades {
-                drawTrail(mapped, color: trace.color, lineWidth: trace.lineWidth, in: cg, plot: plot)
+                drawTrail(
+                    mapped, breaks: trace.breaks, color: trace.color, lineWidth: trace.lineWidth, in: cg, plot: plot)
                 continue
             }
+            let runs = trace.runs(of: mapped)
             if params.fillUnderLine, !trace.isGhost, trace.color == liveColor {
                 var fill = trace.color
                 fill.alpha *= 0.25
                 cg.setFillColor(fill.cgColor)
-                cg.move(to: CGPoint(x: mapped[0].x, y: plot.rect.maxY))
-                for p in mapped { cg.addLine(to: p) }
-                cg.addLine(to: CGPoint(x: mapped[mapped.count - 1].x, y: plot.rect.maxY))
-                cg.closePath()
+                for run in runs {
+                    guard let first = run.first, let last = run.last else { continue }
+                    cg.move(to: CGPoint(x: first.x, y: plot.rect.maxY))
+                    for p in run { cg.addLine(to: p) }
+                    cg.addLine(to: CGPoint(x: last.x, y: plot.rect.maxY))
+                    cg.closePath()
+                }
                 cg.fillPath()
             }
             cg.setStrokeColor(trace.color.cgColor)
             cg.setLineWidth(max(1, trace.lineWidth * plot.scale))
             cg.setLineJoin(.round)
             cg.setLineCap(.round)
-            cg.move(to: mapped[0])
-            for p in mapped.dropFirst() { cg.addLine(to: p) }
+            for run in runs {
+                guard let first = run.first else { continue }
+                cg.move(to: first)
+                for p in run.dropFirst() { cg.addLine(to: p) }
+            }
             cg.strokePath()
         }
         cg.restoreGState()
@@ -201,6 +226,12 @@ extension GraphRenderer {
             }
             TextDrawing.draw(
                 text, at: CGPoint(x: plot.rect.maxX, y: top), alignment: .trailing,
+                style: context.styled(TextDrawing.Style.mono(labelHeight * 0.8, color: params.textColor)), in: cg)
+        } else if let live = layout.traces.first(where: { !$0.isGhost }), live.noReadingNow {
+            // No reading now (#780): a dash where the value goes, as a readout shows it.
+            let unit = unitText(for: params.series.first?.channel ?? "")
+            TextDrawing.draw(
+                "--" + (unit.isEmpty ? "" : " \(unit)"), at: CGPoint(x: plot.rect.maxX, y: top), alignment: .trailing,
                 style: context.styled(TextDrawing.Style.mono(labelHeight * 0.8, color: params.textColor)), in: cg)
         }
         let small = context.styled(
@@ -361,22 +392,41 @@ extension GraphRenderer {
         var points: [CGPoint] = []
         points.reserveCapacity(times.count)
         var cursor: CGPoint?
+        var breaks: [Int] = []
+        var broken = false
         for t in times {
-            guard let v = sampler.value(of: role, at: t) else { continue }
+            guard let v = sampler.value(of: role, at: t) else {
+                // No reading here (#780): the line breaks rather than joining across it.
+                broken = !points.isEmpty
+                continue
+            }
+            if broken {
+                breaks.append(points.count)
+                broken = false
+            }
             let point = CGPoint(x: x(t), y: context.units.value(v, of: series.channel))
             points.append(point)
             if let now, t <= now { cursor = point }
         }
-        if let now, let v = sampler.value(of: role, at: now) {
-            cursor = CGPoint(x: x(now), y: context.units.value(v, of: series.channel))
+        var noReadingNow = false
+        if let now {
+            if let v = sampler.value(of: role, at: now) {
+                cursor = CGPoint(x: x(now), y: context.units.value(v, of: series.channel))
+            } else if sampler.session[role] != nil {
+                // The data has the channel but no reading now (#780): no cursor to put anywhere.
+                cursor = nil
+                noReadingNow = true
+            }
         }
         var trace = Trace(
             points: points, color: series.color, lineWidth: series.lineWidth, isGhost: ghost, seriesIndex: index)
         trace.cursor = cursor
+        trace.breaks = breaks
+        trace.noReadingNow = noReadingNow
         return trace
     }
 
-    private func linspace(_ a: Double, _ b: Double, _ count: Int) -> [Double] {
+    func linspace(_ a: Double, _ b: Double, _ count: Int) -> [Double] {
         guard b > a, count > 1 else { return [b] }
         return (0..<count).map { a + (b - a) * Double($0) / Double(count - 1) }
     }
@@ -421,76 +471,5 @@ extension GraphRenderer {
             }
         }
         return low...max(high, low + 0.000_001)
-    }
-}
-
-// MARK: - The channel axis (#156)
-
-extension GraphRenderer {
-    /// Each series against `xChannel` over the last `window` seconds, as a trail ending at now.
-    fileprivate func channelLayout(now: Double, sampler: TelemetrySampler, pointBudget: Int) -> Layout {
-        let times = linspace(now - max(params.window, 0.1), now, pointBudget)
-        var traces: [Trace] = []
-        if let xRole = ChannelValue.role(params.xChannel) {
-            for (index, series) in params.series.enumerated() {
-                var trace = Trace(
-                    points: [], color: series.color, lineWidth: series.lineWidth, isGhost: false, seriesIndex: index)
-                trace.fades = true
-                if let role = ChannelValue.role(series.channel) {
-                    for t in times {
-                        guard let x = sampler.value(of: xRole, at: t), let y = sampler.value(of: role, at: t) else {
-                            continue
-                        }
-                        trace.points.append(
-                            CGPoint(
-                                x: context.units.value(x, of: params.xChannel),
-                                y: context.units.value(y, of: series.channel)))
-                    }
-                }
-                trace.cursor = trace.points.last
-                traces.append(trace)
-            }
-        }
-        return layout(xRange: horizontalRange(of: traces), traces: traces)
-    }
-
-    /// The channel axis's fixed or fitted range, fitted like the vertical one.
-    func horizontalRange(of traces: [Trace]) -> ClosedRange<Double> {
-        var low = params.xMinValue ?? .infinity
-        var high = params.xMaxValue ?? -.infinity
-        if params.xMinValue == nil || params.xMaxValue == nil {
-            for trace in traces {
-                for p in trace.points {
-                    if params.xMinValue == nil { low = min(low, p.x) }
-                    if params.xMaxValue == nil { high = max(high, p.x) }
-                }
-            }
-            if !low.isFinite { low = 0 }
-            if !high.isFinite { high = 1 }
-            if high - low < 0.000_001 {
-                low -= 0.5
-                high += 0.5
-            } else {
-                let pad = (high - low) * 0.05
-                if params.xMinValue == nil { low -= pad }
-                if params.xMaxValue == nil { high += pad }
-            }
-        }
-        return low...max(high, low + 0.000_001)
-    }
-
-    /// A line that fades out towards its oldest point, one segment at a time.
-    func drawTrail(_ points: [CGPoint], color: RGBAColor, lineWidth: Double, in cg: CGContext, plot: Plot) {
-        cg.setLineWidth(max(1, lineWidth * plot.scale))
-        cg.setLineCap(.round)
-        let last = Double(points.count - 1)
-        for index in 1..<points.count {
-            var faded = color
-            faded.alpha *= 0.1 + 0.9 * Double(index) / last
-            cg.setStrokeColor(faded.cgColor)
-            cg.move(to: points[index - 1])
-            cg.addLine(to: points[index])
-            cg.strokePath()
-        }
     }
 }

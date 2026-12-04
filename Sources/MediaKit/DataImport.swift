@@ -78,7 +78,44 @@ extension ProjectCompiler {
             session = try FormatDetector.importSession(at: url, options: options)
         }
         measurePerformance(of: &session, asked: settings.measuresPerformance)
+        showSoundSpeed(of: &session, settings: settings)
         return session
+    }
+
+    /// Leaves the speed readings inside the stretches where the GPS was unsound out of what the
+    /// project shows (#780), unless it was saved before that (`legacyUnsoundSpeedShown`). Speed,
+    /// the speed against the best lap, and every calculated field worked out from either. The
+    /// channels themselves are kept as the file has them.
+    public static func showSoundSpeed(of session: inout TelemetrySession, settings: DataInputSettings) {
+        guard !settings.legacyUnsoundSpeedShown else { return }
+        session.leaveOutUnsound(
+            of: speedRoles(calculatedFields: settings.calculatedFields),
+            bridgingUpTo: max(settings.unsoundBridgeSeconds, 0))
+    }
+
+    /// The roles whose values come from speed: speed, the speed against the best lap, and the
+    /// calculated fields that read either, or another such field.
+    static func speedRoles(calculatedFields: [CalculatedFieldSpec]) -> [ChannelRole] {
+        var identifiers: Set<String> = [ChannelRole.speed.identifier, ChannelRole.speedDelta.identifier]
+        var roles: [ChannelRole] = [.speed, .speedDelta]
+        let references = calculatedFields.map { field in
+            (field.name, (try? TelemetryKit.Expression(field.expression))?.references ?? [])
+        }
+        // A field may read one defined after it, so go round until nothing more is added.
+        var added = true
+        while added {
+            added = false
+            for (name, reads) in references {
+                let role = ChannelRole.aux(name)
+                guard !identifiers.contains(role.identifier), reads.contains(where: identifiers.contains) else {
+                    continue
+                }
+                identifiers.insert(role.identifier)
+                roles.append(role)
+                added = true
+            }
+        }
+        return roles
     }
 
     // swiftlint:disable discouraged_optional_boolean

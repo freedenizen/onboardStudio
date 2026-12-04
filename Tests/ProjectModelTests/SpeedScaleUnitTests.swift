@@ -136,7 +136,7 @@ struct SpeedScaleUnitTests {
         saved.schemaVersion = 8
 
         let opened = try Project.decode(try saved.encoded())
-        #expect(opened.schemaVersion == 9 && Project.currentSchemaVersion == 9)
+        #expect(opened.schemaVersion == Project.currentSchemaVersion)
         for object in opened.displayObjects {
             if let params = object.kind.gaugeParams {
                 #expect(params.scaleUnit == nil, "\(object.label)")

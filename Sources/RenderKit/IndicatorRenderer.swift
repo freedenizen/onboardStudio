@@ -54,7 +54,7 @@ public struct IndicatorRenderer: OverlayDrawing {
         guard let role = ChannelValue.role(params.channel), let sampler = context.sampler else { return false }
         let inputTime = context.inputTime(time)
         func holds(_ t: Double) -> Bool {
-            guard let value = sampler.session[role]?.value(at: t) else { return false }
+            guard let value = sampler.value(of: role, at: t) else { return false }
             return params.condition.holds(value, threshold: params.threshold)
         }
         if holds(inputTime) { return true }

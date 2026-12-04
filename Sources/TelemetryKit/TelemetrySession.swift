@@ -107,6 +107,13 @@ public struct TelemetrySession: Sendable {
     /// The roles whose channels the builder worked out from the positions rather than read from
     /// the file (#753). Replacing such a channel takes its role out.
     public private(set) var derivedFromPositions: Set<ChannelRole> = []
+    /// What objects show of a role whose readings inside `unsoundStretches` a project leaves out
+    /// (#780), by role; empty when nothing is left out, so every object reads the channel as it
+    /// is. Replacing or removing the channel takes its role out.
+    public internal(set) var shownReadings: [ChannelRole: ShownReading] = [:]
+    /// Whether a project asked for the readings inside `unsoundStretches` to be left out of what
+    /// it shows (#780): its Stat Card's top speed then leaves them out too (`speedLeftOut`).
+    public internal(set) var leavesOutUnsoundSpeed = false
 
     public init(info: SessionInfo, channels: [Channel], laps: [Lap] = [], sectors: SectorAnalysis? = nil) {
         self.info = info
@@ -132,6 +139,7 @@ public struct TelemetrySession: Sendable {
     public mutating func add(_ channel: Channel) {
         channels[channel.role] = channel
         derivedFromPositions.remove(channel.role)
+        shownReadings[channel.role] = nil
     }
 
     /// Adds a channel worked out from the positions, as the builder does when the file has none.
@@ -152,6 +160,7 @@ public struct TelemetrySession: Sendable {
     public mutating func remove(_ role: ChannelRole) {
         channels[role] = nil
         derivedFromPositions.remove(role)
+        shownReadings[role] = nil
     }
 
     /// Channels ordered: standard roles first (in a fixed order), then vehicle/aux alphabetically.

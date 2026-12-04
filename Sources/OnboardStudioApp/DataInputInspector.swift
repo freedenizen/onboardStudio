@@ -45,6 +45,7 @@ struct DataInputInspector: View {
             )
             .help("How long a change takes to show, in seconds; 0 turns smoothing off")
         }
+        unsoundSpeedSection
         Section("Trim") {
             // In the file's own seconds, like a video's trim. Applied before laps are detected,
             // so trimming an out-lap away stops it counting rather than renumbering it.
