@@ -11,8 +11,6 @@ struct LogbookTable<RowMenu: View>: View {
     /// The sessions that set a personal best when they were driven (#351), and whether each still
     /// holds it (#422).
     var bests: [UUID: PersonalBestBadge] = [:]
-    /// The date of each track day, for a session whose file gives none (#667).
-    var dayDates: [UUID: Date] = [:]
     /// Each session's number on its day (#773), counted over the whole logbook, not the rows shown.
     var sessionNumbers: [UUID: Int] = [:]
     /// Settings ▸ Units ▸ Temperature, as the window observes it (#758).
@@ -54,7 +52,9 @@ struct LogbookTable<RowMenu: View>: View {
         }
         .width(min: 28, ideal: 32)
         // The time too: a day's sessions all share its date, and only the time tells them apart (#564).
-        TableColumn("Date", value: \.date, comparator: OptionalDateComparator()) { entry in
+        // The date the session counts on, so a day whose date was corrected shows it here too;
+        // sorted by day, then its own time, the undated at the foot (#790, #693).
+        TableColumn("Date", value: \.dateOrder, comparator: OptionalComparator()) { entry in
             Text(dateText(of: entry))
         }
         .width(min: 130, ideal: 160)
@@ -72,6 +72,12 @@ struct LogbookTable<RowMenu: View>: View {
             .accessibilityIdentifier("logbook.sessionNumber")
         }
         .width(min: 56, ideal: 62)
+        // The best lap before the circuit: at the size the window first opens, 1,000 points, the
+        // table shows four columns, and the lap time is what a driver looks for (#790).
+        TableColumn("Best", value: \.bestLap, comparator: OptionalDoubleComparator()) { entry in
+            Text(entry.bestLap.map { TimeParsing.lapTimeString($0) } ?? "—").monospacedDigit()
+        }
+        .width(min: 70, ideal: 80)
         // The circuit the session names, and a dash when it names none: the file's name stood
         // here, as if it were a place, for a session the sidebar files under "No circuit" (#667).
         TableColumn("Circuit", value: \.namedCircuit) { entry in
@@ -85,21 +91,18 @@ struct LogbookTable<RowMenu: View>: View {
         TableColumn("Car", value: \.car).width(min: 70, ideal: 100)
         TableColumn("Laps", value: \.completeLapCount) { entry in Text("\(entry.completeLapCount)") }
             .width(min: 40, ideal: 50)
-        // Best and optimal as one: a table's builder takes ten columns at most.
+        // Optimal and rolling as one: a table's builder takes ten columns at most.
         Group {
-            TableColumn("Best", value: \LogbookEntry.bestLap, comparator: OptionalDoubleComparator()) { entry in
-                Text(entry.bestLap.map { TimeParsing.lapTimeString($0) } ?? "—").monospacedDigit()
-            }
-            .width(min: 70, ideal: 80)
             TableColumn("Optimal", value: \LogbookEntry.optimalLap, comparator: OptionalDoubleComparator()) { entry in
                 Text(entry.optimalLap.map { TimeParsing.lapTimeString($0) } ?? "—").monospacedDigit()
             }
             .width(min: 70, ideal: 80)
+            TableColumn("Rolling", value: \LogbookEntry.fastestRollingLap, comparator: OptionalDoubleComparator()) {
+                entry in
+                Text(entry.fastestRollingLap.map { TimeParsing.lapTimeString($0) } ?? "—").monospacedDigit()
+            }
+            .width(min: 70, ideal: 80)
         }
-        TableColumn("Rolling", value: \.fastestRollingLap, comparator: OptionalDoubleComparator()) { entry in
-            Text(entry.fastestRollingLap.map { TimeParsing.lapTimeString($0) } ?? "—").monospacedDigit()
-        }
-        .width(min: 70, ideal: 80)
         TableColumn("GPS", value: \.gpsRank) { entry in GPSRatingBadge(entry: entry) }
             .width(min: 34, ideal: 40)
         TableColumn("Conditions", value: \.conditions.summary) { entry in
@@ -108,14 +111,11 @@ struct LogbookTable<RowMenu: View>: View {
         .width(min: 90, ideal: 140)
     }
 
-    /// When the session was driven: its own date and time; else the date of the day it is on, with
-    /// no time, since nothing says one; a dash only when it is on no day either (#667).
+    /// When the session was driven: the date it counts on — its day's — at its own time; with no
+    /// time when its file gave none (#667); a dash only when it is on no day either.
     private func dateText(of entry: LogbookEntry) -> String {
-        if let date = entry.date { return date.formatted(date: .abbreviated, time: .shortened) }
-        if let day = entry.trackDayID.flatMap({ dayDates[$0] }) {
-            return day.formatted(date: .abbreviated, time: .omitted)
-        }
-        return "—"
+        guard let shown = entry.shownWhen else { return "—" }
+        return shown.date.formatted(date: .abbreviated, time: shown.hasTime ? .shortened : .omitted)
     }
 }
 
@@ -142,16 +142,6 @@ nonisolated struct OptionalComparator<Value: Comparable>: SortComparator {
             let result: ComparisonResult = a < b ? .orderedAscending : (a > b ? .orderedDescending : .orderedSame)
             return order == .forward ? result : result.reversed
         }
-    }
-}
-
-nonisolated struct OptionalDateComparator: SortComparator {
-    var order: SortOrder = .forward
-    func compare(_ lhs: Date?, _ rhs: Date?) -> ComparisonResult {
-        let a = lhs ?? .distantPast
-        let b = rhs ?? .distantPast
-        let result: ComparisonResult = a < b ? .orderedAscending : (a > b ? .orderedDescending : .orderedSame)
-        return order == .forward ? result : result.reversed
     }
 }
 
@@ -469,7 +459,8 @@ extension LogbookDetail {
     private var subtitle: String {
         let parts: [String?] = [
             numberOnDay.map { "Session \($0.number) of \($0.of)" },
-            entry.date.map { $0.formatted(date: .long, time: .shortened) },
+            // The row's date, and the day's for a session whose file gave none (#790).
+            entry.shownWhen.map { $0.date.formatted(date: .long, time: $0.hasTime ? .shortened : .omitted) },
             entry.car.isEmpty ? nil : entry.car,
             entry.driver.isEmpty ? nil : entry.driver,
         ]

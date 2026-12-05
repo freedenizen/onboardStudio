@@ -15,8 +15,8 @@ extension LogbookEntry {
 
     /// The date the session counts on (#754): a session on a track day is counted on that day's
     /// date, so one day is one visit wherever days are counted — visits, the circuit's card, the
-    /// import's report, Trends and the Season. `date`, the file's own date, is never changed, and
-    /// is what the session's row shows.
+    /// import's report, Trends and the Season — and it is the date the session's row and detail
+    /// show (`shownWhen`, #790). `date`, the file's own date, is never changed.
     ///
     /// - On a day, with a date of its own on the same calendar day: that date, exactly. Every
     ///   logbook before a day's date could be corrected (#654) has only these, and counts as it did.
@@ -45,5 +45,40 @@ extension LogbookEntry {
             return dayDate
         }
         return counted
+    }
+
+    /// When the session's row and its detail say it was driven (#790): the date it counts on, at
+    /// its own time of day when its file gave one. A day whose date was corrected shows that date
+    /// on its sessions as the personal best and the visits count them, so one session never has
+    /// two dates on one screen; a session whose file gave no time shows its day's date alone.
+    /// `nil` only for a session on no day whose file gave no date.
+    public var shownWhen: (date: Date, hasTime: Bool)? {
+        countedDate.map { ($0, date != nil) }
+    }
+
+    /// What the sessions table's Date column sorts by (#790): the day the row is dated on, then the
+    /// session's own date and time; `nil`, the foot of the table, for a session whose file gave
+    /// no date (#693). On a day of one date, or one whose date was corrected, that is the date and
+    /// time the row shows, so the session driven last leads. On a day put together from files of
+    /// several dates it is the order the day's numbers count in (`sessionPlace`), which the pop-up
+    /// beside its clips lists them by: sorted by the rows' times of day alone the two disagreed.
+    public var dateOrder: DateOrder? {
+        guard let date else { return nil }
+        return DateOrder(day: TrackDay.startOfDay(dayDate ?? date), began: date, added: added, entryID: id)
+    }
+
+    /// See `dateOrder`.
+    public struct DateOrder: Comparable, Hashable, Sendable {
+        let day: Date
+        let began: Date
+        let added: Date
+        let entryID: UUID
+
+        public static func < (lhs: Self, rhs: Self) -> Bool {
+            if lhs.day != rhs.day { return lhs.day < rhs.day }
+            if lhs.began != rhs.began { return lhs.began < rhs.began }
+            if lhs.added != rhs.added { return lhs.added < rhs.added }
+            return lhs.entryID.uuidString < rhs.entryID.uuidString
+        }
     }
 }

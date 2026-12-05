@@ -113,6 +113,11 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
         first.click()
         expect(title, toRead: "Track day")
         let firstSubtitle = text(of: subtitle)
+        // The sessions' rows show the day's date, whatever date their files gave (#790).
+        let onToday = row(0).staticTexts.matching(
+            NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", today, today))
+        XCTAssertTrue(
+            onToday.firstMatch.waitForExistence(timeout: Self.timeout), "A session's row is not on its day's date")
 
         // The calendar opens under the field, and the date moves on.
         let date = app.datePickers["trackday.header.date"]
@@ -124,6 +129,8 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
         expectCalendar(open: true, "The calendar closed before Escape")
         app.typeKey(.escape, modifierFlags: [])
         expectCalendar(open: false, "Escape did not close the calendar")
+        // The rows follow the corrected date, as the personal best and the visits count them (#790).
+        XCTAssertTrue(onToday.firstMatch.waitForNonExistence(timeout: Self.timeout), "The rows kept the old date")
 
         // A session, then the other day in the sidebar, each at the first click.
         start(of: 0).click()

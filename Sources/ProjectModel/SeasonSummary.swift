@@ -181,6 +181,54 @@ public struct SeasonSummary: Sendable, Equatable {
     }
 }
 
+extension SeasonSummary {
+    /// A circuit's best lap on one visit, for the *Best lap by visit* chart.
+    public struct VisitBest: Sendable, Equatable, Identifiable {
+        public var id: String { "\(circuit)-\(date.timeIntervalSinceReferenceDate)" }
+        public var circuit: String
+        /// When the visit's best session was driven.
+        public var date: Date
+        public var best: Double
+        public var entryID: UUID
+        /// Where the visit stands on the chart's x axis: its place among the season's visits.
+        public var position: Double
+    }
+
+    /// One point per visit — a track day's best session (#426) — so a day of several sessions is
+    /// not a vertical zigzag. The visits stand in the order they were made, one slot each, on an
+    /// axis that `layout` labels with the visits' own dates (#790): on a time axis the ticks fell
+    /// on round dates between them, and a month without a track day took as much room as one with.
+    /// Every circuit's visits share the axis, so two circuits driven a day apart read in that order.
+    public func bestByVisit(in entries: [LogbookEntry], calendar: Calendar = Calendar(identifier: .gregorian))
+        -> (visits: [VisitBest], layout: TrendsChartLayout)
+    {
+        let byCircuit = circuitBests.map { best in
+            let sessions = LogbookTrends.points(for: entries, circuitKey: best.circuitKey, car: car)
+                .compactMap { point -> VisitBest? in
+                    guard let entry = entries.first(where: { $0.id == point.entryID }),
+                        Self.year(of: entry) == year, let seconds = point.best
+                    else { return nil }
+                    return VisitBest(
+                        circuit: best.title, date: point.date, best: seconds, entryID: point.entryID, position: 0)
+                }
+            return Dictionary(grouping: sessions) { calendar.startOfDay(for: $0.date) }.values
+                .compactMap { day in day.min { $0.best < $1.best } }
+                .sorted { $0.date < $1.date }
+        }
+        let days = Set(byCircuit.joined().map { calendar.startOfDay(for: $0.date) }).sorted()
+        let layout = TrendsChartLayout(dates: days, calendar: calendar, dayGap: 0)
+        let slots = Dictionary(uniqueKeysWithValues: zip(days, layout.positions))
+        let visits = byCircuit.flatMap { visits in
+            visits.map { visit in
+                var placed = visit
+                placed.position = slots[calendar.startOfDay(for: visit.date)] ?? 0
+                return placed
+            }
+        }
+        return (visits, layout)
+    }
+}
+
 /// What a choice in the Logbook's sidebar makes of the Season (#758): every choice there has an
 /// effect to be seen on the page. A year sets the page's year; a car its car; a circuit limits it
 /// to that circuit, and a track day to its circuit in its year; All Sessions is the whole year.

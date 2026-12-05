@@ -117,6 +117,31 @@ struct SeasonSummaryTests {
         #expect(nameless.title == "Season 2026 with no circuit named")
     }
 
+    /// R39-15: *Best lap by visit* puts each visit in a slot of its own, in the order the visits
+    /// were made, on an axis labelled with the visits' own dates — not round dates between them.
+    /// A day of two sessions is one point, its quicker session's; circuits share the axis.
+    @Test func theBestLapByVisitStandsOnTheVisitsOwnDates() throws {
+        let sonoma = "Q112563"
+        let entries = [
+            session(Spec(hash: "a", circuit: sonoma, day: "2026-04-12", car: "Miata", best: 118.0, laps: 10)),
+            session(Spec(hash: "b", circuit: sonoma, day: "2026-04-12", car: "Miata", best: 117.2, laps: 8)),
+            session(Spec(hash: "c", circuit: "Thunderhill", day: "2026-04-13", car: "Miata", best: 125.0, laps: 9)),
+            session(Spec(hash: "d", circuit: sonoma, day: "2026-11-01", car: "Miata", best: 116.9, laps: 12)),
+            session(Spec(hash: "e", circuit: sonoma, day: "2025-06-01", car: "Miata", best: 119.0, laps: 5)),
+        ]
+        let calendar = Calendar(identifier: .gregorian)
+        let season = SeasonSummary.make(entries: entries, year: 2026)
+        let (visits, layout) = season.bestByVisit(in: entries, calendar: calendar)
+        let days = ["2026-04-12", "2026-04-13", "2026-11-01"].compactMap(ProjectDetails.day)
+        #expect(layout.days.map(\.date) == days.map(calendar.startOfDay), "a label at each visit, and only there")
+        #expect(layout.days.map(\.center) == [0, 1, 2], "one slot each: half a year between takes no more room")
+        let sonomaVisits = visits.filter { $0.circuit == "Sonoma Raceway" }
+        #expect(sonomaVisits.map(\.best) == [117.2, 116.9], "a day's quicker session; last year's is not this season")
+        #expect(sonomaVisits.map(\.position) == [0, 2])
+        #expect(visits.first { $0.circuit == "Thunderhill" }?.position == 1)
+        #expect(layout.domain == -0.5...2.5)
+    }
+
     /// What each choice in the sidebar makes of the Season (#758).
     @Test func theSidebarsChoiceFocusesTheSeason() {
         let day = TrackDay(date: ProjectDetails.day("2025-06-01") ?? Date(), trackName: "Thunderhill")

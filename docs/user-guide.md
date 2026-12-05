@@ -158,13 +158,15 @@ The window shows it all in three columns, as Mail does: a sidebar of track days 
 when there is more than one, the year of the day you have chosen open; each is its date with the
 circuit beneath, so two days on one date read apart), circuits (ending with **No circuit** when
 some sessions name none), cars and years with how many sessions each; a table of sessions (a
-personal-best star, the date and time it was driven, its number on the day, circuit, car, laps,
-best, optimal and fastest rolling lap) sortable by any column and narrowed by the search field; and,
+personal-best star, the date and time it was driven, its number on the day, its best lap, then
+circuit, car, laps, optimal and fastest rolling lap, so the window at its first size shows the best
+lap without scrolling) sortable by any column and narrowed by the search field; and,
 for the selected session, its numbers, every lap with the best marked, the notes, the projects made
 from it and where the file is.
 
 **Session** is the session's number on its track day: 1 for the first driven, then 2, 3 and on, by
-the date and time each began, as the Date column shows them. A session whose file gives no time comes before the day's timed ones, in the
+the date and time each began, as its file gives them — on a day put together from files of other
+dates, that is the order the Date column sorts the day in too. A session whose file gives no time comes before the day's timed ones, in the
 order it was added. The day's whole list is counted, whatever the search or the sidebar shows, and
 every session counts, even one whose laps were all left out. Move a session to another day, or
 remove one, and the numbers close up: they are always the day as it is now. The pop-up beside a
@@ -319,7 +321,10 @@ with its session* — so the day's sessions are in view under the header; click 
 *Clips* as well as its arrow, to open it (with the keyboard, Tab to it and press Space). While a clip
 is waiting for a session the list is open. Open, each clip's pop-up shows its session whole — the
 time it began is what tells two apart — with the camera's times under the clip's name, and past a
-handful of clips the list scrolls within itself, so the sessions under it stay in view. A clip with GPS in it and no session of its own is entered as a session as well. A
+handful of clips the list scrolls within itself, so the sessions under it stay in view. A clip with GPS in it and no session of its own is entered as a session as well — unless it is
+too short to hold a lap: a recording of under 30 seconds that times no lap, such as a moment on
+the grid or in the pit lane, stays a clip on the day, waiting for you to give it to a session, and
+is not counted among the day's sessions. Its line in the report says so. A
 session's detail lists its clips under **Video**, and they go into a New Project with it.
 
 A clip you give to a session yourself whose camera clock was wrong, or one that went with the day's
@@ -527,8 +532,10 @@ for a day begun with **New Track Day…** on the wrong date, and for a day made 
 camera had no clock. The day's sessions are counted on the day's date wherever days are counted —
 the visits on a session's personal best, the date a personal best was set, the circuit's card, the
 import's report, Trends and the Season — so one day is always one visit, in the order its sessions
-were driven. Each row still shows the date and time its own file gave, and a session whose file
-gave none shows the day's date.
+were driven. The sessions' rows and their detail show that date too, each at the time of day its
+own file gave, so a session has one date wherever you look; a session whose file gave no time shows
+the day's date alone. The files themselves are not changed: put the day's date back and the rows
+go back with it.
 
 **Configuration.** Most circuits run more than one layout — a long course and a club course, with
 or without a chicane — and a lap of one says nothing about a lap of another. A session at a circuit
@@ -2188,7 +2195,8 @@ or leaves faster.
 **Season** sums a year up — pick the year and, with more than one car, the car: track days,
 sessions, laps and the distance driven (each session's distance read where its GPS could be
 trusted — [what the Logbook's figures leave out](#how-good-a-sessions-gps-is)); personal bests set; the best at each circuit with its date, car and
-visits (track days), starred when it was new; a chart of every circuit's best of each track day; the
+visits (track days), starred when it was new; a chart of every circuit's best of each track day,
+the visits evenly spaced in the order you made them, each under its own date; the
 most improved and the most costly corner against the track day before; the goals reached that year;
 and the plans still open at the circuits you visited. **Export as PDF…** for paper (the goals
 reached are in it too), **Export Card…** for a 1080 × 1920 picture to post.

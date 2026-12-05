@@ -12,7 +12,8 @@ sent the driver back to the camera's card every time a project was made.*
 2. A clip with GPS in it and no session of its own is entered as a session too, as before, and
    then goes with that session. A recording added to a day its clock does not say, whose clock
    overlaps none of the day's sessions, goes with the day's one session that has no video, or is
-   left to assign when there are several or none (#757).
+   left to assign when there are several or none (#757). One too short to hold a lap — under 30
+   seconds, with no lap timed — stays a clip to assign, not a session of the day (#790).
 3. The pop-up beside a clip changes whose it is, or leaves it unassigned, and shows the session
    whole, with the time it began. It names each session by its number on the day — the number in
    the table's **Session** column (#773). Once every clip has its session the list folds into its heading;
