@@ -120,19 +120,6 @@ class OnboardStudioUITestCase: XCTestCase {
         entry.click()
     }
 
-    /// Clicks `item` inside the `submenu` of the top-level `menu`.
-    func menu(_ menu: String, _ submenu: String, _ item: String) {
-        let bar = app.menuBars.menuBarItems[menu]
-        XCTAssertTrue(bar.waitForExistence(timeout: Self.timeout), "No \(menu) menu")
-        bar.click()
-        let sub = bar.menus.menuItems[submenu]
-        XCTAssertTrue(sub.waitForExistence(timeout: Self.timeout), "No \(menu) ▸ \(submenu)")
-        sub.hover()
-        let entry = sub.menus.menuItems[item]
-        XCTAssertTrue(entry.waitForExistence(timeout: Self.timeout), "No \(menu) ▸ \(submenu) ▸ \(item)")
-        entry.click()
-    }
-
     func testing(_ item: String) { menu("Testing", item) }
 
     /// An item of a submenu of the Testing menu, which is as tall as a CI runner's screen allows:
