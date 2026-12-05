@@ -9,7 +9,7 @@ import TelemetryKit
 /// Offers only units the channel's values can actually be converted into, so a temperature gauge
 /// is never asked whether it would like to be in bar. Shown in place of `SpeedUnitPicker` for
 /// every channel that is not a speed — speed keeps its own control, because #75's setting is what
-/// saved projects carry and what spells km/h `kph`.
+/// saved projects carry.
 struct DisplayUnitPicker: View {
     let editor: EditorModel
     let object: DisplayObject

@@ -16,6 +16,8 @@ enum CoachingTracks {
         let appSpeedUnit =
             SpeedUnitSetting(rawValue: UserDefaults.standard.value(for: Preferences.speedUnit)) ?? .automatic
         let units = CoachingUnits.following(appSpeedUnit, legacyAutomatic: project.settings.legacyAutomaticUnits)
+        // A project saved before #792 goes on calling the session's best lap what its video did.
+        let bestPhrase = project.settings.legacyBestLapPhrase ? CoachingReference.legacySessionBestPhrase : nil
         for input in project.dataInputs {
             guard let session = sessions[input.id] else { continue }
             // Reuse when nothing it was read from changed: the inputs, their sessions and the
@@ -34,7 +36,8 @@ enum CoachingTracks {
             let track: CoachingTrack?
             switch reference {
             case .sessionBest:
-                track = CoachingTrack.make(session: session, reference: .sessionBest, units: units, options: options)
+                track = CoachingTrack.make(
+                    session: session, reference: .sessionBest, phrase: bestPhrase, units: units, options: options)
             case .lap(let number):
                 track = CoachingTrack.make(session: session, reference: .lap(number), units: units, options: options)
             case .fastestRolling:
@@ -47,7 +50,8 @@ enum CoachingTracks {
                     let lap = other.laps.first(where: { $0.number == number }),
                     let profile = LapProfile(lap: lap, in: other)
                 else {
-                    track = CoachingTrack.make(session: session, reference: .sessionBest, units: units)
+                    track = CoachingTrack.make(
+                        session: session, reference: .sessionBest, phrase: bestPhrase, units: units)
                     break
                 }
                 track = CoachingTrack.make(
@@ -58,7 +62,8 @@ enum CoachingTracks {
                 guard let entry = logbook.entry(id: entryID), let other = LogbookReferences.load(entry),
                     let profile = LogbookReferences.profile(of: entry, lap: number, session: other)
                 else {
-                    track = CoachingTrack.make(session: session, reference: .sessionBest, units: units)
+                    track = CoachingTrack.make(
+                        session: session, reference: .sessionBest, phrase: bestPhrase, units: units)
                     break
                 }
                 track = CoachingTrack.make(

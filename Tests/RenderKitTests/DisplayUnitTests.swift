@@ -111,12 +111,29 @@ struct DisplayUnitTests {
         #expect(abs(units.value(10, of: "speed") - 22.369_362) < 1e-5)
     }
 
-    /// With nothing pinned anywhere, speed still resolves through #75 — and keeps the spelling it
-    /// has always been drawn with. `kph`, not `km/h`: changing it would change every saved
-    /// project's speedometer.
-    @Test func speedKeepsItsLegacySpellingWhenTheOldChainAnswers() {
-        #expect(units(project(speedUnit: .kph)).label(for: "speed") == "kph")
-        #expect(units(project()).label(for: "speed") == "kph", "the file recorded km/h")
+    /// With nothing pinned anywhere, speed still resolves through #75, and a new project spells it
+    /// as every screen does: `km/h` (#792).
+    @Test func aNewProjectLabelsSpeedKmH() {
+        #expect(units(project(speedUnit: .kph)).label(for: "speed") == "km/h")
+        #expect(units(project()).label(for: "speed") == "km/h", "the file recorded km/h")
+        let pinned = object(.gauge(GaugeParams.speedometer(unit: .kph)))
+        #expect(units(project(), object: pinned).label(for: "speed") == "km/h")
+    }
+
+    /// A project saved before #792 keeps the spelling it was drawn with — `kph`, not `km/h` —
+    /// wherever #75's chain answers; changing it would change its speedometer.
+    @Test func aSavedProjectKeepsItsKphLabel() {
+        var saved = project(speedUnit: .kph)
+        saved.settings.legacyKphLabel = true
+        #expect(units(saved).label(for: "speed") == "kph")
+        saved.settings.speedUnit = .automatic
+        #expect(units(saved).label(for: "speed") == "kph", "the file recorded km/h")
+        let pinned = object(.gauge(GaugeParams.speedometer(unit: .kph)))
+        #expect(units(saved, object: pinned).label(for: "speed") == "kph")
+        // The attribute table's own unit was always spelled as the table spells it.
+        let table = AttributeMappingTable(["speed": AttributeMapping(displayUnit: "km/h")])
+        saved.settings.attributeMappings = table
+        #expect(units(saved).label(for: "speed") == "km/h")
     }
 
     /// A unit the values cannot be converted into leaves them alone — and, just as importantly,
@@ -168,7 +185,7 @@ struct DisplayUnitTests {
         graph.displayUnit = "bar"
         let units = units(project(), object: graph)
         #expect(abs(units.value(100, of: "canbus:front_brake_pressure") - 1) < 1e-9)
-        #expect(units.label(for: "speed") == "kph", "speed is not convertible to bar, so #75 still answers")
+        #expect(units.label(for: "speed") == "km/h", "speed is not convertible to bar, so #75 still answers")
     }
 
     /// An object that pinned nothing follows the levels above it, which is every object in every

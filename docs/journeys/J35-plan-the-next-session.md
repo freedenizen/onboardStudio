@@ -6,7 +6,7 @@ when the project closed.*
 1. **Project ▸ Coaching…**, **All Corners**, choose the lap to read and what it is compared with.
    (The walkthrough ends with the same plan made from the corners chosen on the way: J57.)
 2. Under the opportunities, **Plan for Next Time ▸ Make a Plan** writes up to three experiments, one per
-   corner that cost the most, in the window's own words ("Turn 4: brake where your best lap did,
+   corner that cost the most, in the window's own words ("Turn 4: brake where your session best did,
    12 m later, with the same pressure, and see whether the minimum speed comes up").
 3. Edit any line to say it your way; Return or leaving the field keeps it. **Add to Plan**
    adds a blank line for the lap as a whole; the minus removes one; **Start Over** rewrites the

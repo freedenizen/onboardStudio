@@ -50,7 +50,7 @@ Colours: `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `rgb(r,g,b)`, `rgba(r,g,b,a)`, or `whit
 | `lap` | `{ number, elapsed, last, best, bestNumber, delta }` (`delta` = seconds behind (+) / ahead (−) the best lap at the same distance; needs a distance channel) |
 | `laps` | `[{ number, start, duration }]` |
 | `time`, `inputTime`, `duration` | Project time, time inside the data file, session length |
-| `reference` | The coaching reference (Project ▸ Coaching…, else the best lap): `{ label, phrase, length, duration }`; `{}` without one |
+| `reference` | The coaching reference (Project ▸ Coaching…, else the session's best lap, whose `phrase` is *your session best*, or *your best lap* in a project saved before #792): `{ label, phrase, length, duration }`; `{}` without one |
 | `corners` | The reference lap's corners: `[{ index, label, start, end, apex }]`, metres into the lap |
 | `coaching` | The corner in play — the one being driven, the next one from three seconds before its brake point, or the last one for two seconds after it — compared with the reference, or `null` on a straight: `{ index, label, lapNumber, phase, secondsToBrake, held, timeLost, worstPhase, phaseLoss: { braking, entry, apex, exit }, headline, evidence: [...], suggestion, lap: {…}, reference: {…} }` |
 
