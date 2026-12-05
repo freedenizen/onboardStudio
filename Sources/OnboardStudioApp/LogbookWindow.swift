@@ -222,7 +222,7 @@ struct LogbookWindow: View {
     @State private var search = ""
     /// The sessions selected: several at once, to correct a mistaken import in one go (#454).
     @State var selection: Set<UUID> = []
-    @State private var sortOrder = [KeyPathComparator(\LogbookEntry.datePlace, order: .reverse)]
+    @State private var sortOrder = [KeyPathComparator(\LogbookEntry.dateOrder, order: .reverse)]
     /// The car header's Rename… (#490).
     @State var renamingCar: CarRename?
     /// The window's, for the Logbook's edits to be steps of Edit ▸ Undo (#454).

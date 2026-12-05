@@ -261,26 +261,35 @@ struct TrackDayDateTests {
         #expect(!day.hasTime)
     }
 
-    /// The Date column sorts a day of files from several dates as the day's numbers count them,
-    /// by their own dates, not by the times of day its rows show — so it lists them in the order
-    /// the pop-up beside the day's clips does, newest first (#693). A session whose file gave no
-    /// time stands first on its day, as its number says, and days stay apart.
-    @Test func theDateColumnSortsADayAsItsSessionsAreNumbered() {
+    /// The Date column's order, newest first (#790): the session driven last leads, the undated
+    /// stand at the foot (#693), and a day put together from files of several dates is in the
+    /// order its numbers count — the pop-up beside its clips — not in its rows' times of day.
+    @Test func theDateColumnPutsTheLastDrivenFirstAndADayAsItIsNumbered() {
         let today = TrackDay(date: Self.at(days: 400), trackName: "Stadium")
-        // Driven at 14:15 a year apart, and at 10:15: by the time of day alone, the latest is first.
+        // Driven at 14:15, and a year later at 10:15: by the time of day alone, the earlier is first.
         let early = session("early", date: Self.at(days: 0, hours: 4), on: today)
         let late = session("late", date: Self.at(days: 365), on: today)
         let undated = session("undated", date: nil, on: today)
         let earlier = TrackDay(date: Self.at(days: 300), trackName: "Stadium")
         let before = session("before", date: Self.at(days: 300), on: earlier)
-        let all = [before, undated, early, late]
+        // Another circuit on the same date as `earlier`, driven later that day.
+        let sameDate = TrackDay(date: Self.at(days: 300), trackName: "Elsewhere")
+        let after = session("after", date: Self.at(days: 300, hours: 3), on: sameDate, trackName: "Elsewhere")
+        let all = [before, undated, after, early, late]
         let numbers = LogbookEntry.sessionNumbers(in: all)
         #expect(numbers[undated.id] == 1 && numbers[early.id] == 2 && numbers[late.id] == 3)
-        let newestFirst = all.sorted(using: KeyPathComparator(\LogbookEntry.datePlace, order: .reverse))
-        #expect(newestFirst.map(\.id) == [late, early, undated, before].map(\.id))
+        let newestFirst = all.sorted(using: KeyPathComparator(\LogbookEntry.dateOrder, order: .reverse))
+        #expect(newestFirst.map(\.id) == [late, early, after, before, undated].map(\.id))
         #expect(
             (early.shownWhen?.date ?? .distantPast) > (late.shownWhen?.date ?? .distantPast),
             "the rows' times of day alone would have put them the other way")
+        // On a day of one date the order is the shown date and time, exactly.
+        let ordinary = [before, after].sorted(using: KeyPathComparator(\LogbookEntry.dateOrder, order: .reverse))
+        #expect(
+            ordinary.map(\.id)
+                == [before, after].sorted {
+                    ($0.shownWhen?.date ?? .distantPast) > ($1.shownWhen?.date ?? .distantPast)
+                }.map(\.id))
     }
 
     /// Where no day's date was corrected a row shows what it always did: the session's own date

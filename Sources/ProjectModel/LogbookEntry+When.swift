@@ -57,12 +57,28 @@ extension LogbookEntry {
     }
 
     /// What the sessions table's Date column sorts by (#790): the day the row is dated on, then the
-    /// session's place on it — the order its number counts in (`sessionPlace`, #773). Sorted by the
-    /// date a row shows, a day put together from files of several dates came out in their times of
-    /// day, out of step with its numbers and with the pop-up beside its clips, which lists them by
-    /// number (#693); a session whose file gave no time would have had no place in it at all.
-    ///
-    /// The same order as the Session column's, under a name of its own so the table tells which
-    /// of the two columns it is sorted by.
-    public var datePlace: SessionPlace? { sessionPlace }
+    /// session's own date and time; `nil`, the foot of the table, for a session whose file gave
+    /// no date (#693). On a day of one date, or one whose date was corrected, that is the date and
+    /// time the row shows, so the session driven last leads. On a day put together from files of
+    /// several dates it is the order the day's numbers count in (`sessionPlace`), which the pop-up
+    /// beside its clips lists them by: sorted by the rows' times of day alone the two disagreed.
+    public var dateOrder: DateOrder? {
+        guard let date else { return nil }
+        return DateOrder(day: TrackDay.startOfDay(dayDate ?? date), began: date, added: added, entryID: id)
+    }
+
+    /// See `dateOrder`.
+    public struct DateOrder: Comparable, Hashable, Sendable {
+        let day: Date
+        let began: Date
+        let added: Date
+        let entryID: UUID
+
+        public static func < (lhs: Self, rhs: Self) -> Bool {
+            if lhs.day != rhs.day { return lhs.day < rhs.day }
+            if lhs.began != rhs.began { return lhs.began < rhs.began }
+            if lhs.added != rhs.added { return lhs.added < rhs.added }
+            return lhs.entryID.uuidString < rhs.entryID.uuidString
+        }
+    }
 }
