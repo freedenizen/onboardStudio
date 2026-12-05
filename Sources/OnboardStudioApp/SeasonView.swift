@@ -269,40 +269,20 @@ struct SeasonPage: View {
         }
     }
 
-    private struct Row: Identifiable {
-        var id: String { "\(circuit)-\(date)" }
-        var circuit: String
-        var date: Date
-        var best: Double
-        var entryID: UUID
-    }
-
-    /// One point per visit — a track day's best session (#426) — so a day of several sessions is
-    /// not a vertical zigzag on a year-long axis.
-    private var rows: [Row] {
-        let calendar = Calendar(identifier: .gregorian)
-        return summary.circuitBests.flatMap { best in
-            let sessions = LogbookTrends.points(for: entries, circuitKey: best.circuitKey, car: summary.car)
-                .compactMap { point -> Row? in
-                    let entry = entries.first { $0.id == point.entryID } ?? LogbookEntry.placeholder
-                    guard SeasonSummary.year(of: entry) == summary.year, let seconds = point.best else { return nil }
-                    return Row(circuit: best.title, date: point.date, best: seconds, entryID: point.entryID)
-                }
-            return Dictionary(grouping: sessions) { calendar.startOfDay(for: $0.date) }.values
-                .compactMap { day in day.min { $0.best < $1.best } }
-                .sorted { $0.date < $1.date }
-        }
-    }
-
     private var chart: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Best lap by visit").font(heading)
-            Chart(rows) { row in
-                LineMark(x: .value("Visit", row.date), y: .value("Seconds", row.best))
-                    .foregroundStyle(by: .value("Circuit", row.circuit))
-                PointMark(x: .value("Visit", row.date), y: .value("Seconds", row.best))
-                    .foregroundStyle(by: .value("Circuit", row.circuit))
+            let (visits, layout) = summary.bestByVisit(in: entries)
+            // The visits along the axis, each under its own date, rather than round dates between
+            // them (#790).
+            Chart(visits) { visit in
+                LineMark(x: .value("Visit", visit.position), y: .value("Seconds", visit.best))
+                    .foregroundStyle(by: .value("Circuit", visit.circuit))
+                PointMark(x: .value("Visit", visit.position), y: .value("Seconds", visit.best))
+                    .foregroundStyle(by: .value("Circuit", visit.circuit))
             }
+            .chartXScale(domain: layout.domain)
+            .chartXAxis { layout.dayAxis }
             .chartYScale(domain: .automatic(includesZero: false))
             .chartYAxis {
                 AxisMarks { value in
@@ -355,11 +335,6 @@ struct SeasonPage: View {
             }
         }
     }
-}
-
-extension LogbookEntry {
-    /// An entry that is nowhere, for lookups that must not fail.
-    static let placeholder = LogbookEntry(file: .init(path: "", contentHash: "", byteCount: 0, importerID: ""))
 }
 
 /// The season on paper and as a 9:16 card for a phone.

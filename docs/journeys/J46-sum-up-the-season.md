@@ -7,7 +7,8 @@ still planned.*
    and, with more than one car, the **Car**.
 2. The page: track days, sessions, laps and kilometres; personal bests set; the best at each
    circuit with its date, car and visits (track days, #426), starred when it was a new personal
-   best; a chart of every circuit's best lap of each track day; the most improved and the most
+   best; a chart of every circuit's best lap of each track day, the visits evenly spaced and each
+   under its own date (#790); the most improved and the most
    costly corner against the track day before; and the plans still open at the circuits visited.
 3. **Export as PDF…** writes the page for printing; **Export Card…** writes a 1080 × 1920 picture
    of the title and the headline lines, the Social template's shape, to post.
