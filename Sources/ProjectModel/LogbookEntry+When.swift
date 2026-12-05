@@ -15,8 +15,8 @@ extension LogbookEntry {
 
     /// The date the session counts on (#754): a session on a track day is counted on that day's
     /// date, so one day is one visit wherever days are counted — visits, the circuit's card, the
-    /// import's report, Trends and the Season. `date`, the file's own date, is never changed, and
-    /// is what the session's row shows.
+    /// import's report, Trends and the Season — and it is the date the session's row and detail
+    /// show (`shownWhen`, #790). `date`, the file's own date, is never changed.
     ///
     /// - On a day, with a date of its own on the same calendar day: that date, exactly. Every
     ///   logbook before a day's date could be corrected (#654) has only these, and counts as it did.
@@ -46,4 +46,19 @@ extension LogbookEntry {
         }
         return counted
     }
+
+    /// When the session's row and its detail say it was driven (#790): the date it counts on, at
+    /// its own time of day when its file gave one. A day whose date was corrected shows that date
+    /// on its sessions as the personal best and the visits count them, so one session never has
+    /// two dates on one screen; a session whose file gave no time shows its day's date alone.
+    /// `nil` only for a session on no day whose file gave no date.
+    public var shownWhen: (date: Date, hasTime: Bool)? {
+        countedDate.map { ($0, date != nil) }
+    }
+
+    /// What the sessions table's Date column sorts by (#790): the date the row shows, for a session
+    /// whose file gave one, so a corrected day's sessions sort where they are dated; `nil` — the
+    /// foot of the table, as before — for one whose file gave none, which would otherwise lead a
+    /// list of older files on a day made today (#693).
+    public var sortedDate: Date? { date == nil ? nil : countedDate }
 }

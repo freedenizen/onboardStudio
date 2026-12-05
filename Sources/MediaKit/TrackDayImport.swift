@@ -115,8 +115,7 @@ public enum TrackDayImport {
                     return "\(name) — \(what): goes with the session \(Self.describe(session, time: true))"
                 }
                 if !notes.isEmpty {
-                    return "\(name) — \(what): its clock said another day, and \(notes.joined(separator: "; ")); "
-                        + "assign it under Clips on the day"
+                    return "\(name) — \(what): \(notes.joined(separator: "; ")); assign it under Clips on the day"
                 }
                 return "\(name) — \(what): no session at that time; assign it under Clips on the day"
             case .clipAlreadyThere: return "\(name) — video already on the day"
@@ -181,14 +180,15 @@ public enum TrackDayImport {
     /// of the files read, and the files not reached are left as they were.
     public static func run(
         _ urls: [URL], into logbook: Logbook, tracks: TrackLibrary? = nil, car: String? = nil, driver: String? = nil,
-        day: TrackDay? = nil, strays: Strays = .ontoTheDay,
+        day: TrackDay? = nil, strays: Strays = .ontoTheDay, shortestSession: Double = TrackDayImport.shortestSession,
         progress: @Sendable (Int, Int, URL) -> Void = { _, _, _ in }
     ) async -> [Report] {
         let files = files(in: urls)
         let clips = CameraChapters.group(files.filter(ClipMatcher.isClip))
         let telemetry = files.filter { !ClipMatcher.isClip($0) }
         let count = telemetry.count + clips.count
-        let batch = Batch(tracks: tracks, car: car, driver: driver, day: day, strays: strays)
+        let batch = Batch(
+            tracks: tracks, car: car, driver: driver, day: day, strays: strays, shortestSession: shortestSession)
         // With no day chosen, a file dated away from the rest waits to be asked about (#655).
         if day == nil, strays == .kept {
             return await runApart(telemetry: telemetry, clips: clips, into: logbook, batch: batch, progress: progress)
@@ -229,7 +229,15 @@ public enum TrackDayImport {
         var driver: String?
         var day: TrackDay?
         var strays = Strays.ontoTheDay
+        /// How long a recording with no laps must run to be read as a session of its own (#790).
+        var shortestSession = TrackDayImport.shortestSession
     }
+
+    /// How long, in seconds, a camera recording that matches no session and times no lap must run
+    /// to be read as a session of its own (#790): shorter than the quickest lap anyone drives, it
+    /// is a moment filmed — the grid, the pit lane — and is kept on its day as a clip, rather than
+    /// counted among the day's sessions with no laps and no time.
+    public static let shortestSession: Double = 30
 
     /// What became of one file, and whether a session added took the day's circuit for want of
     /// one of its own — which the entry alone cannot say.

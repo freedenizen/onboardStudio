@@ -222,7 +222,7 @@ struct LogbookWindow: View {
     @State private var search = ""
     /// The sessions selected: several at once, to correct a mistaken import in one go (#454).
     @State var selection: Set<UUID> = []
-    @State private var sortOrder = [KeyPathComparator(\LogbookEntry.date, order: .reverse)]
+    @State private var sortOrder = [KeyPathComparator(\LogbookEntry.sortedDate, order: .reverse)]
     /// The car header's Rename… (#490).
     @State var renamingCar: CarRename?
     /// The window's, for the Logbook's edits to be steps of Edit ▸ Undo (#454).
@@ -447,7 +447,6 @@ struct LogbookWindow: View {
                 } else {
                     LogbookTable(
                         entries: shown, bests: PersonalBests.badges(in: model.entries),
-                        dayDates: Dictionary(model.days.map { ($0.id, $0.date) }) { first, _ in first },
                         sessionNumbers: LogbookEntry.sessionNumbers(in: model.entries),
                         temperature: units.temperature,
                         selection: $selection, sortOrder: $sortOrder

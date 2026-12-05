@@ -238,4 +238,58 @@ struct TrackDayDateTests {
         #expect(best.date == nil, "no date where the file gave none, as before")
         #expect(PersonalBests.detailKeys(in: [onItsDay, undated], circuitKey: key, car: nil)["pbDate"] == nil)
     }
+
+    // MARK: - One date on one screen (#790)
+
+    /// R39-03: a corrected day's sessions show its date — at their own time of day — on their rows
+    /// and in their detail, the date their personal best is dated on, so one session never has two
+    /// dates on one screen. Their files' dates are not changed.
+    @Test func aCorrectedDaysSessionsShowItsDateAtTheirOwnTime() throws {
+        let moved = TrackDay(date: Self.at(days: 7), trackName: "Stadium")
+        let afternoon = Self.at(days: 0, hours: 4)
+        let dated = session("dated", date: afternoon, on: moved, best: 44.0)
+        let shown = try #require(dated.shownWhen)
+        #expect(shown.date == Self.at(days: 7, hours: 4) && shown.hasTime)
+        #expect(dated.date == afternoon, "the file's own date stands")
+        let key = LogbookFilter.circuitKey(of: dated)
+        #expect(PersonalBests.best(in: [dated], circuitKey: key)?.date == shown.date, "the same date as its best")
+
+        // With no time of its own: the day's date, and no time.
+        let undated = session("undated", date: nil, on: moved, best: 45.0)
+        let day = try #require(undated.shownWhen)
+        #expect(day.date == moved.date, "\(day.date) \(moved.date)")
+        #expect(!day.hasTime)
+
+        // The table sorts a dated session by the date it shows, and the undated at its foot (#693).
+        #expect(dated.sortedDate == shown.date)
+        #expect(undated.sortedDate == nil)
+    }
+
+    /// Where no day's date was corrected a row shows what it always did: the session's own date
+    /// and time; and nothing at all for a session on no day whose file gave no date.
+    @Test func aSessionOnItsOwnDayOrOnNoneShowsItsOwnDate() throws {
+        let day = TrackDay(date: Self.morning, trackName: "Stadium")
+        let onItsDay = session("on", date: Self.at(days: 0, hours: 2), on: day, best: 44.0)
+        #expect(onItsDay.shownWhen?.date == onItsDay.date && onItsDay.shownWhen?.hasTime == true)
+        let alone = session("alone", date: Self.at(days: 2), on: nil, best: 44.0)
+        #expect(alone.shownWhen?.date == alone.date && alone.shownWhen?.hasTime == true)
+        #expect(session("nowhere", date: nil, on: nil, best: 44.0).shownWhen == nil)
+    }
+
+    /// The logbook reads each session with its day's date, so a day corrected in the header is
+    /// what its sessions' rows show when the logbook is read again.
+    @Test func aDayCorrectedInTheLogbookIsTheDateItsSessionsShow() throws {
+        let logbook = temporaryLogbook()
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        var day = TrackDay(date: Self.morning, trackName: "Stadium", car: "Miata", driver: "Me")
+        try logbook.saveDay(day)
+        var dated = entry(hash: "dated", date: Self.morning, trackName: "Stadium")
+        dated.trackDayID = day.id
+        try logbook.save(dated)
+        day.date = TrackDay.startOfDay(Self.at(days: 7))
+        _ = try logbook.updateDay(day)
+        let read = try #require(logbook.entries().first { $0.id == dated.id })
+        #expect(read.shownWhen?.date == Self.morning.addingTimeInterval(7 * 86_400))
+        #expect(read.date == Self.morning)
+    }
 }

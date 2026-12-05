@@ -3,7 +3,8 @@ import XCTest
 // ci-shard: 4
 /// J38: the Logbook is three columns, as Mail is (#503) — the sidebar, the sessions and the session
 /// chosen. The toolbar follows the columns, so no button sits across the session's edge however
-/// wide it is dragged, and the personal-best star leads the table, so a narrow table keeps it.
+/// wide it is dragged, and the personal-best star leads the table, so a narrow table keeps it, with
+/// the best lap in view beside the date (#790).
 final class LogbookColumnsUITests: OnboardStudioUITestCase {
     private var window: XCUIElement { app.windows["Logbook"] }
     private var table: XCUIElement {
@@ -93,7 +94,8 @@ final class LogbookColumnsUITests: OnboardStudioUITestCase {
         }
     }
 
-    /// PB is the table's first column, and all of it is in view.
+    /// PB is the table's first column, and all of it is in view; so is the best lap's column, which
+    /// a table at the window's first size scrolled out of sight (#790).
     @MainActor
     private func expectTheStarFirstAndInView(_ when: String) throws {
         let headers = table.descendants(matching: .button).allElementsBoundByIndex
@@ -103,5 +105,9 @@ final class LogbookColumnsUITests: OnboardStudioUITestCase {
         XCTAssertEqual(first.title.isEmpty ? first.label : first.title, "PB", "\(when): PB is not the first column")
         XCTAssertTrue(
             table.frame.contains(first.frame), "\(when): PB is not all in view: \(first.frame) in \(table.frame)")
+        let best = try XCTUnwrap(
+            headers.first { ($0.title.isEmpty ? $0.label : $0.title) == "Best" }, "\(when): no Best column")
+        XCTAssertTrue(
+            table.frame.contains(best.frame), "\(when): Best is not all in view: \(best.frame) in \(table.frame)")
     }
 }

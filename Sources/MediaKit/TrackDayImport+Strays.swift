@@ -143,9 +143,9 @@ extension TrackDayImport {
     /// set — goes on its own day, and is not asked about again.
     public static func place(
         _ strays: [Stray], onto day: TrackDay?, into logbook: Logbook, tracks: TrackLibrary? = nil,
-        car: String? = nil, driver: String? = nil
+        car: String? = nil, driver: String? = nil, shortestSession: Double = TrackDayImport.shortestSession
     ) -> [Report] {
-        let batch = Batch(tracks: tracks, car: car, driver: driver, day: day)
+        let batch = Batch(tracks: tracks, car: car, driver: driver, day: day, shortestSession: shortestSession)
         guard day == nil else { return placeEach(strays, into: logbook, batch: batch) }
         let asked = strays.filter { $0.rest != nil }
         return placeApart(strays.filter { $0.rest == nil }, into: logbook, batch: batch)
@@ -225,7 +225,8 @@ extension TrackDayImport {
 
     /// A camera recording onto its day (#394): the chosen one, else the day its clock says.
     /// Matched against the day's sessions; a clip with GPS that matches none is read as a session
-    /// of its own first, as it was before days existed, and then goes with that session.
+    /// of its own first, as it was before days existed, and then goes with that session — unless
+    /// it is a few seconds that time no lap (`isMomentFilmed`, #790), which stays a clip.
     ///
     /// The clock is tried first, against the sessions' own times, as always: a folder of another
     /// day put on a chosen day keeps each recording with the session its clock overlaps. A recording
@@ -260,19 +261,27 @@ extension TrackDayImport {
             } else {
                 matched = nil
                 notes.append(
-                    bare.isEmpty
-                        ? "every session of this day has its video already"
-                        : "\(bare.count) sessions of this day have no video")
+                    "its clock said another day, and "
+                        + (bare.isEmpty
+                            ? "every session of this day has its video already"
+                            : "\(bare.count) sessions of this day have no video"))
             }
         } else if matched == nil, clip.hasGPS {
             // The day is settled by now, so the clip's own session is not asked about again.
             var onDay = batch
             onDay.day = day
             onDay.strays = .ontoTheDay
-            if case .added(let own) = importOne(first, into: logbook, batch: onDay).outcome {
-                matched = (own.id, .clock)
-                sessions.append(own)
-                madeSession = true
+            switch read(first, in: logbook, batch: onDay) {
+            case .read(let reading) where isMomentFilmed(reading.entry, clip: clip, shortest: batch.shortestSession):
+                // A few seconds that time nothing: kept on the day as a clip, not a session (#790).
+                notes.append("too short to be a session of its own, and no session at that time")
+            case .read(let reading):
+                if case .added(let own) = file(reading, into: logbook, batch: onDay).outcome {
+                    matched = (own.id, .clock)
+                    sessions.append(own)
+                    madeSession = true
+                }
+            case .done: break
             }
         }
         clip.sessionID = matched?.id
@@ -282,6 +291,16 @@ extension TrackDayImport {
         try logbook.saveDay(day)
         let session = matched.flatMap { id, _ in sessions.first { $0.id == id } }
         return Filed(outcome: .clip(clip, session: session), madeSession: madeSession, notes: notes)
+    }
+
+    /// A recording read as a session that would have no laps and no runs, and runs for less than
+    /// `shortest` seconds (#790): a moment filmed, not a session. Its length is the session read
+    /// from it, else the recording's; one whose length nothing gives is a session, as before.
+    static func isMomentFilmed(_ entry: LogbookEntry, clip: ClipRecord, shortest: Double) -> Bool {
+        guard entry.laps.isEmpty, !entry.isRuns, let seconds = entry.durationSeconds ?? clip.durationSeconds else {
+            return false
+        }
+        return seconds < shortest
     }
 
     /// Files a session as read: onto the batch's day — with its circuit when the file has none,

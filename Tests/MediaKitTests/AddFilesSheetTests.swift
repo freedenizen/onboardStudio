@@ -102,9 +102,11 @@ struct AddFilesSheetTests {
         let (day, _) = try day(withSessionsAt: [], in: logbook)
         // What is read again for the recording's own session: a track with positions and times,
         // standing in for the GPS in a camera's video, which no fixture has.
+        // The fixture runs five and a half seconds: a session of its own at any shortest length under that.
         let gps = Self.fixtures.appending(path: "track.gpx")
         let reports = TrackDayImport.place(
-            [stray(recordedAt: Self.noon.addingTimeInterval(-86_400), file: gps)], onto: day, into: logbook)
+            [stray(recordedAt: Self.noon.addingTimeInterval(-86_400), file: gps)], onto: day, into: logbook,
+            shortestSession: 5)
         let report = try #require(reports.first)
         #expect(report.madeSession, "\(report.line)")
         let (clip, session) = try #require(clip(of: report))

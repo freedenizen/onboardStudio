@@ -29,8 +29,9 @@ final class LogbookUITests: OnboardStudioUITestCase {
         let headers = table.descendants(matching: .button).allElementsBoundByIndex
             .filter { $0.frame.width > 0 }
             .sorted { $0.frame.minX < $1.frame.minX }
-            .prefix(3).map { $0.title.isEmpty ? $0.label : $0.title }
-        XCTAssertEqual(headers, ["PB", "Date", "Session"], "The Session column is not beside the date")
+            .prefix(4).map { $0.title.isEmpty ? $0.label : $0.title }
+        // The best lap next, so the table at its first size shows a lap time (#790).
+        XCTAssertEqual(headers, ["PB", "Date", "Session", "Best"], "The Session column is not beside the date")
 
         // A session's date carries its time, so a day's sessions read apart (#564): a year, then a
         // time of day. A lap time ("1:23.456") has no year.
