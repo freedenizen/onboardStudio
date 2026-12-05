@@ -90,6 +90,8 @@ struct TemplateStyleMigrationTests {
         #expect(timerParams.mode == .deltaToBest)
         #expect(timerParams.deltaReference == .previousLap)
         #expect(timerParams.decimals == 3)
+        // Saved before #792 made a new timer's Best mode the session's best lap.
+        #expect(timerParams.bestLap == .soFar)
 
         let speed = try #require(project.displayObjects.first { $0.label == "Speed" })
         guard case .speedometer(let gauge) = speed.kind else {

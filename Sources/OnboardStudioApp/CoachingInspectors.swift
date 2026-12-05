@@ -12,11 +12,12 @@ struct CornerCalloutInspector: View {
 
     /// What the card measures against, in the words the Coaching window uses.
     private var reference: String {
+        let sessionBest = CoachingReference.sessionBest.phrase
         guard let settings = editor.project.coaching, settings.dataInputID == object.inputID else {
-            return "your best lap"
+            return sessionBest
         }
         switch settings.reference {
-        case .sessionBest: return "your best lap"
+        case .sessionBest: return sessionBest
         case .lap(let number): return "lap \(number)"
         case .fastestRolling: return "the fastest rolling lap"
         case .compositeOptimal: return "the optimal lap"

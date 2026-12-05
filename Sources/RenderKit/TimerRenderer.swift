@@ -51,7 +51,7 @@ public struct TimerRenderer: OverlayDrawing {
         case .lastLap:
             return Readout(text: lapTime(sample?.lapTiming.lastLapTime, decimals: decimals), color: nil)
         case .bestLap:
-            return Readout(text: lapTime(sample?.lapTiming.bestLapTime, decimals: decimals), color: nil)
+            return Readout(text: lapTime(bestLap(sample: sample)?.time, decimals: decimals), color: nil)
         case .session:
             let seconds = sample.map { $0.time - (context.sampler?.session.timeRange?.lowerBound ?? 0) }
             return Readout(text: lapTime(seconds, decimals: decimals), color: nil)
@@ -99,6 +99,23 @@ public struct TimerRenderer: OverlayDrawing {
             // Coloured as the delta would be, so a lap on course for a best reads green.
             let color = color(forDelta: TimeParsing.deltaString(delta, decimals: decimals))
             return Readout(text: lapTime(projected, decimals: decimals), color: color)
+        }
+    }
+
+    /// The best lap the Best mode shows (#792): the session's from the first frame, or the quickest
+    /// completed before `sample`, as a live timing screen shows it.
+    func bestLap(sample: TelemetrySample?) -> (time: Double, number: Int)? {
+        switch params.bestLap {
+        case .session:
+            guard let session = context.sampler?.session, let lap = LapDeltas.sessionBest(in: session),
+                let duration = lap.duration
+            else { return nil }
+            return (duration, lap.number)
+        case .soFar:
+            guard let time = sample?.lapTiming.bestLapTime, let number = sample?.lapTiming.bestLapNumber else {
+                return nil
+            }
+            return (time, number)
         }
     }
 
@@ -163,7 +180,7 @@ public struct TimerRenderer: OverlayDrawing {
             case .currentLap, .session, .deltaToBest, .projectedLap, .projectTime, .timeOfDay:
                 if let lap = sample?.lapTiming.currentLap { parts.append(String(lap.number)) }
             case .bestLap:
-                if let lap = sample?.lapTiming.bestLapNumber { parts.append(String(lap)) }
+                if let lap = bestLap(sample: sample)?.number { parts.append(String(lap)) }
             case .lastLap:
                 if let lap = sample?.lapTiming.currentLap { parts.append(String(max(lap.number - 1, 0))) }
             }

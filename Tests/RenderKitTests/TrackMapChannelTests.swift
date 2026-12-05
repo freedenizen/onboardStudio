@@ -73,7 +73,7 @@ struct TrackMapChannelTests {
         let panel = renderer(params(legend: true))
         let scale = try #require(panel.channelScale)
         // 10.4 to 29.6 m/s is 37 to 106 kph.
-        #expect(panel.legendText(of: scale) == "Speed 37–106 kph")
+        #expect(panel.legendText(of: scale) == "Speed 37–106 km/h")
     }
 
     @Test func theLegendTakesABandTheCircuitIsFittedAbove() throws {

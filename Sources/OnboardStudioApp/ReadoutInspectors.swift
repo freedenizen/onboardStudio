@@ -167,6 +167,21 @@ struct TimerInspector: View {
             Stepper("Decimals: \(params.decimals)", value: field(\.decimals, "Decimals"), in: 1...3)
             ColorPicker("Text", selection: color(\.textColor, "Text Colour"))
             ColorPicker("Background", selection: color(\.backgroundColor, "Background Colour"))
+            if params.mode == .bestLap {
+                Picker("Best lap", selection: field(\.bestLap, "Best Lap")) {
+                    ForEach(BestLapScope.allCases, id: \.self) { Text($0.displayName).tag($0) }
+                }
+                .accessibilityIdentifier("object.timerBestLap")
+                .help(
+                    "Session best lap shows the session's quickest lap from the first frame. Best lap so far "
+                        + "shows the quickest lap completed before each moment, as a live timing screen does.")
+                Text(
+                    params.bestLap == .session
+                        ? "The session's quickest lap throughout, so a video of that lap reads its own time."
+                        : "The quickest lap completed so far: during the best lap, that is still an earlier one."
+                )
+                .font(.caption).foregroundStyle(.secondary)
+            }
             if params.mode == .deltaToBest || params.mode == .projectedLap {
                 Picker("Compare with", selection: field(\.deltaReference, "Compare With")) {
                     ForEach(references, id: \.self) { Text($0.displayName).tag($0) }

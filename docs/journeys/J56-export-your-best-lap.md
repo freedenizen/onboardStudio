@@ -13,6 +13,9 @@ rule) with no lap's time shown, and the file was called "Onboard Studio Export".
    and the lap (#759): *Sonoma Raceway, Sep 22, 2026, 3.15 PM – Lap 7.mp4*.
 5. Close the sheet and open it again: it shows the range chosen last, for as long as the project's
    window is open (#759).
+6. In the exported video, a Timer showing **Best lap** reads the best lap's own time and number from
+   the first frame (#792), not the best of the laps before it; **Best lap so far** under it gives
+   what a live timing screen shows.
 
 Tests: `ExportBestLapUITests.testTheBestLapIsOfferedFirstAndExportedUnderTheProjectsName`. Model:
-`ProjectNamingTests`, `NewProjectAndExportNameTests`.
+`ProjectNamingTests`, `NewProjectAndExportNameTests`, `TimerBestLapTests`.

@@ -432,7 +432,7 @@ row names the corners. Sessions entered before grip was read are read when you n
 Coaching reads the same grip corner by corner: a corner's detail shows **Grip used** (on average
 and at its peak) and **Braking to turning** (the least combined G between peak braking and peak
 cornering) for both laps, and a note says *Braking stopped before turning: combined G fell to
-0.25 g (your best lap kept 0.80 g)* when the lap let go of the grip there and the reference did not,
+0.25 g (your session best kept 0.80 g)* when the lap let go of the grip there and the reference did not,
 with *Keep a little brake on as you turn in…* added to what to try. **Trends** charts each session's
 grip used and its share of the lap near the limit once two sessions at the circuit have been read,
 each against the car's grip in that session's conditions.
@@ -1460,6 +1460,12 @@ green or red; any bar becomes one with **Fill from zero**. The Delta timer and t
 can compare with the *session best lap* (the default), the *best lap so far* (what a live lap
 timer shows) or the *previous lap*.
 
+A Timer set to **Best lap** shows the **Session best lap** from the first frame, with its number,
+so a video of your best lap reads that lap's own time throughout. Choose **Best lap so far** under
+it for what a live timing screen shows: the quickest lap finished before each moment, which on the
+best lap itself is still an earlier lap until that lap ends. A timer in a project saved by an
+earlier build keeps showing the best lap so far.
+
 A Timer set to **Projected lap** shows what the lap in progress will come to if the rest of it goes
 as the lap it compares with did: that lap's time plus the delta now, as a lap time (`1:32.45`),
 green while it is on course to beat it and red while it is not. On the best lap it reads the best
@@ -1524,8 +1530,9 @@ altitude readout in feet in a project working in metres. *Automatic* follows the
 the caption says what that currently amounts to. Only units the channel can actually be converted
 into are offered, so a temperature gauge is never asked whether it would like to be in bar.
 
-Speed keeps its own picker (mph, kph, m/s), which is what projects saved before attributes existed
-already use.
+Speed keeps its own picker (mph, km/h, m/s), which is what projects saved before attributes existed
+already use. Speed is labelled km/h on the gauges and readouts of a new project, as everywhere else
+in the app; a project saved by an earlier build goes on labelling it kph, as it did.
 
 With nothing chosen anywhere — the object, the project and **Settings ▸ Units ▸ Speed** all on
 *Automatic* — speed is shown in the unit the data file recorded it in when that is mph or km/h. A
@@ -1820,13 +1827,15 @@ Logbook knows, and it is a step of the Logbook window's Edit ▸ Undo. **All Cor
 once, as described below, and the window opens next time on whichever you used last. **Coach…** and **Compare With** in the
 Logbook start the walkthrough again at the lap, even with the window open on a corner. The sentence
 about the lap names the other lap once: against another session's lap it reads *against
-Thunderhill, 23 Aug 2026, lap 3 (1:43.20)*, and against your best lap *against your best lap (Lap 4,
-1:41.80)*.
+Thunderhill, 23 Aug 2026, lap 3 (1:43.20)*, and against the session's best lap *against your session
+best (Lap 4, 1:41.80)*. *Your session best* is the quickest lap of the session being coached, not of
+the day: the Logbook's star marks the day's best, and **Personal best here** under **Logbook** is
+the circuit's.
 
 ### All corners
 
 In All Corners, choose the **Lap** (it starts on the lap at the playhead)
-and what it is **Compared with**: your **best lap**; the **fastest rolling lap**, often quicker
+and what it is **Compared with**: the **session best lap**; the **fastest rolling lap**, often quicker
 than any timed lap; the **optimal lap (spliced)**, the best sector of each lap joined into one (the
 three are explained under
 [Best lap, optimal lap and fastest rolling lap](#best-lap-optimal-lap-and-fastest-rolling-lap), and
@@ -1842,7 +1851,7 @@ position** and they are matched by where the car was instead (undoable, saved wi
 
 The headline says how far behind the lap finished. Below it the **top three opportunities** are
 cards, their advice in full: which turn, how much time and in which phase (braking, entry, apex or exit), what happened
-("Braked 22 m earlier than your best lap", "Minimum speed 4 km/h lower, 12 m later", "Coasted
+("Braked 22 m earlier than your session best", "Minimum speed 4 km/h lower, 12 m later", "Coasted
 0.49 s longer") and what to try next time, phrased as something to try and see. A corner you drive
 differently every lap is told so, and asked for the same brake point first. **Show Me** puts the
 playhead where that corner's braking began on the lap being read, so the preview shows it.
@@ -1850,7 +1859,7 @@ playhead where that corner's braking began on the lap being read, so the preview
 **As close as the GPS allows.** Coaching says a distance only as closely as the session's
 positions can place it ([How good the GPS is](#what-the-import-read)). From a logger that gives
 10 or more good positions a second the notes are to the metre. From a phone logging once a second
-they read "Braked ≈ 25 m earlier than your best lap", with a line saying distances are to the
+they read "Braked ≈ 25 m earlier than your session best", with a line saying distances are to the
 nearest 25 m and why. A brake point, slowest point or throttle pick-up closer to the reference's
 than that is not called earlier or later at all. A corner a GPS dropout runs through, on your lap
 or the reference, gets no brake-point note ("No brake point: the GPS dropped out through this
@@ -1988,7 +1997,7 @@ project; changing them is undoable. The method, its thresholds and the research 
 rendered lap carries its own debrief: as the car approaches each corner the card appears with that
 corner's headline ("Turn 4: 0.31 s lost on entry"), the evidence and what to try, stays through
 the corner and a moment after, and is blank on the straights. It reads the lap being driven
-against the reference chosen in Project ▸ Coaching… (your best lap until you choose one), so a
+against the reference chosen in Project ▸ Coaching… (the session's best lap until you choose one), so a
 rendered session comments on every lap, not only the one the window shows. The inspector sets how
 early it appears and how long it stays, whether to show the evidence and the suggestion, whether to
 keep quiet on corners where no time was lost, and the colours. Notes follow the object's speed unit.
@@ -2407,7 +2416,8 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
   message and error since the project opened; **Copy All** puts them on the clipboard.
 
 - **The gauges lead or lag the picture.** Open **Sync** and nudge while watching a braking point.
-  The panel stays out of the way under the preview, so you can scrub, look and nudge in a loop;
+  The panel stays out of the way under the preview, so you can scrub, look and nudge in a loop; its
+  speed is in the unit your speedometer shows, so the two read the same number;
   the **−1f / +1f** buttons move by a single frame, which is finer than a tenth of a second at
   every normal frame rate. You can move the video against the data as well as the data against
   the video. Or run Auto-Sync by Motion. GoPro creation times can be tens of

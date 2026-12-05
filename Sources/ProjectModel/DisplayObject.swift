@@ -301,6 +301,14 @@ public enum DisplayObjectKind: Hashable, Codable, Sendable {
         self = .graph(params)
     }
 
+    /// A timer as timers drew before #792, its Best mode showing the best lap so far; anything
+    /// else unchanged. For the migrations of files saved before then.
+    mutating func pinTimerBestToSoFar() {
+        guard case .timer(var params) = self else { return }
+        params.bestLap = .soFar
+        self = .timer(params)
+    }
+
     /// Objects fed by an image input.
     public var needsImage: Bool {
         if case .image = self { return true }

@@ -15,22 +15,26 @@ public enum CoachingReference: Sendable, Hashable, Codable {
 
     public var displayName: String {
         switch self {
-        case .sessionBest: "Best lap"
+        case .sessionBest: "Session best lap"
         case .lap(let number): "Lap \(number)"
         case .fastestRolling: "Fastest rolling lap"
         case .compositeOptimal: "Optimal lap (spliced)"
         }
     }
 
-    /// How a note names it: "… than your best lap".
+    /// How a note names it: "… than your session best". The session's, said so (#792): the
+    /// Logbook's star marks the day's best, and *your best lap* read as that.
     public var phrase: String {
         switch self {
-        case .sessionBest: "your best lap"
+        case .sessionBest: "your session best"
         case .lap(let number): "lap \(number)"
         case .fastestRolling: "the rolling lap"
         case .compositeOptimal: "the optimal lap"
         }
     }
+
+    /// What coaching called the session's best lap before #792, which a video saved then still says.
+    public static let legacySessionBestPhrase = "your best lap"
 }
 
 /// The quickest window of one lap's length anywhere in a session.

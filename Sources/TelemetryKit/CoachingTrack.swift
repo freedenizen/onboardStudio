@@ -27,16 +27,17 @@ public struct CoachingTrack: Sendable {
         public let isHeld: Bool
     }
 
-    /// `session`'s laps against `reference`. `nil` when the reference cannot be resolved or no lap
+    /// `session`'s laps against `reference`, named `phrase` in the notes when given and as the
+    /// reference names itself otherwise. `nil` when the reference cannot be resolved or no lap
     /// can be read.
     public static func make(
-        session: TelemetrySession, reference: CoachingReference, units: CoachingUnits = .metric,
+        session: TelemetrySession, reference: CoachingReference, phrase: String? = nil, units: CoachingUnits = .metric,
         options: CoachingOptions = CoachingOptions()
     ) -> CoachingTrack? {
         guard let profile = reference.resolve(in: session, stepMeters: options.stepMeters) else { return nil }
         return make(
-            session: session, reference: profile, referencePhrase: reference.phrase, sameSession: true, units: units,
-            options: options)
+            session: session, reference: profile, referencePhrase: phrase ?? reference.phrase, sameSession: true,
+            units: units, options: options)
     }
 
     /// `session`'s laps against a reference profile from this session or another.
