@@ -21,7 +21,10 @@ soon as the file was added.*
    channels with a **?** to the guide, and each numbered channel's range in the *From* menu.
    Mapping one makes its row ordinary and the bar's count drop; **Remove Them** takes the gauges
    out instead.
+6. **A gauge that reads past its scale** (#789): before the export, a dial or bar whose value is
+   past the top or the bottom of its scale for much of the session makes the next step *Check what
+   1 gauge reads*, with **Map Attributes…** and **Select Gauge**, whose inspector says what it reads.
 
 Tests: `GettingStartedUITests.testANewProjectSaysWhatComesNext`, `FirstLaunchUITests`,
 `AttributeMappingUITests.testTheNextStepLeadsToTheAttributesTheGaugesWaitFor`. Model:
-`ObjectsWithoutDataTests`, `UnnamedChannelsTests`.
+`ObjectsWithoutDataTests`, `UnnamedChannelsTests`, `ScaleCheckTests`, `OffScaleWordingTests`.

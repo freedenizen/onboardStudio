@@ -253,6 +253,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         XCTAssertFalse(
             entries.matching(NSPredicate(format: "title BEGINSWITH 'speed — '")).firstMatch.exists,
             "A named column is given a range")
+        expectTheLikeliestFirst(in: entries)
         numbered.click()
 
         let rpm = app.staticTexts["attribute.rpm"]
@@ -265,6 +266,36 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         // (#769).
         expectMenu("attribute.rpm.source.menu", isNamed: "Columns for RPM")
         expect(title, toRead: "Next step: Give 2 gauges their data")
+        expectAWrongPickToBeSaid()
+    }
+
+    /// #789 (J13): the Attributes list opens with its first row clear of the pinned header, with
+    /// the numbered channels' notice above it — the notice once pushed the rows under the header.
+    @MainActor
+    func testTheListOpensWithItsFirstRowInView() throws {
+        launch()
+        testing("More Fixtures", "Add Fixture Data (RaceChrono Archive)")
+        XCTAssertTrue(sidebarInput("session").waitForExistence(timeout: Self.timeout), "Archive not listed")
+        sidebarInput("session").click()
+        app.typeKey("a", modifierFlags: [.command, .option])
+        expectAttributeWindow()
+        let notice = app.descendants(matching: .any).matching(identifier: "attributes.window.unnamed").firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: Self.timeout), "No notice above the table")
+        // Any type, as the notice is found: on macOS 27 `staticTexts` never found the header's
+        // titles, though the hierarchy listed them as static texts with this identifier (#789).
+        let window = app.windows["attributes"]
+        let header = window.descendants(matching: .any).matching(identifier: "attributes.header").firstMatch
+        if !header.waitForExistence(timeout: Self.timeout) {
+            add(XCTAttachment(string: window.debugDescription))
+            XCTFail("No header over the table")
+            return
+        }
+        let rows = window.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'attribute.'"))
+            .allElementsBoundByIndex.filter { $0.frame.height > 0 }
+        let first = try XCTUnwrap(rows.min { $0.frame.minY < $1.frame.minY }, "No rows")
+        XCTAssertGreaterThanOrEqual(
+            first.frame.minY, header.frame.maxY,
+            "The first row, \(first.identifier), starts under the header: \(first.frame) against \(header.frame)")
     }
 }
 
@@ -308,6 +339,50 @@ extension AttributeMappingUITests {
             minimumHeight(of: window, restoringTo: size), shortStepMinimum,
             "The long detail changed the window's minimum height")
         return title
+    }
+
+    /// #789: the RPM's column menu offers the channel that moves with the speed first, under a
+    /// header that says so, ahead of the archive's other numbered channel, which runs into the
+    /// thousands too; and it lists the archive's `distance` once.
+    @MainActor
+    private func expectTheLikeliestFirst(in entries: XCUIElementQuery) {
+        let titles = entries.allElementsBoundByIndex.map(\.title)
+        let header = titles.firstIndex(of: "Most Likely for RPM")
+        let likely = titles.firstIndex { $0.hasPrefix("canbus_10024 — ") }
+        let other = titles.firstIndex { $0.hasPrefix("canbus_66569 — ") }
+        XCTAssertNotNil(header, "No likely section in \(titles)")
+        if let header, let likely, let other {
+            XCTAssertEqual(likely, header + 1, "The likely RPM is not first under the header: \(titles)")
+            XCTAssertGreaterThan(other, likely, "The other numbered channel comes first: \(titles)")
+        } else {
+            XCTFail("The numbered channels are not both listed: \(titles)")
+        }
+        XCTAssertEqual(titles.filter { $0 == "distance" }.count, 1, "distance is listed more than once: \(titles)")
+    }
+
+    /// #789: the other numbered channel, mapped to RPM, runs past the tachometer's top for much of
+    /// the session, and the tachometer's inspector says so, naming it, with Map Attributes….
+    @MainActor
+    private func expectAWrongPickToBeSaid() {
+        let menuButton = app.menuButtons["attribute.rpm.source.menu"]
+        menuButton.click()
+        let wrong = menuButton.menus.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'canbus_66569 — '"))
+            .firstMatch
+        XCTAssertTrue(wrong.waitForExistence(timeout: Self.timeout), "The other numbered channel is not listed")
+        wrong.click()
+        XCTAssertEqual(app.textFields["attribute.rpm.source"].value as? String, "canbus_66569")
+        // Closed by its own close button, so the editor's sidebar is clear on CI's small screen.
+        let window = app.windows.containing(.any, identifier: "attributes.scope").firstMatch
+        window.buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(sidebarObject("RPM").waitForExistence(timeout: Self.timeout), "No RPM object in the sidebar")
+        sidebarObject("RPM").click()
+        let notice = app.descendants(matching: .any).matching(identifier: "object.offScale").firstMatch
+        XCTAssertTrue(
+            notice.waitForExistence(timeout: Self.timeout * 2), "The tachometer does not say it reads past its scale")
+        let words = text(of: notice)
+        XCTAssertTrue(words.contains("RPM from canbus_66569"), "It does not name the column: \(words)")
+        XCTAssertTrue(words.contains("above its scale of 0 to 8,000"), "It does not give the scale: \(words)")
+        XCTAssertTrue(app.buttons["object.offScale.mapAttributes"].exists, "No way to choose another column")
     }
 
     /// The bar says the channels are there under numbers, and at the window's narrowest the detail

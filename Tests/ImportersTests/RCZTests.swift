@@ -81,6 +81,23 @@ struct RCZTests {
         #expect(names.count == 2)
     }
 
+    /// The accelerometer and the gyro write a distance too, and it is the GPS device's again on
+    /// their own clocks. Kept, the attribute window's column menu listed `distance` three times
+    /// with nothing to tell them apart (#789). The GPS one keeps the name, so a mapping that
+    /// names `distance` still reads what it read.
+    @Test func onlyTheGPSDeviceGivesADistance() throws {
+        let archive = try ZipArchive(contentsOf: try Fixtures.url("session.rcz"))
+        let members = archive.entries.map(\.name)
+        #expect(members.contains("channel_2_101_0_2_1") && members.contains("channel_3_102_0_2_1"))
+
+        let distances = try table().columns.filter { $0.name == "distance" }
+        #expect(distances.count == 1)
+        #expect(distances.first?.suggestedRole == .distance)
+        let session = try session()
+        #expect(session.sourceColumns.filter { $0 == "distance" }.count == 1)
+        #expect(abs(try #require(session[.distance]?.maxValue) - 43.68) < 1e-6)
+    }
+
     @Test func theTrackNameAndLapsComeFromTheArchive() throws {
         let table = try table()
         #expect(table.info.trackName == "Synthetic")

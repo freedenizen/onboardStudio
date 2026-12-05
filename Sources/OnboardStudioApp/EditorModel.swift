@@ -197,6 +197,10 @@ final class EditorModel {
     /// Not observed: it is a cache, and a view that read it would redraw for nothing.
     @ObservationIgnored var cachedProjection: (key: MapProjectionKey, projection: TrackProjection)?
 
+    /// How far each dial's or bar's value goes past its scale, and the likeliest unnamed columns,
+    /// measured once rather than on every redraw (#789). A cache, so not observed.
+    @ObservationIgnored var measured = MeasuredChannels()
+
     /// Called after every compile: names the circuit a freshly added file was recorded at and,
     /// if that circuit has a saved definition, applies its start/finish line and sectors.
     ///

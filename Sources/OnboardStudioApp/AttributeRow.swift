@@ -8,8 +8,11 @@ struct AttributeRow: View {
     let level: AttributeMappingLevel
     let resolver: AttributeMappingResolver
     let columns: [String]
-    /// What tells a column with no name apart, by column: its range in the file (#755).
-    let columnRanges: [String: String]
+    /// What tells a column apart, by column: its range when it has no name (#755), and what the
+    /// others of a repeated name are (#789).
+    let columnDetails: [String: String]
+    /// The columns with no name likeliest to be this attribute, best first (#789).
+    let likely: [String]
     /// What the file said this attribute's numbers are in, if anything.
     let detected: TelemetryUnit?
     /// The column the importer matched to this attribute, if it matched one.
@@ -64,7 +67,8 @@ struct AttributeRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("attribute.\(role.identifier)")
             SourceColumnField(
-                pinned: mine.source, detected: detectedSource, columns: columns, columnRanges: columnRanges,
+                pinned: mine.source, detected: detectedSource, columns: columns, columnDetails: columnDetails,
+                likely: likely,
                 identifier: "attribute.\(role.identifier).source",
                 accessibilityName: role.displayName,
                 focus: focus, focusValue: .source(role.identifier),

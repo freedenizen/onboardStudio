@@ -67,6 +67,17 @@ struct UnnamedChannelsTests {
         #expect(german == "780 to 7.150 · 20 Hz", "the system's own number formatting")
     }
 
+    /// #789: of the archive's two numbered channels, the one that moves with the speed is the
+    /// likely RPM, and the other — 0 to 11,200, in the thousands too — is not offered for it.
+    @Test func theArchivesLikelyRPMIsTheChannelThatFollowsTheSpeed() throws {
+        let archive = try RCZImporter().importSession(
+            at: Self.fixtures.appending(path: "session.rcz"), options: SessionBuilder.Options())
+        #expect(UnnamedChannels.likely(for: .rpm, in: archive) == ["canbus_10024"])
+        for column in UnnamedChannels.likely(in: archive).values.joined() {
+            #expect(archive.sourceColumns.contains(column), "\(column) is not a column the menu offers")
+        }
+    }
+
     @Test func theArchivesNumberedColumnsAreTheOnesWithARange() throws {
         let archive = try RCZImporter().importSession(
             at: Self.fixtures.appending(path: "session.rcz"), options: SessionBuilder.Options())
@@ -76,5 +87,84 @@ struct UnnamedChannelsTests {
             #expect(archive.sourceColumns.contains(column), "\(column) is not a column the menu offers")
         }
         #expect(ranges["speed"] == nil)
+    }
+}
+
+/// #789: a name the file gives more than one column is listed once, and says what the others are.
+@Suite("Repeated column names (#789)")
+struct SourceColumnListTests {
+    @Test func aRaceChronoExportsThreeSpeedsAndTheMenuListsOne() throws {
+        let csv = try FormatDetector.importSession(
+            at: UnnamedChannelsTests.fixtures.appending(path: "racechrono-v3.csv"))
+        #expect(csv.sourceColumns.filter { $0 == "speed" }.count == 3)
+        let unique = SourceColumnList.unique(csv.sourceColumns)
+        #expect(unique.filter { $0 == "speed" }.count == 1)
+        #expect(unique.count == Set(csv.sourceColumns).count)
+        #expect(unique.first == csv.sourceColumns.first, "in the file's order")
+        let repeats = SourceColumnList.repeats(in: csv)
+        #expect(repeats == ["speed": "3 columns: gps, calc, obd · the first is read"])
+        #expect(SourceColumnList.details(in: csv)["speed"] == repeats["speed"])
+    }
+
+    @Test func withoutSourcesItCountsThem() {
+        #expect(SourceColumnList.description(count: 2, sources: [nil, nil]) == "2 columns · the first is read")
+        #expect(SourceColumnList.description(count: 2, sources: ["gps", nil]) == "2 columns · the first is read")
+        #expect(SourceColumnList.shortSource("200: obd") == "obd")
+        #expect(SourceColumnList.shortSource("calc") == "calc")
+    }
+
+    @Test func theArchiveRepeatsNothing() throws {
+        let archive = try RCZImporter().importSession(
+            at: UnnamedChannelsTests.fixtures.appending(path: "session.rcz"), options: SessionBuilder.Options())
+        #expect(SourceColumnList.repeats(in: archive).isEmpty)
+        #expect(SourceColumnList.details(in: archive, locale: Locale(identifier: "en_US")).count == 2)
+    }
+
+    /// Typing "canbus" in RPM's field once suggested the archive's numbered channels in the file's
+    /// order, the brake pressure first, which is the pick the v0.39.0 review recorded. The
+    /// suggestions now list the likely channel first, as the menu does.
+    @Test func typingOffersTheLikelyChannelFirst() throws {
+        let archive = try RCZImporter().importSession(
+            at: UnnamedChannelsTests.fixtures.appending(path: "session.rcz"), options: SessionBuilder.Options())
+        let columns = SourceColumnList.unique(archive.sourceColumns)
+        let inFileOrder = columns.filter { $0.hasPrefix("canbus_") }
+        #expect(inFileOrder == ["canbus_66569", "canbus_10024"], "the brake pressure comes first in the file")
+
+        let likely = UnnamedChannels.likely(for: .rpm, in: archive)
+        let typed = SourceColumnList.matches(columns, typed: "canbus", likely: likely)
+        #expect(typed.likely == ["canbus_10024"])
+        #expect(typed.others == ["canbus_66569"])
+        #expect(typed.all == ["canbus_10024", "canbus_66569"])
+        let hint = { SourceColumnList.likelyHint(for: $0, among: typed.likely, attribute: "RPM") }
+        #expect(hint("canbus_10024") == "most likely the RPM")
+        #expect(hint("canbus_66569") == nil)
+    }
+
+    @Test func theTypedTextNarrowsBothParts() {
+        let columns = ["speed", "canbus_3", "canbus_1", "Brake_Front", "canbus_2"]
+        let likely = ["canbus_2", "canbus_1", "gone"]
+        let all = SourceColumnList.matches(columns, typed: "", likely: likely)
+        #expect(all.likely == ["canbus_2", "canbus_1"], "best first, and only columns the file has")
+        #expect(all.others == ["speed", "canbus_3", "Brake_Front"], "the rest in the file's order")
+
+        let narrowed = SourceColumnList.matches(columns, typed: "BUS_1", likely: likely)
+        #expect(narrowed.likely == ["canbus_1"] && narrowed.others.isEmpty, "case-insensitive, anywhere in the name")
+        #expect(SourceColumnList.matches(columns, typed: "brake", likely: likely).all == ["Brake_Front"])
+        let unranked = SourceColumnList.matches(columns, typed: "canbus", likely: [])
+        #expect(unranked.all == ["canbus_3", "canbus_1", "canbus_2"], "nothing likely: the file's order")
+
+        #expect(SourceColumnList.likelyHint(for: "canbus_1", among: all.likely, attribute: "Gear") == "likely the Gear")
+    }
+
+    /// Once a column is mapped the field shows its name, and that name once narrowed the menu to
+    /// the column alone: a wrong pick could not be swapped from the menu. It narrows nothing; text
+    /// typed over it narrows as before.
+    @Test func theMappedColumnsNameNarrowsNothing() {
+        let columns = ["speed", "canbus_66569", "canbus_10024"]
+        let mapped = SourceColumnList.matches(columns, typed: "canbus_10024", mapped: "canbus_10024", likely: [])
+        #expect(mapped.all == columns)
+        let typed = SourceColumnList.matches(columns, typed: "canbus_10024", mapped: "speed", likely: [])
+        #expect(typed.all == ["canbus_10024"])
+        #expect(SourceColumnList.matches(columns, typed: "", mapped: nil, likely: []).all == columns)
     }
 }

@@ -1,4 +1,5 @@
 import SwiftUI
+import TelemetryKit
 
 /// Chooses the column an attribute is read from (#195).
 ///
@@ -17,9 +18,13 @@ struct SourceColumnField: View {
     let detected: String?
     /// Every column the file in view offers.
     let columns: [String]
-    /// What tells a column with no name apart — its range in the file — by column (#755). Shown
-    /// beside the column's name; what is written is still the name alone.
-    var columnRanges: [String: String] = [:]
+    /// What tells a column apart, by column: the range of one with no name (#755), and where the
+    /// others of a name the file repeats came from (#789). Shown beside the column's name; what is
+    /// written is still the name alone.
+    var columnDetails: [String: String] = [:]
+    /// The columns with no name that behave most like this attribute, best first (#789): the menu
+    /// offers them before the rest. Never chosen for the user.
+    var likely: [String] = []
     let identifier: String
     /// The attribute's name, for what VoiceOver calls the field and its menu.
     let accessibilityName: String
@@ -32,11 +37,10 @@ struct SourceColumnField: View {
 
     private var focused: Bool { focus.wrappedValue == focusValue }
 
-    /// Columns the typed text narrows to. Matching anywhere, not just at the start: a user looking
-    /// for brake pressure types "brake", and the column is called `canbus:front_brake_pressure`.
-    private var matches: [String] {
-        guard !text.isEmpty else { return columns }
-        return columns.filter { $0.localizedCaseInsensitiveContains(text) }
+    /// Columns the typed text narrows to, the likely ones first, as both the menu and the
+    /// suggestions list them (#789). The mapped column's own name in the field narrows nothing.
+    private var matches: SourceColumnList.Matches {
+        SourceColumnList.matches(columns, typed: text, mapped: pinned, likely: likely)
     }
 
     var body: some View {
@@ -48,8 +52,10 @@ struct SourceColumnField: View {
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
                 // Completions as you type, chosen with ↓ and Return, so a column can be picked
                 // without leaving the keyboard.
+                // The likely columns come first here too, each saying so, as the menu does under
+                // its header: typing "canbus" once offered the file's first numbered channel (#789).
                 .textInputSuggestions(suggestions, id: \.self) { column in
-                    Text(title(of: column)).textInputCompletion(column)
+                    Text(suggestionTitle(of: column)).textInputCompletion(column)
                 }
                 // Escape abandons what was typed and ends the edit, as `CommittingTextField` does
                 // (#205).
@@ -63,8 +69,19 @@ struct SourceColumnField: View {
                 .accessibilityIdentifier(identifier)
             Menu {
                 Button("Automatic") { set(nil) }
-                if !matches.isEmpty { Divider() }
-                ForEach(matches.prefix(40), id: \.self) { column in
+                // The likeliest first, under a header that says what they are likely to be: a
+                // range alone fits both an engine speed and a brake pressure in the thousands, and
+                // the one in view was the one picked (#789).
+                if !likelyMatches.isEmpty {
+                    Divider()
+                    Section("Most Likely for \(accessibilityName)") {
+                        ForEach(likelyMatches, id: \.self) { column in
+                            Button(title(of: column)) { set(column) }
+                        }
+                    }
+                }
+                if !otherMatches.isEmpty { Divider() }
+                ForEach(otherMatches.prefix(40), id: \.self) { column in
                     Button(title(of: column)) { set(column) }
                 }
             } label: {
@@ -83,11 +100,24 @@ struct SourceColumnField: View {
         .onChange(of: pinned) { _, new in if !focused { text = new ?? "" } }
     }
 
+    /// The likely columns the typed text leaves, in the order of likelihood.
+    private var likelyMatches: [String] { matches.likely }
+
+    /// Every other column the typed text leaves, in the file's order.
+    private var otherMatches: [String] { matches.others }
+
     /// Offered while typing, and only then: a list that opened the moment the field was focused
-    /// would cover the next row.
+    /// would cover the next row. The likely first, as in the menu.
     private var suggestions: [String] {
         guard focused, !text.isEmpty, !columns.contains(text) else { return [] }
-        return Array(matches.prefix(12))
+        return Array(matches.all.prefix(12))
+    }
+
+    /// A suggestion as it is shown: the menu's title, and for a likely column, that it is likely,
+    /// since no header says so here — "canbus_10024 — 780 to 7,150 · 20 Hz · most likely the RPM".
+    private func suggestionTitle(of column: String) -> String {
+        let hint = SourceColumnList.likelyHint(for: column, among: likelyMatches, attribute: accessibilityName)
+        return hint.map { "\(title(of: column)) · \($0)" } ?? title(of: column)
     }
 
     /// What automatic amounts to, so a field nobody has filled in still says where the numbers
@@ -97,9 +127,10 @@ struct SourceColumnField: View {
     }
 
     /// A column as the menu shows it: its name, and for one the file gave no name, its range —
-    /// "canbus_10024 — 780 to 7,150 · 20 Hz" — which is how the RPM is told from a pedal (#755).
+    /// "canbus_10024 — 780 to 7,150 · 20 Hz" — which is how the RPM is told from a pedal (#755);
+    /// for a name the file repeats, what the others are (#789).
     private func title(of column: String) -> String {
-        columnRanges[column].map { "\(column) — \($0)" } ?? column
+        columnDetails[column].map { "\(column) — \($0)" } ?? column
     }
 
     private func set(_ column: String?) {

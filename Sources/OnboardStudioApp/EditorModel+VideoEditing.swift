@@ -159,6 +159,15 @@ extension EditorModel {
                         withoutData.map(\.label), unnamedChannels: unnamedChannelsBehindObjectsWithoutData),
                     action: .mapAttributes))
         }
+        // A gauge bound to the wrong column draws, pinned at one end of its scale, and nothing
+        // said so: the v0.39.0 review exported a tachometer reading a brake pressure (#789).
+        let offScale = objectsOffScale
+        if !offScale.isEmpty {
+            steps.append(
+                GettingStartedStep(
+                    title: OffScaleWording.title(offScale.count), done: false,
+                    detail: OffScaleWording.detail(offScale.map(\.label)), action: .checkScales))
+        }
         steps.append(
             GettingStartedStep(
                 title: "Export", done: hasExported, detail: "Render the video, then upload it to YouTube.",
@@ -196,7 +205,7 @@ extension EditorModel {
 
 struct GettingStartedStep: Identifiable {
     enum Action {
-        case addVideo, addData, useEmbedded, sync, applyTemplate, mapAttributes, export
+        case addVideo, addData, useEmbedded, sync, applyTemplate, mapAttributes, checkScales, export
     }
 
     let title: String

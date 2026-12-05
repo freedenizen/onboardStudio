@@ -1117,6 +1117,20 @@ shows its lowest and highest value in the file and how often it was sampled, suc
 `canbus_10024 — 780 to 7,150 · 20 Hz`. Choose one and the attribute is mapped to it; once the
 gauges have their data, their rows are ordinary rows again.
 
+For the RPM, the throttle, the brake, the brake pressures and the gear, the *From* menu starts with
+the numbered channels that behave like that attribute, under **Most Likely for RPM** (or the
+attribute's name), best first, then the rest. The app judges how each channel moves with the car's
+speed: the engine speed rises and falls with it and never drops to nought while the car moves; the
+throttle goes with the car gathering speed; a brake goes with it losing speed and is off most of
+the lap; the gear is a small whole number that climbs with the speed. The columns offered as you
+type in the field come in the same order, the likeliest marked *most likely the RPM*. It only
+orders the lists — nothing is mapped until you choose — and a file with no speed channel has no
+such section.
+
+A name that a file gives more than one column is listed once, with what the others are: RaceChrono's
+CSV has three `speed` columns, shown as `speed — 3 columns: gps, calc, obd · the first is read`.
+A mapping names a column, so the first of them is the one read.
+
 Three ways to tell them apart:
 
 - **Export the session from RaceChrono as CSV** and add that instead, or as well: the CSV carries
@@ -1126,7 +1140,20 @@ Three ways to tell them apart:
   spikes before each corner.
 - **Read its range.** The *From* menu shows each numbered channel's range beside its number;
   `onboard probe session.rcz` lists the same, with every other channel. A channel from a few
-  hundred to several thousand is the RPM, one from 0 to 100 a pedal.
+  hundred to several thousand may be the RPM, one from 0 to 100 a pedal.
+- **Then check how it moves.** A range is not enough: a brake pressure in the logger's own numbers
+  also runs into the thousands. The engine speed never reads nought while the car is moving, and
+  rises with the speed through each gear; a brake pressure sits at nought for most of the lap and
+  jumps before each corner. That is the test the menu's likely section makes for you.
+
+**A gauge that reads past its scale says so.** When a dial or a bar spends more than a twentieth of
+the session above the top of its scale, or below the bottom, its inspector says what it reads,
+the range of that and its scale — *This dial reads RPM from canbus_66569, which runs from 0 to
+11,200: above its scale of 0 to 8,000 for 50% of the session* — with **Map Attributes…** to choose
+another column. The next step above the preview says *Check what 1 gauge reads* before it
+suggests the export, with **Map Attributes…** and **Select Gauge**. Usually it means the gauge reads
+the wrong column; if the column is right, widen the scale in the inspector and the words go.
+Nothing about the gauge changes on its own: the video draws what it drew before.
 
 The same archive holds the logger's accelerometer as **x_acc**, **y_acc** and **z_acc**: the
 logger's own axes, not the car's. The G plot draws nothing from them until you map the axis that

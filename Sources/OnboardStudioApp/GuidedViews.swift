@@ -118,7 +118,7 @@ struct GettingStartedSection: View {
         case .useEmbedded: "Use the GoPro's GPS"
         case .sync: "Synchronize…"
         case .applyTemplate: "Apply the Classic Dash Template"
-        case .mapAttributes: "Map Attributes…"
+        case .mapAttributes, .checkScales: "Map Attributes…"
         case .export: "Export Video…"
         }
     }
@@ -136,7 +136,7 @@ struct GettingStartedSection: View {
             }
         case .applyTemplate: if let template = ProjectTemplate.builtIn.first { editor.apply(template) }
         // Opened by `StepButtons`, which has the window to open; nothing to do from here.
-        case .mapAttributes: break
+        case .mapAttributes, .checkScales: break
         case .export: if editor.canExport { editor.showExport = true }
         }
     }
@@ -310,12 +310,30 @@ struct StepButtons: View {
     var body: some View {
         if step.action == .mapAttributes {
             if wraps { FlowLayout { dataButtons } } else { HStack { dataButtons } }
+        } else if step.action == .checkScales {
+            if wraps { FlowLayout { scaleButtons } } else { HStack { scaleButtons } }
         } else {
             Button(GettingStartedSection.label(for: step.action)) {
                 GettingStartedSection.perform(step.action, in: editor)
             }
             .accessibilityIdentifier(identifier)
         }
+    }
+
+    /// Map Attributes…, to choose another column, and the way to the first gauge's inspector,
+    /// which says what it reads and has its scale (#789).
+    @ViewBuilder private var scaleButtons: some View {
+        OpenAttributeWindowButton(
+            GettingStartedSection.label(for: step.action), identifier: identifier,
+            scope: AttributeMappingWindow.scope(for: editor)
+        )
+        .fixedSize()
+        Button("Select Gauge") {
+            if let first = editor.objectsOffScale.first { editor.selectedObjectID = first.id }
+        }
+        .fixedSize()
+        .help("Select the first gauge that reads past its scale, to see what it reads and change its scale")
+        .accessibilityIdentifier("\(identifier).select")
     }
 
     /// Map Attributes… and Remove Them, neither losing the end of its name.
