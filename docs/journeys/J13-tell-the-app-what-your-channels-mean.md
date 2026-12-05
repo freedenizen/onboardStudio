@@ -22,8 +22,9 @@ logger names its channels differently.*
    in the *From* menu shows its range in the file (`canbus_10024 — 780 to 7,150 · 20 Hz`).
 9. **The likeliest first, and a wrong pick said** (#789): for the RPM, throttle, brake and gear the
    *From* menu starts with the numbered channels that move with the car as that attribute does,
-   under *Most Likely for RPM*; a name the file repeats (`distance`, `speed`) is listed once and says
-   what the others are; the list opens with its first row clear of the header. Map the RPM to a
+   under *Most Likely for RPM*, and the columns offered while typing in the field come in the same
+   order, the first marked *most likely the RPM*; a name the file repeats (`distance`, `speed`) is
+   listed once and says what the others are; the list opens with its first row clear of the header. Map the RPM to a
    channel that runs past the tachometer's top and the tachometer's inspector says so, naming the
    column, its range and the scale, with **Map Attributes…**.
 

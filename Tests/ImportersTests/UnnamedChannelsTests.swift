@@ -119,4 +119,40 @@ struct SourceColumnListTests {
         #expect(SourceColumnList.repeats(in: archive).isEmpty)
         #expect(SourceColumnList.details(in: archive, locale: Locale(identifier: "en_US")).count == 2)
     }
+
+    /// Typing "canbus" in RPM's field once suggested the archive's numbered channels in the file's
+    /// order, the brake pressure first, which is the pick the v0.39.0 review recorded. The
+    /// suggestions now list the likely channel first, as the menu does.
+    @Test func typingOffersTheLikelyChannelFirst() throws {
+        let archive = try RCZImporter().importSession(
+            at: UnnamedChannelsTests.fixtures.appending(path: "session.rcz"), options: SessionBuilder.Options())
+        let columns = SourceColumnList.unique(archive.sourceColumns)
+        let inFileOrder = columns.filter { $0.hasPrefix("canbus_") }
+        #expect(inFileOrder == ["canbus_66569", "canbus_10024"], "the brake pressure comes first in the file")
+
+        let likely = UnnamedChannels.likely(for: .rpm, in: archive)
+        let typed = SourceColumnList.matches(columns, typed: "canbus", likely: likely)
+        #expect(typed.likely == ["canbus_10024"])
+        #expect(typed.others == ["canbus_66569"])
+        #expect(typed.all == ["canbus_10024", "canbus_66569"])
+        let hint = { SourceColumnList.likelyHint(for: $0, among: typed.likely, attribute: "RPM") }
+        #expect(hint("canbus_10024") == "most likely the RPM")
+        #expect(hint("canbus_66569") == nil)
+    }
+
+    @Test func theTypedTextNarrowsBothParts() {
+        let columns = ["speed", "canbus_3", "canbus_1", "Brake_Front", "canbus_2"]
+        let likely = ["canbus_2", "canbus_1", "gone"]
+        let all = SourceColumnList.matches(columns, typed: "", likely: likely)
+        #expect(all.likely == ["canbus_2", "canbus_1"], "best first, and only columns the file has")
+        #expect(all.others == ["speed", "canbus_3", "Brake_Front"], "the rest in the file's order")
+
+        let narrowed = SourceColumnList.matches(columns, typed: "BUS_1", likely: likely)
+        #expect(narrowed.likely == ["canbus_1"] && narrowed.others.isEmpty, "case-insensitive, anywhere in the name")
+        #expect(SourceColumnList.matches(columns, typed: "brake", likely: likely).all == ["Brake_Front"])
+        let unranked = SourceColumnList.matches(columns, typed: "canbus", likely: [])
+        #expect(unranked.all == ["canbus_3", "canbus_1", "canbus_2"], "nothing likely: the file's order")
+
+        #expect(SourceColumnList.likelyHint(for: "canbus_1", among: all.likely, attribute: "Gear") == "likely the Gear")
+    }
 }

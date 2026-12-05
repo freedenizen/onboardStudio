@@ -48,4 +48,35 @@ public enum SourceColumnList {
     public static func details(in session: TelemetrySession, locale: Locale = .current) -> [String: String] {
         UnnamedChannels.ranges(in: session, locale: locale).merging(repeats(in: session)) { "\($0) · \($1)" }
     }
+
+    /// The columns a typed text leaves, as the column menu and the suggestions under the field
+    /// both list them (#789): the attribute's likely columns first, best first, then the rest in
+    /// the file's order. Matching anywhere in the name, not just at its start: a user looking for
+    /// brake pressure types "brake", and the column is called `canbus:front_brake_pressure`.
+    public struct Matches: Equatable, Sendable {
+        /// The likely columns the text leaves, best first.
+        public var likely: [String]
+        /// Every other column the text leaves, in the file's order.
+        public var others: [String]
+
+        /// The likely first, then the rest.
+        public var all: [String] { likely + others }
+    }
+
+    /// The columns `typed` leaves of `columns`, the `likely` ones first in their own order.
+    public static func matches(_ columns: [String], typed: String, likely: [String]) -> Matches {
+        let matching = typed.isEmpty ? columns : columns.filter { $0.localizedCaseInsensitiveContains(typed) }
+        let left = Set(matching)
+        let first = unique(likely.filter(left.contains))
+        let shown = Set(first)
+        return Matches(likely: first, others: matching.filter { !shown.contains($0) })
+    }
+
+    /// What a suggestion under the field adds for a likely column, where no header says it:
+    /// "most likely the RPM" for the best of those left, "likely the RPM" for the others, and
+    /// nothing for a column that is not likely.
+    public static func likelyHint(for column: String, among likely: [String], attribute: String) -> String? {
+        guard let index = likely.firstIndex(of: column) else { return nil }
+        return index == 0 ? "most likely the \(attribute)" : "likely the \(attribute)"
+    }
 }

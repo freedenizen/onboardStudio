@@ -1122,8 +1122,10 @@ the numbered channels that behave like that attribute, under **Most Likely for R
 attribute's name), best first, then the rest. The app judges how each channel moves with the car's
 speed: the engine speed rises and falls with it and never drops to nought while the car moves; the
 throttle goes with the car gathering speed; a brake goes with it losing speed and is off most of
-the lap; the gear is a small whole number that climbs with the speed. It only orders the menu —
-nothing is mapped until you choose — and a file with no speed channel has no such section.
+the lap; the gear is a small whole number that climbs with the speed. The columns offered as you
+type in the field come in the same order, the likeliest marked *most likely the RPM*. It only
+orders the lists — nothing is mapped until you choose — and a file with no speed channel has no
+such section.
 
 A name that a file gives more than one column is listed once, with what the others are: RaceChrono's
 CSV has three `speed` columns, shown as `speed — 3 columns: gps, calc, obd · the first is read`.

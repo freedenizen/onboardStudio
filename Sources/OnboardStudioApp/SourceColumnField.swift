@@ -1,4 +1,5 @@
 import SwiftUI
+import TelemetryKit
 
 /// Chooses the column an attribute is read from (#195).
 ///
@@ -36,11 +37,10 @@ struct SourceColumnField: View {
 
     private var focused: Bool { focus.wrappedValue == focusValue }
 
-    /// Columns the typed text narrows to. Matching anywhere, not just at the start: a user looking
-    /// for brake pressure types "brake", and the column is called `canbus:front_brake_pressure`.
-    private var matches: [String] {
-        guard !text.isEmpty else { return columns }
-        return columns.filter { $0.localizedCaseInsensitiveContains(text) }
+    /// Columns the typed text narrows to, the likely ones first, as both the menu and the
+    /// suggestions list them (#789).
+    private var matches: SourceColumnList.Matches {
+        SourceColumnList.matches(columns, typed: text, likely: likely)
     }
 
     var body: some View {
@@ -52,8 +52,10 @@ struct SourceColumnField: View {
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
                 // Completions as you type, chosen with ↓ and Return, so a column can be picked
                 // without leaving the keyboard.
+                // The likely columns come first here too, each saying so, as the menu does under
+                // its header: typing "canbus" once offered the file's first numbered channel (#789).
                 .textInputSuggestions(suggestions, id: \.self) { column in
-                    Text(title(of: column)).textInputCompletion(column)
+                    Text(suggestionTitle(of: column)).textInputCompletion(column)
                 }
                 // Escape abandons what was typed and ends the edit, as `CommittingTextField` does
                 // (#205).
@@ -99,22 +101,23 @@ struct SourceColumnField: View {
     }
 
     /// The likely columns the typed text leaves, in the order of likelihood.
-    private var likelyMatches: [String] {
-        let matching = Set(matches)
-        return likely.filter(matching.contains)
-    }
+    private var likelyMatches: [String] { matches.likely }
 
     /// Every other column the typed text leaves, in the file's order.
-    private var otherMatches: [String] {
-        let shown = Set(likelyMatches)
-        return matches.filter { !shown.contains($0) }
-    }
+    private var otherMatches: [String] { matches.others }
 
     /// Offered while typing, and only then: a list that opened the moment the field was focused
-    /// would cover the next row.
+    /// would cover the next row. The likely first, as in the menu.
     private var suggestions: [String] {
         guard focused, !text.isEmpty, !columns.contains(text) else { return [] }
-        return Array(matches.prefix(12))
+        return Array(matches.all.prefix(12))
+    }
+
+    /// A suggestion as it is shown: the menu's title, and for a likely column, that it is likely,
+    /// since no header says so here — "canbus_10024 — 780 to 7,150 · 20 Hz · most likely the RPM".
+    private func suggestionTitle(of column: String) -> String {
+        let hint = SourceColumnList.likelyHint(for: column, among: likelyMatches, attribute: accessibilityName)
+        return hint.map { "\(title(of: column)) · \($0)" } ?? title(of: column)
     }
 
     /// What automatic amounts to, so a field nobody has filled in still says where the numbers
