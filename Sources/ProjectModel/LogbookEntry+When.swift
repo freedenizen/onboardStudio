@@ -56,9 +56,13 @@ extension LogbookEntry {
         countedDate.map { ($0, date != nil) }
     }
 
-    /// What the sessions table's Date column sorts by (#790): the date the row shows, for a session
-    /// whose file gave one, so a corrected day's sessions sort where they are dated; `nil` — the
-    /// foot of the table, as before — for one whose file gave none, which would otherwise lead a
-    /// list of older files on a day made today (#693).
-    public var sortedDate: Date? { date == nil ? nil : countedDate }
+    /// What the sessions table's Date column sorts by (#790): the day the row is dated on, then the
+    /// session's place on it — the order its number counts in (`sessionPlace`, #773). Sorted by the
+    /// date a row shows, a day put together from files of several dates came out in their times of
+    /// day, out of step with its numbers and with the pop-up beside its clips, which lists them by
+    /// number (#693); a session whose file gave no time would have had no place in it at all.
+    ///
+    /// The same order as the Session column's, under a name of its own so the table tells which
+    /// of the two columns it is sorted by.
+    public var datePlace: SessionPlace? { sessionPlace }
 }

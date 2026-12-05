@@ -259,10 +259,28 @@ struct TrackDayDateTests {
         let day = try #require(undated.shownWhen)
         #expect(day.date == moved.date, "\(day.date) \(moved.date)")
         #expect(!day.hasTime)
+    }
 
-        // The table sorts a dated session by the date it shows, and the undated at its foot (#693).
-        #expect(dated.sortedDate == shown.date)
-        #expect(undated.sortedDate == nil)
+    /// The Date column sorts a day of files from several dates as the day's numbers count them,
+    /// by their own dates, not by the times of day its rows show — so it lists them in the order
+    /// the pop-up beside the day's clips does, newest first (#693). A session whose file gave no
+    /// time stands first on its day, as its number says, and days stay apart.
+    @Test func theDateColumnSortsADayAsItsSessionsAreNumbered() {
+        let today = TrackDay(date: Self.at(days: 400), trackName: "Stadium")
+        // Driven at 14:15 a year apart, and at 10:15: by the time of day alone, the latest is first.
+        let early = session("early", date: Self.at(days: 0, hours: 4), on: today)
+        let late = session("late", date: Self.at(days: 365), on: today)
+        let undated = session("undated", date: nil, on: today)
+        let earlier = TrackDay(date: Self.at(days: 300), trackName: "Stadium")
+        let before = session("before", date: Self.at(days: 300), on: earlier)
+        let all = [before, undated, early, late]
+        let numbers = LogbookEntry.sessionNumbers(in: all)
+        #expect(numbers[undated.id] == 1 && numbers[early.id] == 2 && numbers[late.id] == 3)
+        let newestFirst = all.sorted(using: KeyPathComparator(\LogbookEntry.datePlace, order: .reverse))
+        #expect(newestFirst.map(\.id) == [late, early, undated, before].map(\.id))
+        #expect(
+            (early.shownWhen?.date ?? .distantPast) > (late.shownWhen?.date ?? .distantPast),
+            "the rows' times of day alone would have put them the other way")
     }
 
     /// Where no day's date was corrected a row shows what it always did: the session's own date

@@ -52,9 +52,9 @@ struct LogbookTable<RowMenu: View>: View {
         }
         .width(min: 28, ideal: 32)
         // The time too: a day's sessions all share its date, and only the time tells them apart (#564).
-        // The date the session counts on, so a day whose date was corrected shows it here too; the
-        // undated still sort last (#790, #693).
-        TableColumn("Date", value: \.sortedDate, comparator: OptionalDateComparator()) { entry in
+        // The date the session counts on, so a day whose date was corrected shows it here too;
+        // sorted by day, then the session's number on it, as the clips' pop-up lists them (#790, #693).
+        TableColumn("Date", value: \.datePlace, comparator: OptionalComparator()) { entry in
             Text(dateText(of: entry))
         }
         .width(min: 130, ideal: 160)
@@ -142,16 +142,6 @@ nonisolated struct OptionalComparator<Value: Comparable>: SortComparator {
             let result: ComparisonResult = a < b ? .orderedAscending : (a > b ? .orderedDescending : .orderedSame)
             return order == .forward ? result : result.reversed
         }
-    }
-}
-
-nonisolated struct OptionalDateComparator: SortComparator {
-    var order: SortOrder = .forward
-    func compare(_ lhs: Date?, _ rhs: Date?) -> ComparisonResult {
-        let a = lhs ?? .distantPast
-        let b = rhs ?? .distantPast
-        let result: ComparisonResult = a < b ? .orderedAscending : (a > b ? .orderedDescending : .orderedSame)
-        return order == .forward ? result : result.reversed
     }
 }
 

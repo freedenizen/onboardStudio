@@ -165,7 +165,8 @@ for the selected session, its numbers, every lap with the best marked, the notes
 from it and where the file is.
 
 **Session** is the session's number on its track day: 1 for the first driven, then 2, 3 and on, by
-the date and time each began, as the Date column shows them. A session whose file gives no time comes before the day's timed ones, in the
+the date and time each began, as its file gives them — on a day put together from files of other
+dates, that is the order the Date column sorts the day in too. A session whose file gives no time comes before the day's timed ones, in the
 order it was added. The day's whole list is counted, whatever the search or the sidebar shows, and
 every session counts, even one whose laps were all left out. Move a session to another day, or
 remove one, and the numbers close up: they are always the day as it is now. The pop-up beside a
