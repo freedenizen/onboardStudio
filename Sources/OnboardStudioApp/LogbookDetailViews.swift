@@ -31,6 +31,7 @@ struct LogbookTable<RowMenu: View>: View {
             }
         }
         .contextMenu(forSelectionType: UUID.self, menu: menu)
+        .background(TableHeaderHelp.logbookSessions)
         .accessibilityIdentifier("logbook.table")
     }
 
@@ -357,7 +358,7 @@ struct LogbookDetail: View {
     private var actions: some View {
         VStack(alignment: .leading) {
             FlowLayout {
-                Menu {
+                Menu("New Project") {
                     Button("Blank Project") {
                         templateName = ""
                         newProject(nil)
@@ -370,13 +371,12 @@ struct LogbookDetail: View {
                             }
                         }
                     }
-                } label: {
-                    Text("New Project")
                 } primaryAction: {
                     newProject(templates().first { $0.name == templateName })
                 }
                 .fixedSize()
                 .help(newProjectHelp)
+                .background(SplitButtonName("New Project"))  // the whole had no name for VoiceOver (#791)
                 .accessibilityIdentifier("logbook.open")
                 Button("Coach…", action: coach)
                     .help("Where this session's laps lost time, with no project needed")

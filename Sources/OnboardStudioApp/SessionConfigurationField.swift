@@ -17,6 +17,11 @@ struct SessionConfigurationField: View {
     /// A route between two points: a layout of the circuit.
     static let symbol = "point.topleft.down.to.point.bottomright.curvepath"
 
+    /// What a configuration is, for the label and the field alike (#791).
+    static let help =
+        "The layout of the circuit driven, such as Club Course: each layout counts as a circuit of its own. "
+        + "Empty for the usual layout."
+
     private var others: [String] { known.filter { $0 != (entry.configuration ?? "") } }
 
     var body: some View {
@@ -27,7 +32,9 @@ struct SessionConfigurationField: View {
 
     private var row: some View {
         GridRow {
-            Text("Configuration").foregroundStyle(.secondary)
+            // On the label as well as the field: the one field in the detail whose word does not
+            // explain itself (#791).
+            Text("Configuration").foregroundStyle(.secondary).help(Self.help)
             HStack(spacing: 4) {
                 TextField("Configuration", text: $name, prompt: Text("The usual layout")).labelsHidden()
                     .focused($focused)
@@ -38,7 +45,7 @@ struct SessionConfigurationField: View {
                     .onChange(of: focused) { old, new in if old, !new { commit() } }
                     // Another session chosen: to this session, not the next (#758).
                     .onDisappear(perform: commit)
-                    .help("Which layout of the circuit was driven, such as Club Course. Empty for its usual layout.")
+                    .help(Self.help)
                     .accessibilityLabel("Configuration")
                     .accessibilityIdentifier("logbook.detail.configuration")
                 if !others.isEmpty || entry.configuration != nil {

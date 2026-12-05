@@ -163,6 +163,14 @@ best, optimal and fastest rolling lap) sortable by any column and narrowed by th
 for the selected session, its numbers, every lap with the best marked, the notes, the projects made
 from it and where the file is.
 
+In the **PB** column a filled star marks a session that holds the personal best at its circuit now,
+overall or in its car, and a hollow star one that was a personal best when it was driven and has
+since been beaten; a session with neither has no star. The detail's **Car**, **Driver** and
+**Configuration** fields say what was driven and where: a configuration is a layout of the
+circuit, such as its club course, and each one counts as a circuit of its own
+([Configurations](#configurations-a-circuits-layouts)). The column's heading and the field's name say
+the same under the pointer.
+
 **Session** is the session's number on its track day: 1 for the first driven, then 2, 3 and on, by
 the date and time each began, as the Date column shows them. A session whose file gives no time comes before the day's timed ones, in the
 order it was added. The day's whole list is counted, whatever the search or the sidebar shows, and
@@ -530,16 +538,8 @@ import's report, Trends and the Season — so one day is always one visit, in th
 were driven. Each row still shows the date and time its own file gave, and a session whose file
 gave none shows the day's date.
 
-**Configuration.** Most circuits run more than one layout — a long course and a club course, with
-or without a chicane — and a lap of one says nothing about a lap of another. A session at a circuit
-timed in laps has a **Configuration** field under its car and driver (a course timed in runs is a
-layout of its own already, and has none): type the layout it drove, *Club Course*, or
-choose one already named there from the menu beside the field; leave it empty for the circuit's
-usual layout. Each configuration is a circuit of its own under **Circuits** — *Sonoma Raceway —
-Club Course* — with its own card, personal best, Trends, goals and plan, and its own start/finish,
-sectors and turn names. Once a configuration's turns are named, a file added at that circuit is
-filed under the configuration whose turns it drives; one that matches none goes on the usual layout,
-for you to move. Sessions added before configurations existed are on the usual layout, as they were.
+**Configuration.** A session filed under the wrong layout of its circuit is moved in its
+**Configuration** field ([Configurations: a circuit's layouts](#configurations-a-circuits-layouts)).
 
 Everything you change in the Logbook can be taken back: **Edit ▸ Undo** names what it will undo —
 *Undo Remove 3 Sessions*, *Undo Move Session*, *Undo Change Car*, *Undo Add Files* — and **Redo**
@@ -566,6 +566,20 @@ RaceChrono session's first lap: read from a CSV it was called partial, and read 
 archive it ran from the start of the log, out-lap and all — so a best lap can change, and the count
 of complete laps can go up by one. A session whose file is not where the logbook has it is named in
 the line and left as it was; it is offered again once the file is back.
+
+<!-- help-topic -->
+### Configurations: a circuit's layouts
+
+Most circuits run more than one layout — a long course and a club course, with or without a chicane
+— and a lap of one says nothing about a lap of another. A session at a circuit timed in laps has a
+**Configuration** field under its car and driver (a course timed in runs is a layout of its own
+already, and has none): type the layout it drove, *Club Course*, or choose one already named there
+from the menu beside the field; leave it empty for the circuit's usual layout. Each configuration is
+a circuit of its own under **Circuits** — *Sonoma Raceway — Club Course* — with its own card,
+personal best, Trends, goals and plan, and its own start/finish, sectors and turn names. Once a
+configuration's turns are named, a file added at that circuit is filed under the configuration whose
+turns it drives; one that matches none goes on the usual layout, for you to move. Sessions added
+before configurations existed are on the usual layout, as they were.
 
 <!-- help-topic -->
 ### Best lap, optimal lap and fastest rolling lap
@@ -1232,7 +1246,7 @@ either side of it, such as *3a–4*. Clear a name to take it off a turn.
 
 A circuit with more than one layout keeps each one's settings apart: the **Configuration** field
 under the circuit says which this file drove, and choosing one uses the start/finish, sectors and
-turn names saved for it ([Configuration](#putting-mistakes-right) in the Logbook).
+turn names saved for it ([Configuration](#configurations-a-circuits-layouts) in the Logbook).
 
 **Save Start/Finish, Sectors and Corner Names for This Track** files them all against that
 circuit and configuration. The next data file you *add* from the same place starts with them already
@@ -2239,8 +2253,8 @@ turns after it 4, 5, 6…. Leave a kink blank: it is not one of the circuit's tu
 number it, and Coaching and Trends call it by the turns either side.
 
 **Done** keeps the names for the circuit — for that configuration of it, if it has more than one
-([Configuration](#putting-mistakes-right)) — and the sessions there are read again with them, so
-Trends, goals, plans and Coaching call the turns by their names, and a project at the circuit
+([Configuration](#configurations-a-circuits-layouts)) — and the sessions there are read again with
+them, so Trends, goals, plans and Coaching call the turns by their names, and a project at the circuit
 starts with them. Each name stays on its turn on every lap and every visit, even one that finds a
 kink the best lap did not. **Edit ▸ Undo Name Turns** puts them back. Names are kept for a circuit
 the catalogue knows, as a plan is.
