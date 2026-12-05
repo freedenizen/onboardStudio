@@ -38,9 +38,9 @@ struct SourceColumnField: View {
     private var focused: Bool { focus.wrappedValue == focusValue }
 
     /// Columns the typed text narrows to, the likely ones first, as both the menu and the
-    /// suggestions list them (#789).
+    /// suggestions list them (#789). The mapped column's own name in the field narrows nothing.
     private var matches: SourceColumnList.Matches {
-        SourceColumnList.matches(columns, typed: text, likely: likely)
+        SourceColumnList.matches(columns, typed: text, mapped: pinned, likely: likely)
     }
 
     var body: some View {

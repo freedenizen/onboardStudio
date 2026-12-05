@@ -281,9 +281,16 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         expectAttributeWindow()
         let notice = app.descendants(matching: .any).matching(identifier: "attributes.window.unnamed").firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: Self.timeout), "No notice above the table")
-        let header = app.staticTexts.matching(identifier: "attributes.header").firstMatch
-        XCTAssertTrue(header.waitForExistence(timeout: Self.timeout), "No header over the table")
-        let rows = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'attribute.'"))
+        // Any type, as the notice is found: on macOS 27 `staticTexts` never found the header's
+        // titles, though the hierarchy listed them as static texts with this identifier (#789).
+        let window = app.windows["attributes"]
+        let header = window.descendants(matching: .any).matching(identifier: "attributes.header").firstMatch
+        if !header.waitForExistence(timeout: Self.timeout) {
+            add(XCTAttachment(string: window.debugDescription))
+            XCTFail("No header over the table")
+            return
+        }
+        let rows = window.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'attribute.'"))
             .allElementsBoundByIndex.filter { $0.frame.height > 0 }
         let first = try XCTUnwrap(rows.min { $0.frame.minY < $1.frame.minY }, "No rows")
         XCTAssertGreaterThanOrEqual(

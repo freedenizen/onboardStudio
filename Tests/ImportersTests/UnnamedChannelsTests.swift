@@ -155,4 +155,16 @@ struct SourceColumnListTests {
 
         #expect(SourceColumnList.likelyHint(for: "canbus_1", among: all.likely, attribute: "Gear") == "likely the Gear")
     }
+
+    /// Once a column is mapped the field shows its name, and that name once narrowed the menu to
+    /// the column alone: a wrong pick could not be swapped from the menu. It narrows nothing; text
+    /// typed over it narrows as before.
+    @Test func theMappedColumnsNameNarrowsNothing() {
+        let columns = ["speed", "canbus_66569", "canbus_10024"]
+        let mapped = SourceColumnList.matches(columns, typed: "canbus_10024", mapped: "canbus_10024", likely: [])
+        #expect(mapped.all == columns)
+        let typed = SourceColumnList.matches(columns, typed: "canbus_10024", mapped: "speed", likely: [])
+        #expect(typed.all == ["canbus_10024"])
+        #expect(SourceColumnList.matches(columns, typed: "", mapped: nil, likely: []).all == columns)
+    }
 }

@@ -64,8 +64,15 @@ public enum SourceColumnList {
     }
 
     /// The columns `typed` leaves of `columns`, the `likely` ones first in their own order.
-    public static func matches(_ columns: [String], typed: String, likely: [String]) -> Matches {
-        let matching = typed.isEmpty ? columns : columns.filter { $0.localizedCaseInsensitiveContains(typed) }
+    ///
+    /// Text that only repeats the `mapped` column narrows nothing: the field shows the column in
+    /// use, and filtering by it left the menu listing that column alone, so a wrong pick could not
+    /// be swapped for another from the menu (#789).
+    public static func matches(_ columns: [String], typed: String, mapped: String? = nil, likely: [String])
+        -> Matches
+    {
+        let filter = typed == mapped ? "" : typed
+        let matching = filter.isEmpty ? columns : columns.filter { $0.localizedCaseInsensitiveContains(filter) }
         let left = Set(matching)
         let first = unique(likely.filter(left.contains))
         let shown = Set(first)
