@@ -60,7 +60,7 @@ struct CoachingBridgeTests {
     @Test func theReferenceAndItsCornersAreExposed() throws {
         let engine = try bound(at: insideFirstCorner(), coaching: true)
         #expect(engine.evaluate("data.reference.label.startsWith('Lap ')") == "true")
-        #expect(engine.evaluate("data.reference.phrase") == "your best lap")
+        #expect(engine.evaluate("data.reference.phrase") == "your session best")
         #expect(engine.evaluate("data.reference.length > 1000") == "true")
         #expect(engine.evaluate("data.corners.length") == "2")
         #expect(engine.evaluate("data.corners[0].label") == "1")

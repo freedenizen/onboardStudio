@@ -17,7 +17,7 @@ struct UnsoundSpeedMigrationTests {
         var root = try #require(try JSONSerialization.jsonObject(with: try project.encoded()) as? [String: Any])
         root["schemaVersion"] = 9
         let opened = try Project.decode(try JSONSerialization.data(withJSONObject: root))
-        #expect(opened.schemaVersion == 10 && Project.currentSchemaVersion == 10)
+        #expect(opened.schemaVersion == Project.currentSchemaVersion)
         #expect(opened.dataInputs.first?.dataSettings?.legacyUnsoundSpeedShown == true)
         #expect(opened.dataInputs.first?.dataSettings?.legacyNoGripNotes == false, "schema 9 already had it")
         // Saved again, it keeps showing them.

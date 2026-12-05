@@ -15,7 +15,7 @@ struct CoachingHeadlineTests {
         let analysis = try #require(
             CoachingAnalysis.analyse(lap: session.laps[1], reference: .sessionBest, in: session))
         let headline = analysis.headline(lapNumber: 2, units: .metric)
-        #expect(headline.contains("against your best lap (\(analysis.reference.label), "), "\(headline)")
+        #expect(headline.contains("against your session best (\(analysis.reference.label), "), "\(headline)")
     }
 
     /// A lap of the same session chosen by number: "against lap 1 (0:44.10)", not "(Lap 1, …)".

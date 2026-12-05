@@ -87,7 +87,7 @@ final class SpeedUnitUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarObject("Speedometer").waitForExistence(timeout: Self.timeout))
         let resolved = app.staticTexts["object.speedUnitResolved"]
         XCTAssertTrue(resolved.waitForExistence(timeout: Self.timeout), "The picker does not say what Automatic is")
-        expect(resolved, toRead: "Showing kph for your region, as the data is in m/s.")
+        expect(resolved, toRead: "Showing km/h for your region, as the data is in m/s.")
 
         // The dial is one for kilometres per hour (#487). The fixture reaches about 112 km/h, so
         // it runs to 130 in tens; it was 0–160 whatever the unit, which is a dial in miles per hour.
@@ -95,5 +95,22 @@ final class SpeedUnitUITests: OnboardStudioUITestCase {
         XCTAssertTrue(maximum.waitForExistence(timeout: Self.timeout), "No Maximum field for the gauge")
         reveal(maximum)
         XCTAssertEqual(maximum.value as? String, "130", "The dial was not fitted to the unit it shows")
+
+        // Synchronize reads speed as the dial beside it shows it, and follows it when it changes
+        // (#792); it read mph whatever the dial said. Synchronizing needs a video.
+        addFixtureVideo()
+        app.buttons["toolbar.sync"].click()
+        let speed = app.staticTexts["sync.readout.Speed"]
+        XCTAssertTrue(speed.waitForExistence(timeout: Self.timeout), "No speed in the sync panel")
+        expect(speed, endsWith: " km/h")
+        sidebarObject("Speedometer").click()
+        choose("mph", inPopUpShowing: "Automatic")
+        expect(speed, endsWith: " mph")
+    }
+
+    private func expect(_ element: XCUIElement, endsWith suffix: String) {
+        let ends = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value ENDSWITH %@", suffix), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [ends], timeout: Self.timeout), .completed, text(of: element))
     }
 }

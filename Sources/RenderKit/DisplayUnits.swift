@@ -22,9 +22,9 @@ public struct DisplayUnits: Sendable, Hashable {
         public var to: TelemetryUnit
         /// The text to label it with.
         ///
-        /// Usually `to.symbol`, but speed keeps the spelling it has always been drawn with —
-        /// `kph`, not `km/h` — because changing it would change every saved project's
-        /// speedometer, which is exactly what opening a project must not do.
+        /// Usually `to.symbol`. A project saved before #792 keeps the spelling its speed was drawn
+        /// with — `kph`, not `km/h` — because changing it would change its speedometer, which is
+        /// exactly what opening a project must not do (`ProjectSettings.legacyKphLabel`).
         public var label: String
 
         public init(from: TelemetryUnit, to: TelemetryUnit, label: String? = nil) {
@@ -59,14 +59,15 @@ public struct DisplayUnits: Sendable, Hashable {
     }
 
     /// Just #75's speed conversion, for a context built without the fuller chain: the speed
-    /// channels converted out of the m/s they are stored in, labelled the way `SpeedDisplayUnit`
-    /// has always spelled them.
+    /// channels converted out of the m/s they are stored in, labelled as a new project labels
+    /// them (`SpeedDisplayUnit.symbol`), or as one saved before #792 did when `legacyLabel`.
     ///
     /// This is what `ObjectContext` falls back to, so that a caller that knows only a speed unit —
     /// a test, a preview — gets exactly the drawing it used to, rather than an empty table that
     /// silently draws m/s.
-    public init(speed: SpeedDisplayUnit) {
-        let conversion = Conversion(from: .metersPerSecond, to: TelemetryUnit(speed: speed), label: speed.rawValue)
+    public init(speed: SpeedDisplayUnit, legacyLabel: Bool = false) {
+        let conversion = Conversion(
+            from: .metersPerSecond, to: TelemetryUnit(speed: speed), label: legacyLabel ? speed.rawValue : speed.symbol)
         self.init(["speed": conversion, "speedDelta": conversion])
     }
 

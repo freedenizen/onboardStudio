@@ -199,7 +199,7 @@ public struct LapPanelRenderer: OverlayDrawing {
             speedText, at: CGPoint(x: a + layout.mid * 1.9, y: layout.rowY), alignment: .trailing, size: layout.mid,
             color: params.textColor, in: cg)
         text(
-            context.units.label(for: "speed") ?? context.speedUnit.rawValue,
+            context.units.label(for: "speed") ?? context.speedUnit.symbol,
             at: CGPoint(x: a + layout.mid * 2.05, y: layout.rowY + layout.mid * 0.45),
             alignment: .leading,
             size: layout.label, color: params.labelColor, in: cg)

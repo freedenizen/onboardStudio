@@ -4,7 +4,7 @@ import Foundation
 /// settings. Applying a template to a project keeps the project's inputs and rebinds the
 /// template's objects to them.
 public struct ProjectTemplate: Hashable, Codable, Sendable {
-    public static let formatVersion = 2
+    public static let formatVersion = 3
     public static let fileExtension = "onboardtemplate"
     /// The extension used before the app was renamed from OverlayGen. Still opened, never written.
     public static let legacyFileExtension = "overlaytemplate"
@@ -111,6 +111,11 @@ public struct ProjectTemplate: Hashable, Codable, Sendable {
             // 1 → 2 (#156): graphs drew the current moment at the right edge, with no line.
             for index in displayObjects.indices { displayObjects[index].kind.pinGraphPlayheadToTheRightEdge() }
             formatVersion = 2
+        }
+        if formatVersion < 3 {
+            // 2 → 3 (#792): a timer's Best mode showed the best lap so far.
+            for index in displayObjects.indices { displayObjects[index].kind.pinTimerBestToSoFar() }
+            formatVersion = 3
         }
         formatVersion = Self.formatVersion
     }

@@ -50,7 +50,7 @@ extension LogbookModel {
                 done: progress.madeVideo, action: .chooseSession, unavailable: empty),
             LogbookStep(
                 title: "Be coached through a lap",
-                detail: "Coach… reads the session's laps against your best and "
+                detail: "Coach… reads the session's laps against its best lap and "
                     + "walks you through the corners where the time went.",
                 done: progress.coached, action: .coach, unavailable: empty),
             LogbookStep(

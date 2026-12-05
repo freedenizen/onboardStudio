@@ -135,14 +135,39 @@ public enum RenderPlanner {
                 let fallback = speed.speed(object.kind.speedUnit)
                 conversions[identifier] = DisplayUnits.Conversion(
                     from: channel.unit, to: unit ?? TelemetryUnit(speed: fallback),
-                    // `SpeedDisplayUnit` spells km/h "kph" and always has. Keep that wherever the
-                    // legacy chain answered, so no saved project's speedometer changes its label.
-                    label: unit == nil || pinned != nil ? fallback.rawValue : nil)
+                    // A project saved before #792 spells km/h "kph" wherever #75's chain answered,
+                    // as it always drew it; a new one spells it "km/h", as every screen does.
+                    label: unit == nil || pinned != nil
+                        ? (project.settings.legacyKphLabel ? fallback.rawValue : fallback.symbol) : nil)
             } else if let chosen {
                 conversions[identifier] = DisplayUnits.Conversion(from: channel.unit, to: chosen)
             }
         }
         return DisplayUnits(conversions)
+    }
+
+    /// How `inputID`'s speed is shown on screen, for a readout beside the picture such as
+    /// Synchronize's (#792): as the first visible object of that input that draws speed draws it,
+    /// else as an object of it that has not chosen a unit would. `nil` without the input's data.
+    public static func shownSpeed(
+        of inputID: InputID, in project: Project, sessions: [InputID: TelemetrySession],
+        appSpeedUnit: SpeedUnitSetting, regionalSpeedUnit: SpeedDisplayUnit? = nil,
+        globalAttributeMappings: AttributeMappingTable = AttributeMappingTable()
+    ) -> DisplayUnits.Conversion? {
+        guard let session = sessions[inputID], let channel = session[.speed] else { return nil }
+        let drawsSpeed = project.displayObjects.first {
+            $0.isVisible && dataInputID(for: $0, in: project) == inputID
+                && $0.kind.displayChannels.contains("speed")
+        }
+        let object =
+            drawsSpeed
+            ?? DisplayObject.makeDefault(
+                kind: .textData(TextDataParams(channel: "speed", label: "")), inputID: inputID, index: 0)
+        let units = displayUnits(
+            for: object, in: project, sessions: sessions, appSpeedUnit: appSpeedUnit,
+            regionalSpeedUnit: regionalSpeedUnit, globalAttributeMappings: globalAttributeMappings)
+        return units.conversion(for: channel.role.identifier)
+            ?? DisplayUnits.Conversion(from: channel.unit, to: channel.unit)
     }
 
     /// Overlay drawings in draw order for all visible non-video objects.

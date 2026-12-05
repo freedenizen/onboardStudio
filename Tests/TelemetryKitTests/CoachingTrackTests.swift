@@ -12,7 +12,7 @@ struct CoachingTrackTests {
         let track = try #require(CoachingTrack.make(session: Self.session, reference: .sessionBest))
         #expect(track.laps.map(\.number) == [1, 2, 3, 4])
         #expect(track.analyses.count == 4)
-        #expect(track.referencePhrase == "your best lap")
+        #expect(track.referencePhrase == "your session best")
         // The slow lap's reading is the one the window and the command line give.
         let slow = try #require(track.analyses[2])
         let direct = try #require(
@@ -21,6 +21,16 @@ struct CoachingTrackTests {
         #expect(slow.opportunities == direct.opportunities)
         #expect(track.analysis(atInputTime: Self.session.laps[1].start + 5)?.lap.number == 2)
         #expect(track.analysis(atInputTime: -1) == nil)
+    }
+
+    /// #792: a project saved before the session's best was called *your session best* keeps the
+    /// words its video said.
+    @Test func thePhraseCanBeGiven() throws {
+        let track = try #require(
+            CoachingTrack.make(session: Self.session, reference: .sessionBest, phrase: "your best lap"))
+        #expect(track.referencePhrase == "your best lap")
+        let notes = track.analyses.values.flatMap(\.opportunities).flatMap(\.note.evidence)
+        #expect(!notes.contains { $0.contains("session best") })
     }
 
     @Test func theMomentIsTheCornerComingDrivenOrJustLeft() throws {

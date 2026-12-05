@@ -139,12 +139,12 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         app.typeKey("a", modifierFlags: .command)
         label.typeText("Speedo\n")
         XCTAssertTrue(sidebarObject("Speedo").waitForExistence(timeout: Self.timeout), "Rename not reflected")
-        // Speed unit: a new object inherits (#75), and says what that amounts to; pin it to kph.
+        // Speed unit: a new object inherits (#75), and says what that amounts to; pin it to km/h.
         XCTAssertTrue(app.staticTexts["object.speedUnitResolved"].waitForExistence(timeout: Self.timeout))
-        choose("kph", inPopUpShowing: "Automatic")
+        choose("km/h", inPopUpShowing: "Automatic")
         XCTAssertTrue(app.staticTexts["object.speedUnitResolved"].waitForNonExistence(timeout: Self.timeout))
         XCTAssertTrue(
-            app.popUpButtons.matching(NSPredicate(format: "value == 'kph'")).firstMatch.waitForExistence(
+            app.popUpButtons.matching(NSPredicate(format: "value == 'km/h'")).firstMatch.waitForExistence(
                 timeout: Self.timeout))
         // Hide and show from the sidebar.
         app.buttons["Hide Speedo"].click()

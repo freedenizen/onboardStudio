@@ -59,7 +59,7 @@ final class CoachingUITests: OnboardStudioUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [rolling], timeout: Self.timeout * 2), .completed, headlineText())
         menu("Edit", "Undo Change Coaching Reference")
         let best = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value CONTAINS %@", "your best lap"), object: headline)
+            predicate: NSPredicate(format: "value CONTAINS %@", "your session best"), object: headline)
         XCTAssertEqual(XCTWaiter().wait(for: [best], timeout: Self.timeout * 2), .completed, headlineText())
         // Lining the laps up by position is a choice and an undo step too (#333).
         let byPosition = app.checkBoxes["coaching.alignByPosition"]

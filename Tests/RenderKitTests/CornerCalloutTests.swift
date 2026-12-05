@@ -45,7 +45,7 @@ struct CornerCalloutTests {
         #expect(card.headline.hasPrefix("Turn 1: "))
         #expect(card.headline.contains(" lost on "))
         #expect(card.timeLost > 0.3)
-        #expect(card.evidence.contains { $0.hasPrefix("Braked ") && $0.contains("earlier than your best lap") })
+        #expect(card.evidence.contains { $0.hasPrefix("Braked ") && $0.contains("earlier than your session best") })
         #expect(card.suggestion?.hasPrefix("Try ") == true)
         // On the straight long before the corner: nothing.
         #expect(renderer.card(at: try Self.straightTime(lap: 1)) == nil)
