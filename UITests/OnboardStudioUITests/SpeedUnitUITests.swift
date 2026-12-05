@@ -97,11 +97,13 @@ final class SpeedUnitUITests: OnboardStudioUITestCase {
         XCTAssertEqual(maximum.value as? String, "130", "The dial was not fitted to the unit it shows")
 
         // Synchronize reads speed as the dial beside it shows it, and follows it when it changes
-        // (#792); it read mph whatever the dial said.
+        // (#792); it read mph whatever the dial said. Synchronizing needs a video.
+        addFixtureVideo()
         app.buttons["toolbar.sync"].click()
         let speed = app.staticTexts["sync.readout.Speed"]
         XCTAssertTrue(speed.waitForExistence(timeout: Self.timeout), "No speed in the sync panel")
         expect(speed, endsWith: " km/h")
+        sidebarObject("Speedometer").click()
         choose("mph", inPopUpShowing: "Automatic")
         expect(speed, endsWith: " mph")
     }
