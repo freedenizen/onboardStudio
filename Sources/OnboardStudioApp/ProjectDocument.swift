@@ -42,6 +42,17 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
         try ProjectPackage.write(snapshot, existing: configuration.existingFile)
     }
 
+    /// Notes what happened to the project — a video exported from it — with no step in Undo, which
+    /// would offer to take back an export that cannot be (#793). Returns whether anything
+    /// changed; the caller marks the document edited so the record is saved.
+    func record(_ change: (inout Project) -> Void) -> Bool {
+        var after = project
+        change(&after)
+        guard after != project else { return false }
+        project = after
+        return true
+    }
+
     /// Applies an edit and registers its inverse with the undo manager.
     func apply(_ undoManager: UndoManager?, name: String, _ edit: (inout Project) -> Void) {
         let before = project
@@ -51,7 +62,9 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
         project = after
         undoManager?.registerUndo(withTarget: self) { document in
             MainActor.assumeIsolated {
-                document.apply(undoManager, name: name) { $0 = before }
+                // What happened to the project since — an export — stays: undo takes back edits,
+                // not the record that a video was made (#793).
+                document.apply(undoManager, name: name) { $0 = before.keepingRecords(of: $0) }
             }
         }
         // While a slider drag holds recording off (#634), naming would rename the step before it.

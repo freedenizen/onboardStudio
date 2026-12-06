@@ -10,13 +10,18 @@ struct TourStep {
     /// Sits just past the window's leading column — the Logbook's sidebar — when that is in view,
     /// rather than in a third of the window (#761).
     var besideLeadingColumn = false
+    /// Parts of the window the callout must leave in view though it is not about them: the
+    /// Logbook's Getting Started list, which the Sessions card sat on and hid three steps of (#793).
+    var keepsClear: Set<TourRegion> = []
 
-    /// Where the callout sits: off everything it talks about (#672).
-    var region: TourRegion { TourPlacement.card(avoiding: Set(subjects)) }
+    /// Where the callout sits: off everything it talks about (#672), and off what it keeps clear.
+    var region: TourRegion { TourPlacement.card(avoiding: Set(subjects).union(keepsClear)) }
 
     var alignment: Alignment {
         switch region {
-        case .leading: .leading
+        // At the foot of the leading column: the head of the list beside it, and the first rows of
+        // the sidebar it sits on, stay in view (#793).
+        case .leading: .bottomLeading
         case .center: .center
         case .trailing: .trailing
         }
@@ -33,8 +38,9 @@ struct TourStep {
     }
 }
 
-/// A first-run tour: one callout at a time over a dimmed window, with Next and Skip. Shown once
-/// per window kind, and again from Help ▸ Take the Tour — the editor's and the Logbook's (#452).
+/// A first-run tour: one callout at a time over a dimmed window, with Next and Skip, and Done
+/// alone on the last, where Skip would do the same (#793). Shown once per window kind, and again
+/// from Help ▸ Take the Tour — the editor's and the Logbook's (#452).
 struct TourCallouts: View {
     let steps: [TourStep]
     @Binding var step: Int?
@@ -70,7 +76,9 @@ struct TourCallouts: View {
                     .font(.title3.bold())
                     Text(current.text).fixedSize(horizontal: false, vertical: true)
                     HStack {
-                        Button("Skip") { step = nil }.accessibilityIdentifier("tour.skip")
+                        if index + 1 < steps.count {
+                            Button("Skip") { step = nil }.accessibilityIdentifier("tour.skip")
+                        }
                         Spacer()
                         Button(index + 1 == steps.count ? "Done" : "Next") { advance() }
                             .buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
@@ -156,7 +164,10 @@ struct LogbookTourOverlay: View {
                         + "column. Trends and Season, above, then show how you are getting on."
                     : "Every session in the logbook, sortable by any column. Select several to correct them at "
                         + "once, and right-click for more. Trends and Season, above, show how you are getting on.",
-                subjects: [.center]),
+                // Not on the detail column either, where Getting Started is while no session is
+                // chosen: the card hid three of its steps there (#793). At the foot of the
+                // sidebar, which the first card has shown.
+                subjects: [.center], keepsClear: [.trailing]),
             TourStep(
                 title: "The session",
                 text: "The chosen session's laps and conditions, and what to do with it: New Project makes an "

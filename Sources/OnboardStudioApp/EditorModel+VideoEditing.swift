@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MediaKit
 import ProjectModel
@@ -119,6 +120,14 @@ extension EditorModel {
 
     func setFraming(_ change: (inout CameraFraming) -> Void, name: String = "Change Frame") {
         edit(name) { change(&$0.settings.framing) }
+    }
+
+    /// An export finished: the project remembers it, with no step in Undo, and its document is
+    /// marked edited so the record is saved with it (#793).
+    func recordExport() {
+        guard document.record({ $0.exported = true }) else { return }
+        syncFromDocument()
+        window.flatMap { NSDocumentController.shared.document(for: $0) }?.updateChangeCount(.changeDone)
     }
 
     /// Whether the guided checklist has anything left to suggest.

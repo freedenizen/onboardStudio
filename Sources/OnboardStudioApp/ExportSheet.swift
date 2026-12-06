@@ -361,7 +361,7 @@ extension ExportSheet {
                 // A cancelled task's loop just ends, as a finished export's does (#663).
                 try Task.checkCancellation()
                 finishedURL = destination
-                editor.hasExported = true
+                editor.recordExport()
                 editor.recordExportInLogbook(destination)
             } catch is CancellationError {
                 cancelled = "Export cancelled."
@@ -457,7 +457,7 @@ extension ExportSheet {
                 }
                 batchLabel = nil
                 finishedURL = folder
-                editor.hasExported = true
+                editor.recordExport()
                 let count = laps.count == 1 ? "1 \(noun)" : "\(laps.count) \(noun)s"
                 editor.statusMessage = "Exported \(count) to \(folder.lastPathComponent)."
             } catch is CancellationError {

@@ -77,8 +77,10 @@ final class EditorModel {
     var snappingEnabled = true
     /// The first-run tour's current step, `nil` when it is not showing.
     var tourStep: Int?
-    /// A video was exported from the project while it was open: Getting Started's last step (#451).
-    var hasExported = false
+    /// A video has been exported from the project, now or before it was last saved: Getting
+    /// Started's last step (#451). The project keeps it, so a reopened project does not ask for
+    /// the export again (#793).
+    var hasExported: Bool { project.exported }
     var errorMessage: String? {
         didSet { if let errorMessage { activity.record(errorMessage, isProblem: true) } }
     }

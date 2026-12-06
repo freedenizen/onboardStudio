@@ -30,6 +30,8 @@ final class FirstLaunchUITests: OnboardStudioUITestCase {
         app.buttons["tour.next"].click()
         expect(step, toRead: "3 of 3")
         XCTAssertEqual(app.buttons["tour.next"].label, "Done")
+        // Done alone: Skip would do the same on the last card (#793).
+        XCTAssertFalse(app.buttons["tour.skip"].exists, "Skip beside Done on the last card")
         app.buttons["tour.next"].click()
         XCTAssertTrue(step.waitForNonExistence(timeout: Self.timeout))
         // Help ▸ Take the Tour brings it back; Skip dismisses it at once.

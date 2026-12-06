@@ -88,7 +88,7 @@ final class TrackDayUITests: OnboardStudioUITestCase {
     }
 
     /// #757: a day's reading could not be stopped but by quitting. Stop ends it, and the report
-    /// says how far it got.
+    /// says how far it got, and how to add the rest (#793).
     @MainActor
     func testAReadingIsStoppedAndTheReportSaysSo() throws {
         launch(logbook: true, environment: ["ONBOARD_TEST_IMPORT_DELAY": "6"])
@@ -99,6 +99,8 @@ final class TrackDayUITests: OnboardStudioUITestCase {
         let summary = app.staticTexts["trackday.summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout * 3), "No report after Stop")
         XCTAssertTrue(text(of: summary).hasPrefix("Stopped "), text(of: summary))
+        // And how to add the rest, which only the user guide said (#793).
+        XCTAssertTrue(text(of: summary).contains("Add the same files again"), text(of: summary))
         XCTAssertFalse(stop.exists, "Stop is still there with the report")
         let done = app.buttons["trackday.done"]
         XCTAssertEqual(done.label.isEmpty ? done.title : done.label, "Done")
