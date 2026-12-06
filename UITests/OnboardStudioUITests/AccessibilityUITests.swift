@@ -32,6 +32,46 @@ final class AccessibilityUITests: OnboardStudioUITestCase {
         expectMenu("preview.tools", isNamed: "Picture Tools")
     }
 
+    /// The Logbook with a session chosen passes the same audit (#791). The session detail's
+    /// New Project split button read as a pop-up button with no name, holding a button that had
+    /// one: it is named as a whole now.
+    @MainActor
+    func testTheLogbooksControlsHaveNames() throws {
+        launch(logbook: true)
+        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        testing("Add Fixture Track Day")
+        XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
+        app.buttons["trackday.done"].click()
+        let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
+        let rowTypes = NSPredicate(
+            format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
+            XCUIElement.ElementType.outlineRow.rawValue)
+        let row = table.descendants(matching: .any).matching(rowTypes).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No sessions listed")
+        // A click as the table fills can land before the row takes it: again until it has (#308).
+        repeatUntil(sessionNewProject, matches: NSPredicate(format: "exists == true"), "No detail for the session") {
+            row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
+        }
+        let named = NSPredicate(format: "label == 'New Project'")
+        let split = XCTNSPredicateExpectation(predicate: named, object: sessionNewProject)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [split], timeout: Self.timeout), .completed,
+            "The New Project split button has no name: “\(sessionNewProject.label)”")
+        // Apple's audit reports the split button whatever it is called, and its arrow, which
+        // SwiftUI leaves no way to name; the rest of the Logbook is held to it.
+        let splitButton = sessionNewProject.frame
+        var unnamed: [String] = []
+        try app.performAccessibilityAudit(for: .sufficientElementDescription) { issue in
+            guard let element = issue.element,
+                [.button, .menuButton, .image, .popUpButton, .checkBox].contains(element.elementType),
+                !splitButton.contains(element.frame)
+            else { return true }
+            unnamed.append("\(issue.compactDescription): \(element.identifier) \(element.label)")
+            return true
+        }
+        XCTAssertEqual(unnamed, [], "Controls VoiceOver cannot name in the Logbook")
+    }
+
     /// Text reads against what is behind it in the light appearance, which is what CI runners and
     /// most users have, as well as in the appearance the Mac is set to. An element reaching past
     /// the window — as the bar of a data file longer than the video did until #463 — is measured
