@@ -43,7 +43,8 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         expect(nextStep, toRead: "Next step: Export")
 
         let before = Date()
-        app.buttons["toolbar.export"].click()
+        // The fixture's window: the empty project the test launched on has an Export button too.
+        window.buttons["toolbar.export"].click()
         XCTAssertTrue(app.buttons["export.start"].waitForExistence(timeout: Self.timeout), "No Export sheet")
         app.buttons["export.start"].click()
         XCTAssertTrue(app.buttons["export.reveal"].waitForExistence(timeout: 90), "The export did not finish")
