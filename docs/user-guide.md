@@ -29,8 +29,9 @@ right.
 
 The first time, the Logbook shows a three-step tour of its sidebar, its sessions and the session's
 detail (**Help ▸ Take the Tour** repeats it while the Logbook is in front). Each card sits beside
-the part of the window it is about, with an arrow towards it, and the tour ends by itself when you
-drop files on the window or begin a day. While no session is
+the part of the window it is about, with an arrow towards it, and off the Getting Started list;
+**Skip** ends the tour on any card but the last, which has **Done** alone. The tour ends by itself
+when you drop files on the window or begin a day. While no session is
 chosen, the detail column holds the Logbook's **Getting Started**: add a track day's files, say
 what was driven, make a video of a session, be coached through a lap, see how you are getting on —
 each ticked as you do it, with a button that does or shows it. The video is ticked once a project
@@ -125,7 +126,9 @@ in the project:
 As soon as a project has a file in it, a bar above the preview says the next of these steps —
 *Next step: Add gauges* — with the button that does it (*Apply the Classic Dash Template*), and
 **Show All Steps** brings up the whole **Getting Started** checklist, first in the project's
-inspector. Export is ticked once a video has been exported from the project. The bar's ✕ hides it
+inspector. Export is ticked once a video has been exported from the project, and stays ticked: the
+project remembers the export once it is saved, so opening it again does not ask for the export as
+the next step. The bar's ✕ hides it
 and the checklist, in projects and in the Logbook; **Help ▸ Show Getting Started** brings them
 back.
 
@@ -276,8 +279,9 @@ still being read wait their turn.
 **Continue in Background** on the sheet and in the Logbook's bar. It ends the reading
 once the file in hand is read: what was added stays in the logbook, and the report comes up as usual,
 its first line saying how many of the files were read before it stopped (*Stopped after 3 of 20
-files.*). The files not reached are not listed. **Edit ▸ Undo Add Files** still takes back what was
-added, and adding the folder again adds the rest. Files waiting their turn behind another import can
+files.*) and ending with how to finish: add the same files again to add the rest, and what is in
+already is not added twice. The files not reached are not listed. **Edit ▸ Undo Add Files** still
+takes back what was added. Files waiting their turn behind another import can
 be stopped before any is read. While the first files go into an empty logbook, the Logbook's list
 says they are being read — which file of how many — rather than that there are no track days.
 
@@ -296,7 +300,9 @@ is said to be, and to export it again from the logger.
 The sheet then says how the day went at each circuit: the day's best lap against
 your last visit there (*1:42.31, 0.84 s quicker than your last visit (12 Oct) — a personal best*),
 or that this was your first visit. An older day added after newer ones is compared with the visit
-before it. It says too which of your [goals](#goals) the new sessions reached, or how much closer
+before it. Files that bring a day already in the logbook no complete lap — the rest of a stopped
+reading that held only videos, or a damaged file read as a session with no laps — say nothing of
+the day: its line was said when its laps went in. It says too which of your [goals](#goals) the new sessions reached, or how much closer
 they came. **Show Trends** beside **Done** opens that circuit's Trends in the Logbook, the circuit
 chosen in the sidebar. After a first session somewhere, or files from several circuits at once, it
 is **Show Season** instead. Sessions that name no circuit are not counted as a visit anywhere, so

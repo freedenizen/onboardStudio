@@ -31,6 +31,41 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         XCTAssertTrue(nextStep.waitForExistence(timeout: Self.timeout), "Show Getting Started did not bring it back")
     }
 
+    /// J61: a video exported from a project leaves Export done, and the project keeps it: saved and
+    /// opened again, it no longer offers the export as the next step (#793).
+    @MainActor
+    func testAnExportedProjectStaysExported() throws {
+        launch()
+        testing("Open Fixture Project")
+        let window = app.windows["slice.onboardproj"]
+        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "Fixture project window")
+        XCTAssertTrue(nextStep.waitForExistence(timeout: Self.timeout * 2), "No next step above the preview")
+        expect(nextStep, toRead: "Next step: Export")
+
+        let before = Date()
+        app.buttons["toolbar.export"].click()
+        XCTAssertTrue(app.buttons["export.start"].waitForExistence(timeout: Self.timeout), "No Export sheet")
+        app.buttons["export.start"].click()
+        XCTAssertTrue(app.buttons["export.reveal"].waitForExistence(timeout: 90), "The export did not finish")
+        if let file = JourneyUITests.newestExport(since: before, extension: "mp4") {
+            try? FileManager.default.removeItem(at: file)
+        }
+        app.buttons["export.close"].click()
+        XCTAssertTrue(nextStep.waitForNonExistence(timeout: Self.timeout), "Export is still the next step")
+
+        // The export is no step in Undo: it cannot be taken back.
+        XCTAssertFalse(undoRedoTitles().undo.contains("Export Video"), "Undo offers to take back the export")
+        app.typeKey("s", modifierFlags: .command)
+        sleep(1)
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout), "Closed without a save prompt")
+        testing("Open Fixture Project")
+        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "The project did not open again")
+        XCTAssertTrue(sidebarObject("Speed").waitForExistence(timeout: Self.timeout), "The project did not load")
+        XCTAssertFalse(
+            nextStep.waitForExistence(timeout: Self.timeout / 2), "Reopened, the project asks for the export again")
+    }
+
     /// J62: the Logbook's checklist, in the detail column while no session is chosen, ticks as the
     /// logbook fills and its buttons lead on; Help ▸ Take the Tour runs the Logbook's own tour.
     @MainActor
@@ -98,8 +133,43 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
 
         app.buttons["tour.next"].click()
         expect(step, toRead: "2 of 3")
+        try expectTheCardOffTheChecklist("on the second card, in the narrowest window")
+        widen(window, by: wide - window.frame.width)
+        try expectTheCardOffTheChecklist("on the second card")
+
+        // The last card has Done alone: Skip did the same there (#793).
+        app.buttons["tour.next"].click()
+        expect(step, toRead: "3 of 3")
+        XCTAssertFalse(app.buttons["tour.skip"].exists, "Skip beside Done on the last card")
+        XCTAssertEqual(app.buttons["tour.next"].label, "Done")
+        app.buttons["tour.next"].click()
+        XCTAssertTrue(step.waitForNonExistence(timeout: Self.timeout), "Done left the tour")
+
+        // Skip, on any card before the last, ends it at once.
+        menu("Help", "Take the Tour")
+        expect(step, toRead: "1 of 3")
         app.buttons["tour.skip"].click()
         XCTAssertTrue(step.waitForNonExistence(timeout: Self.timeout), "Skip left the tour")
+    }
+
+    /// The card on none of the Getting Started list's steps: the second used to sit on the list
+    /// and hide three of them (#793).
+    @MainActor
+    private func expectTheCardOffTheChecklist(_ when: String) throws {
+        let card = app.descendants(matching: .any).matching(identifier: "tour.card").firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: Self.timeout), "\(when): no tour card")
+        var checklist = [app.staticTexts["logbook.gettingStarted.title"], app.buttons["logbook.gettingStarted.hide"]]
+        for number in 1...5 {
+            checklist.append(
+                app.descendants(matching: .any).matching(identifier: "logbook.gettingStarted.check.\(number)")
+                    .firstMatch)
+        }
+        for element in checklist {
+            XCTAssertTrue(element.exists, "\(when): \(element) is not in the checklist")
+            XCTAssertFalse(
+                card.frame.intersects(element.frame),
+                "\(when): the card \(card.frame) is on the checklist's \(element.identifier) \(element.frame)")
+        }
     }
 
     @MainActor
