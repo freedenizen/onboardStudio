@@ -16,10 +16,20 @@ extension TrackDayImport {
     /// nothing says so in a sentence of its own (#757): "0 sessions added, 7 clips, 9 already in
     /// the logbook" read as seven clips added to a folder that was all there already. `stopped` is
     /// how many of how many files were read before the reading was stopped; the files not reached
-    /// have no line.
+    /// have no line, and the report ends by saying how to add them (#793): only the user guide
+    /// said that adding the same files again adds the rest.
     public static func summary(
         of reports: [Report], chosenDay: UUID?, stopped: (read: Int, of: Int)? = nil
     ) -> String {
+        let line = firstLine(of: reports, chosenDay: chosenDay, stopped: stopped)
+        guard let stopped, stopped.read < stopped.of else { return line }
+        return line + " "
+            + (stopped.read == 0
+                ? "Add the same files again to read them."
+                : "Add the same files again to add the rest; what is in already is not added twice.")
+    }
+
+    private static func firstLine(of reports: [Report], chosenDay: UUID?, stopped: (read: Int, of: Int)?) -> String {
         let prefix = stopped.map { "Stopped after \($0.read) of \($0.of) file\($0.of == 1 ? "" : "s"). " } ?? ""
         guard !reports.isEmpty else {
             return stopped == nil

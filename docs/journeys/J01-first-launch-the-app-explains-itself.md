@@ -14,7 +14,8 @@ blank project, a template, Open Project…, recents and the sample.*
    selected, the same menu makes its projects from that session, under a heading that names it,
    and **New Project Without a Session** is the empty one (#449).
 3. The first time, the three-step tour appears; **Next**, **Next**, **Done** dismiss it and it
-   does not return on the next launch. **Help ▸ Take the Tour** brings it back.
+   does not return on the next launch. **Skip** ends it on any card but the last, which has
+   **Done** alone (#793). **Help ▸ Take the Tour** brings it back.
 4. **Help ▸ Keyboard Shortcuts** opens the shortcuts window. **Settings ▸ Logbook** turns *Open the
    Logbook at launch* off to start on a blank project; **Window ▸ Logbook** (⌃⌘L) opens it any time.
 

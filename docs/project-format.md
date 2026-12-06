@@ -215,6 +215,14 @@ Written by the Coaching window's Make a Plan and edited by the user; absent mean
 changes no render. The same structure is kept as `plan` on the circuit's `.onboardtrack`
 definition, which is how the next project at that circuit learns what was planned.
 
+`exported` (always written, #793) is `true` once a video has been exported from the project. It
+is what ticks Getting Started's **Export** step and keeps it from being the next step when the
+project is opened again. A record of what happened to the project rather than part of what it
+draws: an export finishing sets it with no step in Undo, undoing an earlier edit keeps it
+(`Project.keepingRecords(of:)`), and the document is marked edited so it is saved. Absent in a
+project saved before it existed, which reads as `false` — Export still to do, as such a project
+said when it was opened by those builds. It changes no render, so no schema step is needed.
+
 `settings.typeface` (optional, `{ "family", "face" }`) is the font for every object that has not
 chosen its own `typeface`; absent means the built-in fonts.
 

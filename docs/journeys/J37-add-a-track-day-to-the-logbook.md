@@ -11,7 +11,8 @@ hundred files one project at a time, so a logbook that only filled that way woul
    While they are read the sheet's button is **Continue in Background** (#664): the sheet goes, a
    bar at the foot of the Logbook's sessions says which file of how many, and the sheet comes back
    by itself with the report. **Stop**, on the sheet and in the bar, ends the reading after the
-   file in hand; the report says how many of the files were read (#757). While the first files go
+   file in hand; the report says how many of the files were read (#757), and that adding the same
+   files again adds the rest (#793). While the first files go
    into an empty logbook, its list says they are being read, not *No Track Days Yet*.
    A file dated away from the rest — a camera whose clock was wrong — is not filed on a track day
    of its own unasked (#655): the sheet stops and asks, naming the file and listing it first,

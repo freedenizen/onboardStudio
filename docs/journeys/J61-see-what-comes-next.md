@@ -7,7 +7,8 @@ soon as the file was added.*
 1. **File ▸ New**, and add a video: a bar above the preview says *Next step: Add the data*, what
    that means, and **Add Data File…**.
 2. Each step done moves it on — the data lined up with the video, gauges (**Apply the Classic Dash
-   Template**), then Export, ticked once a video has been exported.
+   Template**), then Export, ticked once a video has been exported. The project remembers the
+   export, with no step in Undo: saved and opened again, it does not ask for the export (#793).
 3. **Show All Steps** clears the selection and shows the whole **Getting Started** checklist, now
    first in the project's inspector.
 4. The bar's ✕ hides it and the checklist; **Help ▸ Show Getting Started** brings them back.
@@ -25,6 +26,8 @@ soon as the file was added.*
    past the top or the bottom of its scale for much of the session makes the next step *Check what
    1 gauge reads*, with **Map Attributes…** and **Select Gauge**, whose inspector says what it reads.
 
-Tests: `GettingStartedUITests.testANewProjectSaysWhatComesNext`, `FirstLaunchUITests`,
+Tests: `GettingStartedUITests.testANewProjectSaysWhatComesNext`,
+`GettingStartedUITests.testAnExportedProjectStaysExported`, `FirstLaunchUITests`,
 `AttributeMappingUITests.testTheNextStepLeadsToTheAttributesTheGaugesWaitFor`. Model:
-`ObjectsWithoutDataTests`, `UnnamedChannelsTests`, `ScaleCheckTests`, `OffScaleWordingTests`.
+`ObjectsWithoutDataTests`, `UnnamedChannelsTests`, `ScaleCheckTests`, `OffScaleWordingTests`,
+`ProjectExportRecordTests`.

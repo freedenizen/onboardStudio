@@ -177,16 +177,21 @@ struct TrackDayImportSummaryTests {
         #expect(TrackDayImport.summary(of: [added("a.csv"), left], chosenDay: nil) == "1 session added, 1 left out.")
     }
 
-    /// Stop (#757): the first line says how far the reading got.
-    @Test func aStoppedReadingSaysHowManyFilesWereRead() {
+    /// Stop (#757): the first line says how far the reading got, and the report says how to add
+    /// the rest, which only the user guide said (#793).
+    @Test func aStoppedReadingSaysHowManyFilesWereReadAndHowToAddTheRest() {
+        let rest = "Add the same files again to add the rest; what is in already is not added twice."
         #expect(
             TrackDayImport.summary(of: [added("a.csv")], chosenDay: nil, stopped: (1, 3))
-                == "Stopped after 1 of 3 files. 1 session added.")
+                == "Stopped after 1 of 3 files. 1 session added. " + rest)
         #expect(
             TrackDayImport.summary(of: [], chosenDay: nil, stopped: (0, 3))
-                == "Stopped before any file was read. Nothing was added.")
+                == "Stopped before any file was read. Nothing was added. Add the same files again to read them.")
         #expect(
             TrackDayImport.summary(of: [there("a.csv")], chosenDay: nil, stopped: (1, 2))
-                == "Stopped after 1 of 2 files. Nothing new was added: 1 session was already in the logbook.")
+                == "Stopped after 1 of 2 files. Nothing new was added: 1 session was already in the logbook. "
+                + rest)
+        // A reading that was not stopped says nothing of the kind.
+        #expect(!TrackDayImport.summary(of: [added("a.csv")], chosenDay: nil).contains("again"))
     }
 }
