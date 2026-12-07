@@ -36,13 +36,16 @@ public struct ObjectContext: Sendable {
     /// The personal best lap at this circuit from the logbook (#351), for a timer measuring
     /// against it; `nil` when the project asked for none or the logbook had none.
     public let personalBest: LapProfile?
+    /// Words a session's best lap the way projects saved before schema 11 drew it, "your best
+    /// lap" (`ProjectSettings.legacyBestLapPhrase`), for text drawn without a coaching track.
+    public let legacyBestLapPhrase: Bool
 
     public init(
         objectID: DisplayObjectID, frame: UnitRect, opacity: Double, sampler: TelemetrySampler?, sync: SyncSettings,
         cache: RenderCache, speedUnit: SpeedDisplayUnit = UnitResolver.lastResort,
         units: DisplayUnits? = nil, typeface: Typeface? = nil, textScale: Double = 1,
         lapComparison: LapTimeWarp? = nil, followsComparedLap: Bool = false, coaching: CoachingTrack? = nil,
-        personalBest: LapProfile? = nil
+        personalBest: LapProfile? = nil, legacyBestLapPhrase: Bool = false
     ) {
         self.objectID = objectID
         self.frame = frame
@@ -60,6 +63,7 @@ public struct ObjectContext: Sendable {
         self.followsComparedLap = followsComparedLap && lapComparison != nil
         self.coaching = coaching
         self.personalBest = personalBest
+        self.legacyBestLapPhrase = legacyBestLapPhrase
     }
 
     /// `style` in this object's chosen font and text size. Every renderer passes its text styles

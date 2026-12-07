@@ -74,19 +74,24 @@ public struct CornerCalloutRenderer: OverlayDrawing {
         return Card(headline: headline, timeLost: lost, evidence: evidence, suggestion: suggestion)
     }
 
-    /// What a template's picture shows: a card with nothing behind it.
-    static let example = Card(
-        headline: "Turn 4: 0.31 s lost on entry", timeLost: 0.31,
-        evidence: ["Braked 18 m earlier than your best lap", "Minimum speed 4 km/h lower, 12 m later"],
-        suggestion: "Try braking where your best lap did, 18 m later, with the same pressure, and see whether "
-            + "the minimum speed comes up.")
+    /// What a template's picture shows: a card with nothing behind it, measured against the
+    /// session's best lap and worded as the live notes are. A project saved before schema 11 says
+    /// "your best lap", as it did then (#792).
+    static func example(legacyPhrase: Bool = false) -> Card {
+        let best = legacyPhrase ? CoachingReference.legacySessionBestPhrase : CoachingReference.sessionBest.phrase
+        return Card(
+            headline: "Turn 4: 0.31 s lost on entry", timeLost: 0.31,
+            evidence: ["Braked 18 m earlier than \(best)", "Minimum speed 4 km/h lower, 12 m later"],
+            suggestion: "Try braking where \(best) did, 18 m later, with the same pressure, and see whether "
+                + "the minimum speed comes up.")
+    }
 
     public func draw(in cg: CGContext, size: CGSize, time: Double) {
         let rect = context.rect(in: size)
         guard rect.width > 16, rect.height > 16 else { return }
         let shown: Card
         if context.sampler == nil, context.coaching == nil {
-            shown = Self.example
+            shown = Self.example(legacyPhrase: context.legacyBestLapPhrase)
         } else if let live = card(at: context.inputTime(time)) {
             shown = live
         } else {

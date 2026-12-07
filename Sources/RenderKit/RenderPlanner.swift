@@ -209,7 +209,8 @@ public enum RenderPlanner {
                 typeface: typeface(for: object, in: project), textScale: object.textScale ?? 1,
                 lapComparison: lapComparison, followsComparedLap: object.followsComparedLap,
                 coaching: dataInputID.flatMap { coaching[$0] },
-                personalBest: dataInputID.flatMap { personalBests[$0] })
+                personalBest: dataInputID.flatMap { personalBests[$0] },
+                legacyBestLapPhrase: project.settings.legacyBestLapPhrase)
             let image =
                 object.inputID.flatMap { images[$0] }
                 ?? object.kind.gaugeParams?.faceImageInputID.flatMap { images[$0] }

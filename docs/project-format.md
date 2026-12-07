@@ -90,18 +90,18 @@ resolves to the old values.
   given `legacyCornersOnlyDropped` true, so its corners stay as they were; one older still has
   `legacyCornersPerLap` from schema 5's step, which reads every corner as the reference lap finds
   it.
-- **Schema 11, template and style format 3 (#792).** Three things drawn into the video say what
-  they mean. Speed is labelled `km/h`, as every screen of the app spells it, where it was `kph` —
-  on a gauge, a bar, a Text Data readout, a Stat Card, a lap panel and a map's legend. Coaching
-  drawn into the video (a Corner Callout's notes, a script's `data.reference.phrase`) calls the
-  session's best lap *your session best*, where it said *your best lap*, which read as the day's
-  best that the Logbook's star marks. A timer's Best mode shows the session's best lap from the
-  first frame (`bestLap` `session`), where it showed the best lap completed so far, so a video of
-  the best lap showed another lap's time until it ended. A project at schema 10 or earlier is
-  given `settings.legacyKphLabel` and `settings.legacyBestLapPhrase` true, and each of its timers
-  `bestLap` `soFar`; a timer in a template or style at format 2 is given `soFar` too. The two
-  settings are the project's, so a template applied to a new project draws km/h and the new
-  phrase.
+- **Schema 11, template and style format 3 (#792).** Three things drawn into the video say what they
+  mean. Speed is labelled `km/h`, as every screen of the app spells it, where it was `kph` — on a
+  gauge, a bar, a Text Data readout, a Stat Card, a lap panel and a map's legend. Coaching drawn
+  into the video (a Corner Callout's notes and the sample card it draws without data, a script's
+  `data.reference.phrase`) calls the session's best lap *your session best*, where it said *your
+  best lap*, which read as the day's best that the Logbook's star marks. A timer's Best mode shows
+  the session's best lap from the first frame (`bestLap` `session`), where it showed the best lap
+  completed so far, so a video of the best lap showed another lap's time until it ended. A project
+  at schema 10 or earlier is given `settings.legacyKphLabel` and `settings.legacyBestLapPhrase`
+  true, and each of its timers `bestLap` `soFar`; a timer in a template or style at format 2 is
+  given `soFar` too. The two settings are the project's, so a template applied to a new project
+  draws km/h and the new phrase.
 - **Schema 10 (#780).** A data input leaves the speed recorded where the GPS was unsound (its
   session's `gpsQuality.unsoundStretches`: no full fix, or within the jump margin of a position
   that jumped) out of what objects show: a stretch no longer than `unsoundBridgeSeconds` (3 s by
@@ -246,7 +246,8 @@ drawn changes.
 
 `settings.legacyBestLapPhrase` (always written, #792): `true`, set by the migration on a project
 saved before schema 11, names the session's best lap *your best lap* in coaching drawn into the
-video; `false` in every project made since, which says *your session best*.
+video, the sample card a Corner Callout draws without data included; `false` in every project
+made since, which says *your session best*.
 
 `settings.overlayOpacity` (0…1, default 1) fades the whole overlay layer (everything but the videos) over the picture, on top of each object's own `opacity`.
 
