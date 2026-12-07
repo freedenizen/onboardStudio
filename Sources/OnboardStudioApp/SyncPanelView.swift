@@ -1,4 +1,5 @@
 import ProjectModel
+import RenderKit
 import SwiftUI
 import TelemetryKit
 
@@ -68,9 +69,7 @@ struct SyncPanelView: View {
                 at: input.sync.inputTime(forProjectTime: editor.currentTime))
         }
         HStack(spacing: 18) {
-            readout(
-                "Speed",
-                sample?[.speed].map { String(format: "%.0f mph", $0 * SpeedDisplayUnit.mph.factorFromMetersPerSecond) })
+            readout("Speed", sample?[.speed].map(speedText))
             readout("RPM", sample?[.rpm].map { String(format: "%.0f", $0) })
             readout("Gear", sample?[.gear].map { String(format: "%.0f", $0) })
             readout("Lat G", sample?[.lateralG].map { String(format: "%.2f", $0) })
@@ -83,6 +82,22 @@ struct SyncPanelView: View {
             Spacer(minLength: 0)
         }
         .font(.system(.callout, design: .monospaced))
+    }
+
+    /// Speed as the speedometer on screen shows it, so the number read against the picture is
+    /// the one the dial beside it says (#792). It read mph whatever the dial was set to.
+    private func speedText(_ stored: Double) -> String {
+        guard let input = dataInput,
+            let shown = RenderPlanner.shownSpeed(
+                of: input.id, in: editor.project, sessions: editor.sessions,
+                appSpeedUnit: SpeedUnitSetting(rawValue: UserDefaults.standard.value(for: Preferences.speedUnit))
+                    ?? .automatic,
+                regionalSpeedUnit: .regional(),
+                globalAttributeMappings: AttributeMappingTable(
+                    json: UserDefaults.standard.value(for: Preferences.attributeMappings)))
+        else { return String(format: "%.0f", stored) }
+        let value = shown.from.convert(stored, to: shown.to) ?? stored
+        return "\(String(format: "%.0f", value)) \(shown.label)"
     }
 
     private var controls: some View {
@@ -143,7 +158,7 @@ struct SyncPanelView: View {
     private func readout(_ label: String, _ value: String?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(label).font(.caption2).foregroundStyle(.secondary)
-            Text(value ?? "—")
+            Text(value ?? "—").accessibilityIdentifier("sync.readout.\(label)")
         }
     }
 

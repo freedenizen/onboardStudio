@@ -20,7 +20,7 @@ struct NextSessionPlanTests {
         #expect(plan.experiments.map(\.cornerLabel) == analysis.opportunities.prefix(2).map(\.corner.label))
         #expect(plan.experiments.map(\.text) == analysis.opportunities.prefix(2).map(\.note.suggestion))
         #expect(plan.fromLap == slow.number)
-        #expect(plan.referencePhrase == "your best lap")
+        #expect(plan.referencePhrase == "your session best")
         #expect(plan.experiments[0].title == "Turn \(plan.experiments[0].cornerLabel)")
         #expect(plan.summary.hasPrefix("Turn \(plan.experiments[0].cornerLabel): "))
         #expect(NextSessionPlan.suggested(from: analysis, lapNumber: 2, count: 1).experiments.count == 1)

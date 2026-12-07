@@ -28,12 +28,22 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
     /// by an earlier build, so opening it changes nothing; `false` for every project made since,
     /// where the region's road unit stands in instead.
     public var legacyAutomaticUnits: Bool
+    /// Speed is labelled `kph` where it is drawn — a gauge's unit, a Stat Card's top speed, a map's
+    /// legend — as it was before #792. Set by `Project.migrateIfNeeded()` on a project saved by an
+    /// earlier build; `false` for every project made since, which spells it `km/h` as every
+    /// screen of the app does.
+    public var legacyKphLabel: Bool
+    /// Coaching drawn into the video — a Corner Callout's notes, a script's `data.reference` —
+    /// names the session's best lap *your best lap*, as it did before #792. Set by
+    /// `Project.migrateIfNeeded()` on a project saved by an earlier build; `false` for every
+    /// project made since, which says *your session best*, so it cannot be read as the day's.
+    public var legacyBestLapPhrase: Bool
 
     public init(
         outputWidth: Int = 1920, outputHeight: Int = 1080, frameRate: Double = 30, duration: Double? = nil,
         framing: CameraFraming = .none, overlayOpacity: Double = 1, speedUnit: SpeedUnitSetting = .automatic,
         attributeMappings: AttributeMappingTable = AttributeMappingTable(), typeface: Typeface? = nil,
-        legacyAutomaticUnits: Bool = false
+        legacyAutomaticUnits: Bool = false, legacyKphLabel: Bool = false, legacyBestLapPhrase: Bool = false
     ) {
         self.outputWidth = outputWidth
         self.outputHeight = outputHeight
@@ -45,11 +55,13 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
         self.attributeMappings = attributeMappings
         self.typeface = typeface
         self.legacyAutomaticUnits = legacyAutomaticUnits
+        self.legacyKphLabel = legacyKphLabel
+        self.legacyBestLapPhrase = legacyBestLapPhrase
     }
 
     private enum CodingKeys: String, CodingKey {
         case outputWidth, outputHeight, frameRate, duration, framing, overlayOpacity, speedUnit
-        case attributeMappings, typeface, legacyAutomaticUnits
+        case attributeMappings, typeface, legacyAutomaticUnits, legacyKphLabel, legacyBestLapPhrase
     }
 
     public init(from decoder: any Decoder) throws {
@@ -75,6 +87,9 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
         // Absent before schema 3. This decoder cannot see the schema, so it does not decide: the
         // migration sets it for a project saved by an earlier build.
         legacyAutomaticUnits = try c.decodeIfPresent(Bool.self, forKey: .legacyAutomaticUnits) ?? false
+        // Absent before schema 11, and decided by the migration for the same reason.
+        legacyKphLabel = try c.decodeIfPresent(Bool.self, forKey: .legacyKphLabel) ?? false
+        legacyBestLapPhrase = try c.decodeIfPresent(Bool.self, forKey: .legacyBestLapPhrase) ?? false
     }
 
     /// The same settings with the framing removed (framing is applied by the compositor, so it
@@ -89,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 10
+    public static let currentSchemaVersion = 11
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -219,6 +234,13 @@ public struct Project: Hashable, Codable, Sendable {
             throw ProjectError.unsupportedSchemaVersion(schemaVersion)
         }
         // Steps one version at a time; each pins what the build before it did.
+        migrateToSchema6()
+        migrateFromSchema6()
+        schemaVersion = Self.currentSchemaVersion
+    }
+
+    /// Schemas 1 to 5, a step at a time.
+    private mutating func migrateToSchema6() {
         if schemaVersion < 2 {
             // 1 → 2 (#156): graphs drew the current moment at the right edge, with no line.
             for index in displayObjects.indices { displayObjects[index].kind.pinGraphPlayheadToTheRightEdge() }
@@ -248,6 +270,10 @@ public struct Project: Hashable, Codable, Sendable {
             onEveryDataInput { $0.legacyCornersOnlyDropped = true }
             schemaVersion = 6
         }
+    }
+
+    /// Schema 6 onwards, a step at a time.
+    private mutating func migrateFromSchema6() {
         if schemaVersion < 7 {
             // 6 → 7 (#555): coaching gave distances to the metre whatever the GPS, and read brake
             // points through a dropout.
@@ -271,7 +297,14 @@ public struct Project: Hashable, Codable, Sendable {
             onEveryDataInput { $0.legacyUnsoundSpeedShown = true }
             schemaVersion = 10
         }
-        schemaVersion = Self.currentSchemaVersion
+        if schemaVersion < 11 {
+            // 10 → 11 (#792): speed was labelled kph in the picture, coaching in the video called the
+            // session's best lap "your best lap", and a timer's BEST line was the best lap so far.
+            settings.legacyKphLabel = true
+            settings.legacyBestLapPhrase = true
+            for index in displayObjects.indices { displayObjects[index].kind.pinTimerBestToSoFar() }
+            schemaVersion = 11
+        }
     }
 
     /// Changes the settings of every data input, the way a migration step pins what its build did.

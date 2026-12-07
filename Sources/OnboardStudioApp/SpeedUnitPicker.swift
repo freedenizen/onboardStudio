@@ -24,7 +24,7 @@ struct SpeedUnitPicker: View {
         }
         .accessibilityIdentifier("object.speedUnit")
         if selection == .automatic, let from = resolver.source(.automatic).describedAsInherited {
-            Text("Showing \(resolver.speed(.automatic).rawValue) \(from).")
+            Text("Showing \(resolver.speed(.automatic).symbol) \(from).")
                 .font(.caption).foregroundStyle(.secondary)
                 .accessibilityIdentifier("object.speedUnitResolved")
         }

@@ -45,7 +45,7 @@ struct CornerCalloutTests {
         #expect(card.headline.hasPrefix("Turn 1: "))
         #expect(card.headline.contains(" lost on "))
         #expect(card.timeLost > 0.3)
-        #expect(card.evidence.contains { $0.hasPrefix("Braked ") && $0.contains("earlier than your best lap") })
+        #expect(card.evidence.contains { $0.hasPrefix("Braked ") && $0.contains("earlier than your session best") })
         #expect(card.suggestion?.hasPrefix("Try ") == true)
         // On the straight long before the corner: nothing.
         #expect(renderer.card(at: try Self.straightTime(lap: 1)) == nil)
@@ -87,7 +87,7 @@ struct CornerCalloutTests {
         let style: (TextDrawing.Style) -> TextDrawing.Style = { $0 }
         let narrow = CGRect(x: 0, y: 0, width: 160, height: 300)
         let lines = CornerCalloutRenderer.layout(
-            CornerCalloutRenderer.example, in: narrow, params: CornerCalloutParams(), styled: style)
+            CornerCalloutRenderer.example(), in: narrow, params: CornerCalloutParams(), styled: style)
         #expect(lines.count > 4, "the evidence and suggestion wrap on a narrow card")
         for line in lines {
             let width = TextDrawing.size(of: line.text, style: line.style).width
@@ -97,7 +97,7 @@ struct CornerCalloutTests {
         // The headline shrinks rather than overflows.
         let tiny = CGRect(x: 0, y: 0, width: 80, height: 60)
         let small = CornerCalloutRenderer.layout(
-            CornerCalloutRenderer.example, in: tiny, params: CornerCalloutParams(), styled: style)
+            CornerCalloutRenderer.example(), in: tiny, params: CornerCalloutParams(), styled: style)
         let first = try #require(small.first)
         #expect(TextDrawing.size(of: first.text, style: first.style).width <= tiny.width + 1)
     }
@@ -134,6 +134,26 @@ struct CornerCalloutTests {
             }
         }
         #expect(lit > 20)
+    }
+
+    /// The example says "your session best", as a live card in a new project does; a project
+    /// saved before schema 11 keeps the words it drew then (#792).
+    @Test func theExampleIsWordedAsTheProjectsNotesAre() throws {
+        let example = CornerCalloutRenderer.example()
+        #expect(example.evidence.first == "Braked 18 m earlier than your session best")
+        #expect(example.suggestion?.hasPrefix("Try braking where your session best did,") == true)
+        let legacy = CornerCalloutRenderer.example(legacyPhrase: true)
+        #expect(legacy.evidence.first == "Braked 18 m earlier than your best lap")
+        #expect(legacy.suggestion?.hasPrefix("Try braking where your best lap did,") == true)
+        let kind = DisplayObjectKind.cornerCallout(CornerCalloutParams())
+        let callout = DisplayObject(label: "Callout", inputID: nil, frame: .full, kind: kind)
+        var project = Project(displayObjects: [callout])
+        func drawn() throws -> CornerCalloutRenderer {
+            try #require(RenderPlanner.overlays(for: project, sessions: [:]).first as? CornerCalloutRenderer)
+        }
+        #expect(try drawn().context.legacyBestLapPhrase == false)
+        project.settings.legacyBestLapPhrase = true
+        #expect(try drawn().context.legacyBestLapPhrase == true)
     }
 }
 

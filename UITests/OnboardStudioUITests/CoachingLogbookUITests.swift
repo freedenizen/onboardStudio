@@ -40,7 +40,7 @@ final class CoachingLogbookUITests: OnboardStudioUITestCase {
             alignment.value as? String ?? "")
         menu("Edit", "Undo Change Coaching Reference")
         let back = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value CONTAINS %@", "your best lap"), object: headline)
+            predicate: NSPredicate(format: "value CONTAINS %@", "your session best"), object: headline)
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: Self.timeout * 2), .completed)
     }
 }

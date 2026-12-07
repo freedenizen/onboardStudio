@@ -41,7 +41,9 @@ public enum SpeedUnitSetting: String, Codable, Sendable, CaseIterable, Hashable 
         switch self {
         case .automatic: "Automatic"
         case .mph: "mph"
-        case .kph: "kph"
+        // Spelled as every other screen spells it (#792); the raw value stays "kph", which is
+        // what saved projects and the preferences hold.
+        case .kph: "km/h"
         case .metersPerSecond: "m/s"
         }
     }
@@ -63,7 +65,8 @@ extension SpeedDisplayUnit {
         locale.measurementSystem == .metric ? .kph : .mph
     }
 
-    /// The symbol for a line of text: "km/h" where the picker and a saved gauge say "kph".
+    /// The symbol for a line of text and for a new project's gauges: "km/h". Only a project saved
+    /// before #792 still draws "kph" (`ProjectSettings.legacyKphLabel`).
     public var symbol: String {
         switch self {
         case .mph: "mph"

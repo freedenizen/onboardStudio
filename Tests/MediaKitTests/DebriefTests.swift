@@ -33,7 +33,7 @@ struct DebriefTests {
         #expect(plan.title.lines.contains("1 May"))
         #expect(plan.title.lines.contains { $0.hasPrefix("Best lap ") })
         let reading = try #require(plan.title.lines.last)
-        #expect(reading.hasPrefix("Lap 2 read against your best lap: ") && reading.hasSuffix(" behind"))
+        #expect(reading.hasPrefix("Lap 2 read against your session best: ") && reading.hasSuffix(" behind"))
         #expect(plan.title.seconds == DebriefPlan.titleSeconds)
         // The closing card: one experiment per corner kept, in the same order.
         #expect(plan.closing.title == "Next session, try…")
@@ -51,7 +51,8 @@ struct DebriefTests {
         let loaded = try CornerExportsTests.loaded(lap: 4)
         let plan = try #require(DebriefPlan.make(in: loaded, duration: 170))
         #expect(plan.corners.isEmpty)
-        #expect(plan.closing.lines == ["This lap matched your best lap in every corner. Drive it again the same way."])
+        #expect(
+            plan.closing.lines == ["This lap matched your session best in every corner. Drive it again the same way."])
         #expect(plan.closing.seconds == DebriefPlan.closingSecondsMinimum)
         // Without any data there is no debrief.
         let empty = ProjectCompiler.LoadedProject(

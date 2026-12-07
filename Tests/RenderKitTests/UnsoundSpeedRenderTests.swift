@@ -128,10 +128,10 @@ struct UnsoundSpeedRenderTests {
             StatCardRenderer(context: context(shown: shown), params: StatCardParams(scope: scope)).rows(at: time)
                 .filter { $0.label == "Top speed" }.map(\.value)
         }
-        #expect(rows(shown: false, scope: .session, at: 5) == ["216 kph"], "a saved project: the 60 m/s spike")
-        #expect(rows(shown: true, scope: .session, at: 5) == ["126 kph"], "35 m/s at the end")
-        #expect(rows(shown: false, scope: .lapAtPlayhead, at: 2) == ["216 kph"])
-        #expect(rows(shown: true, scope: .lapAtPlayhead, at: 2) == ["72 kph"], "lap 0: 20 m/s at 4 s")
+        #expect(rows(shown: false, scope: .session, at: 5) == ["216 km/h"], "a saved project: the 60 m/s spike")
+        #expect(rows(shown: true, scope: .session, at: 5) == ["126 km/h"], "35 m/s at the end")
+        #expect(rows(shown: false, scope: .lapAtPlayhead, at: 2) == ["216 km/h"])
+        #expect(rows(shown: true, scope: .lapAtPlayhead, at: 2) == ["72 km/h"], "lap 0: 20 m/s at 4 s")
     }
 
     @Test func anIndicatorOnSpeedIsOffWhereThereIsNoReading() {

@@ -95,7 +95,7 @@ struct TrafficTests {
         #expect(analysis.trafficLoss == 0)
         #expect(
             analysis.corners[1].trafficHeadline(referencePhrase: analysis.referencePhrase)
-                == "Turn 2: your best lap was held up by traffic")
+                == "Turn 2: your session best was held up by traffic")
     }
 
     @Test func consistencyLeavesOutTheMarkedCornerButKeepsTheRestOfTheLap() throws {

@@ -13,7 +13,7 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         // The window reads the session: a headline, the corner table, Make a Project in place of the plan.
         let headline = app.staticTexts["coaching.headline"]
         XCTAssertTrue(headline.waitForExistence(timeout: Self.timeout * 2), "No coaching reading")
-        expect(headline, toContain: "against your best lap")
+        expect(headline, toContain: "against your session best")
         XCTAssertTrue(app.buttons["coaching.makeProject"].exists, "No Make a Project")
         XCTAssertFalse(app.buttons["coaching.makePlan"].exists, "A plan needs a project")
         XCTAssertEqual(projectWindows.count, 0, "Coaching opened no project")

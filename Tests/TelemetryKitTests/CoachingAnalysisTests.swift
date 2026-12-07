@@ -19,7 +19,7 @@ struct CoachingAnalysisTests {
             CoachingAnalysis.analyse(lap: session.laps[1], reference: .sessionBest, in: session))
         // Laps 1, 3 and 4 are identical to floating point; any of them is the best.
         #expect(["Lap 1", "Lap 3", "Lap 4"].contains(analysis.reference.label))
-        #expect(analysis.referencePhrase == "your best lap")
+        #expect(analysis.referencePhrase == "your session best")
         #expect(analysis.delta.alignment == .distance)
         #expect(analysis.corners.count == 2)
         #expect(analysis.totalLoss > 1)
@@ -33,11 +33,11 @@ struct CoachingAnalysisTests {
             #expect(note.headline.hasPrefix("Turn \(opportunity.corner.label): "))
             #expect(note.headline.contains("lost on"))
             // The slow lap braked 47 m earlier, over-slowed by 2 m/s and found its minimum 20 m late.
-            #expect(note.evidence.contains { $0.hasPrefix("Braked ") && $0.contains("earlier than your best lap") })
+            #expect(note.evidence.contains { $0.hasPrefix("Braked ") && $0.contains("earlier than your session best") })
             #expect(note.evidence.contains { $0.hasPrefix("Minimum speed ") && $0.contains("lower") })
             #expect(note.evidence.contains("No pedal channels: brake and throttle points worked out from speed"))
             #expect(note.suggestion.hasPrefix("This corner varies lap to lap (brake point spread "))
-            #expect(note.suggestion.contains("repeat your best lap's brake point first, then try "))
+            #expect(note.suggestion.contains("repeat your session best's brake point first, then try "))
             #expect(opportunity.kind != .line)
         }
         // Three fast laps and one slow: brake points spread well past 10 m, so the corner is

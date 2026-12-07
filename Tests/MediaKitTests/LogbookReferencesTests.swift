@@ -147,7 +147,14 @@ struct LogbookReferencesTests {
             loaded.project.coaching = CoachingSettings(
                 dataInputID: data.id, lap: 2, reference: .logbook(entryID: UUID(), lap: nil))
             let fallback = CoachingTracks.make(for: loaded.project, sessions: loaded.sessions, previous: nil)
-            #expect(fallback[data.id]?.referencePhrase == "your best lap")
+            #expect(fallback[data.id]?.referencePhrase == "your session best")
+            // A project saved before #792 keeps the words its video said.
+            loaded.project.settings.legacyBestLapPhrase = true
+            let saved = CoachingTracks.make(for: loaded.project, sessions: loaded.sessions, previous: nil)
+            #expect(saved[data.id]?.referencePhrase == "your best lap")
+            loaded.project.coaching = CoachingSettings(dataInputID: data.id, lap: 2, reference: .sessionBest)
+            let own = CoachingTracks.make(for: loaded.project, sessions: loaded.sessions, previous: nil)
+            #expect(own[data.id]?.referencePhrase == "your best lap")
         }
     }
 

@@ -13,7 +13,7 @@ struct CoachingReportTests {
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(CoachingReport(analysis))
         let object = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(object["referencePhrase"] as? String == "your best lap")
+        #expect(object["referencePhrase"] as? String == "your session best")
         #expect((object["opportunities"] as? [[String: Any]])?.count == 2)
         #expect((object["corners"] as? [[String: Any]])?.count == 2)
         let lap = try #require(object["lap"] as? [String: Any])
