@@ -137,6 +137,30 @@ struct ImportProgressTests {
         #expect(progress.destination == nil)
     }
 
+    /// A drop that brings a day already in the logbook no lap — the rest of a stopped reading, a
+    /// damaged file read as a session with none — does not repeat the day's line (#793).
+    @Test func aDropThatBringsADayNoLapSaysNothingOfIt() throws {
+        let entries = [
+            Self.entry("a", on: Self.date(10, 12), best: 61.20),
+            Self.entry("b", on: Self.date(11, 8), best: 60.40),
+            Self.entry("c", on: Self.date(11, 8, hour: 15), best: nil),
+            Self.entry("d", at: "Hilltop", on: Self.date(11, 1), best: 89.0),
+            Self.entry("e", at: "Hilltop", on: Self.date(11, 1, hour: 15), best: nil),
+        ]
+        // Neither "quicker than your last visit" nor "first visit" again.
+        #expect(Self.progress(entries, added: ["c"]).circuits.isEmpty)
+        #expect(Self.progress(entries, added: ["e"]).circuits.isEmpty)
+        #expect(Self.progress(entries, added: ["c", "e"]).destination == nil)
+        // A drop that brings the day a lap still says how the day went, and a lapless day new to
+        // the logbook is still said plainly.
+        let lapped = try #require(Self.progress(entries, added: ["b", "c"]).circuits.first)
+        #expect(lapped.best == 60.40)
+        let fresh = [
+            Self.entry("a", on: Self.date(10, 12), best: 61.20), Self.entry("b", on: Self.date(11, 8), best: nil),
+        ]
+        #expect(Self.progress(fresh, added: ["b"]).circuits.count == 1)
+    }
+
     @Test func anotherYearIsWrittenWithTheDate() {
         let november = Self.date(11, 8)
         #expect(

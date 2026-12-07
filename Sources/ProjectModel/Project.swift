@@ -128,6 +128,10 @@ public struct Project: Hashable, Codable, Sendable {
     public var plan: NextSessionPlan?
     /// Stretches that play slower or faster, and moments that hold (#442), in project time.
     public var retimes: [Retime]
+    /// A video has been exported from the project (#793): Getting Started's last step stays done
+    /// when it is opened again. A record of what happened to the project, not part of what it
+    /// draws, so undo does not take it back (`keepingRecords(of:)`).
+    public var exported: Bool
 
     public init(
         schemaVersion: Int = Project.currentSchemaVersion,
@@ -141,7 +145,8 @@ public struct Project: Hashable, Codable, Sendable {
         lapComparison: LapComparisonSettings? = nil,
         coaching: CoachingSettings? = nil,
         plan: NextSessionPlan? = nil,
-        retimes: [Retime] = []
+        retimes: [Retime] = [],
+        exported: Bool = false
     ) {
         self.schemaVersion = schemaVersion
         self.settings = settings
@@ -155,11 +160,12 @@ public struct Project: Hashable, Codable, Sendable {
         self.coaching = coaching
         self.plan = plan
         self.retimes = retimes
+        self.exported = exported
     }
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, settings, inputs, displayObjects, export, timeline, markers, details, lapComparison
-        case coaching, plan, retimes
+        case coaching, plan, retimes, exported
     }
 
     public init(from decoder: any Decoder) throws {
@@ -184,6 +190,17 @@ public struct Project: Hashable, Codable, Sendable {
         // Absent before retimes existed, and absent means none: output time is project time, so
         // no render changes.
         retimes = try c.decodeIfPresent([Retime].self, forKey: .retimes) ?? []
+        // Absent before the export was remembered (#793): such a project says Export is still to
+        // do, as it did when it was opened then. It changes no render.
+        exported = try c.decodeIfPresent(Bool.self, forKey: .exported) ?? false
+    }
+
+    /// This project with what `current` records of what happened to it rather than what it draws
+    /// — that a video was exported from it — which an undo restoring this snapshot keeps (#793).
+    public func keepingRecords(of current: Project) -> Project {
+        var kept = self
+        kept.exported = current.exported
+        return kept
     }
 
     /// The objects as they appear at project `time`, with timeline overrides applied.

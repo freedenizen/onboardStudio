@@ -53,7 +53,9 @@ public struct ImportProgress: Sendable, Equatable {
     static let sameLap = 0.005
 
     /// The progress of the sessions `added` among `entries`, the whole logbook after the import.
-    /// Sessions that name no circuit are not visits to a place (#455) and say nothing here.
+    /// Sessions that name no circuit are not visits to a place (#455) and say nothing here, and
+    /// nor does a circuit whose day was in the logbook already when the new sessions on it have no
+    /// complete lap (#793).
     public static func make(added: Set<UUID>, in entries: [LogbookEntry], calendar: Calendar = .current)
         -> ImportProgress
     {
@@ -71,6 +73,12 @@ public struct ImportProgress: Sendable, Equatable {
                 return nil
             }
             let today = here.filter { day($0) == latest }
+            // Nothing new to say of a day already in the logbook when the drop brought it no lap:
+            // the rest of a stopped reading, a damaged file read as a session with none. The line
+            // was the day's as before — "first visit", "quicker than your last visit" — said
+            // again as if this drop had driven it (#793).
+            let brought = today.filter { added.contains($0.id) }
+            if brought.count < today.count, !brought.contains(where: { $0.bestLap != nil }) { return nil }
             let others = here.filter { day($0) != latest }
             let best = today.compactMap(\.bestLap).min()
             let previous = Dictionary(grouping: others.filter { day($0) < latest && $0.bestLap != nil }, by: day)
