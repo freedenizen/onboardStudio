@@ -35,6 +35,17 @@ extension LogbookWindow {
             importLogbook: importLogbook)
     }
 
+    /// The list's column at its narrowest: never narrower than its toolbar (#803). On macOS 26.7 a
+    /// column too narrow for its toolbar items does not put them in the overflow menu; they run on
+    /// over the session's edge. The view picker and the list's three buttons take 471 points from the
+    /// sidebar's edge on macOS 26.7, whose toolbar draws the picker 318 points wide, and about 455
+    /// on macOS 27, whose picker is 302 (both measured since the picker gained Analysis, #616). So
+    /// the column keeps 480 points before macOS 27, and its 460 from it, where more would only take
+    /// room from the session's detail (#626).
+    static var sessionsColumnMinimum: CGFloat {
+        if #available(macOS 27, *) { 460 } else { 480 }
+    }
+
     /// Over the session's column (#503): what is done with the session chosen.
     @ToolbarContentBuilder var sessionToolbar: some CustomizableToolbarContent {
         ToolbarItem(id: "newProject", placement: .primaryAction) {
