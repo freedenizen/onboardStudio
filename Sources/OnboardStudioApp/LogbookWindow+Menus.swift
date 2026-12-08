@@ -44,15 +44,16 @@ extension LogbookWindow {
     /// room from the session's detail (#626).
     ///
     /// With the toolbar's labels shown (Icon and Text, #809) each item is as wide as its label, and
-    /// Export or Import's label ends 617 points from the sidebar's edge on macOS 26.7: the column
-    /// keeps 630 there. Text Only, which 26.7's toolbar menu no longer offers but a preference
-    /// from an earlier macOS can still ask for, draws the same as Icon and Text there. The window
-    /// widens itself when the mode changes in a window too narrow for it.
+    /// neither macOS 26.7 nor macOS 27 puts what does not fit in the overflow menu either. Export or
+    /// Import's label ends 617 points from the sidebar's edge on macOS 26.7, and about 601 on 27,
+    /// whose picker is narrower: the column keeps 630 on both. Text Only, which 26.7's toolbar menu
+    /// no longer offers but a preference from an earlier macOS can still ask for, draws the same as
+    /// Icon and Text there. The window widens itself when the mode changes in a window too narrow
+    /// for it.
     static func sessionsColumnMinimum(for mode: NSToolbar.DisplayMode) -> CGFloat {
-        if #available(macOS 27, *) { return 460 }
         switch mode {
-        case .iconAndLabel, .labelOnly: return 630
-        default: return 480
+        case .iconAndLabel, .labelOnly: 630
+        default: if #available(macOS 27, *) { 460 } else { 480 }
         }
     }
 

@@ -115,17 +115,6 @@ enum UITestSupport {
         UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
     }
 
-    /// The Logbook window's toolbar shown as `mode`, as its shortcut menu shows it (#809). AppKit
-    /// keeps the choice in the preferences (`NSToolbar Configuration logbook`), so a test that
-    /// changes it puts Icon Only back when it ends.
-    @MainActor
-    static func showLogbookToolbar(_ mode: NSToolbar.DisplayMode) {
-        let window = NSApp.windows.first {
-            $0.identifier?.rawValue.hasPrefix(LogbookWindow.windowID) == true || $0.title == "Logbook"
-        }
-        window?.toolbar?.displayMode = mode
-    }
-
     /// A copy of the logbook's first session with its grip read, an hour later, in its car (Test Car
     /// when it names none), with the air noted on both: the car's grip in like air then comes from two sessions, and the Grip line of
     /// either names the air's range (#758).

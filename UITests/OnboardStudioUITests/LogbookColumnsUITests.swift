@@ -51,8 +51,16 @@ final class LogbookColumnsUITests: OnboardStudioUITestCase {
 
         // In the narrowest window the list's column is at its minimum, and its toolbar still fits
         // it: with the window's title in the toolbar, Add Files and Export spilled over the edge.
+        // Labels widen the window, past the screen's edge on CI, and hiding them does not narrow it:
+        // Icon Only puts back the frame from before the labels, and then the width from before this.
         let wide = window.frame.width
-        addTeardownBlock { [self] in MainActor.assumeIsolated { widen(by: wide - window.frame.width) } }
+        addTeardownBlock { [self] in
+            MainActor.assumeIsolated {
+                toolbar("Icon Only")
+                repeatWhile(!cornerIsOnScreen)
+                widen(by: wide - window.frame.width)
+            }
+        }
         widen(by: -900)
         try expectTheToolbarToFollow("in the narrowest window")
         try expectTheStarFirstAndInView("in the narrowest window")
@@ -62,9 +70,43 @@ final class LogbookColumnsUITests: OnboardStudioUITestCase {
         // but a preference from an earlier macOS can ask for it.
         for mode in ["Icon and Text", "Text Only"] {
             toolbar(mode)
-            widen(by: -900)
+            repeatWhile(listColumnWidth < Self.labelledListMinimum - 1)
+            // AppKit widens the window just to its new minimum. Past the screen's edge — CI's screen
+            // is 1,024 points, and the window then about 1,160 — its corner cannot be dragged, but
+            // the frames still read true.
+            XCTContext.runActivity(
+                named: "With \(mode): the window is \(window.frame.width) wide, to \(window.frame.maxX) "
+                    + "on a \(screenWidth)-point screen; the list's column is \(listColumnWidth)"
+            ) { _ in }
+            if cornerIsOnScreen { widen(by: -900) }
             try expectTheToolbarToFollow("with \(mode), in the narrowest window")
         }
+    }
+
+    /// The list's column at its narrowest with the toolbar's labels shown, on every macOS (#809).
+    private static let labelledListMinimum: CGFloat = 630
+
+    /// The list's column: from the sidebar's divider to the session's.
+    @MainActor
+    private var listColumnWidth: CGFloat {
+        let dividers = window.splitters.allElementsBoundByIndex.map { $0.frame.midX }
+        return (dividers.max() ?? 0) - (dividers.min() ?? 0)
+    }
+
+    /// The screen's width in points: the menu bar's.
+    @MainActor
+    private var screenWidth: CGFloat { app.menuBars.firstMatch.frame.width }
+
+    /// Whether the window's bottom-right corner, which `widen(by:)` drags, is on the screen.
+    @MainActor
+    private var cornerIsOnScreen: Bool { window.frame.maxX <= screenWidth }
+
+    /// Waits up to five seconds while `condition` holds: for the window's layout to follow a change
+    /// made through the Testing menu, which takes a turn of the app's run loop.
+    @MainActor
+    private func repeatWhile(_ condition: @autoclosure () -> Bool) {
+        let deadline = Date.now.addingTimeInterval(5)
+        while condition(), Date.now < deadline { RunLoop.current.run(until: .now.addingTimeInterval(0.2)) }
     }
 
     /// Shows the Logbook's toolbar as `mode`, as its shortcut menu does, while the window is open.
