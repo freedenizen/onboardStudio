@@ -30,8 +30,15 @@ public enum TourPlacement {
         return column + gap
     }
 
+    /// The third of the window a callout beside the leading column is in, for the way it points:
+    /// the middle, just past the sidebar. The Logbook's first card points back at the sidebar from
+    /// there; its Sessions card, there in an empty logbook (#806), is on the middle it describes
+    /// and points nowhere.
+    public static let besideLeadingColumn = TourRegion.center
+
     /// Which way a callout in `card` points to show `subject`: -1 towards the leading side, 1
-    /// towards the trailing, 0 when it is on it (which `card(avoiding:)` never chooses).
+    /// towards the trailing, 0 when it is on it (which `card(avoiding:)` never chooses, and a card
+    /// beside the leading column does only when it is about the middle).
     public static func direction(from card: TourRegion, to subject: TourRegion) -> Int {
         let order: [TourRegion] = [.leading, .center, .trailing]
         guard let here = order.firstIndex(of: card), let there = order.firstIndex(of: subject) else { return 0 }

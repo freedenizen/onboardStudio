@@ -40,4 +40,12 @@ struct TourPlacementTests {
         #expect(TourPlacement.direction(from: .leading, to: .center) == 1)
         #expect(TourPlacement.direction(from: .center, to: .center) == 0)
     }
+
+    /// Beside the sidebar, the Logbook's first card points back at it; the Sessions card, there in
+    /// an empty logbook (#806), is on the middle it talks about and points nowhere.
+    @Test func aCalloutBesideTheSidebarPointsFromTheMiddle() {
+        #expect(TourPlacement.direction(from: TourPlacement.besideLeadingColumn, to: .leading) == -1)
+        #expect(TourPlacement.direction(from: TourPlacement.besideLeadingColumn, to: .center) == 0)
+        #expect(TourPlacement.direction(from: TourPlacement.besideLeadingColumn, to: .trailing) == 1)
+    }
 }

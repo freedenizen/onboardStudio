@@ -29,8 +29,9 @@ right.
 
 The first time, the Logbook shows a three-step tour of its sidebar, its sessions and the session's
 detail (**Help ▸ Take the Tour** repeats it while the Logbook is in front). Each card sits beside
-the part of the window it is about, with an arrow towards it, and off the Getting Started list;
-**Skip** ends the tour on any card but the last, which has **Done** alone. The tour ends by itself
+the part of the window it is about, with an arrow towards it — in an empty Logbook the sessions
+card sits where the list will be — and leaves the Getting Started list and the empty Logbook's
+buttons in view; **Skip** ends the tour on any card but the last, which has **Done** alone. The tour ends by itself
 when you drop files on the window or begin a day. While no session is
 chosen, the detail column holds the Logbook's **Getting Started**: add a track day's files, say
 what was driven, make a video of a session, be coached through a lap, see how you are getting on —
