@@ -394,8 +394,9 @@ struct LogbookWindow: View {
             } actions: {
                 Button("New Track Day…") { model.newDayRequested = true }
                     .accessibilityIdentifier("logbook.empty.newTrackDay")
-                Button("Add Files…", action: addFiles)
+                Button("Add Files…", action: addFiles).accessibilityIdentifier("logbook.empty.addFiles")
                 Button("New Project") { NSDocumentController.shared.newDocument(nil) }
+                    .accessibilityIdentifier("logbook.empty.newProject")
             }
         } else if view == .season {
             SeasonView(

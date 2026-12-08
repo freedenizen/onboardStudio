@@ -7,8 +7,8 @@ struct TourStep {
     let title: String
     let text: String
     let subjects: [TourRegion]
-    /// Sits just past the window's leading column — the Logbook's sidebar — when that is in view,
-    /// rather than in a third of the window (#761).
+    /// Sits just past the window's leading column — the Logbook's sidebar — at the top of the
+    /// middle, when that is in view, rather than in a third of the window (#761).
     var besideLeadingColumn = false
     /// Parts of the window the callout must leave in view though it is not about them: the
     /// Logbook's Getting Started list, which the Sessions card sat on and hid three steps of (#793).
@@ -27,10 +27,12 @@ struct TourStep {
         }
     }
 
-    /// The arrow beside the title that says where to look; `nil` with nothing to point at.
-    var arrow: String? {
+    /// The arrow beside the title that says where to look, from the callout's third of the window
+    /// or, `besideColumn`, from just past the leading column; `nil` with nothing to point at, or
+    /// when it is on what it points at.
+    func arrow(besideColumn: Bool) -> String? {
         guard let subject = subjects.first else { return nil }
-        switch TourPlacement.direction(from: region, to: subject) {
+        switch TourPlacement.direction(from: besideColumn ? TourPlacement.besideLeadingColumn : region, to: subject) {
         case -1: return "arrow.left"
         case 1: return "arrow.right"
         default: return nil
@@ -56,7 +58,7 @@ struct TourCallouts: View {
             let inset =
                 current.besideLeadingColumn
                 ? leadingColumnEdge.flatMap { TourPlacement.inset(besideColumnEndingAt: $0, tourStart: start) } : nil
-            let arrow = inset == nil ? current.arrow : "arrow.left"
+            let arrow = current.arrow(besideColumn: inset != nil)
             ZStack(alignment: inset == nil ? current.alignment : .topLeading) {
                 Color.black.opacity(0.35).ignoresSafeArea()
                     .onTapGesture { advance() }
@@ -166,8 +168,11 @@ struct LogbookTourOverlay: View {
                         + "once, and right-click for more. Trends and Season, above, show how you are getting on.",
                 // Not on the detail column either, where Getting Started is while no session is
                 // chosen: the card hid three of its steps there (#793). At the foot of the
-                // sidebar, which the first card has shown.
-                subjects: [.center], keepsClear: [.trailing]),
+                // sidebar, which the first card has shown. In an empty logbook that foot reaches
+                // into the middle's buttons at the window's first size and hid New Track Day…
+                // (#806), so the card stays where the first one was, above them: there is no table
+                // yet for it to hide.
+                subjects: [.center], besideLeadingColumn: isEmpty, keepsClear: [.trailing]),
             TourStep(
                 title: "The session",
                 text: "The chosen session's laps and conditions, and what to do with it: New Project makes an "

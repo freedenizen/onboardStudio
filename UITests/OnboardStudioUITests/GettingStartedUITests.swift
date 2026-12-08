@@ -112,8 +112,9 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
     /// J62: the Logbook's tour at first launch, with the checklist showing. The first card is
     /// about the sidebar and sits just beside it, as the other two sit beside what they describe,
     /// off the Getting Started list and off the middle's buttons it names (#761): it used to be
-    /// on the far side of the window, on the list. The same in the narrowest window, which is what
-    /// CI's 1,024-point screen gives.
+    /// on the far side of the window, on the list. The second is off them too: at the foot of the
+    /// sidebar it hid New Track Day… at the Logbook's first size, 1,000 × 620 (#806). The same in
+    /// the narrowest window, which is what CI's 1,024-point screen gives.
     @MainActor
     func testTheTourStartsBesideTheSidebar() throws {
         launch(tourSeen: false, logbook: true)
@@ -127,16 +128,19 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
             "No Getting Started beside the tour")
 
         try expectTheFirstCardBesideTheSidebar("at first launch")
+        let saved = window.frame.size
+        addTeardownBlock { [self] in MainActor.assumeIsolated { resize(window, to: saved) } }
+        resize(window, to: CGSize(width: 1000, height: 620))
         let wide = window.frame.width
-        addTeardownBlock { [self] in MainActor.assumeIsolated { widen(window, by: wide - window.frame.width) } }
+        try expectTheFirstCardBesideTheSidebar("at the first size")
         widen(window, by: -900)
         try expectTheFirstCardBesideTheSidebar("in the narrowest window")
 
         app.buttons["tour.next"].click()
         expect(step, toRead: "2 of 3")
-        try expectTheCardOffTheChecklist("on the second card, in the narrowest window")
+        try expectTheSecondCardOffTheChecklist("on the second card, in the narrowest window")
         widen(window, by: wide - window.frame.width)
-        try expectTheCardOffTheChecklist("on the second card")
+        try expectTheSecondCardOffTheChecklist("on the second card, at the first size")
 
         // The last card has Done alone: Skip did the same there (#793).
         app.buttons["tour.next"].click()
@@ -153,10 +157,11 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         XCTAssertTrue(step.waitForNonExistence(timeout: Self.timeout), "Skip left the tour")
     }
 
-    /// The card on none of the Getting Started list's steps: the second used to sit on the list
-    /// and hide three of them (#793).
+    /// The card on none of the Getting Started list's steps, nor the empty Logbook's buttons: the
+    /// second used to sit on the list and hide three of its steps (#793), then at the foot of the
+    /// sidebar on New Track Day… (#806).
     @MainActor
-    private func expectTheCardOffTheChecklist(_ when: String) throws {
+    private func expectTheSecondCardOffTheChecklist(_ when: String) throws {
         let card = app.descendants(matching: .any).matching(identifier: "tour.card").firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: Self.timeout), "\(when): no tour card")
         var checklist = [app.staticTexts["logbook.gettingStarted.title"], app.buttons["logbook.gettingStarted.hide"]]
@@ -170,6 +175,19 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
             XCTAssertFalse(
                 card.frame.intersects(element.frame),
                 "\(when): the card \(card.frame) is on the checklist's \(element.identifier) \(element.frame)")
+        }
+        expectTheEmptyLogbookButtons(clearOf: card, when)
+    }
+
+    /// The empty Logbook's three buttons, New Track Day…, Add Files… and New Project, all in view
+    /// beside the card.
+    @MainActor
+    private func expectTheEmptyLogbookButtons(clearOf card: XCUIElement, _ when: String) {
+        for id in ["logbook.empty.newTrackDay", "logbook.empty.addFiles", "logbook.empty.newProject"] {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.exists, "\(when): no \(id) in the empty Logbook")
+            XCTAssertFalse(
+                card.frame.intersects(button.frame), "\(when): the card \(card.frame) is on \(id) \(button.frame)")
         }
     }
 
@@ -195,11 +213,18 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
                 "\(when): the card \(card.frame) is on the checklist's \(element.identifier) \(element.frame)")
         }
         // The buttons in the middle the card says to press stay in view under it.
-        let newTrackDay = app.buttons["logbook.empty.newTrackDay"]
-        XCTAssertTrue(newTrackDay.exists, "\(when): no New Track Day in the empty Logbook")
-        XCTAssertFalse(
-            card.frame.intersects(newTrackDay.frame),
-            "\(when): the card \(card.frame) is on New Track Day \(newTrackDay.frame)")
+        expectTheEmptyLogbookButtons(clearOf: card, when)
+    }
+
+    /// Drags the window's bottom-right corner to make it `size`, or as near as its minimum allows.
+    @MainActor
+    private func resize(_ window: XCUIElement, to size: CGSize) {
+        guard window.exists else { return }
+        let change = CGVector(dx: size.width - window.frame.width, dy: size.height - window.frame.height)
+        guard abs(change.dx) > 1 || abs(change.dy) > 1 else { return }
+        let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(
+            CGVector(dx: -2, dy: -2))
+        corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(change))
     }
 
     /// Drags the window's bottom-right corner sideways; it stops at the window's minimum. The frame
