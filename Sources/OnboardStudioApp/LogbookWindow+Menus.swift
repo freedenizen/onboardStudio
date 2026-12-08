@@ -42,9 +42,22 @@ extension LogbookWindow {
     /// on macOS 27, whose picker is 302 (both measured since the picker gained Analysis, #616). So
     /// the column keeps 480 points before macOS 27, and its 460 from it, where more would only take
     /// room from the session's detail (#626).
-    static var sessionsColumnMinimum: CGFloat {
-        if #available(macOS 27, *) { 460 } else { 480 }
+    ///
+    /// With the toolbar's labels shown (Icon and Text, #809) each item is as wide as its label, and
+    /// Export or Import's label ends 617 points from the sidebar's edge on macOS 26.7: the column
+    /// keeps 630 there. Text Only, which 26.7's toolbar menu no longer offers but a preference
+    /// from an earlier macOS can still ask for, draws the same as Icon and Text there. The window
+    /// widens itself when the mode changes in a window too narrow for it.
+    static func sessionsColumnMinimum(for mode: NSToolbar.DisplayMode) -> CGFloat {
+        if #available(macOS 27, *) { return 460 }
+        switch mode {
+        case .iconAndLabel, .labelOnly: return 630
+        default: return 480
+        }
     }
+
+    /// The list's column at its narrowest, for the toolbar as it is shown now.
+    var sessionsColumnMinimum: CGFloat { Self.sessionsColumnMinimum(for: toolbarDisplayMode) }
 
     /// Over the session's column (#503): what is done with the session chosen.
     @ToolbarContentBuilder var sessionToolbar: some CustomizableToolbarContent {

@@ -4,7 +4,8 @@ import XCTest
 /// J38: the Logbook is three columns, as Mail is (#503) — the sidebar, the sessions and the session
 /// chosen. The toolbar follows the columns, so no button sits across the session's edge however
 /// wide it is dragged, and the personal-best star leads the table, so a narrow table keeps it, with
-/// the best lap in view beside the date (#790).
+/// the best lap in view beside the date (#790). With the toolbar's labels shown, the list's buttons
+/// still fit over the list in the narrowest window (#809).
 final class LogbookColumnsUITests: OnboardStudioUITestCase {
     private var window: XCUIElement { app.windows["Logbook"] }
     private var table: XCUIElement {
@@ -21,6 +22,10 @@ final class LogbookColumnsUITests: OnboardStudioUITestCase {
     func testTheToolbarFollowsTheColumnsAndTheStarLeads() throws {
         launch(logbook: true)
         XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        // The display mode is kept in the real preferences (`NSToolbar Configuration logbook`): the
+        // test starts from the default and leaves it there, whatever the one before did.
+        toolbar("Icon Only")
+        addTeardownBlock { [self] in MainActor.assumeIsolated { toolbar("Icon Only") } }
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
         XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Track Day sheet")
@@ -51,6 +56,21 @@ final class LogbookColumnsUITests: OnboardStudioUITestCase {
         widen(by: -900)
         try expectTheToolbarToFollow("in the narrowest window")
         try expectTheStarFirstAndInView("in the narrowest window")
+
+        // Each item is as wide as its label once labels are shown; the list's column widens to
+        // hold them, with the window open (#809). macOS 26.7's toolbar menu offers no Text Only,
+        // but a preference from an earlier macOS can ask for it.
+        for mode in ["Icon and Text", "Text Only"] {
+            toolbar(mode)
+            widen(by: -900)
+            try expectTheToolbarToFollow("with \(mode), in the narrowest window")
+        }
+    }
+
+    /// Shows the Logbook's toolbar as `mode`, as its shortcut menu does, while the window is open.
+    @MainActor
+    private func toolbar(_ mode: String) {
+        testing("More Fixtures", "Show Logbook Toolbar as \(mode)")
     }
 
     /// Drags the window's bottom-right corner sideways; it stops at the window's minimum. The frame
@@ -64,18 +84,21 @@ final class LogbookColumnsUITests: OnboardStudioUITestCase {
         corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(CGVector(dx: points, dy: 0)))
     }
 
-    /// No control in the toolbar runs across the session's edge; New Project is over the session
-    /// and the list's buttons over the list.
+    /// No control in the toolbar, nor the label under one, runs across the session's edge; New
+    /// Project is over the session and the list's buttons over the list.
     @MainActor
     private func expectTheToolbarToFollow(_ when: String) throws {
         let line = edge.frame.midX
-        let controls = window.toolbars.firstMatch.descendants(matching: .any).allElementsBoundByIndex.filter {
-            [.button, .menuButton, .popUpButton, .radioButton, .searchField].contains($0.elementType)
+        let items = window.toolbars.firstMatch.descendants(matching: .any).allElementsBoundByIndex.filter {
+            [.button, .menuButton, .popUpButton, .radioButton, .searchField, .staticText].contains($0.elementType)
                 && $0.frame.width > 0
         }
+        let controls = items.filter { $0.elementType != .staticText }
         XCTAssertFalse(controls.isEmpty, "\(when): no toolbar controls found")
-        for control in controls {
-            let name = control.identifier.isEmpty ? control.label : control.identifier
+        for control in items {
+            let name =
+                [control.identifier, control.label, control.title, control.value as? String ?? ""]
+                .first { !$0.isEmpty } ?? "\(control.elementType)"
             XCTAssertFalse(
                 control.frame.minX < line && control.frame.maxX > line,
                 "\(when): \(name) runs across the session's edge at \(line): \(control.frame)")

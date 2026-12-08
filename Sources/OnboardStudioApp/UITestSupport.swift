@@ -115,6 +115,17 @@ enum UITestSupport {
         UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
     }
 
+    /// The Logbook window's toolbar shown as `mode`, as its shortcut menu shows it (#809). AppKit
+    /// keeps the choice in the preferences (`NSToolbar Configuration logbook`), so a test that
+    /// changes it puts Icon Only back when it ends.
+    @MainActor
+    static func showLogbookToolbar(_ mode: NSToolbar.DisplayMode) {
+        let window = NSApp.windows.first {
+            $0.identifier?.rawValue.hasPrefix(LogbookWindow.windowID) == true || $0.title == "Logbook"
+        }
+        window?.toolbar?.displayMode = mode
+    }
+
     /// A copy of the logbook's first session with its grip read, an hour later, in its car (Test Car
     /// when it names none), with the air noted on both: the car's grip in like air then comes from two sessions, and the Grip line of
     /// either names the air's range (#758).
@@ -428,6 +439,10 @@ struct UITestCommands: Commands {
                 Button("Show the Air in Fahrenheit") {
                     UITestSupport.setArgument(Preferences.temperatureUnit.key, to: "F")
                 }
+                // The Logbook's toolbar as its shortcut menu shows it, while the window is open (#809).
+                Button("Show Logbook Toolbar as Icon Only") { UITestSupport.showLogbookToolbar(.iconOnly) }
+                Button("Show Logbook Toolbar as Icon and Text") { UITestSupport.showLogbookToolbar(.iconAndLabel) }
+                Button("Show Logbook Toolbar as Text Only") { UITestSupport.showLogbookToolbar(.labelOnly) }
             }
             // What Save does, to a file of the tests' own in place of the save panel: a saved
             // project is called by its file, whatever it was called before (#481).

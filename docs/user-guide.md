@@ -778,7 +778,9 @@ selected, Move to Day and Remove act on all of them.
 
 **View** switches between **Sessions**, **Trends** and **Season** with ⌘1, ⌘2 and ⌘3, shows and
 hides the sidebar (⌃⌘S) and the toolbar, and **Customize Toolbar…** sets the toolbar to show its
-buttons' names under their icons, or leaves out the ones you never use. **Edit ▸ Find Sessions**
+buttons' names under their icons, or leaves out the ones you never use. (Right-click the toolbar
+for **Icon and Text** or **Icon Only** too.) Before macOS 27 the names need more room over the list,
+so with them shown the window widens to keep every button over the list it acts on. **Edit ▸ Find Sessions**
 (⌘F) puts the keyboard in the search field. **File ▸ Add Files to Logbook…** does what **Add
 Files…** does, from any window: on the day chosen in the sidebar, else each file on its own day.
 With no project in front, the project's own menus — Project, Arrange, Marker, Playback — are dimmed

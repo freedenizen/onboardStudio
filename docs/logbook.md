@@ -119,8 +119,8 @@ search over circuit, car, driver, notes, tags and file name — so it is tested 
 hands the entry to the next editor through `PendingLogbookOpen`, as New from Template hands a
 template; **Add to Current Project** calls the front editor's `addData(at:)`. The toolbar's Add
 Track Day… and a drop of files or folders on the window run `TrackDayImport` behind the same
-sheet. Fits 1024×768 (sidebar 170–280, the sessions 460 minimum — 480 before macOS 27, #803 —
-a session's detail 320–420).
+sheet. Fits 1024×768 (sidebar 170–280, the sessions 460 minimum — 480 before macOS 27, #803,
+and 630 there with the toolbar's labels shown, #809 — a session's detail 320–420).
 
 The menu bar (#450): the window publishes a `LogbookCommandContext` as a focused scene value — the
 session on show, its view, whether the table has the keyboard, and the same closures the detail's
@@ -582,6 +582,33 @@ since the picker gained Analysis (#616) the picker and the list's three buttons 
 there: Export or Import sat across the session's edge in the narrowest window. The column keeps
 480 points before macOS 27 (the narrowest window is then 1,009 points) and 460 from it, where its
 toolbar fits.
+
+With the toolbar's labels shown (right-click the toolbar ▸ **Icon and Text**, #809) each item is
+as wide as its label, which is wider than its button: "Export or Import" is about 86 points under
+a 48-point button. The picker and the list's three items then take 617 points from the sidebar's
+edge on macOS 26.7, measured to the end of Export or Import's label. In the narrowest window
+(1,009 points, the list's column at 480) Add Files… ran 648.5–724 across the divider at 688.5,
+Export or Import sat at 752–800.5 over the session, New Project was pushed to 854.5, and the
+search field collapsed to a button. So the column's minimum follows the toolbar's display mode:
+`ToolbarDisplayModeReader` observes the window's `NSToolbar.displayMode` (KVO, on the window's
+toolbar too, which SwiftUI sets after the view joins the window), and
+`LogbookWindow.sessionsColumnMinimum(for:)` gives 630 points for Icon and Text before macOS 27,
+480 for Icon Only as before. The narrowest window with labels is 1,159 points; AppKit widens the
+window by itself when the mode changes in a window narrower than that, and it stays wide when the
+labels are hidden again. With the fix, in that window, Export or Import's label ends at 825
+against the divider at 838.5, New Project and its label sit over the session, and the search field
+keeps 216 points.
+
+macOS 26.7's toolbar menu offers only Icon and Text and Icon Only. Text Only, which a preference
+from an earlier macOS can still ask for (`TB Display Mode` 3 in `NSToolbar Configuration
+logbook`), draws there exactly as Icon and Text does, icons and all, so it gets the same minimum.
+From macOS 27 every mode keeps 460, untested by hand: CI's run of `LogbookColumnsUITests`, which
+checks all three modes in the narrowest window, is what says whether 27 puts a label-wide item in
+the overflow menu or lets it spill. Shorter labels were weighed and rejected: they would save
+tens of points of the 137 needed, and "Export or Import" says what the menu holds. Sending items
+to the overflow menu was not tried: SwiftUI's `ToolbarItem` has no say in it (AppKit's
+`visibilityPriority` only orders what the toolbar chooses to put there), and #803's probe never
+saw 26.7 put a column's item there, however narrow the column.
 
 Before #448 the detail was an `HSplitView` inside the detail
 column, which gave the table and the detail their minimum widths and left the rest of the column
