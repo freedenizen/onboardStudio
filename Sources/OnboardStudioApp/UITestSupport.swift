@@ -428,6 +428,10 @@ struct UITestCommands: Commands {
                 Button("Show the Air in Fahrenheit") {
                     UITestSupport.setArgument(Preferences.temperatureUnit.key, to: "F")
                 }
+                // The Logbook's toolbar as its shortcut menu shows it, while the window is open (#809).
+                Button("Show Logbook Toolbar as Icon Only") { UITestSupport.showLogbookToolbar(.iconOnly) }
+                Button("Show Logbook Toolbar as Icon and Text") { UITestSupport.showLogbookToolbar(.iconAndLabel) }
+                Button("Show Logbook Toolbar as Text Only") { UITestSupport.showLogbookToolbar(.labelOnly) }
             }
             // What Save does, to a file of the tests' own in place of the save panel: a saved
             // project is called by its file, whatever it was called before (#481).

@@ -18,6 +18,19 @@ extension LogbookWindow {
         if !urls.isEmpty { model.trackDayRequest = TrackDayRequest(urls: urls, day: day) }
     }
 
+    /// The files of a drop on the window, for the same sheet as Add Files….
+    static func urls(from providers: [NSItemProvider]) async -> [URL] {
+        var urls: [URL] = []
+        for provider in providers where provider.hasItemConformingToTypeIdentifier("public.file-url") {
+            if let item = try? await provider.loadItem(forTypeIdentifier: "public.file-url"),
+                let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil)
+            {
+                urls.append(url)
+            }
+        }
+        return urls
+    }
+
     func create(_ day: TrackDay) {
         model.edit("New Track Day", undo: undoManager) { logbook in
             try logbook.saveDay(day)

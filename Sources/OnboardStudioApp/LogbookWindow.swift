@@ -217,6 +217,8 @@ struct LogbookWindow: View {
         }
     }
     @State var scope: LogbookScope = .all
+    /// How the toolbar shows its items, which sets the list's narrowest width (#809).
+    @State var toolbarDisplayMode: NSToolbar.DisplayMode = .default
     /// The room a day's unfolded clips may take in the column (#758).
     @State var columnRoom = LogbookColumnRoom()
     @State private var search = ""
@@ -316,8 +318,9 @@ struct LogbookWindow: View {
             sidebar.navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 280)
         } content: {
             content
-                .frame(minWidth: Self.sessionsColumnMinimum, minHeight: 420)
-                .navigationSplitViewColumnWidth(min: Self.sessionsColumnMinimum, ideal: 660)
+                .frame(minWidth: sessionsColumnMinimum, minHeight: 420)
+                .navigationSplitViewColumnWidth(min: sessionsColumnMinimum, ideal: 660)
+                .background(ToolbarDisplayModeReader { toolbarDisplayMode = $0 })
                 .safeAreaInset(edge: .bottom, spacing: 0) { ImportActivityBar() }
                 .toolbar(id: "logbook") { logbookToolbar }
                 .searchable(text: $search, placement: .toolbar, prompt: "Circuit, car, driver, notes")
@@ -484,17 +487,5 @@ struct LogbookWindow: View {
                 columnRoom.setColumn($0)
             }
         }
-    }
-
-    static func urls(from providers: [NSItemProvider]) async -> [URL] {
-        var urls: [URL] = []
-        for provider in providers where provider.hasItemConformingToTypeIdentifier("public.file-url") {
-            if let item = try? await provider.loadItem(forTypeIdentifier: "public.file-url"),
-                let data = item as? Data, let url = URL(dataRepresentation: data, relativeTo: nil)
-            {
-                urls.append(url)
-            }
-        }
-        return urls
     }
 }

@@ -120,7 +120,8 @@ hands the entry to the next editor through `PendingLogbookOpen`, as New from Tem
 template; **Add to Current Project** calls the front editor's `addData(at:)`. The toolbar's Add
 Track Day… and a drop of files or folders on the window run `TrackDayImport` behind the same
 sheet. Fits 1024×768 (sidebar 170–280, the sessions 460 minimum — 480 before macOS 27, #803 —
-a session's detail 320–420).
+a session's detail 320–420). With the toolbar's labels shown the sessions keep 630 on every macOS
+(#809), and the window no longer fits that screen.
 
 The menu bar (#450): the window publishes a `LogbookCommandContext` as a focused scene value — the
 session on show, its view, whether the table has the keyboard, and the same closures the detail's
@@ -582,6 +583,44 @@ since the picker gained Analysis (#616) the picker and the list's three buttons 
 there: Export or Import sat across the session's edge in the narrowest window. The column keeps
 480 points before macOS 27 (the narrowest window is then 1,009 points) and 460 from it, where its
 toolbar fits.
+
+With the toolbar's labels shown (right-click the toolbar ▸ **Icon and Text**, #809) each item is
+as wide as its label, which is wider than its button: "Export or Import" is about 86 points under
+a 48-point button. The picker and the list's three items then take 617 points from the sidebar's
+edge on macOS 26.7, measured to the end of Export or Import's label. In the narrowest window
+(1,009 points, the list's column at 480) Add Files… ran 648.5–724 across the divider at 688.5,
+Export or Import sat at 752–800.5 over the session, New Project was pushed to 854.5, and the
+search field collapsed to a button. So the column's minimum follows the toolbar's display mode:
+`ToolbarDisplayModeReader` observes the window's `NSToolbar.displayMode` (KVO, on the window's
+toolbar too, which SwiftUI sets after the view joins the window), and
+`LogbookWindow.sessionsColumnMinimum(for:)` gives 630 points for Icon and Text on every macOS,
+and for Icon Only 480 before macOS 27 and 460 from it, as before. The narrowest window with labels
+is 1,159 points on macOS 26.7; AppKit widens the
+window by itself when the mode changes in a window narrower than that, and it stays wide when the
+labels are hidden again. With the fix, in that window, Export or Import's label ends at 825
+against the divider at 838.5, New Project and its label sit over the session, and the search field
+keeps 216 points.
+
+macOS 26.7's toolbar menu offers only Icon and Text and Icon Only. Text Only, which a preference
+from an earlier macOS can still ask for (`TB Display Mode` 3 in `NSToolbar Configuration
+logbook`), draws there exactly as Icon and Text does, icons and all, so it gets the same minimum.
+macOS 27 lets the items spill too. With the column at its Icon Only 460, CI's run of
+`LogbookColumnsUITests` on macOS 27 found Add Files… at 637–713 across the divider at 672.5 with
+Icon and Text (run 48109301597). Its picker is 16 points narrower than 26.7's, so about 601
+points are needed there; the column keeps the same 630, which leaves room for labels that 27
+draws a little wider than measured here. Shorter labels were weighed and rejected: they would save
+tens of points of the 137 needed, and "Export or Import" says what the menu holds. Sending items
+to the overflow menu was not tried: SwiftUI's `ToolbarItem` has no say in it (AppKit's
+`visibilityPriority` only orders what the toolbar chooses to put there), and #803's probe never
+saw 26.7 put a column's item there, however narrow the column.
+
+With labels the window is wider than CI's 1,024-point screen. AppKit then grows the window past
+the screen's right edge rather than clamping it (measured on this Mac with the minimum raised past
+its 1,710-point screen): the frames still read true, so the test checks the labelled modes on CI
+too, but the window's corner is off the screen and cannot be dragged back. The Testing menu's
+Show Logbook Toolbar as Icon Only therefore puts back the frame the window had before labels were
+shown, and the test then widens it to the width it started at, so the next test does not inherit
+an oversized saved frame.
 
 Before #448 the detail was an `HSplitView` inside the detail
 column, which gave the table and the detail their minimum widths and left the rest of the column
