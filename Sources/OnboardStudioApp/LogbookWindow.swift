@@ -316,8 +316,8 @@ struct LogbookWindow: View {
             sidebar.navigationSplitViewColumnWidth(min: 170, ideal: 200, max: 280)
         } content: {
             content
-                .frame(minWidth: 460, minHeight: 420)
-                .navigationSplitViewColumnWidth(min: 460, ideal: 660)
+                .frame(minWidth: Self.sessionsColumnMinimum, minHeight: 420)
+                .navigationSplitViewColumnWidth(min: Self.sessionsColumnMinimum, ideal: 660)
                 .safeAreaInset(edge: .bottom, spacing: 0) { ImportActivityBar() }
                 .toolbar(id: "logbook") { logbookToolbar }
                 .searchable(text: $search, placement: .toolbar, prompt: "Circuit, car, driver, notes")
@@ -344,8 +344,8 @@ struct LogbookWindow: View {
             .background(LogbookDetailWidthKeeper())
             .toolbar(id: "logbook.session") { sessionToolbar }
         }
-        // No "Logbook" in the toolbar: in the narrowest window (989 points) the list's column is 460
-        // wide, and the title, the view picker and the list's buttons needed about 560, so AppKit
+        // No "Logbook" in the toolbar: the title, the view picker and the list's buttons needed
+        // about 560 points, more than the list's column has in the narrowest window, so AppKit
         // pushed Add Files and Export over the session's edge (#503). The window keeps its title
         // for the Window menu and Mission Control; the sidebar and the view picker say where you are.
         .toolbar(removing: .title)

@@ -83,8 +83,9 @@ final class LogbookColumnsUITests: OnboardStudioUITestCase {
         let newProject = app.menuButtons["logbook.newProject"]
         XCTAssertTrue(newProject.exists, "No New Project in the toolbar")
         XCTAssertGreaterThan(newProject.frame.minX, line, "\(when): New Project is not over the session")
-        // A narrow window's toolbar puts what does not fit in its overflow menu; whatever of the
-        // list's buttons is shown is over the list.
+        // On macOS 26.7 a column's toolbar items do not go into the overflow menu when the column is
+        // too narrow for them; they run on over its edge, so the column is kept as wide as its
+        // toolbar (#803). Whatever of the list's buttons is shown is over the list.
         let list = ["logbook.newTrackDay", "logbook.addTrackDay", "logbook.transfer", "logbook.view"].compactMap {
             identifier in controls.first { $0.identifier == identifier }
         }

@@ -119,7 +119,8 @@ search over circuit, car, driver, notes, tags and file name — so it is tested 
 hands the entry to the next editor through `PendingLogbookOpen`, as New from Template hands a
 template; **Add to Current Project** calls the front editor's `addData(at:)`. The toolbar's Add
 Track Day… and a drop of files or folders on the window run `TrackDayImport` behind the same
-sheet. Fits 1024×768 (sidebar 170–280, the sessions 460 minimum, a session's detail 320–420).
+sheet. Fits 1024×768 (sidebar 170–280, the sessions 460 minimum — 480 before macOS 27, #803 —
+a session's detail 320–420).
 
 The menu bar (#450): the window publishes a `LogbookCommandContext` as a focused scene value — the
 session on show, its view, whether the table has the keyboard, and the same closures the detail's
@@ -570,9 +571,19 @@ The system inspector inside the content column was measured too: its toolbar did
 edge either, and it lost the kept width. The session's column stays beside Trends and the Season,
 with **No Session Selected** when there is none (a `NavigationSplitView` cannot hide its last
 column while the sidebar shows). The toolbar shows no title: in the narrowest window (989 points)
-the list's column is 460 wide, and "Logbook", the view picker and the list's buttons needed about
+the list's column was 460 wide, and "Logbook", the view picker and the list's buttons needed about
 560, so AppKit pushed Add Files and Export over the session's edge. The window keeps its title for
-the Window menu and Mission Control. Before #448 the detail was an `HSplitView` inside the detail
+the Window menu and Mission Control.
+
+On macOS 26.7 a column's toolbar items do not go into the overflow menu when the column is too
+narrow for them: they run on over the next column. So the list's column is never narrower than its
+toolbar (#803). macOS 26.7 draws the view picker 318 points wide, 16 more than macOS 27 does, and
+since the picker gained Analysis (#616) the picker and the list's three buttons take 471 points
+there: Export or Import sat across the session's edge in the narrowest window. The column keeps
+480 points before macOS 27 (the narrowest window is then 1,009 points) and 460 from it, where its
+toolbar fits.
+
+Before #448 the detail was an `HSplitView` inside the detail
 column, which gave the table and the detail their minimum widths and left the rest of the column
 empty. The table's **PB** column comes first, as Mail's flags do: last, it was the first a narrow
 table scrolled out of view.
