@@ -29,7 +29,9 @@ struct TrackDayHeader: View {
     @State private var clipsShown = ClipsShown.automatic
     @FocusState private var focus: Field?
     /// Settings ▸ Units, observed: the conditions' temperature follows a change at once (#758).
-    private var units = AppUnits()
+    /// Not `private`: the views are built from other files, and the older Swift of the CodeQL scan
+    /// counts a private stored property in the memberwise initializer, making it private (#805).
+    var units = AppUnits()
     /// The room in the column a day's unfolded clips may take, from heights the list does not
     /// change (#758); `nil` outside the Logbook's column.
     var room: LogbookColumnRoom?

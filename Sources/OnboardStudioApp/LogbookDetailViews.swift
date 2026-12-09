@@ -209,7 +209,9 @@ struct LogbookDetail: View {
     /// The template the last New Project used; the next one uses it too.
     @AppStorage("logbook.projectTemplate") private var templateName = "Classic Dash"
     /// Settings ▸ Units, observed, so every figure here follows a change at once (#464, #758).
-    private var units = AppUnits()
+    /// Not `private`: the views are built from other files, and the older Swift of the CodeQL scan
+    /// counts a private stored property in the memberwise initializer, making it private (#805).
+    var units = AppUnits()
     private var speedUnit: SpeedDisplayUnit { units.speed }
 
     /// "lap", or "run" for a point-to-point course (#552).
