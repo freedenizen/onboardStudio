@@ -25,6 +25,31 @@ public enum FormatDetector {
         GenericCSVImporter(),
     ]
 
+    /// The formats the importers read, by name, in the order they are tried: from the importers
+    /// themselves, so a new one is named wherever the app says what it reads (#820).
+    public static var formatNames: [String] { importers.map { type(of: $0).formatName } }
+
+    /// Which files the app reads, in full, for an alert or a status line: "It reads RaceRender
+    /// CSV, RaceChrono Pro CSV v3, …, and CSV from Harry's LapTimer, AIM or MoTeC i2." "Not a data
+    /// file this app reads" said nothing of which ones it does.
+    public static var formatsInFull: String {
+        "It reads " + list(formatNames) + "."
+    }
+
+    /// The same, short enough for one line of the import report: the first `shown` names and how
+    /// many more there are.
+    public static func formatsInBrief(shown: Int = 3) -> String {
+        let names = formatNames
+        guard names.count > shown else { return "it reads " + list(names) }
+        let rest = names.count - shown
+        return "it reads " + names.prefix(shown).joined(separator: ", ") + " and \(rest) more"
+    }
+
+    private static func list(_ names: [String]) -> String {
+        guard names.count > 1, let last = names.last else { return names.first ?? "" }
+        return names.dropLast().joined(separator: ", ") + " and " + last
+    }
+
     public static func candidates(for url: URL) throws -> [Candidate] {
         let sniff = try FileSniff.sniff(url)
         return importers.compactMap { importer -> Candidate? in

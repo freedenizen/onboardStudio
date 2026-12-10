@@ -16,49 +16,58 @@ struct ImportCarField: View {
     let set: () -> Void
 
     var body: some View {
-        if let carSet {
-            Label(
-                "\(carSet) is the car of \(which) and \(days.count == 1 ? "its" : "their") sessions.",
-                systemImage: "car"
-            )
-            .accessibilityIdentifier("trackday.car.set")
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                Label("No car is set for \(which). What was driven?", systemImage: "car")
-                    .help(days.map(\.label).joined(separator: "\n"))
-                    .accessibilityIdentifier("trackday.car.question")
-                HStack(spacing: 6) {
-                    TextField("Car", text: $car, prompt: Text("What was driven"))
-                        .labelsHidden()
-                        .onSubmit(set)
-                        .frame(maxWidth: 240)
-                        // A hidden label is not read out, so the field says what it is itself (#673).
-                        .accessibilityLabel("Car")
-                        .accessibilityIdentifier("trackday.car")
-                    if !knownCars.isEmpty {
-                        Menu {
-                            ForEach(knownCars, id: \.self) { known in
-                                Button(known) {
-                                    car = known
-                                    set()
-                                }
+        // The line that says the car is set takes the field's place in the field's room: the report
+        // got shorter as the field went, and Done moved from under the pointer (#820).
+        ZStack(alignment: .topLeading) {
+            if let carSet {
+                field.hidden().accessibilityHidden(true)
+                Label(
+                    "\(carSet) is the car of \(which) and \(days.count == 1 ? "its" : "their") sessions.",
+                    systemImage: "car"
+                )
+                .accessibilityIdentifier("trackday.car.set")
+            } else {
+                field
+            }
+        }
+    }
+
+    private var field: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("No car is set for \(which). What was driven?", systemImage: "car")
+                .help(days.map(\.label).joined(separator: "\n"))
+                .accessibilityIdentifier("trackday.car.question")
+            HStack(spacing: 6) {
+                TextField("Car", text: $car, prompt: Text("What was driven"))
+                    .labelsHidden()
+                    .onSubmit(set)
+                    .frame(maxWidth: 240)
+                    // A hidden label is not read out, so the field says what it is itself (#673).
+                    .accessibilityLabel("Car")
+                    .accessibilityIdentifier("trackday.car")
+                if !knownCars.isEmpty {
+                    Menu {
+                        ForEach(knownCars, id: \.self) { known in
+                            Button(known) {
+                                car = known
+                                set()
                             }
-                        } label: {
-                            Label("Cars in the Logbook", systemImage: "car")
                         }
-                        .labelStyle(.iconOnly).fixedSize()
-                        .help("A car the logbook already knows")
-                        .accessibilityIdentifier("trackday.car.known")
+                    } label: {
+                        Label("Cars in the Logbook", systemImage: "car")
                     }
-                    Button("Set Car", action: set)
-                        .disabled(car.trimmingCharacters(in: .whitespaces).isEmpty)
-                        .help(
-                            days.count == 1
-                                ? "Set the car of the day and its sessions"
-                                : "Set the car of the \(days.count) days and their sessions"
-                        )
-                        .accessibilityIdentifier("trackday.car.setButton")
+                    .labelStyle(.iconOnly).fixedSize()
+                    .help("A car the logbook already knows")
+                    .accessibilityIdentifier("trackday.car.known")
                 }
+                Button("Set Car", action: set)
+                    .disabled(car.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .help(
+                        days.count == 1
+                            ? "Set the car of the day and its sessions"
+                            : "Set the car of the \(days.count) days and their sessions"
+                    )
+                    .accessibilityIdentifier("trackday.car.setButton")
             }
         }
     }

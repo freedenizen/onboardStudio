@@ -49,3 +49,23 @@ struct TourPlacementTests {
         #expect(TourPlacement.direction(from: TourPlacement.besideLeadingColumn, to: .trailing) == 1)
     }
 }
+
+/// The editor's tour leaves its Getting Started list in view while the list is showing (#820).
+@Suite("The editor's tour and Getting Started (#820)")
+struct EditorTourTests {
+    @Test func noCardSitsOnTheListWhileItShows() {
+        let cards = EditorTour.cards(gettingStartedShowing: true)
+        #expect(cards.count == EditorTour.subjects.count)
+        for (card, subjects) in zip(cards, EditorTour.subjects) {
+            #expect(card != .trailing)
+            #expect(!subjects.contains(card))
+        }
+        // Sidebar: in the middle. Preview: over the sidebar, which the first card showed.
+        // Inspector: in the middle, pointing at the list.
+        #expect(cards == [.center, .leading, .center])
+    }
+
+    @Test func withTheListOutOfSightThePreviewCardIsBesideIt() {
+        #expect(EditorTour.cards(gettingStartedShowing: false) == [.center, .trailing, .center])
+    }
+}

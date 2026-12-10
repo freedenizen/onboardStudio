@@ -94,7 +94,8 @@ public enum TrackDayImport {
             case .sameSession(let entry):
                 let file = URL(fileURLWithPath: entry.file.path).lastPathComponent
                 return "\(name) — the same session as \(file), already in the logbook: \(Self.describe(entry))"
-            case .notRecognised: return "\(name) — not a data file this app reads"
+            // Which files it does read, from the importers' own names (#820).
+            case .notRecognised: return "\(name) — not a data file this app reads; \(FormatDetector.formatsInBrief())"
             case .noData: return "\(name) — no position or laps in it"
             case .failed(let reason): return "\(name) — could not be read: \(reason)"
             case .clip(let clip, let session):
@@ -177,20 +178,33 @@ public enum TrackDayImport {
     /// file says. With `strays: .kept`, a file that is not from the chosen day is read and kept
     /// back for `place` (#456). `progress` is told the index, the count and the file before each one.
     /// Cancelling the task stops the reading after the file in hand (#757): the reports are those
-    /// of the files read, and the files not reached are left as they were.
+    /// of the files read, and the files not reached are left as they were. `stage` is told when the
+    /// file in hand goes on to something long — a recording read for its own GPS — and when the
+    /// files are read and the last are being filed (#820): those took the last minute of a day's
+    /// folder under "Reading 15 of 15" and a full bar.
     public static func run(
         _ urls: [URL], into logbook: Logbook, tracks: TrackLibrary? = nil, car: String? = nil, driver: String? = nil,
         day: TrackDay? = nil, strays: Strays = .ontoTheDay, shortestSession: Double = TrackDayImport.shortestSession,
-        progress: @Sendable (Int, Int, URL) -> Void = { _, _, _ in }
+        progress: @Sendable (Int, Int, URL) -> Void = { _, _, _ in },
+        stage: @escaping @Sendable (Stage) -> Void = { _ in }
     ) async -> [Report] {
+        let batch = Batch(
+            tracks: tracks, car: car, driver: driver, day: day, strays: strays, shortestSession: shortestSession)
+        return await $told.withValue(stage) {
+            await readAll(urls, into: logbook, batch: batch, progress: progress)
+        }
+    }
+
+    private static func readAll(
+        _ urls: [URL], into logbook: Logbook, batch: Batch, progress: @Sendable (Int, Int, URL) -> Void
+    ) async -> [Report] {
+        let day = batch.day
         let files = files(in: urls)
         let clips = CameraChapters.group(files.filter(ClipMatcher.isClip))
         let telemetry = files.filter { !ClipMatcher.isClip($0) }
         let count = telemetry.count + clips.count
-        let batch = Batch(
-            tracks: tracks, car: car, driver: driver, day: day, strays: strays, shortestSession: shortestSession)
         // With no day chosen, a file dated away from the rest waits to be asked about (#655).
-        if day == nil, strays == .kept {
+        if day == nil, batch.strays == .kept {
             return await runApart(telemetry: telemetry, clips: clips, into: logbook, batch: batch, progress: progress)
         }
         var reports: [Report] = []

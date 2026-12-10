@@ -1,4 +1,5 @@
 import Foundation
+import Importers
 import ProjectModel
 import Testing
 
@@ -95,6 +96,13 @@ struct TrackDayImportSummaryTests {
         #expect(
             TrackDayImport.summary(of: reports, chosenDay: nil)
                 == "1 session added, 1 clip added, 1 session already in the logbook, 1 not read.")
+    }
+
+    /// A file it does not read says which ones it does, briefly, in its one line (#820).
+    @Test func aFileNotReadSaysWhichFilesAreRead() {
+        let line = TrackDayImport.Report(url: URL(fileURLWithPath: "/day/notes.csv"), outcome: .notRecognised).line
+        #expect(line == "notes.csv — not a data file this app reads; \(FormatDetector.formatsInBrief())")
+        #expect(line.contains("RaceChrono Pro CSV v3"))
     }
 
     @Test func aRecordingReadAsItsOwnSessionSaysSoAndWhenItBegan() {

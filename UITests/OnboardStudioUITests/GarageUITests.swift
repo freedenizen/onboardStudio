@@ -36,10 +36,14 @@ final class GarageUITests: OnboardStudioUITestCase {
         let field = app.textFields["trackday.car"]
         field.click()
         field.typeText("Test Car")
+        // Done stays under the pointer as the field gives way to the line (#820).
+        let doneButton = app.buttons["trackday.done"]
+        let doneBefore = doneButton.frame
         app.buttons["trackday.car.setButton"].click()
         let done = app.descendants(matching: .any).matching(identifier: "trackday.car.set").firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "The report does not say the car was set")
         expect(done, toContain: "Test Car is the car of the ")
+        XCTAssertEqual(doneButton.frame, doneBefore, "Done moved when the car was set")
         app.buttons["trackday.done"].click()
         XCTAssertTrue(sidebar.staticTexts["Test Car"].waitForExistence(timeout: Self.timeout), "No Test Car")
         XCTAssertFalse(sidebar.staticTexts["No car"].exists, "Sessions were left with no car")

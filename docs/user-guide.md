@@ -281,8 +281,13 @@ yourself (see [the day's clips](#the-days-clips)).
 ### What the import says
 
 While the files are read, the sheet says which one of how many it is on (*Reading 3 of 15*), with a
-bar that fills; a camera's recording in several chapters counts as one. A long recording can stand
-there for some seconds.
+bar that fills; a camera's recording in several chapters counts as one. A recording during which no
+logger session was running is read through for its own GPS, which takes a while for a long one: the
+sheet says so (*no session was logged during GX010001.MP4, so its own GPS is read*) and the bar
+only says it is busy. It does the same at the end, while files that waited for others of their date
+are put on their days. Files already in the logbook are known at once, a recording by its first
+part, so adding a day that is already in says *Nothing new was added* in about the time it takes to
+list the files.
 
 You need not wait for it. **Continue in Background** puts the sheet away and the files go on being
 read: a bar along the foot of the Logbook's sessions says which file of how many, and **Show
@@ -794,10 +799,10 @@ New Project used) or **New Project from Session with Template**, **Add to Curren
 in a text field ⌘⌫ deletes to the start of the line, as it does everywhere). With several sessions
 selected, Move to Day and Remove act on all of them.
 
-**View** switches between **Sessions**, **Trends** and **Season** with ⌘1, ⌘2 and ⌘3, shows and
-hides the sidebar (⌃⌘S) and the toolbar, and **Customize Toolbar…** sets the toolbar to show its
-buttons' names under their icons, or leaves out the ones you never use. (Right-click the toolbar
-for **Icon and Text** or **Icon Only** too.) The names need more room over the list, so with them
+**View** switches between **Sessions**, **Trends**, **Season** and **Analysis** with ⌘1 to ⌘4,
+shows and hides the sidebar (⌃⌘S) and the toolbar, and **Customize Toolbar…** sets the toolbar to
+show its buttons' names under their icons, or leaves out the ones you never use. (Right-click the
+toolbar for **Icon and Text** or **Icon Only** too.) The names need more room over the list, so with them
 shown the window widens to keep every button over the list it acts on. **Edit ▸ Find Sessions**
 (⌘F) puts the keyboard in the search field. **File ▸ Add Files to Logbook…** does what **Add
 Files…** does, from any window: on the day chosen in the sidebar, else each file on its own day.
@@ -895,7 +900,9 @@ also puts the playhead where you clicked, as in any editor. The magnet button (N
   the file as you last saved it, so you can try something and walk away from it. Your changes are
   still kept aside every few seconds in a copy beside the project (*Name (Autosaved)*): if the app
   quits unexpectedly, the project reopens with them, unsaved, and the copy goes away once you save
-  or discard them.
+  or discard them. A project reopens with its playhead where you left it; moving the playhead is
+  not an edit, so it never marks the project *Edited*, and the place is kept on this Mac, not in
+  the project file.
 - **VoiceOver**: every control is named, and each object on the preview is an element of its own
   that VoiceOver can select and move with its actions (Move Left, Right, Up, Down).
 
@@ -1078,8 +1085,10 @@ version shows every reading, as it did, with the switch off; turn it on to leave
 The section says how many such stretches the file has. Each change is undoable.
 
 A file that is not a logger's — a note, a picture, a video with no GPS in it — is not added: the
-status line says it is not a data file the app reads, and **Help ▸ Supported Data Formats** lists
-the ones it does.
+status line says it is not a data file the app reads, names the first of the ones it does and
+how many more there are, and **Help ▸ Supported Data Formats** lists them all (the supported files
+are also below). The report of **Add Files to Logbook…** says the same of each file it did not
+read.
 
 A data file is read from disk once. A large log takes a few seconds to read the first time — when
 it is added to the logbook, say; making a project from that session, opening **Coach…** or
@@ -2187,7 +2196,8 @@ selected under Sessions.
 ## 5. Your progress
 
 Every session in the Logbook counts towards these; nothing has to be set up. They are views of the
-Logbook: **View ▸ Sessions**, **Trends** and **Season** (⌘1, ⌘2, ⌘3), or the switch in its toolbar.
+Logbook: **View ▸ Sessions**, **Trends** and **Season** (⌘1, ⌘2, ⌘3), or the switch in its toolbar,
+whose fourth view, **Analysis** (⌘4), is the selected session's laps.
 
 ### Personal bests
 

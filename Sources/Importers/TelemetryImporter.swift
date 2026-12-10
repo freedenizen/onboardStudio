@@ -27,7 +27,7 @@ public enum ImportError: LocalizedError, Equatable, CustomStringConvertible {
     public var errorDescription: String? {
         switch self {
         case .unreadableText: "It is not text this app can read, so it may be damaged; export it again from the logger."
-        case .unrecognisedFormat: "It is not a data file this app reads."
+        case .unrecognisedFormat: "It is not a data file this app reads. \(FormatDetector.formatsInFull)"
         case .missingHeader:
             "The start of the file, where the logger says what it recorded, is missing or damaged; export it "
                 + "again from the logger."
@@ -86,6 +86,9 @@ public protocol TelemetryImporter: Sendable {
     /// Stable identifier such as `racerender-csv`.
     static var id: String { get }
     static var displayName: String { get }
+    /// What the format is called where the app says which files it reads (#820); its
+    /// `displayName` unless that is not what a driver would call it.
+    static var formatName: String { get }
     static var fileExtensions: [String] { get }
     static func confidence(for sniff: FileSniff) -> ImportConfidence
     /// Parses the file into a raw table. Column roles are suggested, not final.
@@ -93,6 +96,8 @@ public protocol TelemetryImporter: Sendable {
 }
 
 extension TelemetryImporter {
+    public static var formatName: String { displayName }
+
     /// Convenience: import and build a session in one step. The file is read from disk only when
     /// it has not been read lately or has changed since (#482); the session is built afresh with
     /// `options` every time, so two readers with different settings share the reading and

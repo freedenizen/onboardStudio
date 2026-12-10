@@ -216,9 +216,14 @@ extension TrackDayImport {
     /// the app went down with a corrupted heap a moment later — every time a folder already in the
     /// logbook was added again. A debug build keeps the array alive, so no test saw it.
     static func knownClip(_ clip: ClipRecord, in logbook: Logbook) -> ClipRecord? {
+        knownClip(fingerprint: clip.fingerprint, in: logbook)
+    }
+
+    /// The same, by the fingerprint alone (`ClipMatcher.fingerprint(of:)`).
+    static func knownClip(fingerprint: String, in logbook: Logbook) -> ClipRecord? {
         let days = logbook.days()
         for day in days {
-            if let known = day.clips.first(where: { $0.fingerprint == clip.fingerprint }) { return known }
+            if let known = day.clips.first(where: { $0.fingerprint == fingerprint }) { return known }
         }
         return nil
     }
@@ -271,6 +276,8 @@ extension TrackDayImport {
             var onDay = batch
             onDay.day = day
             onDay.strays = .ontoTheDay
+            // The whole recording is read through for it, which a long one takes a while over.
+            tell(.videoGPS)
             switch read(first, in: logbook, batch: onDay) {
             case .read(let reading) where isMomentFilmed(reading.entry, clip: clip, shortest: batch.shortestSession):
                 // A few seconds that time nothing: kept on the day as a clip, not a session (#790).

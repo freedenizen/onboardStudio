@@ -116,27 +116,39 @@ struct TourCallouts: View {
 struct TourOverlay: View {
     @Bindable var editor: EditorModel
 
-    static let steps: [TourStep] = [
-        TourStep(
-            title: "Inputs and objects",
-            text: "The sidebar lists your videos, data files and the gauges drawn on top. Add a video with the "
-                + "toolbar or drop files anywhere in the window.",
-            subjects: [.leading]),
-        TourStep(
-            title: "Preview and timeline",
-            text: "The preview is the exact exported frame; drag objects to move them. Below it, the timeline shows "
-                + "each video as a bar you can drag, trim at its edges and zoom (⌘= / ⌘−); segments switch "
-                + "layouts over time.",
-            subjects: [.center]),
-        TourStep(
-            title: "Inspector",
-            text: "Everything about the selected input or object lives here: sync, picture, clips, gauge design. "
-                + "With nothing selected it shows the project settings, Getting Started first.",
-            subjects: [.trailing]),
-    ]
+    @AppStorage(Preferences.showGettingStarted.key) private var showGettingStarted = true
+
+    /// The steps, with every card off the Getting Started list while the inspector shows it: the
+    /// second sat on it and hid the open step and its buttons (#820).
+    static func steps(gettingStartedShowing: Bool) -> [TourStep] {
+        let subjects = EditorTour.subjects
+        let keepsClear = EditorTour.keepsClear(gettingStartedShowing: gettingStartedShowing)
+        return [
+            TourStep(
+                title: "Inputs and objects",
+                text: "The sidebar lists your videos, data files and the gauges drawn on top. Add a video with the "
+                    + "toolbar or drop files anywhere in the window.",
+                subjects: subjects[0], keepsClear: keepsClear),
+            TourStep(
+                title: "Preview and timeline",
+                text: "The preview is the exact exported frame; drag objects to move them. Below it, the timeline "
+                    + "shows each video as a bar you can drag, trim at its edges and zoom (⌘= / ⌘−); segments "
+                    + "switch layouts over time.",
+                subjects: subjects[1], keepsClear: keepsClear),
+            TourStep(
+                title: "Inspector",
+                text: "Everything about the selected input or object lives here: sync, picture, clips, gauge "
+                    + "design. With nothing selected it shows the project settings, Getting Started first.",
+                subjects: subjects[2], keepsClear: keepsClear),
+        ]
+    }
+
+    private var gettingStartedShowing: Bool {
+        showGettingStarted && editor.showInspector && editor.inspectsProject
+    }
 
     var body: some View {
-        TourCallouts(steps: Self.steps, step: $editor.tourStep)
+        TourCallouts(steps: Self.steps(gettingStartedShowing: gettingStartedShowing), step: $editor.tourStep)
             // A sheet is not part of the tour: files dropped on the window mid-tour brought the
             // import sheet up with a callout left under it (#672).
             .onChange(of: editor.trackDayRequest?.id) { _, request in if request != nil { editor.tourStep = nil } }

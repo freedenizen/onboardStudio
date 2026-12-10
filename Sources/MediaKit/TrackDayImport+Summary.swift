@@ -97,20 +97,62 @@ extension TrackDayImport {
             + CameraChapters.group(found.filter(ClipMatcher.isClip)).count
     }
 
+    /// What the reading is doing that takes a while (#820): the sheet sat at "Reading 15 of
+    /// 15" with a full bar for a minute, saying nothing of it.
+    public enum Stage: Sendable, Equatable {
+        /// Reading the file: what it is, and whether the logbook has it.
+        case file
+        /// A recording that matched no logger session, read for its own GPS as a session of
+        /// its own: the whole video is read through, minutes of footage.
+        case videoGPS
+        /// Every file is read; those that waited for a second file of their day are being
+        /// put on one (#655).
+        case filing
+    }
+
     /// Where a batch has got to, for a progress bar that knows its total (#665): the file being
     /// read is `index + 1` of `count`. A recording in chapters is one.
     public struct Step: Sendable, Equatable {
         public var index: Int
         public var count: Int
         public var name: String
+        public var kind: Stage
 
-        public init(index: Int, count: Int, name: String) {
+        public init(index: Int, count: Int, name: String, kind: Stage = .file) {
             self.index = index
             self.count = count
             self.name = name
+            self.kind = kind
+        }
+
+        /// The same file, or the end of the files, now doing `kind`.
+        public func entering(_ kind: Stage) -> Step {
+            var step = self
+            step.kind = kind
+            if kind == .filing { step.index = count }
+            return step
         }
 
         /// "Reading 3 of 20: session_3.csv…"
-        public var sentence: String { "Reading \(index + 1) of \(count): \(name)…" }
+        public var sentence: String {
+            switch kind {
+            case .file: "Reading \(index + 1) of \(count): \(name)…"
+            case .videoGPS:
+                "Reading \(index + 1) of \(count): no session was logged during \(name), so its own GPS is read…"
+            case .filing: "Putting the files read on their days…"
+            }
+        }
+
+        /// How far through, as a bar shows it: the files before this one, while a file is read;
+        /// `nil`, a bar that only says it is busy, while a whole video is read or the files are
+        /// filed, which take as long as they take whatever the count says.
+        public var fraction: Double? {
+            kind == .file ? Double(index) / Double(max(count, 1)) : nil
+        }
     }
+
+    /// Told what the file in hand is doing, from deep in the reading (`run`'s `stage`).
+    @TaskLocal static var told: (@Sendable (Stage) -> Void)?
+
+    static func tell(_ kind: Stage) { told?(kind) }
 }

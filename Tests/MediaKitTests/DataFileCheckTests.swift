@@ -1,4 +1,5 @@
 import Foundation
+import Importers
 import Testing
 
 @testable import MediaKit
@@ -20,10 +21,12 @@ struct DataFileCheckTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let notes = folder.appending(path: "notes.txt")
         try Data("Tyre pressures to try next time.\nBring the torque wrench.\n".utf8).write(to: notes)
+        // And which ones it does read (#820), RaceChrono Pro CSV v3 among them.
         #expect(
             DataFileCheck.refusal(of: notes)
-                == "“notes.txt” was not added: it is not a data file this app reads. "
-                + "Help ▸ Supported Data Formats lists the ones it does.")
+                == "“notes.txt” was not added: it is not a data file this app reads; it reads RaceRender CSV, "
+                + "RaceChrono Pro CSV v3, RaceChrono .rcz and \(FormatDetector.importers.count - 3) more "
+                + "(Help ▸ Supported Data Formats).")
         // A picture is no logger's file either.
         #expect(DataFileCheck.refusal(of: Self.fixtures.appending(path: "arrow.png")) != nil)
     }

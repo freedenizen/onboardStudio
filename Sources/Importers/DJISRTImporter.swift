@@ -8,6 +8,7 @@ import TelemetryKit
 public struct DJISRTImporter: TelemetryImporter {
     public static let id = "dji-srt"
     public static let displayName = "DJI SRT"
+    public static let formatName = "DJI .srt"
     public static let fileExtensions = ["srt"]
 
     public init() {}

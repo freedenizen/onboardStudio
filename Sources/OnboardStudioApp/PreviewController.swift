@@ -26,6 +26,12 @@ final class PreviewController {
     /// Told of every move of the playhead. The editor uses it to follow what changes at segment
     /// boundaries without making every view that shows objects depend on `currentTime` (#279).
     @ObservationIgnored var onTimeChange: ((Double) -> Void)?
+    /// Where the next composition installed opens, rather than where the playhead is: a reopened
+    /// project's place (#820). Taken once.
+    @ObservationIgnored var pendingSeek: Double?
+    /// The editor remembering where the stopped playhead rests, half a second after it last moved
+    /// (#820): a drag along the ruler moves it sixty times a second.
+    @ObservationIgnored var remembering: Task<Void, Never>?
 
     init() {
         player.actionAtItemEnd = .pause
@@ -54,7 +60,8 @@ final class PreviewController {
     /// Installs a freshly compiled composition (inputs changed), keeping the playhead.
     func replace(with compiled: CompiledComposition) {
         let wasPlaying = isPlaying
-        let time = currentTime
+        let time = pendingSeek ?? currentTime
+        pendingSeek = nil
         self.compiled = compiled
         duration = compiled.duration
         let item = AVPlayerItem(asset: compiled.composition)

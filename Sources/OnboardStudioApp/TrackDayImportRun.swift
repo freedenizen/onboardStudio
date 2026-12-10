@@ -110,10 +110,18 @@ import SwiftUI
                 self?.step = TrackDayImport.Step(index: index, count: count, name: url.lastPathComponent)
             }
         }
+        // What the file in hand goes on to that takes a while, or the filing at the end (#820).
+        let stage: @Sendable (TrackDayImport.Stage) -> Void = { [weak self] kind in
+            Task { @MainActor in
+                guard let self, self.phase == .reading else { return }
+                self.step = self.step?.entering(kind)
+            }
+        }
         let task = Task.detached(priority: .userInitiated) {
             // A file that is not from the chosen day waits for the question, rather than going on
             // the day whatever it says (#456).
-            await TrackDayImport.run(urls, into: logbook, tracks: tracks, day: day, strays: .kept, progress: reading)
+            await TrackDayImport.run(
+                urls, into: logbook, tracks: tracks, day: day, strays: .kept, progress: reading, stage: stage)
         }
         self.reading = task
         let result = await task.value

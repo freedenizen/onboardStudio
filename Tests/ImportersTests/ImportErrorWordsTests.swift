@@ -29,7 +29,10 @@ struct ImportErrorWordsTests {
         #expect(
             ImportError.malformed("truncated data message").localizedDescription
                 == "It is damaged or cut short; export it again from the logger.")
-        #expect(ImportError.unrecognisedFormat.localizedDescription == "It is not a data file this app reads.")
+        // And which ones it does (#820).
+        #expect(
+            ImportError.unrecognisedFormat.localizedDescription
+                == "It is not a data file this app reads. \(FormatDetector.formatsInFull)")
         #expect(ImportError.missingColumn("Time").localizedDescription.contains("no Time column"))
     }
 

@@ -19,4 +19,32 @@ extension EditorModel {
         let time = project.timeline.resolutionTime(at: currentTime)
         if time != playheadResolutionTime { playheadResolutionTime = time }
     }
+
+    /// Every move of the playhead: what is resolved at it, and where it was left (#820).
+    func playheadDidMove() {
+        followPlayhead()
+        playheadMoved()
+    }
+
+    /// A move while stopped is remembered half a second after the last one.
+    func playheadMoved() {
+        guard !preview.isPlaying, preview.pendingSeek == nil else { return }
+        preview.remembering?.cancel()
+        preview.remembering = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            self?.rememberPlayhead()
+        }
+    }
+
+    /// Remembers where the playhead is, for the next time this project opens: when playback stops,
+    /// on a move while stopped, and as the window goes. Outside the project, so moving the
+    /// playhead never marks it edited. Not before the project has a picture and has been put back
+    /// where it was, or its start would be remembered over that place.
+    func rememberPlayhead() {
+        guard preview.pendingSeek == nil, preview.compiled != nil, !preview.isPlaying, let url = savedURL else {
+            return
+        }
+        PlayheadMemory.app.remember(currentTime, for: url)
+    }
 }
