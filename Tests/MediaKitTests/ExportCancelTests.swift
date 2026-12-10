@@ -85,9 +85,10 @@ extension ExporterTests {
     /// reader away from under it: stopping it there crashed the app in AVFoundation (#816). The
     /// overlay cancels the export from inside the drawing of the frame the pump is waiting for —
     /// the first, before the reader has read ahead, or a later one — and holds that frame, so the
-    /// cancel lands mid-copy on any machine rather than by luck. The crash itself needs frames
-    /// and timing this Mac does not give the fixture, so the test holds the job to what prevents
-    /// it: no block is inside a sample when the reader and writer are stopped.
+    /// cancel lands mid-copy on any machine rather than by luck. Without the fix such a cancel
+    /// sometimes crashes the process and otherwise leaves the reader stopped mid-sample, so the
+    /// test holds the job to the condition — no block is inside a sample when the reader and
+    /// writer are stopped — and fails every time rather than some of the time.
     @Test(arguments: [1, 2, 4, 9])
     func anExportCancelledMidFrameWaitsForTheFrame(cancellingAtFrame frame: Int) async throws {
         for attempt in 0..<3 {
