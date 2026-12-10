@@ -403,6 +403,10 @@ extension Coach {
             "Fewer than three complete laps: nothing to say about consistency."
         case .traffic(let labels):
             "Marked as traffic or a flag, so not coached: turn \(labels.joined(separator: ", "))."
+        case .gChannelsDoNotFollowCar:
+            "Lateral G and Longitudinal G do not follow the car's motion from the GPS, so they look mapped to the "
+                + "wrong channels. Grip and braking here are read from the GPS instead. Check them in "
+                + "Project ▸ Map Attributes… in the app."
         }
     }
 }

@@ -308,6 +308,16 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// `Project.migrateIfNeeded()` on the inputs of a project saved at schema 9 or earlier;
     /// `false` for every input since.
     public var legacyUnsoundSpeedShown = false
+    /// Coaching's gap between the two laps is the delta where the reference lap ends, rather than
+    /// the difference of the two lap times printed beside it, as builds before #818 read it. Set by
+    /// `Project.migrateIfNeeded()` on the inputs of a project saved at schema 11 or earlier;
+    /// `false` for every input since.
+    public var legacyGapAtReferenceEnd = false
+    /// Coaching reads grip and braking from the mapped Lateral G and Longitudinal G whether or not
+    /// they follow the car's motion from the GPS, as builds before #818 did. Set by
+    /// `Project.migrateIfNeeded()` on the inputs of a project saved at schema 11 or earlier;
+    /// `false` for every input since.
+    public var legacyMappedGUnchecked = false
     /// The longest stretch of unsound GPS, in seconds, whose speed is bridged from the sound
     /// readings either side (#780); a longer one shows no reading. Read only when
     /// `legacyUnsoundSpeedShown` is off.
@@ -360,7 +370,7 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case resampleHertz, smoothingSeconds, calculatedFields, lapLine, runFinishLine, sectors, circuitID
         case cornerLabels, turnNames, turnsSetByHand, configuration, trim
         case logbookEntryID, legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
-            legacyNoGripNotes, legacyUnsoundSpeedShown
+            legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked
         case measuresPerformance, unsoundBridgeSeconds
     }
 
@@ -412,6 +422,9 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         legacyNoGripNotes = try c.decodeIfPresent(Bool.self, forKey: .legacyNoGripNotes) ?? false
         // Absent before schema 10; the migration sets it on an older project.
         legacyUnsoundSpeedShown = try c.decodeIfPresent(Bool.self, forKey: .legacyUnsoundSpeedShown) ?? false
+        // Absent before schema 12; the migration sets them on an older project.
+        legacyGapAtReferenceEnd = try c.decodeIfPresent(Bool.self, forKey: .legacyGapAtReferenceEnd) ?? false
+        legacyMappedGUnchecked = try c.decodeIfPresent(Bool.self, forKey: .legacyMappedGUnchecked) ?? false
         // Absent before schema 10, where the flag above keeps every reading, so it is never read.
         unsoundBridgeSeconds =
             try c.decodeIfPresent(Double.self, forKey: .unsoundBridgeSeconds) ?? Self.defaultUnsoundBridgeSeconds

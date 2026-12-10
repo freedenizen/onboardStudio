@@ -444,6 +444,15 @@ with *Keep a little brake on as you turn in…* added to what to try. **Trends**
 grip used and its share of the lap near the limit once two sessions at the circuit have been read,
 each against the car's grip in that session's conditions.
 
+Coaching reads the G from the logger's **Lateral G** and **Longitudinal G** when the file has them
+mapped, and from the GPS when it does not. It first checks that the two follow the car: braking and
+cornering as the GPS saw them on the same lap. Two attributes mapped the wrong way round, or to a
+channel that is not acceleration, would put cornering where braking should be and read more than all
+of the grip, so when they do not follow the car the lap's grip and braking are read from the GPS,
+both laps alike, and the window says so ([What the analysis reads](#what-the-analysis-reads)). A
+logger that counts a left turn as positive, as RaceChrono does, follows the car. A project saved by
+an earlier build reads its mapped G unchecked, as it did.
+
 ### The garage: your cars
 
 The cars in the sidebar are the **garage**. Choose one and its card is above its sessions: how many
@@ -1858,7 +1867,11 @@ without adding its file to the project. Two laps of one session are matched metr
 follow the same line; when you drove a corner two different ways on purpose, turn on **Line up by
 position** and they are matched by where the car was instead (undoable, saved with the project).
 
-The headline says how far behind the lap finished. Below it the **top three opportunities** are
+The headline says how far behind the lap finished: the difference of the two lap times printed
+beside it, so *Lap 2 (1:56.90) against your session best (Lap 4, 1:56.88): 0.02 s behind* adds up
+however the laps are lined up. A project saved by an earlier build keeps the gap it gave, which was
+read where the reference lap ended on the track and could come out a few hundredths short when your
+lap ran a few metres longer. Below it the **top three opportunities** are
 cards, their advice in full: which turn, how much time and in which phase (braking, entry, apex or exit), what happened
 ("Braked 22 m earlier than your session best", "Minimum speed 4 km/h lower, 12 m later", "Coasted
 0.49 s longer") and what to try next time, phrased as something to try and see. A corner you drive
@@ -1992,7 +2005,10 @@ a notes app. Files are named for the track and the lap (`Sonoma – Lap 2 coachi
 
 When the data file has no brake or throttle channel (a GoPro, a phone), the brake and throttle
 points are worked out from speed and the notes say so (*No pedal channels: brake and throttle
-points worked out from speed*). Under the headline the window says how the two laps were laid over
+points worked out from speed*). When the mapped **Lateral G** and **Longitudinal G** do not follow
+the car's motion from the GPS, the window says they look mapped to the wrong channels and that grip
+and braking are read from the GPS instead, with **Map Attributes…** under it to put them right; the
+coaching sheet and `onboard coach` say the same. Under the headline the window says how the two laps were laid over
 each other — by distance travelled, or by where the car was on the track — and, when that match is
 rough, that small gaps may not be real. Notes are in mph and feet when the
 app's speed unit is mph — chosen in Settings, or your region's when Settings say *Automatic* — and

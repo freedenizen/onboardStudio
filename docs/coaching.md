@@ -232,7 +232,16 @@ alignment (by distance within a session, by position across two, unless the opti
 otherwise), corners found on the **reference** and read on the lap at the aligned place, the
 comparison per corner, the opportunities, consistency and a list of warnings for the window to
 say out loud (alignment fell back; pedals read from the speed trace; a spliced reference changes
-lap inside these corners; too few laps to judge consistency).
+lap inside these corners; too few laps to judge consistency; recorded G that does not follow the
+car).
+
+**The gap.** `CoachingAnalysis.totalLoss` is the difference of the two lap times as the headline
+prints them, each to hundredths (#818), so *Lap 2 (1:56.90) against … (1:56.88): 0.02 s behind*
+adds up. `LapDeltaTrace.total` is something else: the delta where the reference lap ends, read
+wherever the alignment matched that place on the lap, which leaves a lap that ran a few metres
+further with those metres still to go (0.14 s short by distance in the v0.40.0 review). The corner
+losses stay on the trace. A session from a project saved at schema 11 or earlier has
+`legacyGapAtReferenceEnd` and keeps the trace's end, which its debrief's title card drew.
 
 **Ranking.** Corners that lost at least 0.03 s, biggest loss first; the phase with the largest
 loss is the opportunity's phase. A corner whose loss the next corner wins back entirely is a
@@ -371,6 +380,25 @@ lap used ten points less. For losses of the coasting, over-slowing and braking k
 adds *Keep a little brake on as you turn in…* to the suggestion. Corner Callouts draw these, so a
 session from a project saved at schema 7 or earlier has `legacyNoGripNotes` and says nothing of
 grip.
+
+**Recorded G that does not follow the car (#818).** In a project the recorded `lateralG` and
+`longitudinalG` are whatever the user mapped. Mapped to the wrong accelerometer axes, cornering
+fell in the envelope's accelerating direction, where the reach is small, and a corner read more
+than 100% of the grip. So `GChannelCheck` sets each recorded axis of a lap against what the GPS
+says on the same lap — `LapProfile`'s own derivation, longitudinal from the speed trace, lateral
+from speed and the bend of the path — after smoothing the recorded trace as the derived one is.
+Pearson correlation over the lap: longitudinal must reach
+`GChannelCheck.Options.minimumLongitudinalCorrelation` (0.5) with its sign, since braking is
+negative on every logger; lateral `minimumLateralCorrelation` (0.5) of either sign, since ISO 8855
+loggers (RaceChrono) make a left turn positive. An axis the GPS shows less than `minimumSpreadG`
+(0.05 g standard deviation) on is not judged. On the synthetic circuit the right channels correlate
+above 0.9 and swapped axes, a reversed longitudinal sign or an unrelated channel fail. When either
+the lap or the reference fails, both are read with `LapProfile.readingGFromGPS()` — grip, peak
+braking, brake and throttle points taken from G — so a card never sets a wrong channel against a
+right one, and the analysis carries `CoachingWarning.gChannelsDoNotFollowCar`. Consistency and the
+traffic suggestions check each lap the same way. The thresholds are `CoachingOptions.gChannels`. A
+session from a project saved at schema 11 or earlier has `legacyMappedGUnchecked` and reads its
+mapped G as before. The video's G plot still draws what is mapped (#817).
 
 ## On the command line (#320)
 

@@ -69,6 +69,8 @@ extension ProjectCompiler {
         options.legacyCornersOnlyDropped = settings.legacyCornersOnlyDropped
         options.legacyExactDistances = settings.legacyExactDistances
         options.legacyNoGripNotes = settings.legacyNoGripNotes
+        options.legacyGapAtReferenceEnd = settings.legacyGapAtReferenceEnd
+        options.legacyMappedGUnchecked = settings.legacyMappedGUnchecked
         var session: TelemetrySession
         if let importerID = settings.importerID {
             guard let importer = FormatDetector.importers.first(where: { type(of: $0).id == importerID }) else {
