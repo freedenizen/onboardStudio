@@ -132,6 +132,12 @@ final class ExportJob: @unchecked Sendable {
     private let timeMap: TimeMap
     private let onProgress: @Sendable (ExportProgress) -> Void
     private let frames = Counter()
+    /// How many pump blocks are inside a sample — copying it from the reader or appending it to
+    /// the writer — right now.
+    private let sampling = Counter()
+    /// Whether a pump block was inside a sample when the reader and writer were stopped; never true
+    /// since #816, and read by the test that holds it to that.
+    private(set) var stoppedMidSample = false
     private let outputURL: URL
     private let spherical: Bool
     private let frameRate: Double
@@ -234,6 +240,15 @@ final class ExportJob: @unchecked Sendable {
             do {
                 try await group.waitForAll()
             } catch {
+                // The first pump to stop does not stop the others, and a pump still running may be
+                // inside `copyNextSampleBuffer()`: stopping the reader under it crashed the app
+                // (#816). Every pump is stopped and waited for — each waits for its own block —
+                // before the reader and writer are.
+                group.cancelAll()
+                while true {
+                    do { if try await group.next() == nil { break } } catch {}
+                }
+                stoppedMidSample = sampling.value > 0
                 reader.cancelReading()
                 writer.cancelWriting()
                 // What was written so far is no video: the file the writer opened and the copy it
@@ -283,6 +298,9 @@ final class ExportJob: @unchecked Sendable {
     /// The block below runs on a dispatch queue, where there is no current task: `Task.isCancelled`
     /// read there is always false, and a cancelled export went on to its last frame while the
     /// sheet said it was over (#663). Cancellation is caught on the task and carried in as a flag.
+    ///
+    /// The pump does not return while its block is in the middle of a sample, so `run` never stops
+    /// the reader and writer under one that is using them (#816).
     private func pump(
         from output: AVAssetReaderOutput,
         to input: AVAssetWriterInput,
@@ -291,42 +309,57 @@ final class ExportJob: @unchecked Sendable {
     ) async throws {
         let queue = DispatchQueue(label: "onboard.export.\(label)")
         let pending = PendingPump()
+        let sampling = sampling
         // AVFoundation invokes the block only on `queue`, serially, so these captures are safe.
         nonisolated(unsafe) let output = output
         nonisolated(unsafe) let input = input
-        try await withTaskCancellationHandler {
-            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
-                // Cancelled before it began: nothing is asked of the writer at all.
-                guard pending.park(continuation) else {
-                    continuation.resume(throwing: ExportError.cancelled)
-                    return
+        let outcome: Result<Void, Error>
+        do {
+            try await withTaskCancellationHandler {
+                try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                    // Cancelled before it began: nothing is asked of the writer at all.
+                    guard pending.park(continuation) else {
+                        continuation.resume(throwing: ExportError.cancelled)
+                        return
+                    }
+                    input.requestMediaDataWhenReady(on: queue) {
+                        // One pool per sample: a ready writer can take hundreds of frames in one
+                        // call, and every decoded frame and composited buffer is autoreleased.
+                        // Settled from outside is cancelled, and `run` stops the writer itself: a
+                        // call after that touches neither the reader nor the writer.
+                        while !pending.isSettled, input.isReadyForMoreMediaData,
+                            autoreleasepool(invoking: { () -> Bool in
+                                sampling.increment()
+                                defer { sampling.decrement() }
+                                guard let sample = output.copyNextSampleBuffer() else {
+                                    input.markAsFinished()
+                                    pending.settle(.success(()))
+                                    return false
+                                }
+                                if !input.append(sample) {
+                                    input.markAsFinished()
+                                    pending.settle(.failure(ExportError.writerFailed("append rejected")))
+                                    return false
+                                }
+                                onSample(CMSampleBufferGetPresentationTimeStamp(sample).seconds)
+                                return true
+                            })
+                        {}
+                    }
                 }
-                input.requestMediaDataWhenReady(on: queue) {
-                    // One pool per sample: a ready writer can take hundreds of frames in one call,
-                    // and every decoded frame and composited buffer is autoreleased.
-                    while input.isReadyForMoreMediaData,
-                        autoreleasepool(invoking: { () -> Bool in
-                            // Settled from outside is cancelled: `run` stops the writer itself.
-                            if pending.isSettled { return false }
-                            guard let sample = output.copyNextSampleBuffer() else {
-                                input.markAsFinished()
-                                pending.settle(.success(()))
-                                return false
-                            }
-                            if !input.append(sample) {
-                                input.markAsFinished()
-                                pending.settle(.failure(ExportError.writerFailed("append rejected")))
-                                return false
-                            }
-                            onSample(CMSampleBufferGetPresentationTimeStamp(sample).seconds)
-                            return true
-                        })
-                    {}
-                }
+            } onCancel: {
+                pending.settle(.failure(ExportError.cancelled))
             }
-        } onCancel: {
-            pending.settle(.failure(ExportError.cancelled))
+            outcome = .success(())
+        } catch {
+            outcome = .failure(error)
         }
+        // Settled from outside, the block may still be in the middle of a sample. The queue is
+        // serial, so once this has run that block has returned (#816).
+        await withCheckedContinuation { (drained: CheckedContinuation<Void, Never>) in
+            queue.async { drained.resume() }
+        }
+        try outcome.get()
     }
 }
 
@@ -373,4 +406,5 @@ final class Counter: @unchecked Sendable {
             return count
         }
     }
+    func decrement() { lock.withLock { count -= 1 } }
 }
