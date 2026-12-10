@@ -110,7 +110,7 @@ struct EditorView: View {
             // Where the playhead was left when the project was last open (#820), before the first
             // compile installs a picture to show it on.
             if editor.preview.compiled == nil, let fileURL {
-                editor.preview.pendingSeek = PlayheadMemory.app.time(for: fileURL)
+                editor.preview.pendingSeek = UITestSupport.playheadMemory.time(for: fileURL)
             }
             editor.scheduleCompile()
         }

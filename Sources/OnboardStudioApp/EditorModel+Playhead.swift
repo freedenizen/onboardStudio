@@ -1,3 +1,4 @@
+import Foundation
 import ProjectModel
 
 /// What the editor shows at the playhead, followed at segment boundaries rather than on every
@@ -45,6 +46,22 @@ extension EditorModel {
         guard preview.pendingSeek == nil, preview.compiled != nil, !preview.isPlaying, let url = savedURL else {
             return
         }
-        PlayheadMemory.app.remember(currentTime, for: url)
+        UITestSupport.playheadMemory.remember(currentTime, for: url)
     }
+}
+
+extension UITestSupport {
+    /// Where each project's playhead was left (#820): the app's preferences, and under the UI tests
+    /// a store of their own, emptied at launch, as `paneDefaults` is — a test that left a fixture's
+    /// playhead somewhere moved where the next one started, and a run by hand wrote the fixtures'
+    /// paths into the developer's own preferences. `-keepPlayheads YES` keeps what the launch
+    /// before left, for the test that quits and opens the project again.
+    static let playheadMemory: PlayheadMemory = {
+        let suite = "com.freedenizen.onboardstudio.uitests.playheads"
+        guard isActive else { return .app }
+        if !UserDefaults.standard.bool(forKey: "keepPlayheads") {
+            UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        }
+        return PlayheadMemory(suiteName: suite)
+    }()
 }
