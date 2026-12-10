@@ -9,6 +9,9 @@ public struct CoachingOptions: Sendable, Hashable {
     /// knows it, else the two laps' own.
     public var gripEnvelope: GripEnvelope?
     public var grip = GripUse.Options()
+    /// How closely recorded G must follow the car's motion from the GPS to be read (#818); a lap
+    /// whose G does not is read from the GPS, and the analysis warns.
+    public var gChannels = GChannelCheck.Options()
     public var stepMeters = 2.0
     /// How the two laps are lined up; `nil` picks by distance within one session and by position
     /// across two.
@@ -117,6 +120,12 @@ public enum CoachingWarning: Sendable, Equatable, Codable {
     /// These corners are marked as traffic or a flag on the lap or the reference (#571), and are
     /// not coached.
     case traffic(labels: [String])
+    /// The recorded Lateral G and Longitudinal G did not follow the car's motion from the GPS on
+    /// these laps, so grip and braking were read from the GPS instead (#818). Either a mapping
+    /// names the wrong channels or the logger's own were off — calibrating, or moved in the car.
+    /// `mappedByUser` when a mapping the user made names either of them
+    /// (`TelemetrySession.mappedByUser`), which is when Map Attributes can help.
+    case gChannelsDoNotFollowCar(mappedByUser: Bool)
 }
 
 /// One lap read against a reference: the delta, every corner, the opportunities in order, and
@@ -138,9 +147,31 @@ public struct CoachingAnalysis: Sendable {
     /// also on its corners.
     public var suggestions: [TrafficSuggestion] = []
 
+    /// The gap is the delta where the reference lap ends, as builds before #818 read it: set from a
+    /// session whose project was saved by one of them (`TelemetrySession.legacyGapAtReferenceEnd`).
+    public var gapAtReferenceEnd = false
+    /// Whether the lap's or the reference's recorded G did not follow the car's motion from the
+    /// GPS, so everything read from G was read from the GPS instead (#818).
+    public var gFromGPS = false
+
     public var top: [Opportunity] { Array(opportunities.prefix(options.topCount)) }
-    /// Seconds the lap lost to the reference over the whole lap.
-    public var totalLoss: Double { delta.total }
+    /// Seconds the lap finished behind (+) or ahead of (−) the reference: the difference of the
+    /// two lap times as the headline prints them, each to hundredths, so "Lap 2 (1:56.90) against
+    /// … (1:56.88): 0.02 s behind" always adds up, whatever the alignment (#818). The delta trace
+    /// ends where the reference lap ends, which is short of the lap's own finish when the lap ran
+    /// a few metres longer.
+    public var totalLoss: Double {
+        if gapAtReferenceEnd { return delta.total }
+        return Self.lapTimeDifference(lap.duration, reference.duration)
+    }
+
+    /// `lap − reference` in seconds, each as `TimeParsing.lapTimeString(_:decimals: 2)` prints it.
+    static func lapTimeDifference(_ lap: Double, _ reference: Double) -> Double {
+        func printed(_ seconds: Double) -> Double {
+            TimeParsing.seconds(from: TimeParsing.lapTimeString(seconds, decimals: 2)) ?? seconds
+        }
+        return ((printed(lap) - printed(reference)) * 100).rounded() / 100
+    }
     /// Seconds the lap lost in the corners it was held up in (#571): part of `totalLoss`, and the
     /// part no note is about.
     public var trafficLoss: Double {
@@ -173,6 +204,9 @@ public struct CoachingAnalysis: Sendable {
         public let consistency: ConsistencyStats?
         /// The session's traffic suggestions (#572), read once for every lap measured against it.
         public let suggestions: [TrafficSuggestion]
+        /// Whether `profile` reads its G from the GPS because its recorded G did not follow the car
+        /// (#818), or because the lap measured against it did not.
+        public let gFromGPS: Bool
 
         /// `consistency` is read from `session` when `sameSession`, over the reference's corners,
         /// and so are the traffic suggestions when the options ask for them.
@@ -180,7 +214,9 @@ public struct CoachingAnalysis: Sendable {
             profile: LapProfile, phrase: String, sameSession: Bool, session: TelemetrySession,
             options: CoachingOptions = CoachingOptions()
         ) {
-            self.profile = profile
+            let checked = profile.checkingG(in: session, options: options.gChannels)
+            self.profile = checked.profile
+            gFromGPS = checked.fromGPS
             self.phrase = phrase
             self.sameSession = sameSession
             // The session's laps vote on a reference of its own; a reference from another session
@@ -191,11 +227,36 @@ public struct CoachingAnalysis: Sendable {
                 sameSession || session.turnsSetByHand
                 ? session.agreedCorners(of: profile, options: options.corners)
                 : CornerDetector.corners(of: profile, options: options.corners)
-            metrics = CornerMetrics.measure(corners: corners, of: profile, options: options.metrics)
+            metrics = CornerMetrics.measure(corners: corners, of: checked.profile, options: options.metrics)
             consistency = sameSession ? ConsistencyStats.measure(in: session, corners: corners, options: options) : nil
             suggestions =
                 sameSession && options.suggestsTraffic
                 ? TrafficSuggestions.find(in: session, corners: corners, options: options) : []
+        }
+
+        /// The same reading with the reference's G read from the GPS, for a lap whose own recorded G
+        /// does not follow the car: both sides of a comparison read G the same way (#818).
+        func readingGFromGPS(options: CoachingOptions) -> ReferenceReading {
+            guard !gFromGPS else { return self }
+            let gps = profile.readingGFromGPS()
+            return ReferenceReading(
+                profile: gps, corners: corners,
+                metrics: CornerMetrics.measure(corners: corners, of: gps, options: options.metrics), phrase: phrase,
+                sameSession: sameSession, consistency: consistency, suggestions: suggestions, gFromGPS: true)
+        }
+
+        private init(
+            profile: LapProfile, corners: [Corner], metrics: [CornerMetrics], phrase: String, sameSession: Bool,
+            consistency: ConsistencyStats?, suggestions: [TrafficSuggestion], gFromGPS: Bool
+        ) {
+            self.profile = profile
+            self.corners = corners
+            self.metrics = metrics
+            self.phrase = phrase
+            self.sameSession = sameSession
+            self.consistency = consistency
+            self.suggestions = suggestions
+            self.gFromGPS = gFromGPS
         }
     }
 
@@ -217,6 +278,12 @@ public struct CoachingAnalysis: Sendable {
         options: CoachingOptions
     ) -> CoachingAnalysis? {
         let options = options.withGPSPrecision(of: session)
+        // G that does not follow the car is read from the GPS, on both laps when on either, so a
+        // card never sets a wrong channel against a right one (#818).
+        let checked = lap.checkingG(in: session, options: options.gChannels)
+        let gFromGPS = checked.fromGPS || reading.gFromGPS
+        let lap = gFromGPS ? checked.profile.readingGFromGPS() : lap
+        let reading = gFromGPS ? reading.readingGFromGPS(options: options) : reading
         let reference = reading.profile
         let referencePhrase = reading.phrase
         let sameSession = reading.sameSession
@@ -259,12 +326,16 @@ public struct CoachingAnalysis: Sendable {
         if sameSession, consistency == nil { warnings.append(.tooFewLapsForConsistency) }
         let held = comparisons.filter { $0.traffic != nil }
         if !held.isEmpty { warnings.append(.traffic(labels: held.map(\.label))) }
+        if gFromGPS {
+            let mapped = !session.mappedByUser.isDisjoint(with: [.lateralG, .longitudinalG])
+            warnings.append(.gChannelsDoNotFollowCar(mappedByUser: mapped))
+        }
         let opportunities = Coaching.rank(
             comparisons, consistency: consistency, referencePhrase: referencePhrase, units: units, options: options)
         return CoachingAnalysis(
             lap: lap, reference: reference, referencePhrase: referencePhrase, delta: delta, corners: comparisons,
             opportunities: opportunities, consistency: consistency, warnings: warnings, options: options,
-            suggestions: reading.suggestions)
+            suggestions: reading.suggestions, gapAtReferenceEnd: session.legacyGapAtReferenceEnd, gFromGPS: gFromGPS)
     }
 }
 

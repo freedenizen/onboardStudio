@@ -63,8 +63,11 @@ public struct ConsistencyStats: Sendable, Equatable, Codable {
         guard laps.count >= 3 else { return nil }
         var readings: [Int: [CornerMetrics]] = [:]
         for entry in laps {
-            guard let profile = entry.profile ?? LapProfile(lap: entry.lap, in: session, stepMeters: options.stepMeters)
+            // Brake points come from G when no pedal is recorded: G that does not follow the car is
+            // read from the GPS, as the lap's own reading does (#818).
+            guard let read = entry.profile ?? LapProfile(lap: entry.lap, in: session, stepMeters: options.stepMeters)
             else { continue }
+            let profile = read.checkingG(in: session, options: options.gChannels).profile
             for metrics in CornerMetrics.measure(corners: corners, of: profile, options: options.metrics) {
                 if !entry.clear,
                     profile.traffic(

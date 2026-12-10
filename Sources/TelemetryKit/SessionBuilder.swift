@@ -55,6 +55,8 @@ public enum SessionBuilder {
         public var legacyExactDistances = false
         /// Coaching without grip, as before #558.
         public var legacyNoGripNotes = false
+        /// Coaching's gap at the reference lap's end, and mapped G read unchecked, as before #818.
+        public var legacyGapAtReferenceEnd = false, legacyMappedGUnchecked = false
         /// Ignore samples before this point in the file's own time (`nil` = from the beginning).
         ///
         /// Applied before anything else, so the session behaves as if the recording had started
@@ -379,5 +381,7 @@ extension TelemetrySession {
         legacyCornersOnlyDropped = options.legacyCornersOnlyDropped
         legacyExactDistances = options.legacyExactDistances
         legacyNoGripNotes = options.legacyNoGripNotes
+        legacyGapAtReferenceEnd = options.legacyGapAtReferenceEnd
+        legacyMappedGUnchecked = options.legacyMappedGUnchecked
     }
 }

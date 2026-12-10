@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 11
+    public static let currentSchemaVersion = 12
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -321,6 +321,16 @@ public struct Project: Hashable, Codable, Sendable {
             settings.legacyBestLapPhrase = true
             for index in displayObjects.indices { displayObjects[index].kind.pinTimerBestToSoFar() }
             schemaVersion = 11
+        }
+        if schemaVersion < 12 {
+            // 11 → 12 (#818): coaching's gap was the delta where the reference lap ended, and grip
+            // and braking were read from the mapped G whether or not it followed the car. The
+            // debrief's title card and Corner Callouts draw both.
+            onEveryDataInput {
+                $0.legacyGapAtReferenceEnd = true
+                $0.legacyMappedGUnchecked = true
+            }
+            schemaVersion = 12
         }
     }
 

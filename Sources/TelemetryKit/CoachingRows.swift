@@ -2,7 +2,8 @@ import Foundation
 
 /// The analysis as words and cells, the same in the window and on the command line.
 extension CoachingAnalysis {
-    /// "Lap 2 (1:56.90) against your best lap (Lap 4, 1:56.88): 0.01 s behind". The other lap is
+    /// "Lap 2 (1:56.90) against your best lap (Lap 4, 1:56.88): 0.02 s behind" — the gap is the
+    /// difference of the two times printed beside it (`totalLoss`, #818). The other lap is
     /// named once (#760): when the phrase already names it — "Sonoma, 23 Aug 2026, lap 3", "lap 3" —
     /// the parenthesis keeps its time alone.
     public func headline(lapNumber: Int, units: CoachingUnits) -> String {

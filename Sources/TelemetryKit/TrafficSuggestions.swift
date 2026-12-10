@@ -129,6 +129,9 @@ public enum TrafficSuggestions {
         guard let best = complete.compactMap(\.duration).min(), !corners.isEmpty else { return [] }
         let profiles = complete.filter { ($0.duration ?? .infinity) <= best * (1 + settings.maximumLapTolerance) }
             .compactMap { LapProfile(lap: $0, in: session, stepMeters: options.stepMeters) }
+            // Lifts are read from G without a throttle: G that does not follow the car is read from
+            // the GPS (#818).
+            .map { $0.checkingG(in: session, options: options.gChannels).profile }
         let readsLaps = profiles.count >= settings.minimumLaps
         guard readsLaps || !session.carsAhead.isEmpty || !session.pictureSamples.isEmpty else { return [] }
         let labels = session.cornerNames(for: corners).map(\.label)

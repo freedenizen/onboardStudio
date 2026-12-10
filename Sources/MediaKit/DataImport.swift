@@ -69,6 +69,8 @@ extension ProjectCompiler {
         options.legacyCornersOnlyDropped = settings.legacyCornersOnlyDropped
         options.legacyExactDistances = settings.legacyExactDistances
         options.legacyNoGripNotes = settings.legacyNoGripNotes
+        options.legacyGapAtReferenceEnd = settings.legacyGapAtReferenceEnd
+        options.legacyMappedGUnchecked = settings.legacyMappedGUnchecked
         var session: TelemetrySession
         if let importerID = settings.importerID {
             guard let importer = FormatDetector.importers.first(where: { type(of: $0).id == importerID }) else {
@@ -80,6 +82,8 @@ extension ProjectCompiler {
         }
         measurePerformance(of: &session, asked: settings.measuresPerformance)
         showSoundSpeed(of: &session, settings: settings)
+        // What the user sent where, for Coaching to say whether Map Attributes can help (#818).
+        session.mappedByUser = Set(sourceColumns.keys).union(overrides.values)
         return session
     }
 

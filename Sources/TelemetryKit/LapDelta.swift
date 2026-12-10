@@ -98,8 +98,10 @@ public struct LapDeltaTrace: Sendable {
         confidence = trust
     }
 
-    /// The delta at the end of the reference lap: the lap's time minus the reference's, when
-    /// the two are the same length.
+    /// The delta where the reference lap ends: how far behind the lap was at the place the
+    /// reference finished, read wherever the alignment matched that place on the lap. It is not the
+    /// lap-time difference: a lap that ran a few metres further has those metres still to go
+    /// there. `CoachingAnalysis.totalLoss` is the lap-time difference.
     public var total: Double { delta.last ?? 0 }
 
     /// Seconds behind (+) or ahead (−) `distance` metres into the reference lap.

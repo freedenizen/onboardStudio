@@ -336,6 +336,9 @@ extension CoachingContent {
                         ForEach(analysis.warnings.map(describe), id: \.self) { line in
                             Label(line, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
                         }
+                        if analysis.warnings.contains(.gChannelsDoNotFollowCar(mappedByUser: true)) {
+                            mapAttributes(input)
+                        }
                     }
                     .padding([.horizontal, .bottom])
                 }

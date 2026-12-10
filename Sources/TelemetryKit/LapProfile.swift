@@ -50,6 +50,8 @@ public struct LapProfile: Sendable {
     /// What to call it to the driver: "Lap 5", "Fastest rolling lap", "Optimal lap".
     public let label: String
     public let stepMeters: Double
+    /// The moving-average window of the derived channels, in metres.
+    public let smoothingMeters: Double
     /// Distance into the window at each grid point: `0, step, 2·step, …`, ending on `lengthMeters`.
     public let distances: [Double]
     /// Seconds since the window began at each grid point; never decreasing.
@@ -140,6 +142,7 @@ public struct LapProfile: Sendable {
         self.window = window
         self.label = label
         self.stepMeters = stepMeters
+        self.smoothingMeters = smoothingMeters
         self.distances = distances
         self.elapsed = elapsed
         self.times = times
@@ -170,6 +173,23 @@ public struct LapProfile: Sendable {
             smoothingPoints: max(1, Int((smoothingMeters / stepMeters).rounded())))
         self.channels = channels.merging(derived.channels) { recorded, _ in recorded }
         self.sources = sources.merging(derived.sources) { recorded, _ in recorded }
+    }
+
+    /// `base` with other channels: the same grid, times, position and pieces.
+    init(_ base: LapProfile, channels: [ChannelRole: [Double]], sources: [ChannelRole: Source]) {
+        window = base.window
+        label = base.label
+        stepMeters = base.stepMeters
+        smoothingMeters = base.smoothingMeters
+        distances = base.distances
+        elapsed = base.elapsed
+        times = base.times
+        latitude = base.latitude
+        longitude = base.longitude
+        heading = base.heading
+        pieces = base.pieces
+        self.channels = channels
+        self.sources = sources
     }
 
     /// The grid points of `window` and the session time at each; `nil` when the window does not
