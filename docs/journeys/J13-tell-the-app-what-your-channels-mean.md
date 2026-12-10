@@ -26,7 +26,13 @@ logger names its channels differently.*
    order, the first marked *most likely the RPM*; a name the file repeats (`distance`, `speed`) is
    listed once and says what the others are; the list opens with its first row clear of the header. Map the RPM to a
    channel that runs past the tachometer's top and the tachometer's inspector says so, naming the
-   column, its range and the scale, with **Map Attributes…**.
+   column, its range and the scale, with **Map Attributes…**; map it to a channel that sits at nought
+   while the car moves and the inspector says that instead.
+10. **The accelerometer's axes** (#817): the *From* menus of Lateral G and Longitudinal G start with
+   the axes that follow the car on that axis by the GPS, each with its range and how closely it
+   follows, gravity's axis left out; one that follows the car the other way round says *reversed*
+   and is read reversed when chosen. With one axis mapped the G plot is not done: the other stays
+   on the list, the accelerometer advice stays, and the next step says which axis is missing.
 
 Tests: `AttributeMappingUITests` (mapping units, hiding unsupplied attributes, the scope sidebar,
 the resolved source, `testTabWalksTheTableInReadingOrder`,
@@ -36,4 +42,5 @@ the resolved source, `testTabWalksTheTableInReadingOrder`,
 `ImportReportUITests.testAPressureAttributeIsMappedToAColumnAndShownInBar`,
 `testASourceChannelIsNotListedAsAnAttribute`. Model: `AttributeMappingTests`,
 `AttributeVocabularyTests`, `DisplayUnitTests`, `AttributeFilterTests`, `AttributeMappingScopeTests`,
-`LikelyChannelTests`, `SourceColumnListTests`, `ScaleCheckTests`.
+`LikelyChannelTests`, `SourceColumnListTests`, `ScaleCheckTests`, `LikelyAxesTests`, `RawAxesTests`,
+`ReversedAttributeTests`, `GPlotOneAxisTests`, `ReversedMappingTests`, `AtLowestWhileMovingTests`.

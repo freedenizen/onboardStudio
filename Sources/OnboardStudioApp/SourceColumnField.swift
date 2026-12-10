@@ -25,13 +25,28 @@ struct SourceColumnField: View {
     /// The columns with no name that behave most like this attribute, best first (#789): the menu
     /// offers them before the rest. Never chosen for the user.
     var likely: [String] = []
+    /// What a likely column's menu entry adds, by column, so the order can be trusted: how an
+    /// accelerometer axis follows the car (#817).
+    var likelyNotes: [String: String] = [:]
+    /// The likely columns that follow the car the other way round: chosen from the likeliest, they
+    /// are read reversed (#817).
+    var reversedLikely: Set<String> = []
+    /// Whether the menu offers to read the column reversed, and whether it is: for an attribute
+    /// whose sign says which way, such as Lateral G (#817).
+    var reversible = false
+    var isReversed = false
     let identifier: String
     /// The attribute's name, for what VoiceOver calls the field and its menu.
     let accessibilityName: String
     /// The window's focus, so it can put the keyboard in this field (#200).
     var focus: FocusState<AttributeFocus?>.Binding
     let focusValue: AttributeFocus
+    /// A column chosen or typed: read as it is.
     let write: (String?) -> Void
+    /// A column chosen from the likeliest, and whether it is read reversed; `write` when not given.
+    var writeLikely: ((String, Bool) -> Void)?
+    /// Read Reversed turned on or off.
+    var setReversed: ((Bool) -> Void)?
 
     @State private var text: String = ""
 
@@ -69,6 +84,11 @@ struct SourceColumnField: View {
                 .accessibilityIdentifier(identifier)
             Menu {
                 Button("Automatic") { set(nil) }
+                if reversible {
+                    // Turned round for every reader of the attribute: a G axis mounted backwards,
+                    // or counted the other way (#817).
+                    Toggle("Read Reversed", isOn: Binding(get: { isReversed }, set: { setReversed?($0) }))
+                }
                 // The likeliest first, under a header that says what they are likely to be: a
                 // range alone fits both an engine speed and a brake pressure in the thousands, and
                 // the one in view was the one picked (#789).
@@ -76,7 +96,7 @@ struct SourceColumnField: View {
                     Divider()
                     Section("Most Likely for \(accessibilityName)") {
                         ForEach(likelyMatches, id: \.self) { column in
-                            Button(title(of: column)) { set(column) }
+                            Button(likelyTitle(of: column)) { setLikely(column) }
                         }
                     }
                 }
@@ -117,7 +137,21 @@ struct SourceColumnField: View {
     /// since no header says so here — "canbus_10024 — 780 to 7,150 · 20 Hz · most likely the RPM".
     private func suggestionTitle(of column: String) -> String {
         let hint = SourceColumnList.likelyHint(for: column, among: likelyMatches, attribute: accessibilityName)
-        return hint.map { "\(title(of: column)) · \($0)" } ?? title(of: column)
+        return hint.map { "\(likelyTitle(of: column)) · \($0)" } ?? title(of: column)
+    }
+
+    /// A likely column as the menu shows it: its title, and how it follows the car when that is
+    /// what put it there — "y_acc — −1.2 to 1.4 · 25 Hz · follows the car's cornering closely ·
+    /// reversed" (#817).
+    private func likelyTitle(of column: String) -> String {
+        likelyNotes[column].map { "\(title(of: column)) · \($0)" } ?? title(of: column)
+    }
+
+    /// A likely column chosen: read reversed when it follows the car the other way round.
+    private func setLikely(_ column: String) {
+        guard let writeLikely else { return set(column) }
+        text = column
+        writeLikely(column, reversedLikely.contains(column))
     }
 
     /// What automatic amounts to, so a field nobody has filled in still says where the numbers
@@ -143,6 +177,12 @@ struct SourceColumnField: View {
     private func commit() {
         let trimmed = text.trimmingCharacters(in: .whitespaces)
         guard trimmed != (pinned ?? "") else { return }
+        // A likely column taken from the suggestions is read as the menu would read it: reversed
+        // when it follows the car the other way round, as its suggestion says (#817).
+        if let writeLikely, likelyMatches.contains(trimmed) {
+            writeLikely(trimmed, reversedLikely.contains(trimmed))
+            return
+        }
         write(trimmed.isEmpty ? nil : trimmed)
     }
 }

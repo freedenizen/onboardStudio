@@ -183,7 +183,9 @@ says what it is in the attribute table. The data file's inspector counts them ab
 Attributes…** and says that RaceChrono's CSV export of the same session carries the names (#657;
 `UnnamedChannels`). The accelerometer's three channels come in as `x_acc`, `y_acc` and `z_acc`, the
 device's own axes: the archive does not say how the logger was mounted, so neither lateral nor
-longitudinal G is derived from them, and the same notice says to map two of them. Every device samples on its own clock, so the table's time
+longitudinal G is derived from them, and the same notice says to map two of them until both are
+mapped. The attribute window offers the likeliest axis for each first, read against the GPS's
+acceleration, and reads one that follows the car the other way round reversed (#817). Every device samples on its own clock, so the table's time
 axis is the union of all of them and each channel keeps the times it was really recorded at.
 
 Scales were derived by importing one session both ways and matching the archive against the CSV

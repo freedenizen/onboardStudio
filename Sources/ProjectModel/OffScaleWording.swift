@@ -19,11 +19,23 @@ public enum OffScaleWording {
         let ends = "\(number(scale.lowerBound, locale)) to \(number(scale.upperBound, locale))"
         let above = excursion.isAbove(thresholds)
         let below = excursion.isBelow(thresholds)
+        let what = column == nil ? "that" : "that column"
+        // At rest where it never rests (#817): "at the bottom of its scale (0) for 64% of the time
+        // the car is moving".
+        let resting =
+            excursion.isAtLowestWhileMoving(thresholds)
+            ? "at the bottom of its scale (\(number(scale.lowerBound, locale))) for "
+                + "\(percent(excursion.shareAtLowestWhileMoving ?? 0, locale)) of the time the car is moving"
+            : nil
+        guard above || below else {
+            return "This \(noun) reads \(source), which runs from \(range): \(resting ?? "on its scale"). "
+                + "If \(what) is not the \(attribute), choose another in Map Attributes."
+        }
         let place = above && below ? "outside" : above ? "above" : "below"
         let share = (above ? excursion.shareAbove : 0) + (below ? excursion.shareBelow : 0)
-        let what = column == nil ? "that" : "that column"
+        let also = resting.map { ", and \($0)" } ?? ""
         return "This \(noun) reads \(source), which runs from \(range): \(place) its scale of \(ends) for "
-            + "\(percent(share, locale)) of the session. If \(what) is not the \(attribute), choose another in "
+            + "\(percent(share, locale)) of the session\(also). If \(what) is not the \(attribute), choose another in "
             + "Map Attributes, or change the scale below."
     }
 
@@ -35,10 +47,26 @@ public enum OffScaleWording {
     /// The next step's detail, short enough for three lines beside the bar's buttons (#755):
     /// "Tachometer reads past its scale for much of the session, so it may read the wrong column.
     /// Choose another in Map Attributes, or change its scale."
-    public static func detail(_ labels: [String]) -> String {
+    ///
+    /// `atLowest` is how many of them only sit at the bottom of their scales while the car moves,
+    /// rather than reading past an end (#817): "Tachometer sits at the bottom of its scale while
+    /// the car moves, so it may read the wrong column. Choose another in Map Attributes."
+    public static func detail(_ labels: [String], atLowest: Int = 0) -> String {
         let shown = Array(labels.prefix(3))
         let rest = labels.count - shown.count
         let names = ListFormatter.localizedString(byJoining: rest > 0 ? shown + ["\(rest) more"] : shown)
+        if atLowest > 0, atLowest >= labels.count {
+            if labels.count == 1 {
+                return "\(names) sits at the bottom of its scale while the car moves, so it may read the wrong "
+                    + "column. Choose another in Map Attributes."
+            }
+            return "\(names) sit at the bottom of their scales while the car moves, so they may read the wrong "
+                + "columns. Choose others in Map Attributes."
+        }
+        if atLowest > 0 {
+            return "\(names) read past their scales, or sit at the bottom of them while the car moves, so they may "
+                + "read the wrong columns. Choose others in Map Attributes, or change their scales."
+        }
         if labels.count == 1 {
             return "\(names) reads past its scale for much of the session, so it may read the wrong column. "
                 + "Choose another in Map Attributes, or change its scale."

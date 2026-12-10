@@ -139,7 +139,15 @@ or a RaceChrono `.rcz` whose engine channels are unnamed — the step before Exp
 gauges their data*, naming them. **Map Attributes…** opens the window where one of the file's
 columns is said to be what a gauge reads ([Data](#data)); **Remove Them** takes those gauges out of
 the project, and **Edit ▸ Undo** brings them back. A gauge you have hidden is not counted. Until one
-or the other is done, the step stays ahead of Export, in the bar and in the checklist.
+or the other is done, the step stays ahead of Export, in the bar and in the checklist. When the gauge
+waiting is a G plot and the file has the logger's own accelerometer axes, the step says to map those
+axes rather than to name numbered channels.
+
+A G plot with one of its two axes mapped draws, but not the car: until the other is mapped too, the
+step before Export is *Give 1 G plot its other axis*, saying which — *G draws one axis only. In Map
+Attributes, map the accelerometer axis along the car to Longitudinal G.* Its **Map Attributes…**
+opens the window on that attribute's row. Such a plot is not offered for removal: it has something
+to draw.
 
 **This guide is in the app.** **Help ▸ Onboard Studio Help** (⌘?) opens it in Help Viewer, with
 no network needed, and a button that offers help with one thing — *How to Install Gyroflow* —
@@ -1150,8 +1158,10 @@ which channel it is.
 The app says so where you will look. The next step above the preview says the gauges draw nothing
 because the file's channels have only the logger's numbers, and its **Map Attributes…** opens the
 attribute window with the attributes those gauges wait for listed — *RPM on the video has no
-data* under the attribute — even while *Show every attribute* is off, and the keyboard in the first
-one's *From* field. Above the rows, the window says how many channels have no name, as the data
+data* under the attribute, wrapped onto a second line where the window is narrow — even while
+*Show every attribute* is off, and the keyboard in the first one's *From* field, scrolled into view,
+even when the window was already open with the keyboard somewhere else. A G plot that has one axis
+and not the other keeps the missing one on the list. Above the rows, the window says how many channels have no name, as the data
 file's inspector does; its **?** button opens this page. In the *From* menu each numbered channel
 shows its lowest and highest value in the file and how often it was sampled, such as
 `canbus_10024 — 780 to 7,150 · 20 Hz`. Choose one and the attribute is mapped to it; once the
@@ -1166,6 +1176,21 @@ the lap; the gear is a small whole number that climbs with the speed. The column
 type in the field come in the same order, the likeliest marked *most likely the RPM*. It only
 orders the lists — nothing is mapped until you choose — and a file with no speed channel has no
 such section.
+
+**Lateral G** and **Longitudinal G** have a likely section too, of the file's accelerometer axes —
+any channel in g that no attribute reads, whatever it is called. Each is read against what the GPS
+says the car did: the axis along the car moves with the speed's rate of change, the one across it
+with the speed times the rate the heading turns. The menu says how each follows the car, beside its
+range — `y_acc — -1.4 to 1.3 · 25 Hz · follows the car's cornering closely` — and the axis gravity
+is on, which sits near 1 g and barely moves, is offered for neither. Lateral G needs a heading as
+well as a speed; the GPS gives both.
+
+An axis can follow the car the wrong way round: a logger mounted facing backwards, or one that
+counts a left turn as positive where the app counts a right one. It is still the right axis, so it
+is offered, marked *reversed*, and choosing it from the likely section reads it with its sign
+turned round. Every gauge, Coaching and the export then see the car the right way round, and the
+row's summary says *reversed*. **Read Reversed** at the top of the same menu turns that on or off by
+hand; choosing another column from the rest of the list reads it as it is.
 
 A name that a file gives more than one column is listed once, with what the others are: RaceChrono's
 CSV has three `speed` columns, shown as `speed — 3 columns: gps, calc, obd · the first is read`.
@@ -1195,10 +1220,21 @@ suggests the export, with **Map Attributes…** and **Select Gauge**. Usually it
 the wrong column; if the column is right, widen the scale in the inspector and the words go.
 Nothing about the gauge changes on its own: the video draws what it drew before.
 
+**So does an RPM that rests while the car moves.** An engine keeps turning while the car moves, so a
+dial, a gauge or a bar that reads the RPM and sits at the bottom of its scale for more than a fifth
+of the time the car is moving — above 5 m/s, about 18 km/h — reads the wrong column, even if it
+never leaves its scale: a brake pressure on a tachometer sits at nought down every straight. Its
+inspector says so under *Rests While the Car Moves* — *at the bottom of its scale (0) for 64% of
+the time the car is moving* — and the next step says it *sits at the bottom of its scale while the
+car moves*. Only the RPM is held to this: a throttle, a brake or a clutch rests at nought as a
+matter of course, and nothing is judged while the car stands.
+
 The same archive holds the logger's accelerometer as **x_acc**, **y_acc** and **z_acc**: the
 logger's own axes, not the car's. The G plot draws nothing from them until you map the axis that
 points across the car to **Lateral G** and the one along it to **Longitudinal G**, which depends on
-how the logger is mounted. The window's notice says this too.
+how the logger is mounted. The likely section of each one's *From* menu tells you which, read
+against the GPS, and whether it is reversed. The window's notice says this too, and goes on saying
+it until both are mapped.
 
 #### What the import read
 

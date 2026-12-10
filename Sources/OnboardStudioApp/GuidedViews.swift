@@ -118,7 +118,7 @@ struct GettingStartedSection: View {
         case .useEmbedded: "Use the GoPro's GPS"
         case .sync: "Synchronize…"
         case .applyTemplate: "Apply the Classic Dash Template"
-        case .mapAttributes, .checkScales: "Map Attributes…"
+        case .mapAttributes, .completeAttributes, .checkScales: "Map Attributes…"
         case .export: "Export Video…"
         }
     }
@@ -136,7 +136,7 @@ struct GettingStartedSection: View {
             }
         case .applyTemplate: if let template = ProjectTemplate.builtIn.first { editor.apply(template) }
         // Opened by `StepButtons`, which has the window to open; nothing to do from here.
-        case .mapAttributes, .checkScales: break
+        case .mapAttributes, .completeAttributes, .checkScales: break
         case .export: if editor.canExport { editor.showExport = true }
         }
     }
@@ -310,6 +310,13 @@ struct StepButtons: View {
     var body: some View {
         if step.action == .mapAttributes {
             if wraps { FlowLayout { dataButtons } } else { HStack { dataButtons } }
+        } else if step.action == .completeAttributes {
+            // Map Attributes… alone: a G plot drawing one axis is not one to remove (#817).
+            OpenAttributeWindowButton(
+                GettingStartedSection.label(for: step.action), identifier: identifier,
+                scope: AttributeMappingWindow.scope(for: editor), focusesWaiting: true
+            )
+            .fixedSize()
         } else if step.action == .checkScales {
             if wraps { FlowLayout { scaleButtons } } else { HStack { scaleButtons } }
         } else {
@@ -332,7 +339,7 @@ struct StepButtons: View {
             if let first = editor.objectsOffScale.first { editor.selectedObjectID = first.id }
         }
         .fixedSize()
-        .help("Select the first gauge that reads past its scale, to see what it reads and change its scale")
+        .help("Select the first gauge that reads off its scale, to see what it reads and change its scale")
         .accessibilityIdentifier("\(identifier).select")
     }
 

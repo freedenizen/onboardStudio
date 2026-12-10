@@ -266,7 +266,30 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         // (#769).
         expectMenu("attribute.rpm.source.menu", isNamed: "Columns for RPM")
         expect(title, toRead: "Next step: Give 2 gauges their data")
+        expectTheBarToFocusTheWaitingRowAgain(leavingFocusIn: rpmSource)
         expectAWrongPickToBeSaid()
+    }
+
+    /// #817: with the window already open and the keyboard left in RPM's field, the bar's Map
+    /// Attributes… puts it in the first row still waiting, the gear's, and not back where it was.
+    @MainActor
+    private func expectTheBarToFocusTheWaitingRowAgain(leavingFocusIn rpmSource: XCUIElement) {
+        rpmSource.click()
+        let inRPM = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in self.hasKeyboardFocus(rpmSource) }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [inRPM], timeout: Self.timeout), .completed, "RPM's column has no focus")
+        // The editor to the front, past the open window, as a click on it does.
+        app.typeKey("`", modifierFlags: .command)
+        let action = app.buttons["nextStep.action"]
+        XCTAssertTrue(action.waitForExistence(timeout: Self.timeout), "No Map Attributes… in the bar")
+        action.click()
+        expectAttributeWindow()
+        let gearSource = app.textFields["attribute.gear.source"]
+        let inGear = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in self.hasKeyboardFocus(gearSource) }, object: nil)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [inGear], timeout: Self.timeout), .completed,
+            "The keyboard stayed where it was, not in the gear's column")
     }
 
     /// #789 (J13): the Attributes list opens with its first row clear of the pinned header, with

@@ -343,13 +343,16 @@ does not also pin the source column.
 | `sourceUnit` | what that column's numbers are in; absent = what the file declared. Changes how values are *read*, never how they are shown |
 | `displayUnit` | what objects show it in; absent = the source unit |
 | `threshold` | for a **state** attribute (ABS, traction control, pit limiter), the level it counts as on at. Such attributes have no unit to be shown in |
+| `reversed` | `true` reads the column with its sign turned round, for every reader of the attribute (#817): an accelerometer axis that follows the car the other way round. `false` undoes a level above's `true`; absent = read as it is. Unlike the other fields it goes with its column: a row that names its own `source` does not inherit `reversed` from the level above |
 
 Units are text (`kPa`, `°C`) rather than an enum, so a unit a later build understands survives
 being saved by this one. A row with every field absent is dropped, so "cleared" and "never touched"
 are the same document.
 
 An absent table is automatic on every field, which is exactly what a project saved before this
-existed did — so there is no migration, and such a project renders unchanged.
+existed did — so there is no migration, and such a project renders unchanged. The same holds for
+`reversed`: absent reads the column as it is, which is all a build before it could do, so it needed
+no schema step either.
 
 ## Display objects
 

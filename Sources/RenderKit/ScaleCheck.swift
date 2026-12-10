@@ -2,8 +2,9 @@ import Foundation
 import ProjectModel
 import TelemetryKit
 
-/// Whether a dial or a bar reads past the ends of its own scale for much of its session (#789):
-/// the sign that it is bound to the wrong channel, which until now nothing gave.
+/// Whether a dial or a bar reads past the ends of its own scale for much of its session (#789), or
+/// sits at its lowest while the car moves when what it reads never rests then (#817): the signs that
+/// it is bound to the wrong channel, which until now nothing gave.
 ///
 /// The value is the one the renderer draws — the attribute table's and the object's display unit,
 /// the speed's scale in the unit it is drawn in and the gauge's divisor — so what is said is what
@@ -97,6 +98,15 @@ public enum ScaleCheck {
             let converted = binding.conversion.flatMap { $0.from.convert(value, to: $0.to) } ?? value
             return converted / binding.divisor
         }
-        return ScaleExcursion.measure(drawn, scale: binding.scale, thresholds: thresholds)
+        guard var excursion = ScaleExcursion.measure(drawn, scale: binding.scale, thresholds: thresholds) else {
+            return nil
+        }
+        // By what it reads, not by what kind of object reads it: a gauge or a bar given the RPM
+        // is held to it as a tachometer is (#817).
+        if thresholds.turningWhileMoving.contains(role), let speed = session[.speed] {
+            excursion.shareAtLowestWhileMoving = ScaleExcursion.shareAtLowestWhileMoving(
+                drawn, times: channel.times, speed: speed, scale: binding.scale, thresholds: thresholds)
+        }
+        return excursion
     }
 }

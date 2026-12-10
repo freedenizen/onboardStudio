@@ -69,6 +69,7 @@ struct AttributeMappingGrid: View {
         let waiting = waiting
         let details = columnDetails
         let likely = likelyColumns
+        let axes = likelyAxes
         let columns = sourceColumns
         return ScrollViewReader { proxy in
             ScrollView {
@@ -77,7 +78,7 @@ struct AttributeMappingGrid: View {
                         ForEach(Array(rows.enumerated()), id: \.element.identifier) { index, role in
                             AttributeRow(
                                 role: role, level: scope.level, resolver: resolver, columns: columns,
-                                columnDetails: details, likely: likely[role] ?? [],
+                                columnDetails: details, likely: likely[role] ?? [], likelyAxes: axes[role] ?? [],
                                 detected: detectedUnits[role.identifier],
                                 detectedSource: detectedSources[role.identifier],
                                 waiting: waiting[role.identifier],
@@ -103,12 +104,22 @@ struct AttributeMappingGrid: View {
                 guard let first = firstWaiting else { return }
                 proxy.scrollTo(first.identifier, anchor: .center)
                 // A row the lazy stack has only just made has no field to focus yet, and a window
-                // that is still opening takes no focus until it is key: ask until it holds.
+                // that is still opening takes no focus until it is key: ask until it holds. A window
+                // that was already open gives its last field the keyboard back as it comes forward,
+                // after the first ask has held (#817): so it is asked again until it has held for a
+                // few looks in a row, not just once.
                 Task { @MainActor in
                     let target = AttributeFocus.source(first.identifier)
-                    for _ in 0..<10 where focus.wrappedValue != target {
+                    var held = 0
+                    for _ in 0..<30 where held < 4 {
+                        if focus.wrappedValue == target {
+                            held += 1
+                        } else {
+                            held = 0
+                            proxy.scrollTo(first.identifier, anchor: .center)
+                            focus.wrappedValue = target
+                        }
                         try? await Task.sleep(for: .milliseconds(100))
-                        focus.wrappedValue = target
                     }
                 }
             }
@@ -240,6 +251,11 @@ struct AttributeMappingGrid: View {
     /// The columns with no name likeliest to be each attribute, which the menu offers first (#789).
     private var likelyColumns: [ChannelRole: [String]] {
         editor?.likelyColumns(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
+    }
+
+    /// How the likeliest accelerometer axes follow the car, for the G attributes (#817).
+    private var likelyAxes: [ChannelRole: [UnnamedChannels.AxisCandidate]] {
+        editor?.likelyAxes(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
     }
 
     /// The attributes that gauges on show need and have no data for, by identifier (#755). They

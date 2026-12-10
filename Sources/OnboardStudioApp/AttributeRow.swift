@@ -13,6 +13,8 @@ struct AttributeRow: View {
     let columnDetails: [String: String]
     /// The columns with no name likeliest to be this attribute, best first (#789).
     let likely: [String]
+    /// For a G attribute, how each likely accelerometer axis follows the car (#817).
+    var likelyAxes: [UnnamedChannels.AxisCandidate] = []
     /// What the file said this attribute's numbers are in, if anything.
     let detected: TelemetryUnit?
     /// The column the importer matched to this attribute, if it matched one.
@@ -49,12 +51,13 @@ struct AttributeRow: View {
                 Text(role.displayName).lineLimit(1)
                 if let waiting {
                     // In place of "Automatic": nothing feeds it, and gauges on the video show
-                    // nothing until a column does (#755).
-                    HStack(spacing: 4) {
+                    // nothing until a column does (#755). Wrapped, not cut: at the window's first
+                    // width the middle of it went missing (#817).
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .symbolRenderingMode(.multicolor)
                             .accessibilityHidden(true)
-                        Text(waiting.reason).lineLimit(1).truncationMode(.middle)
+                        Text(waiting.reason).fixedSize(horizontal: false, vertical: true)
                     }
                     .font(.caption).foregroundStyle(.secondary)
                 } else {
@@ -69,12 +72,30 @@ struct AttributeRow: View {
             SourceColumnField(
                 pinned: mine.source, detected: detectedSource, columns: columns, columnDetails: columnDetails,
                 likely: likely,
+                likelyNotes: likelyAxes.reduce(into: [:]) { $0[$1.name] = UnnamedChannels.note(for: $1, as: role) },
+                reversedLikely: Set(likelyAxes.filter(\.reversed).map(\.name)),
+                reversible: ChannelRole.reversibleAttributes.contains(role),
+                isReversed: resolved.reversed == true,
                 identifier: "attribute.\(role.identifier).source",
                 accessibilityName: role.displayName,
                 focus: focus, focusValue: .source(role.identifier),
                 write: { column in
                     var mapping = mine
+                    // A column chosen by hand is read as it is: a reversal belonged to the last.
+                    if mapping.source != column { mapping.reversed = nil }
                     mapping.source = column
+                    write(mapping)
+                },
+                writeLikely: { column, reversed in
+                    var mapping = mine
+                    mapping.source = column
+                    mapping.reversed = reversed ? true : nil
+                    write(mapping)
+                },
+                setReversed: { reversed in
+                    var mapping = mine
+                    // Off says so only where a level above turned it on; otherwise it is automatic.
+                    mapping.reversed = reversed ? true : inherited.reversed == true ? false : nil
                     write(mapping)
                 }
             )
@@ -100,6 +121,8 @@ struct AttributeRow: View {
         // The source in force, however it was arrived at. A row that pins nothing is still being
         // fed by something, and saying so is the point (#196).
         if let source = resolved.source ?? detectedSource { parts.append(source) }
+        // Its values turned round (#817): the field shows the column alone.
+        if resolved.reversed == true { parts.append("reversed") }
         // A state has no unit to report; what it has is the level it counts as on at.
         if role.kind == .state {
             parts.append(resolved.threshold.map { "on at \($0)" } ?? "on automatically")

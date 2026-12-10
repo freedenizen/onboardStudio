@@ -161,12 +161,31 @@ extension EditorModel {
         // Before the export is suggested: a gauge with nothing to draw is in the video as it
         // stands, and only its own inspector said so (#658).
         if !withoutData.isEmpty {
+            let gPlotsWithRawAxes = withoutData.contains { object in
+                guard case .gForce = object.kind, let id = object.inputID, let session = sessions[id] else {
+                    return false
+                }
+                return UnnamedChannels.hasOnlyRawAxes(session)
+            }
+            let onlyGPlots = withoutData.allSatisfy { if case .gForce = $0.kind { true } else { false } }
             steps.append(
                 GettingStartedStep(
                     title: ObjectsWithoutDataWording.title(withoutData.count), done: false,
                     detail: ObjectsWithoutDataWording.detail(
-                        withoutData.map(\.label), unnamedChannels: unnamedChannelsBehindObjectsWithoutData),
+                        withoutData.map(\.label), unnamedChannels: unnamedChannelsBehindObjectsWithoutData,
+                        rawAxes: gPlotsWithRawAxes, onlyGPlots: onlyGPlots),
                     action: .mapAttributes))
+        }
+        // A G plot with one axis mapped draws, but not the car: the step stays until the other
+        // axis is mapped too (#817).
+        let missingPart = objectsMissingPartOfTheirData
+        if !missingPart.isEmpty {
+            steps.append(
+                GettingStartedStep(
+                    title: ObjectsWithoutDataWording.partTitle(missingPart.count), done: false,
+                    detail: ObjectsWithoutDataWording.partDetail(
+                        missingPart.map(\.object.label), missing: missingPart.flatMap(\.missing)),
+                    action: .completeAttributes))
         }
         // A gauge bound to the wrong column draws, pinned at one end of its scale, and nothing
         // said so: the v0.39.0 review exported a tachometer reading a brake pressure (#789).
@@ -175,7 +194,10 @@ extension EditorModel {
             steps.append(
                 GettingStartedStep(
                     title: OffScaleWording.title(offScale.count), done: false,
-                    detail: OffScaleWording.detail(offScale.map(\.label)), action: .checkScales))
+                    detail: OffScaleWording.detail(
+                        offScale.map(\.label),
+                        atLowest: offScale.filter { self.offScale($0)?.excursion.isPastAnEnd() == false }.count),
+                    action: .checkScales))
         }
         steps.append(
             GettingStartedStep(
@@ -186,6 +208,11 @@ extension EditorModel {
 
     /// The objects on show whose data file has none of the channels they draw.
     var objectsWithoutData: [DisplayObject] { project.objectsWithoutData(loaded?.channelSummaries ?? [:]) }
+
+    /// The G plots on show that draw one axis and lack the other (#817), with what they lack.
+    var objectsMissingPartOfTheirData: [(object: DisplayObject, missing: [String])] {
+        project.objectsMissingPartOfTheirData(loaded?.channelSummaries ?? [:])
+    }
 
     /// The channels those objects wait for, with who is waiting (#755): what the attribute window
     /// lists whatever else it shows. `input` narrows it to one data file's objects.
@@ -214,7 +241,8 @@ extension EditorModel {
 
 struct GettingStartedStep: Identifiable {
     enum Action {
-        case addVideo, addData, useEmbedded, sync, applyTemplate, mapAttributes, checkScales, export
+        case addVideo, addData, useEmbedded, sync, applyTemplate, mapAttributes, completeAttributes, checkScales
+        case export
     }
 
     let title: String
