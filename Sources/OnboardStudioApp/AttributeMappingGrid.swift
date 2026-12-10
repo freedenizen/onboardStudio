@@ -104,24 +104,14 @@ struct AttributeMappingGrid: View {
                 guard let first = firstWaiting else { return }
                 proxy.scrollTo(first.identifier, anchor: .center)
                 // A row the lazy stack has only just made has no field to focus yet, and a window
-                // that is still opening takes no focus until it is key: ask until it holds. A window
-                // that was already open gives its last field the keyboard back as it comes forward,
-                // after the first ask has held (#817): so it is asked again until it has held for a
-                // few looks in a row, not just once.
-                Task { @MainActor in
-                    let target = AttributeFocus.source(first.identifier)
-                    var held = 0
-                    for _ in 0..<30 where held < 4 {
-                        if focus.wrappedValue == target {
-                            held += 1
-                        } else {
-                            held = 0
-                            proxy.scrollTo(first.identifier, anchor: .center)
-                            focus.wrappedValue = target
-                        }
-                        try? await Task.sleep(for: .milliseconds(100))
-                    }
-                }
+                // that is still opening takes no focus until it is key: ask until it holds.
+                //
+                // A window that was already open gave its last field the keyboard back as it came
+                // forward, after the ask, while the focus state went on saying the ask had held: the
+                // CI recording of #817's test shows the caret left in RPM's field. So the ask waits
+                // for the window to be key, and what holds is judged by the field AppKit has given
+                // the keyboard, where that can be told, not by the focus state alone.
+                Task { @MainActor in await holdFocus(on: first, proxy: proxy) }
             }
         }
     }
@@ -323,5 +313,51 @@ struct AttributeMappingGrid: View {
             new.attributeMappings[role.identifier] = mapping
             editor?.updateInput(id, name: "Change Attribute Mapping") { $0.kind = .data(new) }
         }
+    }
+}
+
+/// Where the keyboard goes when the window is asked to show what the gauges wait for.
+extension AttributeMappingGrid {
+    /// Puts the keyboard in `role`'s *From* field and keeps asking until it has held for a few
+    /// looks in a row, in the window as AppKit has it (#755, #817). Gives up after four seconds,
+    /// so a user who moves the keyboard elsewhere at once is not fought for long.
+    @MainActor
+    private func holdFocus(on role: ChannelRole, proxy: ScrollViewProxy) async {
+        let target = AttributeFocus.source(role.identifier)
+        let field = "attribute.\(role.identifier).source"
+        var held = 0
+        for look in 0..<40 where held < 4 {
+            // Not before the window is key, which undoes an earlier ask; unless it never says so.
+            let isKey = NSApp.keyWindow?.identifier?.rawValue.hasPrefix(AttributeMappingWindow.windowID) == true
+            if isKey || look >= 10 {
+                let actual = Self.fieldWithTheKeyboard()
+                if focus.wrappedValue == target, actual == nil || actual == field {
+                    held += 1
+                } else {
+                    held = 0
+                    proxy.scrollTo(role.identifier, anchor: .center)
+                    // A focus state that already says `target` takes no notice of being told it
+                    // again: cleared first, it is applied afresh.
+                    if focus.wrappedValue == target {
+                        focus.wrappedValue = nil
+                        try? await Task.sleep(for: .milliseconds(50))
+                    }
+                    focus.wrappedValue = target
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    /// The accessibility identifier of the text field the key window's keyboard is in, as the
+    /// table's fields are named (`attribute.rpm.source`); `nil` when there is none, or it cannot be
+    /// told.
+    @MainActor
+    private static func fieldWithTheKeyboard() -> String? {
+        guard let responder = NSApp.keyWindow?.firstResponder else { return nil }
+        // An edited text field hands the keyboard to the window's field editor, whose delegate it is.
+        let field = ((responder as? NSTextView)?.delegate as? NSTextField) ?? (responder as? NSTextField)
+        guard let identifier = field?.accessibilityIdentifier(), !identifier.isEmpty else { return nil }
+        return identifier
     }
 }
