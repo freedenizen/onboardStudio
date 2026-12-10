@@ -328,8 +328,10 @@ struct TrackMapInspector: View {
             if params.showCornerNumbers {
                 Text(
                     object.inputID.map(editor.turnsSetByHand(for:)) == true
-                        ? "The circuit's turns, as set in Name Turns… on its card in the Logbook."
-                        : "Corners are found from the reference lap's curvature, not from a published map."
+                        ? "The circuit's turns, as set with Session ▸ Name Turns… in the Logbook, or the "
+                            + "button on the circuit's card there."
+                        : "Corners are found from the reference lap's curvature, not from a published map. "
+                            + "Name them with Session ▸ Name Turns… in the Logbook."
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }

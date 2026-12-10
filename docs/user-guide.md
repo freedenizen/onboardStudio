@@ -1292,8 +1292,16 @@ wrong or found nothing. *Not This Circuit* clears it.
 **Corners.** The map can number the corners, found from your own driving. Out of the box it
 counts them 1, 2, 3 — which is not what your circuit calls them: Sonoma runs 1, 2, 3, **3a**, 4,
 **4a**, and letter suffixes are normal everywhere. No public source publishes corner numbering, so
-type the real names into *Corners* once — or name them on the circuit's card in the Logbook
-([The circuit's turns](#the-circuits-turns)) — and they stay with the track.
+type the real names into *Corners* once — or name them in the Logbook with **Session ▸ Name
+Turns…** or the button on the circuit's card ([The circuit's turns](#the-circuits-turns)) — and
+they stay with the track.
+
+Each number is written beside the line, on the outside of its bend where there is room, and never
+over another number: two turns close together — a turn you added between two others — have their
+numbers set apart, and a sector's number is kept clear too. Where a map is too small to fit a number
+clear of the line, it goes where it at least clears the other numbers; no number is ever left off.
+Make the map, or its **Label size**, bigger to give them room. A project saved before this keeps
+its numbers centred on each corner, on the line, as it drew them.
 
 Each name stays on its own turn. A lap does not always find the same corners — a kink near the line
 counts on one lap and not the next — and a name is kept where the turn is, not as "the fourth
@@ -2323,7 +2331,9 @@ hand the card says so.
 ### The circuit's turns
 
 Out of the box the app counts a circuit's corners 1, 2, 3…, which is rarely what the circuit calls
-them. **Name Turns…** on the card draws the circuit from your best lap there, with each corner
+them. **Name Turns…** — on the card, or **Session ▸ Name Turns…** in the menu bar, which names the
+turns of the circuit whose card is showing, else of the circuit the session on show was driven at
+— draws the circuit from your best lap there, with each corner
 numbered on the map and a field for each beside it; the field you are typing in lights its corner.
 The list is headed for its two halves: on the left the corners *found on the lap*, on the right
 *the circuit's turn* for each.
@@ -2339,12 +2349,19 @@ starts with them. Each name stays on its turn on every lap and every visit, even
 kink the best lap did not. **Edit ▸ Undo Name Turns** puts them back. Names are kept for a circuit
 the catalogue knows, as a plan is.
 
+Under the circuit's last visit the card says what its turns are: how many the laps find and how
+many are named (*12 turns found on the laps; 4 named.*), or, once you have set them, *12 turns, set
+by hand and all named.* It changes as soon as you click **Done**, and back with **Edit ▸ Undo Name
+Turns**.
+
 #### Adding and moving turns
 
 The laps cannot find every turn a circuit numbers — a fast kink is barely a bend — and the place
 they find a long bend's apex is not always where the circuit's map puts it. In **Name Turns…**,
-**click the track line** to add a turn there: it is named after the turn before it (*3a* after
-*3*), and its field is marked **Added**. **Drag a turn** along the line to move it, or select it and
+**click the track line** to add a turn there: while the pointer is close enough to the line for a
+click to add one, a dashed ring with a plus shows on the line where the turn will go, and with no
+ring a click adds nothing. The turn is named after the turn before it (*3a* after *3*), and its
+field is marked **Added**. **Drag a turn** along the line to move it, or select it and
 use the **arrow keys** (Shift moves it ten times as far); **Add Turn** adds one halfway to the next.
 **Right-click** a turn you added to remove it. **Zoom In** and **Zoom Out** at the map's corner, or a
 pinch, bring a turn close enough to place precisely. While the sheet is open, Edit ▸ Undo takes back

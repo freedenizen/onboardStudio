@@ -55,17 +55,30 @@ extension LogbookWindow {
         return (key, title)
     }
 
-    /// Above a circuit's sessions; above an empty day at a circuit, until its first session arrives.
-    @ViewBuilder var circuitCard: some View {
+    /// A circuit whose card is showing, and whether the card offers a new day there.
+    struct CardCircuit {
+        let key: String
+        let title: String
+        let showsNewDay: Bool
+    }
+
+    /// The circuit whose card is showing: the one the sidebar has chosen, else an empty day's.
+    var cardCircuit: CardCircuit? {
         if let circuit = selectedCircuit {
-            card(for: circuit.key, title: circuit.title, showsNewDay: true)
-            Divider()
-        } else if let day = selectedDay, !day.circuitKey.isEmpty,
+            return CardCircuit(key: circuit.key, title: circuit.title, showsNewDay: true)
+        }
+        guard let day = selectedDay, !day.circuitKey.isEmpty,
             !model.entries.contains(where: { $0.trackDayID == day.id }),
             model.plans[day.circuitKey] != nil
                 || !CircuitBrief.make(entries: model.entries, circuitKey: day.circuitKey).isEmpty
-        {
-            card(for: day.circuitKey, title: day.title, showsNewDay: false)
+        else { return nil }
+        return CardCircuit(key: day.circuitKey, title: day.title, showsNewDay: false)
+    }
+
+    /// Above a circuit's sessions; above an empty day at a circuit, until its first session arrives.
+    @ViewBuilder var circuitCard: some View {
+        if let circuit = cardCircuit {
+            card(for: circuit.key, title: circuit.title, showsNewDay: circuit.showsNewDay)
             Divider()
         }
     }
@@ -83,9 +96,8 @@ extension LogbookWindow {
                 model.newDayRequested = true
             },
             makePlan: lastVisitSession(at: key).map { entry in { coach(entry) } },
-            nameTurns: namingSource(at: key).map { entry in
-                { model.turnNaming = TurnNamingRequest(key: key, title: title, entry: entry) }
-            },
+            nameTurns: nameTurns(at: key, title: title),
+            turns: turnsLine(at: key),
             savePlan: { try? model.savePlan($0, for: key, name: $1, undo: undoManager) },
             goals: model.goals(at: key).map { GoalProgress.make($0, entries: model.entries) },
             speed: units.speed, corners: cornerLabels(at: key), cars: carsDriven(at: key),
@@ -115,6 +127,32 @@ extension LogbookWindow {
             return nil
         }
         return model.entries.first { $0.id == best.entryID }
+    }
+
+    /// Opens Name Turns… for the circuit and configuration keyed `key`; `nil` with no lap there to
+    /// name them on. What the card's button and Session ▸ Name Turns… both call (#819).
+    func nameTurns(at key: String, title: String) -> (() -> Void)? {
+        namingSource(at: key).map { entry in
+            { model.turnNaming = TurnNamingRequest(key: key, title: title, entry: entry) }
+        }
+    }
+
+    /// Session ▸ Name Turns… (#819): the circuit whose card is showing, else the circuit of the
+    /// session whose detail is on show — what someone looking at either means by "this circuit".
+    var nameTurnsOnShow: (() -> Void)? {
+        if view == .sessions, let circuit = cardCircuit { return nameTurns(at: circuit.key, title: circuit.title) }
+        guard let entry = shownEntry else { return nil }
+        return nameTurns(at: LogbookFilter.circuitKey(of: entry), title: entry.circuitTitle)
+    }
+
+    /// The card's line about the circuit's turns (#819), read from its definition as the Logbook
+    /// keeps it — so it changes the moment Name Turns… is done, and back with Edit ▸ Undo — and the
+    /// corners the best session there found on its best lap.
+    func turnsLine(at key: String) -> String? {
+        let definition = model.trackDefinitions.first { $0.id == key }
+        let best = namingSource(at: key)
+        let turns = best.flatMap { $0.needsCornerReading ? nil : $0.corners.count }
+        return CircuitTurnsLine.make(definition: definition, turns: turns)
     }
 
     func turnNamingSheet(_ request: TurnNamingRequest) -> some View {

@@ -301,6 +301,14 @@ public enum DisplayObjectKind: Hashable, Codable, Sendable {
         self = .graph(params)
     }
 
+    /// A track map as maps drew before #819, each corner's number centred on its apex; anything
+    /// else unchanged. For the migrations of files saved before then.
+    mutating func pinCornerLabelsOnApex() {
+        guard case .trackMap(var params) = self else { return }
+        params.legacyCornerLabelsOnApex = true
+        self = .trackMap(params)
+    }
+
     /// A timer as timers drew before #792, its Best mode showing the best lap so far; anything
     /// else unchanged. For the migrations of files saved before then.
     mutating func pinTimerBestToSoFar() {

@@ -211,6 +211,9 @@ Finder on 2026-11-11:
   start of the line. It does not ask first: like Move to Trash, Edit ▸ Undo takes it back (#454).
 - **⌃⌘C — Session ▸ Coach…**, the key of Project ▸ Coaching…: the same verb, held by whichever
   window is in front.
+- **Session ▸ Name Turns…** (#819) has no key: it is not done often, and the card's button opens
+  the same sheet. It acts on the circuit whose card is showing, else on the circuit of the session
+  on show, and is dimmed when the Logbook is not in front or there is no lap to name turns on.
 - **⌃⌘S — View ▸ Show/Hide Sidebar**, the system's own (`SidebarCommands`).
 
 ## The attribute window (#200)

@@ -48,8 +48,9 @@ struct TurnNamingSheet: View {
     enum Phase { case loading, unreadable, noLap, ready }
 
     /// How tall the map and the list are: as much as lets the sheet fit a Logbook at its default
-    /// 1000 × 620 under its toolbar, with the explanation and the buttons.
-    static let contentHeight: CGFloat = 340
+    /// 1000 × 620 under its toolbar, with the explanation and the buttons. 324 since the
+    /// explanation gained a line on adding and moving turns (#819).
+    static let contentHeight: CGFloat = 324
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -89,10 +90,12 @@ struct TurnNamingSheet: View {
 
     private var explanation: String {
         let when = request.entry.date.map { " on \($0.formatted(date: .abbreviated, time: .omitted))" } ?? ""
+        // How to add and move a turn stands here whether or not there are turns yet (#819).
         return "\(request.title), as your best lap here\(when) drove it. Type what the circuit calls each "
-            + "turn — 3a and the like. Click the line to add a turn the laps missed, drag a turn to move it, "
-            + "and right-click one you added to remove it. A name stays with its turn on every lap and every "
-            + "visit, and a turn left blank is not one of the circuit's turns."
+            + "turn — 3a and the like; a name stays with its turn on every lap and every visit, and a turn left "
+            + "blank is not one of the circuit's turns. To add a turn the laps missed, click the line where the "
+            + "dashed ring shows under the pointer. Drag a turn along the line, or select it and press the arrow "
+            + "keys, to move it; right-click one you added to remove it."
     }
 
     @ViewBuilder private var content: some View {

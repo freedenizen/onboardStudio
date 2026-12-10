@@ -1,0 +1,219 @@
+import CoreGraphics
+import Foundation
+
+/// Where a track map writes each corner's number (#819): beside the line, on the outside of the
+/// bend, and clear of the other numbers.
+///
+/// The numbers were centred on their apexes, so on a small map they sat on the line, and two
+/// corners close together — a turn added between two others — wrote their numbers over each other.
+///
+/// Each number is tried at a ring of places around its apex, the outside of the bend first, then
+/// round towards the inside, then further out: the first place that stays inside the map, clears
+/// the line and clears every number placed before it is taken. When no place does all three — a
+/// map too small for its numbers — the number goes where it clears the other numbers though it
+/// touches the line, and failing that where it overlaps them least. A number is never left out:
+/// a corner with no number would read as a turn the circuit does not have, and making the map or
+/// its numbers bigger brings the room back.
+struct CornerLabelPlacement {
+    /// The drawn line: each run is a stretch the car drove without leaving, in map space.
+    let runs: [[CGPoint]]
+    /// Half the stroked width of the line: a box must keep at least this far from its centre.
+    let lineHalfWidth: Double
+    /// Where the numbers may go: the map's own frame.
+    let frame: CGRect
+    /// The space kept between a number and the line, and between two numbers.
+    let gap: Double
+
+    /// Which way, from an apex, is the outside of its bend, as a unit vector; `nil` for an apex
+    /// off the line.
+    func outside(of apex: CGPoint) -> CGPoint? {
+        // The nearest point of the line, and a point either side of it a little way along.
+        var nearest: (run: Int, index: Int)?
+        var nearestDistance = Double.infinity
+        for (r, run) in runs.enumerated() {
+            for (i, point) in run.enumerated() {
+                let d = hypot(point.x - apex.x, point.y - apex.y)
+                if d < nearestDistance {
+                    nearest = (r, i)
+                    nearestDistance = d
+                }
+            }
+        }
+        guard let nearest else { return nil }
+        let run = runs[nearest.run]
+        let reach = max(8 * gap, 12)
+        func along(_ step: Int) -> CGPoint {
+            var index = nearest.index
+            var travelled = 0.0
+            while travelled < reach, index + step >= 0, index + step < run.count {
+                travelled += hypot(run[index + step].x - run[index].x, run[index + step].y - run[index].y)
+                index += step
+            }
+            return run[index]
+        }
+        let before = along(-1)
+        let after = along(1)
+        let middle = CGPoint(x: (before.x + after.x) / 2, y: (before.y + after.y) / 2)
+        let base = run[nearest.index]
+        // The chord between the two points lies on the inside of the bend.
+        var out = CGPoint(x: base.x - middle.x, y: base.y - middle.y)
+        if hypot(out.x, out.y) < 0.5 {
+            // Barely a bend: square to the line, away from the middle of the map.
+            let travel = CGPoint(x: after.x - before.x, y: after.y - before.y)
+            out = CGPoint(x: -travel.y, y: travel.x)
+            let fromMiddle = CGPoint(x: base.x - frame.midX, y: base.y - frame.midY)
+            if out.x * fromMiddle.x + out.y * fromMiddle.y < 0 { out = CGPoint(x: -out.x, y: -out.y) }
+        }
+        let length = hypot(out.x, out.y)
+        guard length > 0 else { return CGPoint(x: 0, y: -1) }
+        return CGPoint(x: out.x / length, y: out.y / length)
+    }
+
+    /// A box for each number, `sizes[i]` big, for the corner at `apexes[i]`, avoiding `obstacles`
+    /// (the sector ticks' numbers) as well as each other.
+    func place(apexes: [CGPoint], sizes: [CGSize], obstacles: [CGRect] = []) -> [CGRect] {
+        var placed: [CGRect] = []
+        var taken = obstacles
+        for (apex, size) in zip(apexes, sizes) {
+            let box = place(apex, size: size, avoiding: taken)
+            placed.append(box)
+            taken.append(box)
+        }
+        return placed
+    }
+
+    /// The directions tried from an apex, in degrees from the outside of its bend, every 15° round
+    /// either way towards the inside.
+    static let turns: [Double] = [0] + stride(from: 15.0, through: 165, by: 15).flatMap { [$0, -$0] } + [180]
+
+    private func place(_ apex: CGPoint, size: CGSize, avoiding taken: [CGRect]) -> CGRect {
+        let out = outside(of: apex) ?? CGPoint(x: 0, y: -1)
+        // Only the stretches of line near the apex can come near its number.
+        let farthest = 4 * size.height + size.width + lineHalfWidth + gap
+        let nearby = CornerLabelPlacement(
+            runs: segments(near: apex.x - farthest...apex.x + farthest, apex.y - farthest...apex.y + farthest),
+            lineHalfWidth: lineHalfWidth, frame: frame, gap: gap)
+        let step = max(1, size.height / 6)
+        func clearOfNumbers(_ box: CGRect) -> Bool {
+            let pad = gap / 2
+            return !taken.contains { $0.insetBy(dx: -pad, dy: -pad).intersects(box.insetBy(dx: -pad, dy: -pad)) }
+        }
+        func clearOfLine(_ box: CGRect) -> Bool { nearby.clearance(of: box) >= lineHalfWidth + gap / 2 }
+        // Along each direction, the nearest place that passes `test`, and what it costs: its
+        // distance, and a little for each step round from the outside of the bend.
+        func best(where test: (CGRect) -> Bool) -> CGRect? {
+            var choice: (box: CGRect, cost: Double)?
+            for degrees in Self.turns {
+                let angle = degrees * .pi / 180
+                let direction = CGPoint(
+                    x: out.x * cos(angle) - out.y * sin(angle), y: out.x * sin(angle) + out.y * cos(angle))
+                let halfExtent = abs(direction.x) * size.width / 2 + abs(direction.y) * size.height / 2
+                var distance = halfExtent
+                while distance <= farthest {
+                    let box = CGRect(
+                        x: apex.x + direction.x * distance - size.width / 2,
+                        y: apex.y + direction.y * distance - size.height / 2, width: size.width, height: size.height)
+                    if frame.contains(box), test(box) {
+                        let cost = distance + abs(degrees) / 30 * 0.25 * size.height
+                        if cost < (choice?.cost ?? .infinity) { choice = (box, cost) }
+                        break
+                    }
+                    distance += step
+                }
+            }
+            return choice?.box
+        }
+        if let box = best(where: { clearOfLine($0) && clearOfNumbers($0) }) { return box }
+        // No room for it clear of the line: clear of the other numbers, then wherever it overlaps
+        // them least — but always written.
+        if let box = best(where: clearOfNumbers) { return box }
+        let fallback = CGRect(
+            x: apex.x + out.x * (lineHalfWidth + gap + size.width / 2) - size.width / 2,
+            y: apex.y + out.y * (lineHalfWidth + gap + size.height / 2) - size.height / 2, width: size.width,
+            height: size.height)
+        return best(where: { overlap($0, with: taken) < overlap(fallback, with: taken) }) ?? fallback
+    }
+
+    /// How far `box` is from the middle of the drawn line.
+    func clearance(of box: CGRect) -> Double {
+        var nearest = Double.infinity
+        let margin = lineHalfWidth + gap
+        let near = box.insetBy(dx: -margin, dy: -margin)
+        for run in runs where run.count > 1 {
+            for index in 1..<run.count {
+                let a = run[index - 1]
+                let b = run[index]
+                // A segment nowhere near the box cannot bring the line any closer than the margin.
+                guard Self.box(a, b).intersects(near) else { continue }
+                nearest = min(nearest, Self.distance(from: a, to: b, box: box))
+                if nearest == 0 { return 0 }
+            }
+        }
+        return nearest
+    }
+
+    /// Each segment of the line that comes within `x` and `y`, as a run of its own.
+    private func segments(near x: ClosedRange<Double>, _ y: ClosedRange<Double>) -> [[CGPoint]] {
+        let area = CGRect(
+            x: x.lowerBound, y: y.lowerBound, width: x.upperBound - x.lowerBound, height: y.upperBound - y.lowerBound)
+        var found: [[CGPoint]] = []
+        for run in runs where run.count > 1 {
+            for index in 1..<run.count where Self.box(run[index - 1], run[index]).intersects(area) {
+                found.append([run[index - 1], run[index]])
+            }
+        }
+        return found
+    }
+
+    /// The rectangle a segment spans, a little wider so a straight one still has an area.
+    private static func box(_ a: CGPoint, _ b: CGPoint) -> CGRect {
+        CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
+            .insetBy(dx: -0.5, dy: -0.5)
+    }
+
+    /// The area `box` shares with the boxes in `others`.
+    private func overlap(_ box: CGRect, with others: [CGRect]) -> Double {
+        others.reduce(0) { total, other in
+            let shared = box.intersection(other)
+            return total + (shared.isNull ? 0 : shared.width * shared.height)
+        }
+    }
+
+    /// The distance from the segment `a`–`b` to `box`; 0 when it crosses it.
+    static func distance(from a: CGPoint, to b: CGPoint, box: CGRect) -> Double {
+        if box.contains(a) || box.contains(b) { return 0 }
+        let corners = [
+            CGPoint(x: box.minX, y: box.minY), CGPoint(x: box.maxX, y: box.minY),
+            CGPoint(x: box.maxX, y: box.maxY), CGPoint(x: box.minX, y: box.maxY),
+        ]
+        for index in 0..<4 where segmentsCross(a, b, corners[index], corners[(index + 1) % 4]) { return 0 }
+        var nearest = min(distance(of: a, to: box), distance(of: b, to: box))
+        for corner in corners { nearest = min(nearest, distance(of: corner, toSegment: a, b)) }
+        return nearest
+    }
+
+    private static func distance(of point: CGPoint, to box: CGRect) -> Double {
+        let dx = max(box.minX - point.x, 0, point.x - box.maxX)
+        let dy = max(box.minY - point.y, 0, point.y - box.maxY)
+        return hypot(dx, dy)
+    }
+
+    private static func distance(of point: CGPoint, toSegment a: CGPoint, _ b: CGPoint) -> Double {
+        let dx = b.x - a.x
+        let dy = b.y - a.y
+        let length = dx * dx + dy * dy
+        let t = length > 0 ? min(max(((point.x - a.x) * dx + (point.y - a.y) * dy) / length, 0), 1) : 0
+        return hypot(a.x + t * dx - point.x, a.y + t * dy - point.y)
+    }
+
+    private static func segmentsCross(_ p1: CGPoint, _ p2: CGPoint, _ q1: CGPoint, _ q2: CGPoint) -> Bool {
+        func side(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint) -> Double {
+            (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)
+        }
+        let d1 = side(q1, q2, p1)
+        let d2 = side(q1, q2, p2)
+        let d3 = side(p1, p2, q1)
+        let d4 = side(p1, p2, q2)
+        return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
+    }
+}

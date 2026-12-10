@@ -4,7 +4,7 @@ import Foundation
 /// with all its parameters, the opacity, the size and the font. Position, label and data source
 /// are not part of a style.
 public struct ObjectStyle: Hashable, Codable, Sendable {
-    public static let formatVersion = 3
+    public static let formatVersion = 4
     public static let fileExtension = "onboardstyle"
     /// The extension used before the app was renamed from OverlayGen. Still opened, never written.
     public static let legacyFileExtension = "overlaystyle"
@@ -79,6 +79,11 @@ public struct ObjectStyle: Hashable, Codable, Sendable {
             // 2 → 3 (#792): a timer's Best mode showed the best lap so far.
             kind.pinTimerBestToSoFar()
             formatVersion = 3
+        }
+        if formatVersion < 4 {
+            // 3 → 4 (#819): a track map drew each corner's number centred on its apex.
+            kind.pinCornerLabelsOnApex()
+            formatVersion = 4
         }
         formatVersion = Self.formatVersion
     }

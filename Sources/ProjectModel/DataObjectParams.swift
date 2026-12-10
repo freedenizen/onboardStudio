@@ -92,6 +92,10 @@ public struct TrackMapParams: Hashable, Codable, Sendable {
     public var colorChannel: String?
     /// A gradient bar along the map's foot naming the channel and its low and high values.
     public var showChannelLegend: Bool
+    /// Each corner's number centred on its apex, on the line, as maps drew them before #819; a
+    /// map made since puts it beside the line, clear of the other numbers. Set only by the
+    /// migration of a project saved before then (`Project.migrateIfNeeded`), never by a default.
+    public var legacyCornerLabelsOnApex = false
 
     public init(
         lineColor: RGBAColor = .white,
@@ -168,7 +172,7 @@ public struct TrackMapParams: Hashable, Codable, Sendable {
         case background, secondInputID, secondDotColor
         case trace, colorBySector, sectorColors, showSectorTicks, showCornerNumbers, labelColor, labelScale
         case showReferenceLine, referenceLineColor, colorByDelta, gainColor, lossColor, showBrakeMarks, followCorner
-        case showLineSpread, spreadColor, colorChannel, showChannelLegend
+        case showLineSpread, spreadColor, colorChannel, showChannelLegend, legacyCornerLabelsOnApex
     }
 
     public init(from decoder: any Decoder) throws {
@@ -211,6 +215,9 @@ public struct TrackMapParams: Hashable, Codable, Sendable {
         // #561: absent from every older map, which paints no channel; so the legend's default reaches none.
         colorChannel = try c.decodeIfPresent(String.self, forKey: .colorChannel)
         showChannelLegend = try c.decodeIfPresent(Bool.self, forKey: .showChannelLegend) ?? d.showChannelLegend
+        // #819: written by every build that draws numbers beside the line; a project saved before
+        // that has it set by its migration, not by this fallback.
+        legacyCornerLabelsOnApex = try c.decodeIfPresent(Bool.self, forKey: .legacyCornerLabelsOnApex) ?? false
     }
 }
 

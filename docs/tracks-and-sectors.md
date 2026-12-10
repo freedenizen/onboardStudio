@@ -270,6 +270,27 @@ Saving writes the circuit's (or configuration's) track definition as one step of
 Undo, and the sessions there read their corners again with the names (`LogbookReferences.load`
 with the library), which is what Trends, goals and plans read.
 
+The sheet is also **Session ▸ Name Turns…** (#819), for the circuit whose card is showing, else
+the circuit of the session on show (`LogbookWindow.nameTurnsOnShow`); both build the same
+`TurnNamingRequest`. The card says what the circuit's turns are (`CircuitTurnsLine`): how many the
+best session's best lap finds (its `LogbookEntry.corners`, when read by this build's measurement),
+how many names the definition pins, or the hand-set count when `turnsSetByHand`. It reads the
+definition the Logbook keeps (`LogbookModel.trackDefinitions`), which saving and its Undo reload, so
+it changes with Done and back with Undo.
+
+A click adds a turn where the line drawn between the lap's points passes within 10 points of it
+(`LineReach`); it was measured to the points themselves, 5 m apart, which stand further apart than
+that once the map is zoomed in. A dashed ring shows where a click would add one before it is made.
+
+On a project's track map each corner's number is written beside the line, not on the apex
+(`CornerLabelPlacement`, #819): tried every 15° round from the outside of the bend (away from the
+chord between points either side of the apex), each direction moved out until the number's ink
+clears the stroked line, and the nearest place taken with a small cost for each step towards the
+inside — inside the map, clear of the line, and clear of the numbers placed before it and the
+sector ticks' numbers. With no such place it goes where it clears the other numbers, then where it
+overlaps them least; a number is never left off. A map saved before keeps them on the apex
+(`TrackMapParams.legacyCornerLabelsOnApex`).
+
 ### Getting turn names right before the driver types them (#551)
 
 Every circuit starts out counted 1…N, which is wrong at most of them. What could give the app

@@ -18,6 +18,9 @@ struct LogbookCommandContext {
     var hasProject: Bool
     var hasClips: Bool
     var comparisons: [(title: String, entry: LogbookEntry)]
+    /// Name Turns… for the circuit on show (#819): the one whose card is showing, else the one the
+    /// session on show was driven at; `nil` when it has no lap to name its turns on.
+    var nameTurns: (() -> Void)?
     var newProject: (LogbookEntry, ProjectTemplate?) -> Void
     var addToProject: (LogbookEntry) -> Void
     var coach: (LogbookEntry) -> Void
@@ -161,6 +164,11 @@ private struct SessionMenuItems: View {
         .disabled(session == nil || logbook?.comparisons.isEmpty != false)
         Button("Export Coaching Debrief…") { act { logbook?.debrief($0) } }
             .disabled(session == nil || logbook?.hasClips != true)
+        Divider()
+        // The circuit's card's button, here too (#819): someone looking for it under the session
+        // they drove did not meet it on the card. No key; it is not done often.
+        Button("Name Turns…") { logbook?.nameTurns?() }
+            .disabled(logbook?.nameTurns == nil)
         Divider()
         // ⇧⌘R, as Music shows where a song's file is.
         Button("Show in Finder") {
