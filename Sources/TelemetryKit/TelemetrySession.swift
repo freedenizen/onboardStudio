@@ -66,6 +66,10 @@ public struct TelemetrySession: Sendable {
     /// Coaching says nothing of grip, as builds before #558 did. Set from the data input of a
     /// project saved by one of them, so its Corner Callouts keep their words.
     public var legacyNoGripNotes = false
+    /// The roles a mapping the user made (an input's, the project's or the global one in Settings)
+    /// sent a column to, rather than the importer choosing (#818). Set by the project's import;
+    /// empty for a session read any other way.
+    public var mappedByUser: Set<ChannelRole> = []
     /// Coaching's gap is the delta where the reference lap ends, and it reads mapped G without
     /// checking it against the GPS, as builds before #818 did. Set from the data input of a
     /// project saved by one of them, so its debrief and Corner Callouts keep their words.

@@ -237,8 +237,8 @@ extension CoachingContent {
         }
     }
 
-    /// Map Attributes… on the file being read, under the warning that its G does not follow the car:
-    /// most likely mapped to the wrong channels (#818).
+    /// Map Attributes… on the file being read, under the warning that its G did not follow the car,
+    /// when the user mapped that G themselves (#818).
     func mapAttributes(_ input: Input) -> some View {
         OpenAttributeWindowButton(
             identifier: "coaching.mapAttributes", scope: source.editor == nil ? .global : .input(input.id)
@@ -259,9 +259,13 @@ extension CoachingContent {
             "Fewer than three flying laps: nothing to say about consistency."
         case .traffic(let labels):
             "Marked as traffic or a flag, so not coached: turn \(labels.joined(separator: ", "))."
-        case .gChannelsDoNotFollowCar:
-            "Lateral G and Longitudinal G do not follow the car's motion from the GPS, so they look mapped to the "
-                + "wrong channels. Grip and braking here are read from the GPS instead: check them in Map Attributes."
+        case .gChannelsDoNotFollowCar(let mapped):
+            "Lateral G and Longitudinal G did not follow the car's motion from the GPS on these laps, so grip and "
+                + "braking are read from the GPS. "
+                + (mapped
+                    ? "You mapped them, so check them in Map Attributes; a logger's own G can also be off while it "
+                        + "calibrates or after it is moved."
+                    : "A logger's own G can be off while it calibrates or after it is moved.")
         }
     }
 }

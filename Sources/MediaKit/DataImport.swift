@@ -82,6 +82,8 @@ extension ProjectCompiler {
         }
         measurePerformance(of: &session, asked: settings.measuresPerformance)
         showSoundSpeed(of: &session, settings: settings)
+        // What the user sent where, for Coaching to say whether Map Attributes can help (#818).
+        session.mappedByUser = Set(sourceColumns.keys).union(overrides.values)
         return session
     }
 

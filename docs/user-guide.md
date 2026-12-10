@@ -444,14 +444,15 @@ with *Keep a little brake on as you turn in…* added to what to try. **Trends**
 grip used and its share of the lap near the limit once two sessions at the circuit have been read,
 each against the car's grip in that session's conditions.
 
-Coaching reads the G from the logger's **Lateral G** and **Longitudinal G** when the file has them
-mapped, and from the GPS when it does not. It first checks that the two follow the car: braking and
-cornering as the GPS saw them on the same lap. Two attributes mapped the wrong way round, or to a
-channel that is not acceleration, would put cornering where braking should be and read more than all
-of the grip, so when they do not follow the car the lap's grip and braking are read from the GPS,
-both laps alike, and the window says so ([What the analysis reads](#what-the-analysis-reads)). A
-logger that counts a left turn as positive, as RaceChrono does, follows the car. A project saved by
-an earlier build reads its mapped G unchecked, as it did.
+Coaching reads the G from the file's **Lateral G** and **Longitudinal G** when it has them, and from
+the GPS when it does not. It first checks that the two follow the car: braking and cornering as the
+GPS saw them on the same lap. Two attributes mapped the wrong way round, or to a channel that is not
+acceleration, would put cornering where braking should be and read more than all of the grip; a
+logger's own G can be off too, while it calibrates or after it is moved in the car. So when they do
+not follow the car the lap's grip and braking are read from the GPS, both laps alike, and the window
+says so ([What the analysis reads](#what-the-analysis-reads)). A logger that counts a left turn as
+positive, as RaceChrono does, follows the car. A project saved by an earlier build reads its G
+unchecked, as it did.
 
 ### The garage: your cars
 
@@ -2005,10 +2006,11 @@ a notes app. Files are named for the track and the lap (`Sonoma – Lap 2 coachi
 
 When the data file has no brake or throttle channel (a GoPro, a phone), the brake and throttle
 points are worked out from speed and the notes say so (*No pedal channels: brake and throttle
-points worked out from speed*). When the mapped **Lateral G** and **Longitudinal G** do not follow
-the car's motion from the GPS, the window says they look mapped to the wrong channels and that grip
-and braking are read from the GPS instead, with **Map Attributes…** under it to put them right; the
-coaching sheet and `onboard coach` say the same. Under the headline the window says how the two laps were laid over
+points worked out from speed*). When **Lateral G** and **Longitudinal G** did not follow the car's
+motion from the GPS on the laps read, the window says so and that grip and braking are read from the
+GPS. If you mapped them yourself it asks you to check them, with **Map Attributes…** under it;
+otherwise it says a logger's own G can be off while it calibrates or after it is moved. The coaching
+sheet and `onboard coach` say the same. Under the headline the window says how the two laps were laid over
 each other — by distance travelled, or by where the car was on the track — and, when that match is
 rough, that small gaps may not be real. Notes are in mph and feet when the
 app's speed unit is mph — chosen in Settings, or your region's when Settings say *Automatic* — and

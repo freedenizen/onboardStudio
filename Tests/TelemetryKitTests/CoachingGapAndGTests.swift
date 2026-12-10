@@ -121,6 +121,13 @@ struct CoachingGapAndGTests {
             CoachingAnalysis.analyse(lap: session.laps[1], reference: .sessionBest, in: session, options: options))
     }
 
+    /// Whether the analysis warns that its G did not follow the car, either way.
+    static func warnsOfG(_ analysis: CoachingAnalysis) -> Bool {
+        analysis.warnings.contains { warning in
+            if case .gChannelsDoNotFollowCar = warning { true } else { false }
+        }
+    }
+
     static let swapped: Mapping = { long, lat, _ in (longitudinal: lat, lateral: long) }
     static let longitudinalReversed: Mapping = { long, lat, _ in (longitudinal: -long, lateral: lat) }
     /// Another quantity altogether: something that swings at its own pace, whatever the car does.
@@ -135,7 +142,7 @@ struct CoachingGapAndGTests {
         #expect(check.followsCar)
         #expect(try #require(check.longitudinal) > 0.9 && abs(try #require(check.lateral)) > 0.9)
         let analysis = try Self.analyse(session)
-        #expect(!analysis.gFromGPS && !analysis.warnings.contains(.gChannelsDoNotFollowCar))
+        #expect(!analysis.gFromGPS && !Self.warnsOfG(analysis))
         #expect(analysis.lap.source(of: .longitudinalG) == .recorded)
         #expect(analysis.reference.source(of: .lateralG) == .recorded)
     }
@@ -146,13 +153,13 @@ struct CoachingGapAndGTests {
         let session = try Self.mapped { long, lat, _ in (long, -lat) }
         let check = try #require(GChannelCheck(try Self.profile(2, in: session)))
         #expect(check.followsCar && (check.lateral ?? 0) < -0.9)
-        #expect(!(try Self.analyse(session)).warnings.contains(.gChannelsDoNotFollowCar))
+        #expect(!Self.warnsOfG(try Self.analyse(session)))
     }
 
     @Test func noRecordedGIsNoCheckAndNoWarning() throws {
         #expect(GChannelCheck(try Self.profile(2, in: Self.session)) == nil)
         let analysis = try Self.analyse(Self.session)
-        #expect(!analysis.gFromGPS && !analysis.warnings.contains(.gChannelsDoNotFollowCar))
+        #expect(!analysis.gFromGPS && !Self.warnsOfG(analysis))
     }
 
     @Test(arguments: ["swapped", "longitudinal reversed", "unrelated"])
@@ -170,7 +177,7 @@ struct CoachingGapAndGTests {
         let analysis = try Self.analyse(session)
         let plain = try Self.analyse(Self.session)
         #expect(analysis.gFromGPS)
-        #expect(analysis.warnings.filter { $0 == .gChannelsDoNotFollowCar }.count == 1)
+        #expect(analysis.warnings.filter { $0 == .gChannelsDoNotFollowCar(mappedByUser: false) }.count == 1)
         #expect(analysis.lap.source(of: .longitudinalG) == .speedTrace)
         #expect(analysis.reference.source(of: .lateralG) == .position)
         // Read just as a session that records no G is: grip, peak braking, every note.
@@ -179,6 +186,17 @@ struct CoachingGapAndGTests {
         #expect(analysis.corners.map(\.referenceGrip) == plain.corners.map(\.referenceGrip))
         #expect(analysis.corners.map(\.lap.peakBrakingG) == plain.corners.map(\.lap.peakBrakingG))
         #expect(analysis.opportunities.map(\.note) == plain.opportunities.map(\.note))
+    }
+
+    /// Map Attributes can help only when the user sent a column to Lateral G or Longitudinal G; a
+    /// logger's own channels can be off too, while it calibrates or after it is moved.
+    @Test func theWarningSaysWhetherTheUserMappedTheG() throws {
+        var session = try Self.mapped(Self.swapped)
+        #expect(try Self.analyse(session).warnings.contains(.gChannelsDoNotFollowCar(mappedByUser: false)))
+        session.mappedByUser = [.lateralG]
+        #expect(try Self.analyse(session).warnings.contains(.gChannelsDoNotFollowCar(mappedByUser: true)))
+        session.mappedByUser = [.speed]
+        #expect(try Self.analyse(session).warnings.contains(.gChannelsDoNotFollowCar(mappedByUser: false)))
     }
 
     /// A lap whose own G is wrong reads its reference's from the GPS too, so one card never sets a
@@ -224,7 +242,7 @@ struct CoachingGapAndGTests {
         var session = try Self.mapped(Self.swapped)
         session.legacyMappedGUnchecked = true
         let analysis = try Self.analyse(session)
-        #expect(!analysis.gFromGPS && !analysis.warnings.contains(.gChannelsDoNotFollowCar))
+        #expect(!analysis.gFromGPS && !Self.warnsOfG(analysis))
         #expect(analysis.lap.source(of: .lateralG) == .recorded)
         #expect(analysis.reference.source(of: .longitudinalG) == .recorded)
     }

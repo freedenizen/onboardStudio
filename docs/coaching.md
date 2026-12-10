@@ -239,7 +239,7 @@ car).
 prints them, each to hundredths (#818), so *Lap 2 (1:56.90) against … (1:56.88): 0.02 s behind*
 adds up. `LapDeltaTrace.total` is something else: the delta where the reference lap ends, read
 wherever the alignment matched that place on the lap, which leaves a lap that ran a few metres
-further with those metres still to go (0.14 s short by distance in the v0.40.0 review). The corner
+further with those metres still to go, a few hundredths short. The corner
 losses stay on the trace. A session from a project saved at schema 11 or earlier has
 `legacyGapAtReferenceEnd` and keeps the trace's end, which its debrief's title card drew.
 
@@ -382,9 +382,11 @@ session from a project saved at schema 7 or earlier has `legacyNoGripNotes` and 
 grip.
 
 **Recorded G that does not follow the car (#818).** In a project the recorded `lateralG` and
-`longitudinalG` are whatever the user mapped. Mapped to the wrong accelerometer axes, cornering
-fell in the envelope's accelerating direction, where the reach is small, and a corner read more
-than 100% of the grip. So `GChannelCheck` sets each recorded axis of a lap against what the GPS
+`longitudinalG` are whatever the user mapped, or the importer's choice when nothing is mapped.
+Mapped to the wrong accelerometer axes, cornering fell in the envelope's accelerating direction,
+where the reach is small, and a corner read more than 100% of the grip. A logger's own channels
+can be off as well: on some laps of one session and not on others, as if it was still calibrating
+or was moved in the car. So `GChannelCheck` sets each recorded axis of a lap against what the GPS
 says on the same lap — `LapProfile`'s own derivation, longitudinal from the speed trace, lateral
 from speed and the bend of the path — after smoothing the recorded trace as the derived one is.
 Pearson correlation over the lap: longitudinal must reach
@@ -395,7 +397,11 @@ loggers (RaceChrono) make a left turn positive. An axis the GPS shows less than 
 above 0.9 and swapped axes, a reversed longitudinal sign or an unrelated channel fail. When either
 the lap or the reference fails, both are read with `LapProfile.readingGFromGPS()` — grip, peak
 braking, brake and throttle points taken from G — so a card never sets a wrong channel against a
-right one, and the analysis carries `CoachingWarning.gChannelsDoNotFollowCar`. Consistency and the
+right one, and the analysis carries `CoachingWarning.gChannelsDoNotFollowCar(mappedByUser:)`.
+`mappedByUser` is true when a mapping the user made — the input's, the project's or the global one —
+sends a column to either attribute (`TelemetrySession.mappedByUser`, set by the project's import);
+only then do the words ask for Map Attributes and the window show its button. Otherwise they say a
+logger's own G can be off while it calibrates or after it is moved. Consistency and the
 traffic suggestions check each lap the same way. The thresholds are `CoachingOptions.gChannels`. A
 session from a project saved at schema 11 or earlier has `legacyMappedGUnchecked` and reads its
 mapped G as before. The video's G plot still draws what is mapped (#817).

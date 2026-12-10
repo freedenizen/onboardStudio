@@ -120,10 +120,12 @@ public enum CoachingWarning: Sendable, Equatable, Codable {
     /// These corners are marked as traffic or a flag on the lap or the reference (#571), and are
     /// not coached.
     case traffic(labels: [String])
-    /// The recorded Lateral G and Longitudinal G do not follow the car's motion from the GPS, so
-    /// grip and braking were read from the GPS instead (#818): most likely they are mapped to the
-    /// wrong channels.
-    case gChannelsDoNotFollowCar
+    /// The recorded Lateral G and Longitudinal G did not follow the car's motion from the GPS on
+    /// these laps, so grip and braking were read from the GPS instead (#818). Either a mapping
+    /// names the wrong channels or the logger's own were off — calibrating, or moved in the car.
+    /// `mappedByUser` when a mapping the user made names either of them
+    /// (`TelemetrySession.mappedByUser`), which is when Map Attributes can help.
+    case gChannelsDoNotFollowCar(mappedByUser: Bool)
 }
 
 /// One lap read against a reference: the delta, every corner, the opportunities in order, and
@@ -324,7 +326,10 @@ public struct CoachingAnalysis: Sendable {
         if sameSession, consistency == nil { warnings.append(.tooFewLapsForConsistency) }
         let held = comparisons.filter { $0.traffic != nil }
         if !held.isEmpty { warnings.append(.traffic(labels: held.map(\.label))) }
-        if gFromGPS { warnings.append(.gChannelsDoNotFollowCar) }
+        if gFromGPS {
+            let mapped = !session.mappedByUser.isDisjoint(with: [.lateralG, .longitudinalG])
+            warnings.append(.gChannelsDoNotFollowCar(mappedByUser: mapped))
+        }
         let opportunities = Coaching.rank(
             comparisons, consistency: consistency, referencePhrase: referencePhrase, units: units, options: options)
         return CoachingAnalysis(
