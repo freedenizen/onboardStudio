@@ -62,6 +62,9 @@ struct SourceColumnField: View {
         HStack(spacing: 2) {
             TextField(placeholder, text: $text)
                 .textFieldStyle(.roundedBorder)
+                // Where the field is, for the window to give it the keyboard when the focus state
+                // alone does not (#817).
+                .background(AttributeFieldAnchor(identifier: identifier).accessibilityHidden(true))
                 .focused(focus, equals: focusValue)
                 .onSubmit { commit() }
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
