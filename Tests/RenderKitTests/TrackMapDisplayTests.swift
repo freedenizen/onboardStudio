@@ -384,10 +384,12 @@ struct TrackMapDisplayTests {
         try GoldenImage.assertMatches(try render(params), named: "trackmap-sectors")
     }
 
+    /// As a map saved before #819 draws them: each number centred on its apex.
     @Test func cornerNumbersOnTheReferenceLap() throws {
         var params = TrackMapParams(backgroundColor: .faceDark)
         params.trace = .referenceLap
         params.showCornerNumbers = true
+        params.legacyCornerLabelsOnApex = true
         try GoldenImage.assertMatches(try render(params), named: "trackmap-corners-reference-lap")
     }
 

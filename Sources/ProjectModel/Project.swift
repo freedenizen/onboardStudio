@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 12
+    public static let currentSchemaVersion = 13
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -331,6 +331,12 @@ public struct Project: Hashable, Codable, Sendable {
                 $0.legacyMappedGUnchecked = true
             }
             schemaVersion = 12
+        }
+        if schemaVersion < 13 {
+            // 12 → 13 (#819): a track map drew each corner's number centred on its apex, on the
+            // line and, where two corners are close, on each other.
+            for index in displayObjects.indices { displayObjects[index].kind.pinCornerLabelsOnApex() }
+            schemaVersion = 13
         }
     }
 

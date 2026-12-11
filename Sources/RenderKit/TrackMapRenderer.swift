@@ -137,18 +137,36 @@ public struct TrackMapRenderer: OverlayDrawing {
             cg.strokePath()
         }
         let labelSize = max(6, min(size.width, size.height) * params.labelScale)
+        var tickLabels: [CGRect] = []
         if params.showSectorTicks {
             for (index, boundary) in marks.boundaries.enumerated() {
-                drawTick(
+                if let at = drawTick(
                     boundary, number: index + 2, in: cg, bounds: bounds, projection: projection,
                     scale: scale, labelSize: labelSize)
+                {
+                    let box = labelBox("S\(index + 2)", size: labelSize)
+                    tickLabels.append(
+                        CGRect(x: at.x - box.width / 2, y: at.y - box.height / 2, width: box.width, height: box.height))
+                }
             }
         }
         if params.showCornerNumbers {
-            for (index, corner) in marks.corners.enumerated() {
-                let point = projection.point(latitude: corner.latitude, longitude: corner.longitude, in: bounds)
-                label(marks.cornerLabel(index), at: point, size: labelSize, in: cg)
+            let apexes = marks.corners.map {
+                projection.point(latitude: $0.latitude, longitude: $0.longitude, in: bounds)
             }
+            let names = marks.corners.indices.map(marks.cornerLabel)
+            guard !params.legacyCornerLabelsOnApex else {
+                // A map saved before #819 centres each number on its apex, as it always drew it.
+                for (name, apex) in zip(names, apexes) { label(name, at: apex, size: labelSize, in: cg) }
+                return
+            }
+            let placement = CornerLabelPlacement(
+                runs: projection.segments.filter { $0.count > 1 }.map { Array(points[$0]) },
+                lineHalfWidth: params.lineWidth * scale / 2, frame: frame.insetBy(dx: 1, dy: 1),
+                gap: max(1.5, labelSize * 0.15))
+            let boxes = placement.place(
+                apexes: apexes, sizes: names.map { labelBox($0, size: labelSize) }, obstacles: tickLabels)
+            for (name, box) in zip(names, boxes) { label(name, in: box, size: labelSize, in: cg) }
         }
     }
 
@@ -185,14 +203,15 @@ public struct TrackMapRenderer: OverlayDrawing {
         return params.sectorColors[sector % params.sectorColors.count]
     }
 
-    // A line across the track at a sector boundary, with the number of the sector it starts.
+    // A line across the track at a sector boundary, with the number of the sector it starts; where
+    // the number is written, for the corners' numbers to keep clear of (#819).
     // swiftlint:disable:next function_parameter_count
-    func drawTick(
+    @discardableResult func drawTick(
         _ boundary: LapComparison.LapPoint, number: Int, in cg: CGContext, bounds: CGRect,
         projection: TrackProjection, scale: Double, labelSize: Double
-    ) {
+    ) -> CGPoint? {
         let centre = projection.point(latitude: boundary.latitude, longitude: boundary.longitude, in: bounds)
-        guard let travel = direction(of: boundary, projection: projection, bounds: bounds) else { return }
+        guard let travel = direction(of: boundary, projection: projection, bounds: bounds) else { return nil }
         let dx = travel.x
         let dy = travel.y
         let half = max(4, 7 * scale)
@@ -201,9 +220,9 @@ public struct TrackMapRenderer: OverlayDrawing {
         cg.move(to: CGPoint(x: centre.x - dy * half, y: centre.y + dx * half))
         cg.addLine(to: CGPoint(x: centre.x + dy * half, y: centre.y - dx * half))
         cg.strokePath()
-        label(
-            "S\(number)", at: labelPoint(from: centre, across: (dy, -dx), by: half * 2.2, in: bounds),
-            size: labelSize, in: cg)
+        let at = labelPoint(from: centre, across: (dy, -dx), by: half * 2.2, in: bounds)
+        label("S\(number)", at: at, size: labelSize, in: cg)
+        return at
     }
 
     /// The direction of travel at a boundary, as a unit vector in map space — which already
@@ -289,6 +308,32 @@ public struct TrackMapRenderer: OverlayDrawing {
         cg.interpolationQuality = .high
         cg.draw(background.image, in: CGRect(x: 0, y: 0, width: CGFloat(background.image.width), height: height))
         cg.restoreGState()
+    }
+}
+
+// MARK: - Corner numbers beside the line (#819)
+
+extension TrackMapRenderer {
+    /// The room a label of `string` takes: its ink and its black surround.
+    func labelBox(_ string: String, size: Double) -> CGSize {
+        let ink = TextDrawing.inkSize(of: string, style: context.styled(TextDrawing.Style(pointSize: size)))
+        let surround = max(1, size * 0.08)
+        return CGSize(width: ink.width + 2 * surround, height: ink.height + 2 * surround)
+    }
+
+    /// A label whose ink is in the middle of `box`, which `labelBox` measured for it.
+    func label(_ string: String, in box: CGRect, size: Double, in cg: CGContext) {
+        let style = context.styled(TextDrawing.Style(pointSize: size, color: params.labelColor))
+        var back = style
+        back.color = .black
+        let offset = max(1, size * 0.08)
+        for dx in [-offset, 0, offset] {
+            for dy in [-offset, 0, offset] where dx != 0 || dy != 0 {
+                TextDrawing.drawInk(
+                    string, centredAt: CGPoint(x: box.midX + dx, y: box.midY + dy), style: back, in: cg)
+            }
+        }
+        TextDrawing.drawInk(string, centredAt: CGPoint(x: box.midX, y: box.midY), style: style, in: cg)
     }
 }
 

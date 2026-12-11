@@ -17,6 +17,8 @@ struct CircuitCard: View {
     let makePlan: (() -> Void)?
     /// Names the circuit's turns on its best lap (#550); `nil` with no lap to name them on.
     var nameTurns: (() -> Void)?
+    /// What the circuit's turns are (#819): how many, how many named, whether set by hand.
+    var turns: String?
     /// The plan as changed, and the name of the change for Edit ▸ Undo.
     let savePlan: (NextSessionPlan?, String) -> Void
     /// The goals at the circuit and how far each has come (#461), and what setting one offers.
@@ -47,6 +49,16 @@ struct CircuitCard: View {
                 Text(line).font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("circuit.card.lastVisit")
+            }
+            if let turns {
+                // Stands on the card for as long as it is true, so what Name Turns… kept shows here
+                // after Done, and goes back with Undo (#819).
+                Label(turns, systemImage: "signpost.right")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(turns)
+                    .accessibilityIdentifier("circuit.card.turns")
             }
             planSection
             if !brief.isEmpty {

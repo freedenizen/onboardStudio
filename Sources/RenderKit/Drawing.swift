@@ -80,6 +80,25 @@ public enum TextDrawing {
         )
     }
 
+    /// The size of the ink one line of text puts down: its glyphs' outlines, without the room the
+    /// font keeps above and below them. What a label placed beside a line takes (#819).
+    public static func inkSize(of text: String, style: Style) -> CGSize {
+        let bounds = CTLineGetBoundsWithOptions(makeLine(text, style: style), [.useGlyphPathBounds])
+        return CGSize(width: bounds.width, height: bounds.height)
+    }
+
+    /// Draws one line of text with the middle of its ink at `center`.
+    public static func drawInk(_ text: String, centredAt center: CGPoint, style: Style, in context: CGContext) {
+        let line = makeLine(text, style: style)
+        let ink = CTLineGetBoundsWithOptions(line, [.useGlyphPathBounds])
+        context.saveGState()
+        context.translateBy(x: center.x - ink.width / 2, y: center.y + ink.height / 2)
+        context.scaleBy(x: 1, y: -1)
+        context.textPosition = CGPoint(x: -ink.minX, y: -ink.minY)
+        CTLineDraw(line, context)
+        context.restoreGState()
+    }
+
     /// Fonts are resolved through the system font server (an XPC round trip); cache them so a
     /// frame costs no lookups and parallel renders cannot pile up on the server.
     static let fontLock = NSLock()

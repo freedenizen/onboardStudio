@@ -5,8 +5,9 @@ import TelemetryKit
 /// The circuit from above, drawn from one lap, with its turns named where they are (#550), and
 /// where the driver adds, moves and removes them (#794).
 ///
-/// A click on the line adds a turn there; a turn's marker drags along the line; a right-click on
-/// a turn the driver added removes it. With the map focused the arrow keys move the selected turn
+/// A click on the line adds a turn there — where it will go is shown under the pointer before
+/// the click (#819) — a turn's marker drags along the line; a right-click on a turn the driver
+/// added removes it. With the map focused the arrow keys move the selected turn
 /// along the lap — Shift for ten times as far — and Delete removes one that was added. The map
 /// zooms with a pinch or its buttons, centred on the selected turn, and pans by dragging off the
 /// line.
@@ -23,6 +24,10 @@ struct TurnMap: View {
     @State private var gesture: Gesture?
     /// The turn under the pointer, for its context menu.
     @State private var hovered: TurnEditor.Turn.ID?
+    /// The point of the lap a click would add a turn at, while the pointer is within reach of the
+    /// line and not on a turn (#819): shown before the click, so a click that would add nothing can
+    /// be told before it is made.
+    @State private var ghost: Int?
     /// The zoom when a pinch began.
     @State private var pinchStart: Double?
 
@@ -35,7 +40,10 @@ struct TurnMap: View {
     static let zoomRange = 1.0...12.0
     /// How near a marker a press must be to take it, points.
     static let markerReach: CGFloat = 12
-    /// How near the line a click must be to add a turn there, points.
+    /// How near the line a click must be to add a turn there, points, measured to the line drawn
+    /// (#819). Kept at 10: a band 20 points wide is as tall as a standard control, the ghost marker
+    /// shows where a click lands before it is made, and on a small map two stretches of a hairpin
+    /// lie closer than a wider reach, which would add the turn to the wrong one.
     static let lineReach: CGFloat = 10
 
     var body: some View {
@@ -50,12 +58,20 @@ struct TurnMap: View {
             .simultaneousGesture(pinch)
             .onContinuousHover { phase in
                 switch phase {
-                case .active(let location): hovered = view.turn(near: location, in: editor)
-                case .ended: hovered = nil
+                case .active(let location):
+                    hovered = view.turn(near: location, in: editor)
+                    // Not while a marker is dragged or the map panned: the click is not adding.
+                    ghost =
+                        hovered == nil && gesture == nil ? view.index(near: location, within: Self.lineReach) : nil
+                case .ended:
+                    hovered = nil
+                    ghost = nil
                 }
             }
             .contextMenu { contextMenu }
             .onChange(of: editor.selected) { _, selected in follow(selected, view: view) }
+            .onChange(of: zoom) { ghost = nil }
+            .onChange(of: editor.turns.count) { ghost = nil }
         }
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
         .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -90,6 +106,18 @@ struct TurnMap: View {
             if index == 0 { line.move(to: point) } else { line.addLine(to: point) }
         }
         context.stroke(line, with: .color(.secondary), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
+        if let ghost, view.points.indices.contains(ghost) {
+            // Where a click adds a turn: a dashed ring, as an added turn is drawn, with a plus.
+            let at = view.points[ghost]
+            let radius: CGFloat = 9
+            let ring = Path(
+                ellipseIn: CGRect(x: at.x - radius, y: at.y - radius, width: 2 * radius, height: 2 * radius))
+            context.fill(ring, with: .color(Color(nsColor: .controlBackgroundColor).opacity(0.8)))
+            context.stroke(ring, with: .color(.accentColor), style: StrokeStyle(lineWidth: 1.5, dash: [3, 2]))
+            context.draw(
+                Text(Image(systemName: "plus")).font(.caption2.weight(.bold)).foregroundStyle(Color.accentColor), at: at
+            )
+        }
         for turn in editor.turns {
             let at = view.points[turn.apex]
             let isSelected = turn.id == editor.selected
@@ -142,6 +170,7 @@ struct TurnMap: View {
             .onChanged { value in
                 switch gesture {
                 case nil:
+                    ghost = nil
                     if let id = view.turn(near: value.startLocation, in: editor) {
                         editor.selected = id
                         gesture = .turn(id, moved: false)
@@ -173,7 +202,9 @@ struct TurnMap: View {
                 case .turn(_, let moved):
                     if moved { editor.endDrag() }
                 case .pan, .press:
-                    // A click off the turns, on the line, adds a turn there.
+                    // A click off the turns, on the line, adds a turn there. The press only gave the
+                    // map the keyboard (`onChanged`); the same click adds the turn on release, so a
+                    // first click is not spent on focus (#819).
                     guard isClick else { return }
                     if let index = view.index(near: value.location, within: Self.lineReach) {
                         editor.addTurn(at: index)
@@ -280,12 +311,11 @@ extension TurnMap {
                 .min { $0.1 < $1.1 }?.0
         }
 
-        /// The point of the lap nearest `location`, if the line passes within `reach` of it.
+        /// The point of the lap nearest `location`, if the line drawn through them passes within
+        /// `reach` of it — measured to the line, not to its points, which stand further apart than
+        /// the reach once the map is zoomed in (#819).
         func index(near location: CGPoint, within reach: CGFloat) -> Int? {
-            guard let nearest = points.indices.min(by: { distance($0, location) < distance($1, location) }),
-                distance(nearest, location) <= reach
-            else { return nil }
-            return nearest
+            LineReach.index(near: location, on: points, within: reach)
         }
 
         /// The point of the lap nearest `location` among those within about 300 m of `index`
