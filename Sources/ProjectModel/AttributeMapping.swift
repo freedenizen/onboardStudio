@@ -33,21 +33,30 @@ public struct AttributeMapping: Hashable, Codable, Sendable {
     /// analog channel reading 512…2800 — so what a state attribute needs is a level to cross, not
     /// a unit. `nil` leaves it to the suggestion derived from the channel's own range.
     public var threshold: Double?
+    /// Whether the column's values are read with their sign turned round (#817): an accelerometer
+    /// axis that follows the car the other way round, chosen from the column menu's likeliest.
+    /// Every reader of the attribute — objects, Coaching, the export — sees the turned values.
+    /// `nil` reads the column as it is, which is what every project saved before this did. Three
+    /// states, as every field here has: `nil` follows the level above, and `false` says no to it.
+    public var reversed: Bool?  // swiftlint:disable:this discouraged_optional_boolean
 
     public init(
-        source: String? = nil, sourceUnit: String? = nil, displayUnit: String? = nil, threshold: Double? = nil
+        source: String? = nil, sourceUnit: String? = nil, displayUnit: String? = nil, threshold: Double? = nil,
+        // swiftlint:disable:next discouraged_optional_boolean
+        reversed: Bool? = nil
     ) {
         self.source = source
         self.sourceUnit = sourceUnit
         self.displayUnit = displayUnit
         self.threshold = threshold
+        self.reversed = reversed
     }
 
     /// True when the row says nothing — every field is automatic. Such a row is dropped on the way
     /// into a table so that "the user cleared every field" and "the user never touched this
     /// attribute" are the same saved document.
     public var isAutomatic: Bool {
-        source == nil && sourceUnit == nil && displayUnit == nil && threshold == nil
+        source == nil && sourceUnit == nil && displayUnit == nil && threshold == nil && reversed == nil
     }
 
     /// This row's opinions, with `fallback` filling in every field this row leaves automatic.
@@ -57,7 +66,10 @@ public struct AttributeMapping: Hashable, Codable, Sendable {
             source: source ?? fallback.source,
             sourceUnit: sourceUnit ?? fallback.sourceUnit,
             displayUnit: displayUnit ?? fallback.displayUnit,
-            threshold: threshold ?? fallback.threshold)
+            threshold: threshold ?? fallback.threshold,
+            // A reversal belongs to its column: a row that names its own column reads it as this
+            // row says, and does not inherit a reversal meant for the column above's.
+            reversed: source != nil ? reversed : reversed ?? fallback.reversed)
     }
 }
 

@@ -69,6 +69,7 @@ struct AttributeMappingGrid: View {
         let waiting = waiting
         let details = columnDetails
         let likely = likelyColumns
+        let axes = likelyAxes
         let columns = sourceColumns
         return ScrollViewReader { proxy in
             ScrollView {
@@ -77,7 +78,7 @@ struct AttributeMappingGrid: View {
                         ForEach(Array(rows.enumerated()), id: \.element.identifier) { index, role in
                             AttributeRow(
                                 role: role, level: scope.level, resolver: resolver, columns: columns,
-                                columnDetails: details, likely: likely[role] ?? [],
+                                columnDetails: details, likely: likely[role] ?? [], likelyAxes: axes[role] ?? [],
                                 detected: detectedUnits[role.identifier],
                                 detectedSource: detectedSources[role.identifier],
                                 waiting: waiting[role.identifier],
@@ -104,13 +105,11 @@ struct AttributeMappingGrid: View {
                 proxy.scrollTo(first.identifier, anchor: .center)
                 // A row the lazy stack has only just made has no field to focus yet, and a window
                 // that is still opening takes no focus until it is key: ask until it holds.
-                Task { @MainActor in
-                    let target = AttributeFocus.source(first.identifier)
-                    for _ in 0..<10 where focus.wrappedValue != target {
-                        try? await Task.sleep(for: .milliseconds(100))
-                        focus.wrappedValue = target
-                    }
-                }
+                //
+                // A window that was already open, with the keyboard put in another field by a
+                // click, takes no notice of the focus state at all: AppKit is asked instead, see
+                // `AttributeFieldLocator` (#817).
+                Task { @MainActor in await holdFocus(on: first, proxy: proxy) }
             }
         }
     }
@@ -242,6 +241,11 @@ struct AttributeMappingGrid: View {
         editor?.likelyColumns(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
     }
 
+    /// How the likeliest accelerometer axes follow the car, for the G attributes (#817).
+    private var likelyAxes: [ChannelRole: [UnnamedChannels.AxisCandidate]] {
+        editor?.likelyAxes(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
+    }
+
     /// The attributes that gauges on show need and have no data for, by identifier (#755). They
     /// are what the next step's Map Attributes… sent the user to map, so they are always listed.
     private var waiting: [String: WaitingChannel] {
@@ -306,6 +310,38 @@ struct AttributeMappingGrid: View {
             guard var new = settings else { return }
             new.attributeMappings[role.identifier] = mapping
             editor?.updateInput(id, name: "Change Attribute Mapping") { $0.kind = .data(new) }
+        }
+    }
+}
+
+/// Where the keyboard goes when the window is asked to show what the gauges wait for.
+extension AttributeMappingGrid {
+    /// Puts the keyboard in `role`'s *From* field and keeps asking until it has held for a few
+    /// looks in a row (#755, #817). Gives up after four seconds, so a user who moves the keyboard
+    /// elsewhere at once is not fought for long.
+    @MainActor
+    private func holdFocus(on role: ChannelRole, proxy: ScrollViewProxy) async {
+        let target = AttributeFocus.source(role.identifier)
+        var held = 0
+        for look in 0..<40 where held < 4 {
+            // Not before the window is key, which gives its last field the keyboard back as it comes
+            // forward; unless it never says so.
+            let isKey = NSApp.keyWindow?.identifier?.rawValue.hasPrefix(AttributeMappingWindow.windowID) == true
+            if isKey || look >= 10 {
+                if focus.wrappedValue == target {
+                    held += 1
+                } else {
+                    held = 0
+                    proxy.scrollTo(role.identifier, anchor: .center)
+                    // AppKit alone, when it can find the field: a focus-state write as well undoes
+                    // its move (see `AttributeFieldLocator`). The focus state for a row the lazy
+                    // stack has not made yet.
+                    if !AttributeFieldLocator.focus("attribute.\(role.identifier).source") {
+                        focus.wrappedValue = target
+                    }
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(100))
         }
     }
 }

@@ -41,8 +41,8 @@ struct SessionFingerprint: Hashable {
 struct MeasuredChannels {
     /// How far each dial's or bar's value goes past its scale, by binding and the channel it read.
     var scaleExcursions: [ScaleExcursionKey: ScaleExcursion] = [:]
-    /// The likeliest unnamed columns for each attribute, by session.
-    var likelyColumns: [SessionFingerprint: [ChannelRole: [String]]] = [:]
+    /// The likeliest unnamed columns and axes for each attribute, by session.
+    var likelyColumns: [SessionFingerprint: LikelyMeasurement] = [:]
 }
 
 /// A dial or a bar whose value spends much of its session past its scale (#789).
@@ -93,16 +93,37 @@ extension EditorModel {
         project.displayObjects.filter { $0.isVisible && offScale($0) != nil }
     }
 
-    /// The likeliest unnamed columns for each attribute in `inputID`'s session (#789), measured
-    /// once per session.
+    /// The likeliest unnamed columns for each attribute in `inputID`'s session (#789), and the
+    /// likeliest accelerometer axes for Lateral G and Longitudinal G (#817), measured once per
+    /// session.
     func likelyColumns(for inputID: InputID?) -> [ChannelRole: [String]] {
-        guard let inputID, let session = sessions[inputID], UnnamedChannels.count(in: session) > 0 else { return [:] }
+        measuredLikely(for: inputID)?.columns ?? [:]
+    }
+
+    /// The likeliest accelerometer axes for each G attribute in `inputID`'s session, with how each
+    /// follows the car and whether it does so reversed (#817).
+    func likelyAxes(for inputID: InputID?) -> [ChannelRole: [UnnamedChannels.AxisCandidate]] {
+        measuredLikely(for: inputID)?.axes ?? [:]
+    }
+
+    private func measuredLikely(for inputID: InputID?) -> LikelyMeasurement? {
+        guard let inputID, let session = sessions[inputID],
+            UnnamedChannels.count(in: session) > 0 || !UnnamedChannels.axisCandidates(in: session).isEmpty
+        else { return nil }
         let fingerprint = SessionFingerprint(
             inputID: inputID,
             channels: session.channels.reduce(into: [:]) { $0[$1.key] = ChannelFingerprint($1.value) })
         if let known = measured.likelyColumns[fingerprint] { return known }
-        let likely = UnnamedChannels.likely(in: session)
+        let likely = LikelyMeasurement(
+            columns: UnnamedChannels.likely(in: session), axes: UnnamedChannels.likelyAxes(in: session))
         measured.likelyColumns[fingerprint] = likely
         return likely
     }
+}
+
+/// What the column menu offers first for a session: the likeliest columns for each attribute, and
+/// for the G attributes, how each axis follows the car (#789, #817).
+struct LikelyMeasurement {
+    var columns: [ChannelRole: [String]]
+    var axes: [ChannelRole: [UnnamedChannels.AxisCandidate]]
 }

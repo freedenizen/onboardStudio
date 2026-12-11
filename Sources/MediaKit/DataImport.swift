@@ -35,11 +35,13 @@ extension ProjectCompiler {
         // attribute this build does not recognise are skipped rather than guessed at.
         var sourceColumns: [ChannelRole: String] = [:]
         var sourceUnits: [ChannelRole: TelemetryUnit] = [:]
+        var reversedRoles: Set<ChannelRole> = []
         for identifier in mappings.mappedRoles {
             guard let role = ChannelRole(identifier: identifier) else { continue }
             let mapping = mappings.resolved(identifier)
             if let source = mapping.source { sourceColumns[role] = source }
             if let unit = mapping.sourceUnit { sourceUnits[role] = TelemetryUnit(parsing: unit) }
+            if mapping.reversed == true { reversedRoles.insert(role) }
         }
         var options = SessionBuilder.Options(
             roleOverrides: overrides,
@@ -63,6 +65,7 @@ extension ProjectCompiler {
             sectorMode: sectorMode(settings.sectors),
             cornerLabels: settings.cornerLabels,
             trimStart: settings.trim.start, trimEnd: settings.trim.end, legacyFirstLap: settings.legacyFirstLap)
+        options.reversedRoles = reversedRoles
         options.turnNames = settings.turnNames
         options.turnsSetByHand = settings.turnsSetByHand
         options.legacyCornersPerLap = settings.legacyCornersPerLap

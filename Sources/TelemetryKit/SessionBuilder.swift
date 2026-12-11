@@ -24,6 +24,10 @@ public enum SessionBuilder {
         /// having to name the column, which is the common case: the column was matched correctly
         /// and only its unit is missing or wrong.
         public var sourceUnits: [ChannelRole: TelemetryUnit]
+        /// Attributes whose values are read with their sign turned round (#817): an accelerometer
+        /// axis that follows the car the other way round. Every reader of the attribute sees the
+        /// turned values; the column's own name, where a raw alias keeps it, keeps its own sign.
+        public var reversedRoles: Set<ChannelRole> = []
         /// Resample every linear channel to this rate before smoothing (`nil` = keep as recorded).
         public var resampleHertz: Double?
         /// Centred moving-average window applied to linear channels (0 = none).
@@ -150,7 +154,8 @@ public enum SessionBuilder {
                     ? Resampler.smoothHeading(channel, windowSeconds: options.smoothingSeconds)
                     : Resampler.smooth(channel, windowSeconds: options.smoothingSeconds)
             }
-            channels.append(channel)
+            // Reversed for the attribute; the column under its own name keeps its sign (#817).
+            channels.append(reversing(channel, as: options))
             if let alias = mapping.rawAlias {
                 channels.append(
                     Channel(
@@ -186,6 +191,14 @@ public enum SessionBuilder {
     }
 
     // MARK: - Channels
+
+    /// `channel` with its sign turned round when its attribute is to be read reversed (#817).
+    private static func reversing(_ channel: Channel, as options: Options) -> Channel {
+        guard options.reversedRoles.contains(channel.role) else { return channel }
+        return Channel(
+            role: channel.role, name: channel.name, unit: channel.unit, times: channel.times,
+            values: channel.values.map { $0 == 0 ? 0 : -$0 }, interpolation: channel.interpolation)
+    }
 
     private static func makeChannel(role: ChannelRole, column: RawColumn, times: [Double]) -> Channel? {
         var t: [Double] = []

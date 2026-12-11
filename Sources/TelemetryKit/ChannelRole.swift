@@ -260,6 +260,11 @@ extension ChannelRole {
         .altitude, .distance, .heading, .latitude, .longitude, .accuracy,
     ]
 
+    /// The attributes whose column the attribute window offers to read reversed (#817): an
+    /// accelerometer axis follows the car whichever way the logger is mounted, and its sign says
+    /// which way the car went.
+    public static let reversibleAttributes: Set<ChannelRole> = [.lateralG, .longitudinalG]
+
     public static let standardRoles: [ChannelRole] = [
         .time, .latitude, .longitude, .altitude, .gpsUpdate, .gpsDelay, .accuracy, .gpsRate, .speed, .heading, .lap,
         .distance, .rpm, .gear, .throttle, .brake, .longitudinalG, .lateralG, .lapDelta, .speedDelta,

@@ -82,7 +82,9 @@ struct UnnamedChannelsTests {
         let archive = try RCZImporter().importSession(
             at: Self.fixtures.appending(path: "session.rcz"), options: SessionBuilder.Options())
         let ranges = UnnamedChannels.ranges(in: archive, locale: Locale(identifier: "en_US"))
-        #expect(ranges.count == 2)
+        // The two numbered channels and the accelerometer's axis, which is in g (#817).
+        #expect(ranges.count == 3)
+        #expect(ranges["x_acc"] != nil)
         for column in ranges.keys {
             #expect(archive.sourceColumns.contains(column), "\(column) is not a column the menu offers")
         }
@@ -117,7 +119,7 @@ struct SourceColumnListTests {
         let archive = try RCZImporter().importSession(
             at: UnnamedChannelsTests.fixtures.appending(path: "session.rcz"), options: SessionBuilder.Options())
         #expect(SourceColumnList.repeats(in: archive).isEmpty)
-        #expect(SourceColumnList.details(in: archive, locale: Locale(identifier: "en_US")).count == 2)
+        #expect(SourceColumnList.details(in: archive, locale: Locale(identifier: "en_US")).count == 3)
     }
 
     /// Typing "canbus" in RPM's field once suggested the archive's numbered channels in the file's

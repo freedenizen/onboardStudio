@@ -16,16 +16,26 @@ public enum UnnamedChannels {
         session.orderedChannels.filter { isUnnamed($0.role) }.count
     }
 
-    /// Whether the session has an accelerometer's own axes and neither lateral nor longitudinal G:
-    /// the G plot then has nothing to draw until two of the axes are said to be those.
+    /// Whether the session has a logger's accelerometer in its own axes and lacks lateral or
+    /// longitudinal G: the G plot then has nothing, or only one axis, to draw until the axes are
+    /// said to be those. Still true once one of the two is mapped, so the advice stays while the
+    /// other is missing (#817).
+    ///
+    /// The axes are known here by the names a RaceChrono archive gives them. Judging them by their
+    /// unit, as the column menu ranks them (`axisCandidates(in:)`), would also put this advice on
+    /// every GoPro clip's data, whose camera accelerometer is in g and named `accel_x`…: a camera
+    /// on a helmet is no help to a G plot, and the advice would send the user to map it.
     public static func hasOnlyRawAxes(_ session: TelemetrySession) -> Bool {
         let roles = session.orderedChannels.map(\.role)
         let raw = roles.contains { role in
-            if case .aux(let name) = role { return ["x_acc", "y_acc", "z_acc"].contains(name) }
+            if case .aux(let name) = role { return rawAxisNames.contains(name) }
             return false
         }
-        return raw && !roles.contains(.lateralG) && !roles.contains(.longitudinalG)
+        return raw && !(roles.contains(.lateralG) && roles.contains(.longitudinalG))
     }
+
+    /// What a RaceChrono archive calls its logger's accelerometer axes (`RCZStream`).
+    static let rawAxisNames: Set<String> = ["x_acc", "y_acc", "z_acc"]
 
     /// What the data file's inspector says, above Map Attributes…; `nil` when there is nothing to
     /// say. `namesInCSV` is for a file whose logger also exports the same session with names.
@@ -62,10 +72,15 @@ public enum UnnamedChannels {
 
     /// What tells a channel with no name apart where it is chosen (#755): its lowest and highest
     /// value in the file, in the file's own numbers, and how often it was sampled — "4,100 to
-    /// 5,340 · 20 Hz", which is what `onboard probe` lists. `nil` for a channel with a name, or one
-    /// with no samples.
+    /// 5,340 · 20 Hz", which is what `onboard probe` lists. Also for an accelerometer's own axis in
+    /// g (#817). `nil` for a channel with a name, or one with no samples.
     public static func range(of channel: Channel, locale: Locale = .current) -> String? {
-        guard isUnnamed(channel.role), let low = channel.minValue, let high = channel.maxValue else { return nil }
+        // An accelerometer's own axis too (#817): which is gravity and which moves is half of
+        // telling them apart.
+        let isAxis = !channel.role.isStandard && channel.unit == .gForce
+        guard isUnnamed(channel.role) || isAxis, let low = channel.minValue, let high = channel.maxValue else {
+            return nil
+        }
         let number = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...2)).locale(locale)
         var text = "\(low.formatted(number)) to \(high.formatted(number))"
         if let rate = channel.sampleRate, rate.isFinite, rate > 0 {

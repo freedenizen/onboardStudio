@@ -1,7 +1,8 @@
 import Foundation
 
 /// Which channel with no name is likeliest to be the RPM, the throttle, the brake or the gear
-/// (#789), so the attribute window's column menu can offer those first.
+/// (#789), and which accelerometer axis is likeliest to be Lateral G and Longitudinal G (#817,
+/// `UnnamedChannels+Axes.swift`), so the attribute window's column menu can offer those first.
 ///
 /// A range alone does not tell them apart. In a real archive the engine speed runs from idle into
 /// the thousands, and so does a brake pressure in the logger's own numbers: the guide's rule of
@@ -70,6 +71,22 @@ extension UnnamedChannels {
         /// At most this many channels are offered as likely for one attribute.
         public var limit = 3
 
+        /// The least correlation, of either sign, between an accelerometer axis and the GPS's
+        /// acceleration on an attribute's axis while moving, for the axis to be offered for it
+        /// (#817). Of either sign because a logger may be mounted, or count, the other way round.
+        public var axisCorrelation = 0.3
+        /// An axis whose mean while moving lies in this range, in g, either sign…
+        public var gravityMean: ClosedRange<Double> = 0.7...1.3
+        /// …and that moves less than this, in g (standard deviation, smoothed), is the one gravity
+        /// is on, and is offered for neither G attribute.
+        public var gravitySpread = 0.25
+        /// The points a second an axis is read at against the GPS.
+        public var axisRate = 10.0
+        /// From this correlation an axis is said to follow the car closely, and below
+        /// `axisLoose` loosely: words in the menu, not a rank.
+        public var axisClose = 0.8
+        public var axisLoose = 0.5
+
         public init() {}
     }
 
@@ -114,6 +131,8 @@ extension UnnamedChannels {
             let names = rank(behaviours, for: role, thresholds: thresholds)
             if !names.isEmpty { ranked[role] = names }
         }
+        // The accelerometer's axes, judged against the GPS rather than the speed alone (#817).
+        for (role, axes) in likelyAxes(in: session, thresholds: thresholds) { ranked[role] = axes.map(\.name) }
         return ranked
     }
 
