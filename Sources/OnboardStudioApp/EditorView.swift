@@ -107,9 +107,17 @@ struct EditorView: View {
                 editor.apply(template)
             }
             Self.openFromLogbook(into: editor, openWindow: openWindow)
+            // Where the playhead was left when the project was last open (#820), before the first
+            // compile installs a picture to show it on.
+            if editor.preview.compiled == nil, let fileURL {
+                editor.preview.pendingSeek = UITestSupport.playheadMemory.time(for: fileURL)
+            }
             editor.scheduleCompile()
         }
         .onChange(of: undoManager) { _, newValue in editor.undoManager = newValue }
+        // Where the playhead was left, for the next time the project opens (#820).
+        .onChange(of: editor.isPlaying) { _, playing in if !playing { editor.rememberPlayhead() } }
+        .onDisappear { editor.rememberPlayhead() }
         // Saved, or saved somewhere else: its sessions list it from now on (#667).
         .onChange(of: fileURL) { editor.recordProjectInLogbook() }
         // The mapping for all projects lives in preferences, not in this document, so no edit of

@@ -7,6 +7,13 @@ import TelemetryKit
 public struct GenericCSVImporter: TelemetryImporter {
     public static let id = "generic-csv"
     public static let displayName = "Generic CSV"
+    /// Any CSV with a time column, and the apps whose headers it knows, named from its profiles.
+    public static var formatName: String {
+        let apps = profiles.map(\.name)
+        guard let last = apps.last else { return "CSV with a time column" }
+        let named = apps.count > 1 ? apps.dropLast().joined(separator: ", ") + " or " + last : last
+        return "CSV with a time column, as from \(named)"
+    }
     public static let fileExtensions = ["csv", "txt", "tsv"]
 
     public init() {}

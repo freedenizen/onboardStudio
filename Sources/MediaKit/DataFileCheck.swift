@@ -11,8 +11,9 @@ public enum DataFileCheck {
         let name = url.lastPathComponent
         do {
             guard try FormatDetector.detect(url) == nil else { return nil }
-            return "“\(name)” was not added: it is not a data file this app reads. "
-                + "Help ▸ Supported Data Formats lists the ones it does."
+            // Which ones it does read (#820), short enough for the status line's two lines.
+            return "“\(name)” was not added: it is not a data file this app reads; "
+                + "\(FormatDetector.formatsInBrief()) (Help ▸ Supported Data Formats)."
         } catch {
             return "“\(name)” was not added: \(TrackDayImport.reason(error))."
         }

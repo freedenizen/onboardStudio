@@ -197,8 +197,8 @@ Two details worth noting because they contradict what is widely repeated online:
 Its menu bar (#450), checked against Apple's own keyboard-shortcut pages for Photos, Music and the
 Finder on 2026-11-11:
 
-- **⌘1 / ⌘2 / ⌘3 — Sessions, Trends, Season**, as Photos switches Years, Months and All Photos. Only
-  while the Logbook is in front, so the attribute window's ⌘1 and ⌘2 stay its own.
+- **⌘1 / ⌘2 / ⌘3 / ⌘4 — Sessions, Trends, Season, Analysis**, as Photos switches Years, Months and
+  All Photos. Only while the Logbook is in front, so the attribute window's ⌘1 and ⌘2 stay its own.
 - **⌘F — Edit ▸ Find Sessions**, as Photos' Find photos; a toolbar search field does not take ⌘F by
   itself (the attribute window, below).
 - **⇧⌘N — Session ▸ New Project from Session**, as Music's "Create a playlist from a selection of

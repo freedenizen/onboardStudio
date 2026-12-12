@@ -38,6 +38,13 @@ extension TrackDayImport {
             return .done(Filed(outcome: .ownExport(source)))
         }
         do {
+            // Known by its first mebibyte, before anything is probed (#820): a day's folder added
+            // again read every recording's clock from its telemetry first, to find it was there.
+            if let (hex, _) = try? ClipMatcher.fingerprint(of: first),
+                let existing = knownClip(fingerprint: hex, in: logbook)
+            {
+                return .done(Filed(outcome: .clipAlreadyThere(existing)))
+            }
             let clip = try await ClipMatcher.record(first, chapters: chapters)
             if let existing = knownClip(clip, in: logbook) { return .done(Filed(outcome: .clipAlreadyThere(existing))) }
             return .read(clip)
@@ -100,8 +107,8 @@ extension TrackDayImport {
     /// one this app reads.
     static func read(_ url: URL, in logbook: Logbook, batch: Batch) -> Read<Reading> {
         do {
-            let (hash, _) = try LogbookEntry.hash(of: url)
-            if let existing = logbook.entry(forContentHash: hash) {
+            let hashed = try LogbookEntry.hash(of: url)
+            if let existing = logbook.entry(forContentHash: hashed.hex) {
                 return .done(Filed(outcome: .alreadyThere(existing)))
             }
             guard let candidate = try FormatDetector.detect(url) else { return .done(Filed(outcome: .notRecognised)) }
@@ -140,7 +147,7 @@ extension TrackDayImport {
             }
             // As the file alone describes it; the day's circuit, car and driver come with the filing.
             var entry = try LogbookEntry.make(
-                session: session, file: url, importerID: candidate.id, circuitID: match?.circuit.id)
+                session: session, file: url, importerID: candidate.id, circuitID: match?.circuit.id, hashed: hashed)
             entry.configuration = configuration
             if lines != nil { entry.readRuns(lines, of: session, among: logbook.entries()) }
             return .read(Reading(entry: entry, fileDriver: session.info.driverName))

@@ -60,7 +60,7 @@ extension TrackDayImport {
         /// How far through, where that is known: `nil` draws a bar that only says it is busy.
         public var fraction: Double? {
             switch phase {
-            case .reading: step.map { Double($0.index) / Double(max($0.count, 1)) }
+            case .reading: step?.fraction
             case .asking, .done: 1
             case .waiting, .placing: nil
             }
@@ -86,7 +86,9 @@ extension TrackDayImport {
         /// The Logbook's empty list while files are read into it (#757): it said "No Track Days Yet"
         /// and offered to add a first day. "Reading file 3 of 20 into the logbook."
         public var fillingSentence: String {
-            guard phase == .reading, let step else { return "Files are being added to the logbook." }
+            guard phase == .reading, let step, step.kind != .filing else {
+                return "Files are being added to the logbook."
+            }
             return "Reading file \(step.index + 1) of \(step.count) into the logbook."
         }
     }

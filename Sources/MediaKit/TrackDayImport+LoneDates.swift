@@ -55,6 +55,9 @@ extension TrackDayImport {
             reports[index] = file(stray)
         }
 
+        /// Files are waiting for a second of their day, to be asked about or filed at the end.
+        var hasFilesAlone: Bool { !alone.isEmpty }
+
         /// The lines, with what is still alone asked about or filed.
         mutating func finish() -> [Report] {
             let shared = seen.filter { $0.value > 1 }.map(\.key)
@@ -125,6 +128,7 @@ extension TrackDayImport {
             }
             await Task.yield()
         }
+        if apart.hasFilesAlone { tell(.filing) }
         return apart.finish()
     }
 }

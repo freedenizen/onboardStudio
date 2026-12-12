@@ -177,8 +177,10 @@ private struct TrackDayImportReport: View {
         if run.isStopping {
             ProgressView(run.activity.line)
         } else if let step = run.step {
-            ProgressView(value: Double(step.index), total: Double(max(step.count, 1))) {
-                Text(step.sentence).lineLimit(1).truncationMode(.middle)
+            // A whole video read for its GPS, or the filing at the end, says so over a bar that
+            // only says it is busy: the last file's full bar sat for a minute (#820).
+            ProgressView(value: step.fraction) {
+                Text(step.sentence).lineLimit(2, reservesSpace: true).truncationMode(.middle)
             }
             .accessibilityIdentifier("trackday.reading")
         } else {

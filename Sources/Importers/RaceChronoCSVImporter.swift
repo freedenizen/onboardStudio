@@ -29,6 +29,7 @@ import TelemetryKit
 public struct RaceChronoCSVImporter: TelemetryImporter {
     public static let id = "racechrono-csv"
     public static let displayName = "RaceChrono CSV"
+    public static let formatName = "RaceChrono Pro CSV v3"
     public static let fileExtensions = ["csv"]
 
     static let signature = "This file is created using RaceChrono"

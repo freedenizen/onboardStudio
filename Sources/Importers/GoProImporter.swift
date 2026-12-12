@@ -7,6 +7,7 @@ import TelemetryKit
 public struct GoProImporter: TelemetryImporter {
     public static let id = "gopro-gpmf"
     public static let displayName = "GoPro GPMF"
+    public static let formatName = "GoPro video with GPS"
     public static let fileExtensions = ["mp4", "mov", "360"]
 
     public init() {}

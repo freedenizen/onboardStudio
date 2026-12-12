@@ -342,12 +342,14 @@ extension LogbookEntry {
     /// An entry for `session`, read from `url` by `importerID`: the laps and their times, the
     /// best, optimal and fastest rolling lap, the circuit when `circuit` says so, the date from
     /// the file, and a hash and bookmark of the file. `car` and `driver` default to what the file
-    /// says about the driver and nothing about the car.
+    /// says about the driver and nothing about the car. `hashed` is the file's `hash(of:)` when the
+    /// caller has it already: a long camera recording read as a session was read through twice for
+    /// it (#820).
     public static func make(
         session: TelemetrySession, file url: URL, importerID: String, circuitID: String?, car: String = "",
-        driver: String? = nil
+        driver: String? = nil, hashed: (hex: String, byteCount: Int)? = nil
     ) throws -> LogbookEntry {
-        let (hash, bytes) = try Self.hash(of: url)
+        let (hash, bytes) = try hashed ?? Self.hash(of: url)
         let bookmark =
             (try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil))
             ?? (try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil))

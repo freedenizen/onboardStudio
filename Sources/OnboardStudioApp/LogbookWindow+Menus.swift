@@ -81,10 +81,7 @@ extension LogbookWindow {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .help(
-                "The sessions; how the lap times and corners moved across visits to a circuit; "
-                    + "or a year on one page (⌘1, ⌘2, ⌘3)"
-            )
+            .help(LogbookView.pickerHelp)
             .accessibilityIdentifier("logbook.view")
         }
         .customizationBehavior(.disabled)
@@ -137,5 +134,25 @@ extension LogbookWindow {
         guard let editor = active.editor, let url = entry.resolveFile() else { return }
         editor.addData(at: url)
         NSApp.activate()
+    }
+}
+
+extension LogbookWindow.LogbookView {
+    /// What the view shows, for the picker's help tag.
+    var summary: String {
+        switch self {
+        case .sessions: "the sessions"
+        case .trends: "how the lap times and corners moved across visits to a circuit"
+        case .season: "a year on one page"
+        case .analysis: "the selected session's laps as data"
+        }
+    }
+    /// The picker's help tag: every view, in order, and its key (⌘1 for the first, as View
+    /// has them). It named three of the four and left out Analysis (#820).
+    static var pickerHelp: String {
+        let views = allCases.map(\.summary)
+        let keys = allCases.indices.map { "⌘\($0 + 1)" }.joined(separator: ", ")
+        let list = views.dropLast().joined(separator: "; ") + "; or " + (views.last ?? "")
+        return list.prefix(1).uppercased() + list.dropFirst() + " (\(keys))"
     }
 }

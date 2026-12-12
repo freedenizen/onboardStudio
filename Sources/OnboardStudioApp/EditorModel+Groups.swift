@@ -10,6 +10,13 @@ extension EditorModel {
 
     var hasMultipleSelection: Bool { selectedObjectIDs.count > 1 }
 
+    /// Nothing is selected, so the inspector shows the project's own settings, Getting Started
+    /// first: as `InspectorView` chooses.
+    var inspectsProject: Bool {
+        !hasMultipleSelection && selectedObject == nil && selectedMarker == nil && selectedSegment == nil
+            && selectedInput == nil
+    }
+
     /// Whether anything is selected: an object, an input, a segment or a marker.
     var hasSelection: Bool {
         selectedObjectID != nil || selectedInputID != nil || selectedSegmentID != nil || selectedMarkerID != nil

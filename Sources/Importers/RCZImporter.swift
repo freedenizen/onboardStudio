@@ -26,6 +26,7 @@ import TelemetryKit
 public struct RCZImporter: TelemetryImporter {
     public static let id = "racechrono-rcz"
     public static let displayName = "RaceChrono archive"
+    public static let formatName = "RaceChrono .rcz"
     public static let fileExtensions = ["rcz"]
 
     public init() {}

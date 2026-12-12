@@ -119,7 +119,7 @@ final class EditorModel {
                 // objectWillChange fires before the mutation; read the new value on the next turn.
                 DispatchQueue.main.async { self?.syncFromDocument() }
             }
-        preview.onTimeChange = { [weak self] _ in self?.followPlayhead() }
+        preview.onTimeChange = { [weak self] _ in self?.playheadDidMove() }
         followPlayhead()
     }
 

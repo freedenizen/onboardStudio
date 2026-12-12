@@ -45,3 +45,24 @@ public enum TourPlacement {
         return (there - here).signum()
     }
 }
+
+/// Where the editor's tour talks about, step by step, and what its cards leave in view (#820).
+public enum EditorTour {
+    /// The sidebar, the preview and timeline, the inspector: one step each.
+    public static let subjects: [[TourRegion]] = [[.leading], [.center], [.trailing]]
+
+    /// What every card keeps clear though it is not about it: the inspector while Getting Started
+    /// is showing there, the list a new project is built from. The second card, about the
+    /// preview, sat on it and hid the open step and its buttons (R40-09). With the list hidden,
+    /// or something selected so that the inspector shows that instead, the card goes back beside
+    /// the preview.
+    public static func keepsClear(gettingStartedShowing: Bool) -> Set<TourRegion> {
+        gettingStartedShowing ? [.trailing] : []
+    }
+
+    /// Where each step's card sits.
+    public static func cards(gettingStartedShowing: Bool) -> [TourRegion] {
+        let clear = keepsClear(gettingStartedShowing: gettingStartedShowing)
+        return subjects.map { TourPlacement.card(avoiding: Set($0).union(clear)) }
+    }
+}
