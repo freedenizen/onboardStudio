@@ -27,12 +27,13 @@ extension LogbookModel {
     }
 
     /// After every reload: the sessions whose top speed, distance and lap speeds were read before
-    /// they left out the stretches their GPS cannot be trusted in, read again from their files off
-    /// the main thread, so the Season's total comes right without each session being opened.
-    /// Bookkeeping, not an edit: no step of Undo. Each is tried once a run; one whose file cannot
-    /// be read keeps its figures, and is tried again at the next launch.
+    /// they left out the stretches their GPS cannot be trusted in, and those whose grip was learned
+    /// before each lap's G was checked against the GPS (#828), read again from their files off the
+    /// main thread, so the Season's total and the car's grip limit come right without each session
+    /// being opened. Bookkeeping, not an edit: no step of Undo. Each is tried once a run; one whose
+    /// file cannot be read keeps what it has, and is tried again at the next launch.
     func readFiguresAgain() {
-        let due = entries.filter { $0.needsFigureReading && !figuresAttempted.contains($0.id) }.map(\.id)
+        let due = entries.filter { $0.needsReadingAgain && !figuresAttempted.contains($0.id) }.map(\.id)
         guard !due.isEmpty else { return }
         figuresAttempted.formUnion(due)
         let logbook = AppLogbook.shared

@@ -149,21 +149,23 @@ public enum LogbookReferences {
     }
 
     /// Reads again the files of the entries whose top speed, distance and lap speeds were read
-    /// before they left out the stretches the GPS cannot be trusted in (#753), and writes the
-    /// figures they come to now, with what the GPS said. Laps, times and everything the driver
-    /// wrote are left alone; each entry is fetched again just before it is written, so an edit
-    /// made while its file was read is kept. Returns the ids of those whose file could not be
-    /// found or read: they keep the figures they have.
+    /// before they left out the stretches the GPS cannot be trusted in (#753), or whose grip was
+    /// learned before each lap's recorded G was checked against the GPS (#828), and writes what
+    /// they come to now. Laps, times and everything the driver wrote are left alone; each entry
+    /// is fetched again just before it is written, so an edit made while its file was read is
+    /// kept. Returns the ids of those whose file could not be found or read: they keep what they
+    /// have.
     public static func readFiguresAgain(of ids: [UUID], in logbook: Logbook) -> [UUID] {
         var unread: [UUID] = []
         for id in ids {
-            guard let entry = logbook.entry(id: id), entry.needsFigureReading else { continue }
+            guard let entry = logbook.entry(id: id), entry.needsReadingAgain else { continue }
             guard let session = load(entry) else {
                 unread.append(id)
                 continue
             }
-            guard var latest = logbook.entry(id: id), latest.needsFigureReading else { continue }
-            latest.readFigures(of: session)
+            guard var latest = logbook.entry(id: id), latest.needsReadingAgain else { continue }
+            if latest.needsFigureReading { latest.readFigures(of: session) }
+            if latest.needsGripReading { latest.readGrip(of: session) }
             try? logbook.save(latest)
         }
         return unread
