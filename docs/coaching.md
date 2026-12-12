@@ -413,14 +413,11 @@ the G the GPS says, and the others give what was recorded. Before, the envelope 
 recorded G as it was, and a session whose logger was off on some laps taught the car a limit with
 braking where accelerating should be, which Coaching then held laps read from the GPS against. Laps
 are checked one by one, not the session as a whole, because a logger's own G has been seen to fail
-on some laps and pass on the rest. A lap read from the GPS is turned to count a turn the way the
-session's recorded lateral G does on the laps that follow the car (`GripEnvelope.readingG`), so an
-ISO 8855 logger's laps are not mirrored left against right within one envelope; which way that is
-against Coaching's own reading of a lap is #818's follow-up, unchanged here. Three readers learn it:
+on some laps and pass on the rest. Three readers learn it:
 
 - **The Logbook's limit for the car** (`GripRecord`, then `CarGrip.limit`): each entry's envelope,
   and its best lap's G kept for Trends, are read so. Entries keep the measurement they were read at
-  (`LogbookEntry.gripMeasurement`, 2 since #828); one read at 1 that showed grip is read again from
+  (`LogbookEntry.gripMeasurement`, 2 since #828, 3 since #830); one read earlier that showed grip is read again from
   its file, once, off the main thread after the Logbook loads (`LogbookModel.readFiguresAgain`,
   `LogbookReferences.readFiguresAgain`), with no step of Undo. One whose file cannot be found keeps
   its grip and is tried at the next launch.
@@ -435,6 +432,50 @@ against Coaching's own reading of a lap is #818's follow-up, unchanged here. Thr
   keeps its recorded G unchecked, and no lap profile is gridded past `LapProfile.maximumGridPoints`
   (2,000 km at 2 m) for any reader. A corrupt distance once made an import step through a lap two
   metres at a time without end.
+
+**Left and right are the same way round for every logger (#830).** Loggers disagree on the sign of
+lateral G: `ChannelRole.lateralG` and G from the GPS count a right turn positive, ISO 8855 loggers
+(RaceChrono) a left one, and the importers keep what the file says. The envelope has left and right
+cornering in sectors of their own, so grip settles it where G enters grip, never in an importer and
+never by format: each lap's recorded lateral G is measured against the bend of its GPS path (the
+sign of `GChannelCheck.lateral`, when it clears `minimumLateralCorrelation`;
+`LapProfile.lateralGConvention`, a `LateralGConvention`), a lap that cannot say takes the way most of its session's laps
+that can say count (`GripEnvelope.lateralGConvention(in:)`, over the laps `isAffordableToCheck`
+lets through), and a session none of whose laps can
+say is read as it is. A lap that counts a left turn positive is mirrored, so everything grip learns
+or compares counts a right turn positive:
+
+- `GripEnvelope.measure(_ session:)`, `lapsReadForGrip` and `readForGrip` (through `readingG`),
+  so `GripRecord`'s envelope and best lap, and so `CarGrip.limit`, which merges a car's sessions.
+  Before, a left-positive session learned the mirror image of the same driving, and a car with one
+  such session and one read from the GPS was credited with its better side both ways.
+- Coaching's grip notes (`CoachingAnalysis.analyse`, `readGrip`): the lap and the reference are
+  each turned right positive before they are read against the limit (`ReferenceReading` keeps the
+  reference's way, by its own session's laps only when it is one of them). Before, a lap read from
+  the GPS in a left-positive session was read against that session's mirrored limit, and on the
+  stadium fixture used more than three times the grip it did.
+- The Analysis window's friction circle draws each lap's points as recorded, as the Lateral G
+  channel is shown everywhere else; the dashed line is drawn the way the reference lap counts a
+  turn, and each lap's spoken share of it is read the right way round (`LapAnalysis.Trace.lateralG`,
+  `GripEnvelope.drawn`, `GripTarget.mostUsed(_:drawn:)`).
+
+The Grip Used attribute is the exception: it is a share of the session's own envelope, which is the
+same whichever way round both are read, so it keeps the session's own way (a lap read from the GPS
+is turned to match the session's laps that follow the car) and a saved project's video renders as it
+did. Coaching's grip notes reach a video too, in a Corner Callout, read there against the envelope
+the two laps reach: the same either way within one session, but a lap set against one of another
+session whose logger counts the other way reads differently. So a project saved at schema 14 or
+earlier has `legacyGripTurnsAsRecorded`, and Coaching without a car's limit reads each lap's
+lateral G there as recorded, as it did. Against a limit (`options.gripEnvelope`, which only the
+Coaching window sets; a render never does) both laps are read right positive whatever the schema,
+as the limit is learned. What
+a gauge, a plot or the G-G overlay shows of Lateral G is unchanged.
+
+Entries measured at 2 are read again once, as above. Until one is, its grip is left out of
+everything that sets sessions against each other (`LogbookEntry.currentGrip`: the car's limit, a
+best lap's share of it, Trends), since its envelope may be the mirror of the others'; a car whose
+every session waits has no limit until one is read, and Coaching reads grip against the envelope the
+two laps reach. An entry whose file cannot be found waits, left out, until it is.
 
 ## On the command line (#320)
 

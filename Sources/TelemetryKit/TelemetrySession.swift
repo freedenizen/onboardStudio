@@ -74,6 +74,11 @@ public struct TelemetrySession: Sendable {
     /// checking it against the GPS, as builds before #818 did. Set from the data input of a
     /// project saved by one of them, so its debrief and Corner Callouts keep their words.
     public var legacyGapAtReferenceEnd = false, legacyMappedGUnchecked = false
+    /// Coaching's grip read without a car's limit — a Corner Callout's, against the two laps' own
+    /// envelope — takes each lap's lateral G the way its logger counted a turn, as builds before
+    /// #830 did; against a limit it is right positive either way. Set from the data input of a
+    /// project saved by one of them, so its Corner Callouts keep their words.
+    public var legacyGripTurnsAsRecorded = false
     /// Stretches the driver marked as held up by traffic or a flag (#571), in session time. Not
     /// read from the file: whoever reads the session for coaching puts the marks the project or
     /// the logbook keeps here first, so every reading of it leaves the same corners out.

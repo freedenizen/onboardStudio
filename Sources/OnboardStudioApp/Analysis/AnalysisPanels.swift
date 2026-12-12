@@ -220,7 +220,8 @@ struct AnalysisFrictionCircle: View {
     var body: some View {
         let grid = analysis.grid(in: span, points: 300)
         let clouds = analysis.traces.map { analysis.frictionCircle($0, at: grid) }
-        let outline = target?.envelope.outline() ?? []
+        // Drawn the way the reference lap counts a turn, as its points are (#830).
+        let outline = target?.envelope.drawn(analysis.reference.lateralG).outline() ?? []
         let reached =
             clouds.flatMap { $0 }.map { max(abs($0.lateral), abs($0.longitudinal)) }
             + outline.map { max(abs($0.lateral), abs($0.longitudinal)) }
@@ -301,7 +302,8 @@ struct AnalysisFrictionCircle: View {
             let most = cloud.map { hypot($0.lateral, $0.longitudinal) }.max() ?? 0
             let reading = "\(trace.label) up to \(String(format: "%.2f", most)) G"
             guard let target else { return reading }
-            let used = target.mostUsed(cloud.map { ($0.lateral, $0.longitudinal) })
+            let used = target.mostUsed(
+                cloud.map { ($0.lateral, $0.longitudinal) }, drawn: trace.lateralG)
             return reading + ", \(GripWording.percent(used)) of \(target.noun)"
         }.joined(separator: ", ")
     }

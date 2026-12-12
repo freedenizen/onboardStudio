@@ -207,6 +207,9 @@ public struct CoachingAnalysis: Sendable {
         /// Whether `profile` reads its G from the GPS because its recorded G did not follow the car
         /// (#818), or because the lap measured against it did not.
         public let gFromGPS: Bool
+        /// Which way `profile`'s lateral G counts a turn, so its grip is read right positive
+        /// (#830); `nil` when neither it nor, from its own session, the session's laps can say.
+        let lateralG: LateralGConvention?
 
         /// `consistency` is read from `session` when `sameSession`, over the reference's corners,
         /// and so are the traffic suggestions when the options ask for them.
@@ -217,6 +220,7 @@ public struct CoachingAnalysis: Sendable {
             let checked = profile.checkingG(in: session, options: options.gChannels)
             self.profile = checked.profile
             gFromGPS = checked.fromGPS
+            lateralG = checked.profile.lateralGConvention(in: sameSession ? session : nil, options: options.gChannels)
             self.phrase = phrase
             self.sameSession = sameSession
             // The session's laps vote on a reference of its own; a reference from another session
@@ -242,12 +246,14 @@ public struct CoachingAnalysis: Sendable {
             return ReferenceReading(
                 profile: gps, corners: corners,
                 metrics: CornerMetrics.measure(corners: corners, of: gps, options: options.metrics), phrase: phrase,
-                sameSession: sameSession, consistency: consistency, suggestions: suggestions, gFromGPS: true)
+                sameSession: sameSession, consistency: consistency, suggestions: suggestions, gFromGPS: true,
+                lateralG: .rightPositive)
         }
 
         private init(
             profile: LapProfile, corners: [Corner], metrics: [CornerMetrics], phrase: String, sameSession: Bool,
-            consistency: ConsistencyStats?, suggestions: [TrafficSuggestion], gFromGPS: Bool
+            consistency: ConsistencyStats?, suggestions: [TrafficSuggestion], gFromGPS: Bool,
+            lateralG: LateralGConvention?
         ) {
             self.profile = profile
             self.corners = corners
@@ -257,6 +263,7 @@ public struct CoachingAnalysis: Sendable {
             self.consistency = consistency
             self.suggestions = suggestions
             self.gFromGPS = gFromGPS
+            self.lateralG = lateralG
         }
     }
 
@@ -311,8 +318,8 @@ public struct CoachingAnalysis: Sendable {
         markGPSGaps(&comparisons, lap: lap, reference: sameSession ? reference : nil, delta: delta, in: session)
         if !session.legacyNoGripNotes {
             readGrip(
-                &comparisons, lap: lap, corners: lapCorners, reference: reference, referenceCorners: referenceCorners,
-                options: options)
+                &comparisons, lap: lap, corners: lapCorners, in: session, reading: reading,
+                referenceCorners: referenceCorners, options: options)
         }
         var warnings: [CoachingWarning] = []
         if delta.confidence == 0 && alignment != delta.alignment { warnings.append(.approximateAlignment) }

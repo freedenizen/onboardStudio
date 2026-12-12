@@ -44,6 +44,23 @@ struct GripReadingAgainTests {
         #expect(read.notes == "New pads." && read.laps == fresh.laps, "everything else as it was")
     }
 
+    /// #830: an entry learned before left and right were settled — a left-positive logger's
+    /// envelope mirrored — is read again once, by itself, and keeps the rest.
+    @Test func anEntryMeasuredBeforeLeftAndRightWereSettledIsMeasuredAgain() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var (old, fresh) = try entries()
+        let envelope = try #require(fresh.grip?.envelope)
+        old.grip = GripRecord(envelope: envelope.mirrored, bestLap: fresh.grip?.bestLap)
+        old.gripMeasurement = 2
+        try logbook.save(old)
+        #expect(old.needsGripReading && old.needsReadingAgain)
+
+        #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook).isEmpty)
+        let read = try #require(logbook.entry(id: old.id))
+        #expect(read.grip == fresh.grip && read.gripMeasurement == 3 && !read.needsReadingAgain)
+        #expect(read.notes == "New pads.")
+    }
+
     @Test func anEntryThatShowedNoGripIsLeft() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var (old, _) = try entries()

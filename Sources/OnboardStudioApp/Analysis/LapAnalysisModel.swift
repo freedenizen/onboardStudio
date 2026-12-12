@@ -292,6 +292,9 @@ import TelemetryKit
         analysis: LapAnalysis, picks: [ReplayPick]
     )? {
         var kept: [ReplayPick] = []
+        // Which way each lap counts a turn, so its points are read against the car's grip the
+        // right way round (#830).
+        var ways: [LateralGConvention?] = []
         let profiles = picks.compactMap { pick -> (label: String, profile: LapProfile)? in
             guard let session = pick.session, let lap = session.laps.first(where: { $0.number == pick.number }),
                 let end = lap.end,
@@ -303,11 +306,13 @@ import TelemetryKit
                 pick.isHome
                 ? "Lap \(lap.number)" : "\(pick.subtitle.isEmpty ? pick.title : pick.subtitle) · Lap \(lap.number)"
             kept.append(pick)
+            ways.append(profile.lateralGConvention(in: session))
             return (label, profile)
         }
         guard let first = kept.first, let session = first.session,
             let lap = session.laps.first(where: { $0.number == first.number }),
-            let analysis = LapAnalysis(profiles: profiles, corners: LapAnalysis.corners(of: lap, in: session))
+            let analysis = LapAnalysis(
+                profiles: profiles, corners: LapAnalysis.corners(of: lap, in: session), lateralG: ways)
         else { return nil }
         return (analysis, Array(kept.prefix(LapAnalysis.maximumLaps)))
     }

@@ -28,8 +28,8 @@ public enum GripWording {
 }
 
 extension LogbookEntry {
-    /// The best lap's grip use against `limit`, when the session's G was read.
+    /// The best lap's grip use against `limit`, when the session's G was read as it is read now.
     public func gripUse(against limit: CarGripLimit) -> GripUse? {
-        grip?.bestLap.flatMap { GripUse.measure($0, envelope: limit.limit) }
+        currentGrip?.bestLap.flatMap { GripUse.measure($0, envelope: limit.limit) }
     }
 }

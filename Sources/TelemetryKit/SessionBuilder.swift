@@ -64,6 +64,9 @@ public enum SessionBuilder {
         /// The Grip Used channel read from every recorded G sample, whether or not it followed the
         /// car, as before #828.
         public var legacyGripUsedUnchecked = false
+        /// Coaching's grip without a car's limit read with lateral G the way the logger counts a
+        /// turn, as before #830.
+        public var legacyGripTurnsAsRecorded = false
         /// Ignore samples before this point in the file's own time (`nil` = from the beginning).
         ///
         /// Applied before anything else, so the session behaves as if the recording had started
@@ -406,5 +409,6 @@ extension TelemetrySession {
         legacyNoGripNotes = options.legacyNoGripNotes
         legacyGapAtReferenceEnd = options.legacyGapAtReferenceEnd
         legacyMappedGUnchecked = options.legacyMappedGUnchecked
+        legacyGripTurnsAsRecorded = options.legacyGripTurnsAsRecorded
     }
 }
