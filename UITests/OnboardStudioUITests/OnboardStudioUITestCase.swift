@@ -29,11 +29,13 @@ class OnboardStudioUITestCase: XCTestCase {
     }
 
     /// Launches the app on an empty document. `tourSeen: false` shows the first-run tour;
-    /// `restoresState` brings back the windows of the last run, as a relaunch after a crash does.
+    /// `restoresState` brings back the windows of the last run, as a relaunch after a crash does;
+    /// `expectsWindow: false` for a launch that restores whatever another test left, which may be
+    /// no window at all (#825).
     @discardableResult
     func launch(
         tourSeen: Bool = true, logbook: Bool = false, restoresState: Bool = false, extraArguments: [String] = [],
-        environment: [String: String] = [:]
+        environment: [String: String] = [:], expectsWindow: Bool = true
     ) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
@@ -81,9 +83,10 @@ class OnboardStudioUITestCase: XCTestCase {
         app.launchEnvironment["ONBOARD_TEST_MOTION_DIR"] =
             FileManager.default.temporaryDirectory.appending(path: "onboard-uitests-motion-\(UUID().uuidString)").path
         app.launch()  // the app activates itself when the editor appears (UITestSupport.editorAppeared)
+        launched = app
+        guard expectsWindow else { return app }
         XCTAssertTrue(
             app.windows.firstMatch.waitForExistence(timeout: Self.timeout), "No window: \(app.debugDescription)")
-        launched = app
         return app
     }
 

@@ -19,20 +19,113 @@ final class SavingUITests: OnboardStudioUITestCase {
     }
 
     /// The edits are kept aside all the same: after a crash the project comes back with them,
-    /// still unsaved.
+    /// still unsaved, in one window (#825).
     @MainActor
     func testUnsavedEditsSurviveACrash() throws {
-        openFixtureAndHideSpeed(restoresState: true)
-        sleep(8)  // let the autosave write them aside
+        let scratch = crashScratch()
+        openFixtureAndHideSpeed(restoresState: true, environment: scratch)
+        crashAndRelaunch(logbook: false, environment: scratch)
+        expectTheEditBackInOneWindow()
+        expectTheEditGoneAfterDontSave(scratch)
+    }
+
+    /// The same when the app opens on the Logbook, as it does for a user (#825).
+    @MainActor
+    func testUnsavedEditsSurviveACrashIntoTheLogbook() throws {
+        let scratch = crashScratch()
+        openFixtureAndHideSpeed(restoresState: true, environment: scratch)
+        crashAndRelaunch(logbook: true, environment: scratch)
+        expectTheEditBackInOneWindow()
+    }
+
+    /// And opening the project again once it is back — from the Logbook or the Finder — brings
+    /// that window forward, with the edit, rather than opening the file as last saved (#825).
+    @MainActor
+    func testOpeningAProjectBackFromACrashKeepsOneWindow() throws {
+        let scratch = crashScratch()
+        openFixtureAndHideSpeed(restoresState: true, environment: scratch)
+        crashAndRelaunch(logbook: false, environment: scratch)
+        expectTheEditBackInOneWindow()
+        testing("Open Fixture Project")
+        expectTheEditBackInOneWindow()
+    }
+
+    /// One copy of the fixture for every launch of a crash test (`ONBOARD_TEST_SCRATCH`), and
+    /// none of its windows left edited when the test ends: AppKit reopens a project that was
+    /// edited at a crash at every launch that restores windows until it is saved or discarded, so
+    /// a test that ended with one would leave a window of the fixture in the next one's way. The
+    /// first launch restores whatever the test before left, which may be no window at all.
+    @MainActor
+    private func crashScratch() -> [String: String] {
+        addTeardownBlock { @MainActor [weak self] in self?.discardEveryFixtureWindow() }
+        return ["ONBOARD_TEST_SCRATCH": "crash-\(UUID().uuidString)"]
+    }
+
+    @MainActor
+    private func discardEveryFixtureWindow() {
+        let app = XCUIApplication()  // not `self.app`: the test may have failed before its launch
+        guard app.state == .runningForeground || app.state == .runningBackground else { return }
+        let windows = app.windows.matching(NSPredicate(format: "title == %@", "slice.onboardproj"))
+        for _ in 0..<5 where windows.firstMatch.exists {
+            let window = windows.firstMatch
+            window.buttons[XCUIIdentifierCloseWindow].click()
+            let dontSave = window.sheets.buttons["Don’t Save"]
+            if dontSave.waitForExistence(timeout: Self.timeout) { dontSave.click() }
+            _ = window.waitForNonExistence(timeout: Self.timeout)
+        }
+        // AppKit keeps the windows it will restore when the app stops being active: without the
+        // project's, or the next test's first launch would restore it.
+        XCUIApplication(bundleIdentifier: "com.apple.finder").activate()
+        sleep(2)
+    }
+
+    /// Ends the app as a crash or a force quit does, once the autosave has kept the edit aside,
+    /// and launches it again with the windows of the run it ended.
+    @MainActor
+    private func crashAndRelaunch(logbook: Bool, environment: [String: String]) {
+        sleep(8)  // let the autosave write the edit aside
         let kill = Process()
         kill.executableURL = URL(fileURLWithPath: "/usr/bin/pkill")
         kill.arguments = ["-9", "-x", "OnboardStudio"]
-        try kill.run()
+        XCTAssertNoThrow(try kill.run())
         kill.waitUntilExit()
-        launch(restoresState: true)
-        let window = app.windows["slice.onboardproj"]
+        // What a crash leaves to restore can be no window at all: the checks wait for their own.
+        launch(logbook: logbook, restoresState: true, environment: environment, expectsWindow: false)
+    }
+
+    /// One window of the project, with the edit and marked edited: closing it asks to save. A
+    /// second window of the file as last saved — Speed shown — is the fault #825 was.
+    @MainActor
+    private func expectTheEditBackInOneWindow() {
+        let windows = app.windows.matching(NSPredicate(format: "title == %@", "slice.onboardproj"))
+        let window = windows.firstMatch
         XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "The project reopens after the crash")
-        XCTAssertTrue(app.buttons["Show Speed"].waitForExistence(timeout: Self.timeout), "The edit came back")
+        XCTAssertTrue(window.buttons["Show Speed"].waitForExistence(timeout: Self.timeout), "The edit came back")
+        sleep(3)  // time for a second window of the project to come up
+        XCTAssertEqual(windows.count, 1, "The project is open more than once: \(app.debugDescription)")
+        XCTAssertFalse(windows.buttons["Hide Speed"].exists, "A window of the project lost the edit")
+        window.buttons[XCUIIdentifierCloseWindow].click()
+        let cancel = window.sheets.buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: Self.timeout), "The reopened project is marked edited")
+        cancel.click()
+        XCTAssertTrue(window.buttons["Show Speed"].waitForExistence(timeout: Self.timeout), "Cancel kept the edit")
+    }
+
+    /// Don't Save discards the edit for good: the next launch after a crash does not bring it back.
+    /// (The project itself may come back, as it was saved: AppKit restores the windows it last kept,
+    /// and it last kept them before the edit.)
+    @MainActor
+    private func expectTheEditGoneAfterDontSave(_ environment: [String: String]) {
+        let window = app.windows["slice.onboardproj"]
+        window.buttons[XCUIIdentifierCloseWindow].click()
+        let dontSave = window.sheets.buttons["Don’t Save"]
+        XCTAssertTrue(dontSave.waitForExistence(timeout: Self.timeout))
+        dontSave.click()
+        XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout))
+        crashAndRelaunch(logbook: false, environment: environment)
+        sleep(3)  // time for the project to be reopened, if it is
+        let windows = app.windows.matching(NSPredicate(format: "title == %@", "slice.onboardproj"))
+        XCTAssertFalse(windows.buttons["Show Speed"].exists, "A discarded edit came back after a crash")
     }
 
     /// A reopened project comes back with its playhead where it was left (#820), and moving the
@@ -106,12 +199,22 @@ final class SavingUITests: OnboardStudioUITestCase {
 
     @MainActor
     @discardableResult
-    private func openFixtureAndHideSpeed(restoresState: Bool = false) -> XCUIElement {
-        launch(restoresState: restoresState)
+    private func openFixtureAndHideSpeed(restoresState: Bool = false, environment: [String: String] = [:])
+        -> XCUIElement
+    {
+        // A launch that restores may bring up no window: the menu bar is there all the same.
+        launch(restoresState: restoresState, environment: environment, expectsWindow: !restoresState)
         testing("Open Fixture Project")
         let window = app.windows["slice.onboardproj"]
         XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "Fixture project window")
         XCTAssertTrue(sidebarObject("Speed").waitForExistence(timeout: Self.timeout))
+        if restoresState {
+            // A look at another app before the edit: AppKit keeps the windows it will restore when
+            // the app stops being active, and here keeps the project as it is on disk (#825).
+            XCUIApplication(bundleIdentifier: "com.apple.finder").activate()
+            sleep(2)
+            app.activate()
+        }
         app.buttons["Hide Speed"].click()
         XCTAssertTrue(app.buttons["Show Speed"].waitForExistence(timeout: Self.timeout))
         return window
