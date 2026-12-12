@@ -249,11 +249,15 @@ enum UITestSupport {
     }
 
     /// A copy of the fixture project (with the media it references) in a scratch folder, so tests
-    /// can save it without touching the checkout. Made once per app launch, reused afterwards.
+    /// can save it without touching the checkout. Made once per app launch, reused afterwards —
+    /// or, with `ONBOARD_TEST_SCRATCH` named, once for every launch that names it: a test that
+    /// quits and opens the same project again (#820).
     static func scratchProject() -> URL? {
         guard let fixtures else { return nil }
+        let environment = ProcessInfo.processInfo.environment
+        let name = environment["ONBOARD_TEST_SCRATCH"] ?? String(ProcessInfo.processInfo.processIdentifier)
         let scratch = FileManager.default.temporaryDirectory.appending(
-            path: "onboard-uitests-\(ProcessInfo.processInfo.processIdentifier)", directoryHint: .isDirectory)
+            path: "onboard-uitests-\(name)", directoryHint: .isDirectory)
         let project = scratch.appending(path: "slice.onboardproj", directoryHint: .isDirectory)
         if FileManager.default.fileExists(atPath: project.path) { return project }
         do {

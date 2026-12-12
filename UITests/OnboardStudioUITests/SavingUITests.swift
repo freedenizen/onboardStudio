@@ -45,36 +45,50 @@ final class SavingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout), "Moving the playhead marked it edited")
         testing("Open Fixture Project")
         XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "Fixture project window")
-        expect(transportTime, toRead: Self.movedTime)
+        expect(Self.playhead(in: window), toRead: Self.movedTime)
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout), "Putting the playhead back marked it edited")
     }
 
     /// The same across a quit and a launch: kept by `-keepPlayheads YES`, as the place a user left
     /// is kept; without it, a launch under the tests starts at the beginning, whatever the launch
-    /// before left (a store of the tests' own, emptied at launch).
+    /// before left (a store of the tests' own, emptied at launch). Every launch opens the one copy
+    /// of the fixture, which `ONBOARD_TEST_SCRATCH` names.
     @MainActor
     func testThePlayheadIsKeptAcrossAQuitAndOnlyWithinTheTests() throws {
-        let keepsWindows = ["-NSQuitAlwaysKeepsWindows", "YES"]
-        launch(restoresState: true, extraArguments: keepsWindows)
+        let scratch = ["ONBOARD_TEST_SCRATCH": "playhead-\(UUID().uuidString)"]
+        launch(environment: scratch)
         _ = openFixtureWithPlayheadMoved()
-        app.typeKey("q", modifierFlags: .command)
-        XCTAssertTrue(app.wait(for: .notRunning, timeout: Self.timeout), "Quit asked something: the project was edited")
+        quit()
 
-        launch(restoresState: true, extraArguments: keepsWindows + ["-keepPlayheads", "YES"])
+        launch(extraArguments: ["-keepPlayheads", "YES"], environment: scratch)
+        testing("Open Fixture Project")
         let window = app.windows["slice.onboardproj"]
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "The project reopens with the app")
-        expect(transportTime, toRead: Self.movedTime)
-        app.typeKey("q", modifierFlags: .command)
-        XCTAssertTrue(app.wait(for: .notRunning, timeout: Self.timeout), "Putting the playhead back marked it edited")
+        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "Fixture project window")
+        expect(Self.playhead(in: window), toRead: Self.movedTime)
+        quit()
 
-        launch(restoresState: true, extraArguments: keepsWindows)
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "The project reopens with the app")
-        expect(transportTime, toRead: "0:00.00")
+        launch(environment: scratch)
+        testing("Open Fixture Project")
+        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "Fixture project window")
+        expect(Self.playhead(in: window), toRead: "0:00.00")
     }
 
     /// Three frames in, at 30 frames a second.
     private static let movedTime = "0:00.10"
+
+    /// The fixture's own clock: the blank project a launch opens has one too.
+    private static func playhead(in window: XCUIElement) -> XCUIElement {
+        window.staticTexts["transport.time"]
+    }
+
+    /// ⌘Q, which quits at once: nothing is edited, so nothing asks to be saved.
+    @MainActor
+    private func quit() {
+        app.typeKey("q", modifierFlags: .command)
+        let quit = app.wait(for: .notRunning, timeout: Self.timeout)
+        XCTAssertTrue(quit, "Quitting asked something: a project was edited")
+    }
 
     /// The fixture project with its playhead moved three frames on, and time to remember it.
     @MainActor
@@ -82,9 +96,10 @@ final class SavingUITests: OnboardStudioUITestCase {
         testing("Open Fixture Project")
         let window = app.windows["slice.onboardproj"]
         XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "Fixture project window")
-        expect(transportTime, toRead: "0:00.00")
-        for _ in 0..<3 { app.buttons["transport.stepForward"].click() }
-        expect(transportTime, toRead: Self.movedTime)
+        let playhead = Self.playhead(in: window)
+        expect(playhead, toRead: "0:00.00")
+        for _ in 0..<3 { window.buttons["transport.stepForward"].click() }
+        expect(playhead, toRead: Self.movedTime)
         sleep(2)  // remembered half a second after the playhead rests
         return window
     }
