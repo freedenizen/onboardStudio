@@ -192,11 +192,17 @@ public struct LapProfile: Sendable {
         self.sources = sources
     }
 
+    /// The most points a grid may hold: 2,000 km at the default step, far beyond any lap or session.
+    /// A distance channel that claims more is damaged, and stepping through it would never end —
+    /// past about 10¹⁶ m, adding a step no longer changes a `Double` (#828).
+    public static let maximumGridPoints = 1_000_000
+
     /// The grid points of `window` and the session time at each; `nil` when the window does not
-    /// move at least four steps.
+    /// move at least four steps, or would need more than `maximumGridPoints`.
     static func grid(window: Window, distance: Channel, step: Double) -> (distances: [Double], times: [Double])? {
         guard window.end > window.start, let startDistance = distance.value(at: window.start),
-            let endDistance = distance.value(at: window.end), endDistance - startDistance >= step * 4
+            let endDistance = distance.value(at: window.end), endDistance - startDistance >= step * 4,
+            (endDistance - startDistance) / step <= Double(maximumGridPoints)
         else { return nil }
         let length = endDistance - startDistance
         var distances: [Double] = []

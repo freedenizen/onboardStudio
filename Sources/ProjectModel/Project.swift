@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 13
+    public static let currentSchemaVersion = 14
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -337,6 +337,12 @@ public struct Project: Hashable, Codable, Sendable {
             // line and, where two corners are close, on each other.
             for index in displayObjects.indices { displayObjects[index].kind.pinCornerLabelsOnApex() }
             schemaVersion = 13
+        }
+        if schemaVersion < 14 {
+            // 13 → 14 (#828): the Grip Used attribute read every recorded G sample, laps whose G did
+            // not follow the car included, and an object bound to it drew those.
+            onEveryDataInput { $0.legacyGripUsedUnchecked = true }
+            schemaVersion = 14
         }
     }
 

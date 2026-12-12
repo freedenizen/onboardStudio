@@ -74,6 +74,7 @@ extension ProjectCompiler {
         options.legacyNoGripNotes = settings.legacyNoGripNotes
         options.legacyGapAtReferenceEnd = settings.legacyGapAtReferenceEnd
         options.legacyMappedGUnchecked = settings.legacyMappedGUnchecked
+        options.legacyGripUsedUnchecked = settings.legacyGripUsedUnchecked
         var session: TelemetrySession
         if let importerID = settings.importerID {
             guard let importer = FormatDetector.importers.first(where: { type(of: $0).id == importerID }) else {
