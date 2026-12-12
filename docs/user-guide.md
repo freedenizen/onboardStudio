@@ -449,6 +449,12 @@ sessions alike the air and then the tyres are let go, but wet grip never stands 
 braking stopped before turning — the combined G fell below half the limit between the two — the
 row names the corners. Sessions entered before grip was read are read when you next select them.
 
+The car's grip is learned from each lap's G checked the way Coaching checks it (below): a lap whose
+recorded G does not follow the car counts with the G the GPS says, so a logger that was off for a
+few laps does not teach the car a limit it never had. Sessions the Logbook read before it checked
+are read again from their files by themselves, a moment after the Logbook opens; one whose file
+has moved keeps the grip it had until the file is found.
+
 Coaching reads the same grip corner by corner: a corner's detail shows **Grip used** (on average
 and at its peak) and **Braking to turning** (the least combined G between peak braking and peak
 cornering) for both laps, and a note says *Braking stopped before turning: combined G fell to
@@ -1285,7 +1291,9 @@ graph can show alongside **GPS accuracy**, satellites and HDOP; it reads zero th
 When the logger records lateral and longitudinal G, **Grip used** is a channel too: at every
 moment, the share of the grip the car showed in that session that it is using, 0–100%, for a bar,
 gauge or graph. It is read against the session's own grip, not the car's across the logbook, so a
-video renders the same however many sessions the logbook gains.
+video renders the same however many sessions the logbook gains. On a lap whose recorded G does not
+follow the car it reads the G the GPS says, as Coaching does; a project saved by an earlier build
+draws what it drew.
 
 **A file that knows where the line is.** Racelogic VBO files record the start/finish line, and
 any sector gates, as actual geometry — the only format that does. Add one and the line and sectors

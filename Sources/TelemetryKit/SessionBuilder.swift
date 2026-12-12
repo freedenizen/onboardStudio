@@ -61,6 +61,9 @@ public enum SessionBuilder {
         public var legacyNoGripNotes = false
         /// Coaching's gap at the reference lap's end, and mapped G read unchecked, as before #818.
         public var legacyGapAtReferenceEnd = false, legacyMappedGUnchecked = false
+        /// The Grip Used channel read from every recorded G sample, whether or not it followed the
+        /// car, as before #828.
+        public var legacyGripUsedUnchecked = false
         /// Ignore samples before this point in the file's own time (`nil` = from the beginning).
         ///
         /// Applied before anything else, so the session behaves as if the recording had started
@@ -179,7 +182,7 @@ public enum SessionBuilder {
         session.laps = LapDeltas.demotingShortLaps(session.laps, distance: session[.distance])
         for channel in LapDeltas.channels(for: session) { session.add(channel) }
         addGPSQuality(to: &session, arrived: arrived, withoutFix: table.withoutFix, options: options)
-        if let gripUsed = GripEnvelope.gripUsedChannel(of: session) { session.add(gripUsed) }
+        addGripUsed(to: &session, options: options)
         // Before the sectors, whose corner-aware boundaries are placed between its corners.
         session.readCorners(as: options)
         // After the demotion, so an out-lap cannot be the lap the sectors are measured on.
@@ -188,6 +191,13 @@ public enum SessionBuilder {
         session.turnNames = options.turnNames
         session.turnsSetByHand = options.turnsSetByHand
         return session
+    }
+
+    /// The Grip Used attribute (#558), read from the GPS on laps whose recorded G does not follow
+    /// the car unless the project was saved before that (#828).
+    private static func addGripUsed(to session: inout TelemetrySession, options: Options) {
+        let checks = options.legacyGripUsedUnchecked ? nil : GChannelCheck.Options()
+        if let gripUsed = GripEnvelope.gripUsedChannel(of: session, gChannels: checks) { session.add(gripUsed) }
     }
 
     // MARK: - Channels

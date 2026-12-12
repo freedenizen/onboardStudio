@@ -406,6 +406,31 @@ traffic suggestions check each lap the same way. The thresholds are `CoachingOpt
 session from a project saved at schema 11 or earlier has `legacyMappedGUnchecked` and reads its
 mapped G as before. The video's G plot still draws what is mapped (#817).
 
+**The limit is learned the same way (#828).** Grip use is read against an envelope, and every
+envelope learned from a session reads each lap's G as above: `GripEnvelope.measure(_ session:)`
+passes each complete lap through the check, so a lap whose recorded G does not follow the car gives
+the G the GPS says, and the others give what was recorded. Before, the envelope took every lap's
+recorded G as it was, and a session whose logger was off on some laps taught the car a limit with
+braking where accelerating should be, which Coaching then held laps read from the GPS against. Laps
+are checked one by one, not the session as a whole, because a logger's own G has been seen to fail
+on some laps and pass on the rest. A lap read from the GPS is turned to count a turn the way the
+session's recorded lateral G does on the laps that follow the car (`GripEnvelope.readingG`), so an
+ISO 8855 logger's laps are not mirrored left against right within one envelope; which way that is
+against Coaching's own reading of a lap is #818's follow-up, unchanged here. Three readers learn it:
+
+- **The Logbook's limit for the car** (`GripRecord`, then `CarGrip.limit`): each entry's envelope,
+  and its best lap's G kept for Trends, are read so. Entries keep the measurement they were read at
+  (`LogbookEntry.gripMeasurement`, 2 since #828); one read at 1 that showed grip is read again from
+  its file, once, off the main thread after the Logbook loads (`LogbookModel.readFiguresAgain`,
+  `LogbookReferences.readFiguresAgain`), with no step of Undo. One whose file cannot be found keeps
+  its grip and is tried at the next launch.
+- **The Analysis window**, for a session the Logbook does not hold, measures that session the same
+  way, following its project's `legacyMappedGUnchecked` as Coaching does.
+- **The Grip Used attribute** (`GripEnvelope.gripUsedChannel`): on a lap that fails the check, each
+  sample is the G the GPS says at that moment, interpolated from the lap's profile, and the session's
+  own envelope is learned from those. It is drawn into videos, so a project saved at schema 13 or
+  earlier has `legacyGripUsedUnchecked` and reads every sample as recorded, as it did.
+
 ## On the command line (#320)
 
 `onboard coach <file|project> [--lap N] [--reference best|rolling|optimal|lap:N] [--units metric|imperial] [--all] [--json]`
