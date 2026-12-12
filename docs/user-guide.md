@@ -899,8 +899,8 @@ also puts the playhead where you clicked, as in any editor. The magnet button (N
   the title bar shows *Edited*, and closing the window asks whether to save — **Don't Save** leaves
   the file as you last saved it, so you can try something and walk away from it. Your changes are
   still kept aside every few seconds in a copy beside the project (*Name (Autosaved)*): if the app
-  quits unexpectedly, the project reopens with them, unsaved, and the copy goes away once you save
-  or discard them. A project reopens with its playhead where you left it; moving the playhead is
+  quits unexpectedly, the project reopens with them, unsaved, in one window, and the copy goes away
+  once you save or discard them. A project reopens with its playhead where you left it; moving the playhead is
   not an edit, so it never marks the project *Edited*, and the place is kept on this Mac, not in
   the project file.
 - **VoiceOver**: every control is named, and each object on the preview is an element of its own

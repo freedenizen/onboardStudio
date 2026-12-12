@@ -7,11 +7,16 @@ made, so an experiment could not be abandoned: closing never asked, and the file
 2. Close the window (⌘W). The app asks whether to save: **Save** writes the changes, **Don't Save**
    leaves the file exactly as it was.
 3. If the app quits unexpectedly first, the changes were kept aside: on the next launch the project
-   reopens with them, still marked *Edited* and still unsaved.
+   reopens with them, in one window, still marked *Edited* and still unsaved. Opening it again —
+   from the Logbook or the Finder — brings that window forward (#825: a second window of the file
+   as last saved used to open beside it).
 4. Moving the playhead is not a change: a project with only its playhead moved closes without
    asking, and reopens — closed and opened again, or with the app — with the playhead where it was
    left (#820).
 
 Tests: `SavingUITests` (an edit left for longer than the autosave interval is not in the file
-after Don't Save; after the app is killed, the project reopens with the unsaved edit; the
-playhead comes back where it was left, after a close and after a quit, and never asks to save).
+after Don't Save; after the app is killed, the project reopens once, with the unsaved edit and
+marked edited, on a blank project or on the Logbook, and opening it again keeps the one window —
+`testUnsavedEditsSurviveACrash`, `testUnsavedEditsSurviveACrashIntoTheLogbook`,
+`testOpeningAProjectBackFromACrashKeepsOneWindow`; the playhead comes back where it was left,
+after a close and after a quit, and never asks to save).

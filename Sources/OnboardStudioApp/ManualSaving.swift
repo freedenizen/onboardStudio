@@ -30,5 +30,78 @@ enum ManualSaving {
                 current = class_getSuperclass(documentClass)
             }
         }
+        OneWindowAfterACrash.install()
+    }
+}
+
+/// After a crash, a project with unsaved edits comes back once, with them (#825).
+///
+/// Two parts of AppKit reopen it at the next launch, and neither looks for the other. Window
+/// restoration reopens the window as AppKit last kept it, which it does when the app stops being
+/// active — and does not do again when the autosave copy is written. An edit made after the user
+/// last turned to another app is therefore restored from the project file, without the edit. Then
+/// AppKit reopens every document that had autosaved edits, from its *(Autosaved)* copy: a second
+/// window of the same file, with the edit. Measured on macOS 26.7: `+restoreWindowWithIdentifier:`
+/// → `reopenDocument(for: file, withContentsOf: file)`, then `_autoreopenDocumentsFromRecords:` →
+/// `reopenDocument(for: file, withContentsOf: "… (Autosaved)")`.
+///
+/// So when a document is reopened from other contents than its file, a window of the same file
+/// already open from the file itself, untouched, is the stale one: it is closed once the document
+/// with the edits has opened, and not before, so a copy that cannot be read loses nothing.
+enum OneWindowAfterACrash {
+    private typealias Completion = @convention(block) (NSDocument?, Bool, NSError?) -> Void
+    private typealias Reopen =
+        @convention(c) (NSDocumentController, Selector, NSURL?, NSURL, Bool, @escaping Completion) -> Void
+
+    @MainActor private static var installed = false
+
+    /// Idempotent; on SwiftUI's document controller, whose class is made at run time.
+    @MainActor
+    static func install() {
+        guard !installed, let controllerClass = object_getClass(NSDocumentController.shared) else { return }
+        let selector = #selector(NSDocumentController.reopenDocument(for:withContentsOf:display:completionHandler:))
+        guard let method = class_getInstanceMethod(controllerClass, selector) else { return }
+        installed = true
+        let original = unsafeBitCast(method_getImplementation(method), to: Reopen.self)
+        let reopen:
+            @convention(block) @Sendable (NSDocumentController, NSURL?, NSURL, Bool, @escaping Completion) -> Void = {
+                controller, url, contents, display, completion in
+                guard Thread.isMainThread, let url = url as URL?, !sameFile(url, contents as URL) else {
+                    return original(controller, selector, url, contents, display, completion)
+                }
+                let stale = MainActor.assumeIsolated {
+                    controller.documents.first { document in
+                        guard let fileURL = document.fileURL else { return false }
+                        return sameFile(fileURL, url) && !document.isDocumentEdited
+                            && document.autosavedContentsFileURL == nil
+                    }
+                }
+                guard let stale else {
+                    return original(controller, selector, url as NSURL, contents, display, completion)
+                }
+                original(controller, selector, url as NSURL, contents, display) { document, alreadyOpen, error in
+                    if let document, document !== stale, Thread.isMainThread {
+                        MainActor.assumeIsolated { stale.close() }
+                    }
+                    completion(document, alreadyOpen, error)
+                }
+            }
+        // `class_replaceMethod`, not `method_setImplementation`: when the class only inherits the
+        // method, NSDocumentController's own stays as it is for every other class.
+        class_replaceMethod(
+            controllerClass, selector, imp_implementationWithBlock(reopen), method_getTypeEncoding(method))
+    }
+
+    /// The same file, however the URL reached it: restoration resolves `/private/var`, a path
+    /// typed or chosen may not.
+    nonisolated private static func sameFile(_ first: URL, _ second: URL) -> Bool {
+        let key = URLResourceKey.fileResourceIdentifierKey
+        if let one = try? first.resourceValues(forKeys: [key]).fileResourceIdentifier,
+            let other = try? second.resourceValues(forKeys: [key]).fileResourceIdentifier
+        {
+            return one.isEqual(other)
+        }
+        return first.standardizedFileURL.resolvingSymlinksInPath()
+            == second.standardizedFileURL.resolvingSymlinksInPath()
     }
 }
