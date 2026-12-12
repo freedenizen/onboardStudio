@@ -107,9 +107,32 @@ public struct GripEnvelope: Hashable, Codable, Sendable {
 extension GripEnvelope {
     /// The envelope of `session`'s complete laps, from the G its profiles carry (recorded, else
     /// derived from the speed trace and the path), at speeds a car is being driven at.
-    public static func measure(_ session: TelemetrySession, movingSpeed: Double = 8) -> GripEnvelope? {
+    ///
+    /// Each lap is read as Coaching reads it (#828): a lap whose recorded G does not follow the car
+    /// (`GChannelCheck`) gives the G the GPS says instead, so a limit is never learned from axes
+    /// swapped or reversed on some laps — unless the session's project was saved before that check
+    /// (`legacyMappedGUnchecked`).
+    public static func measure(
+        _ session: TelemetrySession, movingSpeed: Double = 8, gChannels: GChannelCheck.Options = .init()
+    ) -> GripEnvelope? {
+        measure(laps: lapsReadForGrip(of: session, gChannels: gChannels), movingSpeed: movingSpeed)
+    }
+
+    /// `session`'s complete laps, each with its G read as an envelope learns it (#828).
+    public static func lapsReadForGrip(of session: TelemetrySession, gChannels: GChannelCheck.Options = .init())
+        -> [LapProfile]
+    {
         let laps = session.laps.filter { $0.isComplete && $0.end != nil && $0.kind == .lap }
-        let points = laps.compactMap { LapProfile(lap: $0, in: session) }.flatMap { profile in
+        return readingG(
+            of: laps.compactMap { LapProfile(lap: $0, in: session) }, unchecked: session.legacyMappedGUnchecked,
+            options: gChannels
+        )
+        .map(\.profile)
+    }
+
+    /// The envelope of `profiles`' G at speeds a car is being driven at.
+    public static func measure(laps profiles: [LapProfile], movingSpeed: Double = 8) -> GripEnvelope? {
+        let points = profiles.flatMap { profile in
             profile.distances.indices.compactMap { index -> (lateral: Double, longitudinal: Double)? in
                 guard let lateral = profile.channels[.lateralG]?[index],
                     let longitudinal = profile.channels[.longitudinalG]?[index],
@@ -127,19 +150,21 @@ extension GripEnvelope {
     /// reached in that session it is using, 0–100 %. Against the session's own envelope, so a video
     /// renders the same whatever the logbook learns later; `nil` without recorded lateral and
     /// longitudinal G, or too little driving to know the envelope.
-    public static func gripUsedChannel(of session: TelemetrySession, movingSpeed: Double = 8) -> Channel? {
+    ///
+    /// On a lap whose recorded G does not follow the car (#828), each sample is the G the GPS says
+    /// instead, as the envelope the Logbook learns reads it; `gChannels` `nil` reads every sample
+    /// as recorded, as a project saved before did (`legacyGripUsedUnchecked`).
+    public static func gripUsedChannel(
+        of session: TelemetrySession, movingSpeed: Double = 8, gChannels: GChannelCheck.Options? = .init()
+    ) -> Channel? {
         guard session[.gripUsed] == nil, let lateral = session[.lateralG], let longitudinal = session[.longitudinalG]
         else { return nil }
         let speed = session[.speed]
-        struct Sample {
-            let time: Double
-            let lateral: Double
-            let longitudinal: Double
-        }
-        let samples = zip(lateral.times, lateral.values).compactMap { time, lat -> Sample? in
+        var samples = zip(lateral.times, lateral.values).compactMap { time, lat -> GSample? in
             guard let long = longitudinal.value(at: time), lat.isFinite, long.isFinite else { return nil }
-            return Sample(time: time, lateral: lat, longitudinal: long)
+            return GSample(time: time, lateral: lat, longitudinal: long)
         }
+        if let gChannels { readFromGPS(&samples, in: session, options: gChannels) }
         let moving = samples.filter { sample in
             (speed?.value(at: sample.time) ?? movingSpeed).map { $0 >= movingSpeed } ?? true
         }
@@ -149,6 +174,76 @@ extension GripEnvelope {
         return Channel(
             role: .gripUsed, name: "Grip used", unit: .percent, times: samples.map(\.time),
             values: samples.map { min(150, envelope.used(lateral: $0.lateral, longitudinal: $0.longitudinal) * 100) })
+    }
+
+    /// A moment's G.
+    struct GSample {
+        let time: Double
+        var lateral: Double
+        var longitudinal: Double
+    }
+
+    /// `samples` (in time order) on the laps of `session` whose recorded G does not follow the car,
+    /// set to the G the GPS says at their moment. A lap with no heading to give lateral G keeps
+    /// what was recorded.
+    static func readFromGPS(_ samples: inout [GSample], in session: TelemetrySession, options: GChannelCheck.Options) {
+        let profiles = session.laps.filter { $0.end != nil }.compactMap { LapProfile(lap: $0, in: session) }
+        for (profile, fromGPS) in readingG(of: profiles, unchecked: false, options: options) where fromGPS {
+            guard let lateral = profile.channels[.lateralG], let longitudinal = profile.channels[.longitudinalG],
+                let first = profile.times.first, let last = profile.times.last, profile.times.count > 1
+            else { continue }
+            var point = 0
+            var index = firstSample(in: samples, from: first)
+            while index < samples.count, samples[index].time <= last {
+                let time = samples[index].time
+                while point < profile.times.count - 2, profile.times[point + 1] < time { point += 1 }
+                let span = profile.times[point + 1] - profile.times[point]
+                let fraction = span > 0 ? min(1, max(0, (time - profile.times[point]) / span)) : 0
+                samples[index].lateral = lateral[point] + (lateral[point + 1] - lateral[point]) * fraction
+                samples[index].longitudinal =
+                    longitudinal[point] + (longitudinal[point + 1] - longitudinal[point]) * fraction
+                index += 1
+            }
+        }
+    }
+
+    /// The first of `samples` (in time order) at or after `time`; their count when none is.
+    static func firstSample(in samples: [GSample], from time: Double) -> Int {
+        var low = 0
+        var high = samples.count
+        while low < high {
+            let middle = (low + high) / 2
+            if samples[middle].time < time { low = middle + 1 } else { high = middle }
+        }
+        return low
+    }
+
+    /// `profiles`, of one session, each read as Coaching reads a lap (#818, #828): with its G from the
+    /// GPS when its recorded G does not follow the car, unless `unchecked`. A lap read from the GPS
+    /// counts a turn the way the session's own lateral G does on the laps it follows the car, so the
+    /// laps of one session are not mirrored against each other (`TurnDirection`).
+    static func readingG(of profiles: [LapProfile], unchecked: Bool, options: GChannelCheck.Options) -> [(
+        profile: LapProfile, fromGPS: Bool
+    )] {
+        guard !unchecked else { return profiles.map { ($0, false) } }
+        let checks = profiles.map { GChannelCheck($0, options: options) }
+        let followed = checks.compactMap { check in check.flatMap { $0.followsCar ? $0.lateral : nil } }
+        let leftPositive = followed.filter { $0 < 0 }.count * 2 > followed.count
+        return zip(profiles, checks).map { profile, check in
+            guard let check, !check.followsCar else { return (profile, false) }
+            let gps = profile.readingGFromGPS()
+            return (leftPositive ? gps.mirroringLateralG() : gps, true)
+        }
+    }
+}
+
+extension LapProfile {
+    /// This profile with its lateral G counting the other way round.
+    func mirroringLateralG() -> LapProfile {
+        guard let lateral = channels[.lateralG] else { return self }
+        var channels = channels
+        channels[.lateralG] = lateral.map { -$0 }
+        return LapProfile(self, channels: channels, sources: sources)
     }
 }
 
