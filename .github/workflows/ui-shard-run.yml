@@ -119,19 +119,16 @@ jobs:
           fi
           echo "completed=true" >> "$GITHUB_OUTPUT"
           exit "$status"
-      # Not on a pull request from a fork: its token is read-only whatever the job asks for, and
-      # the write would fail the shard for a test that passed. And only after a run that
-      # finished: a runner that hung has nothing to say about which tests are flaky, and a step
-      # that failed here would stop the fresh runner from starting.
-      - name: Record a test that passed only on retry
-        if: >-
-          steps.tests.outputs.completed == 'true'
-          && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+      # Which tests failed and then passed on their retry. Needs no token, so it runs on a pull
+      # request from a fork as well, and both steps below read it: the record on the
+      # `flaky-tests` issue, and the result bundle, which is kept for a flake as for a failure
+      # (#847). Only after a run that finished: a runner that hung has nothing to say about
+      # which tests are flaky.
+      - name: Find tests that passed only on retry
+        id: flaky
+        if: steps.tests.outputs.completed == 'true'
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          SHARD: shard ${{ inputs.shard }}
+          ARTIFACT: ui-tests-xcresult-${{ inputs.shard }}-${{ inputs.attempt }}
         run: |
           # xcodebuild logs a failed attempt as "failed" and the retry as a later "passed" for the
           # same test case; a case that shows both is a flake. The identifier is "-[Class method]",
@@ -142,12 +139,39 @@ jobs:
             | sed -E $'s/^Test Case \'([^\']*)\' (failed|passed).*/\\1\t\\2/' \
             | awk -F'\t' '{ seen[$1] = seen[$1] " " $2 } END { for (t in seen) if (seen[t] ~ /failed/ && seen[t] ~ /passed/) print t }')
           [ -z "$flaky" ] && exit 0
-          echo "::warning::Passed only on retry: $flaky"
+          echo "::warning::Passed only on retry: $flaky. Both attempts are in the artifact $ARTIFACT."
+          {
+            echo "artifact=$ARTIFACT"
+            echo "tests<<FLAKY_TESTS_END"
+            echo "$flaky"
+            echo "FLAKY_TESTS_END"
+          } >> "$GITHUB_OUTPUT"
+      # Not on a pull request from a fork: its token is read-only whatever the job asks for, and
+      # the write would fail the shard for a test that passed. A step that failed here would also
+      # stop the fresh runner from starting.
+      - name: Record a test that passed only on retry
+        if: >-
+          steps.flaky.outputs.tests != ''
+          && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHARD: shard ${{ inputs.shard }}
+          ARTIFACT: ${{ steps.flaky.outputs.artifact }}
+          FLAKY: ${{ steps.flaky.outputs.tests }}
+        run: |
+          # The artifact holds both attempts: `gh run download <run> -n <artifact>`.
           Scripts/report-ci-issue.sh open flaky-tests "UI tests that pass only on retry" \
-            "$RUN_URL ($SHARD): $flaky"
-      # Kept for a runner that hung too: its recording shows the last thing the screen did.
+            "$RUN_URL ($SHARD, result bundle $ARTIFACT): $FLAKY"
+      # Kept for a runner that hung too: its recording shows the last thing the screen did. And
+      # for a test that passed only on retry: the shard is green, but the failed attempt's
+      # assertion, screenshots and recording are in the bundle beside the retry (#847). A shard
+      # with neither keeps nothing; the bundles are large.
       - name: Keep the result bundle
-        if: failure() || cancelled() || steps.tests.outputs.completed != 'true'
+        if: >-
+          failure() || cancelled() || steps.tests.outputs.completed != 'true'
+          || steps.flaky.outputs.tests != ''
         uses: actions/upload-artifact@v7
         with:
           name: ui-tests-xcresult-${{ inputs.shard }}-${{ inputs.attempt }}

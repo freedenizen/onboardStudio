@@ -12,7 +12,8 @@ One test class per journey in `docs/journeys/` (one file each). A new class name
 a `// ci-shard: N` line above its declaration (above its doc comment); put it on the shard with the
 least test time and keep each near 23 minutes: a shard gets 38, and there are five because that is
 all the macOS runners the account has at once (#435, #727). CI job **UI tests** uploads the `.xcresult`
-on failure — read it with `xcrun xcresulttool export attachments`.
+on failure, and when a test passed only on its retry (#847) — read it with
+`xcrun xcresulttool export attachments`.
 Local run ≈ 5 min for 13 tests.
 
 ## Target configuration
