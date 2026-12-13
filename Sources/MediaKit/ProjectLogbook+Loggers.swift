@@ -136,4 +136,63 @@ extension ProjectLogbook {
         try? logbook.save(entry)
         return true
     }
+
+    /// Whose the user said a file is, in the question (#841).
+    public enum Owner: Hashable, Sendable {
+        /// Another logger of the drive already in the project: kept on the session of the
+        /// project's first data file.
+        case thisSession
+        /// A session of its own, filed under `car` as the question showed it ("" for none).
+        case newSession(car: String)
+        /// Another logger of the Logbook's session `id`.
+        case session(UUID)
+    }
+
+    /// What became of a data file in the Logbook.
+    public enum Filing: Sendable {
+        /// Entered as a session, or found as the one the Logbook has.
+        case entered(Enrolment)
+        /// Kept on a session as another of its loggers.
+        case joined(LogbookEntry)
+    }
+
+    public enum FilingError: Error, LocalizedError {
+        /// The session the file was to join is not in the Logbook (removed meanwhile, or the
+        /// project's first data file was never entered).
+        case noSession
+
+        public var errorDescription: String? {
+            "the session it belongs to is not in the logbook any more"
+        }
+    }
+
+    /// Files the request's file as the user answered: no answer, or a new session, enters it as
+    /// a session (`enter`) — under the car the question showed, for a new session; this session or
+    /// another keeps it on that session (`join`). `thisSession` is the entry of the project's first
+    /// data file. A file the Logbook knows by its bytes is found as it always is, whatever the
+    /// answer: the question is not asked for one, and one entered meanwhile is not entered twice.
+    public static func file(
+        _ request: Request, as owner: Owner?, thisSession: UUID?, into logbook: Logbook
+    ) throws -> Filing {
+        var request = request
+        switch owner {
+        case nil:
+            return .entered(try enter(request, into: logbook))
+        case .newSession(let car):
+            request.car = car
+            request.carIsChosen = true
+            return .entered(try enter(request, into: logbook))
+        case .thisSession, .session:
+            let hashed = try LogbookEntry.hash(of: request.url)
+            if let known = logbook.entry(forContentHash: hashed.hex) {
+                return .entered(Enrolment(entry: known, isNew: false))
+            }
+            let target: UUID? = if case .session(let id) = owner { id } else { thisSession }
+            guard let target,
+                let joined = try logbook.addFurtherFile(
+                    furtherFile(at: request.url, importerID: request.importerID, hashed: hashed), to: target)
+            else { throw FilingError.noSession }
+            return .joined(joined)
+        }
+    }
 }

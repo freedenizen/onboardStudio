@@ -53,6 +53,9 @@ final class EditorModel {
     var clipRequest: ClipRequest?
     /// Files and folders being entered in the logbook; the sheet is open while this is set (#346).
     var trackDayRequest: TrackDayRequest?
+    /// Data files waiting for the user to say whose they are; the sheet is open while this is set
+    /// (#841).
+    var whoseFileRequest: WhoseFileRequest?
     /// Project ▸ Export Coaching Debrief… is open (#327).
     var showDebrief = false
     var showSaveTemplate = false
@@ -74,10 +77,6 @@ final class EditorModel {
     var snappingEnabled = true
     /// The first-run tour's current step, `nil` when it is not showing.
     var tourStep: Int?
-    /// A video has been exported from the project, now or before it was last saved: Getting
-    /// Started's last step (#451). The project keeps it, so a reopened project does not ask for
-    /// the export again (#793).
-    var hasExported: Bool { project.exported }
     var errorMessage: String? {
         didSet { if let errorMessage { activity.record(errorMessage, isProblem: true) } }
     }
@@ -160,8 +159,11 @@ final class EditorModel {
     var videoAddNote: String?
     /// A data input added by the user that should be synced from timestamps once it has loaded.
     var pendingAutoSync: InputID?
-    /// A data input added by the user that goes into the logbook once it has loaded (#349).
-    var pendingLogbook: InputID?
+    /// Data inputs added by the user that go into the logbook once they have loaded (#349), in the
+    /// order they were added, so the project's first is entered before a file kept on its session;
+    /// with whose the user said each is when they were asked (#841), `nil` for a file entered as it
+    /// always was.
+    var pendingLogbook: [(id: InputID, owner: ProjectLogbook.Owner?)] = []
     var relinkedThroughLogbook = false
 
     /// Called after every compile: applies a pending timestamp sync when the clocks allow it.
@@ -397,4 +399,11 @@ extension EditorModel {
         statusMessage = "Forgot the saved settings for \(match.circuit.name)."
     }
 
+}
+
+extension EditorModel {
+    /// A video has been exported from the project, now or before it was last saved: Getting
+    /// Started's last step (#451). The project keeps it, so a reopened project does not ask for
+    /// the export again (#793).
+    var hasExported: Bool { project.exported }
 }

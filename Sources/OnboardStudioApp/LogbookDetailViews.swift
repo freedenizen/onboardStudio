@@ -331,6 +331,7 @@ struct LogbookDetail: View {
                         }
                     }
                 }
+                if !entry.furtherFiles.isEmpty { SessionOtherLoggers(entry: entry, save: save) }
                 SelectableText(entry.file.path).font(.caption).foregroundStyle(.secondary)
             }
             .padding()

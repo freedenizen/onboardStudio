@@ -179,12 +179,30 @@ extension EditorModel {
         addData(at: url)
     }
 
-    func addData(at url: URL) {
-        // A file no importer knows is refused in words, as the Logbook refuses it (#668).
-        if let refusal = DataFileCheck.refusal(of: url) {
-            statusMessage = refusal
+    /// Adds a data file, asking first whose it is when the project has data already (#841).
+    func addData(at url: URL) { addDataFiles([url]) }
+
+    /// Adds data files chosen or dropped together. A file no importer knows is refused in words, as
+    /// the Logbook refuses it (#668). When the Logbook is filled from projects and the project has
+    /// data already — or after the first of several — the files the Logbook does not know are asked
+    /// about in one sheet (`askWhoseFiles`); the rest are added at once.
+    func addDataFiles(_ urls: [URL]) {
+        var files: [URL] = []
+        for url in urls {
+            if let refusal = DataFileCheck.refusal(of: url) { statusMessage = refusal } else { files.append(url) }
+        }
+        guard !files.isEmpty else { return }
+        let hasData = !project.dataInputs.isEmpty
+        guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), hasData || files.count > 1 else {
+            files.forEach { addDataInput(at: $0) }
             return
         }
+        askWhoseFiles(files, projectHasData: hasData)
+    }
+
+    /// Adds the data file at `url` as an input, one step of Undo, and enters it in the logbook once
+    /// it has loaded — as `owner` says, when the user was asked whose it is.
+    func addDataInput(at url: URL, owner: ProjectLogbook.Owner? = nil) {
         let input = Input(
             label: url.deletingPathExtension().lastPathComponent,
             source: MediaReference.make(for: url, relativeTo: fileURL), kind: .data(DataInputSettings()))
@@ -197,7 +215,7 @@ extension EditorModel {
         pendingAutoSync = input.id
         pendingTrackLookup = input.id
         pendingDetails = input.id
-        pendingLogbook = input.id
+        pendingLogbook.append((input.id, owner))
     }
 
     func addImage(at url: URL) {
@@ -213,7 +231,7 @@ extension EditorModel {
     func addDroppedFiles(_ urls: [URL]) {
         let dropped = InputPlanning.sort(dropped: urls)
         dropped.images.forEach { addImage(at: $0) }
-        dropped.data.forEach { addData(at: $0) }
+        if !dropped.data.isEmpty { addDataFiles(dropped.data) }
         // With the chapters that follow on disk, as Add Video… brings them (#468).
         if !dropped.videos.isEmpty { addVideos(at: CameraChapters.completing(dropped.videos)) }
         // Last, so that it is what the status line is left saying.

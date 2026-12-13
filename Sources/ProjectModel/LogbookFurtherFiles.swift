@@ -72,13 +72,15 @@ public enum WhoseFile: String, Hashable, Sendable, CaseIterable {
     public static func sessions(near date: Date?, in entries: [LogbookEntry], calendar: Calendar = .current)
         -> (sameDay: [LogbookEntry], others: [LogbookEntry])
     {
-        guard let date else { return ([], entries.sorted { ($0.when) > ($1.when) }) }
+        // The file's own time where it has one, to the minute; else the day it counts on.
+        func time(_ entry: LogbookEntry) -> Date { entry.date ?? entry.when }
+        guard let date else { return ([], entries.sorted { time($0) > time($1) }) }
         let sameDay =
             entries
-            .filter { calendar.isDate($0.when, inSameDayAs: date) }
-            .sorted { abs($0.when.timeIntervalSince(date)) < abs($1.when.timeIntervalSince(date)) }
+            .filter { calendar.isDate(time($0), inSameDayAs: date) }
+            .sorted { abs(time($0).timeIntervalSince(date)) < abs(time($1).timeIntervalSince(date)) }
         let ids = Set(sameDay.map(\.id))
-        return (sameDay, entries.filter { !ids.contains($0.id) }.sorted { $0.when > $1.when })
+        return (sameDay, entries.filter { !ids.contains($0.id) }.sorted { time($0) > time($1) })
     }
 }
 
