@@ -28,5 +28,6 @@ meant building a video.*
 
 Tests: `LapAnalysisUITests.testALogbookSessionsLapsAreLaidOverEachOther`,
 `LapAnalysisUITests.testCoachingAndTheLogbookShowTheLapsAsDataToo`,
+`LapAnalysisUITests.testTheLogbooksAnalysisFitsItsColumn`,
 `LapAnalysisUITests.testAProjectsLapsShowTheirPicture`. Model: `LapAnalysisTests`,
 `AnalysisLayoutTests`, `GripTargetTests`, `GripOutlineTests`.

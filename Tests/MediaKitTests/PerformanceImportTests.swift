@@ -6,12 +6,12 @@ import Testing
 @testable import MediaKit
 
 /// #553 from a file: a straight-line log is measured as soon as it is read, into a project or the
-/// logbook, and a circuit's laps are not measured until the driver asks. `performance.d/drag.vbo`
+/// logbook, and a circuit's laps are not measured until the driver asks. `.performance/drag.vbo`
 /// is two launches at constant accelerations (Scripts/make-performance-fixture.py), so every
 /// answer is arithmetic.
 @Suite("Performance runs from a file (#553)")
 struct PerformanceImportTests {
-    static let drag = TrackDayImportTests.fixtures.appending(path: "performance.d/drag.vbo")
+    static let drag = TrackDayImportTests.fixtures.appending(path: ".performance/drag.vbo")
     static let circuit = TrackDayImportTests.fixtures.appending(path: "racechrono-v3.csv")
 
     @Test func aStraightLineLogIsMeasuredOnItsOwn() throws {

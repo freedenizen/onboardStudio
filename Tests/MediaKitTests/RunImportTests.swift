@@ -9,7 +9,7 @@ import Testing
 /// point-to-point course, and a data input with both lines is timed in runs.
 @Suite("Runs of a point-to-point course (#552)")
 struct RunImportTests {
-    static let vbo = TrackDayImportTests.fixtures.appending(path: "runs.d/autocross.vbo")
+    static let vbo = TrackDayImportTests.fixtures.appending(path: ".runs/autocross.vbo")
 
     /// The settings `EditorModel.applyLapGeometry` writes for a file just added.
     static func settings(runs: Bool) throws -> DataInputSettings {

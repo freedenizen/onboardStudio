@@ -101,6 +101,36 @@ final class LapAnalysisUITests: OnboardStudioUITestCase {
         XCTAssertTrue(reference.exists, "No reference lap marked")
     }
 
+    /// The Logbook's Analysis view at the window's first size, a session's detail open beside it:
+    /// its middle column is narrower than the lap list and the charts side by side, and the list
+    /// was painted over the charts (#837). It goes above them now, and nothing overlaps.
+    @MainActor
+    func testTheLogbooksAnalysisFitsItsColumn() throws {
+        launch(logbook: true)
+        selectTheFixtureSession()
+
+        app.typeKey("4", modifierFlags: .command)
+        let logbook = app.windows["Logbook"]
+        let delta = logbook.descendants(matching: .any).matching(identifier: "analysis.delta").firstMatch
+        XCTAssertTrue(delta.waitForExistence(timeout: Self.timeout * 2), "No Analysis view in the Logbook")
+        let laps = logbook.descendants(matching: .any).matching(identifier: "analysis.laps").firstMatch
+        XCTAssertTrue(laps.waitForExistence(timeout: Self.timeout), "No lap list in the Logbook's Analysis")
+        let shot = XCTAttachment(screenshot: logbook.screenshot())
+        shot.name = "The Logbook's Analysis"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertFalse(laps.frame.isEmpty, "The lap list has no room")
+        XCTAssertFalse(
+            laps.frame.intersects(delta.frame),
+            "The lap list \(laps.frame) is drawn over the delta-T trace \(delta.frame)")
+        let corners = logbook.menuButtons["analysis.corners"]
+        XCTAssertTrue(corners.exists, "No Go to Corner")
+        XCTAssertFalse(laps.frame.intersects(corners.frame), "The lap list \(laps.frame) covers Go to Corner")
+        // Everything inside the window, none of it pushed past the column's edge.
+        XCTAssertTrue(logbook.frame.contains(laps.frame), "The lap list \(laps.frame) runs out of the window")
+        XCTAssertLessThanOrEqual(delta.frame.maxX, logbook.frame.maxX, "The delta-T trace runs out of the window")
+    }
+
     /// A project's laps with its video: the picture at the cursor, and Play moving the cursor.
     @MainActor
     func testAProjectsLapsShowTheirPicture() throws {

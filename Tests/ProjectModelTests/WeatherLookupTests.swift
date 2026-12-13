@@ -13,7 +13,7 @@ struct WeatherLookupTests {
     static func hourly() throws -> WeatherLookup.Hourly {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "Tests/Fixtures/weather.d/open-meteo-hourly.json")
+            .appending(path: "Tests/Fixtures/.weather/open-meteo-hourly.json")
         return try WeatherLookup.parse(Data(contentsOf: url))
     }
 

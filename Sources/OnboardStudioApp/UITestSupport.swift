@@ -303,8 +303,8 @@ struct UITestCommands: Commands {
             Button("Add Fixture Data (RaceChrono)") { add(data: "racechrono-v3.csv") }
             Button("Add Fixture Data (Noisy CAN)") { add(data: "racechrono-v3-noisy.csv") }
             Button("Add Fixture Data (Coaching Laps)") { add(data: "coaching-laps.csv") }
-            Button("Add Fixture Data (Autocross)") { add(data: "runs.d/autocross.vbo") }
-            Button("Add Fixture Data (Autocross, No Gates)") { add(data: "runs.d/autocross-no-gates.vbo") }
+            Button("Add Fixture Data (Autocross)") { add(data: ".runs/autocross.vbo") }
+            Button("Add Fixture Data (Autocross, No Gates)") { add(data: ".runs/autocross-no-gates.vbo") }
             // A folder dragged onto the window, which no test can drag (#466).
             Button("Drop Fixture Folder") {
                 if let folder = UITestSupport.fixtures { editor?.addDroppedFiles([folder]) }
@@ -320,7 +320,7 @@ struct UITestCommands: Commands {
             }
             // An autocross timed in runs by its own gates, into the Logbook on its own (#552).
             Button("Add Fixture Autocross to Logbook") {
-                guard let file = UITestSupport.fixture("runs.d/autocross.vbo") else { return }
+                guard let file = UITestSupport.fixture(".runs/autocross.vbo") else { return }
                 if let editor {
                     editor.trackDayRequest = TrackDayRequest(urls: [file])
                 } else {
@@ -329,7 +329,7 @@ struct UITestCommands: Commands {
             }
             // Two standing starts on a straight, measured on their own (#553).
             Button("Add Fixture Drag Runs to Logbook") {
-                guard let file = UITestSupport.fixture("performance.d/drag.vbo") else { return }
+                guard let file = UITestSupport.fixture(".performance/drag.vbo") else { return }
                 if let editor {
                     editor.trackDayRequest = TrackDayRequest(urls: [file])
                 } else {
@@ -339,7 +339,7 @@ struct UITestCommands: Commands {
             // One session at a circuit the catalogue knows (#549). Not among the files the track day
             // above adds, whose tests count and search the sessions it makes.
             Button("Add Fixture Session at a Circuit") {
-                guard let file = UITestSupport.fixture("circuit.d/coaching-laps-at-circuit.csv") else { return }
+                guard let file = UITestSupport.fixture(".circuit/coaching-laps-at-circuit.csv") else { return }
                 if let editor {
                     editor.trackDayRequest = TrackDayRequest(urls: [file])
                 } else {

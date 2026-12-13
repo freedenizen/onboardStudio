@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes Tests/Fixtures/performance.d/drag.vbo: two standing starts and two stops on a straight,
+"""Writes Tests/Fixtures/.performance/drag.vbo: two standing starts and two stops on a straight,
 level road at 10 Hz in Racelogic VBO, so performance runs (#553) can be timed from a file alone.
 
 Every phase has a constant acceleration, so every answer is arithmetic (t = v / a, d = a t² / 2):
@@ -12,7 +12,7 @@ quarter mile, with a 1-ft rollout, in 12.342 s. Stop 2 is the shorter: 60–0 mp
 26.8224² / 20 = 35.97 m, 118 ft (stop 1: 44.96 m). The file carries a distance column, the
 distance along the road, so nothing depends on how GPS positions are turned into metres. It has no
 laps and no gates: a session that is measured on its own. Positions run north from 47° N, 8° E, a
-place with no circuit to be recognised. It lives in a folder with an extension, which a
+place with no circuit to be recognised. It lives in a hidden folder, which a
 whole-folder import skips, so the UI tests that add every fixture as a track day do not gain a
 session. Deterministic: run it again and the file does not change."""
 import os
@@ -88,7 +88,7 @@ def main():
         lines.append(
             f"012 {clock} {lat:+012.6f} {long:+013.6f} {speed * 3.6:08.4f} 000.000 +00450.00 {metres:010.4f}"
         )
-    folder = os.path.join(root, "Tests", "Fixtures", "performance.d")
+    folder = os.path.join(root, "Tests", "Fixtures", ".performance")
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "drag.vbo"), "w", encoding="utf-8") as out:
         out.write("\n".join(lines) + "\n")
