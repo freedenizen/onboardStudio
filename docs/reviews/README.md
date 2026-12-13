@@ -11,6 +11,11 @@ the codes in a finding (`C4`, `N9`) are items of [the checklist](../ux-checklist
 | v0.38.0 | [30 November 2026](v0.38.0.md) | 13 of 15 | 6 |
 | v0.37.0 | [22 November 2026](v0.37.0.md) | 11 of 15 | 12 |
 
+Between releases:
+
+- [What the v0.40.0 review did not reach](v0.40.0-not-covered.md), 12 December 2026, on a build
+  of `main`: the help viewer, twelve features and two sweeps. Two findings of severity 3.
+
 The review that came before this process, on 9 November 2026, was filed directly as issues
 #448–#468 and has no report here; the first report goes back over those issues where a later one
 goes back over the report before it.
