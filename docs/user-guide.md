@@ -439,11 +439,12 @@ starts with it, whether it comes from a file added to the Logbook, a project, or
 import report. A track day has a sheet too, and a session added to the day starts with the day's.
 A setup written on the day after its sessions were brought in can go onto them as well: when the
 day has sessions with no tyres or setup noted, its sheet offers **Also note it on the *N* sessions
-of this day with no setup**, ticked to begin with. **Done** then notes the tyres and the setup's
-values on those sessions — not the weather or the air, which are each session's own — in the same
-step of **Edit ▸ Undo** as the day's. A session with a setup of its own, one in another car than the
-day's, or one that started with its car's starting setup is left as it is, and a later change to the
-day's setup does not reach the sessions that took it. Once they have it, **Trends ▸ Before and
+of this day with no tyres or setup noted**, ticked to begin with and dimmed until the sheet notes
+something. **Done** then notes the tyres and the setup's values on those sessions — not the weather
+or the air, which are each session's own — in the same step of **Edit ▸ Undo** as the day's. A
+session with tyres typed for it or a setup of its own, one in another car than the day's, or one
+that started with its car's starting setup is left as it is, and a later change to the day's setup
+does not reach the sessions that took it. Once they have it, **Trends ▸ Before and
 after** can compare the days by their setups.
 A session loaded from a saved setup keeps its values when the saved one changes or is deleted.
 

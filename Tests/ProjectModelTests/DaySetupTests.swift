@@ -153,6 +153,18 @@ struct DaySetupTests {
         #expect(!splits.contains(.tyres))
     }
 
+    @Test func aNameTyresOrOneValueIsASetupToNoteAndTheWeatherIsNot() {
+        #expect(!SessionConditions().hasSetupToNote)
+        #expect(!SessionConditions(weather: .sunny, ambientCelsius: 20, setup: "Softer rear bar").hasSetupToNote)
+        #expect(SessionConditions(tyres: "RE-71RS").hasSetupToNote)
+        var named = SessionConditions()
+        named.sheet.name = "Base"
+        #expect(named.hasSetupToNote)
+        var oneValue = SessionConditions()
+        SetupItem.camber(.frontLeft).set("-2", in: &oneValue.sheet, units: Self.psi)
+        #expect(oneValue.hasSetupToNote)
+    }
+
     @Test func theUndoNameSaysHowManySessions() {
         #expect(LogbookEditName.notingSetup(1) == "Note Setup on Session")
         #expect(LogbookEditName.notingSetup(3) == "Note Setup on 3 Sessions")

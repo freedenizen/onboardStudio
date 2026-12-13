@@ -52,7 +52,6 @@ struct SetupSheetEditor: View {
             SetupTyresSection(texts: $texts, tyres: $tyres, pressureChoice: $pressureChoice, units: units)
             Divider()
             SetupChassisSection(texts: $texts, toeUnit: $toeUnit, units: units)
-            if sessionsWithNoSetup > 0 { noteOnSessionsToggle }
             footer
         }
         .padding(20)
@@ -135,27 +134,45 @@ struct SetupSheetEditor: View {
 
     // MARK: - Done and Cancel
 
-    /// The day's sessions with no setup noted, which take it too when it is saved (#840). Those
-    /// with a setup of their own keep it, and nothing follows the day afterwards.
+    /// The day's sessions with no tyres or setup noted, which take it too when it is saved (#840).
+    /// Those with tyres or a setup of their own keep them, and nothing follows the day afterwards.
+    /// Dimmed while the sheet has nothing to note. In the footer, beside Done, so the sheet is no
+    /// taller for it: it is already close to the height of CI's screen.
     private var noteOnSessionsToggle: some View {
         let label =
             sessionsWithNoSetup == 1
-            ? "Also note it on the session of this day with no setup"
-            : "Also note it on the \(sessionsWithNoSetup) sessions of this day with no setup"
+            ? "Also note it on the session of this day with no tyres or setup noted"
+            : "Also note it on the \(sessionsWithNoSetup) sessions of this day with no tyres or setup noted"
         return Toggle(label, isOn: $noteOnSessions)
-            .help("The tyres and values go onto those sessions as well; a session with a setup of its own keeps it")
+            .fixedSize(horizontal: false, vertical: true)
+            .disabled(!edited.hasSetupToNote)
+            .help(
+                "The tyres and values go onto those sessions as well; "
+                    + "a session with tyres or a setup of its own keeps them"
+            )
             .accessibilityIdentifier("setup.noteOnSessions")
+    }
+
+    /// The conditions as the fields say, with an unreadable value taken as empty.
+    private var edited: SessionConditions {
+        var edited = conditions
+        edited.tyres = tyres.trimmingCharacters(in: .whitespaces)
+        edited.sheet = built() ?? SetupSheet()
+        return edited
     }
 
     private var footer: some View {
         HStack {
-            if !invalid.isEmpty {
-                Label(
-                    "Not a number: \(invalid.map(\.title).joined(separator: ", "))",
-                    systemImage: "exclamationmark.triangle"
-                )
-                .font(.callout).foregroundStyle(.secondary).lineLimit(2)
-                .accessibilityIdentifier("setup.invalid")
+            VStack(alignment: .leading, spacing: 4) {
+                if sessionsWithNoSetup > 0 { noteOnSessionsToggle }
+                if !invalid.isEmpty {
+                    Label(
+                        "Not a number: \(invalid.map(\.title).joined(separator: ", "))",
+                        systemImage: "exclamationmark.triangle"
+                    )
+                    .font(.callout).foregroundStyle(.secondary).lineLimit(2)
+                    .accessibilityIdentifier("setup.invalid")
+                }
             }
             Spacer()
             Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
@@ -171,7 +188,7 @@ struct SetupSheetEditor: View {
         var changed = conditions
         changed.tyres = tyres.trimmingCharacters(in: .whitespaces)
         changed.sheet = sheet
-        let noting = sessionsWithNoSetup > 0 && noteOnSessions
+        let noting = sessionsWithNoSetup > 0 && noteOnSessions && changed.hasSetupToNote
         if changed != conditions || noting { save(changed, noting) }
         dismiss()
     }

@@ -13,6 +13,11 @@ extension SessionConditions {
         tyres = other.tyres
         sheet = other.sheet
     }
+
+    /// Whether there is a setup here to note on other sessions: tyres, a setup's name or any value
+    /// of the sheet. The day's sheet offers to note it only then, and `noteSetup(of:)` writes only
+    /// then, so the offer never promises a write that cannot happen.
+    public var hasSetupToNote: Bool { !hasNoSetup }
 }
 
 extension Logbook {
@@ -32,7 +37,7 @@ extension Logbook {
     /// written when the day has no setup either.
     @discardableResult
     public func noteSetup(of day: TrackDay) throws -> [LogbookEntry] {
-        guard !day.conditions.hasNoSetup else { return [] }
+        guard day.conditions.hasSetupToNote else { return [] }
         var written: [LogbookEntry] = []
         for var entry in Self.sessionsWithNoSetup(on: day, in: entries()) {
             entry.conditions.takeSetup(from: day.conditions)

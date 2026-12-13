@@ -85,7 +85,7 @@ final class SetupSheetUITests: OnboardStudioUITestCase {
         XCTAssertTrue(noteOnSessions.waitForExistence(timeout: Self.timeout), "No offer to note it on the session")
         XCTAssertEqual("\(noteOnSessions.value ?? "")", "1", "The offer is not on by default")
         XCTAssertTrue(
-            noteOnSessions.label.contains("the session of this day with no setup"),
+            noteOnSessions.label.contains("the session of this day with no tyres or setup noted"),
             "Not one session: \(noteOnSessions.label)")
         let name = app.textFields["setup.name"]
         name.click()
