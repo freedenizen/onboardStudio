@@ -16,6 +16,13 @@ pressures or which bar setting a session was driven on, nor keep a setup to use 
 5. **Done** keeps the sheet as one step of **Edit ▸ Undo** (*Undo Change Setup*); saving and the
    starting setup are steps of their own.
 6. A track day has a sheet too: a session added to the day starts with the day's.
+7. A day brought in before its setup was written (#840): choose the day, open **Conditions and
+   Notes** and **Edit Setup…**. When the day has sessions with no setup noted, the sheet offers
+   **Also note it on the *N* sessions of this day with no setup**, ticked. **Done** notes the tyres
+   and setup on them with the day's, as one step of **Edit ▸ Undo**; a session with a setup of its
+   own keeps it. Each session's **Setup** now reads the day's, and **Trends ▸ Before and after**
+   offers **Setup** and the values that differ.
 
-Tests: `SetupSheetUITests.testASetupIsNotedSavedToTheCarAndUndone`. Model: `SetupSheetTests`,
-`TrackDayImportSetupTests`.
+Tests: `SetupSheetUITests.testASetupIsNotedSavedToTheCarAndUndone`,
+`SetupSheetUITests.testADaysSetupIsNotedOnTheSessionsAlreadyThere`. Model: `SetupSheetTests`,
+`TrackDayImportSetupTests`, `DaySetupTests`.

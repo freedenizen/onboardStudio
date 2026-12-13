@@ -9,9 +9,13 @@ struct SetupSheetEditor: View {
     let subject: String
     let car: String
     let conditions: SessionConditions
+    /// A day's sessions with no setup noted (#840): when there are any, the sheet offers to note
+    /// it on them too. None for a session's sheet.
+    var sessionsWithNoSetup = 0
     /// The Logbook window's: a sheet's own environment has none of its own to take the steps.
     let undoManager: UndoManager?
-    let save: (SessionConditions) -> Void
+    /// The conditions with the setup written, and whether to note it on those sessions as well.
+    let save: (SessionConditions, Bool) -> Void
     @Environment(\.dismiss) private var dismiss
     @AppStorage(Preferences.setupPressureUnit.key) private var pressureChoice = ""
     @State private var texts: [SetupItem: String] = [:]
@@ -19,6 +23,8 @@ struct SetupSheetEditor: View {
     @State private var tyres = ""
     @State private var toeUnit = SetupSheet.ToeUnit.millimeters
     @State private var loaded = false
+    /// On by default: a driver noting the day's setup after the day means it for the sessions.
+    @State private var noteOnSessions = true
 
     private var model: LogbookModel { .shared }
     private var units: SetupUnits { Self.units(choice: pressureChoice) }
@@ -46,6 +52,7 @@ struct SetupSheetEditor: View {
             SetupTyresSection(texts: $texts, tyres: $tyres, pressureChoice: $pressureChoice, units: units)
             Divider()
             SetupChassisSection(texts: $texts, toeUnit: $toeUnit, units: units)
+            if sessionsWithNoSetup > 0 { noteOnSessionsToggle }
             footer
         }
         .padding(20)
@@ -128,6 +135,18 @@ struct SetupSheetEditor: View {
 
     // MARK: - Done and Cancel
 
+    /// The day's sessions with no setup noted, which take it too when it is saved (#840). Those
+    /// with a setup of their own keep it, and nothing follows the day afterwards.
+    private var noteOnSessionsToggle: some View {
+        let label =
+            sessionsWithNoSetup == 1
+            ? "Also note it on the session of this day with no setup"
+            : "Also note it on the \(sessionsWithNoSetup) sessions of this day with no setup"
+        return Toggle(label, isOn: $noteOnSessions)
+            .help("The tyres and values go onto those sessions as well; a session with a setup of its own keeps it")
+            .accessibilityIdentifier("setup.noteOnSessions")
+    }
+
     private var footer: some View {
         HStack {
             if !invalid.isEmpty {
@@ -152,7 +171,8 @@ struct SetupSheetEditor: View {
         var changed = conditions
         changed.tyres = tyres.trimmingCharacters(in: .whitespaces)
         changed.sheet = sheet
-        if changed != conditions { save(changed) }
+        let noting = sessionsWithNoSetup > 0 && noteOnSessions
+        if changed != conditions || noting { save(changed, noting) }
         dismiss()
     }
 
