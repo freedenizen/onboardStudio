@@ -88,14 +88,15 @@ final class LogbookDetailWidthUITests: OnboardStudioUITestCase {
         XCTAssertLessThanOrEqual(widest, 422, "It can be dragged past its widest")
 
         // Then a little narrower, to a width that is neither where it starts nor where it stops:
-        // by up to 20 points, and no more than half the room the window gives it. A divider does
-        // not move for a drag of a few points, so where the window leaves it under 16 points of
-        // room (CI's screen can, #626) it is left at its widest, which the next launch can still
-        // tell from where it starts.
+        // by 20 points, no more than half the room the window gives it. The divider does not
+        // follow a short drag: 6 points left it where it was (#626), and 10 moved it one (#834).
+        // So where the window leaves it under 40 points of room (CI's 1,024-point screen leaves
+        // some 13 to 30) it is left at its widest, which the next launch can still tell from
+        // where it starts.
         var left = widest
         let room = widest - narrowest
-        if room >= 16 {
-            let step = min(20, (room / 2).rounded(.down))
+        if room >= 40 {
+            let step: CGFloat = 20
             let back = divider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             back.click(forDuration: 0.3, thenDragTo: back.withOffset(CGVector(dx: step, dy: 0)))
             left = detailWidth

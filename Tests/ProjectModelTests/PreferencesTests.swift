@@ -93,4 +93,38 @@ struct PreferencesTests {
         #expect(Preferences.tourSeen.key == "tourSeen")
         #expect(Preferences.showGettingStarted.key == "showGettingStarted")
     }
+
+    /// Counts the key-value notifications of one key, as `@AppStorage` receives them.
+    final class KeyWatcher: NSObject {
+        var changes = 0
+        // A defaults key is a string, with no key path for the block-based API to observe.
+        // swiftlint:disable:next block_based_kvo
+        override func observeValue(
+            forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?,
+            context: UnsafeMutableRawPointer?
+        ) { changes += 1 }
+    }
+
+    @Test("A launch argument changed while the app runs tells whoever watches its key (#833)")
+    func changingAnArgumentIsObserved() {
+        // The standard defaults, as the app's: a suite of its own tells its observers anyway.
+        // The argument domain lasts only as long as the process, and the key is the test's own.
+        let defaults = UserDefaults.standard
+        let key = "onboard-tests-argument-\(UUID().uuidString)"
+        defaults.setArgument("C", forKey: key)
+        let watcher = KeyWatcher()
+        defaults.addObserver(watcher, forKeyPath: key, options: [.new], context: nil)
+        defer {
+            defaults.removeObserver(watcher, forKeyPath: key)
+            var arguments = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+            arguments[key] = nil
+            defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        }
+        defaults.setArgument("F", forKey: key)
+        // Told by the change itself. Without the announcement a watcher may still hear of it, but
+        // only once something else makes the defaults look again — a read of the key among them.
+        let toldAtOnce = watcher.changes
+        #expect(toldAtOnce > 0)
+        #expect(defaults.string(forKey: key) == "F")
+    }
 }

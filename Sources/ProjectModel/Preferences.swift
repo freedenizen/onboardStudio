@@ -176,4 +176,16 @@ extension UserDefaults {
     public func reset<Value>(_ preference: Preference<Value>) {
         removeObject(forKey: preference.key)
     }
+
+    /// `key` given `value` as a launch argument would give it, while the app runs: the UI tests'
+    /// stand-in for a change in Settings, which a launch argument outranks (#758). Replacing the
+    /// argument domain tells nobody watching the key — `@AppStorage` among them — so the change
+    /// is announced as a write of the key would announce it (#833).
+    public func setArgument(_ value: String, forKey key: String) {
+        var arguments = volatileDomain(forName: UserDefaults.argumentDomain)
+        arguments[key] = value
+        willChangeValue(forKey: key)
+        setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        didChangeValue(forKey: key)
+    }
 }
