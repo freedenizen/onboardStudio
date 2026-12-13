@@ -14,6 +14,7 @@ struct CarGripTests {
         var entry = GarageTests.entry(hash, car: car)
         entry.conditions = SessionConditions(track: surface, ambientCelsius: air, tyres: tyres)
         entry.grip = grip.map { GripRecord(envelope: GripEnvelope(circle: $0), bestLap: nil) }
+        entry.gripMeasurement = LogbookEntry.gripMeasurement
         return entry
     }
 
@@ -127,6 +128,7 @@ struct GripTrendsTests {
     static func entry(_ hash: String, day: Int, trace: GripTrace) -> LogbookEntry {
         var entry = GarageTests.entry(hash, car: "Miata", on: GarageTests.date(9, day))
         entry.grip = GripRecord(envelope: GripEnvelope(circle: 1), bestLap: trace)
+        entry.gripMeasurement = LogbookEntry.gripMeasurement
         return entry
     }
 

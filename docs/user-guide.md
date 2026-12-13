@@ -451,9 +451,13 @@ row names the corners. Sessions entered before grip was read are read when you n
 
 The car's grip is learned from each lap's G checked the way Coaching checks it (below): a lap whose
 recorded G does not follow the car counts with the G the GPS says, so a logger that was off for a
-few laps does not teach the car a limit it never had. Sessions the Logbook read before it checked
-are read again from their files by themselves, a moment after the Logbook opens; one whose file
-has moved keeps the grip it had until the file is found.
+few laps does not teach the car a limit it never had. Left and right are measured too: a logger that
+counts a left turn as positive, as RaceChrono does, teaches the car the same grip as one that counts
+a right turn positive, so a car's sessions from different loggers, or from the GPS alone, add up to
+one limit with each side where it belongs. Sessions the Logbook read before it checked are read
+again from their files by themselves, a moment after the Logbook opens; one whose file has moved
+is left out of the car's grip until the file is found and it can be read again. A project saved by
+an earlier build keeps the grip notes its Corner Callouts had.
 
 Coaching reads the same grip corner by corner: a corner's detail shows **Grip used** (on average
 and at its peak) and **Braking to turning** (the least combined G between peak braking and peak
@@ -2184,7 +2188,10 @@ the reference lap's, from the Logbook, adjusted as on the car's card (see *How m
 grip was used*). A lap's points short of the line in one direction are grip left there, such as
 corner exits well inside it while braking reaches it. The line under the circle says what it is; for
 a session the Logbook does not hold, it is the most that session itself reached. VoiceOver reads
-each lap's share of it.
+each lap's share of it. The points are drawn as the logger recorded them, so a logger that counts a
+left turn as positive puts right-hand corners on the left; the dashed line is drawn the same way
+round as the reference lap, and each lap's share is read the right way round whichever way its
+logger counts.
 
 When a lap has video, **Picture** above the map shows it at the cursor: in a project, the project's
 own picture with its overlays, from where the data's sync puts it; for a Logbook session, the day's

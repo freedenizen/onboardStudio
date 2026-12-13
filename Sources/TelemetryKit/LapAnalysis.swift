@@ -18,6 +18,9 @@ public struct LapAnalysis: Sendable {
         public let profile: LapProfile
         /// The lap's length over the reference's: how far into this lap a reference distance is.
         public let scale: Double
+        /// Which way the lap's lateral G counts a turn (#830): its points are drawn as recorded, and
+        /// read against the car's grip, which counts a right turn positive, the right way round.
+        public let lateralG: LateralGConvention
 
         public var isReference: Bool { id == 0 }
         public var lapTime: Double { profile.elapsed.last ?? 0 }
@@ -63,15 +66,20 @@ public struct LapAnalysis: Sendable {
     public var length: Double { reference.profile.distances.last ?? 0 }
 
     /// `profiles[0]` is the reference; any past `maximumLaps` are left out. `nil` without a profile.
+    /// `lateralG` says, lap by lap in the same order, which way each lap's lateral G counts a turn
+    /// (`LapProfile.lateralGConvention(in:)`); a lap it does not name is taken as right positive.
     public init?(
-        profiles: [(label: String, profile: LapProfile)], corners: [CornerSpan] = []
+        profiles: [(label: String, profile: LapProfile)], corners: [CornerSpan] = [],
+        lateralG: [LateralGConvention?] = []
     ) {
         let kept = Array(profiles.prefix(Self.maximumLaps))
         guard let first = kept.first, let referenceLength = first.profile.distances.last, referenceLength > 0
         else { return nil }
         traces = kept.enumerated().map { index, item in
             let length = item.profile.distances.last ?? referenceLength
-            return Trace(id: index, label: item.label, profile: item.profile, scale: length / referenceLength)
+            return Trace(
+                id: index, label: item.label, profile: item.profile, scale: length / referenceLength,
+                lateralG: index < lateralG.count ? lateralG[index] ?? .rightPositive : .rightPositive)
         }
         self.corners = corners
     }

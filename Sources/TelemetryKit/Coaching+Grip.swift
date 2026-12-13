@@ -22,6 +22,27 @@ extension CoachingAnalysis {
         }
     }
 
+    // The same for a lap of `session` against `reading`: both counting a turn right positive
+    // whatever the logger's way, as the car's limit is learned (#830). Without a car's limit — a
+    // render's Corner Callout, read against the two laps' own envelope — a project saved before
+    // reads each as recorded (`legacyGripTurnsAsRecorded`); against a limit, always right positive.
+    // swiftlint:disable:next function_parameter_count
+    static func readGrip(
+        _ comparisons: inout [CornerComparison], lap: LapProfile, corners: [Corner], in session: TelemetrySession,
+        reading: ReferenceReading, referenceCorners: [Corner], options: CoachingOptions
+    ) {
+        guard !session.legacyGripTurnsAsRecorded || options.gripEnvelope != nil else {
+            return readGrip(
+                &comparisons, lap: lap, corners: corners, reference: reading.profile,
+                referenceCorners: referenceCorners, options: options)
+        }
+        let lapWay = lap.lateralGConvention(in: session, options: options.gChannels)
+        readGrip(
+            &comparisons, lap: lap.countingRightTurnsPositive(from: lapWay), corners: corners,
+            reference: reading.profile.countingRightTurnsPositive(from: reading.lateralG),
+            referenceCorners: referenceCorners, options: options)
+    }
+
     static func points(of profile: LapProfile) -> [(lateral: Double, longitudinal: Double)] {
         guard let lateral = profile.channels[.lateralG], let longitudinal = profile.channels[.longitudinalG] else {
             return []

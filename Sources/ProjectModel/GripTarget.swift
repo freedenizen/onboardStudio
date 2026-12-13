@@ -46,8 +46,12 @@ public struct GripTarget: Hashable, Sendable {
         }
     }
 
-    /// The most of the target any of `points` used, 0 at rest and 1 at the limit.
-    public func mostUsed(_ points: [(lateral: Double, longitudinal: Double)]) -> Double {
-        points.map { envelope.used(lateral: $0.lateral, longitudinal: $0.longitudinal) }.max() ?? 0
+    /// The most of the target any of `points` used, 0 at rest and 1 at the limit; `points` from a
+    /// lap whose lateral G counts a turn `drawn`'s way (#830).
+    public func mostUsed(
+        _ points: [(lateral: Double, longitudinal: Double)], drawn: LateralGConvention = .rightPositive
+    ) -> Double {
+        let envelope = envelope.drawn(drawn)
+        return points.map { envelope.used(lateral: $0.lateral, longitudinal: $0.longitudinal) }.max() ?? 0
     }
 }

@@ -323,6 +323,12 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// `Project.migrateIfNeeded()` on the inputs of a project saved at schema 13 or earlier;
     /// `false` for every input since.
     public var legacyGripUsedUnchecked = false
+    /// A Corner Callout's grip notes, read without a car's limit against the two laps' own
+    /// envelope, take each lap's lateral G the way its logger counted a turn, as builds before #830
+    /// did, rather than right positive whatever the logger. Coaching read against the car's limit
+    /// is right positive either way. Set by `Project.migrateIfNeeded()` on the inputs of a project
+    /// saved at schema 14 or earlier; `false` for every input since.
+    public var legacyGripTurnsAsRecorded = false
     /// The longest stretch of unsound GPS, in seconds, whose speed is bridged from the sound
     /// readings either side (#780); a longer one shows no reading. Read only when
     /// `legacyUnsoundSpeedShown` is off.
@@ -376,7 +382,7 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case cornerLabels, turnNames, turnsSetByHand, configuration, trim
         case logbookEntryID, legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
-            legacyGripUsedUnchecked
+            legacyGripUsedUnchecked, legacyGripTurnsAsRecorded
         case measuresPerformance, unsoundBridgeSeconds
     }
 
@@ -433,6 +439,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         legacyMappedGUnchecked = try c.decodeIfPresent(Bool.self, forKey: .legacyMappedGUnchecked) ?? false
         // Absent before schema 14; the migration sets it on an older project.
         legacyGripUsedUnchecked = try c.decodeIfPresent(Bool.self, forKey: .legacyGripUsedUnchecked) ?? false
+        // Absent before schema 15; the migration sets it on an older project.
+        legacyGripTurnsAsRecorded = try c.decodeIfPresent(Bool.self, forKey: .legacyGripTurnsAsRecorded) ?? false
         // Absent before schema 10, where the flag above keeps every reading, so it is never read.
         unsoundBridgeSeconds =
             try c.decodeIfPresent(Double.self, forKey: .unsoundBridgeSeconds) ?? Self.defaultUnsoundBridgeSeconds

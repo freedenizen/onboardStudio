@@ -111,23 +111,27 @@ extension GripEnvelope {
     /// Each lap is read as Coaching reads it (#828): a lap whose recorded G does not follow the car
     /// (`GChannelCheck`) gives the G the GPS says instead, so a limit is never learned from axes
     /// swapped or reversed on some laps — unless the session's project was saved before that check
-    /// (`legacyMappedGUnchecked`).
+    /// (`legacyMappedGUnchecked`). A turn right counts positive whatever the logger's convention
+    /// (#830), so one car's sessions from different loggers learn the same shape.
     public static func measure(
         _ session: TelemetrySession, movingSpeed: Double = 8, gChannels: GChannelCheck.Options = .init()
     ) -> GripEnvelope? {
         measure(laps: lapsReadForGrip(of: session, gChannels: gChannels), movingSpeed: movingSpeed)
     }
 
-    /// `session`'s complete laps, each with its G read as an envelope learns it (#828).
+    /// `session`'s complete laps, each with its G read as an envelope learns it (#828, #830).
     public static func lapsReadForGrip(of session: TelemetrySession, gChannels: GChannelCheck.Options = .init())
         -> [LapProfile]
     {
         let laps = session.laps.filter { $0.isComplete && $0.end != nil && $0.kind == .lap }
-        return readingG(
-            of: laps.compactMap { LapProfile(lap: $0, in: session) }, unchecked: session.legacyMappedGUnchecked,
-            options: gChannels
-        )
-        .map(\.profile)
+        return readForGrip(laps.compactMap { LapProfile(lap: $0, in: session) }, of: session, gChannels: gChannels)
+    }
+
+    /// `profiles`, laps of `session`, each with its G read as an envelope learns it (#828, #830).
+    public static func readForGrip(
+        _ profiles: [LapProfile], of session: TelemetrySession, gChannels: GChannelCheck.Options = .init()
+    ) -> [LapProfile] {
+        readingG(of: profiles, unchecked: session.legacyMappedGUnchecked, options: gChannels).map(\.profile)
     }
 
     /// The envelope of `profiles`' G at speeds a car is being driven at.
@@ -154,6 +158,10 @@ extension GripEnvelope {
     /// On a lap whose recorded G does not follow the car (#828), each sample is the G the GPS says
     /// instead, as the envelope the Logbook learns reads it; `gChannels` `nil` reads every sample
     /// as recorded, as a project saved before did (`legacyGripUsedUnchecked`).
+    ///
+    /// Read in the session's own convention for a turn, not right positive as the Logbook learns it
+    /// (#830): a share of the session's own envelope is the same either way round, so a video saved
+    /// before renders as it did.
     public static func gripUsedChannel(
         of session: TelemetrySession, movingSpeed: Double = 8, gChannels: GChannelCheck.Options? = .init()
     ) -> Channel? {
@@ -184,13 +192,18 @@ extension GripEnvelope {
     }
 
     /// `samples` (in time order) on the laps of `session` whose recorded G does not follow the car,
-    /// set to the G the GPS says at their moment. A lap with no heading to give lateral G keeps
-    /// what was recorded.
+    /// set to the G the GPS says at their moment, counting a turn the way the session's laps that
+    /// follow it do. A lap with no heading to give lateral G keeps what was recorded.
     static func readFromGPS(_ samples: inout [GSample], in session: TelemetrySession, options: GChannelCheck.Options) {
         let profiles = session.laps.filter { isAffordableToCheck($0, in: session) }.compactMap {
             LapProfile(lap: $0, in: session)
         }
-        for (profile, fromGPS) in readingG(of: profiles, unchecked: false, options: options) where fromGPS {
+        let checks = profiles.map { GChannelCheck($0, options: options) }
+        let followed = checks.compactMap { check in check.flatMap { $0.followsCar ? $0.lateral : nil } }
+        let leftPositive = followed.filter { $0 < 0 }.count * 2 > followed.count
+        for (read, check) in zip(profiles, checks) where check.map({ !$0.followsCar }) ?? false {
+            let gps = read.readingGFromGPS()
+            let profile = leftPositive ? gps.mirroringLateralG() : gps
             guard let lateral = profile.channels[.lateralG], let longitudinal = profile.channels[.longitudinalG],
                 let first = profile.times.first, let last = profile.times.last, profile.times.count > 1
             else { continue }
@@ -237,20 +250,24 @@ extension GripEnvelope {
     }
 
     /// `profiles`, of one session, each read as Coaching reads a lap (#818, #828): with its G from the
-    /// GPS when its recorded G does not follow the car, unless `unchecked`. A lap read from the GPS
-    /// counts a turn the way the session's own lateral G does on the laps it follows the car, so the
-    /// laps of one session are not mirrored against each other (`TurnDirection`).
+    /// GPS when its recorded G does not follow the car, unless `unchecked`. Every lap counts a turn
+    /// right positive (#830): recorded lateral G that counts a left turn positive is mirrored, by
+    /// the lap's own measure or else by the session's other laps; a lap neither can tell for is
+    /// left as it is.
     static func readingG(of profiles: [LapProfile], unchecked: Bool, options: GChannelCheck.Options) -> [(
         profile: LapProfile, fromGPS: Bool
     )] {
-        guard !unchecked else { return profiles.map { ($0, false) } }
         let checks = profiles.map { GChannelCheck($0, options: options) }
-        let followed = checks.compactMap { check in check.flatMap { $0.followsCar ? $0.lateral : nil } }
-        let leftPositive = followed.filter { $0 < 0 }.count * 2 > followed.count
-        return zip(profiles, checks).map { profile, check in
-            guard let check, !check.followsCar else { return (profile, false) }
-            let gps = profile.readingGFromGPS()
-            return (leftPositive ? gps.mirroringLateralG() : gps, true)
+        let own = zip(profiles, checks).map { profile, check in
+            profile.lateralGConvention(check: check, options: options)
+        }
+        let session = LateralGConvention.vote(
+            zip(profiles, own).map { $0.source(of: .lateralG) == .recorded ? $1 : nil })
+        return profiles.indices.map { index in
+            let profile = profiles[index]
+            if !unchecked, let check = checks[index], !check.followsCar { return (profile.readingGFromGPS(), true) }
+            let recorded = profile.source(of: .lateralG) == .recorded
+            return (profile.countingRightTurnsPositive(from: own[index] ?? (recorded ? session : nil)), false)
         }
     }
 }

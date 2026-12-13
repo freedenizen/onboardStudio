@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 14
+    public static let currentSchemaVersion = 15
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -343,6 +343,13 @@ public struct Project: Hashable, Codable, Sendable {
             // not follow the car included, and an object bound to it drew those.
             onEveryDataInput { $0.legacyGripUsedUnchecked = true }
             schemaVersion = 14
+        }
+        if schemaVersion < 15 {
+            // 14 → 15 (#830): a Corner Callout's grip notes, read without a car's limit, took lateral
+            // G the way the logger counted a turn, so a lap set against a lap of another session
+            // whose logger counted the other way was read mirrored, and the callout draws that.
+            onEveryDataInput { $0.legacyGripTurnsAsRecorded = true }
+            schemaVersion = 15
         }
     }
 
