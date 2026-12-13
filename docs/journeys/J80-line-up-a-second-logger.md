@@ -3,7 +3,9 @@
 GPS, and its clock seldom agrees with the GPS logger's; video lines up by motion, but a second data
 file only by its timestamps or by hand, so its channels drifted against the lap.*
 
-1. Add the GPS logger's file to a project, then the second logger's.
+1. Add the GPS logger's file to a project, then the second logger's. The project asks whose the
+   second file is: answer **This Session**, and the logbook keeps it with the drive it shares
+   (J84, #841).
 2. Select the second file. Its **Synchronization** gains **Line Up with *first file***, a menu of the
    channels both files recorded that can place one against the other, RPM first, then speed,
    throttle and G, then any the logger named itself. A channel that barely changes, only counts up

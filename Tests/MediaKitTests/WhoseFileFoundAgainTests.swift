@@ -103,4 +103,35 @@ struct WhoseFileFoundAgainTests {
         let known = try ProjectLogbook.read(fixture(Self.first), logbook: logbook)
         #expect(ProjectLogbook.willBeASession(known) && known.known?.id == entry.id)
     }
+
+    /// The pair `DataAlignmentUITests` adds through Testing ▸ More Fixtures (#842): the ECU log,
+    /// added to a project that has the GPS logger's file, is asked about, *This Session* is offered
+    /// for it, and the answer keeps it with the logger's session.
+    @Test func theLineUpPairsECULogIsAskedAboutAndKeptWithTheLoggersSession() throws {
+        let logbook = temporaryLogbook()
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        let logger = fixture(".line-up/line-up-logger.csv")
+        let ecu = fixture(".line-up/line-up-ecu.csv")
+        #expect(ProjectLogbook.willBeASession(try ProjectLogbook.read(logger, logbook: logbook)))
+        #expect(ProjectLogbook.asks(about: try ProjectLogbook.read(ecu, logbook: logbook), projectHasData: true))
+
+        let request = { (url: URL) in
+            ProjectLogbook.Request(url: url, session: try FormatDetector.importSession(at: url), car: "")
+        }
+        guard
+            case .entered(let enrolment) = try ProjectLogbook.file(
+                request(logger), as: nil, thisSession: nil, into: logbook)
+        else {
+            Issue.record("the logger's file was not entered as a session")
+            return
+        }
+        let joined = try ProjectLogbook.file(
+            request(ecu), as: .thisSession, thisSession: enrolment.entry.id, into: logbook)
+        guard case .joined(let session, let isNew) = joined else {
+            Issue.record("the ECU log was not kept with the logger's session: \(joined)")
+            return
+        }
+        #expect(session.id == enrolment.entry.id && isNew)
+        #expect(logbook.entries().count == 1)
+    }
 }
