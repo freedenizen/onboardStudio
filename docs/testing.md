@@ -105,12 +105,14 @@ silent: the shard adds a line to the open `flaky-tests` issue naming the run, th
 result bundle, and keeps that bundle as an artifact just as a failed shard does —
 `ui-tests-xcresult-<shard>-<attempt>`, where the attempt is `first`, or `again` when the shard
 ran on a fresh runner after a hang. A shard with no flake and no failure keeps no bundle.
-The bundle holds both attempts of the test, so the failure is there beside the pass:
+The bundle holds both attempts of the test, so the failure is there beside the pass. The
+artifact is the bundle's contents (`Info.plist`, `Data/`), so download it into a folder named
+as a bundle (outside a checkout, add `-R freedenizen/onboardStudio`):
 
 ```sh
-gh run download <run-id> -n ui-tests-xcresult-2-first -D flake
-xcrun xcresulttool get test-results tests --path flake/UITests.xcresult   # "First Run": Failed, then "Retry 1": Passed
-xcrun xcresulttool export attachments --path flake/UITests.xcresult --output-path flake/out
+gh run download <run-id> -n ui-tests-xcresult-2-first -D flake.xcresult
+xcrun xcresulttool get test-results tests --path flake.xcresult   # "First Run": Failed, then "Retry 1": Passed
+xcrun xcresulttool export attachments --path flake.xcresult --output-path out
 ```
 
 `get test-results summary` lists no failure for such a test, because it passed in the end; read

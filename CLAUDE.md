@@ -70,7 +70,7 @@ swift run onboard bench --export --codec hevc --seconds 60
   fails the build if one is missing; `ci.yml` is not edited for it. A shard retries a failed
   test once; a test that passes only on retry is recorded on the `flaky-tests` issue, so look
   there before calling a test stable. Its line names the shard's result bundle, kept for a flake
-  as for a failure: `gh run download <run> -n ui-tests-xcresult-<shard>-<attempt>` holds the
+  as for a failure: `gh run download <run> -n ui-tests-xcresult-<shard>-<attempt> -D x.xcresult` holds the
   failed attempt beside the retry (`docs/testing.md`, #847). A shard that fails with **Runner WindowServer hang** was
   stopped by `Scripts/windowserver-watchdog.sh`: the macOS 27 runner's GPU driver deadlocked
   WindowServer, so no app could launch (the tell is "does not have a process ID"). The shard
