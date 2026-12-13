@@ -403,6 +403,11 @@ struct UITestCommands: Commands {
                 // The RaceChrono logger's archive, whose CAN channels have numbers for names (#657).
                 Button("Add Fixture Data (RaceChrono Archive)") { add(data: "session.rcz") }
                 Button("Add Fixture Data (GPX)") { add(data: "track.gpx") }
+                // A GPS logger and an ECU log on its own clock, long enough to line up (#842).
+                Button("Add Fixture Data Pair to Line Up") {
+                    add(data: ".line-up/line-up-logger.csv")
+                    add(data: ".line-up/line-up-ecu.csv")
+                }
                 // A camera of another shape than the frame's, cropped to fill it (#705).
                 Button("Add Fixture Video (4:3)") { add(video: "test-4x3-1s.mp4") }
                 // A video of two files played as one, for the fields under a chapter (#759).

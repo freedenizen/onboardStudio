@@ -12,8 +12,13 @@ struct DataAlignmentRow: View {
         if let reference = editor.alignmentReference(for: input.id) {
             let roles = editor.sharedRoles(input.id, reference.id)
             if roles.isEmpty {
-                Text("\(input.label) and \(reference.label) record no channel in common to line them up by.")
-                    .font(.caption).foregroundStyle(.secondary)
+                // Shared channels that only count up, barely change or hold a few states are left
+                // out (#842): they match anywhere.
+                Text(
+                    "\(input.label) and \(reference.label) record no channel in common that changes enough to "
+                        + "line them up by."
+                )
+                .font(.caption).foregroundStyle(.secondary)
             } else {
                 Menu("Line Up with \(reference.label)") {
                     ForEach(roles, id: \.self) { role in
