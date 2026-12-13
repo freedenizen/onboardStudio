@@ -60,6 +60,11 @@ its source; the new-user review holds every release to it, so ask them before th
 - **Errors are in the user's language**, say what to do next, and never show a raw `Error`
   description or a file path the user did not choose.
 - **Help tags** on anything whose label cannot carry the whole meaning.
+- **A help button lands on the page about its control**, not on its chapter: add a `GuideTopic`
+  case, open it with `HelpLinks.openGuide(at:)`, and put `<!-- help-topic -->` above the guide's
+  heading so the help book gives it a page of its own. Help Viewer opens a page at its top and
+  never scrolls to an anchor inside it, so a chapter's anchor lands on the chapter's first line
+  (#839); the tests fail on a topic without the mark.
 - **A toolbar button at the far end shows no help tag.** A button or menu that a flexible space
   pushes to the toolbar's trailing end does not light up under the pointer and shows no help tag,
   whatever it is given (`.help`, an AppKit `toolTip`, an identified toolbar): macOS 26.7. That is

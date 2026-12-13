@@ -129,7 +129,7 @@ struct AttributeMappingGrid: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("attributes.window.unnamed")
-            HelpLink { HelpLinks.open(.userGuide, section: "channels-with-no-names") }
+            HelpLink { HelpLinks.openGuide(at: .channelsWithNoNames) }
                 .help("How to tell channels with no names apart, in the user guide")
                 .accessibilityIdentifier("attributes.window.unnamed.help")
         }

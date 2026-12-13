@@ -2,6 +2,7 @@ import AppKit
 import MediaKit
 import ProjectModel
 import SwiftUI
+import TelemetryKit
 
 /// Video input ▸ Stabilisation (#262): steadies a shaky picture — helmet footage above all — from the
 /// orientation the camera recorded with it.
@@ -101,7 +102,7 @@ struct StabilisationSection: View {
                 .accessibilityIdentifier("stabilisation.gyroflowProgress")
             Button("Cancel") { jobs.cancel(input.id) }
         } else if !gyroflowInstalled {
-            Button("How to Install Gyroflow") { HelpLinks.open(.userGuide, section: "with-gyroflow") }
+            Button("How to Install Gyroflow") { HelpLinks.openGuide(at: .gyroflow) }
                 .help("Open the user guide at the steps for installing Gyroflow")
                 .accessibilityIdentifier("stabilisation.gyroflowHelp")
         } else {

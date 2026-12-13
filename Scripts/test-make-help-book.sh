@@ -1,8 +1,9 @@
 #!/bin/bash
 # Checks for Scripts/make-help-book.py, run against the real user guide: builds the Help Book into
 # a temporary directory and looks for the faults a reader would meet in Help Viewer: a missing
-# page, a link or image that goes nowhere, Markdown that was never converted, a bad Info.plist,
-# a missing search index. Also checks that a broken link in the guide fails the build.
+# page, a help button with no page of its own to land on, a link or image that goes nowhere,
+# Markdown that was never converted, a bad Info.plist, a missing search index. Also checks that a
+# broken link in the guide fails the build.
 set -euo pipefail
 scripts=$(cd "$(dirname "$0")" && pwd)
 repo=$(dirname "$scripts")
@@ -64,13 +65,33 @@ if [ -s "$lproj/$lap_topic" ]; then
     problems="its heading's anchor is not topic-$lap_anchor"$'\n'
   grep -q "href=\"2-your-track-days-the-logbook.html#$lap_anchor\"" "$lproj/$lap_topic" ||
     problems="${problems}no link back to the definition in its chapter"$'\n'
-  # The chapter keeps the anchor the app's help button opens, and only the chapter has it.
-  n=$(cat "$lproj"/*.html | grep -c "<a name=\"$lap_anchor\"></a>" || true)
-  [ "$n" = 1 ] || problems="${problems}the help button's anchor is in $n pages, not 1"
 else
   problems="$lap_topic is missing"
 fi
-check "the lap terms have a topic page of their own, and the chapter keeps the anchor" "$problems"
+check "the lap terms have a topic page of their own, linking back to their chapter" "$problems"
+
+# Every heading a help button opens (GuideTopic in the app's sources, #839) has a page of its own,
+# and the button's anchor, topic-<anchor>, is in that page and no other: Help Viewer opens the page
+# an anchor is in at its top, so a button that opened the chapter's anchor would land on the top of
+# the chapter. The chapter keeps the heading's own anchor, for links and for the web.
+topic_source="$repo/Sources/TelemetryKit/GuideTopic.swift"
+app_topics=$(sed -n 's/^ *case [A-Za-z0-9_]* = "\([^"]*\)".*/\1/p' "$topic_source")
+problems=""
+[ -n "$app_topics" ] || problems="no topics read from ${topic_source#"$repo"/}"$'\n'
+for anchor in $app_topics; do
+  page="topic-$anchor.html"
+  if [ ! -s "$lproj/$page" ]; then
+    problems="${problems}$anchor: no $page; put <!-- help-topic --> on the line above its heading"$'\n'
+    continue
+  fi
+  n=$(cat "$lproj"/*.html | grep -c "<a name=\"topic-$anchor\"></a>" || true)
+  grep -q "<a name=\"topic-$anchor\"></a>" "$lproj/$page" && [ "$n" = 1 ] ||
+    problems="${problems}$anchor: the button's anchor topic-$anchor is in $n pages, not only in $page"$'\n'
+  n=$(cat "$lproj"/*.html | grep -c "<a name=\"$anchor\"></a>" || true)
+  [ "$n" = 1 ] || problems="${problems}$anchor: the heading's own anchor is in $n pages, not 1"$'\n'
+done
+count=$(printf '%s\n' "$app_topics" | grep -c . || true)
+check "every heading a help button opens has a page of its own ($count in GuideTopic)" "$problems"
 
 # 3 to 6 share a python helper that reads the generated pages.
 pycheck() {

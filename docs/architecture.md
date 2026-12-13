@@ -94,14 +94,17 @@ two thin executables.
   `Scripts/make-help-book.py`, which converts `docs/user-guide.md` to one page per `##` section,
   with every heading an anchor, copies its pictures, and indexes it with `hiutil`, into
   `OnboardStudio.help` in the app's Resources; `CFBundleHelpBookFolder` and `CFBundleHelpBookName`
-  name it. `HelpLinks.open(.userGuide, section:)` opens it in Help Viewer at a heading's anchor,
-  and falls back to the page on the web when the app runs without its bundle (`swift run`). A
+  name it. `HelpLinks.openGuide(at:)` opens it in Help Viewer at a heading (a `GuideTopic`), and
+  falls back to the heading on the web when the app runs without its bundle (`swift run`). A
   link in the guide to a heading that is not there stops the build; `Scripts/test-make-help-book.sh`
   (Lint (fast), the pre-commit hook) checks the book as built from the real guide.
   Help ▸ Search finds pages, not headings: `hiutil` makes one search item per page, at its first
   anchor. A heading with `<!-- help-topic -->` on the line above it is written as a page of its
   own too (`topic-<anchor>.html`, its anchors prefixed `topic-`), so a search for what it defines
-  lands on it (#761); the chapter keeps the heading's own anchor for the help buttons.
+  lands on it (#761); the chapter keeps the heading's own anchor, for links and for the web.
+  Help Viewer opens the page an anchor is in at its top and does not scroll to it, so a help
+  button asks for the topic page's anchor, `topic-<anchor>` (#839): every `GuideTopic`'s heading
+  carries the mark, which `GuideTopicTests` and the help book's test check.
 - `Scripts/bundle-app.sh` → `Scripts/make-dmg.sh` → `Scripts/notarize.sh` (optional) →
   `Scripts/make-appcast.sh` mirror `.github/workflows/release.yml`, which runs on every `v*` tag and
   publishes the DMG, `appcast.xml` and a CLI tarball as a GitHub Release. The tarball is

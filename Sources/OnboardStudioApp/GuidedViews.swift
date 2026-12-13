@@ -1,6 +1,7 @@
 import AppKit
 import ProjectModel
 import SwiftUI
+import TelemetryKit
 
 /// Frame (#274): which part of the shot the finished video shows, the same for every video so
 /// chapters and cameras stay framed alike (project inspector). A video's own crop is Crop, in the
@@ -207,18 +208,21 @@ enum HelpLinks {
         return name
     }
 
-    /// Opens `page`, at `section` (a heading's anchor, such as `with-gyroflow`) if given: the user
-    /// guide in Help Viewer, the rest in the browser.
-    static func open(_ page: Page, section: String? = nil) {
-        if page == .userGuide, let book = helpBook {
-            if let section {
-                NSHelpManager.shared.openHelpAnchor(section, inBook: book)
-            } else {
-                NSApp.showHelp(nil)
-            }
-            return
+    /// Opens `page`: the user guide in Help Viewer, the rest in the browser.
+    static func open(_ page: Page) {
+        if page == .userGuide, helpBook != nil {
+            NSApp.showHelp(nil)
+        } else if let url = URL(string: base + page.rawValue) {
+            NSWorkspace.shared.open(url)
         }
-        if let url = URL(string: base + page.rawValue + (section.map { "#" + $0 } ?? "")) {
+    }
+
+    /// Opens the user guide at `topic` (#839): in Help Viewer, the topic's own page of the help book,
+    /// which holds the heading and what it says; without the book, the heading on the web.
+    static func openGuide(at topic: GuideTopic) {
+        if let book = helpBook {
+            NSHelpManager.shared.openHelpAnchor(topic.helpBookAnchor, inBook: book)
+        } else if let url = URL(string: base + Page.userGuide.rawValue + "#" + topic.anchor) {
             NSWorkspace.shared.open(url)
         }
     }
