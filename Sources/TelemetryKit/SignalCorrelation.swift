@@ -71,11 +71,26 @@ public enum SignalCorrelation {
         return detrended.map { $0 * scale }
     }
 
+    /// How placements of different overlap are weighed against each other.
+    public enum Ranking: Sendable, Equatable {
+        /// The highest Pearson correlation, however little data is behind it: right when every
+        /// placement tried overlaps by much the same amount, as in motion sync.
+        case correlation
+        /// The correlation most surely high for the data behind it: Fisher's z less `confidence`
+        /// standard errors, counting one independent reading every `independentEvery` seconds.
+        /// A long overlap at 0.9 beats a short one at 0.95, which a lucky stretch can reach (#842).
+        case lowerBound(confidence: Double, independentEvery: Double)
+        /// Fisher's z times the root of the samples behind it: how unlikely the correlation is by chance.
+        case significance
+    }
+
     /// Slides `short` along `long` (both at `rate` Hz, both starting at time 0 of their own axes)
-    /// and returns the offset with the highest Pearson correlation. At least `minimumOverlap`
-    /// (fraction of `short`) must overlap. `nil` when either signal is flat or too short.
+    /// and returns the offset ranked best by `ranking` — the highest Pearson correlation unless
+    /// asked otherwise. At least `minimumOverlap` (fraction of `short`) must overlap. `nil` when
+    /// either signal is flat or too short. `score` is always the plain correlation.
     public static func bestOffset(
-        short: [Double], long: [Double], rate: Double, minimumOverlap: Double = 0.7, rivalDistance: Double = 20
+        short: [Double], long: [Double], rate: Double, minimumOverlap: Double = 0.7, rivalDistance: Double = 20,
+        ranking: Ranking = .correlation
     ) -> Result? {
         let a = short
         let b = long
@@ -85,7 +100,7 @@ public enum SignalCorrelation {
         let first = -(a.count - minOverlap)
         let last = b.count - minOverlap
         guard last >= first else { return nil }
-        var scores: [(lag: Int, score: Double)] = []
+        var scores: [Placement] = []
         scores.reserveCapacity(last - first + 1)
         a.withUnsafeBufferPointer { pa in
             b.withUnsafeBufferPointer { pb in
@@ -113,20 +128,43 @@ public enum SignalCorrelation {
                     let va = saa - sa * sa / count
                     let vb = sbb - sb * sb / count
                     guard va > 1e-9, vb > 1e-9 else { continue }
-                    scores.append((lag, cov / (va * vb).squareRoot()))
+                    let r = cov / (va * vb).squareRoot()
+                    scores.append(Placement(lag: lag, score: r, key: rank(r, samples: n, rate: rate, by: ranking)))
                 }
             }
         }
-        guard let best = scores.max(by: { $0.score < $1.score }), best.score > 0 else { return nil }
+        guard let best = scores.max(by: { $0.key < $1.key }), best.score > 0, best.key > 0 else { return nil }
         // The runner-up must be well away from the peak (a correlation peak is tens of seconds
-        // wide when the signals are speed-like) to count as a rival alignment.
+        // wide when the signals are speed-like) to count as a rival alignment. It is weighed as the
+        // best was: by correlation, or by what the ranking makes of it.
         let exclusion = Int(rivalDistance * rate)
-        let rivals = scores.filter { abs($0.lag - best.lag) > exclusion }.map(\.score)
+        let rivals = scores.filter { abs($0.lag - best.lag) > exclusion }.map(\.key)
         let rival = rivals.max() ?? 0
-        let prominence = best.score > 0 ? min(max((best.score - max(rival, 0)) / best.score, 0), 1) : 0
+        let prominence = min(max((best.key - max(rival, 0)) / best.key, 0), 1)
         let overlap = min(a.count, b.count - best.lag) - max(0, -best.lag)
         return Result(
             offset: Double(best.lag) / rate, score: best.score, prominence: prominence,
             overlap: Double(max(overlap - 1, 0)) / rate, hasRival: !rivals.isEmpty)
+    }
+
+    /// One placement tried: its lag in samples, its correlation, and what the ranking makes of it.
+    private struct Placement {
+        let lag: Int
+        let score: Double
+        let key: Double
+    }
+
+    /// What `ranking` makes of a correlation `r` over `samples` at `rate` Hz; for `.correlation`, `r`.
+    static func rank(_ r: Double, samples: Int, rate: Double, by ranking: Ranking) -> Double {
+        switch ranking {
+        case .correlation:
+            return r
+        case .lowerBound(let confidence, let every):
+            let independent = max(Double(samples) / max(rate * every, 1), 4)
+            let z = atanh(min(max(r, -0.999_999), 0.999_999)) - confidence / (independent - 3).squareRoot()
+            return tanh(z)
+        case .significance:
+            return atanh(min(max(r, -0.999_999), 0.999_999)) * Double(max(samples - 3, 1)).squareRoot()
+        }
     }
 }

@@ -19,6 +19,15 @@ public enum DataAlignment {
     /// changes or a whole standing start, so a real short log still lines up.
     public static let defaultMinimumOverlap: Double = 20
 
+    /// How placements are weighed against each other (#842): by the correlation they surely reach
+    /// for the data behind them, not the raw correlation. Every placement sharing 20 s is tried, and
+    /// over two long logs of the same laps a short one at the edge — a lap or eight away, where a
+    /// lucky stretch reads alike — can beat the true placement's raw score by a hair. Counted as one
+    /// independent reading every 2 s (a driver's quickest swings of revs: a gear change, a corner)
+    /// and two standard errors down, a long overlap at 0.9 beats a short one at 0.95, while a true
+    /// overlap of a minute still beats a placement a lap away over ten.
+    public static let defaultRanking = SignalCorrelation.Ranking.lowerBound(confidence: 2, independentEvery: 2)
+
     public struct Result: Sendable, Equatable {
         /// Seconds to add to a time in the other file to reach the same moment in the reference.
         public let offset: Double
@@ -119,7 +128,7 @@ public enum DataAlignment {
     /// that — and then the result says so and is not confident.
     public static func align(
         _ other: TelemetrySession, to reference: TelemetrySession, by role: ChannelRole? = nil, rate: Double = 10,
-        minimumOverlap: Double = defaultMinimumOverlap
+        minimumOverlap: Double = defaultMinimumOverlap, ranking: SignalCorrelation.Ranking = defaultRanking
     ) -> Result? {
         guard let role = role ?? sharedRoles(reference, other).first, let theirs = other[role],
             let ours = reference[role], let theirsUnit = Optional(theirs.unit)
@@ -137,7 +146,9 @@ public enum DataAlignment {
         // sample keeps `bestOffset`'s rounding down from losing the last one.
         let needed = (minimumOverlap * rate - 1e-9).rounded(.up) + 1
         let fraction = short.isEmpty ? 1 : min(1, (needed + 0.5) / Double(short.count))
-        guard let found = SignalCorrelation.bestOffset(short: short, long: long, rate: rate, minimumOverlap: fraction)
+        guard
+            let found = SignalCorrelation.bestOffset(
+                short: short, long: long, rate: rate, minimumOverlap: fraction, ranking: ranking)
         else { return nil }
         // found.offset: short-axis second s ↔ long-axis second s + found.offset, each from its own start.
         let offset =
