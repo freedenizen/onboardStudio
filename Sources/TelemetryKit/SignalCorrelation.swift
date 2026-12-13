@@ -11,8 +11,9 @@ public enum SignalCorrelation {
         public let score: Double
         /// How much the best peak stands out from the next best one away from it, 0…1.
         public let prominence: Double
-        /// Seconds of the two signals that lay over each other at the best offset: what the score
-        /// was worked out from. A strong score over a second or two says little (#842).
+        /// Seconds the two signals lay over each other at the best offset, first shared sample to
+        /// last: what the score was worked out from. A strong score over a second or two says
+        /// little (#842).
         public let overlap: Double
         /// Whether any placement far enough from the best was tried to be its rival. Without one,
         /// `prominence` is 1 for want of anything to beat, not because the match stood out.
@@ -126,6 +127,6 @@ public enum SignalCorrelation {
         let overlap = min(a.count, b.count - best.lag) - max(0, -best.lag)
         return Result(
             offset: Double(best.lag) / rate, score: best.score, prominence: prominence,
-            overlap: Double(overlap) / rate, hasRival: !rivals.isEmpty)
+            overlap: Double(max(overlap - 1, 0)) / rate, hasRival: !rivals.isEmpty)
     }
 }

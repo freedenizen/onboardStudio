@@ -167,4 +167,70 @@ struct DataAlignmentTests {
         let climbing = Self.loggerSession { t in 3_000 + 40 * t }
         #expect(!DataAlignment.sharedRoles(climbing, Self.loggerSession()).contains(.rpm))
     }
+
+    // MARK: - Long files that overlap only in part (#842)
+
+    /// Revs that never repeat: twelve swings of unrelated periods, 0.7 s to 23 s, so no stretch of
+    /// twenty seconds reads like another. (`rpm` repeats itself closely every 96 s.)
+    static func drive(_ t: Double) -> Double {
+        (1...12).reduce(4_500) { sum, k in
+            let period = 0.5 * pow(1.37, Double(k))
+            return sum + 2_400 / Double(k).squareRoot() * sin(t / period + 2.1 * Double(k * k))
+        }
+    }
+
+    /// An ECU log switched on at ignition, 40 s before the GPS logger, sharing 110 s with it.
+    @Test func anOtherFileThatStartsBeforeTheReferenceLinesUp() throws {
+        let gps = Self.session(.rpm, unit: .rpm, from: 0, to: 200, step: 0.1, value: Self.drive)
+        let ecu = Self.session(.rpm, unit: .rpm, from: 0, to: 150, step: 0.05, shift: -40, value: Self.drive)
+        let result = try #require(DataAlignment.align(ecu, to: gps))
+        #expect(abs(result.offset + 40) < 0.15)
+        #expect(abs(result.begins + 40) < 0.15)
+        #expect(abs(result.overlap - 110) < 1)
+        #expect(result.isConfident)
+    }
+
+    /// An ECU log that runs on 70 s after the GPS logger stopped, sharing 80 s with it.
+    @Test func anOtherFileThatRunsPastTheReferenceLinesUp() throws {
+        let gps = Self.session(.rpm, unit: .rpm, from: 0, to: 200, step: 0.1, value: Self.drive)
+        let ecu = Self.session(.rpm, unit: .rpm, from: 0, to: 150, step: 0.05, shift: 120, value: Self.drive)
+        let result = try #require(DataAlignment.align(ecu, to: gps))
+        #expect(abs(result.offset - 120) < 0.15)
+        #expect(abs(result.begins - 120) < 0.15)
+        #expect(abs(result.overlap - 80) < 1)
+        #expect(result.isConfident)
+    }
+
+    /// Two long files that share only 15 s: the true placement is too short to trust, and no other
+    /// placement is trusted in its place.
+    @Test func longFilesThatShareLessThanTheMinimumAreNotConfident() throws {
+        let gps = Self.session(.rpm, unit: .rpm, from: 0, to: 200, step: 0.1, value: Self.drive)
+        let ecu = Self.session(.rpm, unit: .rpm, from: 0, to: 150, step: 0.1, shift: 185, value: Self.drive)
+        if let result = DataAlignment.align(ecu, to: gps) {
+            #expect(!result.isConfident, "trusted at \(result.offset) s over \(result.overlap) s")
+        }
+        // Allowed less, the same pair finds its 15 s.
+        let lenient = try #require(DataAlignment.align(ecu, to: gps, minimumOverlap: 10))
+        #expect(abs(lenient.offset - 185) < 0.15)
+    }
+
+    /// Two files that share exactly the minimum, 20 s at 10 Hz: the match is found and trusted, not
+    /// refused for a sample lost to rounding.
+    @Test func exactlyTheMinimumOfSharedDataIsEnough() throws {
+        let gps = Self.session(.rpm, unit: .rpm, from: 0, to: 100, step: 0.1, value: Self.drive)
+        // Its first 20 s are the reference's last 20 s; the rest runs on.
+        let ecu = Self.session(.rpm, unit: .rpm, from: 0, to: 90, step: 0.1, shift: 79.9, value: Self.drive)
+        let result = try #require(DataAlignment.align(ecu, to: gps))
+        #expect(abs(result.offset - 79.9) < 0.15)
+        // The overlap is the span shared, first sample to last: 201 samples are 20.0 s, not 20.1.
+        #expect(abs(result.overlap - DataAlignment.defaultMinimumOverlap) < 1e-9)
+        #expect(result.hasEnoughOverlap)
+        #expect(result.isConfident)
+        // Held to a tenth more, the same placement is refused. (A pair sharing 19.9 s is not the
+        // test of it: the placement a sample away shares 20 s and reads the same, so it is found.)
+        let stricter = DataAlignment.Result(
+            offset: result.offset, role: .rpm, score: result.score, prominence: result.prominence,
+            hasRival: result.hasRival, overlap: result.overlap, minimumOverlap: 20.1, begins: result.begins)
+        #expect(!stricter.isConfident)
+    }
 }

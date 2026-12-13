@@ -39,7 +39,7 @@ public enum DataAlignment {
         public let begins: Double
 
         /// Whether the files shared enough of `role` for the score to mean anything.
-        public var hasEnoughOverlap: Bool { overlap >= minimumOverlap }
+        public var hasEnoughOverlap: Bool { overlap >= minimumOverlap - 1e-9 }
 
         /// A match good enough to trust: enough data shared, and a strong correlation on its own or
         /// a moderate one that clearly beats every other placement — the rule motion sync uses,
@@ -131,8 +131,12 @@ public enum DataAlignment {
         let shortIsOther = a.values.count <= b.values.count
         let short = SignalCorrelation.normalise(shortIsOther ? a.values : b.values, window: 0)
         let long = SignalCorrelation.normalise(shortIsOther ? b.values : a.values, window: 0)
-        // Half the shorter file, as before, but never less than the overlap a match needs.
-        let fraction = short.isEmpty ? 1 : min(1, max(0.5, minimumOverlap * rate / Double(short.count)))
+        // Every placement sharing at least the minimum, counted in samples (a span of n seconds is
+        // n × rate + 1 of them), or the whole of the shorter file. Not half the shorter file, as
+        // before: two long files that share a minute of a long log are found too (#842). The half
+        // sample keeps `bestOffset`'s rounding down from losing the last one.
+        let needed = (minimumOverlap * rate - 1e-9).rounded(.up) + 1
+        let fraction = short.isEmpty ? 1 : min(1, (needed + 0.5) / Double(short.count))
         guard let found = SignalCorrelation.bestOffset(short: short, long: long, rate: rate, minimumOverlap: fraction)
         else { return nil }
         // found.offset: short-axis second s ↔ long-axis second s + found.offset, each from its own start.
