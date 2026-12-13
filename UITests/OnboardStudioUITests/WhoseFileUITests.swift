@@ -42,7 +42,8 @@ final class WhoseFileUITests: OnboardStudioUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [one], timeout: Self.timeout), .completed, "Not one session")
 
         // The session lists it as another logger; taking it off is a step of the Logbook's Undo.
-        rows.firstMatch.click()
+        // A Logbook row is not hittable as an element: a click just inside it, as the other Logbook tests do.
+        rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         let remove = app.buttons["logbook.otherLogger.remove.\(file)"]
         XCTAssertTrue(remove.waitForExistence(timeout: Self.timeout), "The session does not list its other logger")
         reveal(remove)
