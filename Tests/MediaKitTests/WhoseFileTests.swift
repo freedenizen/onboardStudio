@@ -159,7 +159,7 @@ struct WhoseFileTests {
 
         let filing = try ProjectLogbook.file(
             try request(for: Self.second, car: "Another Car"), as: .thisSession, thisSession: entry.id, into: logbook)
-        guard case .joined(let joined) = filing else {
+        guard case .joined(let joined, let isNew) = filing, isNew else {
             Issue.record("the second logger was entered as a session")
             return
         }
@@ -232,7 +232,7 @@ struct WhoseFileTests {
 
         let filing = try ProjectLogbook.file(
             try request(for: Self.second), as: .session(other.id), thisSession: entry.id, into: logbook)
-        guard case .joined(let joined) = filing else {
+        guard case .joined(let joined, _) = filing else {
             Issue.record("the file was not kept on the chosen session")
             return
         }

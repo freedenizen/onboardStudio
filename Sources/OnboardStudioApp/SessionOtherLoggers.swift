@@ -17,6 +17,7 @@ struct SessionOtherLoggers: View {
                 HStack(spacing: 6) {
                     Image(systemName: "doc.text").foregroundStyle(.secondary).accessibilityHidden(true)
                     Text(name)
+                        .accessibilityIdentifier("logbook.otherLogger.\(name)")
                         .help("Kept with this session as another logger of the same drive: not a session of its own")
                     Spacer(minLength: 8)
                     Button("Show in Finder") {
@@ -29,6 +30,7 @@ struct SessionOtherLoggers: View {
                             ? "The file is not where the logbook last saw it" : "Show \(name) in the Finder"
                     )
                     .accessibilityLabel("Show \(name) in Finder")
+                    .accessibilityIdentifier("logbook.otherLogger.show.\(name)")
                     Button("Remove from Session") {
                         var changed = entry
                         changed.furtherFiles.removeAll { $0.contentHash == file.contentHash }
@@ -40,7 +42,6 @@ struct SessionOtherLoggers: View {
                     .accessibilityIdentifier("logbook.otherLogger.remove.\(name)")
                 }
                 .font(.callout)
-                .accessibilityIdentifier("logbook.otherLogger.\(name)")
             }
         }
     }

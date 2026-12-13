@@ -21,7 +21,8 @@ final class LogbookLinkUITests: OnboardStudioUITestCase {
         // The same file added again is the same entry, not a second one.
         app.typeKey("w", modifierFlags: .command)
         testing("Add Fixture Data (RaceRender)")
-        expectStatus(containing: "in the logbook")
+        // Found, not entered again and not asked about (#841): the status line says so.
+        expectStatus(containing: "racerender-basic.csv is already in the logbook")
         menu("Window", "Logbook")
         XCTAssertTrue(table.waitForExistence(timeout: Self.timeout))
         let still = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: rows)

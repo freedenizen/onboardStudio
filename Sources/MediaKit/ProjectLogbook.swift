@@ -45,8 +45,10 @@ public enum ProjectLogbook {
     }
 
     /// The entry for the request's file: the existing one with the same bytes, or of the same
-    /// drive read from another file (#465), else a new one saved now.
-    public static func enter(_ request: Request, into logbook: Logbook) throws -> Enrolment {
+    /// drive read from another file (#465), else a new one saved now. Called through `file`, which
+    /// finds a file the Logbook keeps as another logger of a session (#841) before this would take
+    /// that session for the file's own.
+    static func enter(_ request: Request, into logbook: Logbook) throws -> Enrolment {
         let url = request.url
         let (hash, _) = try LogbookEntry.hash(of: url)
         if let existing = logbook.entry(forContentHash: hash) { return Enrolment(entry: existing, isNew: false) }

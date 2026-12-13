@@ -152,8 +152,8 @@ extension ProjectLogbook {
     public enum Filing: Sendable {
         /// Entered as a session, or found as the one the Logbook has.
         case entered(Enrolment)
-        /// Kept on a session as another of its loggers.
-        case joined(LogbookEntry)
+        /// Kept on a session as another of its loggers; `isNew` when it was not kept there before.
+        case joined(LogbookEntry, isNew: Bool)
     }
 
     public enum FilingError: Error, LocalizedError {
@@ -170,10 +170,16 @@ extension ProjectLogbook {
     /// a session (`enter`) — under the car the question showed, for a new session; this session or
     /// another keeps it on that session (`join`). `thisSession` is the entry of the project's first
     /// data file. A file the Logbook knows by its bytes is found as it always is, whatever the
-    /// answer: the question is not asked for one, and one entered meanwhile is not entered twice.
+    /// answer, and as what it is there: a session's own file is that session, and a file kept with
+    /// a session as another logger is that again, never the session's laps file.
     public static func file(
         _ request: Request, as owner: Owner?, thisSession: UUID?, into logbook: Logbook
     ) throws -> Filing {
+        let hashed = try LogbookEntry.hash(of: request.url)
+        if let known = logbook.entry(forContentHash: hashed.hex) {
+            return known.file.contentHash == hashed.hex
+                ? .entered(Enrolment(entry: known, isNew: false)) : .joined(known, isNew: false)
+        }
         var request = request
         switch owner {
         case nil:
@@ -183,16 +189,33 @@ extension ProjectLogbook {
             request.carIsChosen = true
             return .entered(try enter(request, into: logbook))
         case .thisSession, .session:
-            let hashed = try LogbookEntry.hash(of: request.url)
-            if let known = logbook.entry(forContentHash: hashed.hex) {
-                return .entered(Enrolment(entry: known, isNew: false))
-            }
             let target: UUID? = if case .session(let id) = owner { id } else { thisSession }
             guard let target,
                 let joined = try logbook.addFurtherFile(
                     furtherFile(at: request.url, importerID: request.importerID, hashed: hashed), to: target)
             else { throw FilingError.noSession }
-            return .joined(joined)
+            return .joined(joined, isNew: true)
         }
+    }
+
+    /// Which session *This Session* is: the session of the project's first data file, as the
+    /// Logbook has it now — the entry the input remembers (`entryID`) while the Logbook still has
+    /// it, else the session it was kept with as another logger (`joinedTo`), else the one its bytes
+    /// are in. `nil` when the Logbook has none of them: there is no session to join. The question
+    /// and the filing both ask this, so the sheet never offers a session the filing cannot find.
+    public static func sessionOfFirstFile(entryID: UUID?, joinedTo: UUID?, at url: URL?, logbook: Logbook)
+        -> LogbookEntry?
+    {
+        if let entryID, let entry = logbook.entry(id: entryID) { return entry }
+        if let joinedTo, let entry = logbook.entry(id: joinedTo) { return entry }
+        guard let url, let hash = try? LogbookEntry.hash(of: url).hex else { return nil }
+        return logbook.entry(forContentHash: hash)
+    }
+
+    /// Whether a file about to be added will be a session the files after it can join: one the
+    /// Logbook knows already, or one that can be read, and so will be entered once it has loaded.
+    public static func willBeASession(_ reading: Reading?) -> Bool {
+        guard let reading else { return false }
+        return reading.known != nil || reading.session != nil
     }
 }

@@ -43,12 +43,8 @@ struct WhoseFileSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(!request.isComplete)
-                .help(
-                    request.isComplete
-                        ? "Add the files to the project and file them in the logbook as answered"
-                        : "Choose the session each file belongs to first"
-                )
+                .disabled(!request.isComplete || request.adding == 0)
+                .help(addHelp)
                 .accessibilityIdentifier("whoseFile.add")
             }
         }
@@ -62,14 +58,18 @@ struct WhoseFileSheet: View {
             + "belongs to its session and is not counted as a session of its own."
     }
 
-    /// "Add", "Add 2 Files", or "Add None" when every file is left out.
+    /// "Add", or "Add 2 Files" when some of several are added. With every file left out there is
+    /// nothing to add: the button is dimmed, and Cancel is the way out.
     private var addTitle: String {
-        switch request.adding {
-        case 0: "Add None"
-        case 1 where request.rows.count == 1: "Add"
-        case 1: "Add 1 File"
-        default: "Add \(request.adding) Files"
-        }
+        request.adding == request.rows.count || request.adding == 0
+            ? (request.rows.count == 1 ? "Add" : "Add \(request.rows.count) Files")
+            : "Add \(request.adding) File\(request.adding == 1 ? "" : "s")"
+    }
+
+    private var addHelp: String {
+        if request.adding == 0 { return "Every file is set to Don’t Add: Cancel adds none" }
+        if !request.isComplete { return "Choose the session each file belongs to first" }
+        return "Add the files to the project and file them in the logbook as answered"
     }
 }
 
@@ -133,7 +133,6 @@ private struct WhoseFileRowView: View {
                 }
             }
         }
-        .accessibilityIdentifier("whoseFile.row.\(row.name)")
     }
 
     private var answerHelp: String {

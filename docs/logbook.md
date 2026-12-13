@@ -281,7 +281,16 @@ none rather than the circuit's last); *This Session* (the entry of the project's
 its `logbookEntryID`, else the one with its bytes) or a chosen session through
 `Logbook.addFurtherFile`, the input remembering the session as `joinedLogbookEntryID`, not
 `logbookEntryID` — Coaching, Analysis, Replay and grip read that as "this input is the session's
-laps file". A file the Logbook has learned meanwhile is found, whatever the answer. Each answered
+laps file". A file the Logbook knows by its bytes is found, whatever the answer, as what it is
+there: a session's own file as that session (`logbookEntryID`), another logger as one again
+(`joinedLogbookEntryID`) — so the ECU file added to another project, or as a project's first file,
+is never taken for the session's laps file — and the status line says it is already in the
+logbook. *This Session* is decided by one rule, for the sheet and for the filing:
+`ProjectLogbook.sessionOfFirstFile` (the entry the first data input remembers while the Logbook has
+it, else the one it was kept with, else the one its bytes are in). The sheet offers it only when
+that finds a session, or when the first file is about to be entered — added just before and still
+loading, or the first of the files added at once — and can be read (`willBeASession`); inputs are
+filed in the order they were added, so it exists by the time the others join it. Each answered
 file is one step of the Logbook window's Undo (`LogbookModel.windowUndo`, named *Add ecu.csv to
 Session* or *Add Session*) when that window has been open; an unasked one is bookkeeping, as
 before. Relinking follows a moved logger as it follows a session's file

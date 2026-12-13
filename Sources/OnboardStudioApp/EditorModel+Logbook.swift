@@ -44,7 +44,8 @@ extension EditorModel {
                 url: url, session: session, importerID: settings.importerID, circuitID: circuit(for: id)?.circuit.id,
                 car: project.details.car, driver: project.details.driver, runLines: RunLines(settings))
             let filing = try ProjectLogbook.file(
-                request, as: owner, thisSession: thisSessionEntryID(excluding: id), into: logbook)
+                request, as: owner, thisSession: owner == .thisSession ? thisSessionEntryID(excluding: id) : nil,
+                into: logbook)
             let entry: LogbookEntry
             let name: String
             // Bookkeeping, not an edit the user made: no undo step of its own in the project.
@@ -53,14 +54,20 @@ extension EditorModel {
                 entry = enrolment.entry
                 name = "Add Session"
                 setLogbookLink(of: id) { $0.logbookEntryID = enrolment.entry.id }
-                if enrolment.isNew { statusMessage = "Entered \(enrolment.entry.title) in the logbook." }
-            case .joined(let session):
+                statusMessage =
+                    enrolment.isNew
+                    ? "Entered \(enrolment.entry.title) in the logbook."
+                    : "\(url.lastPathComponent) is already in the logbook: \(Self.sessionTitle(enrolment.entry))."
+            case .joined(let session, let isNew):
                 entry = session
                 name = "Add \(url.lastPathComponent) to Session"
                 setLogbookLink(of: id) { $0.joinedLogbookEntryID = session.id }
                 statusMessage =
-                    "Kept \(url.lastPathComponent) with \(session.title) in the logbook, as another logger of that "
-                    + "session: it is not a session of its own."
+                    isNew
+                    ? "Kept \(url.lastPathComponent) with \(session.title) in the logbook, as another logger of that "
+                        + "session: it is not a session of its own."
+                    : "\(url.lastPathComponent) is already in the logbook, as another logger of "
+                        + "\(Self.sessionTitle(session))."
             }
             syncFromDocument()
             fillDetails(fromEntry: entry)
@@ -84,12 +91,12 @@ extension EditorModel {
     }
 
     /// The logbook session of the project's first data file: what *This Session* means in the
-    /// question whose a file is (#841). The entry it remembers, else the one with its bytes.
+    /// question whose a file is (#841), by the rule the question itself follows.
     func thisSessionEntryID(excluding id: InputID? = nil) -> UUID? {
         guard let first = project.dataInputs.first(where: { $0.id != id }) else { return nil }
-        if let remembered = first.dataSettings?.logbookEntryID { return remembered }
-        guard let hash = try? LogbookEntry.hash(of: dataFileURL(of: first)).hex else { return nil }
-        return AppLogbook.shared.entry(forContentHash: hash)?.id
+        return ProjectLogbook.sessionOfFirstFile(
+            entryID: first.dataSettings?.logbookEntryID, joinedTo: first.dataSettings?.joinedLogbookEntryID,
+            at: dataFileURL(of: first), logbook: AppLogbook.shared)?.id
     }
 
     /// Called after every compile: a data file the driver has since timed in runs, or moved the

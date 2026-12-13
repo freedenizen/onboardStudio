@@ -57,39 +57,72 @@ extension EditorModel {
     /// main thread, adds at once those that need no question — the project's first data file, a
     /// file the Logbook knows, one that cannot be read — and asks about the rest in one sheet.
     func askWhoseFiles(_ files: [URL], projectHasData: Bool) {
-        statusMessage =
-            files.count == 1 ? "Reading \(files[0].lastPathComponent)…" : "Reading \(files.count) data files…"
+        let note = files.count == 1 ? "Reading \(files[0].lastPathComponent)…" : "Reading \(files.count) data files…"
+        statusMessage = note
         let logbook = AppLogbook.shared
         let first = project.dataInputs.first
         let firstClock = first.flatMap { sessions[$0.id] }.flatMap(ProjectLogbook.clock(of:))
         let firstURL = first.map(dataFileURL(of:))
-        let remembered = first?.dataSettings?.logbookEntryID
+        let (remembered, joined) = (first?.dataSettings?.logbookEntryID, first?.dataSettings?.joinedLogbookEntryID)
+        // Added and not entered yet: it will be, before any file kept with its session.
+        let firstIsPending = first.map { first in pendingLogbook.contains { $0.id == first.id } } ?? false
         Task {
-            let (readings, thisSession, entries) = await Task.detached {
+            let (readings, existing, firstReading, entries) = await Task.detached {
                 let readings = files.map { url in (url, try? ProjectLogbook.read(url, logbook: logbook)) }
-                let thisSession =
-                    remembered.flatMap { logbook.entry(id: $0) }
-                    ?? firstURL.flatMap { try? LogbookEntry.hash(of: $0).hex }.flatMap {
-                        logbook.entry(forContentHash: $0)
-                    }
-                return (readings, thisSession, logbook.entries())
+                let existing = ProjectLogbook.sessionOfFirstFile(
+                    entryID: remembered, joinedTo: joined, at: firstURL, logbook: logbook)
+                let firstReading =
+                    existing == nil && firstIsPending
+                    ? firstURL.flatMap { try? ProjectLogbook.read($0, logbook: logbook) } : nil
+                return (readings, existing, firstReading, logbook.entries())
             }.value
+            // The session *This Session* means: the first data file's, when the Logbook has it or
+            // will have it by the time the answers are carried out; else none, and it is not offered.
+            let thisSession: ThisSession? =
+                if let existing {
+                    .existing(existing)
+                } else if projectHasData {
+                    firstIsPending ? ThisSession(firstReading) : nil
+                } else {
+                    ThisSession(readings.first?.1)
+                }
+            if statusMessage == note { statusMessage = nil }
             presentWhoseFiles(
                 readings, projectHasData: projectHasData, firstClock: firstClock, thisSession: thisSession,
                 entries: entries)
         }
     }
 
+    /// The session of the project's first data file, as the question names it.
+    enum ThisSession {
+        /// In the Logbook now.
+        case existing(LogbookEntry)
+        /// To be entered from the file named, before the files kept with it.
+        case toBeEntered(String)
+
+        /// Whatever a first file about to be added will be: the session the Logbook knows it as, a
+        /// session once it is entered, or — unreadable — none.
+        init?(_ reading: ProjectLogbook.Reading?) {
+            guard let reading, ProjectLogbook.willBeASession(reading) else { return nil }
+            self = reading.known.map { .existing($0) } ?? .toBeEntered(reading.url.lastPathComponent)
+        }
+
+        var title: String {
+            switch self {
+            case .existing(let entry): EditorModel.sessionTitle(entry)
+            case .toBeEntered(let name): "the session of \(name)"
+            }
+        }
+
+        var car: String? { if case .existing(let entry) = self { entry.car } else { nil } }
+    }
+
     private func presentWhoseFiles(
         _ readings: [(URL, ProjectLogbook.Reading?)], projectHasData: Bool, firstClock: ClosedRange<Double>?,
-        thisSession: LogbookEntry?, entries: [LogbookEntry]
+        thisSession: ThisSession?, entries: [LogbookEntry]
     ) {
         // With no data yet, the first file is the project's first, and its clock is the session's.
         let firstClock = projectHasData ? firstClock : readings.first?.1?.clock
-        let thisSessionTitle: String? =
-            if let thisSession { Self.sessionTitle(thisSession) } else if !projectHasData {
-                "this project's first file"
-            } else { nil }
         let car = project.details.car.isEmpty ? thisSession?.car ?? "" : project.details.car
         var rows: [WhoseFileRow] = []
         for (index, (url, reading)) in readings.enumerated() {
@@ -99,7 +132,7 @@ extension EditorModel {
                 continue
             }
             var proposal = WhoseFile.proposal(file: reading.clock, first: firstClock)
-            if proposal == .thisSession, thisSessionTitle == nil { proposal = .newSession }
+            if proposal == .thisSession, thisSession == nil { proposal = .newSession }
             let near = WhoseFile.sessions(near: reading.date, in: entries)
             rows.append(
                 WhoseFileRow(
@@ -108,9 +141,8 @@ extension EditorModel {
                     sameDay: near.sameDay, otherSessions: near.others))
         }
         guard !rows.isEmpty else { return }
-        statusMessage = nil
         whoseFileRequest = WhoseFileRequest(
-            rows: rows, thisSession: thisSessionTitle, knownCars: LogbookModel.shared.knownCars)
+            rows: rows, thisSession: thisSession?.title, knownCars: LogbookModel.shared.knownCars)
     }
 
     /// The sheet's Add: each file the answers keep is added, to be filed as answered once it has
@@ -122,11 +154,7 @@ extension EditorModel {
             addDataInput(at: row.url, owner: owner)
         }
         let left = request.rows.filter { $0.answer == .dontAdd }.map(\.name)
-        if !left.isEmpty, request.adding == 0 {
-            statusMessage = "Added no data files."
-        } else if !left.isEmpty {
-            statusMessage = "Left \(left.formatted(.list(type: .and))) out of the project."
-        }
+        if !left.isEmpty { statusMessage = "Left \(left.formatted(.list(type: .and))) out of the project." }
     }
 
     /// "Test Circuit, 31 Dec 2025, GR86".

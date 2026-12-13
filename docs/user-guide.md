@@ -829,8 +829,10 @@ it **Belongs to**, a row for each file:
 
 The sheet proposes *This Session* when the file's clock ran while the project's first file was
 recording, and *New Session* when it did not, and says so under the file's name; a second logger's
-clock is often wrong, so check it. A file the logbook already has — as a session or as another
-logger of one — is found again without a question. A session's other loggers are listed in its
+clock is often wrong, so check it. *This Session* is offered only when the project's first data
+file is in the logbook, or is about to be. A file the logbook already has is found again without a
+question, as what it is there — a session's file, or another logger of a session, never the other
+way round — and the status line says it is already in the logbook. A session's other loggers are listed in its
 detail in the Logbook under **Other Loggers**, each with **Show in Finder** and **Remove from
 Session**, which **Edit ▸ Undo** takes back. Keeping a file with a session from the project's
 window is a step of the Logbook window's Undo too, once that window has been open.
