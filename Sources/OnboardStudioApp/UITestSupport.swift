@@ -108,11 +108,10 @@ enum UITestSupport {
     }
 
     /// Sets a preference given at launch as an argument, which no write to the preferences can
-    /// override, to `value`: the setting changed while the app runs, as Settings changes it.
+    /// override, to `value`: the setting changed while the app runs, as Settings changes it, with
+    /// the views that watch it told (#833).
     static func setArgument(_ key: String, to value: String) {
-        var arguments = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-        arguments[key] = value
-        UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        UserDefaults.standard.setArgument(value, forKey: key)
     }
 
     /// A copy of the logbook's first session with its grip read, an hour later, in its car (Test Car
