@@ -6,10 +6,11 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
     @MainActor
     func testASecondDataFileIsLinedUpByItsRPM() throws {
         launch()
-        testing("Add Fixture Data (RaceChrono)")
-        XCTAssertTrue(sidebarInput("racechrono-v3").waitForExistence(timeout: Self.timeout), "First file not listed")
-        testing("Add Fixture Data (Noisy CAN)")
-        let second = sidebarInput("racechrono-v3-noisy")
+        // A GPS logger and an ECU log long enough to line up; the two-second RaceChrono pair the
+        // test used to add now shares no channel that could place it (#842).
+        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        XCTAssertTrue(sidebarInput("line-up-logger").waitForExistence(timeout: Self.timeout), "First file not listed")
+        let second = sidebarInput("line-up-ecu")
         XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "Second file not listed")
         second.click()
 
@@ -20,7 +21,7 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
         let byRPM = lineUp.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'By RPM'")).firstMatch
         XCTAssertTrue(byRPM.waitForExistence(timeout: Self.timeout), "RPM is not offered")
         byRPM.click()
-        expectStatus(containing: "Lined up by rpm")
+        expectStatus(containing: "Lined up by RPM: line-up-ecu begins 17.50 s after line-up-logger")
         // With the menu open, and given a moment: read at once from a closed menu, the item was
         // still plain Undo on a slow runner (#512).
         let edit = app.menuBars.menuBarItems["Edit"]

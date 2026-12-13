@@ -935,10 +935,19 @@ synchronized, the first sample's own number, which is the one to start from.
 **A second logger.** An ECU or CAN logger's file has RPM, throttle and pressures but often no GPS,
 and its clock seldom agrees with the GPS logger's. Select it: its *Synchronization* section offers
 **Line Up with *the first file*** and a menu of the channels both recorded, RPM first, then speed,
-throttle and G. Choose one and the file slides along until that channel reads as it does in the
-first, as one step of **Edit ▸ Undo**; the status line says where it now begins against the first
-and how well the two matched. When the match is not clear, nothing moves and it says so — try
-another channel, or set the offset by hand.
+throttle and G, then any your logger named itself. Only channels that can place one file against
+the other are offered: one that barely changes, only counts up (a fragment number, an elapsed
+time) or steps between a few states (a GPS fix type, a satellite count) reads alike wherever the
+file is slid to, so it is left out. Choose one and the file slides along until that channel reads
+as it does in the first, as one step of **Edit ▸ Undo**; the status line says where it now begins
+against the first and how well the two matched.
+
+A match is trusted only when the two files share at least 20 seconds of that channel where they
+meet, and the channel then reads closely alike in both — or clearly better there than at any other
+placement. A second or two of revs is one rise or fall, which fits any other rise or fall, so a
+short overlap is never trusted however good it looks. When the match is not trusted, nothing moves
+and the status line says why — too little data in common, or no clear match — try another channel,
+or set the offset by hand.
 
 **Clip sequences.** The *Clips* section lists the files that make up one continuous video: the
 recording's chapters, or any files you want played back to back. You can see the join without

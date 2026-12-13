@@ -11,11 +11,21 @@ public enum SignalCorrelation {
         public let score: Double
         /// How much the best peak stands out from the next best one away from it, 0…1.
         public let prominence: Double
+        /// Seconds of the two signals that lay over each other at the best offset: what the score
+        /// was worked out from. A strong score over a second or two says little (#842).
+        public let overlap: Double
+        /// Whether any placement far enough from the best was tried to be its rival. Without one,
+        /// `prominence` is 1 for want of anything to beat, not because the match stood out.
+        public let hasRival: Bool
 
-        public init(offset: Double, score: Double, prominence: Double) {
+        public init(
+            offset: Double, score: Double, prominence: Double, overlap: Double = 0, hasRival: Bool = true
+        ) {
             self.offset = offset
             self.score = score
             self.prominence = prominence
+            self.overlap = overlap
+            self.hasRival = hasRival
         }
     }
 
@@ -110,8 +120,12 @@ public enum SignalCorrelation {
         // The runner-up must be well away from the peak (a correlation peak is tens of seconds
         // wide when the signals are speed-like) to count as a rival alignment.
         let exclusion = Int(rivalDistance * rate)
-        let rival = scores.filter { abs($0.lag - best.lag) > exclusion }.map(\.score).max() ?? 0
+        let rivals = scores.filter { abs($0.lag - best.lag) > exclusion }.map(\.score)
+        let rival = rivals.max() ?? 0
         let prominence = best.score > 0 ? min(max((best.score - max(rival, 0)) / best.score, 0), 1) : 0
-        return Result(offset: Double(best.lag) / rate, score: best.score, prominence: prominence)
+        let overlap = min(a.count, b.count - best.lag) - max(0, -best.lag)
+        return Result(
+            offset: Double(best.lag) / rate, score: best.score, prominence: prominence,
+            overlap: Double(overlap) / rate, hasRival: !rivals.isEmpty)
     }
 }

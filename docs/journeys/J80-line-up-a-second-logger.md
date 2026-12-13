@@ -5,12 +5,18 @@ file only by its timestamps or by hand, so its channels drifted against the lap.
 
 1. Add the GPS logger's file to a project, then the second logger's.
 2. Select the second file. Its **Synchronization** gains **Line Up with *first file***, a menu of the
-   channels both files recorded, RPM first, then speed, throttle and G.
+   channels both files recorded that can place one against the other, RPM first, then speed,
+   throttle and G, then any the logger named itself. A channel that barely changes, only counts up
+   (a fragment number, an elapsed time) or steps between a few states (a fix type, a satellite
+   count) is not offered: it reads alike wherever the file is slid to.
 3. Choose one. The second file slides along until that channel reads as it does in the first, and
    the status line says where it begins against the first and how well it matched (*Lined up by
-   rpm: ecu.csv begins 37.50 s after session.csv (match 0.98)*). It is one step of **Edit ▸ Undo**.
+   RPM: ecu begins 37.50 s after session (match 0.98)*). It is one step of **Edit ▸ Undo**.
 4. When the match is not clear — revs that barely change, a channel that means something else in
    each file — nothing moves, and the status line says to try another channel or set the offset by
    hand.
+5. When the two files share less than 20 s of the channel, no score can be trusted: nothing moves,
+   and the status line says the files share too little data and how much a match needs (#842).
 
-Tests: `DataAlignmentUITests.testASecondDataFileIsLinedUpByItsRPM`. Model: `DataAlignmentTests`.
+Tests: `DataAlignmentUITests.testASecondDataFileIsLinedUpByItsRPM` (on the `.line-up` fixture pair).
+Model: `DataAlignmentTests`, `DataAlignmentFixtureTests`.
