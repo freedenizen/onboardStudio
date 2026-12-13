@@ -79,9 +79,10 @@ public enum SignalCorrelation {
         /// The correlation most surely high for the data behind it: Fisher's z less `confidence`
         /// standard errors, counting one independent reading every `independentEvery` seconds.
         /// A long overlap at 0.9 beats a short one at 0.95, which a lucky stretch can reach (#842).
+        /// (Fisher's z times the root of the samples, how unlikely a correlation is by chance, was
+        /// tried and lost: over repeating laps it chose a placement a lap away over ten minutes,
+        /// at about 0.7, before a true overlap of a minute at 0.9.)
         case lowerBound(confidence: Double, independentEvery: Double)
-        /// Fisher's z times the root of the samples behind it: how unlikely the correlation is by chance.
-        case significance
     }
 
     /// Slides `short` along `long` (both at `rate` Hz, both starting at time 0 of their own axes)
@@ -163,8 +164,6 @@ public enum SignalCorrelation {
             let independent = max(Double(samples) / max(rate * every, 1), 4)
             let z = atanh(min(max(r, -0.999_999), 0.999_999)) - confidence / (independent - 3).squareRoot()
             return tanh(z)
-        case .significance:
-            return atanh(min(max(r, -0.999_999), 0.999_999)) * Double(max(samples - 3, 1)).squareRoot()
         }
     }
 }
