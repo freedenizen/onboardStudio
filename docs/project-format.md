@@ -263,6 +263,17 @@ draws: an export finishing sets it with no step in Undo, undoing an earlier edit
 project saved before it existed, which reads as `false` — Export still to do, as such a project
 said when it was opened by those builds. It changes no render, so no schema step is needed.
 
+`draftName` (optional, #845) is what a project made from a Logbook session is called until it is
+saved: the session as the Logbook lists it, with the time it began — the window's title and the
+name Save suggests. Kept in the document so a project brought back after the app ended, from its
+autosaved copy, has the title it had rather than the shorter one its Details give. A record like
+`exported`: set with no step in Undo, and undoing an earlier edit keeps it. It is written only while
+the project has no file. Once it has one — saved for the first time, saved elsewhere, or opened from
+one — the file names the project, and the name is let go from the open document without marking it
+edited, so a duplicate is not called by it and the file drops it when next saved. Absent in every
+other project, which is called by its Details as before. It changes no render, so no schema step is
+needed.
+
 `settings.typeface` (optional, `{ "family", "face" }`) is the font for every object that has not
 chosen its own `typeface`; absent means the built-in fonts.
 

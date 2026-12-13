@@ -31,6 +31,18 @@ struct TemplateThumbnailTests {
         #expect(brightPixels(in: image) == 0)
     }
 
+    /// A map in a template is drawn on a made-up circuit (#845): with no data it drew nothing, and
+    /// the card left it out.
+    @Test func aMapIsDrawnOnAPlaceholderCircuit() throws {
+        let map = DisplayObject(
+            label: "Map", inputID: nil, frame: UnitRect(x: 0.55, y: 0.1, width: 0.4, height: 0.8),
+            kind: .trackMap(TrackMapParams()))
+        let template = ProjectTemplate(name: "Map", project: Project(displayObjects: [map]))
+        let image = try #require(TemplateThumbnail.image(of: template, width: 320))
+        #expect(brightPixels(in: image) > 50)
+        try GoldenImage.assertMatches(image, named: "template-thumbnail-map")
+    }
+
     func brightPixels(in image: CGImage) -> Int {
         let width = image.width
         let height = image.height

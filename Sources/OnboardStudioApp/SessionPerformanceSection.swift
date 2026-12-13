@@ -93,42 +93,62 @@ struct SessionPerformanceSection: View {
             marks: Dictionary(
                 uniqueKeysWithValues: marks.compactMap { m in performance.best(m).map { (m, $0.attempt) } })
         )
-        ScrollView(.horizontal) {
-            Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 3) {
-                GridRow {
-                    Text("Start")
-                    ForEach(ranges, id: \.self) { Text($0.label) }
-                    ForEach(marks, id: \.self) { Text($0.label(metric: metric)) }
-                    if hasNotes { Text("Notes") }
+        // The whole table when it fits; else scrolled sideways and said in words, as the laps
+        // table does (#666): the scroll bar shows only while scrolling, so at the detail's first
+        // width the table looked cut off at the right with nothing said (#845).
+        ViewThatFits(in: .horizontal) {
+            attemptsGrid(performance, ranges: ranges, marks: marks, best: best, hasNotes: hasNotes)
+            VStack(alignment: .leading, spacing: 4) {
+                ScrollView(.horizontal) {
+                    attemptsGrid(performance, ranges: ranges, marks: marks, best: best, hasNotes: hasNotes)
                 }
-                .foregroundStyle(.secondary)
-                ForEach(Array(performance.attempts.enumerated()), id: \.offset) { index, attempt in
-                    GridRow {
-                        Text("Start \(index + 1)")
-                        ForEach(ranges, id: \.self) { range in
-                            cell(
-                                attempt.speedTimes[range].map(PerformanceWording.seconds),
-                                best: best.ranges[range] == index,
-                                name: range.label)
-                        }
-                        ForEach(marks, id: \.self) { mark in
-                            cell(
-                                attempt.distanceTimes[mark].map {
-                                    PerformanceWording.mark($0, trap: attempt.trapSpeeds[mark], metric: metric)
-                                }, best: best.marks[mark] == index, name: mark.label(metric: metric))
-                        }
-                        if hasNotes { Text(attempt.notes.joined(separator: "; ")).foregroundStyle(.secondary) }
-                    }
-                }
+                Text("Scroll sideways, or drag the detail wider, for the later measures.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("logbook.performance.scrolled")
             }
-            .monospacedDigit()
-            .padding(.bottom, 4)
         }
         Text(
             "Speed times run from standing still. Distance times use a \(PerformanceWording.rollout); "
                 + "a trap speed is the mean over the last 66 ft."
         )
         .font(.caption).foregroundStyle(.secondary)
+    }
+
+    private func attemptsGrid(
+        _ performance: PerformanceRuns.Result, ranges: [PerformanceRuns.SpeedRange],
+        marks: [PerformanceRuns.DragDistance],
+        best: (ranges: [PerformanceRuns.SpeedRange: Int], marks: [PerformanceRuns.DragDistance: Int]), hasNotes: Bool
+    ) -> some View {
+        Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 3) {
+            GridRow {
+                Text("Start")
+                ForEach(ranges, id: \.self) { Text($0.label) }
+                ForEach(marks, id: \.self) { Text($0.label(metric: metric)) }
+                if hasNotes { Text("Notes") }
+            }
+            .foregroundStyle(.secondary)
+            ForEach(Array(performance.attempts.enumerated()), id: \.offset) { index, attempt in
+                GridRow {
+                    Text("Start \(index + 1)")
+                    ForEach(ranges, id: \.self) { range in
+                        cell(
+                            attempt.speedTimes[range].map(PerformanceWording.seconds),
+                            best: best.ranges[range] == index,
+                            name: range.label)
+                    }
+                    ForEach(marks, id: \.self) { mark in
+                        cell(
+                            attempt.distanceTimes[mark].map {
+                                PerformanceWording.mark($0, trap: attempt.trapSpeeds[mark], metric: metric)
+                            }, best: best.marks[mark] == index, name: mark.label(metric: metric))
+                    }
+                    if hasNotes { Text(attempt.notes.joined(separator: "; ")).foregroundStyle(.secondary) }
+                }
+            }
+        }
+        .monospacedDigit()
+        .padding(.bottom, 4)
     }
 
     /// A measure's value, in the accent colour when it is the session's best; a dash when the

@@ -45,10 +45,14 @@ struct DocumentNamer: NSViewRepresentable {
         func apply() {
             guard let window, let document = NSDocumentController.shared.document(for: window) else { return }
             if editor?.window !== window { editor?.window = window }
+            // A project AppKit reopened from its autosaved copy after the app ended says so, once
+            // (#845); `BroughtBack` knows which copies those were.
+            if BroughtBack.take(document.autosavedContentsFileURL) { editor?.noteBroughtBack() }
             // Saved, the document is called by its file: AppKit takes the name it was given back
             // as it saves. Clearing it after that would make it a draft again — "Untitled -1".
             guard document.fileURL == nil else {
                 given = nil
+                editor?.forgetDraftNameOnceFiled()
                 return
             }
             let others = Set(NSDocumentController.shared.documents.filter { $0 !== document }.compactMap(\.displayName))

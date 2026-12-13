@@ -66,6 +66,11 @@ enum OneWindowAfterACrash {
         let reopen:
             @convention(block) @Sendable (NSDocumentController, NSURL?, NSURL, Bool, @escaping Completion) -> Void = {
                 controller, url, contents, display, completion in
+                // Reopened from other contents than its file — its autosaved copy, or a project
+                // never saved — is a project brought back with the changes it had (#845).
+                if Thread.isMainThread, url.map({ !sameFile($0 as URL, contents as URL) }) ?? true {
+                    MainActor.assumeIsolated { BroughtBack.expect(contents as URL) }
+                }
                 guard Thread.isMainThread, let url = url as URL?, !sameFile(url, contents as URL) else {
                     return original(controller, selector, url, contents, display, completion)
                 }
@@ -103,5 +108,26 @@ enum OneWindowAfterACrash {
         }
         return first.standardizedFileURL.resolvingSymlinksInPath()
             == second.standardizedFileURL.resolvingSymlinksInPath()
+    }
+}
+
+/// The projects AppKit is reopening from an autosaved copy after the app ended (#845), by that
+/// copy, for the status line of the window each opens in to say so once.
+///
+/// Only a reopening passes through `OneWindowAfterACrash`'s hook, which notes them: a project
+/// opened from its file, File ▸ Duplicate and a new project never do. A document's autosaved
+/// copy alone cannot tell them apart, since AppKit records the contents a reopened document was
+/// read from as its autosaved copy even when they are its own file, and makes a duplicate the
+/// same way.
+@MainActor
+enum BroughtBack {
+    private static var expected: Set<URL> = []
+
+    static func expect(_ contents: URL) { expected.insert(contents.standardizedFileURL) }
+
+    /// Whether a document read from `contents` was being brought back; `true` once only.
+    static func take(_ contents: URL?) -> Bool {
+        guard let contents else { return false }
+        return expected.remove(contents.standardizedFileURL) != nil
     }
 }

@@ -119,7 +119,11 @@ struct EditorView: View {
         .onChange(of: editor.isPlaying) { _, playing in if !playing { editor.rememberPlayhead() } }
         .onDisappear { editor.rememberPlayhead() }
         // Saved, or saved somewhere else: its sessions list it from now on (#667).
-        .onChange(of: fileURL) { editor.recordProjectInLogbook() }
+        .onChange(of: fileURL) {
+            editor.recordProjectInLogbook()
+            // Called by its file from now on, as the window's title is (#845).
+            if fileURL != nil { editor.forgetDraftNameOnceFiled() }
+        }
         // The mapping for all projects lives in preferences, not in this document, so no edit of
         // the project notices it change; without this an open project kept its old channels (#214).
         .onChange(of: globalMappings) { editor.scheduleCompile() }
@@ -135,7 +139,7 @@ struct EditorView: View {
         guard let request = PendingLogbookOpen.shared.request, editor.project.inputs.isEmpty else { return }
         PendingLogbookOpen.shared.request = nil
         // Called as the Logbook lists the session until it is saved, not "Untitled" (#481).
-        editor.sessionName = ProjectNaming.projectName(title: request.entry.title, date: request.entry.date)
+        editor.nameAfterSession(ProjectNaming.projectName(title: request.entry.title, date: request.entry.date))
         if let template = request.template, editor.project.displayObjects.isEmpty { editor.apply(template) }
         if !request.clips.isEmpty { editor.addVideos(at: request.clips) }
         if let url = request.entry.resolveFile() { editor.addData(at: url) }

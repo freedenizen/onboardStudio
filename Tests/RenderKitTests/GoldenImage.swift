@@ -204,6 +204,23 @@ enum GoldenImage {
         }
     }
 
+    /// Asserts a drawn `image` — a picture that is not a video frame, such as a template's
+    /// thumbnail — matches the golden named `name`, or records it when updating.
+    static func assertMatches(
+        _ actual: CGImage, named name: String, tolerance: UInt8 = 24, maxDifferentFraction: Double = 0.01
+    ) throws {
+        let url = goldensDirectory.appending(path: "\(name).png")
+        if shouldUpdate || !FileManager.default.fileExists(atPath: url.path) {
+            try write(actual, to: url)
+            Issue.record("Golden \(name).png was (re)generated; re-run without UPDATE_GOLDENS to compare.")
+            return
+        }
+        let expected = try #require(read(url))
+        #expect(expected.width == actual.width && expected.height == actual.height, "size mismatch for \(name)")
+        let comparison = Comparison(name: name, tolerance: tolerance, maxDifferentFraction: maxDifferentFraction)
+        if let message = rejection(of: actual, against: expected, comparison) { Issue.record("\(message)") }
+    }
+
     enum GoldenError: Error {
         case cannotWrite(URL)
     }

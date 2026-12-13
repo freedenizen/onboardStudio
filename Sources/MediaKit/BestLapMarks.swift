@@ -69,4 +69,17 @@ public struct BestLapMarks: Equatable, Sendable {
         session.lapMarks = lapMarks
         return SessionStats(session: session).bestLap?.number
     }
+
+    /// The two laps of `session` a driver would compare (#845): its best lap, as the Logbook reads
+    /// it, and the next quickest lap that counts. Never a partial out or in lap, nor a lap
+    /// `lapMarks` leaves out; `nil` when fewer than two laps count.
+    public static func comparison(in session: TelemetrySession, lapMarks: [LapMark]) -> (lap: Int, compared: Int)? {
+        guard let best = bestLapNumber(of: session, lapMarks: lapMarks) else { return nil }
+        var session = session
+        session.lapMarks = lapMarks
+        let next = session.laps.filter { $0.isComplete && $0.number != best }.counting(in: session)
+            .compactMap { lap in lap.duration.map { (number: lap.number, seconds: $0) } }
+            .min { $0.seconds < $1.seconds }
+        return next.map { (best, $0.number) }
+    }
 }
