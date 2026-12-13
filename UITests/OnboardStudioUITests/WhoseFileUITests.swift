@@ -44,9 +44,13 @@ final class WhoseFileUITests: OnboardStudioUITestCase {
         // The session lists it as another logger; taking it off is a step of the Logbook's Undo.
         // A Logbook row is not hittable as an element: a click just inside it, as the other Logbook tests do.
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
-        let remove = app.buttons["logbook.otherLogger.remove.\(file)"]
+        // A link-styled button is a Link to XCUITest, so it is found by its identifier whatever its type.
+        let remove = app.descendants(matching: .any).matching(identifier: "logbook.otherLogger.remove.\(file)")
+            .firstMatch
         XCTAssertTrue(remove.waitForExistence(timeout: Self.timeout), "The session does not list its other logger")
+        // Below the detail's fold, on this screen and on CI's.
         reveal(remove)
+        XCTAssertTrue(remove.isHittable, "Remove from Session is out of view")
         remove.click()
         XCTAssertTrue(remove.waitForNonExistence(timeout: Self.timeout), "Not taken off the session")
         let edit = app.menuBars.menuBarItems["Edit"]
