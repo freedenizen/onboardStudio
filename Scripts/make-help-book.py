@@ -12,7 +12,11 @@ page's first anchor, so a search for a word lands at the top of its chapter. A h
 line `<!-- help-topic -->` just above it is also written as a page of its own, `topic-<anchor>.html`,
 holding that heading and what follows it up to the next heading of its level or higher, so that a
 search for what it defines lands on it (#761). The chapter keeps the heading and its anchor; the
-topic page's anchors are `topic-<anchor>`, so `openHelpAnchor` still opens the chapter.
+topic page's anchors are `topic-<anchor>`, so they do not clash with it. Help Viewer opens the page
+an anchor is in at its top and does not scroll to the anchor, so the app's help buttons open a
+topic page, `topic-<anchor>`, never a chapter's anchor (#839): every heading the app opens
+(`GuideTopic`) carries the mark, and `Scripts/test-make-help-book.sh` and `GuideTopicTests` fail
+when one does not.
 
 The converter handles exactly the Markdown the guide uses: headings, wrapped paragraphs, bold,
 italic, inline code, links, images, ordered and unordered lists (nested, with multi-line and

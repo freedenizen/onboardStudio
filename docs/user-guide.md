@@ -1034,6 +1034,7 @@ the file changes. It works best on a picture with plenty in it; blur, darkness o
 weaker, and it cannot tell turning from moving sideways, so prefer motion data when the camera
 records it.
 
+<!-- help-topic -->
 #### With Gyroflow
 
 [Gyroflow](https://gyroflow.xyz) is a free app that steadies video from the camera's gyroscope,
@@ -1166,6 +1167,7 @@ The window remembers which level it was showing, which view, and whether every a
 listed, between launches. Without a project open it still edits *All projects*: there are no
 columns to choose from then, but you can type a column's name.
 
+<!-- help-topic -->
 ##### Channels with no names
 
 Some files carry channels with numbers for names. A RaceChrono `.rcz` archive is one: its engine

@@ -44,8 +44,9 @@ if grep -q '^Scripts/\(test-\)\{0,1\}review-copy\.sh$' <<< "$staged"; then
   Scripts/test-review-copy.sh >/dev/null
 fi
 
-# The user guide is the app's help book: a link to a heading that is not there fails the build.
-if grep -q '^docs/user-guide\.md$\|^docs/images/\|^Scripts/\(test-\)\{0,1\}make-help-book\.' <<< "$staged"; then
+# The user guide is the app's help book: a link to a heading that is not there fails the build,
+# and so does a heading a help button opens (GuideTopic) that has no page of its own (#839).
+if grep -q '^docs/user-guide\.md$\|^docs/images/\|^Scripts/\(test-\)\{0,1\}make-help-book\.\|^Sources/TelemetryKit/GuideTopic\.swift$' <<< "$staged"; then
   echo "pre-commit: help book"
   Scripts/test-make-help-book.sh >/dev/null
 fi

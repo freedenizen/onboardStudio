@@ -9,7 +9,7 @@ struct LapTermsHelpButton: View {
     let noun: String
 
     var body: some View {
-        HelpLink { HelpLinks.open(.userGuide, section: LapTerm.guideSection) }
+        HelpLink { HelpLinks.openGuide(at: .lapTerms) }
             .controlSize(.small)
             .help(
                 noun == "lap"
