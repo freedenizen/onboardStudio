@@ -132,6 +132,11 @@ public struct Project: Hashable, Codable, Sendable {
     /// when it is opened again. A record of what happened to the project, not part of what it
     /// draws, so undo does not take it back (`keepingRecords(of:)`).
     public var exported: Bool
+    /// What the project is called until it is saved, when it was made from a Logbook session: the
+    /// session as the Logbook lists it, with the time it began (#481, #759). Kept in the document
+    /// so a project brought back after the app ended has the title it had (#845). A record, like
+    /// `exported`: undo keeps it, and it changes no render.
+    public var draftName: String?
 
     public init(
         schemaVersion: Int = Project.currentSchemaVersion,
@@ -146,7 +151,8 @@ public struct Project: Hashable, Codable, Sendable {
         coaching: CoachingSettings? = nil,
         plan: NextSessionPlan? = nil,
         retimes: [Retime] = [],
-        exported: Bool = false
+        exported: Bool = false,
+        draftName: String? = nil
     ) {
         self.schemaVersion = schemaVersion
         self.settings = settings
@@ -161,11 +167,12 @@ public struct Project: Hashable, Codable, Sendable {
         self.plan = plan
         self.retimes = retimes
         self.exported = exported
+        self.draftName = draftName
     }
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, settings, inputs, displayObjects, export, timeline, markers, details, lapComparison
-        case coaching, plan, retimes, exported
+        case coaching, plan, retimes, exported, draftName
     }
 
     public init(from decoder: any Decoder) throws {
@@ -193,6 +200,9 @@ public struct Project: Hashable, Codable, Sendable {
         // Absent before the export was remembered (#793): such a project says Export is still to
         // do, as it did when it was opened then. It changes no render.
         exported = try c.decodeIfPresent(Bool.self, forKey: .exported) ?? false
+        // Absent before it was kept (#845), and in every project not made from a session: the
+        // project is called by its Details, as it was. It changes no render.
+        draftName = try c.decodeIfPresent(String.self, forKey: .draftName)
     }
 
     /// This project with what `current` records of what happened to it rather than what it draws
@@ -200,6 +210,7 @@ public struct Project: Hashable, Codable, Sendable {
     public func keepingRecords(of current: Project) -> Project {
         var kept = self
         kept.exported = current.exported
+        kept.draftName = current.draftName
         return kept
     }
 

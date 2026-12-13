@@ -101,3 +101,32 @@ struct PictureSummaryTests {
         #expect(turned.pictureSummary == "Turned 180°")
     }
 }
+
+/// A project made from a Logbook session and brought back after the app ended had a shorter title
+/// (#845): the session's name, with the time it began, lived only in the window, and the project
+/// came back called by its Details. The name is kept in the project now.
+@Suite("A draft's name survives the app ending (#845)")
+struct DraftNameTests {
+    @Test func theSessionsNameIsTheTitleAndOutlivesTheWindow() throws {
+        var project = Project(details: ProjectDetails(track: "Sonoma Raceway", car: "GR86", date: "2026-09-22"))
+        let byDetails = try #require(ProjectNaming.untitledName(of: project))
+        project.draftName = "Sonoma Raceway, Sep 22, 2026, 3.15 PM"
+        #expect(ProjectNaming.untitledName(of: project) == "Sonoma Raceway, Sep 22, 2026, 3.15 PM")
+        // What the autosaved copy holds, read back as the app reopens it.
+        let reopened = try Project.decode(try project.encoded())
+        #expect(ProjectNaming.untitledName(of: reopened) == "Sonoma Raceway, Sep 22, 2026, 3.15 PM")
+        // A project without one — every project saved before, and any not made from a session —
+        // is called by its Details, as it was.
+        project.draftName = nil
+        #expect(ProjectNaming.untitledName(of: try Project.decode(try project.encoded())) == byDetails)
+        #expect(ProjectNaming.untitledName(of: Project()) == nil)
+    }
+
+    /// Undo goes back past the first edits of a project made from a session; its name stays.
+    @Test func anEarlierSnapshotKeepsTheName() {
+        let before = Project()
+        var now = before
+        now.draftName = "Sonoma Raceway, Sep 22, 2026, 3.15 PM"
+        #expect(before.keepingRecords(of: now).draftName == now.draftName)
+    }
+}

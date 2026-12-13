@@ -29,6 +29,8 @@ struct DocumentNamer: NSViewRepresentable {
         /// The name the document was given, and the name it was numbered from: a new name replaces
         /// it, the same one leaves its number alone.
         private var given: (shown: String, from: String)?
+        /// Whether the window's document has been looked at once, for whether it was brought back.
+        private var checkedBroughtBack = false
 
         override var isHidden: Bool {
             get { true }
@@ -45,6 +47,13 @@ struct DocumentNamer: NSViewRepresentable {
         func apply() {
             guard let window, let document = NSDocumentController.shared.document(for: window) else { return }
             if editor?.window !== window { editor?.window = window }
+            if !checkedBroughtBack {
+                checkedBroughtBack = true
+                // Opened from an autosaved copy, not from its file nor as a new project: AppKit
+                // reopening the changes it held when the app ended (#845). A new project has no
+                // autosaved copy until a while after its window opens.
+                if document.autosavedContentsFileURL != nil { editor?.noteBroughtBack() }
+            }
             // Saved, the document is called by its file: AppKit takes the name it was given back
             // as it saves. Clearing it after that would make it a draft again — "Untitled -1".
             guard document.fileURL == nil else {

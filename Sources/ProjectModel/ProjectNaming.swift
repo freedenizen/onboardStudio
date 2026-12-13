@@ -29,6 +29,15 @@ public enum ProjectNaming {
         return "\(base), \(time)"
     }
 
+    /// What `project` is called until it is saved: the session it was made from, else its Details
+    /// when they say where or when; `nil` leaves it "Untitled" (#481). The session's name is kept
+    /// in the project, so a project brought back after the app ended keeps the title it had,
+    /// rather than the shorter one its Details give (#845).
+    public static func untitledName(of project: Project) -> String? {
+        if let draft = project.draftName, !draft.isEmpty { return draft }
+        return name(details: project.details)
+    }
+
     /// From a project's Details: the track and the day when both are given, else whichever is;
     /// `nil` when neither is, and the project stays "Untitled".
     public static func name(details: ProjectDetails) -> String? {

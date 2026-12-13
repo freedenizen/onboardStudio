@@ -156,7 +156,7 @@ final class ExportJob: @unchecked Sendable {
         start = map.outputTime(atProject: range?.lowerBound ?? 0)
         end = min(map.outputTime(atProject: range?.upperBound ?? compiled.duration), compiled.outputDuration)
         timeRange = CMTimeRange(
-            start: CMTime(seconds: start, preferredTimescale: timescale),
+            start: Self.firstReadTime(start, timescale: timescale),
             end: CMTime(seconds: end, preferredTimescale: timescale))
         self.onProgress = onProgress
         self.outputURL = outputURL
@@ -210,6 +210,14 @@ final class ExportJob: @unchecked Sendable {
         } else {
             audio = nil
         }
+    }
+
+    /// Where reading begins for a range that starts at `seconds`: at it, or the first tick of
+    /// `timescale` after it, never before. The reader's first frame is at this time exactly, and
+    /// a time rounded to the nearest tick could fall up to half a tick before a lap's start, so
+    /// a video of one lap opened on a frame naming the lap before it (#845).
+    static func firstReadTime(_ seconds: Double, timescale: CMTimeScale) -> CMTime {
+        CMTime(value: CMTimeValue((seconds * Double(timescale)).rounded(.up)), timescale: timescale)
     }
 
     func run() async throws {

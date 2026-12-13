@@ -557,7 +557,9 @@ Each launch from standing still is a **Start**, with a column for each measure i
   timeslip's **1-ft rollout**: the clock starts once the car has rolled a foot, which makes a
   quarter mile 0.2–0.3 s quicker than timing from the first movement.
 
-A start that lifted early has the measures it reached and a dash for the rest. Each **Stop** from
+A start that lifted early has the measures it reached and a dash for the rest. When the columns are
+wider than the session's detail, the table scrolls sideways and the line under it says so; drag the
+detail wider to see them all. Each **Stop** from
 60 mph (100 km/h) to standing still is listed with its distance and time. A stop whose distance its
 own speeds could not have covered is not one: that is a GPS receiver losing its fix — the speed
 falls to nothing and the position turns up somewhere else — and it is left out, of a session
@@ -920,8 +922,9 @@ also puts the playhead where you clicked, as in any editor. The magnet button (N
   the title bar shows *Edited*, and closing the window asks whether to save — **Don't Save** leaves
   the file as you last saved it, so you can try something and walk away from it. Your changes are
   still kept aside every few seconds in a copy beside the project (*Name (Autosaved)*): if the app
-  quits unexpectedly, the project reopens with them, unsaved, in one window, and the copy goes away
-  once you save or discard them. A project reopens with its playhead where you left it; moving the playhead is
+  quits unexpectedly, the project reopens with them, unsaved, in one window, with its title as it
+  was and the status line saying it was brought back, and the copy goes away once you save or
+  discard them. A project reopens with its playhead where you left it; moving the playhead is
   not an edit, so it never marks the project *Edited*, and the place is kept on this Mac, not in
   the project file.
 - **VoiceOver**: every control is named, and each object on the preview is an element of its own
@@ -1522,8 +1525,8 @@ picture of what is being saved. Saving under a name you already use says so and 
 
 Your templates sit beside the built-in ones in the **Templates** window (**Window ▸ Templates**,
 or **Templates…** in the Logbook's New Project menu), in **File ▸ New from Template** and in the
-Logbook's New Project menus, each card with a picture of its layout; click a card to start a
-project with that layout. Right-click
+Logbook's New Project menus, each card with a picture of its layout — a map in it drawn on a
+made-up circuit, since a template has no data; click a card to start a project with that layout. Right-click
 one of yours to **Rename…**, **Duplicate**, **Show in Finder**, **Export…** it to share, or
 **Delete…** it (it goes to the Trash). **File ▸ Import Template…** adds a template someone sent
 you, and so does double-clicking an `.onboardtemplate` file in the Finder; it keeps the file's
@@ -1812,7 +1815,9 @@ is why sectors are derived from your driving or drawn by you.
 arrives in both pictures at the same moment and you can see where one lap gained on the other. Pick
 the **lap** to play and the lap to **compare with** — any complete lap of any data file in the
 project, with the camera that filmed it: two laps of one session, or today's best against last
-month's, or against another driver's. Choose **Side by side** or **Stacked**, then **Compare**.
+month's, or against another driver's. The sheet starts on the session's best lap against its next
+best, as the Logbook reads them: never the out lap or in lap, nor a lap you left out. Choose **Side
+by side** or **Stacked**, then **Compare**.
 
 The project is laid out for the comparison: each lap's picture with its lap timer and speed, and
 between them a **delta** — how far ahead (−, green) or behind (+, red) the lap playing is at that
@@ -1823,7 +1828,9 @@ length still meet at the line. The export range becomes the lap, so **Export** w
 Everything in the layout is an ordinary object you can move, restyle or add to. An object's
 **Shows the compared lap** (in its inspector, while comparing) switches it to the other lap; a
 Timer's *Compare with* ▸ **Compared lap** measures against it. **Undo** restores the layout you
-had; **Project ▸ Stop Comparing Laps** removes the compared lap and keeps the rest.
+had. **Project ▸ Stop Comparing Laps** removes the compared lap and keeps this layout, and the
+status line says so: the objects you had before come back by undoing past Compare Laps, or with a
+template.
 
 ### Exporting and sharing
 

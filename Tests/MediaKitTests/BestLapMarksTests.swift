@@ -81,4 +81,26 @@ struct BestLapMarksTests {
             ])
         #expect(BestLapMarks.bestLapNumber(of: session, lapMarks: []) == 2)
     }
+
+    /// Compare Laps starts on the best lap against the next best that counts (#845): never the
+    /// partial out or in lap, never a lap left out.
+    @Test func theComparisonIsTheBestAgainstTheNextBestThatCounts() {
+        let session = TelemetrySession(
+            info: SessionInfo(sourceFormat: "test"), channels: [],
+            laps: [
+                Lap(number: 0, start: 0, end: 20, isComplete: false),
+                Lap(number: 1, start: 20, end: 110, isComplete: true),
+                Lap(number: 2, start: 110, end: 198, isComplete: true),
+                Lap(number: 3, start: 198, end: 285, isComplete: true),
+                Lap(number: 4, start: 285, end: 300, isComplete: false),
+            ])
+        func pair(_ marks: [LapMark]) -> [Int]? {
+            BestLapMarks.comparison(in: session, lapMarks: marks).map { [$0.lap, $0.compared] }
+        }
+        #expect(pair([]) == [3, 2])
+        let leftOut = [LapMark(lap: session.laps[2], reason: .flag)]
+        #expect(pair(leftOut) == [3, 1])
+        let both = leftOut + [LapMark(lap: session.laps[3], reason: .traffic)]
+        #expect(pair(both) == nil)
+    }
 }

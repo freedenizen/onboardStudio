@@ -26,6 +26,8 @@ final class SavingUITests: OnboardStudioUITestCase {
         openFixtureAndHideSpeed(restoresState: true, environment: scratch)
         crashAndRelaunch(logbook: false, environment: scratch)
         expectTheEditBackInOneWindow()
+        // The window says it was brought back with its changes (#845).
+        expectStatus(containing: "Brought back with the unsaved changes")
         expectTheEditGoneAfterDontSave(scratch)
     }
 

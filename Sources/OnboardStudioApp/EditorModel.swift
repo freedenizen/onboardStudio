@@ -16,9 +16,6 @@ final class EditorModel {
     let document: ProjectDocument
     var fileURL: URL?
     var undoManager: UndoManager?
-    /// The session this project was made from, as the Logbook lists it: what the project is
-    /// called until it is saved (#481).
-    var sessionName: String?
     /// The window this project is edited in, for the name its document has (`DocumentNamer`).
     @ObservationIgnored weak var window: NSWindow?
 

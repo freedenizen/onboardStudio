@@ -93,6 +93,27 @@ struct ExportOptionsTests {
         #expect(abs(duration - 1.0) < 0.07)
     }
 
+    /// A range starting just after a tick of the reader's clock: rounded to the nearest tick, the
+    /// first frame was read before the range began, and a video of a lap opened on the lap
+    /// before it (#845).
+    @Test func theFirstFrameIsNeverBeforeTheRangeStarts() async throws {
+        #expect(ExportJob.firstReadTime(1.7499, timescale: 600).seconds >= 1.7499)
+        #expect(ExportJob.firstReadTime(1.75, timescale: 600).seconds >= 1.75)
+        #expect(ExportJob.firstReadTime(0, timescale: 600) == .zero)
+
+        let output = MediaFixtures.temporaryOutput("first-frame")
+        defer { try? FileManager.default.removeItem(at: output) }
+        let compiled = try await ProjectCompiler.compile(try await loadedProject())
+        var settings = ExportSettings(width: 320, height: 180, frameRate: 30, videoBitrate: 1_000_000)
+        settings.audioBitrate = nil
+        var first: Double?
+        for try await progress in Exporter.export(compiled, settings: settings, range: 1.7499...2.0, to: output) {
+            first = first ?? progress.currentTime
+        }
+        let time = try #require(first)
+        #expect(time >= 1.7499 && time < 1.7499 + 1.0 / 30)
+    }
+
     @Test func keyColourExportHasNoVideo() async throws {
         let output = MediaFixtures.temporaryOutput("keyed")
         defer { try? FileManager.default.removeItem(at: output) }

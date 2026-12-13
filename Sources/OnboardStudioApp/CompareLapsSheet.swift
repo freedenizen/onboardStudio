@@ -19,6 +19,9 @@ extension EditorModel {
     func stopComparingLaps() {
         edit("Stop Comparing Laps") { $0.stopComparingLaps() }
         selectedObjectID = nil
+        statusMessage =
+            "Stopped comparing laps: the compared lap is gone and this layout stays; undo past Compare Laps, "
+            + "or apply a template, to bring back the objects you had before."
     }
 
     /// The complete, timed laps of a data input, for choosing one to compare.
@@ -127,8 +130,12 @@ struct CompareLapsSheet: View {
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }
-            Text("Replaces the objects in this project with the comparison layout. Undo puts them back.")
-                .font(.caption).foregroundStyle(.secondary)
+            Text(
+                "Replaces the objects in this project with the comparison layout; Undo puts them back. "
+                    + "Stop Comparing Laps, later, removes the compared lap and keeps this layout: the objects "
+                    + "from before come back only with Undo or a template."
+            )
+            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }
@@ -162,7 +169,7 @@ struct CompareLapsSheet: View {
             }
             .onChange(of: data.wrappedValue) { _, id in
                 guard let id else { return }
-                lap.wrappedValue = editor.comparableLaps(in: id).first?.number
+                lap.wrappedValue = bestLap(in: id)
                 video.wrappedValue = editor.camera(for: id)
             }
         }
@@ -201,7 +208,8 @@ struct CompareLapsSheet: View {
         }
     }
 
-    /// The lap at the playhead against the session's best, or the next lap when that is the best.
+    /// The session's best lap against the next best that counts (#845), as the Logbook decides
+    /// which laps count; with fewer than two, the best (or the first lap) and another.
     func chooseDefaults() {
         if let current = editor.project.lapComparison {
             (lapData, lap, lapVideo) = (current.lap.dataInputID, current.lap.lap, current.lap.videoInputID)
@@ -213,18 +221,26 @@ struct CompareLapsSheet: View {
             return
         }
         guard let data = editor.project.dataInputs.first else { return }
-        let laps = editor.comparableLaps(in: data.id)
-        let now = data.sync.inputTime(forProjectTime: editor.currentTime)
-        let playing = laps.first { $0.start <= now && now < ($0.end ?? $0.start) } ?? laps.first
-        let best = editor.sessions[data.id].flatMap(LapDeltas.sessionBest)
-        let other = best.flatMap { best in laps.first { $0.number == best.number } }
-        let compared = other?.number != playing?.number ? other : laps.first { $0.number != playing?.number }
+        let marks = ReplayModel.lapMarks(of: data, in: editor.project)
+        let pair = editor.sessions[data.id].flatMap { BestLapMarks.comparison(in: $0, lapMarks: marks) }
+        let first = pair?.lap ?? bestLap(in: data.id)
         lapData = data.id
         comparedData = data.id
-        lap = playing?.number
-        comparedLap = compared?.number
+        lap = first
+        comparedLap = pair?.compared ?? editor.comparableLaps(in: data.id).first { $0.number != first }?.number
         lapVideo = editor.camera(for: data.id)
         comparedVideo = lapVideo
+    }
+}
+
+extension CompareLapsSheet {
+    /// A data input's best lap, as the Logbook reads it, else its first complete lap.
+    func bestLap(in dataInputID: InputID) -> Int? {
+        guard let session = editor.sessions[dataInputID], let input = editor.project.input(dataInputID),
+            let best = BestLapMarks.bestLapNumber(
+                of: session, lapMarks: ReplayModel.lapMarks(of: input, in: editor.project))
+        else { return editor.comparableLaps(in: dataInputID).first?.number }
+        return best
     }
 }
 

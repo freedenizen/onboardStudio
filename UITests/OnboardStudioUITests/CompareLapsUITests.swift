@@ -29,6 +29,8 @@ final class CompareLapsUITests: OnboardStudioUITestCase {
         menu("Project", "Stop Comparing Laps")
         XCTAssertTrue(waitForNonExistence(sidebarObject("Compared Lap Picture")), "The compared lap stayed")
         XCTAssertTrue(sidebarObject("Lap Picture").exists, "Stopping also took the lap playing")
+        // And says where the objects from before are (#843).
+        expectStatus(containing: "undo past Compare Laps")
     }
 
     func waitForNonExistence(_ element: XCUIElement) -> Bool {
