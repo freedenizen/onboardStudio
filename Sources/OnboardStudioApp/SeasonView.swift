@@ -182,7 +182,7 @@ struct SeasonView: View {
         do {
             try SeasonExport.writePDF(
                 summary, entries: entries, goalsReached: goalsReached, distance: units.distance, to: url)
-            message = "Wrote \(url.lastPathComponent)."
+            message = "Exported \(url.lastPathComponent)."
         } catch {
             message = "Could not write the PDF: \(error.localizedDescription)"
         }
@@ -196,7 +196,7 @@ struct SeasonView: View {
         else { return }
         do {
             try SeasonExport.writeCard(summary, distance: units.distance, to: url)
-            message = "Wrote \(url.lastPathComponent)."
+            message = "Exported \(url.lastPathComponent)."
         } catch {
             message = "Could not write the card: \(error.localizedDescription)"
         }

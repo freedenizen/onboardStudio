@@ -145,8 +145,9 @@ import SwiftUI
     /// The files read before Stop: asked about, or reported, as a batch of their own.
     private func endStopped(with result: [TrackDayImport.Report]) {
         let count = step?.count ?? TrackDayImport.fileCount(of: request.urls)
-        // Stopped on the last file: they were all read.
-        if result.count < count { stopped = (result.count, count) }
+        // Stopped on the last file, they were all read: the report says so, and that it was
+        // stopped (#845).
+        stopped = (min(result.count, count), count)
         reports = result
         isStopping = false
         if request.day != nil, Self.filedSomething(result) { addedToChosenDay = true }

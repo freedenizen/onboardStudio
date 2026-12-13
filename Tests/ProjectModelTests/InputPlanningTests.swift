@@ -211,3 +211,29 @@ struct TemplateLayoutTests {
         #expect(gear.x + gear.width <= 1)
     }
 }
+
+/// The checklist's *Line the data up with the video* (#845): done once a data file is placed
+/// against a video, and never for a project of data alone, which has no video to line it up with.
+@Suite("Lining the data up with the video")
+struct DataLinedUpTests {
+    static func data() -> Input {
+        Input(label: "log", source: MediaReference(path: "/log.csv"), kind: .data(DataInputSettings()))
+    }
+
+    @Test func aProjectOfDataAloneIsNotLinedUp() {
+        var data = Self.data()
+        #expect(!Project(inputs: [data]).isDataLinedUpWithVideo)
+        // Even placed: there is no video to line it up with.
+        data.sync.offsetInProject = 12
+        #expect(!Project(inputs: [data]).isDataLinedUpWithVideo)
+    }
+
+    @Test func dataPlacedAgainstAVideoIsLinedUp() {
+        let video = InputPlanningTests.video("GX010029.MP4")
+        var data = Self.data()
+        #expect(!Project(inputs: [video, data]).isDataLinedUpWithVideo)
+        data.sync.offsetInProject = 12
+        #expect(Project(inputs: [video, data]).isDataLinedUpWithVideo)
+        #expect(!Project(inputs: [video]).isDataLinedUpWithVideo)
+    }
+}

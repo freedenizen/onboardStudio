@@ -35,6 +35,9 @@ public struct ImportProgress: Sendable, Equatable {
         public let isPersonalBest: Bool
         /// Trends draws a chart: two sessions or more at the circuit with a complete lap.
         public let hasTrend: Bool
+        /// The day's sessions there are timed in runs, which the report calls runs, as the
+        /// Logbook does (#845).
+        public var isRuns = false
     }
 
     /// Where the logbook shows more.
@@ -90,7 +93,7 @@ public struct ImportProgress: Sendable, Equatable {
                 sessions: today.count, previous: previous, isFirstVisit: others.isEmpty,
                 hasLaterVisits: others.contains { day($0) > latest },
                 isPersonalBest: best.flatMap { best in otherBest.map { best < $0 - sameLap } } ?? false,
-                hasTrend: here.filter { $0.bestLap != nil }.count >= 2)
+                hasTrend: here.filter { $0.bestLap != nil }.count >= 2, isRuns: today.allSatisfy(\.isRuns))
         }
         return ImportProgress(circuits: circuits.sorted { ($0.day, $1.title) > ($1.day, $0.title) })
     }
@@ -109,22 +112,26 @@ extension ImportProgress.Circuit {
     /// The circuit's line in the import's report.
     public var sentence: String {
         let lap = best.map(LogbookTrends.lapTime)
+        let noun = isRuns ? "run" : "lap"
+        let complete = isRuns ? "finished" : "complete"
         if isFirstVisit {
             guard let lap else { return "First visit to \(title). Trends begins with your next day there." }
-            if hasTrend { return "First visit to \(title): best lap \(lap) over \(sessions) sessions." }
-            return "First visit to \(title): best lap \(lap). Trends begins with your next day there."
+            if hasTrend { return "First visit to \(title): best \(noun) \(lap) over \(sessions) sessions." }
+            return "First visit to \(title): best \(noun) \(lap). Trends begins with your next day there."
         }
         guard let previous else {
-            guard let lap else { return "\(title): no complete lap to compare." }
-            return "\(title): best lap \(lap). No earlier visit has a lap time to compare it with."
+            guard let lap else { return "\(title): no \(complete) \(noun) to compare." }
+            return "\(title): best \(noun) \(lap). No earlier visit has a \(noun) time to compare it with."
         }
         let visit =
             "\(hasLaterVisits ? "the visit before it" : "your last visit") (\(Self.date(previous.date, from: day)))"
-        guard let lap, let best else { return "\(title): no complete lap this time to compare with \(visit)." }
+        guard let lap, let best else {
+            return "\(title): no \(complete) \(noun) this time to compare with \(visit)."
+        }
         let gap = best - previous.best
-        if abs(gap) < ImportProgress.sameLap { return "\(title): best lap \(lap), the same as \(visit)." }
+        if abs(gap) < ImportProgress.sameLap { return "\(title): best \(noun) \(lap), the same as \(visit)." }
         let change = "\(String(format: "%.2f", abs(gap))) s \(gap < 0 ? "quicker" : "slower")"
-        return "\(title): best lap \(lap), \(change) than \(visit)\(isPersonalBest ? " — a personal best" : "")."
+        return "\(title): best \(noun) \(lap), \(change) than \(visit)\(isPersonalBest ? " — a personal best" : "")."
     }
 
     /// "12 Oct", with the year when it is not the year of `day`.

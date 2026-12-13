@@ -48,7 +48,7 @@ struct OnboardStudioApp: App {
                         }
                     }
                 }
-                // Adds a template someone shared to the welcome window and the menu above (#44).
+                // Adds a template someone shared to the Templates window and the menu above (#44).
                 Button("Import Template…") { TemplateImport.chooseAndAdd() }
             }
             CommandGroup(after: .appInfo) {

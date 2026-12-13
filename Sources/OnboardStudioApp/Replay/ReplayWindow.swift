@@ -1,3 +1,4 @@
+import MediaKit
 import ProjectModel
 import RenderKit
 import SwiftUI
@@ -57,19 +58,30 @@ struct ReplayWindow: View {
     // MARK: - Laps
 
     private var lapList: some View {
-        List {
+        let bests = model.bestLaps
+        return List {
             ForEach(model.groups) { group in
                 Section {
                     ForEach(group.choices) { choice in
+                        let mark = bests.mark(session: group.id, lap: choice.number)
                         Toggle(isOn: Binding(get: { model.isChosen(choice) }, set: { _ in model.toggle(choice) })) {
                             HStack(spacing: 6) {
                                 Circle()
                                     .fill(model.color(of: choice).map { Color($0) } ?? Color.clear)
                                     .frame(width: 10, height: 10)
                                     .accessibilityHidden(true)
+                                // A session's best lap as the Logbook's laps table shows it (#844).
                                 Text(choice.title)
+                                    .foregroundStyle(mark == nil ? Color.primary : Color.accentColor)
+                                    .fontWeight(mark == nil ? nil : .semibold)
+                                if mark == .bestOfAll {
+                                    Image(systemName: "star.fill").foregroundStyle(.yellow)
+                                        .help("The quickest of all the laps here")
+                                        .accessibilityHidden(true)
+                                }
                             }
                         }
+                        .accessibilityLabel(Self.lapLabel(choice, mark: mark))
                         .accessibilityIdentifier("replay.lap.\(choice.id)")
                     }
                     if group.isLoading { ProgressView().controlSize(.small) }
@@ -82,6 +94,15 @@ struct ReplayWindow: View {
             }
         }
         .accessibilityIdentifier("replay.laps")
+    }
+
+    /// "Lap 3 · 1:41.20, the best lap": the words the Logbook's laps table says a best lap in.
+    static func lapLabel(_ choice: ReplayLapChoice, mark: BestLapMarks.Mark?) -> String {
+        switch mark {
+        case nil: choice.title
+        case .sessionBest: choice.title + ", the best lap"
+        case .bestOfAll: choice.title + ", the best lap of all"
+        }
     }
 
     // MARK: - The stage

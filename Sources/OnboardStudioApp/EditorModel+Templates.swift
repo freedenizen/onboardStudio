@@ -31,7 +31,7 @@ extension EditorModel {
             let entry = try TemplateLibrary.app.save(ProjectTemplate(name: name, project: project), name: name)
             NotificationCenter.default.post(name: .templatesChanged, object: nil)
             statusMessage =
-                "Saved the template “\(entry.name)”. Start a project from it in the welcome window or with "
+                "Saved the template “\(entry.name)”. Start a project from it in the Templates window or with "
                 + "File ▸ New from Template."
         } catch let error as TemplateLibraryError {
             errorMessage = error.description

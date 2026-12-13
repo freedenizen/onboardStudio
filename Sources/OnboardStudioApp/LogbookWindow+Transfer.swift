@@ -21,7 +21,7 @@ extension LogbookWindow {
                 exported, days: model.days, cars: model.cars, goals: model.goals, to: destination,
                 includingFiles: includingFiles)
             let files = includingFiles ? ", \(summary.filesCopied) data files copied" : ""
-            message = "Wrote \(summary.written) sessions to \(destination.lastPathComponent)\(files)."
+            message = "Exported \(summary.written) sessions to \(destination.lastPathComponent)\(files)."
         } catch {
             message = "Could not export the logbook: \(error.localizedDescription)"
         }
@@ -51,7 +51,7 @@ extension LogbookWindow {
     func write(_ text: String, to url: URL, what: String) {
         do {
             try text.write(to: url, atomically: true, encoding: .utf8)
-            message = "Wrote \(what) to \(url.lastPathComponent)."
+            message = "Exported \(what) to \(url.lastPathComponent)."
         } catch {
             message = "Could not write \(url.lastPathComponent): \(error.localizedDescription)"
         }

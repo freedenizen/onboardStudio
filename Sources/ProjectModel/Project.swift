@@ -219,6 +219,13 @@ public struct Project: Hashable, Codable, Sendable {
     public var videoInputs: [Input] { inputs.filter(\.kind.isVideo) }
     public var dataInputs: [Input] { inputs.filter(\.kind.isData) }
 
+    /// Whether the checklist's *Line the data up with the video* is done: a data file has been
+    /// placed against a video. A project with no video has nothing to line it up with, and the
+    /// step is not ticked for it (#845).
+    public var isDataLinedUpWithVideo: Bool {
+        !videoInputs.isEmpty && dataInputs.contains { $0.sync != .identity }
+    }
+
     /// The camera that filmed a data input: the video it shares a clock with — embedded telemetry
     /// and a sidecar log follow their video — else the video in the same place in the list.
     public func camera(for dataInputID: InputID) -> InputID? {
