@@ -32,12 +32,40 @@ struct LapAnalysisView: View {
         } else if model.isLoading {
             ProgressView("Reading the session…").frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
+            split
+                // The width it is given, not the width it asks for: the frame takes what it is offered.
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: {
+                    givenWidth = $0
+                }
+                // A clip given to a session by hand has been lined up with it: its picture is there now (#751).
+                .onChange(of: ClipLineUps.shared.finished) { model.refreshFootage() }
+        }
+    }
+
+    /// The width the view was last given; `nil` before the first layout, when it is laid out side
+    /// by side as the Analysis window always is.
+    @State private var givenWidth: CGFloat?
+
+    /// What the lap list beside the charts needs: the list's least and the charts' least.
+    static let sideBySideWidth: CGFloat = 220 + 620
+
+    /// The lap list beside the charts where there is room — the Analysis window — and above them
+    /// where there is not: the Logbook's middle column is narrower than the two side by side, and
+    /// the split view painted the list over the charts (#837).
+    @ViewBuilder private var split: some View {
+        if let givenWidth, givenWidth < Self.sideBySideWidth {
+            VSplitView {
+                AnalysisLapList(model: model).frame(minHeight: 110, idealHeight: 170, maxHeight: 320)
+                content.frame(minHeight: 260).layoutPriority(1)
+            }
+        } else {
             HSplitView {
                 AnalysisLapList(model: model).frame(minWidth: 220, idealWidth: 250, maxWidth: 340)
                 content.frame(minWidth: 620, minHeight: 420).layoutPriority(1)
             }
-            // A clip given to a session by hand has been lined up with it: its picture is there now (#751).
-            .onChange(of: ClipLineUps.shared.finished) { model.refreshFootage() }
         }
     }
 

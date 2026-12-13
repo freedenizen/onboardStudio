@@ -2206,7 +2206,9 @@ The same view is in two more places. In the **Coaching** window, **Data** beside
 session, ticked as the reference, when that is what Coaching is reading against, as after **Compare
 With**. In the **Logbook**,
 **Analysis** beside Sessions, Trends and Season (**View ▸ Analysis**, ⌘4) shows the session
-selected under Sessions.
+selected under Sessions. Where the view is narrower than the lap list and the charts side by side —
+the Logbook's middle column, or a small Coaching window — the list of laps is above the charts
+instead of beside them; drag the line between them to give either more room.
 
 ## 5. Your progress
 

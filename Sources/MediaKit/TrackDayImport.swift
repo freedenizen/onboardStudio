@@ -147,20 +147,22 @@ public enum TrackDayImport {
     }()
 
     /// Folders opened recursively (packages and hidden files left alone), files kept when their
-    /// extension is one the app reads, in name order.
+    /// extension is one the app reads, in name order. A folder is a folder whatever its name: one
+    /// named `runs.d` or `2026.10.18` is opened as one without a dot is (#838); only a package —
+    /// what Finder shows as a single file — is passed over.
     public static func files(in urls: [URL]) -> [URL] {
         var found: [URL] = []
         for url in urls {
             var isDirectory: ObjCBool = false
             guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { continue }
-            if isDirectory.boolValue, url.pathExtension.isEmpty {
+            if isDirectory.boolValue, !isPackage(url) {
                 let enumerator = FileManager.default.enumerator(
-                    at: url, includingPropertiesForKeys: [.isRegularFileKey],
+                    at: url, includingPropertiesForKeys: [.isDirectoryKey, .isPackageKey],
                     options: [.skipsHiddenFiles, .skipsPackageDescendants])
                 while let child = enumerator?.nextObject() as? URL {
-                    let isPackage = (try? child.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
-                    if !child.pathExtension.isEmpty, isPackage {
-                        enumerator?.skipDescendants()
+                    let isFolder = (try? child.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+                    if isFolder {
+                        if isPackage(child) { enumerator?.skipDescendants() }
                         continue
                     }
                     if fileExtensions.contains(child.pathExtension.lowercased()) { found.append(child) }
@@ -170,6 +172,18 @@ public enum TrackDayImport {
             }
         }
         return found.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+    }
+
+    /// Packages the system may not know as packages where the app is not installed — a test run,
+    /// the command line on another Mac — and that are never opened for their files.
+    static let packageExtensions: Set<String> = [
+        ProjectLocation.packageExtension, ProjectLocation.legacyPackageExtension,
+    ]
+
+    /// A directory that is a package (an app, a project, a library), not a folder to search.
+    static func isPackage(_ url: URL) -> Bool {
+        if packageExtensions.contains(url.pathExtension.lowercased()) { return true }
+        return (try? url.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
     }
 
     /// Imports every file into `logbook`, onto `day` when one was chosen (#393), else each onto
