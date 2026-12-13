@@ -24,12 +24,17 @@ public enum ProjectLogbook {
         /// The lines the project times the file in runs between (#552); `nil` for laps, or to
         /// take them from the file's own gates when it has a start and a finish.
         public var runLines: RunLines?
+        /// The user chose `car` for it, in the question whose the file is (#841), so it is filed
+        /// under that car — none, when they left it blank — and not under the car of the last
+        /// session at the circuit, which they were never shown.
+        public var carIsChosen: Bool
 
         public init(
             url: URL, session: TelemetrySession, importerID: String? = nil, circuitID: String? = nil,
-            car: String = "", driver: String = "", runLines: RunLines? = nil
+            car: String = "", driver: String = "", runLines: RunLines? = nil, carIsChosen: Bool = false
         ) {
             self.runLines = runLines
+            self.carIsChosen = carIsChosen
             self.url = url
             self.session = session
             self.importerID = importerID
@@ -40,8 +45,10 @@ public enum ProjectLogbook {
     }
 
     /// The entry for the request's file: the existing one with the same bytes, or of the same
-    /// drive read from another file (#465), else a new one saved now.
-    public static func enter(_ request: Request, into logbook: Logbook) throws -> Enrolment {
+    /// drive read from another file (#465), else a new one saved now. Called through `file`, which
+    /// finds a file the Logbook keeps as another logger of a session (#841) before this would take
+    /// that session for the file's own.
+    static func enter(_ request: Request, into logbook: Logbook) throws -> Enrolment {
         let url = request.url
         let (hash, _) = try LogbookEntry.hash(of: url)
         if let existing = logbook.entry(forContentHash: hash) { return Enrolment(entry: existing, isNew: false) }
@@ -49,7 +56,7 @@ public enum ProjectLogbook {
         let previous = request.circuitID.flatMap { id in logbook.entries().first { $0.circuitID == id } }
         var entry = try LogbookEntry.make(
             session: request.session, file: url, importerID: importer, circuitID: request.circuitID,
-            car: request.car.isEmpty ? previous?.car ?? "" : request.car,
+            car: request.car.isEmpty && !request.carIsChosen ? previous?.car ?? "" : request.car,
             driver: request.driver.isEmpty ? request.session.info.driverName ?? previous?.driver : request.driver)
         if let twin = logbook.entry(sameSessionAs: entry) { return Enrolment(entry: twin, isNew: false) }
         // A point-to-point course is entered in runs (#552). The project's session may still be the

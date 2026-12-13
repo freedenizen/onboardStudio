@@ -78,6 +78,7 @@ struct EditorView: View {
         .sheet(item: $editor.clipRequest) { request in VerticalClipSheet(editor: editor, request: request) }
         .sheet(isPresented: $editor.showDebrief) { DebriefSheet(editor: editor) }
         .sheet(item: $editor.trackDayRequest) { request in TrackDayImportSheet(editor: editor, request: request) }
+        .sheet(item: $editor.whoseFileRequest) { request in WhoseFileSheet(editor: editor, request: request) }
         .sheet(isPresented: $editor.showSaveTemplate) { SaveTemplateSheet(editor: editor) }
         .sheet(isPresented: $editor.showCompareLaps) { CompareLapsSheet(editor: editor) }
         .sheet(item: $editor.uploadURL) { url in UploadSheet(file: url) }

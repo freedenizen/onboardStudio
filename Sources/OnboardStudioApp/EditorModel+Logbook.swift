@@ -11,34 +11,92 @@ extension EditorModel {
     /// (when the preference says so), the input remembers its entry, and blank details are filled
     /// from the entry's car and driver. **Only for a file just added**, as the track definition
     /// and the details are; opening a saved project changes nothing.
+    ///
+    /// Files are filed in the order they were added, so a file the user said is another logger of
+    /// this session (#841) finds the session of the project's first data file already entered. A
+    /// file still loading holds up those after it; one that cannot be read is not entered.
     func enterPendingInLogbook() {
-        guard let id = pendingLogbook, let session = sessions[id] else { return }
-        pendingLogbook = nil
-        guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), let input = project.input(id),
-            let settings = input.dataSettings
-        else { return }
+        while let (id, owner) = pendingLogbook.first {
+            guard let input = project.input(id), problems[id] == nil else {
+                pendingLogbook.removeFirst()
+                continue
+            }
+            guard let session = sessions[id] else { return }
+            pendingLogbook.removeFirst()
+            guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), input.dataSettings != nil else {
+                continue
+            }
+            enterInLogbook(input, session: session, as: owner)
+        }
+    }
+
+    private func enterInLogbook(_ input: Input, session: TelemetrySession, as owner: ProjectLogbook.Owner?) {
+        guard let settings = input.dataSettings else { return }
+        let id = input.id
         let url = dataFileURL(of: input)
         let logbook = AppLogbook.shared
+        let model = LogbookModel.shared
+        // A file the user was asked about is one step of the Logbook window's Undo (#454): its
+        // keeping on a session, or the session it became. Unasked, it is bookkeeping, as it was.
+        let before = owner == nil ? nil : logbook.snapshot()
         do {
             let request = ProjectLogbook.Request(
                 url: url, session: session, importerID: settings.importerID, circuitID: circuit(for: id)?.circuit.id,
                 car: project.details.car, driver: project.details.driver, runLines: RunLines(settings))
-            let enrolment = try ProjectLogbook.enter(request, into: logbook)
-            // Bookkeeping, not an edit the user made: no undo step of its own.
-            document.apply(nil, name: "Enter in Logbook") { project in
-                guard let index = project.inputs.firstIndex(where: { $0.id == id }),
-                    case .data(var data) = project.inputs[index].kind
-                else { return }
-                data.logbookEntryID = enrolment.entry.id
-                project.inputs[index].kind = .data(data)
+            let filing = try ProjectLogbook.file(
+                request, as: owner, thisSession: owner == .thisSession ? thisSessionEntryID(excluding: id) : nil,
+                into: logbook)
+            let entry: LogbookEntry
+            let name: String
+            // Bookkeeping, not an edit the user made: no undo step of its own in the project.
+            switch filing {
+            case .entered(let enrolment):
+                entry = enrolment.entry
+                name = "Add Session"
+                setLogbookLink(of: id) { $0.logbookEntryID = enrolment.entry.id }
+                statusMessage =
+                    enrolment.isNew
+                    ? "Entered \(enrolment.entry.title) in the logbook."
+                    : "\(url.lastPathComponent) is already in the logbook: \(Self.sessionTitle(enrolment.entry))."
+            case .joined(let session, let isNew):
+                entry = session
+                name = "Add \(url.lastPathComponent) to Session"
+                setLogbookLink(of: id) { $0.joinedLogbookEntryID = session.id }
+                statusMessage =
+                    isNew
+                    ? "Kept \(url.lastPathComponent) with \(session.title) in the logbook, as another logger of that "
+                        + "session: it is not a session of its own."
+                    : "\(url.lastPathComponent) is already in the logbook, as another logger of "
+                        + "\(Self.sessionTitle(session))."
             }
             syncFromDocument()
-            fillDetails(fromEntry: enrolment.entry)
-            LogbookModel.shared.reload()
-            if enrolment.isNew { statusMessage = "Entered \(enrolment.entry.title) in the logbook." }
+            fillDetails(fromEntry: entry)
+            model.reload()
+            if let before { model.record(name, since: before, undo: model.windowUndo) }
         } catch {
-            statusMessage = "Could not enter the data file in the logbook: \(error.localizedDescription)"
+            model.reload()
+            statusMessage =
+                "Could not enter \(url.lastPathComponent) in the logbook: \(error.localizedDescription)"
         }
+    }
+
+    private func setLogbookLink(of id: InputID, _ change: @escaping (inout DataInputSettings) -> Void) {
+        document.apply(nil, name: "Enter in Logbook") { project in
+            guard let index = project.inputs.firstIndex(where: { $0.id == id }),
+                case .data(var data) = project.inputs[index].kind
+            else { return }
+            change(&data)
+            project.inputs[index].kind = .data(data)
+        }
+    }
+
+    /// The logbook session of the project's first data file: what *This Session* means in the
+    /// question whose a file is (#841), by the rule the question itself follows.
+    func thisSessionEntryID(excluding id: InputID? = nil) -> UUID? {
+        guard let first = project.dataInputs.first(where: { $0.id != id }) else { return nil }
+        return ProjectLogbook.sessionOfFirstFile(
+            entryID: first.dataSettings?.logbookEntryID, joinedTo: first.dataSettings?.joinedLogbookEntryID,
+            at: dataFileURL(of: first), logbook: AppLogbook.shared)?.id
     }
 
     /// Called after every compile: a data file the driver has since timed in runs, or moved the
@@ -121,6 +179,10 @@ extension EditorModel {
         relinkedThroughLogbook = true
         let logbook = AppLogbook.shared
         for input in project.dataInputs {
+            if let joined = input.dataSettings?.joinedLogbookEntryID {
+                relinkThroughLogbook(input, keptOn: joined, logbook: logbook)
+                continue
+            }
             guard let entryID = input.dataSettings?.logbookEntryID else { continue }
             if problems[input.id] != nil, let url = ProjectLogbook.relinkedURL(for: entryID, logbook: logbook),
                 url != dataFileURL(of: input)
@@ -133,6 +195,22 @@ extension EditorModel {
             } else if problems[input.id] == nil {
                 ProjectLogbook.relink(entryID: entryID, to: dataFileURL(of: input), logbook: logbook)
             }
+        }
+    }
+
+    /// The same, for a file kept on a session as another of its loggers (#841).
+    private func relinkThroughLogbook(_ input: Input, keptOn entryID: UUID, logbook: Logbook) {
+        let own = dataFileURL(of: input)
+        if problems[input.id] != nil,
+            let url = ProjectLogbook.relinkedFurtherURL(for: entryID, at: own, logbook: logbook), url != own
+        {
+            let base = fileURL
+            updateInput(input.id, name: "Relink Data File") {
+                $0.source = MediaReference.make(for: url, relativeTo: base)
+            }
+            statusMessage = "Found \(url.lastPathComponent) where the logbook last saw it."
+        } else if problems[input.id] == nil {
+            ProjectLogbook.relinkFurtherFile(of: entryID, to: own, logbook: logbook)
         }
     }
 }

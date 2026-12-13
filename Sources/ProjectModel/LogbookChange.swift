@@ -86,6 +86,12 @@ extension Logbook {
 /// fields of a session or a day are written whole, so the field is found by comparing them.
 public enum LogbookEditName {
     public static func of(_ old: LogbookEntry, _ new: LogbookEntry) -> String {
+        // Another logger taken off the session (#841).
+        if let gone = old.furtherFiles.first(where: { file in
+            !new.furtherFiles.contains { $0.contentHash == file.contentHash }
+        }) {
+            return removingFurtherFile(named: URL(fileURLWithPath: gone.path).lastPathComponent)
+        }
         // A run's cones or its going off course (#552), the only change to its laps a driver makes.
         if old.laps.map(\.offCourse) != new.laps.map(\.offCourse) {
             let marked = zip(old.laps, new.laps).contains { !$0.offCourse && $1.offCourse }

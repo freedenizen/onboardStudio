@@ -89,8 +89,9 @@ Recent** has your recent projects. A new project opens with a welcome panel and,
 three-step tour (**Help ▸ Take the Tour** repeats it). Files can be dropped anywhere in the window.
 A folder is not taken apart there — the status line says so: drop the files inside it, or enter
 the folder in the Logbook, which is what takes a day's folder whole. A data file added to a project
-goes into the Logbook as well ([Projects and the Logbook](#projects-and-the-logbook)). Then,
-in the project:
+goes into the Logbook as well, and a second one is asked about: another logger of the same session,
+or a session of its own ([Projects and the Logbook](#projects-and-the-logbook)). Then, in the
+project:
 
 1. **Add the video** (the big button, **⌘I**, or drop it in). If the file is the first chapter of
    a GoPro recording (`GX010037.MP4`, `GX020037.MP4`, …) Onboard Studio joins the following chapters
@@ -802,12 +803,39 @@ all; when only one corner was held up, mark the corner instead and the rest of t
 
 ### Projects and the Logbook
 
-A data file added to a project goes into the logbook as well (Settings ▸ Logbook turns this off):
+A project's first data file goes into the logbook as well (Settings ▸ Logbook turns this off):
 the status bar says so, the same file is never entered twice, nor the same session from another
 export of it, and the project's blank car and driver are filled from what the logbook knows. A
 saved project is listed on its sessions under **Projects**, every video exported from it under
 **Exports**, both as links. A data file you have moved is found again through whichever side still
 knows where it is, once, when the project opens.
+
+**Whose a second data file is.** A data file added to a project that has one already — or after
+the first of several added at once — may be a second logger of the same drive, or another session
+altogether, and the app does not guess. When the logbook does not know the file, a sheet asks what
+it **Belongs to**, a row for each file:
+
+- **This Session**: another logger of the drive already in the project — an ECU's or a CAN
+  logger's file beside the GPS logger's. It joins the project and is kept with that session in the
+  logbook, where it adds nothing: the session's laps, best, distance, grip range and every count
+  are its first file's, and the logbook lists one session.
+- **New Session**: a session of its own — another car, another circuit, another run — entered as
+  the first file was. The row shows the **Car** it will be filed under (the project's car, else
+  the session's) and lets you type another or choose one the logbook knows; left blank, it is
+  filed under no car.
+- **Another Session in the Logbook**: kept with a session the logbook already has, chosen from a
+  second pop-up that lists that day's sessions first.
+- **Don’t Add**: that file is not added. **Cancel** adds none of them.
+
+The sheet proposes *This Session* when the file's clock ran while the project's first file was
+recording, and *New Session* when it did not, and says so under the file's name; a second logger's
+clock is often wrong, so check it. *This Session* is offered only when the project's first data
+file is in the logbook, or is about to be. A file the logbook already has is found again without a
+question, as what it is there — a session's file, or another logger of a session, never the other
+way round — and the status line says it is already in the logbook. A session's other loggers are listed in its
+detail in the Logbook under **Other Loggers**, each with **Show in Finder** and **Remove from
+Session**, which **Edit ▸ Undo** takes back. Keeping a file with a session from the project's
+window is a step of the Logbook window's Undo too, once that window has been open.
 
 ### The menu bar and the keyboard
 
@@ -945,14 +973,16 @@ day it stands for and how far that is from the file's first sample — or, befor
 synchronized, the first sample's own number, which is the one to start from.
 
 **A second logger.** An ECU or CAN logger's file has RPM, throttle and pressures but often no GPS,
-and its clock seldom agrees with the GPS logger's. Select it: its *Synchronization* section offers
-**Line Up with *the first file*** and a menu of the channels both recorded, RPM first, then speed,
-throttle and G, then any your logger named itself. Only channels that can place one file against
-the other are offered: one that barely changes, only counts up (a fragment number, an elapsed
-time) or steps between a few states (a GPS fix type, a satellite count) reads alike wherever the
-file is slid to, so it is left out. Choose one and the file slides along until that channel reads
-as it does in the first, as one step of **Edit ▸ Undo**; the status line says where it now begins
-against the first and how well the two matched.
+and its clock seldom agrees with the GPS logger's. Added to the project, it is asked about: answer
+**This Session**, and the logbook keeps it with the session rather than counting the drive twice
+([Projects and the Logbook](#projects-and-the-logbook)). Select it: its *Synchronization* section
+offers **Line Up with *the first file*** and a menu of the channels both recorded, RPM first, then
+speed, throttle and G, then any your logger named itself. Only channels that can place one file
+against the other are offered: one that barely changes, only counts up (a fragment number, an
+elapsed time) or steps between a few states (a GPS fix type, a satellite count) reads alike wherever
+the file is slid to, so it is left out. Choose one and the file slides along until that channel
+reads as it does in the first, as one step of **Edit ▸ Undo**; the status line says where it now
+begins against the first and how well the two matched.
 
 A match is trusted only when the two files share at least 20 seconds of that channel where they
 meet, and the channel then reads closely alike in both — or clearly better there than at any other

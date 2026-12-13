@@ -280,6 +280,11 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// The logbook entry made from this file when it was added (#349); `nil` before the logbook
     /// existed, or when the preference was off. Bookkeeping only: it changes no render.
     public var logbookEntryID: UUID?
+    /// The logbook session this file was kept on as another logger (#841), when the user said it
+    /// is a second logger of a drive the Logbook has: its entry lists the file among its
+    /// `furtherFiles`, and the file is not a session of its own. `nil` for every other file, and
+    /// for every file added before #841. Bookkeeping only: it changes no render.
+    public var joinedLogbookEntryID: UUID?
     /// The file's first lap is read as builds before schema 4 read it (#477): a RaceChrono
     /// archive's first lap runs from the start of the log, out-lap and all, and a lap column
     /// that is blank until the first crossing gives an incomplete first lap. Set by
@@ -380,7 +385,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case deriveSpeedFromPosition, deriveHeadingFromPosition
         case resampleHertz, smoothingSeconds, calculatedFields, lapLine, runFinishLine, sectors, circuitID
         case cornerLabels, turnNames, turnsSetByHand, configuration, trim
-        case logbookEntryID, legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
+        case logbookEntryID, joinedLogbookEntryID, legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped,
+            legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
             legacyGripUsedUnchecked, legacyGripTurnsAsRecorded
         case measuresPerformance, unsoundBridgeSeconds
@@ -421,6 +427,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         // Absent in projects saved before data could be trimmed; no trim is the right reading.
         trim = try c.decodeIfPresent(TrimRange.self, forKey: .trim) ?? .none
         logbookEntryID = try c.decodeIfPresent(UUID.self, forKey: .logbookEntryID)
+        // Absent before #841: no file was kept on another session.
+        joinedLogbookEntryID = try c.decodeIfPresent(UUID.self, forKey: .joinedLogbookEntryID)
         // Absent before schema 4. This decoder cannot see the schema, so it does not decide: the
         // migration sets it on the inputs of a project saved by an earlier build.
         legacyFirstLap = try c.decodeIfPresent(Bool.self, forKey: .legacyFirstLap) ?? false

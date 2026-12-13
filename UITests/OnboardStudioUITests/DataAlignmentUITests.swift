@@ -10,6 +10,9 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
         // test used to add now shares no channel that could place it (#842).
         testing("More Fixtures", "Add Fixture Data Pair to Line Up")
         XCTAssertTrue(sidebarInput("line-up-logger").waitForExistence(timeout: Self.timeout), "First file not listed")
+        // The project has data when the ECU log comes, so it asks whose that file is (#841): a
+        // second logger of this session.
+        answerWhoseFile("line-up-ecu.csv", with: "This Session")
         let second = sidebarInput("line-up-ecu")
         XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "Second file not listed")
         second.click()

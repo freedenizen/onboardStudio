@@ -107,6 +107,11 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
     /// Weather, track, temperature, tyres and setup (#348); empty until the driver fills it in.
     public var conditions: SessionConditions
     public var projects: [ProjectLink]
+    /// The session's other loggers (#841): files of the same drive that are not sessions of their
+    /// own — an ECU's or a CAN logger's log beside the GPS logger's `file`. Each is found by its
+    /// bytes, as `file` is, and follows a move by its bookmark; none of them adds laps, a best,
+    /// grip or a session to any count. Absent before #841, as none: every entry had one file.
+    public var furtherFiles: [SourceFile] = []
     /// The videos exported from projects made from it (#349).
     public var exports: [ProjectLink]
     /// The corners of the best lap as read when the session was entered (#353).
@@ -248,18 +253,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
     }
 
     /// The file, wherever it is now: the bookmark first, the path when the bookmark fails.
-    public func resolveFile() -> URL? {
-        if let bookmark = file.bookmark {
-            var stale = false
-            if let url = try? URL(resolvingBookmarkData: bookmark, options: [], bookmarkDataIsStale: &stale),
-                FileManager.default.fileExists(atPath: url.path)
-            {
-                return url
-            }
-        }
-        let url = URL(fileURLWithPath: file.path)
-        return FileManager.default.fileExists(atPath: url.path) ? url : nil
-    }
+    public func resolveFile() -> URL? { file.resolve() }
 
     /// Whether a project's data input, whose file is at `url`, is this session (#462). The input
     /// remembers the entry it came from (`DataInputSettings.logbookEntryID`); one that remembers
@@ -280,7 +274,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
             modified
         case runLines, course, coursePath, penaltyPerCone, measuresPerformance, performance
         case lapMarks, optimalSources, gps, gpsMeasurement, grip, gripMeasurement
-        case weatherLookedUp, figuresMeasurement
+        case weatherLookedUp, figuresMeasurement, furtherFiles
     }
 
     public init(from decoder: any Decoder) throws {
@@ -333,6 +327,8 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
         lapMarks = try c.decodeIfPresent([LapMark].self, forKey: .lapMarks) ?? []
         optimalSources = try c.decodeIfPresent([Int].self, forKey: .optimalSources) ?? []
         weatherLookedUp = try c.decodeIfPresent(Date.self, forKey: .weatherLookedUp)
+        // Absent before #841: the entry had its one file.
+        furtherFiles = try c.decodeIfPresent([SourceFile].self, forKey: .furtherFiles) ?? []
         added = try c.decodeIfPresent(Date.self, forKey: .added) ?? Date(timeIntervalSince1970: 0)
         modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? added
     }
@@ -415,8 +411,12 @@ public struct Logbook: Sendable {
     }
 
     /// The entry made from a file with these bytes, if any: how the same file is never added twice.
+    /// A session's other logger (#841) is found too, as the session it belongs to, so it is not
+    /// entered again as a session of its own.
     public func entry(forContentHash hash: String) -> LogbookEntry? {
-        entries().first { $0.file.contentHash == hash }
+        let all = entries()
+        return all.first { $0.file.contentHash == hash }
+            ?? all.first { $0.furtherFiles.contains { $0.contentHash == hash } }
     }
 
     /// Writes the entry, stamping `modified` with now — unless `keepingModified`, for an entry

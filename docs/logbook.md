@@ -22,6 +22,13 @@ logbooks first and analysers second.
   importer that read it. The hash is how the same file is never entered twice, whatever it is
   called or wherever it lives; `resolveFile()` tries the bookmark, then the path. The same
   *drive* in another file is caught by its numbers instead (#465, below);
+- **its other loggers** — `furtherFiles` (#841), each a `SourceFile` like `file`: an ECU's or a
+  CAN logger's file of the same drive, kept with the session because the user said so when it was
+  added to a project. Nothing is read from them: the session's laps, figures, grip and counts are
+  `file`'s alone. `Logbook.entry(forContentHash:)` finds a session by one of them too, so the file
+  is never entered as a session of its own afterwards. The key is absent in an entry written
+  before #841 and reads as `[]` — one file, which is what such an entry meant; a build before
+  #841 ignores the key;
 - **where and when** — the circuit's Wikidata id when `CircuitCatalog` recognised it, the file's
   own track name, and the date the file carries (`SessionInfo.createdAt`); `title` is the circuit,
   else the track name, else the file's name. The file's name is a title only: the *circuit* a
@@ -240,6 +247,8 @@ and the details are applied, and under the same rule: only for a file just added
 opening a saved project. The entry is found by the file's bytes or made, the input keeps its
 `logbookEntryID` as bookkeeping written without an undo step of its own (an undo of Add Data
 takes the whole input away anyway), and blank car and driver details are filled from the entry.
+Inputs wait in `pendingLogbook` in the order they were added, so a project's first file is entered
+before a file kept with its session.
 `Preferences.logbookAutoAdd` (Settings ▸ Logbook) turns it off. A project with a place on disk is
 recorded on its entries' `projects` after each compile and when it is saved
 (`EditorModel.recordProjectInLogbook`, which asks the document where it is now: the editor's own
@@ -249,6 +258,46 @@ no place yet — was listed on no session however it was saved afterwards. Every
 (the sheet, the vertical clip, the debrief) goes on `exports`. Relinking runs once per load: an input whose file is
 missing takes the entry's bookmark's place as an undoable *Relink Data File*; an entry whose path
 is stale while the project's is good learns the new one.
+
+## Whose a data file is (#841)
+
+Entering every data file added to a project counted a second logger's file — the ECU's beside the
+GPS logger's — as a second session of the same drive, in the car's totals, laps and grip, and filed
+it under the car of the circuit's last session, unseen. Now only the project's first data file is
+entered without a question. A later one (or the second of several added at once) that the Logbook
+does not know — not its bytes as a session's file or another logger's, not the same drive from
+another export — is read first (`ProjectLogbook.read`: hash, lookup, samples with default settings,
+the #465 check) off the main thread, and `WhoseFileSheet` asks about every such file in one sheet:
+*This Session*, *New Session*, *Another Session in the Logbook* or *Don't Add*, with Cancel for
+none. `WhoseFile.proposal` proposes *This Session* when the file's clock (`ProjectLogbook.clock`:
+its first and last samples' epochs, else its recorded start and length) overlaps the project's
+first file's, *New Session* when it does not or either has no clock; `WhoseFile.sessions(near:)`
+orders *Another Session*'s list, that day's first. Nothing is added before the answer, so Cancel
+leaves nothing to undo.
+
+`ProjectLogbook.file(_:as:thisSession:into:)` files each answered input after its first compile:
+*New Session* through `enter` with the car the row showed (`Request.carIsChosen`, so a blank car is
+none rather than the circuit's last); *This Session* (the entry of the project's first data file:
+its `logbookEntryID`, else the one with its bytes) or a chosen session through
+`Logbook.addFurtherFile`, the input remembering the session as `joinedLogbookEntryID`, not
+`logbookEntryID` — Coaching, Analysis, Replay and grip read that as "this input is the session's
+laps file". A file the Logbook knows by its bytes is found, whatever the answer, as what it is
+there: a session's own file as that session (`logbookEntryID`), another logger as one again
+(`joinedLogbookEntryID`) — so the ECU file added to another project, or as a project's first file,
+is never taken for the session's laps file — and the status line says it is already in the
+logbook. *This Session* is decided by one rule, for the sheet and for the filing:
+`ProjectLogbook.sessionOfFirstFile` (the entry the first data input remembers while the Logbook has
+it, else the one it was kept with, else the one its bytes are in). The sheet offers it only when
+that finds a session, or when the first file is about to be entered — added just before and still
+loading, or the first of the files added at once — and can be read (`willBeASession`); inputs are
+filed in the order they were added, so it exists by the time the others join it. Each answered
+file is one step of the Logbook window's Undo (`LogbookModel.windowUndo`, named *Add ecu.csv to
+Session* or *Add Session*) when that window has been open; an unasked one is bookkeeping, as
+before. Relinking follows a moved logger as it follows a session's file
+(`ProjectLogbook.relinkedFurtherURL`, `relinkFurtherFile`: the record of that path, else of that
+name, else of those bytes). The session's detail lists its other loggers (`SessionOtherLoggers`),
+and **Remove from Session** is a Logbook edit named by `LogbookEditName.of` (*Remove ecu.csv from
+Session*). Tests: `WhoseFileTests`, `LogbookFurtherFilesTests`, `WhoseFileUITests` (J84).
 
 ## One drive, two files (#465)
 
@@ -741,6 +790,10 @@ newest first with their car, session and clip counts (`--json` for the records);
 <id | 2026-08-23> [--circuit]` runs the import onto that day (a date with more than one day asks
 for the circuit or the id); `list` prefixes each session with its day's label. `ensureDays` runs
 before `days`, so a logbook written by an older build lists correctly.
+
+`onboard` adds no data file to a project, so it never asks whose a file is (#841): `logbook add`
+enters each file as its own session, as it always has, except that a file the Logbook keeps as
+another logger of a session is found as that session and not entered again.
 
 ## What comes next
 v0.34.0 (#392–#398) turns the workflow round so it begins here: a day created first (#393 New
