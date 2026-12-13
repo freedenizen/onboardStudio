@@ -99,6 +99,28 @@ macOS from the installed one (#293). Sharing the installed app's identifier, tes
 its preferences. Each launch also gets its own folder for the user's templates
 (`ONBOARD_TEST_TEMPLATES_DIR`) and for picture-motion measurements (`ONBOARD_TEST_MOTION_DIR`, #288).
 
+**A test that passes only on its retry** (#847). On CI each shard runs a failed test once more
+(`-retry-tests-on-failure -test-iterations 2`), so a flake leaves the shard green. It is not
+silent: the shard adds a line to the open `flaky-tests` issue naming the run, the shard and the
+result bundle, and keeps that bundle as an artifact just as a failed shard does —
+`ui-tests-xcresult-<shard>-<attempt>`, where the attempt is `first`, or `again` when the shard
+ran on a fresh runner after a hang. A shard with no flake and no failure keeps no bundle.
+The bundle holds both attempts of the test, so the failure is there beside the pass. The
+artifact is the bundle's contents (`Info.plist`, `Data/`), so download it into a folder named
+as a bundle (outside a checkout, add `-R freedenizen/onboardStudio`):
+
+```sh
+gh run download <run-id> -n ui-tests-xcresult-2-first -D flake.xcresult
+xcrun xcresulttool get test-results tests --path flake.xcresult   # "First Run": Failed, then "Retry 1": Passed
+xcrun xcresulttool export attachments --path flake.xcresult --output-path out
+```
+
+`get test-results summary` lists no failure for such a test, because it passed in the end; read
+the `Repetition` nodes of `tests` instead. In `out/manifest.json` the failed attempt's screenshots
+and screen recording carry `"repetitionNumber" : 1`. A pull request from a fork cannot write to
+the issue, but its shard keeps the bundle all the same. Artifacts last the repository's default
+90 days, so a line on the issue older than that names a bundle that is gone.
+
 **The 3D replay** (#414) has no golden images: GPU snapshots differ across machines and GitHub's
 macOS runners may have no Metal device. Its tests build the meshes and the SceneKit scene without
 a GPU and drive the cameras (`ReplayMeshTests`, `TrackSceneTests`); the window's journey is
