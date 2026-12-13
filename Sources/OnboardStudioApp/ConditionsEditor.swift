@@ -16,6 +16,11 @@ struct ConditionsEditor: View {
     /// What the setup sheet is of, for its explanation.
     let subject: String
     let save: (SessionConditions, String) -> Void
+    /// A day's sessions with no setup noted, which the day's setup sheet offers to note it on
+    /// (#840); none for a session.
+    var sessionsWithNoSetup = 0
+    /// The same as `save`, with the setup noted on those sessions too; `nil` for a session.
+    var saveNotingSetup: ((SessionConditions, String) -> Void)?
     @State private var editingSetup = false
     @Environment(\.undoManager) private var undoManager
     @State private var temperature = ""
@@ -45,18 +50,27 @@ struct ConditionsEditor: View {
         }
     }
 
-    /// A track day's conditions and notes (#393): the default for the sessions added to it.
-    init(day: TrackDay, save: @escaping (TrackDay) -> Void) {
+    /// A track day's conditions and notes (#393): the default for the sessions added to it. Its
+    /// setup sheet offers to note the setup on `sessions` that have none as well (#840).
+    init(
+        day: TrackDay, sessions: [LogbookEntry] = [], save: @escaping (TrackDay) -> Void,
+        saveNotingSetup: ((TrackDay) -> Void)? = nil
+    ) {
         identity = day.id
         conditions = day.conditions
         notes = day.notes
         car = day.car
         subject = "The day's setup, which a session added to the day starts with"
-        self.save = { conditions, notes in
+        let changed = { (conditions: SessionConditions, notes: String) -> TrackDay in
             var changed = day
             changed.conditions = conditions
             changed.notes = notes
-            save(changed)
+            return changed
+        }
+        self.save = { save(changed($0, $1)) }
+        if let saveNotingSetup {
+            sessionsWithNoSetup = Logbook.sessionsWithNoSetup(on: day, in: sessions).count
+            self.saveNotingSetup = { saveNotingSetup(changed($0, $1)) }
         }
     }
 
@@ -140,8 +154,15 @@ struct ConditionsEditor: View {
         }
         .sheet(isPresented: $editingSetup) {
             SetupSheetEditor(
-                subject: subject, car: car, conditions: conditions, undoManager: undoManager
-            ) { save($0, notes) }
+                subject: subject, car: car, conditions: conditions,
+                sessionsWithNoSetup: saveNotingSetup == nil ? 0 : sessionsWithNoSetup, undoManager: undoManager
+            ) { conditions, noteOnSessions in
+                if noteOnSessions, let saveNotingSetup {
+                    saveNotingSetup(conditions, notes)
+                } else {
+                    save(conditions, notes)
+                }
+            }
         }
         .onChange(of: focus) { old, new in if old != nil, new != old { commit() } }
         // Another session or day chosen, or the list folded: what was typed goes to the one it

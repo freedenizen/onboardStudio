@@ -44,6 +44,26 @@ extension LogbookModel {
 
     // MARK: - The edits
 
+    /// Writes an edited day — its car, driver, conditions, notes, clips — and shows it. A change
+    /// of car or driver goes to the sessions that took them from the day (#453). One step of Undo
+    /// in the Logbook window, named for the field (#454). With `noteSetup`, the day's setup goes
+    /// onto its sessions with none as well, in the same step (#840).
+    func saveDay(_ day: TrackDay, noteSetup: Bool = false, undo: UndoManager? = nil) {
+        let old = days.first { $0.id == day.id }
+        var name = old.map { LogbookEditName.of($0, day) } ?? "Change Track Day"
+        if noteSetup, old == day {
+            name = LogbookEditName.notingSetup(Logbook.sessionsWithNoSetup(on: day, in: entries).count)
+        }
+        edit(name, undo: undo) { logbook in
+            // Done pressed only to note a setup already on the day leaves the day as it was.
+            if !noteSetup || old != day {
+                try logbook.updateDay(day)
+                try logbook.addToGarage(day.car)
+            }
+            if noteSetup { try logbook.noteSetup(of: day) }
+        }
+    }
+
     func remove(_ ids: [UUID], undo: UndoManager?) {
         edit(LogbookEditName.removing(ids.count), undo: undo) { logbook in
             for id in ids { try logbook.remove(id: id) }

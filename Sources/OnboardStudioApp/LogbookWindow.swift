@@ -106,17 +106,6 @@ import UniformTypeIdentifiers
         readFiguresAgain()
     }
 
-    /// Writes an edited day — its car, driver, conditions, notes, clips — and shows it. A change
-    /// of car or driver goes to the sessions that took them from the day (#453). One step of Undo
-    /// in the Logbook window, named for the field (#454).
-    func saveDay(_ day: TrackDay, undo: UndoManager? = nil) {
-        let name = days.first { $0.id == day.id }.map { LogbookEditName.of($0, day) } ?? "Change Track Day"
-        edit(name, undo: undo) { logbook in
-            try logbook.updateDay(day)
-            try logbook.addToGarage(day.car)
-        }
-    }
-
     /// Writes an edited entry — its car and driver (#453), its conditions and notes (#348) — and
     /// shows it; with the Logbook window's undo manager, as a step of its Undo (#454).
     func save(_ entry: LogbookEntry, undo: UndoManager? = nil) {
@@ -420,6 +409,11 @@ struct LogbookWindow: View {
                             // Not a day removed while its field was being typed in (#758).
                             if model.days.contains(where: { $0.id == changed.id }) {
                                 model.saveDay(changed, undo: undoManager)
+                            }
+                        },
+                        saveNotingSetup: { changed in
+                            if model.days.contains(where: { $0.id == changed.id }) {
+                                model.saveDay(changed, noteSetup: true, undo: undoManager)
                             }
                         },
                         addSessions: addFiles, remove: { removeDay(day) },

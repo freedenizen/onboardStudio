@@ -13,6 +13,8 @@ struct TrackDayHeader: View {
     /// The day's sessions, newest first, for the clips to be assigned to (#394).
     let sessions: [LogbookEntry]
     let save: (TrackDay) -> Void
+    /// The same, with the day's setup noted on its sessions with none as well (#840).
+    var saveNotingSetup: ((TrackDay) -> Void)?
     let addSessions: () -> Void
     let remove: () -> Void
     /// The circuit names typed into the logbook before (#455).
@@ -117,7 +119,8 @@ struct TrackDayHeader: View {
             }
             .font(.callout)
             DisclosureGroup(isExpanded: $showConditions) {
-                ConditionsEditor(day: day, save: save).padding(.top, 4)
+                ConditionsEditor(day: day, sessions: sessions, save: save, saveNotingSetup: saveNotingSetup)
+                    .padding(.top, 4)
             } label: {
                 HStack(spacing: 6) {
                     Text("Conditions and Notes").font(.subheadline.weight(.semibold))
