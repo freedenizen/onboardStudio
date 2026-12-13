@@ -119,7 +119,11 @@ struct EditorView: View {
         .onChange(of: editor.isPlaying) { _, playing in if !playing { editor.rememberPlayhead() } }
         .onDisappear { editor.rememberPlayhead() }
         // Saved, or saved somewhere else: its sessions list it from now on (#667).
-        .onChange(of: fileURL) { editor.recordProjectInLogbook() }
+        .onChange(of: fileURL) {
+            editor.recordProjectInLogbook()
+            // Called by its file from now on, as the window's title is (#845).
+            if fileURL != nil { editor.forgetDraftNameOnceFiled() }
+        }
         // The mapping for all projects lives in preferences, not in this document, so no edit of
         // the project notices it change; without this an open project kept its old channels (#214).
         .onChange(of: globalMappings) { editor.scheduleCompile() }

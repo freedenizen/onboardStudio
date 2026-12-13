@@ -114,6 +114,53 @@ struct ExportOptionsTests {
         #expect(time >= 1.7499 && time < 1.7499 + 1.0 / 30)
     }
 
+    /// A start that is a tick in decimal, or a frame boundary, is that tick: the product with the
+    /// timescale can come out a hair high (0.07 × 600 = 42.00000000000001), and rounding that up
+    /// started an ordinary export 1/600 s late (#845).
+    @Test func aStartOnATickIsThatTick() {
+        for (seconds, tick) in [(0.07, 42), (0.14, 84), (0.17, 102), (0.28, 168), (0, 0), (1.75, 1050)] {
+            #expect(ExportJob.firstReadTime(seconds, timescale: 600).value == Int64(tick), "\(seconds) s")
+        }
+        for fps in [24, 25, 30, 50, 60] {
+            for frame in 0..<(fps * 120) {
+                let start = Double(frame) / Double(fps)
+                let time = ExportJob.firstReadTime(start, timescale: 600)
+                #expect(time.value == Int64(frame * 600 / fps), "frame \(frame) at \(fps) fps")
+            }
+        }
+        // Just past a tick is the next one, and never before the range.
+        #expect(ExportJob.firstReadTime(0.0701, timescale: 600).value == 43)
+        #expect(ExportJob.firstReadTime(1.7499, timescale: 600).value == 1050)
+        for step in 0..<10_000 {
+            let start = Double(step) * 0.000_731
+            #expect(ExportJob.firstReadTime(start, timescale: 600).seconds >= start - 1e-9, "\(start) s")
+        }
+    }
+
+    /// A range that starts on a frame boundary exports as it did before the start was rounded up:
+    /// its first frame on the boundary, as many frames, the same end.
+    @Test func aRangeOnAFrameBoundaryExportsAsBefore() async throws {
+        let output = MediaFixtures.temporaryOutput("boundary")
+        defer { try? FileManager.default.removeItem(at: output) }
+        let compiled = try await ProjectCompiler.compile(try await loadedProject())
+        var settings = ExportSettings(width: 320, height: 180, frameRate: 30, videoBitrate: 1_000_000)
+        settings.audioBitrate = nil
+        let start = 23.0 / 30
+        var times: [Double] = []
+        var written = 0
+        for try await progress in Exporter.export(compiled, settings: settings, range: start...(start + 1), to: output)
+        {
+            times.append(progress.currentTime)
+            written = max(written, progress.framesWritten)
+        }
+        let duration = try await AVURLAsset(url: output).load(.duration).seconds
+        // As measured with the rounding to the nearest tick it replaced.
+        #expect(abs((times.first ?? -1) - start) < 1e-9)
+        #expect(written == 30)
+        #expect(abs((times.last ?? -1) - (start + 1)) < 1e-9)
+        #expect(abs(duration - 1.0) < 1e-6)
+    }
+
     @Test func keyColourExportHasNoVideo() async throws {
         let output = MediaFixtures.temporaryOutput("keyed")
         defer { try? FileManager.default.removeItem(at: output) }

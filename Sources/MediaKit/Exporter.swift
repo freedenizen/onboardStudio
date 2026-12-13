@@ -216,8 +216,16 @@ final class ExportJob: @unchecked Sendable {
     /// `timescale` after it, never before. The reader's first frame is at this time exactly, and
     /// a time rounded to the nearest tick could fall up to half a tick before a lap's start, so
     /// a video of one lap opened on a frame naming the lap before it (#845).
+    ///
+    /// A start that is a tick — 0.07 s, a frame boundary at 30 fps — is that tick, though its
+    /// product with the timescale comes out a hair high (42.00000000000001): rounding that up
+    /// would start an ordinary export a tick late. So a product within a millionth of a tick of
+    /// a whole one is that one; past it, the next.
     static func firstReadTime(_ seconds: Double, timescale: CMTimeScale) -> CMTime {
-        CMTime(value: CMTimeValue((seconds * Double(timescale)).rounded(.up)), timescale: timescale)
+        let ticks = seconds * Double(timescale)
+        let nearest = ticks.rounded()
+        let value = abs(ticks - nearest) < 1e-6 ? nearest : ticks.rounded(.up)
+        return CMTime(value: CMTimeValue(value), timescale: timescale)
     }
 
     func run() async throws {

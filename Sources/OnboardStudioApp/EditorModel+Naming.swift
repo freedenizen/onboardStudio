@@ -13,6 +13,15 @@ extension EditorModel {
         if document.record({ $0.draftName = name }) { syncFromDocument() }
     }
 
+    /// The project has a file — saved for the first time, saved elsewhere, or opened from one — so
+    /// the session's name is let go (#845): the file names it now. A record, not an edit: the
+    /// document is not marked edited, and the file drops the name when it is next saved.
+    func forgetDraftNameOnceFiled() {
+        let kept = ProjectNaming.draftName(of: project, hasFile: true)
+        guard kept != project.draftName, document.record({ $0.draftName = kept }) else { return }
+        syncFromDocument()
+    }
+
     /// Said once, when the project's window opens on the unsaved changes the app was holding when
     /// it ended (#845): AppKit reopens such a project from its autosaved copy, with no word.
     func noteBroughtBack() {

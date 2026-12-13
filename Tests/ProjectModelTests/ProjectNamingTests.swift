@@ -122,6 +122,19 @@ struct DraftNameTests {
         #expect(ProjectNaming.untitledName(of: Project()) == nil)
     }
 
+    /// Once the project has a file the file names it, and the session's name goes: a duplicate
+    /// of the saved project would otherwise be called by it.
+    @Test func theNameGoesOnceTheProjectHasAFile() {
+        var project = Project(details: ProjectDetails(track: "Sonoma Raceway", car: "GR86", date: "2026-09-22"))
+        project.draftName = "Sonoma Raceway, Sep 22, 2026, 3.15 PM"
+        #expect(ProjectNaming.draftName(of: project, hasFile: false) == project.draftName)
+        #expect(ProjectNaming.draftName(of: project, hasFile: true) == nil)
+        var saved = project
+        saved.draftName = ProjectNaming.draftName(of: project, hasFile: true)
+        // A copy of it, untitled again, is called by its Details.
+        #expect(ProjectNaming.untitledName(of: saved) == ProjectNaming.name(details: project.details))
+    }
+
     /// Undo goes back past the first edits of a project made from a session; its name stays.
     @Test func anEarlierSnapshotKeepsTheName() {
         let before = Project()
