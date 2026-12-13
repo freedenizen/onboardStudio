@@ -134,7 +134,6 @@ extension EditorModel {
     var gettingStartedSteps: [GettingStartedStep] {
         let hasVideo = !project.videoInputs.isEmpty
         let hasData = !project.dataInputs.isEmpty
-        let synced = project.dataInputs.contains { $0.sync != .identity } || !hasData
         let hasOverlays = project.displayObjects.contains { $0.kind.isOverlay }
         let gopro = project.videoInputs.first.flatMap { loaded?.mediaInfo[$0.id] }
         let withoutData = objectsWithoutData
@@ -150,7 +149,7 @@ extension EditorModel {
                     : "A RaceChrono export, GPX, FIT, CSV or the camera's own log.",
                 action: gopro?.hasGPMF == true && !hasData ? .useEmbedded : .addData),
             GettingStartedStep(
-                title: "Line the data up with the video", done: hasData && synced,
+                title: "Line the data up with the video", done: project.isDataLinedUpWithVideo,
                 detail: "Timestamps do it automatically for most files; otherwise Auto-Sync by Motion or the wizard.",
                 action: .sync),
             GettingStartedStep(

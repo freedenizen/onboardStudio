@@ -11,6 +11,8 @@ the laps, the circuit's shape and the logbook's other sessions, and only numbers
 2. The list offers every complete lap of the session and, under their own headings, the
    logbook's other sessions at the circuit (another day, another car, a friend's logbook
    import); tick one and its file is read in and its lap joins the race in the next colour.
+   Each session's best lap is in the accent colour and read as "the best lap", and a star marks
+   the quickest of them all (#844), so the laps worth racing are found without reading every time.
 3. **Play** (Space) and the cars go; the standings at the bottom left show each car's place and
    gap to the leader, and a click on a car follows it. The HUD at the top left reads the followed
    car's speed, lap time and gap; the map at the top right shows where everyone is.

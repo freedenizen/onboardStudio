@@ -71,6 +71,9 @@ final class ReplayUITests: OnboardStudioUITestCase {
         // Untick a lap: the standings shrink.
         let laps = app.checkBoxes.matching(NSPredicate(format: "identifier BEGINSWITH 'replay.lap.'"))
         XCTAssertGreaterThan(laps.count, 3, "The session's complete laps are listed")
+        // The session's best lap is marked, in the words of the Logbook's laps table (#844).
+        let best = laps.matching(NSPredicate(format: "label CONTAINS ', the best lap'"))
+        XCTAssertGreaterThanOrEqual(best.count, 1, "No lap is marked as the best")
         let chosen = laps.allElementsBoundByIndex.first { ($0.value as? Int) == 1 }
         XCTAssertNotNil(chosen, "No chosen lap in the list")
         chosen?.click()

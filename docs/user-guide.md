@@ -302,7 +302,9 @@ still being read wait their turn.
 once the file in hand is read: what was added stays in the logbook, and the report comes up as usual,
 its first line saying how many of the files were read before it stopped (*Stopped after 3 of 20
 files.*) and ending with how to finish: add the same files again to add the rest, and what is in
-already is not added twice. The files not reached are not listed. **Edit ▸ Undo Add Files** still
+already is not added twice. The files not reached are not listed. Stopped during the last file, the
+reading has read them all, and the report says so (*Stopped after all 20 files were read: nothing
+was skipped.*). **Edit ▸ Undo Add Files** still
 takes back what was added. Files waiting their turn behind another import can
 be stopped before any is read. While the first files go into an empty logbook, the Logbook's list
 says they are being read — which file of how many — rather than that there are no track days.
@@ -2150,7 +2152,9 @@ with kerbs over the elevation your logger recorded, from the session's own GPS �
 from a map, and a logger without altitude gets a flat road. The session's three quickest laps
 start together, each painted on the tarmac in its own colour with a car and its name; the list
 on the left offers every complete lap and, under their own headings, the logbook's other
-sessions at the circuit — tick one and its lap joins the race.
+sessions at the circuit — tick one and its lap joins the race. Each session's best lap is in the
+accent colour, as in the Logbook's laps table, and a star marks the quickest of all the laps in the
+list; a lap you left out is never the best.
 
 **Play** (Space) and the cars go. The standings at the bottom left give each car's place and gap
 to the leader; click a car to follow it. The HUD reads the followed car's speed, lap time and

@@ -199,6 +199,13 @@ struct TrackDayImportSummaryTests {
             TrackDayImport.summary(of: [there("a.csv")], chosenDay: nil, stopped: (1, 2))
                 == "Stopped after 1 of 2 files. Nothing new was added: 1 session was already in the logbook. "
                 + rest)
+        // Stopped during the last file (#845): it says so, and that every file was read.
+        #expect(
+            TrackDayImport.summary(of: [added("a.csv"), added("b.csv")], chosenDay: nil, stopped: (2, 2))
+                == "Stopped after all 2 files were read: nothing was skipped. 2 sessions added.")
+        #expect(
+            TrackDayImport.summary(of: [added("a.csv")], chosenDay: nil, stopped: (1, 1))
+                == "Stopped after the file was read: nothing was skipped. 1 session added.")
         // A reading that was not stopped says nothing of the kind.
         #expect(!TrackDayImport.summary(of: [added("a.csv")], chosenDay: nil).contains("again"))
     }

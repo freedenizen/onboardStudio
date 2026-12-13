@@ -34,6 +34,9 @@ struct ReplaySessionGroup: Identifiable, Sendable {
     var choices: [ReplayLapChoice]
     var isLoading = false
     var isHome: Bool
+    /// The session's best lap as the Logbook decides it (#844): never a lap left out (#554), an
+    /// out-lap or an in-lap.
+    var bestLapNumber: Int?
 }
 
 /// One chosen lap, with the session it comes from, on its way to being built.
@@ -105,14 +108,15 @@ struct ReplayHUD: Equatable {
         }
         var groups = [
             Self.group(
-                id: input.id.rawValue.uuidString, title: input.label, subtitle: "", session: session, isHome: true)
+                id: input.id.rawValue.uuidString, title: input.label, subtitle: "", session: session,
+                lapMarks: Self.lapMarks(of: input, in: editor.project), isHome: true)
         ]
         for other in editor.project.dataInputs where other.id != input.id {
             guard let otherSession = editor.sessions[other.id] else { continue }
             groups.append(
                 Self.group(
                     id: other.id.rawValue.uuidString, title: other.label, subtitle: "", session: otherSession,
-                    isHome: false))
+                    lapMarks: Self.lapMarks(of: other, in: editor.project), isHome: false))
         }
         let key = LogbookReferences.circuitKey(for: input, session: session, entries: LogbookModel.shared.entries)
         let own = input.dataSettings?.logbookEntryID.flatMap { id in LogbookModel.shared.entries.first { $0.id == id } }
@@ -174,18 +178,44 @@ struct ReplayHUD: Equatable {
             return ReplaySessionGroup(
                 id: entry.id.uuidString, title: entry.title, subtitle: Self.subtitle(of: entry), session: nil,
                 entry: entry,
-                choices: choices, isHome: false)
+                choices: choices, isHome: false, bestLapNumber: entry.bestLapNumber)
         }
     }
 
+    /// A session's laps on offer. Its best lap is the Logbook's for a logbook session, else the one
+    /// the Logbook would read from the session without the laps `lapMarks` leaves out.
     static func group(
-        id: String, title: String, subtitle: String, session: TelemetrySession, entry: LogbookEntry? = nil, isHome: Bool
+        id: String, title: String, subtitle: String, session: TelemetrySession, entry: LogbookEntry? = nil,
+        lapMarks: [LapMark] = [], isHome: Bool
     ) -> ReplaySessionGroup {
         let choices = completeLaps(of: session).map { lap in
             ReplayLapChoice(id: "\(id)#\(lap.number)", groupID: id, number: lap.number, seconds: lap.duration)
         }
         return ReplaySessionGroup(
-            id: id, title: title, subtitle: subtitle, session: session, entry: entry, choices: choices, isHome: isHome)
+            id: id, title: title, subtitle: subtitle, session: session, entry: entry, choices: choices, isHome: isHome,
+            bestLapNumber: entry?.bestLapNumber ?? BestLapMarks.bestLapNumber(of: session, lapMarks: lapMarks))
+    }
+
+    /// The laps the driver left out of a project's data file (#554): in the Logbook, where it was
+    /// entered and is still there, else in the project's coaching settings — as Coaching reads them.
+    static func lapMarks(of input: Input, in project: Project) -> [LapMark] {
+        if let entry = input.dataSettings?.logbookEntryID.flatMap({ LogbookModel.shared.entry(id: $0) }) {
+            return entry.lapMarks
+        }
+        return project.coaching?.lapMarks(for: input.id) ?? []
+    }
+
+    /// Each session's best lap and the best of them all (#844), for the list to mark.
+    var bestLaps: BestLapMarks { Self.bestLaps(in: groups) }
+
+    static func bestLaps(in groups: [ReplaySessionGroup]) -> BestLapMarks {
+        BestLapMarks(
+            sessions: groups.map { group in
+                let laps = group.choices.compactMap { choice in choice.seconds.map { (choice.number, $0) } }
+                return BestLapMarks.Session(
+                    id: group.id, bestLapNumber: group.bestLapNumber,
+                    laps: Dictionary(laps, uniquingKeysWith: { first, _ in first }))
+            })
     }
 
     /// "23 Aug 2026 at 10:42 · Miata".

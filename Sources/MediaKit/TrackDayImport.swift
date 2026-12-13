@@ -127,15 +127,36 @@ public enum TrackDayImport {
         }
 
         /// "Sonoma, Aug 23, 2026, 12 laps, best 1:56.88"; with `time`, the date says when the
-        /// session began, which is what tells two sessions of one day apart.
+        /// session began, which is what tells two sessions of one day apart. A session in runs
+        /// counts runs, as the Logbook calls them (#845), and a straight-line log says what was
+        /// timed: "2 standing starts and 2 stops timed".
         public static func describe(_ entry: LogbookEntry, time: Bool = false) -> String {
             var parts = [entry.circuitTitle]
             if let date = entry.date {
                 parts.append(date.formatted(date: .abbreviated, time: time ? .shortened : .omitted))
             }
-            parts.append(entry.laps.isEmpty ? "no laps" : "\(entry.completeLapCount) laps")
+            let noun = entry.isRuns ? "run" : "lap"
+            if entry.laps.isEmpty, entry.measuresPerformanceInForce, let performance = entry.performance {
+                parts.append(measured(performance))
+            } else {
+                let count = entry.completeLapCount
+                parts.append(entry.laps.isEmpty ? "no \(noun)s" : "\(count) \(noun)\(count == 1 ? "" : "s")")
+            }
             if let best = entry.bestLap { parts.append("best \(TimeParsing.lapTimeString(best))") }
             return parts.joined(separator: ", ")
+        }
+
+        /// What a straight-line log's measuring found: its standing starts and its stops, each stop
+        /// once though it is timed from both braking speeds.
+        static func measured(_ performance: PerformanceRuns.Result) -> String {
+            let starts = performance.attempts.count
+            let stops = Set(performance.stops.map { ($0.end * 10).rounded() }).count
+            guard starts > 0 || stops > 0 else { return "no standing starts or stops found" }
+            let found = [
+                starts > 0 ? "\(starts) standing start\(starts == 1 ? "" : "s")" : nil,
+                stops > 0 ? "\(stops) stop\(stops == 1 ? "" : "s")" : nil,
+            ]
+            return found.compactMap { $0 }.joined(separator: " and ") + " timed"
         }
     }
 

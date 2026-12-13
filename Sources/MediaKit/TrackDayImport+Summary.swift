@@ -17,7 +17,8 @@ extension TrackDayImport {
     /// the logbook" read as seven clips added to a folder that was all there already. `stopped` is
     /// how many of how many files were read before the reading was stopped; the files not reached
     /// have no line, and the report ends by saying how to add them (#793): only the user guide
-    /// said that adding the same files again adds the rest.
+    /// said that adding the same files again adds the rest. Stopped during the last file, it says
+    /// every file was read (#845).
     public static func summary(
         of reports: [Report], chosenDay: UUID?, stopped: (read: Int, of: Int)? = nil
     ) -> String {
@@ -30,7 +31,7 @@ extension TrackDayImport {
     }
 
     private static func firstLine(of reports: [Report], chosenDay: UUID?, stopped: (read: Int, of: Int)?) -> String {
-        let prefix = stopped.map { "Stopped after \($0.read) of \($0.of) file\($0.of == 1 ? "" : "s"). " } ?? ""
+        let prefix = stopped.map(stoppedSentence) ?? ""
         guard !reports.isEmpty else {
             return stopped == nil
                 ? "Nothing in those files that this app reads." : "Stopped before any file was read. Nothing was added."
@@ -83,6 +84,17 @@ extension TrackDayImport {
             parts.append("\(whose)from \(recordings) with no logger session")
         }
         return parts
+    }
+
+    /// "Stopped after 3 of 20 files. " — or, stopped during the last file, that every file was
+    /// read all the same (#845): the report said nothing of the Stop pressed.
+    private static func stoppedSentence(_ stopped: (read: Int, of: Int)) -> String {
+        guard stopped.read < stopped.of else {
+            return stopped.of == 1
+                ? "Stopped after the file was read: nothing was skipped. "
+                : "Stopped after all \(stopped.of) files were read: nothing was skipped. "
+        }
+        return "Stopped after \(stopped.read) of \(stopped.of) file\(stopped.of == 1 ? "" : "s"). "
     }
 
     private static func count(_ number: Int, _ noun: String) -> String { "\(number) \(noun)\(number == 1 ? "" : "s")" }

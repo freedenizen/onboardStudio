@@ -54,6 +54,22 @@ struct ImportProgressTests {
         #expect(progress.destination == .trends(circuit: "Stadium", title: "Stadium"))
     }
 
+    /// A day of runs says runs, as the Logbook does (#845).
+    @Test func aDayOfRunsIsToldInRuns() throws {
+        var runs = [
+            Self.entry("a", on: Self.date(10, 12), best: 52.30), Self.entry("b", on: Self.date(11, 8), best: 51.80),
+        ]
+        for index in runs.indices {
+            runs[index].runLines = RunLines(
+                start: LapLineSpec(latitude: 47, longitude: 8), finish: LapLineSpec(latitude: 47.001, longitude: 8))
+        }
+        let circuit = try #require(Self.progress(runs, added: ["b"]).circuits.first)
+        #expect(circuit.isRuns)
+        #expect(circuit.sentence.hasPrefix("Stadium: best run 0:51.80, 0.50 s quicker than your last visit"))
+        let first = try #require(Self.progress([runs[0]], added: ["a"]).circuits.first)
+        #expect(first.sentence == "First visit to Stadium: best run 0:52.30. Trends begins with your next day there.")
+    }
+
     @Test func aSlowerOrEqualDaySaysSoWithNoPersonalBest() throws {
         let slower = [
             Self.entry("a", on: Self.date(10, 12), best: 61.20), Self.entry("b", on: Self.date(11, 8), best: 61.95),
