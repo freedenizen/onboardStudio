@@ -172,8 +172,11 @@ struct CornerLinesView: View {
                 let format = CoachingNotes.Formatter(units: units)
                 let side = offset > 0 ? "right" : "left"
                 let distance = format.metres(abs(offset))
+                // Wrapped in full: in the walkthrough's column, at the window's first size, it was cut
+                // to one line with nothing to give the rest (#870).
                 Text("At the apex this lap ran \(distance) to the \(side) of \(analysis.referencePhrase)'s line.")
                     .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
