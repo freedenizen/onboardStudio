@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 15
+    public static let currentSchemaVersion = 16
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -271,6 +271,7 @@ public struct Project: Hashable, Codable, Sendable {
         // Steps one version at a time; each pins what the build before it did.
         migrateToSchema6()
         migrateFromSchema6()
+        migrateFromSchema13()
         schemaVersion = Self.currentSchemaVersion
     }
 
@@ -356,6 +357,10 @@ public struct Project: Hashable, Codable, Sendable {
             for index in displayObjects.indices { displayObjects[index].kind.pinCornerLabelsOnApex() }
             schemaVersion = 13
         }
+    }
+
+    /// Schema 13 onwards, a step at a time.
+    private mutating func migrateFromSchema13() {
         if schemaVersion < 14 {
             // 13 → 14 (#828): the Grip Used attribute read every recorded G sample, laps whose G did
             // not follow the car included, and an object bound to it drew those.
@@ -368,6 +373,12 @@ public struct Project: Hashable, Codable, Sendable {
             // whose logger counted the other way was read mirrored, and the callout draws that.
             onEveryDataInput { $0.legacyGripTurnsAsRecorded = true }
             schemaVersion = 15
+        }
+        if schemaVersion < 16 {
+            // 15 → 16 (#862): a track map placed corner numbers in turn order, so a number whose
+            // neighbour took the place by its bend could stand across another stretch of the line.
+            for index in displayObjects.indices { displayObjects[index].kind.pinCornerLabelsInTurnOrder() }
+            schemaVersion = 16
         }
     }
 

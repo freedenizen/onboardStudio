@@ -37,16 +37,33 @@ extension TrackMapDisplayTests {
 /// the second turn, whose number went up across the other straight.
 extension TrackMapDisplayTests {
     @Test func aNumberStaysByItsOwnBendOnANarrowLoop() throws {
+        // The number moved is a few dozen pixels of a small map, under the usual 1% allowance.
+        try GoldenImage.assertMatches(
+            try renderNarrowLoop(inTurnOrder: false), named: "trackmap-corners-own-bend", maxDifferentFraction: 0.001)
+    }
+
+    /// A map saved before #862 (schema 15, format 4) places its numbers in turn order as it did,
+    /// the second turn's across the other straight.
+    @Test func aMapSavedBeforeKeepsItsNumbersInTurnOrder() throws {
+        let old = try renderNarrowLoop(inTurnOrder: true)
+        try GoldenImage.assertMatches(old, named: "trackmap-corners-turn-order", maxDifferentFraction: 0.001)
+        // Not the picture a map made since draws.
+        let since = try #require(GoldenImage.image(from: try renderNarrowLoop(inTurnOrder: false)))
+        let comparison = GoldenImage.Comparison(name: "turn order against own bend", maxDifferentFraction: 0.001)
+        #expect(
+            GoldenImage.rejection(of: try #require(GoldenImage.image(from: old)), against: since, comparison) != nil)
+    }
+
+    func renderNarrowLoop(inTurnOrder: Bool) throws -> CVPixelBuffer {
         var params = TrackMapParams(backgroundColor: .faceDark)
         params.trace = .referenceLap
         params.showCornerNumbers = true
         params.labelScale = 0.11
+        params.legacyCornerLabelsInTurnOrder = inTurnOrder
         let plan = RenderPlan(
             outputWidth: 300, outputHeight: 120, frameRate: 30, videoLayers: [],
             overlays: [renderer(params, session: NarrowLoop.session)])
-        let frame = try FrameCompositor(plan: plan).renderFrame(sources: [:], time: 5)
-        // The number moved is a few dozen pixels of a small map, under the usual 1% allowance.
-        try GoldenImage.assertMatches(frame, named: "trackmap-corners-own-bend", maxDifferentFraction: 0.001)
+        return try FrameCompositor(plan: plan).renderFrame(sources: [:], time: 5)
     }
 }
 
