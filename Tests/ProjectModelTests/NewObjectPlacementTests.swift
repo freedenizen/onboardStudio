@@ -59,6 +59,45 @@ struct NewObjectPlacementTests {
         #expect(isInside(brake.frame))
     }
 
+    /// #870: a Brake Bar added to the Classic Dash took the nearest free place, perched on top of
+    /// the tachometer across the middle of the picture. Its usual place taken and no nudge free, it
+    /// goes to the first standard place along the frame's edges that is free.
+    @Test func aBarAddedToTheClassicDashGoesToAStandardPlaceClearOfTheTachometer() throws {
+        let classic = try #require(ProjectTemplate.builtIn.first { $0.name == "Classic Dash" })
+        let project = classic.makeProject()
+        let rpm = try #require(project.displayObjects.first { $0.label == "RPM" }).frame
+        let brake = try #require(DisplayObject.template(named: "Brake Bar"))
+        let placed = DisplayObject.makeDefault(kind: brake, inputID: nil, placedIn: project).frame
+        #expect(Project.standardPlaces(for: placed).contains(placed), "Not a standard place: \(placed)")
+        // Not in the tachometer's column at all, let alone on it.
+        #expect(placed.x + placed.width + gap <= rpm.x || placed.x >= rpm.x + rpm.width + gap)
+        for other in project.displayObjects where other.label != "Camera" {
+            #expect(!overlaps(placed, other.frame), "The bar is on \(other.label)")
+        }
+    }
+
+    /// The standard places are tried in turn: the foot of the frame, then its head, then its sides.
+    @Test func theStandardPlacesAreTriedInTurn() {
+        let size = UnitRect(x: 0.3, y: 0.8, width: 0.4, height: 0.05)
+        let places = Project.standardPlaces(for: size)
+        let first = places.first ?? .full
+        #expect(abs(first.x - 0.3) < 1e-9 && abs(first.y - 0.92) < 1e-9)
+        #expect(places.allSatisfy(isInside))
+        // The foot of the frame taken across its width, the head is next.
+        let foot = object("Strip", UnitRect(x: 0, y: 0.7, width: 1, height: 0.3))
+        let placed = DisplayObject.makeDefault(kind: bar, inputID: nil, placedIn: Project(displayObjects: [foot]))
+        #expect(abs(placed.frame.x - 0.3) < 1e-9 && abs(placed.frame.y - 0.03) < 1e-9)
+    }
+
+    /// One a little in the way moves no further than its own size, beside it.
+    @Test func aNudgeOfItsOwnSizeComesBeforeTheStandardPlaces() {
+        let usual = DisplayObject.makeDefault(kind: bar, inputID: nil, index: 0).frame
+        let timer = object("Lap", UnitRect(x: 0.03, y: usual.y + 0.06, width: 0.3, height: 0.08))
+        let placed = DisplayObject.makeDefault(kind: bar, inputID: nil, placedIn: Project(displayObjects: [timer]))
+        #expect(placed.frame.x == usual.x)
+        #expect(abs(placed.frame.y - (timer.frame.y - gap - usual.height)) < 1e-9)
+    }
+
     /// A video is drawn under everything, and the whole frame is its place: it is not in the way.
     @Test func aVideoIsNotInTheWay() {
         let project = Project(displayObjects: [object("Camera", .full, kind: .video(VideoObjectParams()))])

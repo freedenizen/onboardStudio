@@ -1490,10 +1490,14 @@ lights** (ABS, traction/stability, brake, warning triangle or text, lit when a c
 threshold, with hold time, flash and glow), text data with formatting and warning zones, shapes, text, images (data-driven rotation, opacity, flashing) and **Script** objects
 that draw with JavaScript ([scripting.md](scripting.md)).
 
-**Add Object** puts a new object where it covers nothing already on the frame: its usual place
-when that is free, else the nearest free place beside what is in the way, so a **Brake Bar** added
-after a **Throttle Bar** sits under it with a gap, clear of the tachometer. When the frame is full
-it takes its usual place. A video is not in the way: the overlays are drawn over it.
+**Add Object** puts a new object where it covers nothing already on the frame. It tries its
+usual place first; then, for a second of a kind, the place in line with the first — a **Brake
+Bar** added after a **Throttle Bar** sits under it with a gap; then a small move from its usual
+place, no further than its own size; then the standard places along the edges of the frame — the
+foot, the top, the sides — so a **Brake Bar** added to the **Classic Dash** goes to the foot of the
+frame rather than over the tachometer. When the frame is full it takes its usual place, a step on
+from the last one added. A video is not in the way: the overlays are drawn over it. Objects
+already in the project never move.
 
 Wherever the inspector asks for a channel it lists the file's channels by the attribute they are —
 *Lateral G*, *Brake pressure (front)* — and a channel the file named itself by that name, with
