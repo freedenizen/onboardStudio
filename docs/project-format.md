@@ -110,7 +110,10 @@ resolves to the old values.
   and the sector ticks' numbers, where it centred each on its apex — on the line, and over each
   other where two turns are close. Every track map of a project at schema 12 or earlier, and of a
   template or style at format 3 or earlier, is given `legacyCornerLabelsOnApex` true, and draws its
-  numbers where it did.
+  numbers where it did. Since #862 a number that this placement put nearer another stretch of the
+  outline than its own bend is placed again by its bend, with no schema step: such a map's numbers
+  move when it is opened, one whose numbers all stood by their bends draws exactly as it did, and
+  a map with `legacyCornerLabelsOnApex` true is untouched.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and
