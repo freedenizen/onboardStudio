@@ -289,7 +289,11 @@ clears the stroked line, and the nearest place taken with a small cost for each 
 inside — inside the map, clear of the line, and clear of the numbers placed before it and the
 sector ticks' numbers. With no such place it goes where it clears the other numbers, then where it
 overlaps them least; a number is never left off. A map saved before keeps them on the apex
-(`TrackMapParams.legacyCornerLabelsOnApex`).
+(`TrackMapParams.legacyCornerLabelsOnApex`). Since #862 a number must stand by its own bend: one
+that this placement, in turn order, put nearer another stretch of the line than its own bend is
+placed again, the astray numbers first, by their bends (farther out, then overlapping least, never
+across another stretch). A map saved before keeps the turn-order places
+(`TrackMapParams.legacyCornerLabelsInTurnOrder`).
 
 ### Getting turn names right before the driver types them (#551)
 
