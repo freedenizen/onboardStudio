@@ -128,6 +128,10 @@ final class LapAnalysisUITests: OnboardStudioUITestCase {
             laps.frame.maxY, delta.frame.minY + 1,
             "In the narrowest window (\(logbook.frame.width) wide) the lap list \(laps.frame) is not above "
                 + "the charts \(delta.frame)")
+        // Above the charts the list keeps its least height, five laps or so under the session's
+        // heading, not two rows (#870): `LapAnalysisView.lapListMinimumHeight`.
+        XCTAssertGreaterThanOrEqual(
+            laps.frame.height, 179, "Above the charts the lap list \(laps.frame) is too short for five laps")
     }
 
     /// The lap list meets neither the delta-T trace nor Go to Corner, and stays in the window.
