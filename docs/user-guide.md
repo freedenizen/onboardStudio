@@ -106,7 +106,8 @@ project:
 2. **Add the data.** Either **Add Data File…** (**⇧⌘D**) with a RaceChrono export, GPX, FIT, CSV
    or similar, or, for a GoPro clip, select the video and press **Use Embedded GPS** to use the
    GPS, accelerometer and gyro the camera recorded. A DJI or Garmin log next to the clip appears as
-   **Use Sidecar Data**.
+   **Use Sidecar Data**. A long log takes some seconds to read: while it does, a line at the foot
+   of the window says *Reading* and the file's name, and the gauges fill in when it is done.
 3. **Line the data up with the video.** Onboard Studio does this by itself the moment a data file
    is added to a project that has a video, and the status line says how. When the log has a clock
    (RaceChrono, GPX, FIT, DJI…) and the camera's clock puts the video inside the log, the two
