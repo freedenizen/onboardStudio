@@ -46,6 +46,15 @@ struct EditorView: View {
                     // file each get a lane (#868); the preview's minimum is kept back from it.
                     TimelineView(editor: editor)
                         .layoutPriority(1)
+                        // Over the foot of the timeline, where the file's own lane is, rather than a
+                        // row of its own: a row that came and went with every read changed the
+                        // column's least height, and on CI's screen the window then left the
+                        // screen and AppKit stopped the app (#877). An overlay takes no height.
+                        .overlay(alignment: .bottom) {
+                            if !editor.dataFilesBeingRead.isEmpty {
+                                DataReadingLine(names: editor.dataFilesBeingRead)
+                            }
+                        }
                     StatusLineView(editor: editor)
                 }
             }
@@ -253,9 +262,6 @@ struct StatusLineView: View {
     @Bindable var editor: EditorModel
 
     var body: some View {
-        if !editor.dataFilesBeingRead.isEmpty {
-            DataReadingLine(names: editor.dataFilesBeingRead)
-        }
         if editor.statusMessage != nil || editor.showActivity {
             HStack(spacing: 8) {
                 Image(systemName: "info.circle").foregroundStyle(.secondary).accessibilityHidden(true)
@@ -290,7 +296,8 @@ struct StatusLineView: View {
 
 /// A data file being read for the first time, with a spinner: a long file takes some seconds, and
 /// until it is read the preview has nothing of it to show — the gauges stood empty on a black
-/// picture with nothing to say why (#870).
+/// picture with nothing to say why (#870). Laid over the foot of the timeline, so it never
+/// changes the window's least height (#877).
 struct DataReadingLine: View {
     let names: [String]
 
@@ -304,6 +311,7 @@ struct DataReadingLine: View {
         }
         .padding(.horizontal, 10).padding(.vertical, 5)
         .background(.bar)
+        .overlay(alignment: .top) { Divider() }
         .accessibilityElement(children: .combine)
     }
 
