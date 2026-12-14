@@ -16,14 +16,21 @@ struct SessionOtherLoggers: View {
                 let name = URL(fileURLWithPath: file.path).lastPathComponent
                 HStack(spacing: 6) {
                     Image(systemName: "doc.text").foregroundStyle(.secondary).accessibilityHidden(true)
+                    // The name gives way, not the buttons: at the detail's first width a long name
+                    // broke Show in Finder over two lines (#870). Its whole name is in the help tag.
                     Text(name)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                         .accessibilityIdentifier("logbook.otherLogger.\(name)")
-                        .help("Kept with this session as another logger of the same drive: not a session of its own")
+                        .help(
+                            "\(name): kept with this session as another logger of the same drive, not a session "
+                                + "of its own")
                     Spacer(minLength: 8)
                     Button("Show in Finder") {
                         if let url = file.resolve() { NSWorkspace.shared.activateFileViewerSelecting([url]) }
                     }
                     .buttonStyle(.link)
+                    .fixedSize()
                     .disabled(file.resolve() == nil)
                     .help(
                         file.resolve() == nil
@@ -37,6 +44,7 @@ struct SessionOtherLoggers: View {
                         save(changed)
                     }
                     .buttonStyle(.link)
+                    .fixedSize()
                     .help("No longer keep \(name) with this session. The file itself is not touched")
                     .accessibilityLabel("Remove \(name) from Session")
                     .accessibilityIdentifier("logbook.otherLogger.remove.\(name)")
