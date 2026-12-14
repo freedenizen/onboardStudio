@@ -86,7 +86,11 @@ extension EditorModel {
         statusMessage = "Analysing video motion…"
         motionSyncProgress = 0
         motionSyncTask = Task {
-            defer { motionSyncTask = nil }
+            defer {
+                motionSyncTask = nil
+                // A video's crop waits for the line-up of the data added with it (#867).
+                applyPendingFill()
+            }
             do {
                 let suggestion = try await Task.detached(priority: .userInitiated) {
                     try await MotionSync.suggest(

@@ -91,9 +91,12 @@ extension EditorModel {
     /// play with a bar either side, the default layout's gauges half on each.
     ///
     /// **Only for a video the user just added**, as a step of Undo of its own: opening a saved
-    /// project never crops anything.
+    /// project never crops anything. Always its own step, so Undo Fill the Frame puts the bars back
+    /// at once (#705); with a data file in the same addition it waits for what follows the data —
+    /// its sync, a motion sync under way, its circuit — so that all of that is folded into the
+    /// addition's step first (#867) and the crop is the step after it.
     func applyPendingFill() {
-        guard !pendingFill.isEmpty, let loaded else { return }
+        guard !pendingFill.isEmpty, let loaded, !addedDataIsPending, motionSyncTask == nil else { return }
         let sizes = loaded.mediaInfo.filter(\.value.hasVideo).mapValues {
             PictureSize(width: $0.width, height: $0.height)
         }
@@ -102,12 +105,9 @@ extension EditorModel {
         guard !ready.isEmpty else { return }
         pendingFill.removeAll(where: ready.contains)
         var filled: [String] = []
-        // Part of adding them when they came with a data file (#867); by themselves, a step of its own.
-        asPartOfAdding(ready) {
-            edit("Fill the Frame") { project in
-                for id in ready where project.fillFrame(withNew: id, sizes: sizes) {
-                    filled.append(project.input(id)?.label ?? "The video")
-                }
+        edit("Fill the Frame") { project in
+            for id in ready where project.fillFrame(withNew: id, sizes: sizes) {
+                filled.append(project.input(id)?.label ?? "The video")
             }
         }
         guard !filled.isEmpty else { return }
@@ -207,13 +207,12 @@ extension EditorModel {
         }
         guard !files.isEmpty else { return }
         let hasData = !project.dataInputs.isEmpty
-        // A Logbook session's own file is the Logbook's already: there is nothing to ask of it.
-        guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), hasData || files.count > 1, !fromLogbook
-        else {
+        guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), hasData || files.count > 1 else {
             addingFiles { files.forEach { addDataInput(at: $0, fromLogbook: fromLogbook) } }
             return
         }
-        askWhoseFiles(files, projectHasData: hasData)
+        // A file from the Logbook is asked about only if the Logbook no longer knows it (#853).
+        askWhoseFiles(files, projectHasData: hasData, fromLogbook: fromLogbook)
     }
 
     /// Adds the data file at `url` as an input, one step of Undo, and enters it in the logbook once

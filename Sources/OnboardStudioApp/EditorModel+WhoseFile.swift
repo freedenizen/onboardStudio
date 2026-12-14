@@ -14,6 +14,11 @@ struct WhoseFileRequest: Identifiable {
     let thisSession: String?
     /// The cars the Logbook knows, to file a new session under without retyping.
     let knownCars: [String]
+    /// The files added with these that need no question: they wait for the answers and go into the
+    /// project with them, one step of Undo with what follows them (#867); Cancel adds these alone.
+    var unasked: [URL] = []
+    /// The files came from the Logbook: a session added to the project (#869).
+    var fromLogbook = false
 
     /// Whether every row has what its answer needs: a session chosen for *Another Session*.
     var isComplete: Bool { rows.allSatisfy { $0.answer != .anotherSession || $0.session != nil } }
@@ -54,9 +59,11 @@ struct WhoseFileRow: Identifiable {
 
 extension EditorModel {
     /// Reads the files (their bytes, whether the Logbook knows them, their clocks) away from the
-    /// main thread, adds at once those that need no question — the project's first data file, a
-    /// file the Logbook knows, one that cannot be read — and asks about the rest in one sheet.
-    func askWhoseFiles(_ files: [URL], projectHasData: Bool) {
+    /// main thread and asks about those that need a question in one sheet. Those that need none —
+    /// the project's first data file, a file the Logbook knows, one that cannot be read — are added
+    /// at once when nothing is asked, and with the answers when something is (#867). A file from the
+    /// Logbook is asked about as any other when the Logbook no longer knows it (#853, #869).
+    func askWhoseFiles(_ files: [URL], projectHasData: Bool, fromLogbook: Bool = false) {
         let note = files.count == 1 ? "Reading \(files[0].lastPathComponent)…" : "Reading \(files.count) data files…"
         statusMessage = note
         let logbook = AppLogbook.shared
@@ -88,8 +95,10 @@ extension EditorModel {
                 }
             if statusMessage == note { statusMessage = nil }
             presentWhoseFiles(
-                readings, projectHasData: projectHasData, firstClock: firstClock, thisSession: thisSession,
-                entries: entries)
+                readings,
+                WhoseFileContext(
+                    projectHasData: projectHasData, firstClock: firstClock, thisSession: thisSession, entries: entries,
+                    fromLogbook: fromLogbook))
         }
     }
 
@@ -117,42 +126,53 @@ extension EditorModel {
         var car: String? { if case .existing(let entry) = self { entry.car } else { nil } }
     }
 
-    private func presentWhoseFiles(
-        _ readings: [(URL, ProjectLogbook.Reading?)], projectHasData: Bool, firstClock: ClosedRange<Double>?,
-        thisSession: ThisSession?, entries: [LogbookEntry]
-    ) {
+    /// What the question is asked against.
+    struct WhoseFileContext {
+        let projectHasData: Bool
+        let firstClock: ClosedRange<Double>?
+        let thisSession: ThisSession?
+        let entries: [LogbookEntry]
+        let fromLogbook: Bool
+    }
+
+    private func presentWhoseFiles(_ readings: [(URL, ProjectLogbook.Reading?)], _ context: WhoseFileContext) {
         // With no data yet, the first file is the project's first, and its clock is the session's.
-        let firstClock = projectHasData ? firstClock : readings.first?.1?.clock
+        let firstClock = context.projectHasData ? context.firstClock : readings.first?.1?.clock
+        let thisSession = context.thisSession
         let car = project.details.car.isEmpty ? thisSession?.car ?? "" : project.details.car
         var rows: [WhoseFileRow] = []
-        // The files added without a question are one addition (#867).
-        addingFiles {
-            for (index, (url, reading)) in readings.enumerated() {
-                let isFirst = !projectHasData && index == 0
-                guard let reading, !isFirst, ProjectLogbook.asks(about: reading, projectHasData: true) else {
-                    addDataInput(at: url)
-                    continue
-                }
-                var proposal = WhoseFile.proposal(file: reading.clock, first: firstClock)
-                if proposal == .thisSession, thisSession == nil { proposal = .newSession }
-                let near = WhoseFile.sessions(near: reading.date, in: entries)
-                rows.append(
-                    WhoseFileRow(
-                        url: url, proposal: proposal, answer: proposal, car: car, session: near.sameDay.first?.id,
-                        clockNote: Self.clockNote(file: reading.clock, first: firstClock, proposal: proposal),
-                        sameDay: near.sameDay, otherSessions: near.others))
+        var unasked: [URL] = []
+        for (index, (url, reading)) in readings.enumerated() {
+            let isFirst = !context.projectHasData && index == 0
+            guard let reading, !isFirst, ProjectLogbook.asks(about: reading, projectHasData: true) else {
+                unasked.append(url)
+                continue
             }
+            var proposal = WhoseFile.proposal(file: reading.clock, first: firstClock)
+            if proposal == .thisSession, thisSession == nil { proposal = .newSession }
+            let near = WhoseFile.sessions(near: reading.date, in: context.entries)
+            rows.append(
+                WhoseFileRow(
+                    url: url, proposal: proposal, answer: proposal, car: car, session: near.sameDay.first?.id,
+                    clockNote: Self.clockNote(file: reading.clock, first: firstClock, proposal: proposal),
+                    sameDay: near.sameDay, otherSessions: near.others))
         }
-        guard !rows.isEmpty else { return }
+        guard !rows.isEmpty else {
+            addingFiles { unasked.forEach { addDataInput(at: $0, fromLogbook: context.fromLogbook) } }
+            return
+        }
         whoseFileRequest = WhoseFileRequest(
-            rows: rows, thisSession: thisSession?.title, knownCars: LogbookModel.shared.knownCars)
+            rows: rows, thisSession: thisSession?.title, knownCars: LogbookModel.shared.knownCars, unasked: unasked,
+            fromLogbook: context.fromLogbook)
     }
 
     /// The sheet's Add: each file the answers keep is added, to be filed as answered once it has
     /// loaded. Cancel adds none and leaves nothing to undo.
     func addAnswered(_ request: WhoseFileRequest) {
         whoseFileRequest = nil
+        // With the files that needed no question, first, as one addition (#867).
         addingFiles {
+            request.unasked.forEach { addDataInput(at: $0, fromLogbook: request.fromLogbook) }
             for row in request.rows {
                 guard let owner = row.owner else { continue }
                 addDataInput(at: row.url, owner: owner)
@@ -160,6 +180,17 @@ extension EditorModel {
         }
         let left = request.rows.filter { $0.answer == .dontAdd }.map(\.name)
         if !left.isEmpty { statusMessage = "Left \(left.formatted(.list(type: .and))) out of the project." }
+    }
+
+    /// The sheet's Cancel: none of the files asked about, and the files that needed no question
+    /// all the same, as one addition.
+    func cancelWhoseFiles(_ request: WhoseFileRequest) {
+        whoseFileRequest = nil
+        addingFiles { request.unasked.forEach { addDataInput(at: $0, fromLogbook: request.fromLogbook) } }
+        statusMessage =
+            request.unasked.isEmpty
+            ? "Added no data files."
+            : "Left \(request.rows.map(\.name).formatted(.list(type: .and))) out of the project."
     }
 
     /// "Test Circuit, 31 Dec 2025, GR86".

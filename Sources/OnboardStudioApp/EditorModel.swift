@@ -354,8 +354,7 @@ final class EditorModel {
                         errorMessage = nil
                     }
                     // This pass first reads a file just added: what binds to it is part of adding it (#867).
-                    let readsAddedFile = addedFileIsPending
-                    applyPendingFill()
+                    let readsAddedFile = addedDataIsPending
                     applyPendingAutoSync()
                     applyPendingTrackDefinition()
                     applyPendingDetails()
@@ -364,6 +363,8 @@ final class EditorModel {
                     syncRunsToLogbook()
                     relinkThroughLogbook()
                     bindEmptyChannels(followingAddition: readsAddedFile)
+                    // Last, after the data's follow-ups have joined its step: a step of its own (#705).
+                    applyPendingFill()
                 } else {
                     compilePending = true  // superseded by a newer edit
                 }

@@ -1,25 +1,28 @@
-import AppKit
 import Foundation
 import ProjectModel
 
 // MARK: - Adding files is one step of Undo (#867)
 
 extension EditorModel {
+    /// Where the document stands: its count of steps of Undo and of saves.
+    var documentMark: FileAddition.Mark { FileAddition.Mark(step: document.undoSteps, saves: document.saves) }
+
     /// Runs `body`, an action of the user's that adds files to the project, as one addition: what
     /// the app then does to the files by itself, once they have loaded, is part of its step of
     /// Undo (`FileAddition`). Actions nest; the outermost one stamps the addition.
     func addingFiles(_ body: () -> Void) {
-        addition.begin()
+        addition.begin(at: documentMark)
         body()
-        addition.end(atStep: document.undoSteps)
+        addition.end(at: documentMark, name: document.lastStepName)
     }
 
-    /// Whether a file of the last addition still waits for what follows its first reading.
-    var addedFileIsPending: Bool {
+    /// Whether a data file of the last addition still waits for what follows its first reading —
+    /// its sync, its circuit, its details, its entry in the logbook. One that cannot be read waits
+    /// for nothing.
+    var addedDataIsPending: Bool {
         let pending =
-            [pendingAutoSync, pendingTrackLookup, pendingDetails].compactMap(\.self) + pendingFill
-            + pendingLogbook.map(\.id)
-        return pending.contains(where: addition.inputs.contains)
+            [pendingAutoSync, pendingTrackLookup, pendingDetails].compactMap(\.self) + pendingLogbook.map(\.id)
+        return pending.contains { addition.inputs.contains($0) && project.input($0) != nil && problems[$0] == nil }
     }
 
     /// The action under way added `id`.
@@ -29,20 +32,18 @@ extension EditorModel {
     /// that added them while that step is still the latest (#867): its edits are folded into it,
     /// with no step of their own. Otherwise they are steps of their own, named as they always were.
     ///
+    /// The latest by the document's count, and by the undo manager itself, which also holds what
+    /// was registered without the document: it can undo, and its Undo is the addition's own.
+    ///
     /// Only for what follows from adding a file. The same commands chosen by hand — Auto-Sync by
-    /// Motion in the inspector, a suggested start/finish — never go through here.
+    /// Motion in the inspector, a suggested start/finish — never go through here, and neither does
+    /// a video's crop to fill the frame (#705).
     func asPartOfAdding(_ ids: some Sequence<InputID>, _ body: () -> Void) {
-        guard !foldingIntoAddition, addition.takesIn(ids, atStep: document.undoSteps) else { return body() }
-        let before = project
+        guard !foldingIntoAddition, addition.takesIn(ids, at: documentMark), let undoManager, undoManager.canUndo,
+            undoManager.undoActionName == addition.name
+        else { return body() }
         foldingIntoAddition = true
         body()
         foldingIntoAddition = false
-        // A change with no step of Undo does not mark the document edited by itself. It is, by the
-        // step that added the file — unless the project was saved meanwhile.
-        guard project != before,
-            let document = window.flatMap({ NSDocumentController.shared.document(for: $0) }),
-            !document.isDocumentEdited
-        else { return }
-        document.updateChangeCount(.changeDone)
     }
 }

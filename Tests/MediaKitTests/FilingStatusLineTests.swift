@@ -83,4 +83,26 @@ struct FilingStatusLineTests {
                     .hasPrefix("Kept racechrono-v3-noisy.csv with ") == true)
         }
     }
+
+    /// A session's file added from the Logbook is asked about as any file is (#853): with no
+    /// question while the Logbook knows it, and asked once it does not — removed since, or changed
+    /// past knowing — so the drive is not counted twice.
+    @Test func aSessionsFileIsAskedAboutOnlyWhenTheLogbookNoLongerKnowsIt() throws {
+        try withLogbook { logbook in
+            let url = Self.fixtures.appending(path: "racechrono-v3.csv")
+            let filing = try ProjectLogbook.file(request("racechrono-v3.csv"), as: nil, thisSession: nil, into: logbook)
+            guard case .entered(let enrolment) = filing else {
+                Issue.record("the file was not entered")
+                return
+            }
+            let known = try ProjectLogbook.read(url, logbook: logbook)
+            #expect(known.known?.id == enrolment.entry.id)
+            #expect(!ProjectLogbook.asks(about: known, projectHasData: true))
+
+            try logbook.remove(id: enrolment.entry.id)
+            let unknown = try ProjectLogbook.read(url, logbook: logbook)
+            #expect(unknown.known == nil)
+            #expect(ProjectLogbook.asks(about: unknown, projectHasData: true))
+        }
+    }
 }
