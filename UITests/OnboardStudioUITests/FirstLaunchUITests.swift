@@ -174,6 +174,41 @@ final class LapUITests: OnboardStudioUITestCase {
         XCTAssertTrue(window.contains(bar.frame), "The data bar reaches out of the window: \(bar.frame) in \(window)")
         XCTAssertEqual(bar.value as? String, "4 laps")
     }
+
+    /// Two data files have a lane each, one under the other, each bar with its own name. They
+    /// shared one lane, their names and lap marks drawn over each other (#868). A click on a bar
+    /// selects that file alone.
+    @MainActor
+    func testTwoDataFilesHaveALaneEach() throws {
+        launch()
+        addFixtureVideo()
+        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        XCTAssertTrue(sidebarInput("line-up-logger").waitForExistence(timeout: Self.timeout), "First file not listed")
+        answerWhoseFile("line-up-ecu.csv", with: "This Session")
+        XCTAssertTrue(sidebarInput("line-up-ecu").waitForExistence(timeout: Self.timeout), "Second file not listed")
+
+        let bars = app.descendants(matching: .any)
+        let first = bars.matching(identifier: "timeline.data.line-up-logger").firstMatch
+        let second = bars.matching(identifier: "timeline.data.line-up-ecu").firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: Self.timeout), "No bar for the first file")
+        XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "No bar for the second file")
+        XCTAssertEqual(first.label, "line-up-logger")
+        XCTAssertEqual(second.label, "line-up-ecu")
+        XCTAssertLessThanOrEqual(
+            first.frame.maxY, second.frame.minY,
+            "The second file's bar is not in a lane under the first's: \(first.frame), \(second.frame)")
+        let window = app.windows.firstMatch.frame
+        XCTAssertTrue(window.contains(second.frame), "The second lane is out of the window: \(second.frame)")
+
+        // Each bar selects its own file, which the inspector then shows.
+        let label = app.textFields["input.label"]
+        repeatUntil(label, matches: NSPredicate(format: "value == 'line-up-ecu'"), "The second bar's file") {
+            second.click()
+        }
+        repeatUntil(label, matches: NSPredicate(format: "value == 'line-up-logger'"), "The first bar's file") {
+            first.click()
+        }
+    }
 }
 
 // ci-shard: 2

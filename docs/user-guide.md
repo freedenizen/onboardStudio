@@ -956,7 +956,7 @@ instead](#starting-from-files-instead) covers the rest. This chapter is the edit
   and lower the number field you are in (⇧↑ and ⇧↓ select text there, as they do in any field).
 - **Transport and timeline (below the preview)**: play, step, scrub. The timeline has a time
   ruler (click or drag it to scrub), a marker lane ([Markers](#markers)), a lane with one bar per video, a lane
-  with one bar per data file showing where its laps fall ([Laps](#laps)), and the segment strip ([The timeline](#the-timeline)).
+  for each data file showing where its laps fall ([Laps](#laps)), and the segment strip ([The timeline](#the-timeline)).
   Drag a video bar to move it, drag its left or right edge to trim it (the head trim keeps the
   picture where it was), click it to select the video. A click anywhere in the video or data lanes
 also puts the playhead where you clicked, as in any editor. The magnet button (N) snaps drags to other
@@ -1808,6 +1808,14 @@ command cannot disagree with another about where the cut goes.
 Each data file gets a bar on the timeline with a divider at every lap, numbered where there is
 room. The laps come from the file's own timing, so re-syncing the data slides its laps along with
 it rather than leaving them behind.
+
+Every data file has a lane of its own, in the order the files are listed on the left, with its name
+at the right-hand end of its bar. With a second logger in the project — an ECU or CAN log of the same
+drive (*A second logger* under [Videos](#videos)) — the two bars sit one above the other, each placed by
+its own sync, so you can see where each begins and where their laps fall against the other's and
+against the video. Click a bar to select that file and see it in the inspector. The timeline grows by
+a lane for each file up to three. With four or more, or in a window too short to leave the preview a
+usable size, the lanes keep their height and scroll up and down.
 
 **⌥↑** and **⌥↓** jump to the previous and next lap (**Marker ▸ Previous / Next Lap**), reporting
 the lap number and its time in the status line. Going back from mid-lap lands on the start of the
