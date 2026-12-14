@@ -162,8 +162,8 @@ final class EditorModel {
     /// Data inputs added by the user that go into the logbook once they have loaded (#349), in the
     /// order they were added, so the project's first is entered before a file kept on its session;
     /// with whose the user said each is when they were asked (#841), `nil` for a file entered as it
-    /// always was.
-    var pendingLogbook: [(id: InputID, owner: ProjectLogbook.Owner?)] = []
+    /// always was; and whether the file came from the Logbook, a session's own (#869).
+    var pendingLogbook: [PendingLogbookEntry] = []
     var relinkedThroughLogbook = false
 
     /// Called after every compile: applies a pending timestamp sync when the clocks allow it.

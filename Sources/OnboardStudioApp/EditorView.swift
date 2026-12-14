@@ -143,7 +143,7 @@ struct EditorView: View {
         editor.nameAfterSession(ProjectNaming.projectName(title: request.entry.title, date: request.entry.date))
         if let template = request.template, editor.project.displayObjects.isEmpty { editor.apply(template) }
         if !request.clips.isEmpty { editor.addVideos(at: request.clips) }
-        if let url = request.entry.resolveFile() { editor.addData(at: url) }
+        if let url = request.entry.resolveFile() { editor.addData(at: url, fromLogbook: true) }
         // Adding a data file selects it, for whoever added it by hand. Here nobody did: a first
         // project opened on Start position in file, Offset in project and Play speed (#668). With
         // nothing selected the inspector is the project's own.

@@ -48,6 +48,13 @@ final class SessionProjectNameUITests: OnboardStudioUITestCase {
             "The project's name does not end in a time: \(projectName)")
         XCTAssertFalse(projectName.contains(":"), "A colon cannot stand in a file's name: \(projectName)")
         XCTAssertFalse(app.windows["Untitled"].exists, "The project is still Untitled")
+        // Its data file is the session's own: the project says nothing of its being in the logbook,
+        // which is for a file added by hand (#869).
+        let already = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value CONTAINS[c] 'already in the logbook'"), object: statusLine)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [already], timeout: 5), .timedOut,
+            "A project made from a session says its file is already in the logbook")
 
         // Another from the same session is numbered, as a second Untitled is.
         menu("Window", "Logbook")

@@ -180,21 +180,25 @@ extension EditorModel {
     }
 
     /// Adds a data file, asking first whose it is when the project has data already (#841).
-    func addData(at url: URL) { addDataFiles([url]) }
+    /// `fromLogbook`: the file is a Logbook session's own — a project made from the session, or the
+    /// session added to this one — so its being in the logbook is no news (#869).
+    func addData(at url: URL, fromLogbook: Bool = false) { addDataFiles([url], fromLogbook: fromLogbook) }
 
     /// Adds data files chosen or dropped together. A file no importer knows is refused in words, as
     /// the Logbook refuses it (#668). When the Logbook is filled from projects and the project has
     /// data already — or after the first of several — the files the Logbook does not know are asked
     /// about in one sheet (`askWhoseFiles`); the rest are added at once.
-    func addDataFiles(_ urls: [URL]) {
+    func addDataFiles(_ urls: [URL], fromLogbook: Bool = false) {
         var files: [URL] = []
         for url in urls {
             if let refusal = DataFileCheck.refusal(of: url) { statusMessage = refusal } else { files.append(url) }
         }
         guard !files.isEmpty else { return }
         let hasData = !project.dataInputs.isEmpty
-        guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), hasData || files.count > 1 else {
-            files.forEach { addDataInput(at: $0) }
+        // A Logbook session's own file is the Logbook's already: there is nothing to ask of it.
+        guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), hasData || files.count > 1, !fromLogbook
+        else {
+            files.forEach { addDataInput(at: $0, fromLogbook: fromLogbook) }
             return
         }
         askWhoseFiles(files, projectHasData: hasData)
@@ -202,7 +206,7 @@ extension EditorModel {
 
     /// Adds the data file at `url` as an input, one step of Undo, and enters it in the logbook once
     /// it has loaded — as `owner` says, when the user was asked whose it is.
-    func addDataInput(at url: URL, owner: ProjectLogbook.Owner? = nil) {
+    func addDataInput(at url: URL, owner: ProjectLogbook.Owner? = nil, fromLogbook: Bool = false) {
         let input = Input(
             label: url.deletingPathExtension().lastPathComponent,
             source: MediaReference.make(for: url, relativeTo: fileURL), kind: .data(DataInputSettings()))
@@ -215,7 +219,7 @@ extension EditorModel {
         pendingAutoSync = input.id
         pendingTrackLookup = input.id
         pendingDetails = input.id
-        pendingLogbook.append((input.id, owner))
+        pendingLogbook.append(PendingLogbookEntry(id: input.id, owner: owner, fromLogbook: fromLogbook))
     }
 
     func addImage(at url: URL) {
