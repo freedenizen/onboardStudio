@@ -9,27 +9,51 @@ struct DataAlignmentRow: View {
     let input: Input
 
     var body: some View {
-        if let reference = editor.alignmentReference(for: input.id) {
-            let roles = editor.sharedRoles(input.id, reference.id)
-            if roles.isEmpty {
-                // Shared channels that only count up, barely change or hold a few states are left
-                // out (#842): they match anywhere.
-                Text(
-                    "\(input.label) and \(reference.label) record no channel in common that changes enough to "
-                        + "line them up by."
-                )
-                .font(.caption).foregroundStyle(.secondary)
-            } else {
-                Menu("Line Up with \(reference.label)") {
-                    ForEach(roles, id: \.self) { role in
-                        Button("By \(role.displayName)") { editor.lineUp(input.id, with: reference.id, by: role) }
-                    }
-                }
-                .help("Slide this file along until a channel both files recorded reads the same — RPM, else speed")
-                .accessibilityIdentifier("sync.lineUp")
+        // The project's first data file is what the others are lined up with: nothing to show.
+        if editor.alignmentReference(for: input.id) != nil {
+            switch editor.lineUpChoice(for: input.id) {
+            case .ready:
+                LineUpMenu(editor: editor, dataID: input.id)
+                    .accessibilityIdentifier("sync.lineUp")
                 Text("For a second logger whose clock disagrees: an ECU log, a CAN logger.")
                     .font(.caption).foregroundStyle(.secondary)
+            case .unavailable(let reason):
+                Text(reason).font(.caption).foregroundStyle(.secondary)
             }
         }
+    }
+}
+
+/// **Line Up with** a data file's channels, one menu wherever it is offered (#865): the file's
+/// Synchronization in the inspector, its right-click menu in the sidebar, and the Session menu for
+/// the data file selected. With nothing to line up, it is a dimmed item whose help tag says why.
+struct LineUpMenu: View {
+    /// The project; `nil` in the Session menu while no project is in front.
+    let editor: EditorModel?
+    /// The data file to line up; `nil` when none is selected.
+    let dataID: InputID?
+
+    var body: some View {
+        switch choice {
+        case .ready(let reference, let roles):
+            Menu("Line Up with \(reference.label)") {
+                // Each channel as the rest of the app names it: "Lateral G", "front_brake (CAN bus)".
+                ForEach(roles, id: \.self) { role in
+                    Button("By \(role.pickerTitle)") {
+                        if let dataID { editor?.lineUp(dataID, with: reference.id, by: role) }
+                    }
+                }
+            }
+            .help("Slide this file along until a channel both files recorded reads the same — RPM, else speed")
+        case .unavailable(let reason):
+            Button("Line Up with First Data File") {}
+                .disabled(true)
+                .help(reason)
+        }
+    }
+
+    private var choice: EditorModel.LineUpChoice {
+        editor?.lineUpChoice(for: dataID)
+            ?? .unavailable(reason: "Select a second data file in a project to line it up with the project's first.")
     }
 }

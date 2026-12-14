@@ -135,7 +135,19 @@ project:
      session, so the file is probably another session's.
 
    After either question the file is lined up for now, but never called a good match: **Edit ▸
-   Undo** takes it back, and **Add Data File…** adds the right one.
+   Undo Line Up Data from Another Session** takes the line-up back, and **Add Data File…** adds the
+   right one.
+
+   Adding a data file is one step of **Edit ▸ Undo**, *Undo Add Data*, with everything Onboard
+   Studio does to it by itself once it has read it: the line-up, the start/finish and sectors from
+   your saved definition of the circuit, the details it fills in, the gauges that take its
+   channels. One Undo takes the file out with all of it, and **Edit ▸ Redo** puts it all back. A
+   video dropped with the file is part of the same step, except its crop to fill the frame, which
+   comes after it as **Undo Fill the Frame**. The line-up that asks whether the file is the video's
+   stays a step of its own too, so that Undo can take back just that. If you change something else
+   or save before the file has been read, what follows is a step of its own after all, named for
+   what it did. **Auto-Sync by Motion** pressed later, or a definition applied by hand,
+   is always a step of its own.
 4. **Add gauges.** **Project ▸ Apply Template ▸ Classic Dash** gives a speedometer, tachometer,
    track map, g-force plot and lap timer at once; **Add Object** adds them one by one. Drag objects
    on the preview to move them, drag the handles to resize, and tune them in the inspector on the
@@ -863,12 +875,17 @@ it **Belongs to**, a row for each file:
   second pop-up that lists that day's sessions first.
 - **Don’t Add**: that file is not added. **Cancel** adds none of them.
 
+Files added together with them that need no question — the project's first, one the logbook
+knows — wait for the sheet and go into the project with the answers, as one step of **Edit ▸
+Undo**; **Cancel** adds those alone.
+
 The sheet proposes *This Session* when the file's clock ran while the project's first file was
 recording, and *New Session* when it did not, and says so under the file's name; a second logger's
 clock is often wrong, so check it. *This Session* is offered only when the project's first data
 file is in the logbook, or is about to be. A file the logbook already has is found again without a
 question, as what it is there — a session's file, or another logger of a session, never the other
-way round — and the status line says it is already in the logbook. A session's other loggers are listed in its
+way round — and the status line says it is already in the logbook, unless it came from the Logbook
+itself: a project made from a session, or **Add to Current Project**, says nothing of it. A session's other loggers are listed in its
 detail in the Logbook under **Other Loggers**, each with **Show in Finder** and **Remove from
 Session**, which **Edit ▸ Undo** takes back. Keeping a file with a session from the project's
 window is a step of the Logbook window's Undo too, once that window has been open.
@@ -883,7 +900,8 @@ window can be made wider or taller. The
 **Session** menu, between View and Project, acts on the session whose detail is on show, as the
 buttons at the foot of the detail do: **New Project from Session** (⇧⌘N, with the template the last
 New Project used) or **New Project from Session with Template**, **Add to Current Project**,
-**Coach…** (⌃⌘C), **Replay…**, **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
+**Line Up with *the first file*** (for the data file selected in the project in front: a session's
+second logger, see [Videos](#videos)), **Coach…** (⌃⌘C), **Replay…**, **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
 (⇧⌘R), **Move to Day** and **Remove from Logbook** (⌘⌫ while the table of sessions has the keyboard;
 in a text field ⌘⌫ deletes to the start of the line, as it does everywhere). With several sessions
 selected, Move to Day and Remove act on all of them.
@@ -1013,12 +1031,18 @@ synchronized, the first sample's own number, which is the one to start from.
 **A second logger.** An ECU or CAN logger's file has RPM, throttle and pressures but often no GPS,
 and its clock seldom agrees with the GPS logger's. Added to the project, it is asked about: answer
 **This Session**, and the logbook keeps it with the session rather than counting the drive twice
-([Projects and the Logbook](#projects-and-the-logbook)). Select it: its *Synchronization* section
-offers **Line Up with *the first file*** and a menu of the channels both recorded, RPM first, then
-speed, throttle and G, then any your logger named itself. Only channels that can place one file
-against the other are offered: one that barely changes, only counts up (a fragment number, an
-elapsed time) or steps between a few states (a GPS fix type, a satellite count) reads alike wherever
-the file is slid to, so it is left out. Choose one and the file slides along until that channel
+([Projects and the Logbook](#projects-and-the-logbook)). **Line Up with *the first file*** is a
+menu of the channels both files recorded, RPM first, then speed, throttle and G, then any your
+logger named itself, each named as everywhere else in the app (*front_brake (CAN bus)*). It is in
+three places: the second file's *Synchronization* section in the inspector, the file's right-click
+menu in the sidebar (beside **Remove**), and the **Session** menu for the data file selected. For the
+project's first file, or with no second file to line up, the Session menu's item is dimmed and its
+help tag says why. Only channels that can place one file against the other are offered. One that
+barely changes, only counts up (a fragment number, an elapsed time) or steps between a few states
+(a GPS fix type, a satellite count) reads alike wherever the file is slid to, so it is left out; so
+are the clock, the lap and the position, what Onboard Studio works out itself (the lap delta, the
+projected lap, the grip used) and what describes the GPS receiver rather than the car (its
+accuracy, its rate). Choose one and the file slides along until that channel
 reads as it does in the first, as one step of **Edit ▸ Undo**; the status line says where it now
 begins against the first and how well the two matched.
 

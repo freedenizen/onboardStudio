@@ -146,8 +146,10 @@ extension EditorModel {
 
     /// Every edit of the project goes through here: one undo step, named for the Edit menu.
     /// An edit that changes the unit a speed is drawn in takes its scale along, in that step (#668).
+    /// What the app does by itself to a file just added is folded into the step that added it
+    /// instead (`asPartOfAdding`, #867).
     func edit(_ name: String, _ change: (inout Project) -> Void) {
-        document.apply(undoManager, name: name) { [shown = shownSpeedUnits] project in
+        document.apply(foldingIntoAddition ? nil : undoManager, name: name) { [shown = shownSpeedUnits] project in
             change(&project)
             reshowSpeedScales(in: &project, from: shown)
         }
@@ -179,7 +181,15 @@ extension EditorModel {
 
     /// After data loads: template objects that name no channel take the one this logger offers,
     /// and a speedometer still on its preset dial is fitted to the file in the unit it shows (#487).
-    func bindEmptyChannels() {
+    ///
+    /// `followingAddition`: the data were just read for the first time since the user added them,
+    /// so the objects that take their channels are part of adding them (#867).
+    func bindEmptyChannels(followingAddition: Bool = false) {
+        guard followingAddition else { return bindEmptyChannelsNow() }
+        asPartOfAdding(addition.inputs) { bindEmptyChannelsNow() }
+    }
+
+    private func bindEmptyChannelsNow() {
         guard let summaries = loaded?.channelSummaries, !summaries.isEmpty else { return }
         var copy = project
         let bound = copy.bindEmptyChannels(summaries)

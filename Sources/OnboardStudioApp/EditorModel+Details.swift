@@ -14,7 +14,7 @@ extension EditorModel {
     func applyPendingDetails() {
         guard let id = pendingDetails, sessions[id] != nil else { return }
         pendingDetails = nil
-        fillDetails(from: id)
+        asPartOfAdding([id]) { fillDetails(from: id) }
     }
 
     /// Fills the blank details from data input `id`, never overwriting one already entered, and

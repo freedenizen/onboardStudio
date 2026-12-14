@@ -132,7 +132,7 @@ extension LogbookWindow {
 
     func addToCurrentProject(_ entry: LogbookEntry) {
         guard let editor = active.editor, let url = entry.resolveFile() else { return }
-        editor.addData(at: url)
+        editor.addData(at: url, fromLogbook: true)
         NSApp.activate()
     }
 }

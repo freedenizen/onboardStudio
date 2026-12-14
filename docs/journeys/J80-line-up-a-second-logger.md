@@ -8,9 +8,13 @@ file only by its timestamps or by hand, so its channels drifted against the lap.
    (J84, #841).
 2. Select the second file. Its **Synchronization** gains **Line Up with *first file***, a menu of the
    channels both files recorded that can place one against the other, RPM first, then speed,
-   throttle and G, then any the logger named itself. A channel that barely changes, only counts up
-   (a fragment number, an elapsed time) or steps between a few states (a fix type, a satellite
-   count) is not offered: it reads alike wherever the file is slid to.
+   throttle and G, then any the logger named itself, named as the app names it everywhere
+   (*front_brake (CAN bus)*). The same menu is on the file's right-click menu in the sidebar and in
+   the **Session** menu for the selected data file, dimmed for the first file (#865). A channel that
+   barely changes, only counts up (a fragment number, an elapsed time) or steps between a few states
+   (a fix type, a satellite count) is not offered: it reads alike wherever the file is slid to.
+   Neither is what the app works out itself (grip used, the lap delta) nor what describes the GPS
+   receiver (its accuracy, its rate), as a class (#865).
 3. Choose one. The second file slides along until that channel reads as it does in the first, and
    the status line says where it begins against the first and how well it matched (*Lined up by
    RPM: ecu begins 37.50 s after session (match 0.98)*). It is one step of **Edit ▸ Undo**.
@@ -20,5 +24,6 @@ file only by its timestamps or by hand, so its channels drifted against the lap.
 5. When the two files share less than 20 s of the channel, no score can be trusted: nothing moves,
    and the status line says the files share too little data and how much a match needs (#842).
 
-Tests: `DataAlignmentUITests.testASecondDataFileIsLinedUpByItsRPM` (on the `.line-up` fixture pair).
-Model: `DataAlignmentTests`, `DataAlignmentFixtureTests`.
+Tests: `DataAlignmentUITests.testASecondDataFileIsLinedUpByItsRPM`,
+`DataAlignmentUITests.testLineUpWithIsInTheFilesMenuAndTheSessionMenu` (on the `.line-up` fixture
+pair). Model: `DataAlignmentTests`, `DataAlignmentFixtureTests`, `DataAlignmentRolesTests`.

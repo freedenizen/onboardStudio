@@ -142,8 +142,11 @@ struct EditorView: View {
         // Called as the Logbook lists the session until it is saved, not "Untitled" (#481).
         editor.nameAfterSession(ProjectNaming.projectName(title: request.entry.title, date: request.entry.date))
         if let template = request.template, editor.project.displayObjects.isEmpty { editor.apply(template) }
-        if !request.clips.isEmpty { editor.addVideos(at: request.clips) }
-        if let url = request.entry.resolveFile() { editor.addData(at: url) }
+        // The clips and the file are one addition: what follows from the file is part of it (#867).
+        editor.addingFiles {
+            if !request.clips.isEmpty { editor.addVideos(at: request.clips) }
+            if let url = request.entry.resolveFile() { editor.addData(at: url, fromLogbook: true) }
+        }
         // Adding a data file selects it, for whoever added it by hand. Here nobody did: a first
         // project opened on Start position in file, Offset in project and Play speed (#668). With
         // nothing selected the inspector is the project's own.

@@ -6,6 +6,15 @@ import TelemetryKit
 
 // MARK: - Projects and the logbook (#349)
 
+/// A data file added to the project, to be entered in the logbook once it has loaded.
+struct PendingLogbookEntry {
+    let id: InputID
+    /// Whose the user said the file is, when they were asked (#841).
+    let owner: ProjectLogbook.Owner?
+    /// The file is a Logbook session's own, added from the Logbook (#869).
+    let fromLogbook: Bool
+}
+
 extension EditorModel {
     /// Called after every compile: a data file the user has just added is entered in the logbook
     /// (when the preference says so), the input remembers its entry, and blank details are filled
@@ -16,7 +25,8 @@ extension EditorModel {
     /// this session (#841) finds the session of the project's first data file already entered. A
     /// file still loading holds up those after it; one that cannot be read is not entered.
     func enterPendingInLogbook() {
-        while let (id, owner) = pendingLogbook.first {
+        while let pending = pendingLogbook.first {
+            let id = pending.id
             guard let input = project.input(id), problems[id] == nil else {
                 pendingLogbook.removeFirst()
                 continue
@@ -26,11 +36,17 @@ extension EditorModel {
             guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), input.dataSettings != nil else {
                 continue
             }
-            enterInLogbook(input, session: session, as: owner)
+            // The details it fills in are part of adding the file (#867).
+            asPartOfAdding([id]) {
+                enterInLogbook(input, session: session, as: pending.owner, fromLogbook: pending.fromLogbook)
+            }
         }
     }
 
-    private func enterInLogbook(_ input: Input, session: TelemetrySession, as owner: ProjectLogbook.Owner?) {
+    /// `fromLogbook`: the file is a Logbook session's own, added from the Logbook (#869).
+    private func enterInLogbook(
+        _ input: Input, session: TelemetrySession, as owner: ProjectLogbook.Owner?, fromLogbook: Bool
+    ) {
         guard let settings = input.dataSettings else { return }
         let id = input.id
         let url = dataFileURL(of: input)
@@ -54,21 +70,16 @@ extension EditorModel {
                 entry = enrolment.entry
                 name = "Add Session"
                 setLogbookLink(of: id) { $0.logbookEntryID = enrolment.entry.id }
-                statusMessage =
-                    enrolment.isNew
-                    ? "Entered \(enrolment.entry.title) in the logbook."
-                    : "\(url.lastPathComponent) is already in the logbook: \(Self.sessionTitle(enrolment.entry))."
-            case .joined(let session, let isNew):
+            case .joined(let session, _):
                 entry = session
                 name = "Add \(url.lastPathComponent) to Session"
                 setLogbookLink(of: id) { $0.joinedLogbookEntryID = session.id }
-                statusMessage =
-                    isNew
-                    ? "Kept \(url.lastPathComponent) with \(session.title) in the logbook, as another logger of that "
-                        + "session: it is not a session of its own."
-                    : "\(url.lastPathComponent) is already in the logbook, as another logger of "
-                        + "\(Self.sessionTitle(session))."
             }
+            let file = url.lastPathComponent
+            if let line = filing.statusLine(of: file, fromLogbook: fromLogbook, title: Self.sessionTitle) {
+                statusMessage = line
+            }
+
             syncFromDocument()
             fillDetails(fromEntry: entry)
             model.reload()

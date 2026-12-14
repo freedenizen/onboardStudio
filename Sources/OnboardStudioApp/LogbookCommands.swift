@@ -71,7 +71,7 @@ struct LogbookCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
-        CommandMenu("Session") { SessionMenuItems(logbook: logbook) }
+        CommandMenu("Session") { SessionMenuItems(logbook: logbook, editor: editor) }
         CommandGroup(after: .importExport) {
             // A whole day's files into the logbook, from wherever the user is: on the day chosen in
             // the Logbook, else each on the day its date and circuit say (#346, #450). It lives in
@@ -126,6 +126,8 @@ struct LogbookCommands: Commands {
 /// The Session menu: the buttons at the foot of a session's detail, in the menu bar.
 private struct SessionMenuItems: View {
     let logbook: LogbookCommandContext?
+    /// The project in front, for Line Up with on its selected data file (#865).
+    let editor: EditorModel?
 
     private var session: LogbookEntry? { logbook?.session }
 
@@ -144,6 +146,9 @@ private struct SessionMenuItems: View {
         .disabled(session == nil)
         Button("Add to Current Project") { act { logbook?.addToProject($0) } }
             .disabled(session == nil || logbook?.hasProject != true)
+        // A session's second logger in the project in front, lined up with its first (#865): where
+        // the new-user review looked for it before the file's inspector.
+        LineUpMenu(editor: editor, dataID: editor?.selectedInputID)
         Divider()
         // ⌃⌘C, the key of Project ▸ Coaching…: each window's own item holds it while it is in front.
         Button("Coach…") { act { logbook?.coach($0) } }
