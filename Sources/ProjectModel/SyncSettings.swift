@@ -42,6 +42,31 @@ public struct SyncSettings: Hashable, Codable, Sendable {
     /// In input seconds rather than project seconds: at double speed a tenth of a second off the
     /// front of the timeline is two tenths of the file.
     public var inputSecondsBeforeProjectStart: Double { max(0, -offsetInProject) * playSpeed }
+
+    // MARK: - Frames
+
+    /// The project time of the first frame, at `frameRate` frames a second, at which this input has
+    /// reached `inputTime` (#870).
+    ///
+    /// The preview's frames stand on a grid of whole frames, and a frame shows what is true at its
+    /// own time. A lap's start falls between two of them, so the frame that holds the start — the
+    /// one a seek to it shows — began before it, inside the lap before. Opening a comparison
+    /// there showed both timers on the laps before the two chosen. The first frame at or after the
+    /// start is in the lap, read back through this sync as the overlays read it.
+    public func firstFrame(reaching inputTime: Double, frameRate: Double) -> Double {
+        let rate = max(frameRate.rounded(), 1)
+        let start = projectTime(forInputTime: inputTime)
+        // A start on a frame can come out a hair past it in floating point: try that frame first,
+        // and let the reading back decide.
+        var index = max((start * rate - 1e-6).rounded(.up), 0)
+        var frame = index / rate
+        // The frame read back must be in the lap: a product rounded down is a frame early.
+        for _ in 0..<4 where self.inputTime(forProjectTime: frame) < inputTime {
+            index += 1
+            frame = index / rate
+        }
+        return frame
+    }
 }
 
 /// Optional start/end trim of an input in the input's own time.

@@ -1915,14 +1915,15 @@ The project is laid out for the comparison: each lap's picture with its lap time
 between them a **delta** — how far ahead (−, green) or behind (+, red) the lap playing is at that
 point round the track. The compared lap is slowed down or sped up moment by moment to stay level,
 matched by how much of the lap each has covered, so two sessions whose GPS disagree about the lap's
-length still meet at the line. The export range becomes the lap, so **Export** writes just it.
+length still meet at the line. The export range becomes the lap, so **Export** writes just it, and
+the preview opens on the lap's first frame, both timers at the start of the two laps you chose.
 
 Everything in the layout is an ordinary object you can move, restyle or add to. An object's
 **Shows the compared lap** (in its inspector, while comparing) switches it to the other lap; a
 Timer's *Compare with* ▸ **Compared lap** measures against it. **Undo** restores the layout you
 had. **Project ▸ Stop Comparing Laps** removes the compared lap and keeps this layout, and the
 status line says so: the objects you had before come back by undoing past Compare Laps, or with a
-template.
+template. **Edit ▸ Undo Stop Comparing Laps** takes that line away with the step.
 
 ### Exporting and sharing
 

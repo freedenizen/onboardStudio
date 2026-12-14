@@ -31,6 +31,21 @@ final class CompareLapsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarObject("Lap Picture").exists, "Stopping also took the lap playing")
         // And says where the objects from before are (#843).
         expectStatus(containing: "undo past Compare Laps")
+
+        // Undoing it takes its line away with it, and Redo puts both back (#870).
+        menu("Edit", "Undo Stop Comparing Laps")
+        XCTAssertTrue(sidebarObject("Compared Lap Picture").waitForExistence(timeout: Self.timeout))
+        let lineGone = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                !self.statusLine.exists
+                    || (self.statusLine.value as? String)?.contains("undo past Compare Laps") != true
+            }, object: nil)
+        XCTAssertEqual(
+            XCTWaiter.wait(for: [lineGone], timeout: Self.timeout), .completed,
+            "Undo Stop Comparing Laps left its line: \(statusLine.value ?? "nil")")
+        menu("Edit", "Redo Stop Comparing Laps")
+        XCTAssertTrue(waitForNonExistence(sidebarObject("Compared Lap Picture")), "Redo kept the compared lap")
+        expectStatus(containing: "undo past Compare Laps")
     }
 
     func waitForNonExistence(_ element: XCUIElement) -> Bool {
