@@ -115,7 +115,9 @@ struct OnboardStudioApp: App {
         Window("Keyboard Shortcuts", id: "shortcuts") {
             ShortcutsView().background(WindowsMenuListing())
         }
-        .windowResizability(.contentSize)
+        // At least as large as the view's minimum, and as large again as the user likes (#866).
+        .defaultSize(width: 660, height: 640)
+        .windowResizability(.contentMinSize)
         .defaultLaunchBehavior(.suppressed)
         Settings {
             SettingsView().environment(updater).environment(youtube)

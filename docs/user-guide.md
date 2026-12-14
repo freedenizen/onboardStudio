@@ -877,7 +877,9 @@ window is a step of the Logbook window's Undo too, once that window has been ope
 
 Everything the Logbook does is in the menu bar too, with keys for the common things.
 **Help ▸ Keyboard Shortcuts** opens a window listing every key the app has, the Logbook's and the
-editor's. The
+editor's, grouped by what they act on: projects, objects and the picture, playback and the
+timeline, Coaching, the Logbook, and the other windows. Its lines wrap rather than cut, and the
+window can be made wider or taller. The
 **Session** menu, between View and Project, acts on the session whose detail is on show, as the
 buttons at the foot of the detail do: **New Project from Session** (⇧⌘N, with the template the last
 New Project used) or **New Project from Session with Template**, **Add to Current Project**,
