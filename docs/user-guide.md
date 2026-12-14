@@ -36,7 +36,9 @@ when you drop files on the window or begin a day. While no session is
 chosen, the detail column holds the Logbook's **Getting Started**: add a track day's files, say
 what was driven, make a video of a session, be coached through a lap, see how you are getting on —
 each ticked as you do it, with a button that does or shows it. The video is ticked once a project
-made from a session has been saved, or a video exported from one.
+made from a session has been saved, or a video exported from one. Coaching is ticked once it has
+been opened on a session, with **Coach…** in the Logbook or **Project ▸ Coaching…** on a project
+with a data file.
 
 Untick *Open the Logbook at launch* in **Settings ▸ Logbook** to start on a blank project instead;
 **Window ▸ Logbook** (⌃⌘L) brings it back. While it is open it is also listed by name at the foot
@@ -875,7 +877,9 @@ window is a step of the Logbook window's Undo too, once that window has been ope
 
 Everything the Logbook does is in the menu bar too, with keys for the common things.
 **Help ▸ Keyboard Shortcuts** opens a window listing every key the app has, the Logbook's and the
-editor's. The
+editor's, grouped by what they act on: projects, objects and the picture, playback and the
+timeline, Coaching, the Logbook, and the other windows. Its lines wrap rather than cut, and the
+window can be made wider or taller. The
 **Session** menu, between View and Project, acts on the session whose detail is on show, as the
 buttons at the foot of the detail do: **New Project from Session** (⇧⌘N, with the template the last
 New Project used) or **New Project from Session with Template**, **Add to Current Project**,
