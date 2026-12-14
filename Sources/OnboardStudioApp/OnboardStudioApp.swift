@@ -67,28 +67,38 @@ struct OnboardStudioApp: App {
         }
         // The template cards with their right-click management (#44), once the welcome window. Each
         // single window is listed among the Window menu's open windows (`WindowsMenuListing`, #758).
+        //
+        // None of the single windows but the Logbook is presented at a launch with nothing to
+        // restore (#863): left to SwiftUI, a first launch once opened Replay, Analysis and
+        // Attributes beside the Logbook. A window open at quit still comes back as the system
+        // restores windows; `defaultLaunchBehavior` decides only what a launch shows without them.
         Window("Templates", id: TemplatesWindow.windowID) {
             TemplatesWindow().background(WindowsMenuListing())
         }
         .defaultSize(width: 760, height: 440)
+        .defaultLaunchBehavior(.suppressed)
         Window("Attributes", id: AttributeMappingWindow.windowID) {
             AttributeMappingWindow().background(WindowsMenuListing())
         }
         .defaultSize(width: 900, height: 560)
+        .defaultLaunchBehavior(.suppressed)
         Window("Coaching", id: CoachingWindow.windowID) {
             CoachingWindow().background(WindowsMenuListing())
         }
         .defaultSize(width: 1000, height: 640)
+        .defaultLaunchBehavior(.suppressed)
         // Laps as data (#556): delta-T, traces, map and friction circle, one cursor across them.
         Window("Analysis", id: AnalysisWindow.windowID) {
             AnalysisWindow().background(WindowsMenuListing())
         }
         .defaultSize(width: 1180, height: 760)
+        .defaultLaunchBehavior(.suppressed)
         // Laps raced round the circuit in 3D (#415); ⌃⌘R, as Coaching is ⌃⌘C.
         Window("Replay", id: ReplayWindow.windowID) {
             ReplayWindow().background(WindowsMenuListing())
         }
         .defaultSize(width: 1100, height: 700)
+        .defaultLaunchBehavior(.suppressed)
         .keyboardShortcut("r", modifiers: [.command, .control])
         // A Window scene's command in the Window menu opens it; ⌃⌘L opens it (#347), the pattern Show
         // Project Details (⌃⌘I) and Coaching (⌃⌘C) set for "show me a view". Each single window
@@ -106,6 +116,7 @@ struct OnboardStudioApp: App {
             ShortcutsView().background(WindowsMenuListing())
         }
         .windowResizability(.contentSize)
+        .defaultLaunchBehavior(.suppressed)
         Settings {
             SettingsView().environment(updater).environment(youtube)
         }
