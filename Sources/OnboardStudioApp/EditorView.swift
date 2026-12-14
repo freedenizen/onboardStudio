@@ -42,7 +42,10 @@ struct EditorView: View {
                         Divider()
                     }
                     TransportView(editor: editor)
+                    // First pick of the room after the fixed bars, so a second and third data
+                    // file each get a lane (#868); the preview's minimum is kept back from it.
                     TimelineView(editor: editor)
+                        .layoutPriority(1)
                     StatusLineView(editor: editor)
                 }
             }

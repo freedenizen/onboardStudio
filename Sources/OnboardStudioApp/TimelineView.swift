@@ -11,9 +11,11 @@ struct TimelineView: View {
     @State private var scrollPosition = ScrollPosition(edge: .leading)
 
     var body: some View {
+        let dataLanes = TimelineDataLanes(count: editor.project.dataInputs.count)
         GeometryReader { geometry in
             let viewWidth = max(geometry.size.width, 1)
             let contentWidth = viewWidth * editor.timelineZoom
+            let dataHeight = CGFloat(dataLanes.height(offered: geometry.size.height - fixedHeight))
             VStack(spacing: 0) {
                 TimelineOverview(
                     editor: editor, visibleFraction: 1 / editor.timelineZoom,
@@ -34,8 +36,7 @@ struct TimelineView: View {
                             Divider()
                         }
                         if !editor.project.dataInputs.isEmpty {
-                            DataLaneView(editor: editor, width: contentWidth)
-                            Divider()
+                            DataLanesView(editor: editor, width: contentWidth, height: dataHeight)
                         }
                         if !editor.project.timeline.segments.isEmpty {
                             SegmentLaneView(editor: editor, width: contentWidth)
@@ -51,15 +52,25 @@ struct TimelineView: View {
                 }
             }
         }
-        // Every lane that can be absent is subtracted here as well as skipped above. Hiding the
-        // segment lane while still reserving its height would leave the empty grey strip #105 is
-        // about, only without the label on it.
+        // A lane per data file, up to a limit (#868). The data lanes are the only part whose height
+        // gives: at its least the timeline is as tall as it was with one shared lane, so the
+        // window's minimum does not grow, and the editor lets it take its ideal before the preview
+        // only as far as the preview keeps its own minimum. With one data file the three heights
+        // are one, as they always were.
         .frame(
-            height: MarkerLaneView.height + 1
-                + (editor.project.retimes.isEmpty ? 0 : RetimeLaneView.height + 1)
-                + (editor.project.dataInputs.isEmpty ? 0 : DataLaneView.height + 1)
-                + (editor.project.timeline.segments.isEmpty ? 0 : SegmentLaneView.height)
-                + (editor.project.videoInputs.isEmpty ? 12 + 18 + 3 : 12 + 18 + 26 + 4))
+            minHeight: fixedHeight + CGFloat(dataLanes.minimumHeight),
+            idealHeight: fixedHeight + CGFloat(dataLanes.idealHeight),
+            maxHeight: fixedHeight + CGFloat(dataLanes.idealHeight))
+    }
+
+    /// Everything but the data lanes. Every lane that can be absent is subtracted here as well as
+    /// skipped above. Hiding the segment lane while still reserving its height would leave the
+    /// empty grey strip #105 is about, only without the label on it.
+    private var fixedHeight: CGFloat {
+        MarkerLaneView.height + 1
+            + (editor.project.retimes.isEmpty ? 0 : RetimeLaneView.height + 1)
+            + (editor.project.timeline.segments.isEmpty ? 0 : SegmentLaneView.height)
+            + (editor.project.videoInputs.isEmpty ? 12 + 18 + 3 : 12 + 18 + 26 + 4)
     }
 }
 
