@@ -11,30 +11,37 @@ extension MotionSync {
     public static let defaultFarApart: Double = 600
 
     /// What else is known of a data file lined up with a video by its sound or movement (#860), as
-    /// the status line weighs it: the match alone cannot tell the video's own log from another
-    /// session of the same car at the same circuit.
+    /// the status line weighs it. Sound and movement alone cannot always tell the video's own log
+    /// from another session of the same car at the same circuit: two sessions can sound alike, lap
+    /// for lap. So the clocks are asked too, and the Logbook.
     public enum Doubt: Sendable, Equatable {
-        /// Nothing says the file is not the video's: the clocks agree or are close, or the Logbook
-        /// has the video as a clip of the file's own session.
+        /// Nothing says the file is not the video's: the clocks agree or are close, or the video's
+        /// clock is one someone sets and the Logbook has the video as a clip of the file's own session.
         case none
-        /// The camera's clock puts the video far from the log, and nothing else is known.
+        /// A clock someone sets (a file's creation time, a camera's own clock) puts the video far
+        /// from the log, and nothing else is known: the clock may simply be wrong.
         case cameraClock(gap: Double)
-        /// The clocks are far apart, and the Logbook has the video as a clip of another session
-        /// than the file's: `clipOf` names that session.
-        case anotherSession(gap: Double, clipOf: String)
+        /// The file was most likely recorded at another time than the video: its GPS clock puts the
+        /// video far from the log (`byGPSClock`), or the Logbook has the video as a clip of another
+        /// session than the file's. `clipOf` names the Logbook's session for the video, when it
+        /// has one that is not the file's. The status line asks; it never calls the match good.
+        case askWhose(gap: Double, byGPSClock: Bool, clipOf: String?)
     }
 
-    /// The doubt about a match: `gap` is how far the camera's clock puts the video from the log
+    /// The doubt about a match: `gap` is how far the video's clock puts the video from the log
     /// (`TimestampSync.clockGap`: positive when the video starts after the log ends), `nil` when the
-    /// clocks overlap or either has none; `videoSession` is the Logbook session the video is a clip
-    /// of, and `fileSession` the one the data file is, when the Logbook knows them.
+    /// clocks overlap or either has none; `gpsClock` is whether that clock is the video's GPS clock,
+    /// which nobody sets; `videoSession` is the Logbook session the video is a clip of, and
+    /// `fileSession` the one the data file is, when the Logbook knows them.
     public static func doubt(
-        gap: Double?, farApart: Double = defaultFarApart, videoSession: (id: UUID, title: String)?,
+        gap: Double?, farApart: Double = defaultFarApart, gpsClock: Bool, videoSession: (id: UUID, title: String)?,
         fileSession: UUID?
     ) -> Doubt {
         guard let gap, abs(gap) >= farApart else { return .none }
+        let otherSession = videoSession.flatMap { $0.id == fileSession ? nil : $0.title }
+        if gpsClock { return .askWhose(gap: gap, byGPSClock: true, clipOf: otherSession) }
         guard let videoSession, let fileSession else { return .cameraClock(gap: gap) }
-        return videoSession.id == fileSession ? .none : .anotherSession(gap: gap, clipOf: videoSession.title)
+        return videoSession.id == fileSession ? .none : .askWhose(gap: gap, byGPSClock: false, clipOf: otherSession)
     }
 
     /// "2 hours", "1 day, 3 hours": how far apart the clocks are, in words.
@@ -48,7 +55,7 @@ extension MotionSync {
 
     /// The name of the undo step that lines the file up, for what happened (#860).
     public static func undoName(for doubt: Doubt) -> String {
-        if case .anotherSession = doubt { return "Line Up Data from Another Session" }
+        if case .askWhose = doubt { return "Line Up Data from Another Session" }
         return "Auto-Sync by Motion"
     }
 }
@@ -62,10 +69,12 @@ extension MotionSync.Suggestion {
 
     /// The sentence for each doubt:
     /// - none: "Lined up the video and the data by the video's sound and the car's speed: a good match."
-    /// - the camera's clock: the same, "though the camera's clock puts the video 2 hours after the
-    ///   log ends."
-    /// - another session: it asks — "This file was recorded 2 hours before the video, which the
-    ///   Logbook has as a clip of …: is it this video's data?" — and never calls the match good.
+    /// - a clock someone sets: the same, "though the camera's clock puts the video 2 hours after
+    ///   the log ends."
+    /// - recorded at another time: it asks — "By the video's GPS clock this file was recorded
+    ///   2 hours before the video: is it this video's data?", or "This file was recorded 2 hours
+    ///   before the video, which the Logbook has as a clip of …: is it this video's data?" — and
+    ///   never calls the match good.
     public static func sentence(
         source: String, channel: String, isConvincing: Bool, doubt: MotionSync.Doubt
     ) -> String {
@@ -78,12 +87,15 @@ extension MotionSync.Suggestion {
             return isConvincing
                 ? "\(by): a good match, though \(clock)."
                 : "\(by), but the match is weak and \(clock): check it with Synchronize with Video…"
-        case .anotherSession(let gap, let session):
-            let when = gap > 0 ? "before" : "after"
+        case .askWhose(let gap, let byGPSClock, let session):
+            let when = "\(MotionSync.distance(gap)) \(gap > 0 ? "before" : "after") the video"
+            let recorded =
+                byGPSClock
+                ? "By the video's GPS clock this file was recorded \(when)" : "This file was recorded \(when)"
+            let clip = session.map { ", which the Logbook has as a clip of \($0)" } ?? ""
             let match = isConvincing ? "" : ", and the match is weak"
             return
-                "This file was recorded \(MotionSync.distance(gap)) \(when) the video, which the Logbook has as a "
-                + "clip of \(session): is it this video's data? Lined up by \(words(source: source, channel: channel)) "
+                "\(recorded)\(clip): is it this video's data? Lined up by \(words(source: source, channel: channel)) "
                 + "for now\(match); Undo takes it back."
         }
     }

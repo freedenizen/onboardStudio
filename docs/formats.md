@@ -308,11 +308,21 @@ best placement more than 20 s away — by a quarter of its rank; another session
 elsewhere. A match is good when its correlation is strong (0.8), or moderate (0.5) and a quarter
 clear of its rival, and the second look agrees. A clip about as long as its log has no placement
 far enough from the match to be its rival; then a strong correlation and a second look that agrees
-are enough, as there is nothing else to mistake it for. When a file added to a project is matched this way
-because the clocks put the video outside the log, ten minutes or more apart, the status line says
-so; and when the Logbook keeps the video as a clip of another session than the file's, it asks
-whether the file is the video's instead of calling the match good. Each of these is a parameter
-(`MotionSync.Options`: `detailWindow`, `agreement`, `margin`; `MotionSync.defaultFarApart`). The correlation itself is printed by `onboard sync`. On the HERO13 + RaceChrono reference session the audio match lands within 2 s of the
+are enough, as there is nothing else to mistake it for.
+
+Sound and movement alone cannot always tell two sessions of the same car at the same circuit apart:
+they can sound alike lap for lap, and then the second look agrees with the wrong one too. So the
+clocks are asked as well. When a file added to a project is matched this way because the clocks put
+the video outside the log, ten minutes or more apart (`MotionSync.defaultFarApart`):
+
+- the video's **GPS clock** (`TimestampSync.goProGPSClock`), which nobody sets, makes the status
+  line ask whether the file is the video's, and never call the match good;
+- a clock someone sets (a file's creation time, a camera's own clock) is said to disagree beside the
+  match's verdict, as it may simply be wrong — unless the Logbook keeps the video as a clip of
+  another session than the file's, when the status line asks too.
+
+Each of these is a parameter (`MotionSync.Options`: `detailWindow`, `agreement`, `margin`;
+`MotionSync.defaultFarApart`). The correlation itself is printed by `onboard sync`. On the HERO13 + RaceChrono reference session the audio match lands within 2 s of the
 GPS-verified offset with a correlation of 0.9, whereas picture motion alone is unreliable on
 dash-cam footage (people walking past a parked car change as many pixels as driving does), which is
 why it is only the fallback. `onboard sync --dump signals.csv` writes the signals for inspection.

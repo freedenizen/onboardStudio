@@ -182,40 +182,51 @@ struct MotionSyncRivalTests {
 @Suite("What the status line says when the clocks disagree (#860)")
 struct MotionSyncDoubtTests {
     static let videoSession = (id: UUID(), title: "Stadium, 3 May 2026, Test Car")
+    static let gps = TimestampSync.goProGPSClock
 
-    @Test func clocksCloseOrUnknownLeaveTheSentenceAsItWas() {
-        #expect(MotionSync.doubt(gap: nil, videoSession: Self.videoSession, fileSession: UUID()) == .none)
-        #expect(MotionSync.doubt(gap: 120, videoSession: Self.videoSession, fileSession: UUID()) == .none)
-        #expect(MotionSync.doubt(gap: 120, farApart: 60, videoSession: nil, fileSession: nil) == .cameraClock(gap: 120))
+    static func sentence(_ doubt: MotionSync.Doubt, isConvincing: Bool = true) -> String {
+        MotionSync.Suggestion.sentence(
+            source: "audio loudness", channel: "speed", isConvincing: isConvincing, doubt: doubt)
     }
 
-    @Test func farApartWithNothingElseKnownSaysTheCameraClockDisagrees() {
-        let doubt = MotionSync.doubt(gap: 7_200, videoSession: nil, fileSession: UUID())
-        #expect(doubt == .cameraClock(gap: 7_200))
-        let good = MotionSync.Suggestion.sentence(
-            source: "audio loudness", channel: "speed", isConvincing: true, doubt: doubt)
+    @Test func clocksCloseOrUnknownLeaveTheSentenceAsItWas() {
+        for gpsClock in [true, false] {
+            #expect(
+                MotionSync.doubt(gap: nil, gpsClock: gpsClock, videoSession: Self.videoSession, fileSession: UUID())
+                    == .none)
+            #expect(
+                MotionSync.doubt(gap: 120, gpsClock: gpsClock, videoSession: Self.videoSession, fileSession: UUID())
+                    == .none)
+        }
         #expect(
-            good
+            MotionSync.doubt(gap: 120, farApart: 60, gpsClock: false, videoSession: nil, fileSession: nil)
+                == .cameraClock(gap: 120))
+    }
+
+    @Test func aClockSomeoneSetsFarApartWithNothingElseKnownSaysTheCameraClockDisagrees() {
+        let doubt = MotionSync.doubt(gap: 7_200, gpsClock: false, videoSession: nil, fileSession: UUID())
+        #expect(doubt == .cameraClock(gap: 7_200))
+        #expect(
+            Self.sentence(doubt)
                 == "Lined up the video and the data by the video's sound and the car's speed: a good match, though the "
                 + "camera's clock puts the video 2 hours after the log ends.")
-        let weak = MotionSync.Suggestion.sentence(
-            source: "audio loudness", channel: "speed", isConvincing: false, doubt: .cameraClock(gap: -90_000))
+        let weak = Self.sentence(.cameraClock(gap: -90_000), isConvincing: false)
         #expect(weak.contains("the match is weak and the camera's clock puts the video 1 day, 1 hour before the log"))
         #expect(weak.hasSuffix("check it with Synchronize with Video…"))
         #expect(MotionSync.undoName(for: doubt) == "Auto-Sync by Motion")
     }
 
-    @Test func theLogbooksOwnSessionForTheVideoIsNoDoubt() {
-        let doubt = MotionSync.doubt(gap: 7_200, videoSession: Self.videoSession, fileSession: Self.videoSession.id)
+    @Test func aClockSomeoneSetsAndTheLogbooksOwnSessionForTheVideoIsNoDoubt() {
+        let doubt = MotionSync.doubt(
+            gap: 7_200, gpsClock: false, videoSession: Self.videoSession, fileSession: Self.videoSession.id)
         #expect(doubt == .none)
     }
 
     @Test func anotherSessionsFileIsAskedAboutAndNeverCalledGood() {
-        let doubt = MotionSync.doubt(gap: 7_200, videoSession: Self.videoSession, fileSession: UUID())
-        #expect(doubt == .anotherSession(gap: 7_200, clipOf: Self.videoSession.title))
+        let doubt = MotionSync.doubt(gap: 7_200, gpsClock: false, videoSession: Self.videoSession, fileSession: UUID())
+        #expect(doubt == .askWhose(gap: 7_200, byGPSClock: false, clipOf: Self.videoSession.title))
         for isConvincing in [true, false] {
-            let sentence = MotionSync.Suggestion.sentence(
-                source: "audio loudness", channel: "speed", isConvincing: isConvincing, doubt: doubt)
+            let sentence = Self.sentence(doubt, isConvincing: isConvincing)
             #expect(sentence.hasPrefix("This file was recorded 2 hours before the video"))
             #expect(sentence.contains("a clip of Stadium, 3 May 2026, Test Car: is it this video's data?"))
             #expect(sentence.contains("Undo takes it back."))
@@ -223,5 +234,38 @@ struct MotionSyncDoubtTests {
             #expect(sentence.contains("the match is weak") == !isConvincing)
         }
         #expect(MotionSync.undoName(for: doubt) == "Line Up Data from Another Session")
+    }
+
+    /// Two sessions of one car at one circuit can sound alike; a GPS clock that puts the video an
+    /// hour from the log is not a camera's clock someone forgot to set, so the file is in doubt.
+    @Test func aGPSClockFarApartAlwaysAsksWhetherTheLogbookKnowsTheVideoOrNot() {
+        let alone = MotionSync.doubt(gap: 3_600, gpsClock: true, videoSession: nil, fileSession: nil)
+        #expect(alone == .askWhose(gap: 3_600, byGPSClock: true, clipOf: nil))
+        #expect(
+            Self.sentence(alone)
+                == "By the video's GPS clock this file was recorded 1 hour before the video: is it this video's data? "
+                + "Lined up by the video's sound and the car's speed for now; Undo takes it back.")
+        #expect(MotionSync.undoName(for: alone) == "Line Up Data from Another Session")
+
+        let known = MotionSync.doubt(
+            gap: -5_400, gpsClock: true, videoSession: Self.videoSession, fileSession: UUID())
+        #expect(known == .askWhose(gap: -5_400, byGPSClock: true, clipOf: Self.videoSession.title))
+        let weak = Self.sentence(known, isConvincing: false)
+        #expect(
+            weak
+                == "By the video's GPS clock this file was recorded 1 hour, 30 minutes after the video, which the "
+                + "Logbook has as a clip of Stadium, 3 May 2026, Test Car: is it this video's data? Lined up by the "
+                + "video's sound and the car's speed for now, and the match is weak; Undo takes it back.")
+
+        // Even when the Logbook keeps the video with the file's own session, the GPS clock is asked
+        // about; the session is not named, as it is the file's.
+        let same = MotionSync.doubt(
+            gap: 3_600, gpsClock: true, videoSession: Self.videoSession, fileSession: Self.videoSession.id)
+        #expect(same == .askWhose(gap: 3_600, byGPSClock: true, clipOf: nil))
+        for doubt in [alone, known, same] { #expect(!Self.sentence(doubt).contains("good match")) }
+    }
+
+    @Test func theGPSClockIsTheOneTimestampSyncNames() {
+        #expect(Self.gps == "GoPro GPS clock")
     }
 }

@@ -110,10 +110,10 @@ extension EditorModel {
 
     func cancelMotionSync() { motionSyncTask?.cancel() }
 
-    /// What else is known of `dataID` beside its motion match (#860): how far the camera's clock
-    /// puts the first video from the log, and whether the Logbook has that video as a clip of
-    /// another session than the file's. Asked only once the match is made, by which time a file
-    /// just added has been entered in the Logbook.
+    /// What else is known of `dataID` beside its motion match (#860): how far the first video's
+    /// clock puts it from the log, whether that clock is its GPS clock, and whether the Logbook has
+    /// the video as a clip of another session than the file's. Asked only once the match is made,
+    /// by which time a file just added has been entered in the Logbook.
     func motionSyncDoubt(for dataID: InputID) -> MotionSync.Doubt {
         guard let gap = timestampClockGap(for: dataID), let video = project.videoInputs.first,
             let input = project.input(dataID)
@@ -125,8 +125,8 @@ extension EditorModel {
             entryID: input.dataSettings?.logbookEntryID, joinedTo: input.dataSettings?.joinedLogbookEntryID,
             at: dataFileURL(of: input), logbook: logbook)
         return MotionSync.doubt(
-            gap: gap.seconds, videoSession: videoSession.map { ($0.id, Self.sessionTitle($0)) },
-            fileSession: fileSession?.id)
+            gap: gap.seconds, gpsClock: gap.videoClock == TimestampSync.goProGPSClock,
+            videoSession: videoSession.map { ($0.id, Self.sessionTitle($0)) }, fileSession: fileSession?.id)
     }
 
     /// The video's recording start on the wall clock, from its GPS clock or creation date.
@@ -168,7 +168,13 @@ extension EditorModel {
         guard let gap = timestampClockGap(for: dataID) else { return nil }
         let distance = MotionSync.distance(gap.seconds)
         let side = gap.seconds > 0 ? "after the log ends" : "before the log starts"
-        return "The video's \(gap.videoClock) puts it \(distance) \(side), so the camera's clock is probably wrong."
+        // A GPS clock is right to the second and nobody sets it: when it disagrees, the file is in
+        // doubt, not the clock (#860).
+        let conclusion =
+            gap.videoClock == TimestampSync.goProGPSClock
+            ? "so this file was probably recorded at another time than the video"
+            : "so the camera's clock is probably wrong"
+        return "The video's \(gap.videoClock) puts it \(distance) \(side), \(conclusion)."
     }
 
     /// When the clocks would put `dataID` where the video never reaches, says so and matches the

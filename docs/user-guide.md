@@ -120,11 +120,20 @@ project:
      fits almost as well — the next lap, or a session that is not this video's. Play a braking
      point and look.
    - *…: a good match, though the camera's clock puts the video 2 hours after the log ends.* The
-     match is good, and the camera's clock disagrees with it: usually the camera's clock is wrong.
+     match is good, and a clock someone sets — the file's creation time, a camera's own clock —
+     disagrees with it: usually that clock is wrong.
+   - *By the video's GPS clock this file was recorded 2 hours before the video: is it this video's
+     data?* A GoPro's GPS clock is right to the second, so when it puts the video ten minutes or
+     more from the log, the file is the one in doubt. Sound and movement alone cannot always tell
+     two sessions of the same car at the same circuit apart — they can sound alike lap for lap —
+     which is why the clock is asked. The sentence adds *which the Logbook has as a clip of …*
+     when the Logbook keeps the video with another session.
    - *This file was recorded 2 hours before the video, which the Logbook has as a clip of …: is it
      this video's data?* The clocks are far apart and the Logbook keeps the video with another
-     session, so the file is probably another session's. It is lined up for now, but never called
-     a good match: **Edit ▸ Undo** takes it back, and **Add Data File…** adds the right one.
+     session, so the file is probably another session's.
+
+   After either question the file is lined up for now, but never called a good match: **Edit ▸
+   Undo** takes it back, and **Add Data File…** adds the right one.
 4. **Add gauges.** **Project ▸ Apply Template ▸ Classic Dash** gives a speedometer, tachometer,
    track map, g-force plot and lap timer at once; **Add Object** adds them one by one. Drag objects
    on the preview to move them, drag the handles to resize, and tune them in the inspector on the
@@ -2603,11 +2612,12 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
   seconds off, which is why the GPS clock is preferred when the clip has one.
 - **The data was not synced from timestamps when I added it.** The status line (and **View ▸
   Show Activity**) says why. *The video's file creation time puts it 1 day, 16 hours before the
-  log starts* means the camera's clock is wrong; Onboard Studio has synced by motion instead. To
+  log starts* means the camera's clock is wrong; Onboard Studio has synced by motion instead. When it
+  is the video's *GoPro GPS clock* that disagrees, the status line says the file was probably
+  recorded at another time than the video instead. To
   get timestamp sync back, turn GPS on in the camera or let GoPro Quik set its clock. When the
-  status line asks *is it this video's data?*, the file was recorded at another time than the
-  video and the Logbook keeps the video with another session: the file is most likely the wrong
-  one ([Starting from files instead](#starting-from-files-instead), step 3).
+  status line asks *is it this video's data?*, the video's GPS clock or the Logbook says the file
+  was recorded at another time than the video: the file is most likely the wrong one ([Starting from files instead](#starting-from-files-instead), step 3).
 - **A GoPro clip appears upside down.** Onboard Studio honours the camera's orientation flag; select
   the video and set **Rotation** to 180° in the inspector's **Crop** section if the camera was
   mounted inverted without setting it. Coaching's **Watch** and the **Data** view's picture play
