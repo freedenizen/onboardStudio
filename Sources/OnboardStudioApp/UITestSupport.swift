@@ -408,6 +408,10 @@ struct UITestCommands: Commands {
                     add(data: ".line-up/line-up-logger.csv")
                     add(data: ".line-up/line-up-ecu.csv")
                 }
+                // A video and a data file in one drop: one step of Undo with what follows (#867).
+                Button("Drop Fixture Video and Data") {
+                    editor?.addDroppedFiles(["test-4x3-1s.mp4", "racechrono-v3.csv"].compactMap(UITestSupport.fixture))
+                }
                 // A camera of another shape than the frame's, cropped to fill it (#705).
                 Button("Add Fixture Video (4:3)") { add(video: "test-4x3-1s.mp4") }
                 // A video of two files played as one, for the fields under a chapter (#759).

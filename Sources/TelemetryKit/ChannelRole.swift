@@ -303,3 +303,32 @@ extension ChannelRole {
         ChannelRole(identifier: identifier)?.pickerTitle ?? identifier
     }
 }
+
+extension ChannelRole {
+    /// Where a channel's readings come from (#865), as a class rather than a list of names, so that
+    /// whatever asks of it — which channels can line one file up against another — sees a new role
+    /// for what it is. The switch names every case: a new role must say which it is to compile.
+    public enum Origin: Sendable, Hashable {
+        /// Recorded by a logger, of the car or of where it is.
+        case recorded
+        /// Worked out by the app from the session itself: the deltas against the best lap, the
+        /// projected lap, the grip used.
+        case derived
+        /// Describes the GPS receiver rather than the car: when a fix came, how late, how accurate,
+        /// how many a second.
+        case receiver
+    }
+
+    public var origin: Origin {
+        switch self {
+        case .lapDelta, .speedDelta, .projectedLap, .gripUsed: .derived
+        case .gpsUpdate, .gpsDelay, .accuracy, .gpsRate: .receiver
+        case .time, .latitude, .longitude, .altitude, .speed, .heading, .lap, .distance, .rpm, .gear, .throttle,
+            .brake, .longitudinalG, .lateralG, .brakePressureFront, .brakePressureRear, .oilPressure,
+            .oilTemperature, .coolantTemperature, .intakeTemperature, .exhaustTemperature, .boostPressure,
+            .steeringAngle, .clutch, .leanAngle, .airFuelRatio, .fuelLevel, .batteryVoltage, .engineLoad,
+            .absActive, .tractionControlActive, .pitLimiter, .obd, .canbus, .aux:
+            .recorded
+        }
+    }
+}

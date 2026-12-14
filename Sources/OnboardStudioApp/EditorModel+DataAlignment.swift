@@ -19,6 +19,38 @@ extension EditorModel {
         return DataAlignment.sharedRoles(reference, session)
     }
 
+    /// What Line Up with offers for the data file `dataID` (#865), wherever it is asked — the file's
+    /// Synchronization, its menu in the sidebar, the Session menu: the file it lines up with and the
+    /// channels both recorded, or why there is nothing to line up.
+    enum LineUpChoice {
+        case ready(reference: Input, roles: [ChannelRole])
+        case unavailable(reason: String)
+    }
+
+    func lineUpChoice(for dataID: InputID?) -> LineUpChoice {
+        guard let dataID, let input = project.input(dataID), input.kind.isData else {
+            return .unavailable(reason: "Select a data file to line it up with the project's first data file.")
+        }
+        guard let reference = alignmentReference(for: dataID) else {
+            return .unavailable(
+                reason: project.dataInputs.count < 2
+                    ? "Add a second data file — an ECU log, a CAN logger — to line it up with \(input.label)."
+                    : "\(input.label) is the project's first data file: the others are lined up with it.")
+        }
+        guard sessions[dataID] != nil, sessions[reference.id] != nil else {
+            return .unavailable(reason: "\(input.label) and \(reference.label) are still being read.")
+        }
+        let roles = sharedRoles(dataID, reference.id)
+        guard !roles.isEmpty else {
+            // Shared channels that only count up, barely change or hold a few states are left out
+            // (#842): they match anywhere.
+            return .unavailable(
+                reason: "\(input.label) and \(reference.label) record no channel in common that changes enough "
+                    + "to line them up by.")
+        }
+        return .ready(reference: reference, roles: roles)
+    }
+
     /// Slides the file along until `role` reads as it does in `referenceID`'s, as one step of Undo,
     /// and says how well it matched; a match too weak to trust — or resting on too little shared
     /// data (#842) — is said and not applied.
@@ -26,7 +58,8 @@ extension EditorModel {
         guard let session = sessions[dataID], let reference = sessions[referenceID],
             let referenceInput = project.input(referenceID), let input = project.input(dataID)
         else { return }
-        let channel = role.displayName
+        // As the menu and the rest of the app name it (#865): "front_brake (CAN bus)", never "canbus:…".
+        let channel = role.pickerTitle
         statusMessage = "Lining up \(input.label) by \(channel)…"
         Task { @MainActor in
             let result = await Task.detached(priority: .userInitiated) {

@@ -164,8 +164,12 @@ public struct TrackMapRenderer: OverlayDrawing {
                 runs: projection.segments.filter { $0.count > 1 }.map { Array(points[$0]) },
                 lineHalfWidth: params.lineWidth * scale / 2, frame: frame.insetBy(dx: 1, dy: 1),
                 gap: max(1.5, labelSize * 0.15))
-            let boxes = placement.place(
-                apexes: apexes, sizes: names.map { labelBox($0, size: labelSize) }, obstacles: tickLabels)
+            let sizes = names.map { labelBox($0, size: labelSize) }
+            // A map saved before #862 places them in turn order, as it drew them then.
+            let boxes =
+                params.legacyCornerLabelsInTurnOrder
+                ? placement.placeInTurnOrder(apexes: apexes, sizes: sizes, obstacles: tickLabels)
+                : placement.place(apexes: apexes, sizes: sizes, obstacles: tickLabels)
             for (name, box) in zip(names, boxes) { label(name, in: box, size: labelSize, in: cg) }
         }
     }

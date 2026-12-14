@@ -71,7 +71,32 @@ struct CornerLabelPlacement {
 
     /// A box for each number, `sizes[i]` big, for the corner at `apexes[i]`, avoiding `obstacles`
     /// (the sector ticks' numbers) as well as each other.
+    ///
+    /// A number belongs to its own bend (#862): placed in turn order, a wide number could take the
+    /// place beside the next turn, whose number then went to the next cheapest place — which could
+    /// be beside another stretch of the outline, where it reads as a turn of that stretch. So each
+    /// number is checked against its bend afterwards, and only when one stands nearer another part
+    /// of the line than its own are the numbers placed again: those pushed off their bends first,
+    /// so a number that had a choice cannot take the only place another had, and each held to its
+    /// own bend. A layout in which every number already stood by its bend is returned as it was.
     func place(apexes: [CGPoint], sizes: [CGSize], obstacles: [CGRect] = []) -> [CGRect] {
+        var placed = placeInTurnOrder(apexes: apexes, sizes: sizes, obstacles: obstacles)
+        let line = Line(runs: runs, closing: 2 * lineHalfWidth + gap)
+        let bends = zip(apexes, sizes).map { bend(at: $0, size: $1, on: line) }
+        let astray = placed.indices.filter { !bends[$0].holds(placed[$0]) }
+        guard !astray.isEmpty else { return placed }
+        var taken = obstacles
+        for index in astray + placed.indices.filter({ !astray.contains($0) }) {
+            placed[index] = place(apexes[index], size: sizes[index], by: bends[index], avoiding: taken)
+            taken.append(placed[index])
+        }
+        return placed
+    }
+
+    /// Each number in turn, at the cheapest place round its apex clear of the line and of the
+    /// numbers before it: the placement of #819, which a layout keeps while every number stands
+    /// by its own bend.
+    func placeInTurnOrder(apexes: [CGPoint], sizes: [CGSize], obstacles: [CGRect] = []) -> [CGRect] {
         var placed: [CGRect] = []
         var taken = obstacles
         for (apex, size) in zip(apexes, sizes) {
@@ -89,7 +114,7 @@ struct CornerLabelPlacement {
     private func place(_ apex: CGPoint, size: CGSize, avoiding taken: [CGRect]) -> CGRect {
         let out = outside(of: apex) ?? CGPoint(x: 0, y: -1)
         // Only the stretches of line near the apex can come near its number.
-        let farthest = 4 * size.height + size.width + lineHalfWidth + gap
+        let farthest = farthest(size)
         let nearby = CornerLabelPlacement(
             runs: segments(near: apex.x - farthest...apex.x + farthest, apex.y - farthest...apex.y + farthest),
             lineHalfWidth: lineHalfWidth, frame: frame, gap: gap)
@@ -166,7 +191,7 @@ struct CornerLabelPlacement {
     }
 
     /// The rectangle a segment spans, a little wider so a straight one still has an area.
-    private static func box(_ a: CGPoint, _ b: CGPoint) -> CGRect {
+    static func box(_ a: CGPoint, _ b: CGPoint) -> CGRect {
         CGRect(x: min(a.x, b.x), y: min(a.y, b.y), width: abs(a.x - b.x), height: abs(a.y - b.y))
             .insetBy(dx: -0.5, dy: -0.5)
     }
@@ -192,7 +217,7 @@ struct CornerLabelPlacement {
         return nearest
     }
 
-    private static func distance(of point: CGPoint, to box: CGRect) -> Double {
+    static func distance(of point: CGPoint, to box: CGRect) -> Double {
         let dx = max(box.minX - point.x, 0, point.x - box.maxX)
         let dy = max(box.minY - point.y, 0, point.y - box.maxY)
         return hypot(dx, dy)
@@ -215,5 +240,77 @@ struct CornerLabelPlacement {
         let d3 = side(p1, p2, q1)
         let d4 = side(p1, p2, q2)
         return ((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))
+    }
+}
+
+/// A number by its own bend (#862).
+extension CornerLabelPlacement {
+    /// The farthest from its apex a number's middle is looked for.
+    func farthest(_ size: CGSize) -> Double { 4 * size.height + size.width + lineHalfWidth + gap }
+
+    /// A number placed again by its own bend (#862): the nearest place round its apex that stays
+    /// in the map, clears the line and the numbers placed before it and is no nearer another
+    /// stretch than its bend; failing that, the same farther out on the outside of the bend; then
+    /// one that touches the line; then where it overlaps the other numbers least. Never by another
+    /// stretch while any place by its own bend is in the map.
+    private func place(_ apex: CGPoint, size: CGSize, by bend: Bend, avoiding taken: [CGRect]) -> CGRect {
+        let out = outside(of: apex) ?? CGPoint(x: 0, y: -1)
+        let farthest = farthest(size)
+        let step = max(1, size.height / 6)
+        func clearOfNumbers(_ box: CGRect) -> Bool {
+            let pad = gap / 2
+            return !taken.contains { $0.insetBy(dx: -pad, dy: -pad).intersects(box.insetBy(dx: -pad, dy: -pad)) }
+        }
+        func clearOfLine(_ box: CGRect) -> Bool { bend.clears(box, by: lineHalfWidth + gap / 2) }
+        // Every place tried, in the order of the first placement, with what it costs.
+        func candidates(within reach: Double, turns: [Double], _ visit: (CGRect, Double) -> Bool) {
+            for degrees in turns {
+                let angle = degrees * .pi / 180
+                let direction = CGPoint(
+                    x: out.x * cos(angle) - out.y * sin(angle), y: out.x * sin(angle) + out.y * cos(angle))
+                let halfExtent = abs(direction.x) * size.width / 2 + abs(direction.y) * size.height / 2
+                var distance = halfExtent
+                while distance <= reach {
+                    let box = CGRect(
+                        x: apex.x + direction.x * distance - size.width / 2,
+                        y: apex.y + direction.y * distance - size.height / 2, width: size.width, height: size.height)
+                    if frame.contains(box), visit(box, distance + abs(degrees) / 30 * 0.25 * size.height) { break }
+                    distance += step
+                }
+            }
+        }
+        func best(within reach: Double, turns: [Double] = Self.turns, where test: (CGRect) -> Bool) -> CGRect? {
+            var choice: (box: CGRect, cost: Double)?
+            candidates(within: reach, turns: turns) { box, cost in
+                guard test(box) else { return false }
+                if cost < (choice?.cost ?? .infinity) { choice = (box, cost) }
+                return true
+            }
+            return choice?.box
+        }
+        let outward = Self.turns.filter { abs($0) <= 90 }
+        if let box = best(within: farthest, where: { clearOfLine($0) && clearOfNumbers($0) && bend.holds($0) }) {
+            return box
+        }
+        if let box = best(
+            within: 2 * farthest, turns: outward, where: { clearOfLine($0) && clearOfNumbers($0) && bend.holds($0) })
+        {
+            return box
+        }
+        if let box = best(within: farthest, where: { clearOfNumbers($0) && bend.holds($0) }) { return box }
+        var least: CGRect?
+        var leastShared = Double.infinity
+        var leastCost = Double.infinity
+        candidates(within: farthest, turns: Self.turns) { box, cost in
+            guard bend.holds(box) else { return false }
+            let shared = overlap(box, with: taken)
+            if shared < leastShared || (shared == leastShared && cost < leastCost) {
+                (least, leastShared, leastCost) = (box, shared, cost)
+            }
+            return false
+        }
+        if let least { return least }
+        // No place in the map stands by the bend: where the first placement would put it.
+        return place(apex, size: size, avoiding: taken)
     }
 }

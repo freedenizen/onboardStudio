@@ -37,7 +37,14 @@ struct SidebarView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("input.\(input.label)")
                     .tag(SidebarItem.input(input.id))
-                    .contextMenu { Button("Remove", role: .destructive) { editor.removeInput(input.id) } }
+                    .contextMenu {
+                        // Where a second logger is looked for first (#865).
+                        if input.kind.isData {
+                            LineUpMenu(editor: editor, dataID: input.id)
+                            Divider()
+                        }
+                        Button("Remove", role: .destructive) { editor.removeInput(input.id) }
+                    }
                     // A recording the camera split into several files is joined into one input.
                     // Listing the files under the selected row says so without making the user
                     // open the inspector to find out, and without cluttering every other row.

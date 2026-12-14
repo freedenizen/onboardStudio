@@ -25,6 +25,23 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
         XCTAssertTrue(logbook.exists, "The Logbook stays open behind the project")
     }
 
+    /// A launch with no windows to restore shows the Logbook and nothing else (#863): a first
+    /// launch once put Replay, Analysis and Attributes beside it, Attributes in front. The tests
+    /// launch with state restoration off, which is a launch with nothing saved.
+    @MainActor
+    func testALaunchWithNothingToRestoreShowsTheLogbookAlone() throws {
+        launch(tourSeen: false, logbook: true)
+        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook window at launch")
+        // Whatever SwiftUI presents at launch arrives with the Logbook; a few seconds is plenty.
+        let second = app.windows.element(boundBy: 1)
+        let titles = { self.app.windows.allElementsBoundByIndex.map(\.title).joined(separator: ", ") }
+        XCTAssertFalse(second.waitForExistence(timeout: 3), "More than the Logbook at launch: \(titles())")
+        for name in ["Templates", "Attributes", "Coaching", "Analysis", "Replay", "Keyboard Shortcuts"] {
+            XCTAssertFalse(app.windows[name].exists, "\(name) opened at launch")
+        }
+        XCTAssertEqual(app.windows.count, 1, "Windows at launch: \(titles())")
+    }
+
     @MainActor
     func testAProjectStartsFromATemplateInTheLogbook() throws {
         launch(logbook: true)

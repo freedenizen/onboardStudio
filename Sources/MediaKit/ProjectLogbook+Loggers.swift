@@ -219,3 +219,26 @@ extension ProjectLogbook {
         return reading.known != nil || reading.session != nil
     }
 }
+
+extension ProjectLogbook.Filing {
+    /// What the status line says of the filing of `fileName`; `nil` when there is nothing to tell.
+    /// `title` names a session as the question whose a file is names it.
+    ///
+    /// *Already in the logbook* is news only of a file the user added by hand (#869). A file that
+    /// came from the Logbook — a project made from a session, a session added to the project — was
+    /// the Logbook's to begin with, and saying so reads as a mistake: nothing is said of it. A
+    /// file the Logbook did not have is still news, wherever it came from.
+    public func statusLine(of fileName: String, fromLogbook: Bool, title: (LogbookEntry) -> String) -> String? {
+        switch self {
+        case .entered(let enrolment):
+            if enrolment.isNew { return "Entered \(enrolment.entry.title) in the logbook." }
+            return fromLogbook ? nil : "\(fileName) is already in the logbook: \(title(enrolment.entry))."
+        case .joined(let session, let isNew):
+            if isNew {
+                return "Kept \(fileName) with \(session.title) in the logbook, as another logger of that session: it "
+                    + "is not a session of its own."
+            }
+            return fromLogbook ? nil : "\(fileName) is already in the logbook, as another logger of \(title(session))."
+        }
+    }
+}

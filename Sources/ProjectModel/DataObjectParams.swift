@@ -96,6 +96,11 @@ public struct TrackMapParams: Hashable, Codable, Sendable {
     /// map made since puts it beside the line, clear of the other numbers. Set only by the
     /// migration of a project saved before then (`Project.migrateIfNeeded`), never by a default.
     public var legacyCornerLabelsOnApex = false
+    /// Each corner's number placed in turn order, as maps drew them from #819 until #862, even
+    /// where a neighbour's number pushed it across another stretch of the line; a map made since
+    /// keeps every number by its own bend. Set only by the migration of a project saved before
+    /// then (`Project.migrateIfNeeded`), never by a default.
+    public var legacyCornerLabelsInTurnOrder = false
 
     public init(
         lineColor: RGBAColor = .white,
@@ -173,6 +178,7 @@ public struct TrackMapParams: Hashable, Codable, Sendable {
         case trace, colorBySector, sectorColors, showSectorTicks, showCornerNumbers, labelColor, labelScale
         case showReferenceLine, referenceLineColor, colorByDelta, gainColor, lossColor, showBrakeMarks, followCorner
         case showLineSpread, spreadColor, colorChannel, showChannelLegend, legacyCornerLabelsOnApex
+        case legacyCornerLabelsInTurnOrder
     }
 
     public init(from decoder: any Decoder) throws {
@@ -218,6 +224,9 @@ public struct TrackMapParams: Hashable, Codable, Sendable {
         // #819: written by every build that draws numbers beside the line; a project saved before
         // that has it set by its migration, not by this fallback.
         legacyCornerLabelsOnApex = try c.decodeIfPresent(Bool.self, forKey: .legacyCornerLabelsOnApex) ?? false
+        // #862: the same, for numbers kept by their own bends.
+        legacyCornerLabelsInTurnOrder =
+            try c.decodeIfPresent(Bool.self, forKey: .legacyCornerLabelsInTurnOrder) ?? false
     }
 }
 

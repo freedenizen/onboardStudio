@@ -31,12 +31,11 @@ struct WhoseFileSheet: View {
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) {
-                    editor.whoseFileRequest = nil
-                    editor.statusMessage = "Added no data files."
+                    editor.cancelWhoseFiles(request)
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
-                .help("Add none of these files to the project")
+                .help("Add none of the files asked about to the project")
                 .accessibilityIdentifier("whoseFile.cancel")
                 Button(addTitle) {
                     editor.addAnswered(request)

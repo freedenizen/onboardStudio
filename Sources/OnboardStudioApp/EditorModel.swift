@@ -159,23 +159,16 @@ final class EditorModel {
     var videoAddNote: String?
     /// A data input added by the user that should be synced from timestamps once it has loaded.
     var pendingAutoSync: InputID?
+    /// The files the user's last action added, whose follow-ups join its step of Undo (#867), and
+    /// whether one is being folded in now. Bookkeeping, not observed.
+    @ObservationIgnored var addition = FileAddition()
+    @ObservationIgnored var foldingIntoAddition = false
     /// Data inputs added by the user that go into the logbook once they have loaded (#349), in the
     /// order they were added, so the project's first is entered before a file kept on its session;
     /// with whose the user said each is when they were asked (#841), `nil` for a file entered as it
-    /// always was.
-    var pendingLogbook: [(id: InputID, owner: ProjectLogbook.Owner?)] = []
+    /// always was; and whether the file came from the Logbook, a session's own (#869).
+    var pendingLogbook: [PendingLogbookEntry] = []
     var relinkedThroughLogbook = false
-
-    /// Called after every compile: applies a pending timestamp sync when the clocks allow it.
-    func applyPendingAutoSync() {
-        guard let id = pendingAutoSync, sessions[id] != nil else { return }
-        pendingAutoSync = nil
-        guard project.input(id)?.sync == SyncSettings() else { return }  // the user already changed it
-        guard let suggestion = suggestedSync(for: id) else { return motionSyncIfClocksDisagree(id) }
-        updateInput(id, name: "Auto-Sync from Timestamps") { $0.sync = suggestion.sync }
-        statusMessage =
-            "Synced \(project.input(id)?.label ?? "data") from timestamps using the \(suggestion.videoClock)."
-    }
 
     // MARK: - Circuits
 
@@ -210,6 +203,11 @@ final class EditorModel {
     func applyPendingTrackDefinition() {
         guard let id = pendingTrackLookup, let session = sessions[id] else { return }
         pendingTrackLookup = nil
+        // Part of adding the file, in its step of Undo (#867).
+        asPartOfAdding([id]) { applyTrackDefinition(to: id, session: session) }
+    }
+
+    private func applyTrackDefinition(to id: InputID, session: TelemetrySession) {
         // The file's own gates outrank both a saved definition and anything derived from the
         // trace: the logger recorded where the line actually is, and no guess beats that (#71).
         if applyLapGeometry(of: session, to: id) { return }
@@ -355,7 +353,8 @@ final class EditorModel {
                         // and a file just added still wants its circuit and details looked up.
                         errorMessage = nil
                     }
-                    applyPendingFill()
+                    // This pass first reads a file just added: what binds to it is part of adding it (#867).
+                    let readsAddedFile = addedDataIsPending
                     applyPendingAutoSync()
                     applyPendingTrackDefinition()
                     applyPendingDetails()
@@ -363,7 +362,9 @@ final class EditorModel {
                     recordProjectInLogbook()
                     syncRunsToLogbook()
                     relinkThroughLogbook()
-                    bindEmptyChannels()
+                    bindEmptyChannels(followingAddition: readsAddedFile)
+                    // Last, after the data's follow-ups have joined its step: a step of its own (#705).
+                    applyPendingFill()
                 } else {
                     compilePending = true  // superseded by a newer edit
                 }
@@ -386,6 +387,17 @@ final class EditorModel {
 
 // Kept out of the class body, which SwiftLint holds to 250 lines.
 extension EditorModel {
+    /// Called after every compile: applies a pending timestamp sync when the clocks allow it.
+    func applyPendingAutoSync() {
+        guard let id = pendingAutoSync, sessions[id] != nil else { return }
+        pendingAutoSync = nil
+        guard project.input(id)?.sync == SyncSettings() else { return }  // the user already changed it
+        guard let suggestion = suggestedSync(for: id) else { return motionSyncIfClocksDisagree(id) }
+        asPartOfAdding([id]) { updateInput(id, name: "Auto-Sync from Timestamps") { $0.sync = suggestion.sync } }
+        statusMessage =
+            "Synced \(project.input(id)?.label ?? "data") from timestamps using the \(suggestion.videoClock)."
+    }
+
     func addVideo() {
         let urls = OpenPanels.chooseVideos(
             title: "Add Video", message: "Chapters of one recording are joined into one video.")

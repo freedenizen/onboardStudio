@@ -48,6 +48,27 @@ final class SessionProjectNameUITests: OnboardStudioUITestCase {
             "The project's name does not end in a time: \(projectName)")
         XCTAssertFalse(projectName.contains(":"), "A colon cannot stand in a file's name: \(projectName)")
         XCTAssertFalse(app.windows["Untitled"].exists, "The project is still Untitled")
+        // Its data file is the session's own: the project says nothing of its being in the logbook,
+        // which is for a file added by hand (#869).
+        // Once the file is read, its laps in the sidebar, the status line has said what it will. The
+        // row is one static text, its words in its value or its label.
+        let read = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "identifier BEGINSWITH 'input.' AND (value CONTAINS ' channels, ' OR label CONTAINS ' channels, ')")
+        ).firstMatch
+        if !read.waitForExistence(timeout: Self.timeout * 2) {
+            let row = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'input.'")).firstMatch
+            let words = XCTAttachment(string: "value: \(row.value ?? "nil")\nlabel: \(row.label)")
+            words.name = "The data file's row"
+            words.lifetime = .keepAlways
+            add(words)
+            XCTFail("The session's data file was never read")
+        }
+        let said = "\(statusLine.value ?? "") \(statusLine.label)"
+        XCTAssertFalse(
+            said.localizedCaseInsensitiveContains("already in the logbook"),
+            "A project made from a session says its file is already in the logbook: \(said)")
 
         // Another from the same session is numbered, as a second Untitled is.
         menu("Window", "Logbook")

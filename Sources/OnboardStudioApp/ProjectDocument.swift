@@ -2,6 +2,7 @@ import Combine
 import ProjectModel
 import SwiftUI
 import UniformTypeIdentifiers
+import os
 
 /// The document: a value-type `Project` with undo via snapshots.
 ///
@@ -36,7 +37,17 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
         storage = try ProjectPackage.read(configuration.file)
     }
 
-    nonisolated func snapshot(contentType: UTType) throws -> Project { storage }
+    nonisolated func snapshot(contentType: UTType) throws -> Project {
+        saveCount.withLock { $0 += 1 }
+        return storage
+    }
+
+    /// How many times the project has been taken to be written — a save, a Save As, an autosave
+    /// elsewhere. What follows an added file is never folded into its step of Undo once the
+    /// project has been saved since (#867): the step's undo would then read as back to the saved
+    /// file when it is not.
+    nonisolated let saveCount = OSAllocatedUnfairLock(initialState: 0)
+    var saves: Int { saveCount.withLock { $0 } }
 
     nonisolated func fileWrapper(snapshot: Project, configuration: WriteConfiguration) throws -> FileWrapper {
         try ProjectPackage.write(snapshot, existing: configuration.existingFile)
@@ -53,6 +64,13 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
         return true
     }
 
+    /// How many changes have been registered with an undo manager, Undo's and Redo's included: the
+    /// count `FileAddition` asks of, to tell whether the step that added a file is still the latest
+    /// (#867). A change applied with none adds nothing.
+    private(set) var undoSteps = 0
+    /// The name of the last change registered: what Edit ▸ Undo reads once its step has closed.
+    private(set) var lastStepName = ""
+
     /// Applies an edit and registers its inverse with the undo manager.
     func apply(_ undoManager: UndoManager?, name: String, _ edit: (inout Project) -> Void) {
         let before = project
@@ -60,6 +78,10 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
         edit(&after)
         guard after != before else { return }
         project = after
+        if undoManager != nil {
+            undoSteps += 1
+            lastStepName = name
+        }
         undoManager?.registerUndo(withTarget: self) { document in
             MainActor.assumeIsolated {
                 // What happened to the project since — an export — stays: undo takes back edits,
