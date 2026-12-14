@@ -301,6 +301,30 @@ struct CornerNumbersByTheirBendsTests {
             close.place(apexes: apexes, sizes: closeSizes) == close.placeInTurnOrder(apexes: apexes, sizes: closeSizes))
     }
 
+    @Test func aMapWithNoLineKeepsItsNumbersWhereTheyWere() throws {
+        // Corners and nothing drawn — no run, or a run of one point: there is no bend to stand by,
+        // and the numbers go where the first placement puts them.
+        let apexes = TwoStretches.apexes
+        let sizes = TwoStretches.sizes(firstWidth: 14)
+        for runs in [[], [[CGPoint(x: 100, y: 97)]]] as [[[CGPoint]]] {
+            let placement = CornerLabelPlacement(runs: runs, lineHalfWidth: 1.5, frame: TwoStretches.frame, gap: 2)
+            #expect(
+                placement.place(apexes: apexes, sizes: sizes)
+                    == placement.placeInTurnOrder(apexes: apexes, sizes: sizes))
+        }
+    }
+
+    @Test func aPointThatDidNotProjectIsPassedOver() throws {
+        // A point that is not a number has no place on the map: the numbers are still written.
+        let broken = TwoStretches.lower + [CGPoint(x: Double.nan, y: Double.nan)] + TwoStretches.upper
+        let placement = CornerLabelPlacement(runs: [broken], lineHalfWidth: 1.5, frame: TwoStretches.frame, gap: 2)
+        #expect(placement.place(apexes: TwoStretches.apexes, sizes: TwoStretches.sizes(firstWidth: 14)).count == 2)
+        let line = CornerLabelPlacement.Line(runs: placement.runs, closing: 5)
+        let bend = placement.bend(at: TwoStretches.apexes[1], size: CGSize(width: 14, height: 10), on: line)
+        #expect(bend.holds(CGRect(x: -CGFloat.infinity, y: 0, width: CGFloat.infinity, height: 10)))
+        #expect(CornerLabelPlacement.Bend.cells(of: CGRect(x: Double.nan, y: 0, width: 1, height: 1), cell: 10) == nil)
+    }
+
     @Test func theFarLegOfAHairpinIsItsOwnBend() throws {
         // A hairpin round x = 0: in along y = 0, round a 10 pt half circle, out along y = 20. Its
         // apex is the tip, and a number beside either leg stands by the bend.
