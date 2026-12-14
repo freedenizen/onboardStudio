@@ -21,7 +21,7 @@ public enum GripWording {
         return "Braking stopped before turning into \(turns)."
     }
 
-    /// "This session reached 1.10 G at most, far below the 2.40 G the car's other sessions show: too
+    /// "This session reached 0.50 G at most, far below the 1.40 G the car's other sessions show: too
     /// far apart to say how much of the grip it used." — the line given instead of `measurements`
     /// when the car's best is far beyond what the session itself reached (#859); `nil` otherwise.
     public static func farBeyond(_ own: GripEnvelope, limit: CarGripLimit, factor: Double = CarGrip.farBeyondFactor)

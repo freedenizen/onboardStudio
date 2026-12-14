@@ -468,8 +468,8 @@ sources of G disagree on by far — the logger's G against what the GPS says the
 GPS's against the logger's G on a lap read from the GPS — so a short run of readings no car makes,
 from a logger knocked in its mount or a GPS that jumped, does not count. A direction the laps
 seldom go needs some 30 m of driving that way before it has a figure of its own; with less it takes
-its neighbours'. When the car's best is still half again or more what a session reached, its Grip
-line says so (*This session reached 0.85 G at most, far below the 1.40 G the car's other sessions
+its neighbours'. When the car's best is still two and a half times or more what a session reached, its Grip
+line says so (*This session reached 0.50 G at most, far below the 1.40 G the car's other sessions
 show: too far apart to say how much of the grip it used*) rather than give a share that would mean
 nothing, and Trends leaves the session out.
 

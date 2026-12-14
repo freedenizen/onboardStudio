@@ -43,8 +43,10 @@ public enum CarGrip {
     /// Air temperatures this far apart are much the same.
     public static let temperatureWindow = 8.0
     /// The car's best this many times a session's own reach or more is too far from it to read
-    /// the session against (#859): one car in like conditions does not differ by half again.
-    public static let farBeyondFactor = 1.5
+    /// the session against (#859). A backstop for a range no single car spans — one still set by
+    /// samples no car makes, as when two bad files agree — not a judgement of a slow session: a
+    /// gentle or short session well under the car's best gets its share, which is the true answer.
+    public static let farBeyondFactor = 2.5
     /// How far above the next session one session's reach may stand and still count as the
     /// car's best (#859), as a share: `GripEnvelope.range(of:agreement:)`.
     public static let agreement = 0.25
