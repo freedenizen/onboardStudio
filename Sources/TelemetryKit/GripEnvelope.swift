@@ -91,20 +91,70 @@ public struct GripEnvelope: Hashable, Codable, Sendable {
         return GripEnvelope(reach: reach.map { $0 ?? 0 })
     }
 
-    /// Several sessions' envelopes as a range: the typical one (the median each way) and the best
-    /// (the most each way). `nil` for none.
-    public static func range(of envelopes: [GripEnvelope]) -> (typical: GripEnvelope, best: GripEnvelope)? {
+    /// Several sessions' envelopes as a range: the typical one (the median each way) and the best.
+    /// `nil` for none.
+    ///
+    /// The best each way is the most a session reached that another session came near (#859): one
+    /// session reaching more than `agreement` (a share) above the next is not believed alone, and
+    /// the next session's reach is the best instead. One file with a run of samples no car makes
+    /// therefore cannot set the top for every session of the car. A single session is its own best.
+    /// The typical is never above the best.
+    public static func range(of envelopes: [GripEnvelope], agreement: Double = 0.25) -> (
+        typical: GripEnvelope, best: GripEnvelope
+    )? {
         guard !envelopes.isEmpty else { return nil }
-        let typical = (0..<directions).map { index -> Double in
+        let margin = agreement.isNaN ? 0 : max(0, agreement)
+        var typical: [Double] = []
+        var best: [Double] = []
+        for index in 0..<directions {
             let values = envelopes.map { $0.reach[index] }.sorted()
-            return values[values.count / 2]
+            let top = values[values.count - 1]
+            let next = values.count > 1 ? values[values.count - 2] : top
+            let most = margin.isInfinite || top <= next * (1 + margin) ? top : next
+            best.append(most)
+            typical.append(min(values[values.count / 2], most))
         }
-        let best = (0..<directions).map { index in envelopes.map { $0.reach[index] }.max() ?? 0 }
         return (GripEnvelope(reach: typical), GripEnvelope(reach: best))
     }
 }
 
 extension GripEnvelope {
+    /// How a session's envelope is learned from its laps (#859), every threshold a parameter.
+    public struct Options: Hashable, Codable, Sendable {
+        /// The share of a direction's samples at or below its reach.
+        public var percentile = 0.98
+        /// The least samples a direction needs for a reach of its own — at a lap profile's 2 m step,
+        /// 32 m of driving that way over the session's laps. A direction with fewer takes its
+        /// neighbours' reach, so a handful of samples where the laps seldom go cannot set it.
+        public var minimumPerSector = 16
+        /// How far (g) a sample's combined G may stand above the combined G the lap's other source
+        /// gives at the same point and still count: the GPS's for G the logger recorded, the
+        /// logger's for G read from the GPS. Further than that, one of the two is wrong there, and
+        /// the moment shows nothing of the car's grip.
+        public var sourceToleranceG = 0.6
+        /// Below this speed (m/s) the car is not being driven.
+        public var movingSpeed = 8.0
+
+        public init() {}
+    }
+
+    /// A lap as an envelope learns it (#859): its profile with its G read as Coaching reads it, and
+    /// the combined G its other source gives at each of the profile's points to check it against —
+    /// the GPS's when the G is the logger's, the logger's when it is the GPS's. The logger's
+    /// combined G is the same whichever way round its axes were mapped, so it can check the GPS
+    /// even on a lap whose recorded G did not follow the car, when another lap of the session
+    /// shows it is the car's G. `other` is `nil` when the lap has no second source to trust, or
+    /// one that does not move enough to judge by.
+    public struct GripLap: Sendable {
+        public let profile: LapProfile
+        public let other: [Double]?
+
+        public init(profile: LapProfile, other: [Double]?) {
+            self.profile = profile
+            self.other = other.flatMap { $0.count == profile.distances.count ? $0 : nil }
+        }
+    }
+
     /// The envelope of `session`'s complete laps, from the G its profiles carry (recorded, else
     /// derived from the speed trace and the path), at speeds a car is being driven at.
     ///
@@ -112,40 +162,93 @@ extension GripEnvelope {
     /// (`GChannelCheck`) gives the G the GPS says instead, so a limit is never learned from axes
     /// swapped or reversed on some laps — unless the session's project was saved before that check
     /// (`legacyMappedGUnchecked`). A turn right counts positive whatever the logger's convention
-    /// (#830), so one car's sessions from different loggers learn the same shape.
+    /// (#830), so one car's sessions from different loggers learn the same shape. A sample that
+    /// stands well above what the lap's other source says is left out (#859).
     public static func measure(
-        _ session: TelemetrySession, movingSpeed: Double = 8, gChannels: GChannelCheck.Options = .init()
+        _ session: TelemetrySession, options: Options = .init(), gChannels: GChannelCheck.Options = .init()
     ) -> GripEnvelope? {
-        measure(laps: lapsReadForGrip(of: session, gChannels: gChannels), movingSpeed: movingSpeed)
+        measure(laps: lapsReadForGrip(of: session, gChannels: gChannels), options: options)
     }
 
-    /// `session`'s complete laps, each with its G read as an envelope learns it (#828, #830).
+    /// `session`'s complete laps, each with its G read as an envelope learns it (#828, #830, #859).
     public static func lapsReadForGrip(of session: TelemetrySession, gChannels: GChannelCheck.Options = .init())
-        -> [LapProfile]
+        -> [GripLap]
     {
         let laps = session.laps.filter { $0.isComplete && $0.end != nil && $0.kind == .lap }
         return readForGrip(laps.compactMap { LapProfile(lap: $0, in: session) }, of: session, gChannels: gChannels)
     }
 
-    /// `profiles`, laps of `session`, each with its G read as an envelope learns it (#828, #830).
+    /// `profiles`, laps of `session`, each with its G read as an envelope learns it (#828, #830, #859).
     public static func readForGrip(
         _ profiles: [LapProfile], of session: TelemetrySession, gChannels: GChannelCheck.Options = .init()
-    ) -> [LapProfile] {
-        readingG(of: profiles, unchecked: session.legacyMappedGUnchecked, options: gChannels).map(\.profile)
+    ) -> [GripLap] {
+        let read = readingG(of: profiles, unchecked: session.legacyMappedGUnchecked, options: gChannels)
+        // The logger's G checks the GPS only when some lap shows it is the car's G, mapped right
+        // there: on a lap where it was mapped the wrong way round its size still is, but a channel
+        // that follows the car on no lap may be another quantity altogether.
+        let loggerIsG = zip(profiles, read).contains { original, read in
+            !read.fromGPS
+                && (original.source(of: .lateralG) == .recorded || original.source(of: .longitudinalG) == .recorded)
+        }
+        // A project saved before G was checked (#828) reads every sample as recorded, unchecked.
+        let unchecked = session.legacyMappedGUnchecked
+        return zip(profiles, read).map { original, read in
+            GripLap(
+                profile: read.profile,
+                other: unchecked || (read.fromGPS && !loggerIsG)
+                    ? nil
+                    : otherSource(
+                        of: read.profile, original: original, fromGPS: read.fromGPS,
+                        minimumSpread: gChannels.minimumSpreadG))
+        }
     }
 
-    /// The envelope of `profiles`' G at speeds a car is being driven at.
-    public static func measure(laps profiles: [LapProfile], movingSpeed: Double = 8) -> GripEnvelope? {
-        let points = profiles.flatMap { profile in
-            profile.distances.indices.compactMap { index -> (lateral: Double, longitudinal: Double)? in
+    /// The combined G the source `read` does not carry gives at each of its points: the logger's
+    /// own G (`original`) when `read` came from the GPS, else the GPS's for each axis the logger
+    /// recorded. `nil` without a second source, or with one whose spread over the lap is under
+    /// `minimumSpread` g — a flat channel is the wrong channel and says nothing of the other.
+    static func otherSource(of read: LapProfile, original: LapProfile, fromGPS: Bool, minimumSpread: Double)
+        -> [Double]?
+    {
+        let other: [Double]
+        if fromGPS {
+            guard let lateral = original.channels[.lateralG], let longitudinal = original.channels[.longitudinalG]
+            else { return nil }
+            other = zip(lateral, longitudinal).map { hypot($0, $1) }
+        } else {
+            let recordsLateral = read.source(of: .lateralG) == .recorded
+            let recordsLongitudinal = read.source(of: .longitudinalG) == .recorded
+            guard recordsLateral || recordsLongitudinal, let lateral = read.channels[.lateralG],
+                let longitudinal = read.channels[.longitudinalG]
+            else { return nil }
+            let gps = read.gpsDerivedG()
+            // An axis the GPS cannot give (no heading) is set against itself, so only the other is checked.
+            let gpsLateral = recordsLateral ? gps.lateral ?? lateral : lateral
+            let gpsLongitudinal = recordsLongitudinal ? gps.longitudinal ?? longitudinal : longitudinal
+            guard gpsLateral.count == lateral.count, gpsLongitudinal.count == longitudinal.count else { return nil }
+            other = zip(gpsLateral, gpsLongitudinal).map { hypot($0, $1) }
+        }
+        guard other.count == read.distances.count, GChannelCheck.spread(other) >= minimumSpread else { return nil }
+        return other
+    }
+
+    /// The envelope of `laps`' G at speeds a car is being driven at, leaving out each sample that
+    /// stands more than `options.sourceToleranceG` above its lap's other source (#859).
+    public static func measure(laps: [GripLap], options: Options = .init()) -> GripEnvelope? {
+        let points = laps.flatMap { lap in
+            let profile = lap.profile
+            return profile.distances.indices.compactMap { index -> (lateral: Double, longitudinal: Double)? in
                 guard let lateral = profile.channels[.lateralG]?[index],
                     let longitudinal = profile.channels[.longitudinalG]?[index],
-                    (profile.channels[.speed]?[index] ?? movingSpeed) >= movingSpeed
+                    (profile.channels[.speed]?[index] ?? options.movingSpeed) >= options.movingSpeed
                 else { return nil }
+                if let other = lap.other, hypot(lateral, longitudinal) - other[index] > options.sourceToleranceG {
+                    return nil
+                }
                 return (lateral, longitudinal)
             }
         }
-        return measure(points)
+        return measure(points, percentile: options.percentile, minimumPerSector: options.minimumPerSector)
     }
 }
 

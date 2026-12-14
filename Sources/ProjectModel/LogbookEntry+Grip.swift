@@ -16,16 +16,17 @@ public struct GripRecord: Hashable, Codable, Sendable {
     /// `session`'s; `nil` without G to read (no laps, no position, a straight-line log). Each lap's
     /// G is read as Coaching reads it (#828): from the GPS when what was recorded does not follow
     /// the car. A turn right counts positive whatever the logger's convention (#830), so the
-    /// sessions of one car can be set against each other.
+    /// sessions of one car can be set against each other. A sample that stands well above what the
+    /// lap's other source says does not count towards the envelope (#859).
     public init?(session: TelemetrySession, gChannels: GChannelCheck.Options = .init()) {
         let laps = GripEnvelope.lapsReadForGrip(of: session, gChannels: gChannels)
         guard let envelope = GripEnvelope.measure(laps: laps) else { return nil }
         self.envelope = envelope
         // The best lap read as the envelope's laps are, so it is set against the limit the same way round.
         let best = LapDeltas.sessionBest(in: session).flatMap { lap in
-            laps.first { $0.pieces.first?.lapNumber == lap.number }
+            laps.first { $0.profile.pieces.first?.lapNumber == lap.number }?.profile
                 ?? LapProfile(lap: lap, in: session).flatMap { profile in
-                    GripEnvelope.readForGrip([profile], of: session, gChannels: gChannels).first
+                    GripEnvelope.readForGrip([profile], of: session, gChannels: gChannels).first?.profile
                 }
         }
         bestLap = best.flatMap { profile in
@@ -38,11 +39,13 @@ public struct GripRecord: Hashable, Codable, Sendable {
 extension LogbookEntry {
     /// The reading `grip` is from. 1 (#558): the first. 2 (#828): each lap's G read from the GPS
     /// when what was recorded does not follow the car. 3 (#830): a turn right positive whatever
-    /// the logger's convention.
-    public static let gripMeasurement = 3
+    /// the logger's convention. 4 (#859): a sample standing well above what the lap's other source
+    /// says is left out, and a direction needs more samples for a reach of its own.
+    public static let gripMeasurement = 4
 
     /// Whether its grip is still to be read: it was entered before it was, or it was read before
-    /// recorded G was checked (#828) or before left and right were settled (#830). One read then that showed no grip is left as it is: almost
+    /// recorded G was checked (#828), before left and right were settled (#830) or before samples
+    /// no car makes were left out (#859). One read then that showed no grip is left as it is: almost
     /// always a session with no complete laps or no position, which the check cannot change, and
     /// reading every such file again would cost far more than the rare one it could.
     public var needsGripReading: Bool {
@@ -56,7 +59,7 @@ extension LogbookEntry {
     }
 
     /// Something the Logbook reads again from the file by itself, without the entry being shown:
-    /// figures read before #753, grip learned before #828 or #830. Both feed views of many sessions at once
+    /// figures read before #753, grip learned before #828, #830 or #859. Both feed views of many sessions at once
     /// (the Season, the car's grip limit), which would otherwise be wrong until each was opened.
     public var needsReadingAgain: Bool { needsFigureReading || needsGripReading }
 

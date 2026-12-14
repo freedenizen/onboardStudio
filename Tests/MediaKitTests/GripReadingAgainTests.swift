@@ -57,8 +57,24 @@ struct GripReadingAgainTests {
 
         #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook).isEmpty)
         let read = try #require(logbook.entry(id: old.id))
-        #expect(read.grip == fresh.grip && read.gripMeasurement == 3 && !read.needsReadingAgain)
-        #expect(read.notes == "New pads.")
+        #expect(read.grip == fresh.grip && read.gripMeasurement == LogbookEntry.gripMeasurement)
+        #expect(!read.needsReadingAgain && read.notes == "New pads.")
+    }
+
+    /// #859: an entry learned before samples no car makes were left out — a reach one short run of
+    /// them set — is read again once, by itself, and keeps the rest.
+    @Test func anEntryMeasuredBeforeImpossibleSamplesWereLeftOutIsMeasuredAgain() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var (old, fresh) = try entries()
+        old.grip = GripRecord(envelope: GripEnvelope(circle: 3), bestLap: fresh.grip?.bestLap)
+        old.gripMeasurement = 3
+        try logbook.save(old)
+        #expect(old.needsGripReading && old.needsReadingAgain && old.currentGrip == nil)
+
+        #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook).isEmpty)
+        let read = try #require(logbook.entry(id: old.id))
+        #expect(read.grip == fresh.grip && read.gripMeasurement == LogbookEntry.gripMeasurement)
+        #expect(!read.needsReadingAgain && read.notes == "New pads.")
     }
 
     @Test func anEntryThatShowedNoGripIsLeft() throws {
