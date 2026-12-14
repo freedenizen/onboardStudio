@@ -274,7 +274,7 @@ struct LogbookDetail: View {
                     row("Personal best here", personalBestText, detail: visits > 1 ? "\(visits) visits" : nil)
                     if let gps = entry.gps { GPSQualityGridRow(measured: gps, units: units.coaching) }
                     if let gripLimit, let use = entry.gripUse(against: gripLimit) {
-                        GripGridRow(use: use, limit: gripLimit)
+                        GripGridRow(use: use, limit: gripLimit, farBelow: entry.gripFarBelow(gripLimit))
                     }
                 }
                 .font(.callout)

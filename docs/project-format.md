@@ -155,6 +155,15 @@ resolves to the old values.
   the video, so every data input of a project at schema 6 or earlier is given
   `legacyExactDistances` true, and its callouts keep their distances to the metre.
 
+Not every change to how grip is read needs a step. #859 changed how the Logbook learns a session's
+grip and a car's range: a sample standing well above what the lap's other source says (the GPS
+for the logger's G, the logger's G for the GPS) is left out, a direction needs more driving for a
+reach of its own, and the top of the range is what two sessions came near rather than the most one
+showed. That reading is the Logbook's and the Analysis window's alone. What a project draws — the
+Grip Used attribute, read against the session's own envelope, and a Corner Callout's grip notes,
+read against the two laps' own — still learns its envelope from every sample, so a saved project
+renders as it did and the schema stays at 15.
+
 ### This covers `project.json` only
 
 `Project.migrateIfNeeded()` is called from one place: the static `Project.decode(_:)`. It is
