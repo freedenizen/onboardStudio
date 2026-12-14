@@ -216,6 +216,28 @@ final class LapUITests: OnboardStudioUITestCase {
             first.click()
         }
     }
+
+    /// A second data file added and read with the editor at its least size, and a status message
+    /// over it: on CI's screen the window left the screen once the file had been read and the app
+    /// stopped (#877). The window stays where it is, with a lane for each file.
+    @MainActor
+    func testASecondDataFileIsReadInTheSmallestWindow() throws {
+        launch()
+        addFixtureVideo()
+        let window = projectWindows.firstMatch
+        holdAtItsSmallest(window)
+        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        XCTAssertTrue(sidebarInput("line-up-logger").waitForExistence(timeout: Self.timeout), "First file not listed")
+        expectStillOnScreen(window, after: "The first file read")
+        answerWhoseFile("line-up-ecu.csv", with: "This Session")
+        XCTAssertTrue(sidebarInput("line-up-ecu").waitForExistence(timeout: Self.timeout), "Second file not listed")
+        expectStillOnScreen(window, after: "The second file read")
+
+        let second = app.descendants(matching: .any).matching(identifier: "timeline.data.line-up-ecu").firstMatch
+        XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "No bar for the second file")
+        XCTAssertTrue(
+            window.frame.contains(second.frame), "The second lane \(second.frame) is out of the window \(window.frame)")
+    }
 }
 
 // ci-shard: 2

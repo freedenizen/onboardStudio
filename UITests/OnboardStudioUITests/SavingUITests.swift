@@ -40,6 +40,21 @@ final class SavingUITests: OnboardStudioUITestCase {
         expectTheEditBackInOneWindow()
     }
 
+    /// A project brought back after a crash into the editor at its least size: its data is read
+    /// again while the status line says it was brought back. On CI's screen the window left the
+    /// screen once the file had been read, and the app stopped at its next launch (#877).
+    @MainActor
+    func testABroughtBackProjectIsReadInTheSmallestWindow() throws {
+        let scratch = crashScratch()
+        let window = openFixtureAndHideSpeed(restoresState: true, environment: scratch)
+        holdAtItsSmallest(window)
+        expectStillOnScreen(window, after: "The project read")
+        crashAndRelaunch(logbook: false, environment: scratch)
+        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "The project reopens after the crash")
+        expectStatus(containing: "Brought back with the unsaved changes")
+        expectStillOnScreen(window, after: "The project brought back and read")
+    }
+
     /// And opening the project again once it is back — from the Logbook or the Finder — brings
     /// that window forward, with the edit, rather than opening the file as last saved (#825).
     @MainActor
