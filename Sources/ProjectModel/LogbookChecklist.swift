@@ -11,7 +11,8 @@ public struct LogbookChecklist: Sendable, Equatable {
     /// A saved project has been made from a session, or a video exported from one (#667): the
     /// export is the video, whether or not its project was ever saved.
     public let madeVideo: Bool
-    /// The Coaching window has been opened on a session, or a session has coaching choices.
+    /// The Coaching window has been opened on a session — from the Logbook, or from a project that
+    /// reads a session's data file (#864) — or a session has coaching choices.
     public let coached: Bool
     /// Trends or the Season has been looked at.
     public let sawProgress: Bool
@@ -25,6 +26,17 @@ public struct LogbookChecklist: Sendable, Equatable {
     }
 
     public var isComplete: Bool { hasSessions && carsNamed && madeVideo && coached && sawProgress }
+
+    /// Coaching has been opened on a session's laps: the Getting Started step it ticks leaves no
+    /// trace in the logbook, so the preference remembers it. The Logbook's **Coach…** notes it as
+    /// it opens the window; **Project ▸ Coaching…** notes it the same way when the project has a
+    /// data file for Coaching to read (#864) — its plan is kept in the project, not on a session,
+    /// so the step stayed open after a whole walk from a project. `input` is the data file Coaching
+    /// reads, `nil` when the project has none.
+    public static func noteCoaching(reading input: Input?, in defaults: UserDefaults = .standard) {
+        guard input?.dataSettings != nil else { return }
+        defaults.set(true, for: Preferences.logbookCoached)
+    }
 
     /// The newest session with no car, whose day is where the car is given.
     public static func sessionWithoutCar(in entries: [LogbookEntry]) -> LogbookEntry? {
