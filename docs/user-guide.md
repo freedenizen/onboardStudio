@@ -2501,9 +2501,10 @@ kink the best lap did not. **Edit ▸ Undo Name Turns** puts them back. Names ar
 the catalogue knows, as a plan is.
 
 Under the circuit's last visit the card says what its turns are: how many the laps find and how
-many are named (*12 turns found on the laps; 4 named.*), or, once you have set them, *12 turns, set
-by hand and all named.* It changes as soon as you click **Done**, and back with **Edit ▸ Undo Name
-Turns**.
+many are named (*12 turns found on the laps; 4 named, the rest numbered.*), or, once you have set
+them, *12 turns, set by hand and all named.* A turn that keeps only its number — the count the
+sheet types in for you, or a number you typed — is numbered, not named. The line changes as soon as
+you click **Done**, and back with **Edit ▸ Undo Name Turns**.
 
 #### Adding and moving turns
 

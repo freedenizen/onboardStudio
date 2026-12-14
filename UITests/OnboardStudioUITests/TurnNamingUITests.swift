@@ -79,9 +79,10 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
         field(2).typeText("3a")
         app.buttons["turns.done"].click()
         XCTAssertTrue(field(1).waitForNonExistence(timeout: Self.timeout), "Done left the sheet up")
-        // The card says what was kept, as soon as the sheet is done with (#819).
+        // The card says what was kept, as soon as the sheet is done with (#819): one turn named,
+        // the other kept with its number, which is not a name (#870).
         expectTurnsLine("Done did not change the card's line") { words in
-            words != before && words?.contains("named") == true
+            words != before && words?.contains("1 named") == true && words?.contains("all named") == false
         }
 
         openTheSheet()
