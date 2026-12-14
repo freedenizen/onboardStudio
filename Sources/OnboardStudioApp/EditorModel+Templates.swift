@@ -94,8 +94,10 @@ extension EditorModel {
                     errorMessage = "No motion pattern in the video matched the data."
                     return
                 }
-                updateInput(dataID, name: "Auto-Sync by Motion") { $0.sync = suggestion.sync }
-                statusMessage = suggestion.sentence
+                // What the clocks and the Logbook say decides how sure the sentence is (#860).
+                let doubt = motionSyncDoubt(for: dataID)
+                updateInput(dataID, name: MotionSync.undoName(for: doubt)) { $0.sync = suggestion.sync }
+                statusMessage = suggestion.sentence(doubt)
             } catch is CancellationError {
                 motionSyncProgress = nil
                 statusMessage = "Motion sync cancelled."
@@ -107,6 +109,25 @@ extension EditorModel {
     }
 
     func cancelMotionSync() { motionSyncTask?.cancel() }
+
+    /// What else is known of `dataID` beside its motion match (#860): how far the camera's clock
+    /// puts the first video from the log, and whether the Logbook has that video as a clip of
+    /// another session than the file's. Asked only once the match is made, by which time a file
+    /// just added has been entered in the Logbook.
+    func motionSyncDoubt(for dataID: InputID) -> MotionSync.Doubt {
+        guard let gap = timestampClockGap(for: dataID), let video = project.videoInputs.first,
+            let input = project.input(dataID)
+        else { return .none }
+        let logbook = AppLogbook.shared
+        let videoURL = loaded?.mediaURLs[video.id] ?? location.resolve(video.source)
+        let videoSession = ProjectLogbook.sessionOfClip(at: videoURL, logbook: logbook)
+        let fileSession = ProjectLogbook.sessionOfFirstFile(
+            entryID: input.dataSettings?.logbookEntryID, joinedTo: input.dataSettings?.joinedLogbookEntryID,
+            at: dataFileURL(of: input), logbook: logbook)
+        return MotionSync.doubt(
+            gap: gap.seconds, videoSession: videoSession.map { ($0.id, Self.sessionTitle($0)) },
+            fileSession: fileSession?.id)
+    }
 
     /// The video's recording start on the wall clock, from its GPS clock or creation date.
     func recordingStart(of video: Input) -> (epoch: Double, source: String)? {
@@ -145,11 +166,7 @@ extension EditorModel {
     /// Why timestamps cannot sync `dataID`, in a sentence, when its clock and the video's disagree.
     func clockGapExplanation(for dataID: InputID) -> String? {
         guard let gap = timestampClockGap(for: dataID) else { return nil }
-        let formatter = DateComponentsFormatter()
-        formatter.unitsStyle = .full
-        formatter.allowedUnits = [.day, .hour, .minute, .second]
-        formatter.maximumUnitCount = 2
-        let distance = formatter.string(from: abs(gap.seconds)) ?? "\(Int(abs(gap.seconds))) seconds"
+        let distance = MotionSync.distance(gap.seconds)
         let side = gap.seconds > 0 ? "after the log ends" : "before the log starts"
         return "The video's \(gap.videoClock) puts it \(distance) \(side), so the camera's clock is probably wrong."
     }

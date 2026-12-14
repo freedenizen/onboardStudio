@@ -105,15 +105,26 @@ project:
    or similar, or, for a GoPro clip, select the video and press **Use Embedded GPS** to use the
    GPS, accelerometer and gyro the camera recorded. A DJI or Garmin log next to the clip appears as
    **Use Sidecar Data**.
-3. **Line the data up with the video.** When the log has a clock (RaceChrono, GPX, FIT, DJI…)
-   this happens automatically the moment the file is added; the status line says which clock was
-   used. If the camera's clock is wrong — a GoPro with no GPS fix whose clock was never set
-   reads days off — the clocks put the video outside the log, so Onboard Studio says how far
-   apart they are and syncs by motion instead. Otherwise select the data input and press **Auto-Sync by Motion** (matches the video's
-   sound and motion against the log's speed) or **Synchronize with Video…** for the manual panel.
-   The status line says what was matched and how well: *Lined up the video and the data by the
-   video's sound and the car's speed: a good match.* A weak match says so, and to check it with
-   **Synchronize with Video…**.
+3. **Line the data up with the video.** Onboard Studio does this by itself the moment a data file
+   is added to a project that has a video, and the status line says how. When the log has a clock
+   (RaceChrono, GPX, FIT, DJI…) and the camera's clock puts the video inside the log, the two
+   clocks line them up, and the status line says which clock was used. If the camera's clock is
+   wrong — a GoPro with no GPS fix whose clock was never set reads days off — the clocks put the
+   video outside the log, so Onboard Studio says how far apart they are and matches the video's
+   sound (or the movement in the picture) against the log's speed instead. You can run that match
+   yourself: select the data input and press **Auto-Sync by Motion**, or use **Synchronize with
+   Video…** for the manual panel. Once the match is made the status line says one of these:
+   - *Lined up the video and the data by the video's sound and the car's speed: a good match.* The
+     match stands clear of every other place the log could go.
+   - *…, but the match is weak: check it with Synchronize with Video…* Another place along the log
+     fits almost as well — the next lap, or a session that is not this video's. Play a braking
+     point and look.
+   - *…: a good match, though the camera's clock puts the video 2 hours after the log ends.* The
+     match is good, and the camera's clock disagrees with it: usually the camera's clock is wrong.
+   - *This file was recorded 2 hours before the video, which the Logbook has as a clip of …: is it
+     this video's data?* The clocks are far apart and the Logbook keeps the video with another
+     session, so the file is probably another session's. It is lined up for now, but never called
+     a good match: **Edit ▸ Undo** takes it back, and **Add Data File…** adds the right one.
 4. **Add gauges.** **Project ▸ Apply Template ▸ Classic Dash** gives a speedometer, tachometer,
    track map, g-force plot and lap timer at once; **Add Object** adds them one by one. Drag objects
    on the preview to move them, drag the handles to resize, and tune them in the inspector on the
@@ -2593,7 +2604,10 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
 - **The data was not synced from timestamps when I added it.** The status line (and **View ▸
   Show Activity**) says why. *The video's file creation time puts it 1 day, 16 hours before the
   log starts* means the camera's clock is wrong; Onboard Studio has synced by motion instead. To
-  get timestamp sync back, turn GPS on in the camera or let GoPro Quik set its clock.
+  get timestamp sync back, turn GPS on in the camera or let GoPro Quik set its clock. When the
+  status line asks *is it this video's data?*, the file was recorded at another time than the
+  video and the Logbook keeps the video with another session: the file is most likely the wrong
+  one ([Starting from files instead](#starting-from-files-instead), step 3).
 - **A GoPro clip appears upside down.** Onboard Studio honours the camera's orientation flag; select
   the video and set **Rotation** to 180° in the inspector's **Crop** section if the camera was
   mounted inverted without setting it. Coaching's **Watch** and the **Data** view's picture play
