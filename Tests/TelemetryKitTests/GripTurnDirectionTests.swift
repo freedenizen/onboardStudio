@@ -71,7 +71,9 @@ struct GripTurnDirectionTests {
         session.legacyMappedGUnchecked = true
         let points = session.laps.filter(\.isComplete).compactMap { LapProfile(lap: $0, in: session) }
             .flatMap(CoachingAnalysis.points(of:))
-        #expect(GripEnvelope.measure(session) == GripEnvelope.measure(points), "as recorded")
+        let perSector = GripEnvelope.Options().minimumPerSector
+        let asRecorded = GripEnvelope.measure(points, minimumPerSector: perSector)
+        #expect(GripEnvelope.measure(session) == asRecorded, "as recorded")
     }
 
     @Test func theLateralThresholdIsTheOption() throws {

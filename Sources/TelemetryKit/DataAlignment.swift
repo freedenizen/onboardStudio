@@ -51,8 +51,10 @@ public enum DataAlignment {
         public var hasEnoughOverlap: Bool { overlap >= minimumOverlap - 1e-9 }
 
         /// A match good enough to trust: enough data shared, and a strong correlation on its own or
-        /// a moderate one that clearly beats every other placement — the rule motion sync uses,
-        /// since lap after lap of the same revs makes a placement one lap away score almost as well.
+        /// a moderate one that clearly beats every other placement, since lap after lap of the same
+        /// revs makes a placement one lap away score almost as well. (Motion sync, which slides a
+        /// video along a whole session that may not be its own, also asks a strong one to stand
+        /// clear of its rival: `MotionSync.Suggestion.isConvincing`, #860.)
         public var isConfident: Bool {
             hasEnoughOverlap && (score >= 0.8 || (score >= 0.5 && hasRival && prominence >= 0.25))
         }

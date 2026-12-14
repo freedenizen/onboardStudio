@@ -37,19 +37,21 @@ extension LogbookModel {
 }
 
 /// The Grip row of a session's details (#558): how much of the car's grip its best lap used,
-/// what that grip is, and where braking stopped before turning.
+/// what that grip is, and where braking stopped before turning. When the car's best is far beyond
+/// what the session reached (#859), `farBelow` says so in place of a share that would mean nothing.
 struct GripGridRow: View {
     let use: GripUse
     let limit: CarGripLimit
+    var farBelow: String?
 
     var body: some View {
         GridRow(alignment: .firstTextBaseline) {
             Text("Grip").foregroundStyle(.secondary)
             VStack(alignment: .leading, spacing: 2) {
-                Text(GripWording.measurements(use)).fixedSize(horizontal: false, vertical: true)
+                Text(farBelow ?? GripWording.measurements(use)).fixedSize(horizontal: false, vertical: true)
                 Text(GripWording.against(limit)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                if let gaps = GripWording.gaps(use) {
+                if farBelow == nil, let gaps = GripWording.gaps(use) {
                     Text(gaps).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }

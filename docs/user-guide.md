@@ -105,15 +105,35 @@ project:
    or similar, or, for a GoPro clip, select the video and press **Use Embedded GPS** to use the
    GPS, accelerometer and gyro the camera recorded. A DJI or Garmin log next to the clip appears as
    **Use Sidecar Data**.
-3. **Line the data up with the video.** When the log has a clock (RaceChrono, GPX, FIT, DJI…)
-   this happens automatically the moment the file is added; the status line says which clock was
-   used. If the camera's clock is wrong — a GoPro with no GPS fix whose clock was never set
-   reads days off — the clocks put the video outside the log, so Onboard Studio says how far
-   apart they are and syncs by motion instead. Otherwise select the data input and press **Auto-Sync by Motion** (matches the video's
-   sound and motion against the log's speed) or **Synchronize with Video…** for the manual panel.
-   The status line says what was matched and how well: *Lined up the video and the data by the
-   video's sound and the car's speed: a good match.* A weak match says so, and to check it with
-   **Synchronize with Video…**.
+3. **Line the data up with the video.** Onboard Studio does this by itself the moment a data file
+   is added to a project that has a video, and the status line says how. When the log has a clock
+   (RaceChrono, GPX, FIT, DJI…) and the camera's clock puts the video inside the log, the two
+   clocks line them up, and the status line says which clock was used. If the camera's clock is
+   wrong — a GoPro with no GPS fix whose clock was never set reads days off — the clocks put the
+   video outside the log, so Onboard Studio says how far apart they are and matches the video's
+   sound (or the movement in the picture) against the log's speed instead. You can run that match
+   yourself: select the data input and press **Auto-Sync by Motion**, or use **Synchronize with
+   Video…** for the manual panel. Once the match is made the status line says one of these:
+   - *Lined up the video and the data by the video's sound and the car's speed: a good match.* The
+     match stands clear of every other place the log could go.
+   - *…, but the match is weak: check it with Synchronize with Video…* Another place along the log
+     fits almost as well — the next lap, or a session that is not this video's. Play a braking
+     point and look.
+   - *…: a good match, though the camera's clock puts the video 2 hours after the log ends.* The
+     match is good, and a clock someone sets — the file's creation time, a camera's own clock —
+     disagrees with it: usually that clock is wrong.
+   - *By the video's GPS clock this file was recorded 2 hours before the video: is it this video's
+     data?* A GoPro's GPS clock is right to the second, so when it puts the video ten minutes or
+     more from the log, the file is the one in doubt. Sound and movement alone cannot always tell
+     two sessions of the same car at the same circuit apart — they can sound alike lap for lap —
+     which is why the clock is asked. The sentence adds *which the Logbook has as a clip of …*
+     when the Logbook keeps the video with another session.
+   - *This file was recorded 2 hours before the video, which the Logbook has as a clip of …: is it
+     this video's data?* The clocks are far apart and the Logbook keeps the video with another
+     session, so the file is probably another session's.
+
+   After either question the file is lined up for now, but never called a good match: **Edit ▸
+   Undo** takes it back, and **Add Data File…** adds the right one.
 4. **Add gauges.** **Project ▸ Apply Template ▸ Classic Dash** gives a speedometer, tachometer,
    track map, g-force plot and lap timer at once; **Add Object** adds them one by one. Drag objects
    on the preview to move them, drag the handles to resize, and tune them in the inspector on the
@@ -461,13 +481,26 @@ sessions alike the air and then the tyres are let go, but wet grip never stands 
 braking stopped before turning — the combined G fell below half the limit between the two — the
 row names the corners. Sessions entered before grip was read are read when you next select them.
 
+The best is what at least two sessions came near, not the most any one of them showed: a session
+that reached more than a quarter above every other in some direction is not believed alone there,
+and the next session's figure stands instead. A session's own figure leaves out the moments its two
+sources of G disagree on by far — the logger's G against what the GPS says the car did, and the
+GPS's against the logger's G on a lap read from the GPS — so a short run of readings no car makes,
+from a logger knocked in its mount or a GPS that jumped, does not count. A direction the laps
+seldom go needs some 30 m of driving that way before it has a figure of its own; with less it takes
+its neighbours'. When the car's best is still two and a half times or more what a session reached, its Grip
+line says so (*This session reached 0.50 G at most, far below the 1.40 G the car's other sessions
+show: too far apart to say how much of the grip it used*) rather than give a share that would mean
+nothing, and Trends leaves the session out.
+
 The car's grip is learned from each lap's G checked the way Coaching checks it (below): a lap whose
 recorded G does not follow the car counts with the G the GPS says, so a logger that was off for a
 few laps does not teach the car a limit it never had. Left and right are measured too: a logger that
 counts a left turn as positive, as RaceChrono does, teaches the car the same grip as one that counts
 a right turn positive, so a car's sessions from different loggers, or from the GPS alone, add up to
-one limit with each side where it belongs. Sessions the Logbook read before it checked are read
-again from their files by themselves, a moment after the Logbook opens; one whose file has moved
+one limit with each side where it belongs. Sessions the Logbook read before it checked, or before
+it left out readings no car makes, are read again from their files by themselves, a moment after
+the Logbook opens; one whose file has moved
 is left out of the car's grip until the file is found and it can be read again. A project saved by
 an earlier build keeps the grip notes its Corner Callouts had.
 
@@ -477,7 +510,8 @@ cornering) for both laps, and a note says *Braking stopped before turning: combi
 0.25 g (your session best kept 0.80 g)* when the lap let go of the grip there and the reference did not,
 with *Keep a little brake on as you turn in…* added to what to try. **Trends** charts each session's
 grip used and its share of the lap near the limit once two sessions at the circuit have been read,
-each against the car's grip in that session's conditions.
+each against the car's grip in that session's conditions, leaving out a session the car's grip is
+far beyond.
 
 Coaching reads the G from the file's **Lateral G** and **Longitudinal G** when it has them, and from
 the GPS when it does not. It first checks that the two follow the car: braking and cornering as the
@@ -2248,7 +2282,8 @@ The friction circle's **dashed line** is the car's grip: the most it has shown i
 the reference lap's, from the Logbook, adjusted as on the car's card (see *How much of the car's
 grip was used*). A lap's points short of the line in one direction are grip left there, such as
 corner exits well inside it while braking reaches it. The line under the circle says what it is; for
-a session the Logbook does not hold, it is the most that session itself reached. VoiceOver reads
+a session the Logbook does not hold, it is the most that session itself reached, leaving out the
+readings its two sources of G disagree on by far. VoiceOver reads
 each lap's share of it. The points are drawn as the logger recorded them, so a logger that counts a
 left turn as positive puts right-hand corners on the left; the dashed line is drawn the same way
 round as the reference lap, and each lap's share is read the right way round whichever way its
@@ -2592,8 +2627,12 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
   seconds off, which is why the GPS clock is preferred when the clip has one.
 - **The data was not synced from timestamps when I added it.** The status line (and **View ▸
   Show Activity**) says why. *The video's file creation time puts it 1 day, 16 hours before the
-  log starts* means the camera's clock is wrong; Onboard Studio has synced by motion instead. To
-  get timestamp sync back, turn GPS on in the camera or let GoPro Quik set its clock.
+  log starts* means the camera's clock is wrong; Onboard Studio has synced by motion instead. When it
+  is the video's *GoPro GPS clock* that disagrees, the status line says the file was probably
+  recorded at another time than the video instead. To
+  get timestamp sync back, turn GPS on in the camera or let GoPro Quik set its clock. When the
+  status line asks *is it this video's data?*, the video's GPS clock or the Logbook says the file
+  was recorded at another time than the video: the file is most likely the wrong one ([Starting from files instead](#starting-from-files-instead), step 3).
 - **A GoPro clip appears upside down.** Onboard Studio honours the camera's orientation flag; select
   the video and set **Rotation** to 180° in the inspector's **Crop** section if the camera was
   mounted inverted without setting it. Coaching's **Watch** and the **Data** view's picture play
