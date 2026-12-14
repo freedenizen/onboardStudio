@@ -51,7 +51,8 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.menuButtons["sync.lineUp"].waitForExistence(timeout: Self.timeout), "Files not read")
         let title = "Line Up with line-up-logger"
 
-        // The file's own menu.
+        // The file's own menu. Its items are in the tree before the submenu opens: hover until the
+        // one wanted can be clicked, as `menu(_:_:_:)` does for the menu bar.
         second.rightClick()
         let inFileMenu = app.menuItems.matching(NSPredicate(format: "title == %@", title))
             .allElementsBoundByIndex.first(where: \.isHittable)
@@ -59,21 +60,24 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
         XCTAssertTrue(
             app.menuItems.matching(NSPredicate(format: "title == 'Remove'")).allElementsBoundByIndex
                 .contains(where: \.isHittable), "Remove is not beside it")
-        lineUp.hover()
-        XCTAssertTrue(lineUp.menuItems["By RPM"].waitForExistence(timeout: Self.timeout), "RPM is not offered")
-        app.typeKey(.escape, modifierFlags: [])
-        app.typeKey(.escape, modifierFlags: [])
+        let byRPM = lineUp.menuItems["By RPM"]
+        var tries = 0
+        repeatUntil(
+            byRPM, matches: NSPredicate(format: "hittable == true"), attempts: 4, each: 2, "\(title) did not open"
+        ) {
+            if tries.isMultiple(of: 2) { lineUp.hover() } else { lineUp.click() }
+            tries += 1
+        }
+        byRPM.click()
+        expectStatus(containing: "by RPM")
 
         // The Session menu, for the data file selected.
-        let session = app.menuBars.menuBarItems["Session"]
-        session.click()
-        let inSessionMenu = session.menus.menuItems[title]
-        XCTAssertTrue(inSessionMenu.waitForExistence(timeout: Self.timeout), "No Session ▸ \(title)")
-        XCTAssertTrue(inSessionMenu.isEnabled, "Session ▸ \(title) is dimmed")
-        app.typeKey(.escape, modifierFlags: [])
+        menu("Session", title, "By Throttle")
+        expectStatus(containing: "by Throttle")
 
         // The first file is what the others are lined up with: there, dimmed.
         sidebarInput("line-up-logger").click()
+        let session = app.menuBars.menuBarItems["Session"]
         session.click()
         let dimmed = session.menus.menuItems["Line Up with First Data File"]
         XCTAssertTrue(dimmed.waitForExistence(timeout: Self.timeout), "No dimmed Line Up with for the first file")
