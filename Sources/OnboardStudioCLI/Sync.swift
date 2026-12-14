@@ -84,6 +84,8 @@ struct Sync: AsyncParsableCommand {
                 "startPositionInInput": suggestion.sync.startPositionInInput, "offset": suggestion.offset,
                 "score": suggestion.score, "prominence": suggestion.prominence, "channel": suggestion.channel,
                 "source": suggestion.source,
+                "hasRival": suggestion.hasRival, "detailAgrees": suggestion.secondLook.agrees,
+                "detailScore": suggestion.secondLook.score, "detailProminence": suggestion.secondLook.prominence,
                 "convincing": suggestion.isConvincing,
             ]
             let data = try? JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])

@@ -14,9 +14,13 @@ public enum TimestampSync {
         public let videoClock: String
     }
 
+    /// What `recordingStart` calls a GoPro's GPS clock: the one clock it reads that nobody sets, so
+    /// that when it disagrees with a log, the file is the one in doubt, not the clock (#860).
+    public static let goProGPSClock = "GoPro GPS clock"
+
     /// The instant (seconds since 1970) at which the video file's time 0 was recorded.
     public static func recordingStart(of url: URL, info: MediaInfo) -> (epoch: Double, source: String)? {
-        if let gps = GoProTelemetry.recordingStartEpoch(of: url) { return (gps, "GoPro GPS clock") }
+        if let gps = GoProTelemetry.recordingStartEpoch(of: url) { return (gps, goProGPSClock) }
         // A DJI SRT log is stamped per frame from the video's first frame, so its clock is the video's.
         if let companion = info.companion, companion.importerID == DJISRTImporter.id,
             let session = try? FormatDetector.importSession(at: companion.url), let created = session.info.createdAt
