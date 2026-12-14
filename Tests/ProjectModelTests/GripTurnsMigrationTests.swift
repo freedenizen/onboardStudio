@@ -18,7 +18,7 @@ struct GripTurnsMigrationTests {
         var root = try #require(try JSONSerialization.jsonObject(with: try project.encoded()) as? [String: Any])
         root["schemaVersion"] = schema
         let opened = try Project.decode(try JSONSerialization.data(withJSONObject: root))
-        #expect(opened.schemaVersion == Project.currentSchemaVersion && Project.currentSchemaVersion == 15)
+        #expect(opened.schemaVersion == Project.currentSchemaVersion && Project.currentSchemaVersion >= 15)
         let settings = try #require(opened.dataInputs.first?.dataSettings)
         #expect(settings.legacyGripTurnsAsRecorded)
         #expect(settings.legacyGripUsedUnchecked == (schema < 14), "schema 14 already checked Grip Used")

@@ -253,50 +253,120 @@ enum SampleProject {
     }
 }
 
-/// The keyboard shortcuts sheet (Help ▸ Keyboard Shortcuts).
+/// Help ▸ Keyboard Shortcuts: every key the app has, by what it acts on.
+///
+/// The lines wrap, and the window can be made wider or taller; it was 460 points wide by a fixed
+/// number in a window sized to it, so a dozen lines were cut and nothing could show them (#866).
+/// Each line is held to a `keyboardShortcut` in the menus or a key the preview or a field takes;
+/// the Logbook's views are read from the views, so their line cannot fall behind them again.
 struct ShortcutsView: View {
-    static let rows: [(String, String)] = [
-        ("⌘N / ⌘O / ⌘S", "New, open, save project"), ("⌘I", "Add video"), ("⇧⌘I", "Add camera (new lane)"),
-        ("⇧⌘D", "Add data file"),
-        ("⌘Y", "Synchronize data"), ("⌥⌘A", "Map attributes, for the selected data file"),
-        ("⌘1 / ⌘2 / ⌘F", "In the attribute window: attributes, import report, filter"),
-        ("⌃⌘C", "Coaching: where a lap lost time, corner by corner; in the Logbook, the selected session's"),
-        ("⌘E", "Export video"), ("⌘K", "Add timeline segment at playhead"),
-        ("M / ⌘M", "Add a marker at the playhead; ⌘M names it too"),
-        ("⇧↑ / ⇧↓", "Previous / next marker"), ("⌥↑ / ⌥↓", "Previous / next lap"),
-        ("⌘\\", "Split the selected video at the playhead"),
-        ("⇧[ / ⇧]", "Trim the selected video's start / end to the playhead"),
-        ("Space", "Play / pause"), (", .", "Step one frame"), ("Home", "Go to start"),
-        ("Arrows (object selected)", "Nudge the object 1 px; ⇧ for 10 px"),
-        ("← → (nothing selected)", "Step one frame"),
-        ("↑ ↓ (in a number field)", "Add or subtract one"),
-        ("⌘↩ (in a script)", "Apply the script"),
-        ("⇧ while resizing", "Keep the object's aspect ratio"), ("⌘Z / ⇧⌘Z", "Undo / redo"),
-        ("⇧⌘A", "Deselect all: the inspector shows the project"),
-        ("⇧C / ⇧T", "Crop / frame the picture on the preview"),
-        ("⌥⌘I", "Show / hide the inspector"), ("⌘?", "This guide, in Help Viewer"),
-        ("⇧⌘F / ⇧⌘B", "Bring to front / send to back; with ⌥, one place"),
-        ("⌘1 / ⌘2 / ⌘3", "In the Logbook: sessions, trends, season"),
-        ("⇧⌘N", "In the Logbook: a new project from the selected session"),
-        ("⌘F (Logbook)", "In the Logbook: find sessions"),
-        ("⇧⌘R / ⌘⌫", "In the Logbook: show the session's file in the Finder / remove it from the logbook"),
-        ("⌃⌘S", "Show / hide the sidebar"),
+    struct Line: Identifiable {
+        let keys: String
+        let action: String
+        var id: String { keys + " " + action }
+    }
+
+    struct KeyGroup: Identifiable {
+        let title: String
+        let lines: [Line]
+        var id: String { title }
+    }
+
+    static let groups: [KeyGroup] = [
+        KeyGroup(
+            title: "Projects",
+            lines: lines([
+                ("⌘N / ⌘O / ⌘S", "New, open, save project"),
+                ("⌘I", "Add video"), ("⇧⌘I", "Add camera (new lane)"), ("⇧⌘D", "Add data file"),
+                ("⌘Y", "Synchronize data"), ("⌥⌘A", "Map attributes, for the selected data file"),
+                ("⌃⌘I", "Show the project's details in the inspector"), ("⌥⌘I", "Show / hide the inspector"),
+                ("⌘E", "Export video"), ("⇧⌘E", "Export a lap as a vertical clip"),
+                ("⌥⌘L", "Show activity: everything the status line has said"), ("⌘Z / ⇧⌘Z", "Undo / redo"),
+            ])),
+        KeyGroup(
+            title: "Objects and the Picture",
+            lines: lines([
+                (
+                    "← → ↑ ↓",
+                    "With an object selected, nudge it 1 px (or the step set in Settings); ⇧ for ten times that"
+                ),
+                ("⇧ while resizing", "Keep the object's aspect ratio"), ("⌫", "Delete the selected object"),
+                ("⇧⌘A", "Deselect all: the inspector shows the project"),
+                ("⌥⌘G / ⇧⌥⌘G", "Group / ungroup"), ("⌘L", "Lock / unlock"),
+                ("⌥⌘C / ⌥⌘V", "Copy / paste an object's style"),
+                ("⇧⌘F / ⇧⌘B", "Bring to front / send to back; with ⌥, one place"),
+                ("⇧C / ⇧T", "Crop / frame the picture on the preview"),
+                ("↑ ↓", "In a number field, add or subtract one"), ("⌘↩", "In a script, apply it"),
+            ])),
+        KeyGroup(
+            title: "Playback and the Timeline",
+            lines: lines([
+                ("Space", "Play / pause"), (", .", "Step one frame"),
+                ("← →", "With nothing selected, step one frame"), ("Home", "Go to start"),
+                ("J / K / L", "Play backward / stop / play forward"), ("I / O", "Mark in / out"),
+                ("⌥X", "Clear in and out"), ("⇧H", "Hold the frame at the playhead"),
+                ("M / ⌘M", "Add a marker at the playhead; ⌘M names it too"),
+                ("⇧↑ / ⇧↓", "Previous / next marker"), ("⌥↑ / ⌥↓", "Previous / next lap"),
+                ("⌘K", "Add timeline segment at playhead"), ("⌘\\", "Split the selected video at the playhead"),
+                ("⇧[ / ⇧]", "Trim the selected video's start / end to the playhead"),
+                ("⌘= / ⌘-", "Zoom the timeline in / out"), ("⇧Z", "Zoom the timeline to fit"),
+                ("N", "Snapping on / off"),
+            ])),
+        KeyGroup(
+            title: "Coaching",
+            lines: lines([
+                ("⌃⌘C", "Coaching: where a lap lost time, corner by corner; in the Logbook, the selected session's"),
+                ("⌘[", "In the walkthrough, the step before"),
+            ])),
+        KeyGroup(
+            title: "Logbook",
+            lines: lines([
+                ("⌃⌘L", "Open the Logbook"), ("⌥⌘N", "New track day"),
+                LogbookWindow.LogbookView.shortcutsLine,
+                ("⇧⌘N", "A new project from the selected session"), ("⌘F", "Find sessions"),
+                ("⇧⌘R / ⌘⌫", "Show the session's file in the Finder / remove it from the logbook"),
+            ])),
+        KeyGroup(
+            title: "Windows and Help",
+            lines: lines([
+                ("⌃⌘R", "Replay"),
+                ("⌘1 / ⌘2 / ⌘F", "In the attribute window: attributes, import report, filter"),
+                ("⌃⌘S", "Show / hide the sidebar"), ("⌘?", "This guide, in Help Viewer"),
+            ])),
     ]
 
+    private static func lines(_ pairs: [(keys: String, action: String)]) -> [Line] {
+        pairs.map { Line(keys: $0.keys, action: $0.action) }
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Keyboard Shortcuts").font(.title2)
-            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 6) {
-                ForEach(Self.rows, id: \.0) { row in
-                    GridRow {
-                        Text(row.0).font(.system(.body, design: .monospaced))
-                        Text(row.1)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Keyboard Shortcuts").font(.title2)
+                Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 24, verticalSpacing: 6) {
+                    ForEach(Self.groups) { group in
+                        GridRow {
+                            Text(group.title).font(.headline).padding(.top, 8)
+                                .accessibilityAddTraits(.isHeader)
+                                .gridCellColumns(2)
+                        }
+                        ForEach(group.lines) { line in
+                            GridRow {
+                                Text(line.keys).font(.system(.body, design: .monospaced))
+                                    .fixedSize()
+                                // Wraps rather than cuts, at any width and any text size.
+                                Text(line.action)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
                     }
                 }
             }
+            .padding(24)
         }
-        .padding(24)
-        .frame(width: 460)
+        // Wide enough for the longest line at the usual text size; narrower, the lines wrap.
+        .frame(minWidth: 420, idealWidth: 660, maxWidth: 1000, minHeight: 300, idealHeight: 640)
     }
 }
 

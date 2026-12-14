@@ -57,8 +57,15 @@ final class FirstLaunchUITests: OnboardStudioUITestCase {
         XCTAssertTrue(help.menus.menuItems["Developer Reference"].exists, "Help ▸ Developer Reference is missing")
         app.typeKey(.escape, modifierFlags: [])
         menu("Help", "Keyboard Shortcuts")
-        XCTAssertTrue(app.windows["Keyboard Shortcuts"].waitForExistence(timeout: Self.timeout))
+        let shortcuts = app.windows["Keyboard Shortcuts"]
+        XCTAssertTrue(shortcuts.waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(app.staticTexts["Add video"].exists)
+        // The Logbook's four views, as its picker has them; the line named three (#866).
+        XCTAssertTrue(shortcuts.staticTexts["⌘1 / ⌘2 / ⌘3 / ⌘4"].exists, "The Logbook's views are not ⌘1 to ⌘4")
+        XCTAssertTrue(shortcuts.staticTexts["In the Logbook: sessions, trends, season, analysis"].exists)
+        // A window that can be made larger: the zoom button is dimmed on one that cannot (#866).
+        XCTAssertTrue(
+            shortcuts.buttons[XCUIIdentifierZoomWindow].isEnabled, "The Keyboard Shortcuts window cannot be resized")
     }
 
     /// Files can be dropped anywhere in the window; a folder is not one. It used to be added as a

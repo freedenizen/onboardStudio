@@ -45,6 +45,48 @@ struct LogbookChecklistTests {
         #expect(!LogbookChecklist(entries: [Self.entry("b")], coached: false, sawProgress: false).madeVideo)
     }
 
+    /// #864: Coaching walked to its end from a project (Project ▸ Coaching…) left *Be coached
+    /// through a lap* open — only the Logbook's Coach… set the step's flag, and a project keeps its
+    /// plan in the project rather than on the session. Opened on a project's data file it notes the
+    /// same flag; a project with no data file for Coaching to read notes nothing.
+    @Test func coachingOpenedOnAProjectsDataFileTicksTheCoachingStep() throws {
+        let suite = "LogbookChecklistTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        func checklist() -> LogbookChecklist {
+            let coached = defaults.value(for: Preferences.logbookCoached)
+            return LogbookChecklist(entries: [Self.entry("a")], coached: coached, sawProgress: false)
+        }
+
+        LogbookChecklist.noteCoaching(reading: nil, in: defaults)
+        let video = Input(
+            label: "clip", source: MediaReference(path: "/v/clip.mp4"), kind: .video(VideoInputSettings()))
+        LogbookChecklist.noteCoaching(reading: video, in: defaults)
+        #expect(!checklist().coached, "no data file, nothing coached")
+
+        let data = Input(label: "log", source: MediaReference(path: "/d/a.csv"), kind: .data(DataInputSettings()))
+        LogbookChecklist.noteCoaching(reading: data, in: defaults)
+        #expect(checklist().coached)
+        #expect(defaults.value(for: Preferences.logbookCoached), "the flag the Logbook's Coach… sets")
+    }
+
+    /// #864: the video step counts a project made from a session once it is saved — a project is
+    /// listed on its session only once its document has a file (#667) — or a video exported from
+    /// one. A session with neither is still ahead, however many projects were opened on it; one
+    /// that has either keeps the tick.
+    @Test func theVideoStepCountsASavedProjectOrAnExportAndNothingElse() {
+        let untouched = Self.entry("a", car: "Miata")
+        #expect(!LogbookChecklist(entries: [untouched], coached: true, sawProgress: true).madeVideo)
+
+        var saved = untouched
+        saved.projects = [.init(path: "/p/Session.onboardproj", name: "Session")]
+        #expect(LogbookChecklist(entries: [untouched, saved], coached: false, sawProgress: false).madeVideo)
+
+        var exported = untouched
+        exported.exports = [.init(path: "/v/Session – Lap 3.mp4", name: "Session – Lap 3.mp4")]
+        #expect(LogbookChecklist(entries: [exported], coached: false, sawProgress: false).madeVideo)
+    }
+
     /// #667: the Circuit column showed the file's name for a session that names no circuit.
     @Test func aSessionThatNamesNoCircuitHasNoneToList() {
         let unnamed = Self.entry("morning-log")

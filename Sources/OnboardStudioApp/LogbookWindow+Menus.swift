@@ -155,4 +155,12 @@ extension LogbookWindow.LogbookView {
         let list = views.dropLast().joined(separator: "; ") + "; or " + (views.last ?? "")
         return list.prefix(1).uppercased() + list.dropFirst() + " (\(keys))"
     }
+
+    /// Help ▸ Keyboard Shortcuts' line for the views, from the views themselves and the keys View
+    /// gives them, as the help tag is: the line named three views for a release after the fourth
+    /// came (#866).
+    static var shortcutsLine: (keys: String, action: String) {
+        let keys = allCases.indices.map { "⌘\($0 + 1)" }.joined(separator: " / ")
+        return (keys, "In the Logbook: " + allCases.map { $0.title.lowercased() }.joined(separator: ", "))
+    }
 }

@@ -20,8 +20,12 @@ struct CoachingWindow: View {
     /// The walkthrough or every corner (#458), as `CoachingContent` reads it.
     @AppStorage("coaching.mode", store: UITestSupport.paneDefaults) private var mode = CoachingMode.walkthrough
 
-    /// The front project's coaching.
+    /// The front project's coaching. On a session's data it ticks the Logbook's *Be coached through
+    /// a lap*, as Coach… there does at the same moment (#864).
     static func open(_ openWindow: OpenWindowAction) {
+        if let editor = ActiveEditor.shared.editor {
+            LogbookChecklist.noteCoaching(reading: ProjectCoachingSource(editor: editor).input)
+        }
         CoachingTarget.shared.showFrontProject()
         openWindow(id: windowID)
     }

@@ -309,6 +309,15 @@ public enum DisplayObjectKind: Hashable, Codable, Sendable {
         self = .trackMap(params)
     }
 
+    /// A track map as maps drew before #862, each corner's number placed in turn order even where
+    /// that put it across another stretch of the line; anything else unchanged. For the migrations
+    /// of files saved before then.
+    mutating func pinCornerLabelsInTurnOrder() {
+        guard case .trackMap(var params) = self else { return }
+        params.legacyCornerLabelsInTurnOrder = true
+        self = .trackMap(params)
+    }
+
     /// A timer as timers drew before #792, its Best mode showing the best lap so far; anything
     /// else unchanged. For the migrations of files saved before then.
     mutating func pinTimerBestToSoFar() {
