@@ -25,10 +25,13 @@ public enum CircuitTurnsLine {
         return wording(turns: turns, named: named, numbered: labels.count - named, setByHand: setByHand)
     }
 
-    /// Whether `label` is a number alone — "4", not "3a" or "Carousel".
+    /// Whether `label` is a number alone — "4", not "3a" or "Carousel". Digits of any script, and
+    /// nothing else: "½", "Ⅳ" and "①" are names a circuit might give a turn, not counts.
     public static func isNumber(_ label: String) -> Bool {
         let trimmed = label.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !trimmed.isEmpty && trimmed.allSatisfy(\.isNumber)
+        // Decimal digits (Unicode's Nd): `Character.isWholeNumber` is true of "Ⅳ" and "①" too.
+        return !trimmed.isEmpty
+            && trimmed.unicodeScalars.allSatisfy { $0.properties.numericType == .decimal }
     }
 
     /// The words: "12 turns found on the laps; 4 named, the rest numbered.", "12 turns, set by hand and all named.";

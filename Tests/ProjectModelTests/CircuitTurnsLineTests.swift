@@ -46,6 +46,12 @@ struct CircuitTurnsLineTests {
         #expect(!CircuitTurnsLine.isNumber("3a"))
         #expect(!CircuitTurnsLine.isNumber("Carousel"))
         #expect(!CircuitTurnsLine.isNumber(""))
+        // Digits of any script count; other number-like characters are names.
+        #expect(CircuitTurnsLine.isNumber("٤"))
+        #expect(CircuitTurnsLine.isNumber("१२"))
+        #expect(!CircuitTurnsLine.isNumber("½"))
+        #expect(!CircuitTurnsLine.isNumber("Ⅳ"))
+        #expect(!CircuitTurnsLine.isNumber("①"))
 
         // Seven turns found; the sheet kept 1, 2, Carousel, 4, 5, 6, 7.
         var definition = TrackDefinition(circuitID: "Q1", name: "Test", latitude: 47, longitude: 11)
