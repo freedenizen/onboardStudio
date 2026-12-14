@@ -107,7 +107,7 @@ public enum DataAlignment {
         _ reference: TelemetrySession, _ other: TelemetrySession, test: ChannelTest = ChannelTest()
     ) -> [ChannelRole] {
         let shared = Set(reference.orderedChannels.map(\.role)).intersection(other.orderedChannels.map(\.role))
-            .subtracting(excluded)
+            .filter { !excludes($0) }
         func usable(_ role: ChannelRole) -> Bool {
             guard let ours = reference[role], let theirs = other[role] else { return false }
             return canPlace(ours, test: test) && canPlace(theirs, test: test)
@@ -119,10 +119,16 @@ public enum DataAlignment {
         return preferred + rest
     }
 
-    /// What lining up by would mislead: the clock, position, and what the app works out itself.
-    static let excluded: Set<ChannelRole> = [
-        .time, .latitude, .longitude, .distance, .lap, .lapDelta, .speedDelta, .projectedLap, .gpsRate,
-    ]
+    /// The clock, the lap and where the car is: recorded, but what lining up by would mislead.
+    static let structural: Set<ChannelRole> = [.time, .latitude, .longitude, .distance, .lap]
+
+    /// Whether `role` is left out of what a file can be lined up by: the clock, the lap and where
+    /// the car is (`structural`), and — by its class, so a new one cannot slip in (#865) — every
+    /// channel the app works out itself and every one that describes the GPS receiver rather than
+    /// the car. The menu offered *By GPS accuracy* and *By Grip used*.
+    public static func excludes(_ role: ChannelRole) -> Bool {
+        structural.contains(role) || role.origin != .recorded
+    }
 
     /// Where `other` fits against `reference` by `role` (else the first shared role); `nil` when they
     /// share none, or a channel is flat or too short to say. Only placements sharing at least

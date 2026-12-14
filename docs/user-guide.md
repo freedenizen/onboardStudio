@@ -891,7 +891,8 @@ editor's. The
 **Session** menu, between View and Project, acts on the session whose detail is on show, as the
 buttons at the foot of the detail do: **New Project from Session** (⇧⌘N, with the template the last
 New Project used) or **New Project from Session with Template**, **Add to Current Project**,
-**Coach…** (⌃⌘C), **Replay…**, **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
+**Line Up with *the first file*** (for the data file selected in the project in front: a session's
+second logger, see [Videos](#videos)), **Coach…** (⌃⌘C), **Replay…**, **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
 (⇧⌘R), **Move to Day** and **Remove from Logbook** (⌘⌫ while the table of sessions has the keyboard;
 in a text field ⌘⌫ deletes to the start of the line, as it does everywhere). With several sessions
 selected, Move to Day and Remove act on all of them.
@@ -1021,12 +1022,18 @@ synchronized, the first sample's own number, which is the one to start from.
 **A second logger.** An ECU or CAN logger's file has RPM, throttle and pressures but often no GPS,
 and its clock seldom agrees with the GPS logger's. Added to the project, it is asked about: answer
 **This Session**, and the logbook keeps it with the session rather than counting the drive twice
-([Projects and the Logbook](#projects-and-the-logbook)). Select it: its *Synchronization* section
-offers **Line Up with *the first file*** and a menu of the channels both recorded, RPM first, then
-speed, throttle and G, then any your logger named itself. Only channels that can place one file
-against the other are offered: one that barely changes, only counts up (a fragment number, an
-elapsed time) or steps between a few states (a GPS fix type, a satellite count) reads alike wherever
-the file is slid to, so it is left out. Choose one and the file slides along until that channel
+([Projects and the Logbook](#projects-and-the-logbook)). **Line Up with *the first file*** is a
+menu of the channels both files recorded, RPM first, then speed, throttle and G, then any your
+logger named itself, each named as everywhere else in the app (*front_brake (CAN bus)*). It is in
+three places: the second file's *Synchronization* section in the inspector, the file's right-click
+menu in the sidebar (beside **Remove**), and the **Session** menu for the data file selected. For the
+project's first file, or with no second file to line up, the Session menu's item is dimmed and its
+help tag says why. Only channels that can place one file against the other are offered. One that
+barely changes, only counts up (a fragment number, an elapsed time) or steps between a few states
+(a GPS fix type, a satellite count) reads alike wherever the file is slid to, so it is left out; so
+are the clock, the lap and the position, what Onboard Studio works out itself (the lap delta, the
+projected lap, the grip used) and what describes the GPS receiver rather than the car (its
+accuracy, its rate). Choose one and the file slides along until that channel
 reads as it does in the first, as one step of **Edit ▸ Undo**; the status line says where it now
 begins against the first and how well the two matched.
 

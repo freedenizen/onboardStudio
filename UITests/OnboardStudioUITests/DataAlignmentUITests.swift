@@ -34,4 +34,50 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
             "Not a step of Undo")
         app.typeKey(.escape, modifierFlags: [])
     }
+
+    /// #865: the same menu in the file's own right-click menu, beside Remove, and in the Session
+    /// menu for the data file selected — where the new-user review looked first. Each channel is
+    /// named as the rest of the app names it; for the project's first file the item is dimmed.
+    @MainActor
+    func testLineUpWithIsInTheFilesMenuAndTheSessionMenu() throws {
+        launch()
+        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        XCTAssertTrue(sidebarInput("line-up-logger").waitForExistence(timeout: Self.timeout), "First file not listed")
+        answerWhoseFile("line-up-ecu.csv", with: "This Session")
+        let second = sidebarInput("line-up-ecu")
+        XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "Second file not listed")
+        second.click()
+        // Both files read: the inspector offers its menu.
+        XCTAssertTrue(app.menuButtons["sync.lineUp"].waitForExistence(timeout: Self.timeout), "Files not read")
+        let title = "Line Up with line-up-logger"
+
+        // The file's own menu.
+        second.rightClick()
+        let inFileMenu = app.menuItems.matching(NSPredicate(format: "title == %@", title))
+            .allElementsBoundByIndex.first(where: \.isHittable)
+        let lineUp = try XCTUnwrap(inFileMenu, "No Line Up with on the file's menu")
+        XCTAssertTrue(
+            app.menuItems.matching(NSPredicate(format: "title == 'Remove'")).allElementsBoundByIndex
+                .contains(where: \.isHittable), "Remove is not beside it")
+        lineUp.hover()
+        XCTAssertTrue(lineUp.menuItems["By RPM"].waitForExistence(timeout: Self.timeout), "RPM is not offered")
+        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey(.escape, modifierFlags: [])
+
+        // The Session menu, for the data file selected.
+        let session = app.menuBars.menuBarItems["Session"]
+        session.click()
+        let inSessionMenu = session.menus.menuItems[title]
+        XCTAssertTrue(inSessionMenu.waitForExistence(timeout: Self.timeout), "No Session ▸ \(title)")
+        XCTAssertTrue(inSessionMenu.isEnabled, "Session ▸ \(title) is dimmed")
+        app.typeKey(.escape, modifierFlags: [])
+
+        // The first file is what the others are lined up with: there, dimmed.
+        sidebarInput("line-up-logger").click()
+        session.click()
+        let dimmed = session.menus.menuItems["Line Up with First Data File"]
+        XCTAssertTrue(dimmed.waitForExistence(timeout: Self.timeout), "No dimmed Line Up with for the first file")
+        XCTAssertFalse(dimmed.isEnabled, "Line Up with is offered for the first file")
+        app.typeKey(.escape, modifierFlags: [])
+    }
 }
