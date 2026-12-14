@@ -50,11 +50,21 @@ final class SessionProjectNameUITests: OnboardStudioUITestCase {
         XCTAssertFalse(app.windows["Untitled"].exists, "The project is still Untitled")
         // Its data file is the session's own: the project says nothing of its being in the logbook,
         // which is for a file added by hand (#869).
-        // Once the file is read, its laps in the sidebar, the status line has said what it will.
-        let read = first.descendants(matching: .any).matching(
-            NSPredicate(format: "identifier BEGINSWITH 'input.' AND label CONTAINS ' channels, '")
+        // Once the file is read, its laps in the sidebar, the status line has said what it will. The
+        // row is one static text, its words in its value or its label.
+        let read = app.staticTexts.matching(
+            NSPredicate(
+                format:
+                    "identifier BEGINSWITH 'input.' AND (value CONTAINS ' channels, ' OR label CONTAINS ' channels, ')")
         ).firstMatch
-        XCTAssertTrue(read.waitForExistence(timeout: Self.timeout * 2), "The session's data file was never read")
+        if !read.waitForExistence(timeout: Self.timeout * 2) {
+            let row = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'input.'")).firstMatch
+            let words = XCTAttachment(string: "value: \(row.value ?? "nil")\nlabel: \(row.label)")
+            words.name = "The data file's row"
+            words.lifetime = .keepAlways
+            add(words)
+            XCTFail("The session's data file was never read")
+        }
         let said = "\(statusLine.value ?? "") \(statusLine.label)"
         XCTAssertFalse(
             said.localizedCaseInsensitiveContains("already in the logbook"),
