@@ -70,7 +70,13 @@ extension EditorModel {
 
     /// Lines `dataID` up with the first video by correlating the video's motion with the log's
     /// speed. Runs in the background; the status line shows progress and the result.
-    func motionSync(_ dataID: InputID) {
+    ///
+    /// `partOfAdding`: the file was just added and its clock disagrees with the video's, so this is
+    /// what adding it does, and the line-up joins that step of Undo (#867) — unless the clocks and
+    /// the Logbook put the file in doubt: then it is *Line Up Data from Another Session*, a step of
+    /// its own that the status line says Undo takes back (#860). Chosen by hand, it is always a
+    /// step of its own.
+    func motionSync(_ dataID: InputID, partOfAdding: Bool = false) {
         guard motionSyncTask == nil, let session = sessions[dataID], let video = project.videoInputs.first,
             let info = loaded?.mediaInfo[video.id]
         else { return }
@@ -96,7 +102,10 @@ extension EditorModel {
                 }
                 // What the clocks and the Logbook say decides how sure the sentence is (#860).
                 let doubt = motionSyncDoubt(for: dataID)
-                updateInput(dataID, name: MotionSync.undoName(for: doubt)) { $0.sync = suggestion.sync }
+                let lineUp = {
+                    self.updateInput(dataID, name: MotionSync.undoName(for: doubt)) { $0.sync = suggestion.sync }
+                }
+                if partOfAdding, !Self.asksWhose(doubt) { asPartOfAdding([dataID], lineUp) } else { lineUp() }
                 statusMessage = suggestion.sentence(doubt)
             } catch is CancellationError {
                 motionSyncProgress = nil
@@ -109,6 +118,12 @@ extension EditorModel {
     }
 
     func cancelMotionSync() { motionSyncTask?.cancel() }
+
+    /// Whether the line-up asks whether the file is the video's at all (#860).
+    static func asksWhose(_ doubt: MotionSync.Doubt) -> Bool {
+        if case .askWhose = doubt { return true }
+        return false
+    }
 
     /// What else is known of `dataID` beside its motion match (#860): how far the first video's
     /// clock puts it from the log, whether that clock is its GPS clock, and whether the Logbook has
@@ -181,7 +196,7 @@ extension EditorModel {
     /// picture and the sound instead, which do not depend on the camera's clock (#311).
     func motionSyncIfClocksDisagree(_ dataID: InputID) {
         guard let explanation = clockGapExplanation(for: dataID) else { return }
-        motionSync(dataID)
+        motionSync(dataID, partOfAdding: true)
         statusMessage =
             explanation
             + (motionSyncTask == nil ? " Use Synchronize with Video… to line it up." : " Syncing by motion instead…")

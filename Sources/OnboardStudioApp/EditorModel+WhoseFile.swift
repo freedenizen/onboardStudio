@@ -125,20 +125,23 @@ extension EditorModel {
         let firstClock = projectHasData ? firstClock : readings.first?.1?.clock
         let car = project.details.car.isEmpty ? thisSession?.car ?? "" : project.details.car
         var rows: [WhoseFileRow] = []
-        for (index, (url, reading)) in readings.enumerated() {
-            let isFirst = !projectHasData && index == 0
-            guard let reading, !isFirst, ProjectLogbook.asks(about: reading, projectHasData: true) else {
-                addDataInput(at: url)
-                continue
+        // The files added without a question are one addition (#867).
+        addingFiles {
+            for (index, (url, reading)) in readings.enumerated() {
+                let isFirst = !projectHasData && index == 0
+                guard let reading, !isFirst, ProjectLogbook.asks(about: reading, projectHasData: true) else {
+                    addDataInput(at: url)
+                    continue
+                }
+                var proposal = WhoseFile.proposal(file: reading.clock, first: firstClock)
+                if proposal == .thisSession, thisSession == nil { proposal = .newSession }
+                let near = WhoseFile.sessions(near: reading.date, in: entries)
+                rows.append(
+                    WhoseFileRow(
+                        url: url, proposal: proposal, answer: proposal, car: car, session: near.sameDay.first?.id,
+                        clockNote: Self.clockNote(file: reading.clock, first: firstClock, proposal: proposal),
+                        sameDay: near.sameDay, otherSessions: near.others))
             }
-            var proposal = WhoseFile.proposal(file: reading.clock, first: firstClock)
-            if proposal == .thisSession, thisSession == nil { proposal = .newSession }
-            let near = WhoseFile.sessions(near: reading.date, in: entries)
-            rows.append(
-                WhoseFileRow(
-                    url: url, proposal: proposal, answer: proposal, car: car, session: near.sameDay.first?.id,
-                    clockNote: Self.clockNote(file: reading.clock, first: firstClock, proposal: proposal),
-                    sameDay: near.sameDay, otherSessions: near.others))
         }
         guard !rows.isEmpty else { return }
         whoseFileRequest = WhoseFileRequest(
@@ -149,9 +152,11 @@ extension EditorModel {
     /// loaded. Cancel adds none and leaves nothing to undo.
     func addAnswered(_ request: WhoseFileRequest) {
         whoseFileRequest = nil
-        for row in request.rows {
-            guard let owner = row.owner else { continue }
-            addDataInput(at: row.url, owner: owner)
+        addingFiles {
+            for row in request.rows {
+                guard let owner = row.owner else { continue }
+                addDataInput(at: row.url, owner: owner)
+            }
         }
         let left = request.rows.filter { $0.answer == .dontAdd }.map(\.name)
         if !left.isEmpty { statusMessage = "Left \(left.formatted(.list(type: .and))) out of the project." }

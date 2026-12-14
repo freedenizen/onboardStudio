@@ -133,7 +133,18 @@ project:
      session, so the file is probably another session's.
 
    After either question the file is lined up for now, but never called a good match: **Edit ▸
-   Undo** takes it back, and **Add Data File…** adds the right one.
+   Undo Line Up Data from Another Session** takes the line-up back, and **Add Data File…** adds the
+   right one.
+
+   Adding a data file is one step of **Edit ▸ Undo**, *Undo Add Data*, with everything Onboard
+   Studio does to it by itself once it has read it: the line-up, the start/finish and sectors from
+   your saved definition of the circuit, the details it fills in, the gauges that take its
+   channels. One Undo takes the file out with all of it, and **Edit ▸ Redo** puts it all back. A
+   video dropped with the file is part of the same step. Only the line-up that asks whether the
+   file is the video's stays a step of its own, so that Undo can take back just that. If you change
+   something else before the file has been read, what follows is a step of its own after all,
+   named for what it did. **Auto-Sync by Motion** pressed later, or a definition applied by hand,
+   is always a step of its own.
 4. **Add gauges.** **Project ▸ Apply Template ▸ Classic Dash** gives a speedometer, tachometer,
    track map, g-force plot and lap timer at once; **Add Object** adds them one by one. Drag objects
    on the preview to move them, drag the handles to resize, and tune them in the inspector on the
@@ -1043,7 +1054,8 @@ data alignment all treat the sequence as a single video, and clips may have diff
 play with a black bar either side, the gauges half on the picture and half on a bar. So a video
 added to play across the whole frame is cropped to the frame's shape as it comes in — an eighth
 off the top and the bottom of a 4:3 picture — and the status line says so. It is an ordinary
-crop: **Edit ▸ Undo Fill the Frame** puts the bars back at once, **Reset Crop** does it later
+crop: **Edit ▸ Undo Fill the Frame** puts the bars back at once (with the video, when a data file
+came with it in one drop: it is all one step), **Reset Crop** does it later
 (select the video in the sidebar: it is in the inspector's **Crop** section), and
 **Crop on Preview** moves the crop up or down to choose what is kept. A video is left whole when
 filling would cut away more than half of it (a phone held upright), when it plays in a part of the

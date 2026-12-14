@@ -13,6 +13,12 @@ extension EditorModel {
     func addVideos(at urls: [URL], asCamera: Bool = false) {
         let plan = InputPlanning.plan(adding: urls, to: project, asCamera: asCamera) { location.resolve($0) }
         var notes: [String] = []
+        addingFiles { addVideos(plan, asCamera: asCamera, notes: &notes) }
+        if !notes.isEmpty { statusMessage = notes.joined(separator: " ") }
+        videoAddNote = notes.isEmpty ? nil : statusMessage
+    }
+
+    private func addVideos(_ plan: [VideoAddition], asCamera: Bool, notes: inout [String]) {
         for action in plan {
             switch action {
             case .alreadyPresent(let url, let owner):
@@ -34,8 +40,6 @@ extension EditorModel {
                 }
             }
         }
-        if !notes.isEmpty { statusMessage = notes.joined(separator: " ") }
-        videoAddNote = notes.isEmpty ? nil : statusMessage
     }
 
     /// Adds `url` as a video, joining the chapter files that follow it on disk.
@@ -71,6 +75,7 @@ extension EditorModel {
                 project.displayObjects.insert(object, at: cameras == 0 ? 0 : project.videoObjects.count)
             }
         }
+        noteAdded(input.id, isData: false)
         pendingFill.append(input.id)
         selectedInputID = input.id
         selectedObjectID = nil
@@ -97,9 +102,12 @@ extension EditorModel {
         guard !ready.isEmpty else { return }
         pendingFill.removeAll(where: ready.contains)
         var filled: [String] = []
-        edit("Fill the Frame") { project in
-            for id in ready where project.fillFrame(withNew: id, sizes: sizes) {
-                filled.append(project.input(id)?.label ?? "The video")
+        // Part of adding them when they came with a data file (#867); by themselves, a step of its own.
+        asPartOfAdding(ready) {
+            edit("Fill the Frame") { project in
+                for id in ready where project.fillFrame(withNew: id, sizes: sizes) {
+                    filled.append(project.input(id)?.label ?? "The video")
+                }
             }
         }
         guard !filled.isEmpty else { return }
@@ -135,7 +143,7 @@ extension EditorModel {
         guard let end = end(of: previous) else { return }
         Task {
             guard let pause = await RecordingGaps.pause(between: last, and: nextFile), pause > 0.25 else { return }
-            setOffset(of: inputID, to: end + pause, name: "Set Gap from Camera Clock")
+            asPartOfAdding([inputID]) { setOffset(of: inputID, to: end + pause, name: "Set Gap from Camera Clock") }
             statusMessage =
                 "Left a \(Self.clock(pause)) gap before \(nextFile.lastPathComponent): the camera was stopped that "
                 + "long (drag its bar on the timeline to change it)."
@@ -154,10 +162,14 @@ extension EditorModel {
             for (offset, pair) in boundaries {
                 guard let gap = await RecordingGaps.pause(between: pair.0, and: pair.1), gap > 0.25 else { continue }
                 let index = firstClipIndex + offset
-                updateInput(inputID, name: "Set Gap from Camera Clock") { input in
-                    guard case .video(var settings) = input.kind, settings.clips.indices.contains(index) else { return }
-                    settings.clips[index].gapBefore = gap
-                    input.kind = .video(settings)
+                asPartOfAdding([inputID]) {
+                    updateInput(inputID, name: "Set Gap from Camera Clock") { input in
+                        guard case .video(var settings) = input.kind, settings.clips.indices.contains(index) else {
+                            return
+                        }
+                        settings.clips[index].gapBefore = gap
+                        input.kind = .video(settings)
+                    }
                 }
                 statusMessage =
                     "Left a \(Self.clock(gap)) gap before \(pair.1.lastPathComponent): the camera was stopped that "
@@ -198,21 +210,25 @@ extension EditorModel {
         // A Logbook session's own file is the Logbook's already: there is nothing to ask of it.
         guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), hasData || files.count > 1, !fromLogbook
         else {
-            files.forEach { addDataInput(at: $0, fromLogbook: fromLogbook) }
+            addingFiles { files.forEach { addDataInput(at: $0, fromLogbook: fromLogbook) } }
             return
         }
         askWhoseFiles(files, projectHasData: hasData)
     }
 
     /// Adds the data file at `url` as an input, one step of Undo, and enters it in the logbook once
-    /// it has loaded — as `owner` says, when the user was asked whose it is.
+    /// it has loaded — as `owner` says, when the user was asked whose it is. What follows once it
+    /// has loaded — its circuit's definition, its sync, its details — is part of that step (#867).
     func addDataInput(at url: URL, owner: ProjectLogbook.Owner? = nil, fromLogbook: Bool = false) {
         let input = Input(
             label: url.deletingPathExtension().lastPathComponent,
             source: MediaReference.make(for: url, relativeTo: fileURL), kind: .data(DataInputSettings()))
-        edit("Add Data") { project in
-            project.inputs.append(input)
-            project.bindOrphanObjects()
+        addingFiles {
+            edit("Add Data") { project in
+                project.inputs.append(input)
+                project.bindOrphanObjects()
+            }
+            noteAdded(input.id, isData: true)
         }
         selectedInputID = input.id
         selectedObjectID = nil
@@ -234,10 +250,13 @@ extension EditorModel {
     /// folder is none of them and is not added; the status line says what to do with it (#466).
     func addDroppedFiles(_ urls: [URL]) {
         let dropped = InputPlanning.sort(dropped: urls)
-        dropped.images.forEach { addImage(at: $0) }
-        if !dropped.data.isEmpty { addDataFiles(dropped.data) }
-        // With the chapters that follow on disk, as Add Video… brings them (#468).
-        if !dropped.videos.isEmpty { addVideos(at: CameraChapters.completing(dropped.videos)) }
+        // One drop is one step of Undo, with what follows from its data file (#867).
+        addingFiles {
+            dropped.images.forEach { addImage(at: $0) }
+            if !dropped.data.isEmpty { addDataFiles(dropped.data) }
+            // With the chapters that follow on disk, as Add Video… brings them (#468).
+            if !dropped.videos.isEmpty { addVideos(at: CameraChapters.completing(dropped.videos)) }
+        }
         // Last, so that it is what the status line is left saying.
         if let refusal = Self.refusal(ofFolders: dropped.folders) { statusMessage = refusal }
     }

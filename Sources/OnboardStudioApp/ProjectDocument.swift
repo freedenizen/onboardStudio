@@ -53,6 +53,11 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
         return true
     }
 
+    /// How many changes have been registered with an undo manager, Undo's and Redo's included: the
+    /// count `FileAddition` asks of, to tell whether the step that added a file is still the latest
+    /// (#867). A change applied with none adds nothing.
+    private(set) var undoSteps = 0
+
     /// Applies an edit and registers its inverse with the undo manager.
     func apply(_ undoManager: UndoManager?, name: String, _ edit: (inout Project) -> Void) {
         let before = project
@@ -60,6 +65,7 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
         edit(&after)
         guard after != before else { return }
         project = after
+        if undoManager != nil { undoSteps += 1 }
         undoManager?.registerUndo(withTarget: self) { document in
             MainActor.assumeIsolated {
                 // What happened to the project since — an export — stays: undo takes back edits,

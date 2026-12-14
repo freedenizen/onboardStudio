@@ -36,7 +36,10 @@ extension EditorModel {
             guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), input.dataSettings != nil else {
                 continue
             }
-            enterInLogbook(input, session: session, as: pending.owner, fromLogbook: pending.fromLogbook)
+            // The details it fills in are part of adding the file (#867).
+            asPartOfAdding([id]) {
+                enterInLogbook(input, session: session, as: pending.owner, fromLogbook: pending.fromLogbook)
+            }
         }
     }
 
