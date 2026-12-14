@@ -1,6 +1,6 @@
 import XCTest
 
-// ci-shard: 3
+// ci-shard: 1
 /// J32: try an edit and walk away from it; the project file changes only when you save (#300).
 final class SavingUITests: OnboardStudioUITestCase {
     /// Closing asks, and Don't Save leaves the file as it was, however long the edit sat there.
