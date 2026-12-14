@@ -461,13 +461,26 @@ sessions alike the air and then the tyres are let go, but wet grip never stands 
 braking stopped before turning — the combined G fell below half the limit between the two — the
 row names the corners. Sessions entered before grip was read are read when you next select them.
 
+The best is what at least two sessions came near, not the most any one of them showed: a session
+that reached more than a quarter above every other in some direction is not believed alone there,
+and the next session's figure stands instead. A session's own figure leaves out the moments its two
+sources of G disagree on by far — the logger's G against what the GPS says the car did, and the
+GPS's against the logger's G on a lap read from the GPS — so a short run of readings no car makes,
+from a logger knocked in its mount or a GPS that jumped, does not count. A direction the laps
+seldom go needs some 30 m of driving that way before it has a figure of its own; with less it takes
+its neighbours'. When the car's best is still two and a half times or more what a session reached, its Grip
+line says so (*This session reached 0.50 G at most, far below the 1.40 G the car's other sessions
+show: too far apart to say how much of the grip it used*) rather than give a share that would mean
+nothing, and Trends leaves the session out.
+
 The car's grip is learned from each lap's G checked the way Coaching checks it (below): a lap whose
 recorded G does not follow the car counts with the G the GPS says, so a logger that was off for a
 few laps does not teach the car a limit it never had. Left and right are measured too: a logger that
 counts a left turn as positive, as RaceChrono does, teaches the car the same grip as one that counts
 a right turn positive, so a car's sessions from different loggers, or from the GPS alone, add up to
-one limit with each side where it belongs. Sessions the Logbook read before it checked are read
-again from their files by themselves, a moment after the Logbook opens; one whose file has moved
+one limit with each side where it belongs. Sessions the Logbook read before it checked, or before
+it left out readings no car makes, are read again from their files by themselves, a moment after
+the Logbook opens; one whose file has moved
 is left out of the car's grip until the file is found and it can be read again. A project saved by
 an earlier build keeps the grip notes its Corner Callouts had.
 
@@ -477,7 +490,8 @@ cornering) for both laps, and a note says *Braking stopped before turning: combi
 0.25 g (your session best kept 0.80 g)* when the lap let go of the grip there and the reference did not,
 with *Keep a little brake on as you turn in…* added to what to try. **Trends** charts each session's
 grip used and its share of the lap near the limit once two sessions at the circuit have been read,
-each against the car's grip in that session's conditions.
+each against the car's grip in that session's conditions, leaving out a session the car's grip is
+far beyond.
 
 Coaching reads the G from the file's **Lateral G** and **Longitudinal G** when it has them, and from
 the GPS when it does not. It first checks that the two follow the car: braking and cornering as the
@@ -2248,7 +2262,8 @@ The friction circle's **dashed line** is the car's grip: the most it has shown i
 the reference lap's, from the Logbook, adjusted as on the car's card (see *How much of the car's
 grip was used*). A lap's points short of the line in one direction are grip left there, such as
 corner exits well inside it while braking reaches it. The line under the circle says what it is; for
-a session the Logbook does not hold, it is the most that session itself reached. VoiceOver reads
+a session the Logbook does not hold, it is the most that session itself reached, leaving out the
+readings its two sources of G disagree on by far. VoiceOver reads
 each lap's share of it. The points are drawn as the logger recorded them, so a logger that counts a
 left turn as positive puts right-hand corners on the left; the dashed line is drawn the same way
 round as the reference lap, and each lap's share is read the right way round whichever way its

@@ -90,7 +90,7 @@ struct GripLearningTests {
         let points = session.laps.filter(\.isComplete).compactMap { LapProfile(lap: $0, in: session) }
             .flatMap(CoachingAnalysis.points(of:))
         let learned = try Self.envelope(session)
-        #expect(learned == GripEnvelope.measure(points))
+        #expect(learned == GripEnvelope.measure(points, minimumPerSector: GripEnvelope.Options().minimumPerSector))
         #expect(learned != (try Self.envelope(Self.session)))
         #expect(learned.braking < learned.accelerating, "braking read as accelerating, as it was recorded")
     }
