@@ -92,7 +92,7 @@ three-step tour (**Help ▸ Take the Tour** repeats it). Files can be dropped an
 A folder is not taken apart there — the status line says so: drop the files inside it, or enter
 the folder in the Logbook, which is what takes a day's folder whole. A data file added to a project
 goes into the Logbook as well, and a second one is asked about: another logger of the same session,
-or a session of its own ([Projects and the Logbook](#projects-and-the-logbook)). Then, in the
+or a session of its own ([A second logger's file](#a-second-loggers-file)). Then, in the
 project:
 
 1. **Add the video** (the big button, **⌘I**, or drop it in). If the file is the first chapter of
@@ -858,7 +858,10 @@ saved project is listed on its sessions under **Projects**, every video exported
 **Exports**, both as links. A data file you have moved is found again through whichever side still
 knows where it is, once, when the project opens.
 
-**Whose a second data file is.** A data file added to a project that has one already — or after
+<!-- help-topic -->
+#### A second logger's file
+
+A data file added to a project that has one already — or after
 the first of several added at once — may be a second logger of the same drive, or another session
 altogether, and the app does not guess. When the logbook does not know the file, a sheet asks what
 it **Belongs to**, a row for each file:
@@ -1031,7 +1034,7 @@ synchronized, the first sample's own number, which is the one to start from.
 **A second logger.** An ECU or CAN logger's file has RPM, throttle and pressures but often no GPS,
 and its clock seldom agrees with the GPS logger's. Added to the project, it is asked about: answer
 **This Session**, and the logbook keeps it with the session rather than counting the drive twice
-([Projects and the Logbook](#projects-and-the-logbook)). **Line Up with *the first file*** is a
+([A second logger's file](#a-second-loggers-file)). **Line Up with *the first file*** is a
 menu of the channels both files recorded, RPM first, then speed, throttle and G, then any your
 logger named itself, each named as everywhere else in the app (*front_brake (CAN bus)*). It is in
 three places: the second file's *Synchronization* section in the inspector, the file's right-click

@@ -438,8 +438,11 @@ li { margin: 0.25em 0; }
 """
 
 
-def page_html(title, description, body, index=False):
+def page_html(title, description, body, index=False, keywords=None):
     apple_title = '<meta name="AppleTitle" content="%s">\n' % BOOK_TITLE if index else ""
+    # A topic page names its subject as keywords, which Help Viewer's search weighs above the
+    # words of a chapter that only mentions it (#870).
+    keyword_meta = '<meta name="keywords" content="%s">\n' % html.escape(keywords, quote=True) if keywords else ""
     return (
         "<!DOCTYPE html>\n"
         '<html lang="en">\n<head>\n'
@@ -448,10 +451,11 @@ def page_html(title, description, body, index=False):
         "%s"
         '<meta name="robots" content="index, anchors">\n'
         '<meta name="description" content="%s">\n'
+        "%s"
         '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         '<link rel="stylesheet" href="style.css">\n'
         "</head>\n<body>\n%s\n</body>\n</html>\n"
-    ) % (html.escape(title, quote=False), apple_title, html.escape(description, quote=True), body)
+    ) % (html.escape(title, quote=False), apple_title, html.escape(description, quote=True), keyword_meta, body)
 
 
 def build(source, out_dir, version):
@@ -578,6 +582,7 @@ def build(source, out_dir, version):
                 "%s - %s" % (plain_text(b[2]), BOOK_TITLE),
                 first_sentence(part),
                 "\n".join(body),
+                keywords=plain_text(b[2]),
             )
             topics_written += 1
     if topics_written != len(topic_lines):
