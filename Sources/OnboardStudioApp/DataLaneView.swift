@@ -2,45 +2,79 @@ import ProjectModel
 import SwiftUI
 import TelemetryKit
 
-/// A bar per data input with its laps marked out.
+/// The data files, a lane each, in the project's order of data inputs (#868).
+///
+/// Two files in one lane drew their names and lap marks over each other, and neither could be
+/// read. Each now has a lane of its own, placed by its own sync, so the two can be read against each
+/// other and against the video. The timeline gives the stack the room `TimelineDataLanes` works
+/// out; when that hides a lane — more files than the limit, or a window too short — the lanes
+/// scroll rather than being squeezed.
+struct DataLanesView: View {
+    @Bindable var editor: EditorModel
+    let width: CGFloat
+    /// The room the timeline gives the lanes.
+    let height: CGFloat
+
+    var body: some View {
+        let lanes = TimelineDataLanes(count: editor.project.dataInputs.count)
+        if lanes.scrolls(in: height) {
+            ScrollView(.vertical) { stack }
+                .scrollBounceBehavior(.basedOnSize)
+                .frame(width: width, height: height)
+        } else {
+            stack
+        }
+    }
+
+    private var stack: some View {
+        VStack(spacing: 0) {
+            ForEach(editor.project.dataInputs) { data in
+                DataLaneView(editor: editor, data: data, width: width)
+                Divider()
+            }
+        }
+        .frame(width: width)
+    }
+}
+
+/// One data file's lane: a bar with its laps marked out.
 ///
 /// Data files had no bar at all, so there was nothing to say where the session sits against the
 /// video, or where the laps fall. Lap boundaries come from the session and are mapped through the
 /// input's sync, so re-syncing the data slides its laps with it.
 struct DataLaneView: View {
     @Bindable var editor: EditorModel
+    let data: Input
     let width: CGFloat
 
-    static let height: CGFloat = 22
+    static let height = CGFloat(TimelineDataLanes.laneHeight)
 
     var body: some View {
         let duration = max(editor.timelineDuration, 0.001)
         let pixelsPerSecond = width / duration
+        let span = editor.dataSpan(of: data)
+        // The part of the file the ruler has room for. A log that outlasts the video is cut off
+        // where the timeline ends rather than drawn to its own end: a bar wider than the lane was
+        // centred in it, its laps and the playhead minutes off the ruler (#463).
+        let shown = (start: max(span.start, 0), end: min(span.end, duration))
         ZStack(alignment: .topLeading) {
             Rectangle().fill(Color(nsColor: .windowBackgroundColor))
                 .contentShape(Rectangle())
                 .onTapGesture { location in editor.seek(to: location.x / pixelsPerSecond) }
-            ForEach(editor.project.dataInputs) { data in
-                let span = editor.dataSpan(of: data)
-                // The part of the file the ruler has room for. A log that outlasts the video is cut
-                // off where the timeline ends rather than drawn to its own end: a bar wider than
-                // the lane was centred in it, its laps and the playhead minutes off the ruler (#463).
-                let shown = (start: max(span.start, 0), end: min(span.end, duration))
-                if shown.end > shown.start {
-                    let selected = editor.selectedInputID == data.id && editor.selectedObjectID == nil
-                    bar(
-                        data, laps: editor.laps(of: data), from: shown.start, selected: selected,
-                        pixelsPerSecond: pixelsPerSecond
-                    )
-                    .frame(width: max((shown.end - shown.start) * pixelsPerSecond - 2, 6))
-                    .offset(x: shown.start * pixelsPerSecond + 1, y: 3)
-                    .onTapGesture { location in
-                        editor.selectedInputID = data.id
-                        editor.selectedObjectID = nil
-                        editor.selectedSegmentID = nil
-                        editor.selectedMarkerID = nil
-                        editor.seek(to: shown.start + location.x / pixelsPerSecond)
-                    }
+            if shown.end > shown.start {
+                let selected = editor.selectedInputID == data.id && editor.selectedObjectID == nil
+                bar(
+                    data, laps: editor.laps(of: data), from: shown.start, selected: selected,
+                    pixelsPerSecond: pixelsPerSecond
+                )
+                .frame(width: max((shown.end - shown.start) * pixelsPerSecond - 2, 6))
+                .offset(x: shown.start * pixelsPerSecond + 1, y: 3)
+                .onTapGesture { location in
+                    editor.selectedInputID = data.id
+                    editor.selectedObjectID = nil
+                    editor.selectedSegmentID = nil
+                    editor.selectedMarkerID = nil
+                    editor.seek(to: shown.start + location.x / pixelsPerSecond)
                 }
             }
             PlayheadLine(editor: editor, height: Self.height) { min($0, duration) * pixelsPerSecond }
