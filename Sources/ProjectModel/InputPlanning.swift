@@ -64,6 +64,27 @@ extension InputPlanning {
     }
 }
 
+extension InputPlanning {
+    /// The data input whose file is `url`, when the project has it already (#892): a data file is
+    /// not added twice, as a video is not.
+    public static func dataInput(
+        holding url: URL, in project: Project, resolve: (MediaReference) -> URL
+    ) -> InputID? {
+        let path = url.standardizedFileURL.path
+        return project.dataInputs.first { resolve($0.source).standardizedFileURL.path == path }?.id
+    }
+
+    /// What the status line says of a data file the project has already (#892): "The project already
+    /// has Sonoma.csv, as “Sonoma”; nothing was added."
+    public static func alreadyHas(_ url: URL, as label: String?) -> String {
+        let name = url.lastPathComponent
+        guard let label, !label.isEmpty, label != url.deletingPathExtension().lastPathComponent else {
+            return "The project already has \(name); nothing was added."
+        }
+        return "The project already has \(name), as “\(label)”; nothing was added."
+    }
+}
+
 extension Project {
     /// Binds objects whose input is missing: data objects to the first data input, video objects
     /// to the video inputs in order (each input to at most one unbound object). Templates leave

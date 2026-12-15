@@ -108,6 +108,8 @@ project:
    GPS, accelerometer and gyro the camera recorded. A DJI or Garmin log next to the clip appears as
    **Use Sidecar Data**. A long log takes some seconds to read: while it does, a line across the
    foot of the timeline says *Reading* and the file's name, and the gauges fill in when it is done.
+   A data file the project already has is not added twice either: the status line says *The
+   project already has* and the file's name, and its input is chosen in the sidebar.
 3. **Line the data up with the video.** Onboard Studio does this by itself the moment a data file
    is added to a project that has a video, and the status line says how. When the log has a clock
    (RaceChrono, GPX, FIT, DJI…) and the camera's clock puts the video inside the log, the two

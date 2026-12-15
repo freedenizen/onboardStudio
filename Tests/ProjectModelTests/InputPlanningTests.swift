@@ -237,3 +237,40 @@ struct DataLinedUpTests {
         #expect(!Project(inputs: [video]).isDataLinedUpWithVideo)
     }
 }
+
+/// #892: a data file the project has already is not added a second time.
+@Suite("Adding a data file the project has (#892)")
+struct DataInputPlanningTests {
+    static func data(_ name: String, label: String? = nil) -> Input {
+        Input(
+            label: label ?? URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent,
+            source: MediaReference(path: InputPlanningTests.url(name).path), kind: .data(DataInputSettings()))
+    }
+
+    @Test func theProjectsOwnFileIsFound() {
+        let session = Self.data("session.csv")
+        let project = Project(inputs: [InputPlanningTests.video("GX010029.MP4"), session])
+        let resolve = InputPlanningTests.resolve
+        #expect(
+            InputPlanning.dataInput(holding: InputPlanningTests.url("session.csv"), in: project, resolve: resolve)
+                == session.id)
+        // The same file by another spelling of its path.
+        let spelled = URL(fileURLWithPath: "/cam/./other/../session.csv")
+        #expect(InputPlanning.dataInput(holding: spelled, in: project, resolve: resolve) == session.id)
+        #expect(
+            InputPlanning.dataInput(holding: InputPlanningTests.url("other.csv"), in: project, resolve: resolve) == nil)
+        // A video of the same path is no data file.
+        #expect(
+            InputPlanning.dataInput(holding: InputPlanningTests.url("GX010029.MP4"), in: project, resolve: resolve)
+                == nil)
+    }
+
+    @Test func theStatusLineSaysTheProjectHasIt() {
+        let url = InputPlanningTests.url("session.csv")
+        #expect(
+            InputPlanning.alreadyHas(url, as: "session") == "The project already has session.csv; nothing was added.")
+        #expect(
+            InputPlanning.alreadyHas(url, as: "Morning")
+                == "The project already has session.csv, as “Morning”; nothing was added.")
+    }
+}

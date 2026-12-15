@@ -18,8 +18,13 @@ final class LogbookLinkUITests: OnboardStudioUITestCase {
         let rows = table.descendants(matching: .any).matching(rowTypes)
         let listed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: rows)
         XCTAssertEqual(XCTWaiter().wait(for: [listed], timeout: Self.timeout), .completed, "Not one session")
-        // The same file added again is the same entry, not a second one.
+        // The same file added again is the same entry, not a second one. It is taken out of the
+        // project first: a project refuses a file it already has (#892), and Undo of the project's
+        // step leaves the Logbook's entry where it is.
         app.typeKey("w", modifierFlags: .command)
+        menu("Edit", "Undo Add Data")
+        XCTAssertTrue(
+            sidebarInput("racerender-basic").waitForNonExistence(timeout: Self.timeout), "Undo left the file")
         testing("Add Fixture Data (RaceRender)")
         // Found, not entered again and not asked about (#841): the status line says so.
         expectStatus(containing: "racerender-basic.csv is already in the logbook")

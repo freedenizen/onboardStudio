@@ -199,11 +199,22 @@ extension EditorModel {
     /// Adds data files chosen or dropped together. A file no importer knows is refused in words, as
     /// the Logbook refuses it (#668). When the Logbook is filled from projects and the project has
     /// data already — or after the first of several — the files the Logbook does not know are asked
-    /// about in one sheet (`askWhoseFiles`); the rest are added at once.
+    /// about in one sheet (`askWhoseFiles`); the rest are added at once. A file the project has
+    /// already is not added again: the status line says so and its input is chosen (#892).
     func addDataFiles(_ urls: [URL], fromLogbook: Bool = false) {
         var files: [URL] = []
         for url in urls {
-            if let refusal = DataFileCheck.refusal(of: url) { statusMessage = refusal } else { files.append(url) }
+            if let refusal = DataFileCheck.refusal(of: url) {
+                statusMessage = refusal
+            } else if let present = InputPlanning.dataInput(
+                holding: url, in: project, resolve: { location.resolve($0) })
+            {
+                statusMessage = InputPlanning.alreadyHas(url, as: project.input(present)?.label)
+                selectedInputID = present
+                selectedObjectID = nil
+            } else if !files.contains(where: { $0.standardizedFileURL.path == url.standardizedFileURL.path }) {
+                files.append(url)
+            }
         }
         guard !files.isEmpty else { return }
         let hasData = !project.dataInputs.isEmpty
