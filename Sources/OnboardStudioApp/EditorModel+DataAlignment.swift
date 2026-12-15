@@ -96,9 +96,9 @@ extension EditorModel {
             // differ by months of seconds (#842).
             let shift = String(format: "%.2f", abs(result.begins))
             let word = result.begins >= 0 ? "after" : "before"
-            statusMessage =
+            noteStep(
                 "Lined up by \(channel): \(input.label) begins \(shift) s \(word) \(referenceInput.label) "
-                + "(match \(match))."
+                    + "(match \(match)).")
         }
     }
 

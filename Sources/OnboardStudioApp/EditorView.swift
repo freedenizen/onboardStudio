@@ -128,11 +128,15 @@ struct EditorView: View {
             editor.scheduleCompile()
         }
         .onChange(of: undoManager) { _, newValue in editor.undoManager = newValue }
-        // An undo takes back what the status line was saying: it spoke of the step just undone,
-        // or of one before it (#894). A note left with its edit comes back with Redo (`leaveNote`).
+        // What the status line says of a step the app took goes with that step's Undo and comes
+        // back with its Redo; whatever else it says stays (#894).
         .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange)) { note in
             guard let manager = note.object as? UndoManager, manager === editor.undoManager else { return }
-            editor.statusMessage = nil
+            editor.statusFollowsUndo(isUndo: true)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidRedoChange)) { note in
+            guard let manager = note.object as? UndoManager, manager === editor.undoManager else { return }
+            editor.statusFollowsUndo(isUndo: false)
         }
         // Where the playhead was left, for the next time the project opens (#820).
         .onChange(of: editor.isPlaying) { _, playing in if !playing { editor.rememberPlayhead() } }

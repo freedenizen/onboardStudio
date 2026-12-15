@@ -115,7 +115,7 @@ extension EditorModel {
             "Cropped \(filled.formatted(.list(type: .and))) to fill the frame: Reset Crop, in the video's "
             + "inspector, shows the whole picture."
         let added = statusMessage == videoAddNote ? videoAddNote.map { $0 + " " } : nil
-        statusMessage = (added ?? "") + note
+        noteStep((added ?? "") + note)
         videoAddNote = nil
     }
 
@@ -144,9 +144,9 @@ extension EditorModel {
         Task {
             guard let pause = await RecordingGaps.pause(between: last, and: nextFile), pause > 0.25 else { return }
             asPartOfAdding([inputID]) { setOffset(of: inputID, to: end + pause, name: "Set Gap from Camera Clock") }
-            statusMessage =
+            noteStep(
                 "Left a \(Self.clock(pause)) gap before \(nextFile.lastPathComponent): the camera was stopped that "
-                + "long (drag its bar on the timeline to change it)."
+                    + "long (drag its bar on the timeline to change it).")
         }
     }
 
@@ -171,9 +171,9 @@ extension EditorModel {
                         input.kind = .video(settings)
                     }
                 }
-                statusMessage =
+                noteStep(
                     "Left a \(Self.clock(gap)) gap before \(pair.1.lastPathComponent): the camera was stopped that "
-                    + "long (Clips section ▸ Gap before)."
+                        + "long (Clips section ▸ Gap before).")
             }
         }
     }

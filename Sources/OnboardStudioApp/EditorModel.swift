@@ -159,6 +159,9 @@ final class EditorModel {
     /// order they were added; and what the status line said of adding them, which that adds to.
     var pendingFill: [InputID] = []
     var videoAddNote: String?
+    /// What the status line says of the last step the app took for the user, which an Undo of
+    /// that step takes away and its Redo brings back (#894). Bookkeeping, not observed.
+    @ObservationIgnored var statusNote: StatusNote?
     /// A data input added by the user that should be synced from timestamps once it has loaded.
     var pendingAutoSync: InputID?
     /// The files the user's last action added, whose follow-ups join its step of Undo (#867), and

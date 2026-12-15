@@ -102,6 +102,7 @@ struct LikelyChannelTests {
         #expect(Set(brake.compactMap { notes[$0] }).count == 3, "three columns, three different notes")
         #expect(notes.values.allSatisfy { $0.hasPrefix("goes with the car slowing") })
         #expect(measured.notes[.rpm]?["canbus_10024"]?.hasPrefix("rises and falls with the road speed") == true)
+        #expect(measured.notes[.rpm]?["canbus_10024"]?.contains("at nought") == true)
         #expect(measured.notes[.gear]?["canbus_1004"]?.hasPrefix("4 steps, rising with the road speed") == true)
         #expect(measured.notes[.throttle]?["canbus_10025"]?.hasPrefix("goes with the car gathering speed") == true)
         #expect(measured.columns == UnnamedChannels.likely(in: session), "the same order as before")

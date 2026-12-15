@@ -10,7 +10,7 @@ import Foundation
 /// in the v0.39.0 review. What does tell them apart is how each moves with the car:
 ///
 /// - the **engine speed** rises and falls with the road speed within a gear, so it correlates with
-///   it, and an engine never reads nought while the car is moving. A brake pressure correlates
+///   it, and an engine seldom reads nought while the car is moving. A brake pressure correlates
 ///   with the speed hardly at all and reads nought for most of a lap;
 /// - the **throttle** goes with the car gathering speed, and the **brake** with it losing speed
 ///   and is off most of the time;
@@ -174,7 +174,8 @@ extension UnnamedChannels {
         func share(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))%" }
         switch role {
         case .rpm:
-            return "rises and falls with the road speed\(how) · never nought while moving"
+            let stopped = share(channel.zeroWhileMoving)
+            return "rises and falls with the road speed\(how) · at nought \(stopped) of the time moving"
         case .throttle:
             return "goes with the car gathering speed\(how)"
         case .brake, .brakePressureFront, .brakePressureRear:
