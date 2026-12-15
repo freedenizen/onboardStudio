@@ -138,6 +138,9 @@ struct EditorView: View {
             guard let manager = note.object as? UndoManager, manager === editor.undoManager else { return }
             editor.statusFollowsUndo(isUndo: false)
         }
+        // Edit ▸ Delete where SwiftUI answers it, as `EditorDeleteResponder` does where it does
+        // not (#893).
+        .onDeleteCommand(perform: editor.canDeleteSelectedObject ? { editor.deleteSelectedObject() } : nil)
         // Where the playhead was left, for the next time the project opens (#820).
         .onChange(of: editor.isPlaying) { _, playing in if !playing { editor.rememberPlayhead() } }
         .onDisappear { editor.rememberPlayhead() }
