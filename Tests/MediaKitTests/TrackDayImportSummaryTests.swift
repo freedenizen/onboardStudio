@@ -88,6 +88,11 @@ struct TrackDayImportSummaryTests {
 
     @Test func theRestOfTheLineCountsWhatWasThereApart() {
         #expect(TrackDayImport.summary(of: [], chosenDay: nil) == "Nothing in those files that this app reads.")
+        // A folder chosen, and nothing in it to read, is said to be the folder's (#895).
+        #expect(
+            TrackDayImport.summary(of: [], chosenDay: nil, folders: 1)
+                == "That folder holds no file this app reads: no logger's data and no camera video.")
+        #expect(TrackDayImport.summary(of: [], chosenDay: nil, folders: 2).hasPrefix("Those folders hold no file"))
         let reports = [
             added("a.csv"), clip("a.MP4"),
             TrackDayImport.Report(url: URL(fileURLWithPath: "/day/b.csv"), outcome: .alreadyThere(entry("b.csv"))),

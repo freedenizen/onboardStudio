@@ -377,3 +377,26 @@ extension LapAnalysisModel {
         }
     }
 }
+
+extension LapAnalysisModel {
+    /// The chosen laps of logbook sessions that have no picture, each with why, for a line under
+    /// the picture (#895): comparing with another day's lap showed that lap's video alone, and
+    /// nothing said that this session's clip was still being lined up, or could not be.
+    func missingPictures(in analysis: LapAnalysis) -> [String] {
+        analysis.traces.compactMap { trace -> String? in
+            guard footage[trace.id] == nil, builtPicks.indices.contains(trace.id),
+                let entry = groups.first(where: { $0.id == builtPicks[trace.id].groupID })?.entry
+            else { return nil }
+            let why: String =
+                switch ClipLineUps.shared.state(ofSession: entry.id) {
+                case .working: "its video is being lined up with it from its sound and movement"
+                case .failed(.noMatch): "its video could not be lined up with it from its sound and movement"
+                case .failed(.fileMissing): "its video could not be found where it was"
+                case nil:
+                    LogbookModel.shared.clips(of: entry).isEmpty
+                        ? "its session has no video" : "none of its session's videos covers it"
+                }
+            return "No picture of \(trace.label): \(why)."
+        }
+    }
+}

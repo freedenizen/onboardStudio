@@ -127,6 +127,9 @@ extension LogbookWindow {
                 Section("Circuits") {
                     ForEach(circuits, id: \.scope) { group in
                         Label(group.scope.title, systemImage: "flag.checkered").badge(group.count).tag(group.scope)
+                            // Every session there, timed or not; Trends and the circuit's card count
+                            // the timed ones (#895).
+                            .help("\(group.count) session\(group.count == 1 ? "" : "s") here, timed or not")
                     }
                 }
             }

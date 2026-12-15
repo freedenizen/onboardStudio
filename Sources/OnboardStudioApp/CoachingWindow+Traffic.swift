@@ -49,7 +49,10 @@ extension CoachingContent {
             at: source.circuitKey(for: session), during: start...end, in: logbook.entries,
             excluding: source.ownContentHash, path: input.source.path)
         var found: [CarAhead] = []
-        for entry in others {
+        if !others.isEmpty { othersRead = (0, others.count) }
+        defer { othersRead = nil }
+        for (index, entry) in others.enumerated() {
+            defer { othersRead = (index + 1, others.count) }
             guard let other = await logbook.session(for: entry), other.hasAbsoluteTime else { continue }
             let car = entry.car.isEmpty ? "other car" : entry.car
             found += await Task.detached(priority: .userInitiated) {
@@ -264,5 +267,33 @@ struct CornerTrafficControls: View {
         if let markTraffic {
             LeaveCornerOutMenu { markTraffic(corner, $0) }
         }
+    }
+}
+
+/// *Reading the laps…*, and while the day's other sessions are read for the cars ahead, how many
+/// of them have been: the wait had no length, twenty seconds with a spinner (#895).
+struct ReadingLapsView: View {
+    let othersRead: (done: Int, of: Int)?
+
+    var body: some View {
+        Group {
+            if let othersRead {
+                ProgressView(value: Double(othersRead.done), total: Double(max(othersRead.of, 1))) {
+                    Text("Reading the laps…")
+                } currentValueLabel: {
+                    Text(Self.words(othersRead))
+                }
+                .frame(maxWidth: 320)
+            } else {
+                ProgressView("Reading the laps…")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityIdentifier("coaching.reading")
+    }
+
+    /// "The day's other sessions, for cars close ahead: 2 of 5".
+    static func words(_ read: (done: Int, of: Int)) -> String {
+        "The day's other sessions, for cars close ahead: \(read.done) of \(read.of)"
     }
 }

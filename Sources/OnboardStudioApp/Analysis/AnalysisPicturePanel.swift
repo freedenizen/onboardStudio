@@ -44,6 +44,13 @@ struct AnalysisPicturePanel: View {
                 }
                 Spacer()
             }
+            // A lap left out of the picture says why, rather than the picker leaving it out
+            // without a word (#895).
+            ForEach(model.missingPictures(in: analysis), id: \.self) { line in
+                Text(line).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("analysis.picture.missing")
+            }
         }
         .onAppear(perform: model.showPicture)
         .onDisappear { model.picture.stop() }

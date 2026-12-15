@@ -340,9 +340,14 @@ struct ShortcutsView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text("Keyboard Shortcuts").font(.title2)
+        // The heading stands above the list rather than scrolling with it: scrolled, it and the
+        // first rows went up under the window's title and showed through it (#895).
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Keyboard Shortcuts").font(.title2)
+                .accessibilityAddTraits(.isHeader)
+                .padding([.horizontal, .top], 24).padding(.bottom, 12)
+            Divider()
+            ScrollView {
                 Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 24, verticalSpacing: 6) {
                     ForEach(Self.groups) { group in
                         GridRow {
@@ -362,8 +367,8 @@ struct ShortcutsView: View {
                         }
                     }
                 }
+                .padding(24)
             }
-            .padding(24)
         }
         // Wide enough for the longest line at the usual text size; narrower, the lines wrap.
         .frame(minWidth: 420, idealWidth: 660, maxWidth: 1000, minHeight: 300, idealHeight: 640)

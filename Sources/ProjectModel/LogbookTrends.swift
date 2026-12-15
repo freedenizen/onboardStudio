@@ -200,7 +200,7 @@ public enum LogbookTrends {
         if days.count == 1 {
             let day = first.date.formatted(.dateTime.day().month(.abbreviated).year())
             return "Best lap \(lapTime(a)) in the first session to \(lapTime(b)) in the last: "
-                + "\(change(from: a, to: b)) over \(dated.count) sessions on \(day)."
+                + "\(change(from: a, to: b)) over \(dated.count) timed sessions on \(day)."
         }
         if days.count == dated.count {
             return "Best lap \(lapTime(a)) in \(month(first.date)) to \(lapTime(b)) in \(month(last.date)): "
@@ -209,7 +209,7 @@ public enum LogbookTrends {
         let from = days.first?.value.compactMap(\.best).min() ?? a
         let to = days.last?.value.compactMap(\.best).min() ?? b
         return "Best lap \(lapTime(from)) in \(month(first.date)) to \(lapTime(to)) in \(month(last.date)): "
-            + "\(change(from: from, to: to)) over \(days.count) days, \(dated.count) sessions."
+            + "\(change(from: from, to: to)) over \(days.count) days, \(dated.count) timed sessions."
     }
 
     /// "10%", or "10 %" where the region writes it so: the flying-lap tolerance in the system's
