@@ -14,12 +14,15 @@ with it. The tour covered the editor only, Help ▸ Take the Tour was dimmed in 
 2. With no session chosen, the detail column holds **Getting Started**: add a track day's files,
    say what was driven, make a video of a session, be coached through a lap, see how you are getting
    on. Each step is ticked from what the logbook holds (a car on every session, a project made from
-   one) or once you have done it (Coach…, or Project ▸ Coaching… on a project with a data file;
-   Trends or Season).
+   one) or once you have done it (Coach…, or Project ▸ Coaching… on a project with a data file,
+   on a session with a complete lap — #891; Trends or Season).
 3. Each step left has its button: **Add Files…**, **Show the Day** (the newest day with a session
-   that has no car), **Choose the Newest Session**, **Coach the Newest Session**, **Show Trends**.
-4. **Hide** puts it away, leaving *No Session Selected*; **Help ▸ Show Getting Started** brings it
-   back.
+   that has no car), **Choose the Newest Session with Laps**, **Coach the Newest Session with
+   Laps** (the newest session with a complete lap, not the camera's own recording — #891),
+   **Show Trends**.
+4. With every step done, a last line says so and the list stays until hidden (#891).
+5. **Hide** puts it away, leaving *No Session Selected*; **Help ▸ Show Getting Started** brings it
+   back, finished or not.
 
 Tests: `GettingStartedUITests.testTheLogbookHasAChecklistAndATour`,
 `GettingStartedUITests.testTheTourStartsBesideTheSidebar`.

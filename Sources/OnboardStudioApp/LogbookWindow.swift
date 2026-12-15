@@ -320,7 +320,9 @@ struct LogbookWindow: View {
                     detail(of: entry)
                 } else if selectedEntries.count > 1 {
                     selectionDetail
-                } else if showGettingStarted, !gettingStarted.allSatisfy(\.done) {
+                } else if showGettingStarted {
+                    // Finished, it stays with a last line until hidden, and Help ▸ Show Getting
+                    // Started brings it back (#891): it used to go without a word, for good.
                     LogbookGettingStartedView(
                         steps: gettingStarted, perform: performGettingStarted, hide: { showGettingStarted = false })
                 } else {

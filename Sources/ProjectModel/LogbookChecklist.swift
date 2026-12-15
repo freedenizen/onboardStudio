@@ -32,11 +32,25 @@ public struct LogbookChecklist: Sendable, Equatable {
     /// it opens the window; **Project ▸ Coaching…** notes it the same way when the project has a
     /// data file for Coaching to read (#864) — its plan is kept in the project, not on a session,
     /// so the step stayed open after a whole walk from a project. `input` is the data file Coaching
-    /// reads, `nil` when the project has none.
-    public static func noteCoaching(reading input: Input?, in defaults: UserDefaults = .standard) {
-        guard input?.dataSettings != nil else { return }
+    /// reads, `nil` when the project has none. `hasCompleteLap` is false when its session has been
+    /// read and has no complete lap: Coaching has nothing to coach there, and the step stays (#891).
+    public static func noteCoaching(
+        reading input: Input?, hasCompleteLap: Bool = true, in defaults: UserDefaults = .standard
+    ) {
+        guard input?.dataSettings != nil, hasCompleteLap else { return }
         defaults.set(true, for: Preferences.logbookCoached)
     }
+
+    /// The newest session with a complete lap (#891): what Getting Started's buttons choose and
+    /// coach. The newest of all was often the camera's own recording, made with no logger running,
+    /// which has no laps to make a video of or to coach.
+    public static func newestSessionWithLaps(in entries: [LogbookEntry]) -> LogbookEntry? {
+        entries.filter(coachingCounts(on:)).max { $0.when < $1.when }
+    }
+
+    /// Whether Coaching opened on `entry` ticks *Be coached through a lap* (#891): only on a session
+    /// with a complete lap, where it has a lap to coach. On one without, it says *No Complete Laps*.
+    public static func coachingCounts(on entry: LogbookEntry) -> Bool { entry.completeLapCount > 0 }
 
     /// The newest session with no car, whose day is where the car is given.
     public static func sessionWithoutCar(in entries: [LogbookEntry]) -> LogbookEntry? {
