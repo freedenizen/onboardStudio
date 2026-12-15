@@ -33,6 +33,14 @@ public enum GripWording {
                 + "too far apart to say how much of the grip it used.", own.peak, limit.best.peak)
     }
 
+    /// "No figure: only 4 positions a second, and grip is read from 5 or more. …" — the line the
+    /// Grip row gives instead of a share for a session whose GPS is rated poor for its rate (#890).
+    public static func tooFewPositions(_ hertz: Double, poorBelow: Double) -> String {
+        "No figure: only \(GPSQuality.rate(hertz)) a second, and grip is read from "
+            + "\(GPSQuality.number(poorBelow)) or more. The corners, and often the G, are worked out from "
+            + "those positions."
+    }
+
     /// "Against 1.00–1.20 G from 3 sessions, dry".
     public static func against(_ limit: CarGripLimit) -> String { "Against \(limit.summary)" }
 
@@ -40,6 +48,13 @@ public enum GripWording {
 }
 
 extension LogbookEntry {
+    /// Why the session's grip is not given (#890): its positions came too seldom by `options` to
+    /// read grip from. `nil` when they did not, or its grip was never read.
+    public func gripNotRead(_ options: GPSQuality.Options = .init()) -> String? {
+        guard currentGrip != nil, let hertz = gripTooFewPositions(options) else { return nil }
+        return GripWording.tooFewPositions(hertz, poorBelow: options.poorRateHertz)
+    }
+
     /// The best lap's grip use against `limit`, when the session's G was read as it is read now.
     public func gripUse(against limit: CarGripLimit) -> GripUse? {
         currentGrip?.bestLap.flatMap { GripUse.measure($0, envelope: limit.limit) }

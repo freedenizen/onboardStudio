@@ -28,7 +28,8 @@ struct GPSThresholdSettings: View {
         } footer: {
             Text(
                 "How a session's positions are rated in the import report and the Logbook. Between good and "
-                    + "poor is fair; a lap about twice the usual length is always fair."
+                    + "poor is fair; a lap about twice the usual length is always fair. A session with too few "
+                    + "positions a second is left out of the car's grip."
             )
             .font(.caption).foregroundStyle(.secondary)
         }

@@ -17,12 +17,14 @@ public enum GripTrends {
     }
 
     /// The sessions at `circuitKey` (in `car`, when given) whose grip was read, oldest first, but
-    /// those the car's best is far beyond (#859), whose share of it would say nothing. Each
+    /// those the car's best is far beyond (#859), whose share of it would say nothing, and those
+    /// whose positions came too seldom by `gps` to read grip from (#890). Each
     /// car's grip is learned from `learningFrom` — every session, though Trends shows only those
     /// its filters leave (#559) — or from `entries` without it.
     public static func points(
         for entries: [LogbookEntry], circuitKey: String, car: String? = nil, cars: [Car] = [],
-        learningFrom all: [LogbookEntry]? = nil, options: GripUse.Options = .init()
+        learningFrom all: [LogbookEntry]? = nil, options: GripUse.Options = .init(),
+        gps: GPSQuality.Options = .init()
     ) -> [Point] {
         let learning = all ?? entries
         guard !circuitKey.isEmpty else { return [] }
@@ -33,7 +35,8 @@ public enum GripTrends {
         .sorted { $0.when < $1.when }
         .compactMap { entry in
             let adjustment = Garage.car(named: entry.car, in: cars)?.gripAdjustment ?? 1
-            guard let limit = CarGrip.limit(for: entry, among: learning, adjustment: adjustment),
+            guard entry.gripTooFewPositions(gps) == nil,
+                let limit = CarGrip.limit(for: entry, among: learning, adjustment: adjustment, gps: gps),
                 entry.gripFarBelow(limit) == nil, let use = entry.gripUse(against: limit)
             else { return nil }
             return Point(

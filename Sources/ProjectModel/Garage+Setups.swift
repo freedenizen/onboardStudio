@@ -1,4 +1,5 @@
 import Foundation
+import TelemetryKit
 
 /// Setups kept with a car (#559): saved from a session's sheet, loaded onto another, and one of
 /// them the car's starting setup, which a new session in the car takes when it has none.
@@ -79,8 +80,10 @@ extension Logbook {
     }
 
     /// The limit `entry` is read against: its car's, in its conditions, as the driver adjusted it.
-    public func gripLimit(for entry: LogbookEntry, among entries: [LogbookEntry]? = nil) -> CarGripLimit? {
+    public func gripLimit(
+        for entry: LogbookEntry, among entries: [LogbookEntry]? = nil, gps: GPSQuality.Options = .app
+    ) -> CarGripLimit? {
         let adjustment = Garage.car(named: entry.car, in: cars())?.gripAdjustment ?? 1
-        return CarGrip.limit(for: entry, among: entries ?? self.entries(), adjustment: adjustment)
+        return CarGrip.limit(for: entry, among: entries ?? self.entries(), adjustment: adjustment, gps: gps)
     }
 }

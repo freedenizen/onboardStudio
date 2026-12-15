@@ -13,7 +13,7 @@ extension LogbookModel {
     ) -> CarGripLimit? {
         CarGrip.limit(
             for: entry, among: entries, adjustment: Garage.car(named: entry.car, in: cars)?.gripAdjustment ?? 1,
-            temperature: temperature)
+            temperature: temperature, gps: .app)
     }
 
     func setGripAdjustment(_ factor: Double, forCar car: String, undo: UndoManager? = nil) {
@@ -30,7 +30,7 @@ extension LogbookModel {
             probe.car = car
             probe.conditions.track = surface
             return CarGrip.limit(
-                for: probe, among: entries, adjustment: adjustment, temperature: temperature)
+                for: probe, among: entries, adjustment: adjustment, temperature: temperature, gps: .app)
         }
         return (limit(.dry), limit(.wet))
     }
@@ -59,6 +59,21 @@ struct GripGridRow: View {
             .accessibilityIdentifier("logbook.detail.grip")
         }
         .help("The session's best lap, against the most grip the car has shown in conditions like these")
+    }
+}
+
+/// The Grip row of a session whose positions came too seldom to read grip from (#890): why there
+/// is no figure, where the share would be.
+struct GripNotReadRow: View {
+    let reason: String
+
+    var body: some View {
+        GridRow(alignment: .firstTextBaseline) {
+            Text("Grip").foregroundStyle(.secondary)
+            Text(reason).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("logbook.detail.grip")
+        }
+        .help("Grip is read only from sessions whose GPS gave positions often enough: see GPS Quality in Settings")
     }
 }
 

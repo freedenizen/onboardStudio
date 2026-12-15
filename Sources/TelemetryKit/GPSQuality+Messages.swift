@@ -48,7 +48,8 @@ extension GPSQuality {
         }
     }
 
-    static func rate(_ hertz: Double) -> String {
+    /// "4 positions", "1.5 positions", "1 position".
+    public static func rate(_ hertz: Double) -> String {
         let text = hertz >= 2 ? String(Int(hertz.rounded())) : decimal(hertz)
         return "\(text) position\(text == "1" ? "" : "s")"
     }
@@ -64,7 +65,8 @@ extension GPSQuality {
         return text.hasSuffix(".0") ? String(text.dropLast(2)) : text
     }
 
-    static func number(_ value: Double) -> String {
+    /// "10", "2.5".
+    public static func number(_ value: Double) -> String {
         value == value.rounded() ? String(Int(value)) : decimal(value)
     }
 }

@@ -53,15 +53,17 @@ public enum CarGrip {
 
     /// The limit for `entry`'s car in `entry`'s conditions, from `entries`; `nil` when no session in
     /// the car (this one included) showed its grip. A session whose grip is still to be read again
-    /// is left out (`LogbookEntry.currentGrip`). With fewer than two sessions alike, the air
+    /// is left out (`LogbookEntry.currentGrip`), and so is one whose positions came too seldom to
+    /// read grip from by `gps`, the driver's GPS thresholds (#890). With fewer than two sessions alike, the air
     /// and then the tyres are let go; the surface never is, as wet grip says nothing of dry.
     /// The air's range is written in `temperature` (#651); it is compared in Celsius either way.
     public static func limit(
         for entry: LogbookEntry, among entries: [LogbookEntry], adjustment: Double = 1,
-        temperature: TemperatureDisplayUnit = .celsius, agreement: Double = CarGrip.agreement
+        temperature: TemperatureDisplayUnit = .celsius, agreement: Double = CarGrip.agreement,
+        gps: GPSQuality.Options = .init()
     ) -> CarGripLimit? {
         let inCar = entries.filter { other in
-            other.currentGrip != nil
+            other.soundGrip(gps) != nil
                 && (other.id == entry.id || (!entry.car.isEmpty && Garage.same(other.car, entry.car)))
         }
         let wet = isWet(entry.conditions.track)
@@ -91,7 +93,7 @@ public enum CarGrip {
         if usedAir, let air {
             basis.append(temperature.range(celsius: air - temperatureWindow, air + temperatureWindow))
         }
-        let envelopes = chosen.compactMap { $0.currentGrip?.envelope }
+        let envelopes = chosen.compactMap { $0.soundGrip(gps)?.envelope }
         guard let range = GripEnvelope.range(of: envelopes, agreement: agreement) else { return nil }
         return CarGripLimit(
             typical: range.typical, best: range.best, sessions: chosen.count, basis: basis, adjustment: adjustment)

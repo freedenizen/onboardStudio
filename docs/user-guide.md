@@ -508,6 +508,14 @@ line says so (*This session reached 0.50 G at most, far below the 1.40 G the car
 show: too far apart to say how much of the grip it used*) rather than give a share that would mean
 nothing, and Trends leaves the session out.
 
+**A session whose GPS gave too few positions a second has no grip figure.** Below the rate that
+**Settings ▸ GPS Quality** rates poor (5 a second unless you changed it), the corners are found on a
+path drawn through too few points, and the G is often worked out from those same positions, so
+neither says anything of the car. Such a session's Grip line says so (*No figure: only 2 positions a
+second, and grip is read from 5 or more…*), it does not count towards the car's grip, and Trends
+leaves it out. Lower the threshold in Settings and it counts again. A session rated poor for
+something else — a dropout, a few jumps — keeps its figure; its GPS line says what was wrong.
+
 The car's grip is learned from each lap's G checked the way Coaching checks it (below): a lap whose
 recorded G does not follow the car counts with the G the GPS says, so a logger that was off for a
 few laps does not teach the car a limit it never had. Left and right are measured too: a logger that
@@ -526,7 +534,7 @@ cornering) for both laps, and a note says *Braking stopped before turning: combi
 with *Keep a little brake on as you turn in…* added to what to try. **Trends** charts each session's
 grip used and its share of the lap near the limit once two sessions at the circuit have been read,
 each against the car's grip in that session's conditions, leaving out a session the car's grip is
-far beyond.
+far beyond and one whose GPS gave too few positions a second.
 
 Coaching reads the G from the file's **Lateral G** and **Longitudinal G** when it has them, and from
 the GPS when it does not. It first checks that the two follow the car: braking and cornering as the
@@ -759,7 +767,9 @@ read once; sort the column to bring the poor ones together.
 **The thresholds are yours.** **Settings ▸ GPS Quality** sets what counts as good and poor:
 positions a second (good from 10, poor below 5), how long a dropout makes the data poor (3 s), how
 many jumps (5), the logger's accuracy (good within 2 m, poor beyond 5 m), HDOP (good up to 1.5,
-poor above 3) and satellites (good from 8, poor below 5). Between good and poor is fair. Changing
+poor above 3) and satellites (good from 8, poor below 5). Between good and poor is fair. A session
+with fewer positions a second than the poor threshold is also left out of the car's grip
+([How much of the car's grip was used](#how-much-of-the-cars-grip-was-used)). Changing
 one re-rates every session in the Logbook and the import report at once, without reading a file
 again; **Restore Default Thresholds** puts them back.
 
