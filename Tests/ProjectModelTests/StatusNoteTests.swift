@@ -61,8 +61,8 @@ struct StatusNoteTests {
         }
 
         private func follow(isUndo: Bool) {
-            guard let note else { return }
-            statusMessage = note.status(afterUndo: isUndo, in: ledger, showing: statusMessage)
+            guard note != nil else { return }
+            statusMessage = note?.status(afterUndo: isUndo, in: ledger, showing: statusMessage)
         }
     }
 
@@ -140,6 +140,33 @@ struct StatusNoteTests {
         #expect(editor.statusMessage == nil)
         editor.redoStep()
         #expect(editor.statusMessage == lineUp)
+    }
+
+    @Test("words the driver closed do not come back with a later Undo and Redo")
+    func dismissedNoteStaysGone() {
+        let editor = Editor()
+        editor.step()
+        editor.noteStep(lineUp)
+        editor.statusMessage = nil  // the status line's close button
+        editor.step()  // a gauge moved
+
+        editor.undoStep()
+        #expect(editor.statusMessage == nil)
+        editor.redoStep()
+        #expect(editor.statusMessage == nil, "The closed sentence came back")
+    }
+
+    @Test("words another message replaced do not come back once that one is closed")
+    func replacedNoteStaysGone() {
+        let editor = Editor()
+        editor.step()
+        editor.noteStep(lineUp)
+        editor.statusMessage = "Exported."
+        editor.statusMessage = nil
+        editor.step()
+        editor.undoStep()
+        editor.redoStep()
+        #expect(editor.statusMessage == nil)
     }
 
     @Test("a message that is not a step's note survives any Undo")

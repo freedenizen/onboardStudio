@@ -44,7 +44,7 @@ public struct UndoLedger: Sendable, Equatable {
 /// the doubt about whose data a file is, which the driver still needs after taking back a nudge of a
 /// gauge. So the sentence goes only when Undo takes back the step it spoke of, however many later
 /// steps are undone first, and comes back with the Redo of that step. Anything else the line says
-/// stays.
+/// stays, and words the driver closed, or that another message replaced, never come back.
 ///
 /// A step the app folds into the one that added the file (`FileAddition`) has no action of its
 /// own: its sentence is tied to the addition's, and goes with that.
@@ -59,11 +59,21 @@ public struct StatusNote: Equatable, Sendable {
         self.action = action
     }
 
+    /// Whether this note's own Undo took its words off the line, so the Redo of its step puts
+    /// them back. Words the driver closed, or that another message replaced, stay gone.
+    public private(set) var clearedByUndo = false
+
     /// What the status line says once an Undo or a Redo has left `ledger` as it is, while it was
     /// saying `current`.
-    public func status(afterUndo isUndo: Bool, in ledger: UndoLedger, showing current: String?) -> String? {
+    public mutating func status(afterUndo isUndo: Bool, in ledger: UndoLedger, showing current: String?) -> String? {
         let inPlace = ledger.holds(action)
-        if isUndo { return current == words && !inPlace ? nil : current }
-        return current == nil && inPlace ? words : current
+        if isUndo {
+            guard current == words, !inPlace else { return current }
+            clearedByUndo = true
+            return nil
+        }
+        guard clearedByUndo, current == nil, inPlace else { return current }
+        clearedByUndo = false
+        return words
     }
 }

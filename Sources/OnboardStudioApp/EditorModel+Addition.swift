@@ -62,8 +62,8 @@ extension EditorModel {
     /// After an Undo or a Redo of the document's undo manager: the status line follows the step
     /// its note spoke of, and says what it said of anything else.
     func statusFollowsUndo(isUndo: Bool) {
-        guard let statusNote else { return }
-        let next = statusNote.status(afterUndo: isUndo, in: document.ledger, showing: statusMessage)
+        guard statusNote != nil else { return }
+        let next = statusNote?.status(afterUndo: isUndo, in: document.ledger, showing: statusMessage)
         if next != statusMessage { statusMessage = next }
     }
 }

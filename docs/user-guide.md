@@ -1020,7 +1020,8 @@ also puts the playhead where you clicked, as in any editor. The magnet button (N
   refused — in up to four lines; rest the pointer on it for the whole of a longer one. What it
   says of a step the app took for you — a data file lined up, a gap left between recordings, a
   video cropped to fill the frame — goes when **Edit ▸ Undo** takes that step back, and returns
-  with Redo; anything else it says, such as a file refused, stays through any Undo. Nothing it
+  with Redo, unless you closed it; anything else it says, such as a file refused, stays through any
+  Undo. Nothing it
   says is lost when the next message replaces it: the clock button at its right, or **View ▸ Show
   Activity** (⌥⌘L), lists everything the app has told you in this project, newest first, with
   **Copy All** for a bug report. Errors shown in an alert are listed there too.
