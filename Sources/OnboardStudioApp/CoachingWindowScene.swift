@@ -24,7 +24,10 @@ struct CoachingWindow: View {
     /// a lap*, as Coach… there does at the same moment (#864).
     static func open(_ openWindow: OpenWindowAction) {
         if let editor = ActiveEditor.shared.editor {
-            LogbookChecklist.noteCoaching(reading: ProjectCoachingSource(editor: editor).input)
+            let source = ProjectCoachingSource(editor: editor)
+            LogbookChecklist.noteCoaching(
+                reading: source.input,
+                hasCompleteLap: source.session.map { $0.laps.contains(where: \.isComplete) } ?? true)
         }
         CoachingTarget.shared.showFrontProject()
         openWindow(id: windowID)

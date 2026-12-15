@@ -17,8 +17,8 @@ struct LogbookStep: Identifiable {
         switch action {
         case .addFiles: "Add Files…"
         case .showCarlessDay: "Show the Day"
-        case .chooseSession: "Choose the Newest Session"
-        case .coach: "Coach the Newest Session"
+        case .chooseSession: "Choose the Newest Session with Laps"
+        case .coach: "Coach the Newest Session with Laps"
         case .showTrends: "Show Trends"
         }
     }
@@ -32,6 +32,7 @@ extension LogbookModel {
     func gettingStartedSteps(coached: Bool, sawProgress: Bool) -> [LogbookStep] {
         let progress = LogbookChecklist(entries: entries, coached: coached, sawProgress: sawProgress)
         let empty = !progress.hasSessions
+        let noLaps = newestSessionWithLaps == nil
         return [
             LogbookStep(
                 title: "Add a track day's files",
@@ -47,12 +48,12 @@ extension LogbookModel {
                 title: "Make a video of a session",
                 detail: "Choose a session; New Project at the foot of its "
                     + "detail lays out its data and video with gauges, ready to export.",
-                done: progress.madeVideo, action: .chooseSession, unavailable: empty),
+                done: progress.madeVideo, action: .chooseSession, unavailable: noLaps),
             LogbookStep(
                 title: "Be coached through a lap",
                 detail: "Coach… reads the session's laps against its best lap and "
                     + "walks you through the corners where the time went.",
-                done: progress.coached, action: .coach, unavailable: empty),
+                done: progress.coached, action: .coach, unavailable: noLaps),
             LogbookStep(
                 title: "See how you are getting on",
                 detail: "Trends draws your lap times across visits to a "
@@ -61,8 +62,8 @@ extension LogbookModel {
         ]
     }
 
-    /// The newest session, what the checklist's buttons act on.
-    var newestSession: LogbookEntry? { entries.first }
+    /// The newest session with a complete lap, what the checklist's buttons act on (#891).
+    var newestSessionWithLaps: LogbookEntry? { LogbookChecklist.newestSessionWithLaps(in: entries) }
 }
 
 /// Getting Started in the Logbook's detail column while no session is chosen (#452): where the app
@@ -104,6 +105,15 @@ struct LogbookGettingStartedView: View {
                         Spacer(minLength: 0)
                     }
                 }
+                if steps.allSatisfy(\.done) {
+                    Label(
+                        "That's everything. Hide puts this list away, and Help ▸ Show Getting Started brings it back.",
+                        systemImage: "checkmark.seal"
+                    )
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("logbook.gettingStarted.finished")
+                }
                 HStack {
                     Button("Open the User Guide") { HelpLinks.open(.userGuide) }.controlSize(.small)
                     Spacer()
@@ -120,9 +130,10 @@ struct LogbookGettingStartedView: View {
 extension LogbookWindow {
     var gettingStarted: [LogbookStep] { model.gettingStartedSteps(coached: coached, sawProgress: sawProgress) }
 
-    /// The Coaching window on the session; the checklist's step ticks (#452).
+    /// The Coaching window on the session; the checklist's step ticks (#452) when the session has a
+    /// complete lap to coach (#891).
     func coach(_ entry: LogbookEntry) {
-        coached = true
+        if LogbookChecklist.coachingCounts(on: entry) { coached = true }
         CoachingWindow.open(openWindow, coaching: entry)
     }
 
@@ -137,12 +148,12 @@ extension LogbookWindow {
                 view = .sessions
             }
         case .chooseSession:
-            if let entry = model.newestSession {
+            if let entry = model.newestSessionWithLaps {
                 scope = .all
                 selection = [entry.id]
                 view = .sessions
             }
-        case .coach: if let entry = model.newestSession { coach(entry) }
+        case .coach: if let entry = model.newestSessionWithLaps { coach(entry) }
         case .showTrends: view = .trends
         }
     }

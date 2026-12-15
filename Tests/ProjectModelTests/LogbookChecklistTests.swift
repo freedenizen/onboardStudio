@@ -103,6 +103,35 @@ struct LogbookChecklistTests {
         #expect(run.namedCircuit == run.circuitTitle && !run.namedCircuit.isEmpty)
     }
 
+    /// #891: Choose and Coach the Newest Session chose the day's last recording — the camera's own,
+    /// made with no logger running, with no laps — and Coach… on it ticked the coaching step though
+    /// Coaching had nothing to coach.
+    @Test func theButtonsActOnTheNewestSessionWithACompleteLap() {
+        var morning = Self.entry("morning", month: 3)
+        morning.laps = [.init(number: 1, seconds: 100, isComplete: true)]
+        var outOnly = Self.entry("out", month: 6)
+        outOnly.laps = [.init(number: 1, seconds: 40, isComplete: false)]
+        let camera = Self.entry("camera", month: 9)
+        let entries = [camera, outOnly, morning]
+        #expect(LogbookChecklist.newestSessionWithLaps(in: entries)?.file.contentHash == "morning")
+        #expect(LogbookChecklist.newestSessionWithLaps(in: [camera, outOnly]) == nil, "nothing to choose")
+        #expect(LogbookChecklist.coachingCounts(on: morning))
+        #expect(!LogbookChecklist.coachingCounts(on: camera) && !LogbookChecklist.coachingCounts(on: outOnly))
+    }
+
+    /// #891: Coaching opened from a project on a session that has been read and has no complete lap
+    /// leaves the step open, as the Logbook's Coach… does.
+    @Test func coachingASessionWithNoCompleteLapLeavesTheStepOpen() throws {
+        let suite = "LogbookChecklistTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let data = Input(label: "log", source: MediaReference(path: "/d/a.csv"), kind: .data(DataInputSettings()))
+        LogbookChecklist.noteCoaching(reading: data, hasCompleteLap: false, in: defaults)
+        #expect(!defaults.value(for: Preferences.logbookCoached))
+        LogbookChecklist.noteCoaching(reading: data, hasCompleteLap: true, in: defaults)
+        #expect(defaults.value(for: Preferences.logbookCoached))
+    }
+
     @Test func theDayToNameIsTheNewestSessionWithNoCar() {
         let entries = [Self.entry("a", month: 3), Self.entry("b", month: 8), Self.entry("c", car: "GR86", month: 10)]
         #expect(LogbookChecklist.sessionWithoutCar(in: entries)?.file.contentHash == "b")

@@ -35,10 +35,15 @@ buttons in view; **Skip** ends the tour on any card but the last, which has **Do
 when you drop files on the window or begin a day. While no session is
 chosen, the detail column holds the Logbook's **Getting Started**: add a track day's files, say
 what was driven, make a video of a session, be coached through a lap, see how you are getting on —
-each ticked as you do it, with a button that does or shows it. The video is ticked once a project
-made from a session has been saved, or a video exported from one. Coaching is ticked once it has
-been opened on a session, with **Coach…** in the Logbook or **Project ▸ Coaching…** on a project
-with a data file.
+each ticked as you do it, with a button that does or shows it. **Choose the Newest Session with
+Laps** and **Coach the Newest Session with Laps** act on the newest session that has a complete lap,
+passing over a camera's own recording made with no logger running; they are dimmed until there is
+one. The video is ticked once a project made from a session has been saved, or a video exported
+from one. Coaching is ticked once it has been opened on a session with a complete lap, with
+**Coach…** in the Logbook or **Project ▸ Coaching…** on a project with a data file; opened on a
+session with none, it says *No Complete Laps* and the step stays. With every step done the list
+says so in a last line and stays until you **Hide** it; **Help ▸ Show Getting Started** brings it
+back, finished or not.
 
 Untick *Open the Logbook at launch* in **Settings ▸ Logbook** to start on a blank project instead;
 **Window ▸ Logbook** (⌃⌘L) brings it back. While it is open it is also listed by name at the foot
