@@ -1618,7 +1618,8 @@ and codec. The project itself is left exactly as it was. When it finishes, **Rev
 Select it and press ⌫, or choose **Edit ▸ Delete** or **Project ▸ Delete Selected Object**; with
 several selected, all of them go. It is one step of **Edit ▸ Undo** (*Undo Delete Speedometer*). A
 locked object is not deleted until it is unlocked, and while a picture tool is on (Crop, Frame)
-nothing is. An object itself cannot be copied or duplicated; its style can, with **Project ▸ Copy
+nothing is. While you are typing in a field of the inspector, **Edit ▸ Delete** deletes the text
+selected in it, not the object. An object itself cannot be copied or duplicated; its style can, with **Project ▸ Copy
 Object Style** ([Locking and grouping](#locking-and-grouping) ends with how).
 
 #### In front and behind

@@ -79,11 +79,23 @@ struct EditorWindowLink: NSViewRepresentable {
 
     final class LinkView: NSView {
         weak var editor: EditorModel?
+        private var becameKey: NSObjectProtocol?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             if let editor { ActiveEditor.shared.link(editor, to: window) }
-            if let editor, let window { EditorDeleteResponder.install(for: editor, in: window) }
+            if let becameKey { NotificationCenter.default.removeObserver(becameKey) }
+            becameKey = nil
+            guard let editor, let window else { return }
+            EditorDeleteResponder.install(for: editor, in: window)
+            becameKey = NotificationCenter.default.addObserver(
+                forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main
+            ) { [weak self, weak window] _ in
+                MainActor.assumeIsolated {
+                    guard let editor = self?.editor, let window else { return }
+                    EditorDeleteResponder.install(for: editor, in: window)
+                }
+            }
         }
 
         override var isHidden: Bool {
@@ -101,11 +113,17 @@ struct EditorWindowLink: NSViewRepresentable {
 final class EditorDeleteResponder: NSResponder, NSMenuItemValidation {
     weak var editor: EditorModel?
 
-    /// Puts one into `window`'s chain, unless one is there already.
+    /// Puts one into `window`'s chain, unless one is there already. Called when the editor's view
+    /// joins the window and again each time the window becomes key, so a chain that AppKit or
+    /// SwiftUI has rebuilt since gets one back.
     @MainActor static func install(for editor: EditorModel, in window: NSWindow) {
-        if let existing = window.nextResponder as? EditorDeleteResponder {
-            existing.editor = editor
-            return
+        var next = window.nextResponder
+        while let responder = next {
+            if let existing = responder as? EditorDeleteResponder {
+                existing.editor = editor
+                return
+            }
+            next = responder.nextResponder
         }
         let responder = EditorDeleteResponder()
         responder.editor = editor

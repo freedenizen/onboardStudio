@@ -113,14 +113,14 @@ extension EditorModel {
         selectedObjectID = object.id
     }
 
-    /// Deletes every selected object that is not locked (#90): a lock guards against the delete
-    /// key as much as against the mouse.
     /// Whether Delete has something to take: an object selected that is not locked, with no picture
     /// tool hiding the overlays. What Edit ▸ Delete is enabled by (#893).
     var canDeleteSelectedObject: Bool {
         pictureTool == nil && selectedObjectIDs.contains { project.displayObject($0)?.isLocked == false }
     }
 
+    /// Deletes every selected object that is not locked (#90): a lock guards against the delete
+    /// key as much as against the mouse.
     func deleteSelectedObject() {
         // A picture tool hides the overlays; nothing it hides is deleted (#275, #277).
         guard pictureTool == nil else { return }
