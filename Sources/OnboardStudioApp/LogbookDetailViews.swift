@@ -182,6 +182,8 @@ struct LogbookDetail: View {
     let save: (LogbookEntry) -> Void
     /// The car's grip in the session's conditions (#558), when the logbook has read some.
     var gripLimit: CarGripLimit?
+    /// The driver's GPS thresholds (#555), which decide whether grip is read at all (#890).
+    @AppStorage(Preferences.gpsThresholds.key) private var gpsThresholds = Preferences.gpsThresholds.unset
     /// The cars the logbook names, for correcting this session's without retyping (#453).
     var knownCars: [String] = []
     var knownConfigurations: [String] = []  // named at the session's circuit (#549)
@@ -273,7 +275,9 @@ struct LogbookDetail: View {
                         identifier: "logbook.detail.laps")
                     row("Personal best here", personalBestText, detail: visits > 1 ? "\(visits) visits" : nil)
                     if let gps = entry.gps { GPSQualityGridRow(measured: gps, units: units.coaching) }
-                    if let gripLimit, let use = entry.gripUse(against: gripLimit) {
+                    if let notRead = entry.gripNotRead(GPSQuality.Options(preferenceText: gpsThresholds)) {
+                        GripNotReadRow(reason: notRead)
+                    } else if let gripLimit, let use = entry.gripUse(against: gripLimit) {
                         GripGridRow(use: use, limit: gripLimit, farBelow: entry.gripFarBelow(gripLimit))
                     }
                 }

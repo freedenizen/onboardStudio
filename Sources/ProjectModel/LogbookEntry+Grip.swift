@@ -69,6 +69,26 @@ extension LogbookEntry {
     /// new way: until it is read again the session counts as one whose grip is not known.
     public var currentGrip: GripRecord? { needsGripReading ? nil : grip }
 
+    /// The positions a second its GPS gave, when that is too few to read grip from (#890): below
+    /// the rate `options` rate poor (Settings ▸ GPS). The G of such a session is often worked out
+    /// from those positions, and its corners are found on a path drawn through them, so neither its
+    /// envelope nor its corner-by-corner use says anything of the car. `nil` when the rate is
+    /// enough, or the positions have not been judged.
+    public func gripTooFewPositions(_ options: GPSQuality.Options = .init()) -> Double? {
+        guard let gps else { return nil }
+        let poorRate = gps.rated(with: options).findings.contains { finding in
+            guard case .rate = finding.issue else { return false }
+            return finding.rating == .poor
+        }
+        return poorRate ? gps.rateHertz : nil
+    }
+
+    /// `currentGrip`, unless its positions are too few to read grip from (#890): what feeds the
+    /// car's limit and the Trends chart.
+    public func soundGrip(_ options: GPSQuality.Options = .init()) -> GripRecord? {
+        gripTooFewPositions(options) == nil ? currentGrip : nil
+    }
+
     public mutating func readGrip(of session: TelemetrySession) {
         grip = GripRecord(session: session)
         gripMeasurement = Self.gripMeasurement
