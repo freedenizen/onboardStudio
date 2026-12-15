@@ -10,9 +10,9 @@ paths:
 Run with `Scripts/ui-tests.sh [Class[/test]]` (it wraps `xcodebuild` in `caffeinate -dis`).
 One test class per journey in `docs/journeys/` (one file each). A new class names its CI shard in
 a `// ci-shard: N` line above its declaration (above its doc comment); put it on the shard with the
-least test time and keep each near 23 minutes: a shard gets 38, and there are five because that is
-all the macOS runners the account has at once (#435, #727). CI job **UI tests** uploads the `.xcresult`
-on failure, and when a test passed only on its retry (#847) — read it with
+least test time. A shard carries about 32 minutes of tests and gets 48, and there are five because
+that is all the macOS runners the account has at once (#435, #727, #881). CI job **UI tests**
+uploads the `.xcresult` on failure, and when a test passed only on its retry (#847) — read it with
 `xcrun xcresulttool export attachments`.
 Local run ≈ 5 min for 13 tests.
 

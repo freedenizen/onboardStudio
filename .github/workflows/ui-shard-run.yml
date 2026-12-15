@@ -32,7 +32,7 @@ jobs:
   tests:
     name: tests
     runs-on: xcode-27
-    timeout-minutes: 42
+    timeout-minutes: 52
     permissions:
       contents: read
       issues: write
@@ -62,10 +62,12 @@ jobs:
         run: Scripts/resolve-packages.sh --from-build build/DerivedData
       - name: Run XCUITests
         id: tests
-        # Inside the job's 42: a shard that runs long fails here rather than being cancelled, so
-        # its result bundle is kept and the log says how far it got (#435). A runner that hangs
-        # does not wait for this: the watchdog below stops it within minutes (#588).
-        timeout-minutes: 38
+        # Inside the job's 52: a shard that runs long fails here rather than being cancelled, so
+        # its result bundle is kept and the log says how far it got (#435). A level shard carries
+        # about 32 minutes of tests, and its step runs about 34 on an ordinary runner; 48 leaves
+        # room for a slow runner and several retried tests (#880, #881). A runner that hangs does
+        # not wait for this: the watchdog below stops it within minutes (#588).
+        timeout-minutes: 48
         env:
           SHARD: ${{ inputs.shard }}
           ATTEMPT: ${{ inputs.attempt }}
