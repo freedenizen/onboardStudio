@@ -34,7 +34,30 @@ final class NamedBarsUITests: OnboardStudioUITestCase {
         toolbarMenu("toolbar.addObject", "Tachometer")
         toolbarMenu("toolbar.addObject", "Throttle Bar")
         toolbarMenu("toolbar.addObject", "Brake Bar")
-        let labels = ["Tachometer", "Throttle Bar", "Brake Bar"]
+        try expectClear(["Tachometer", "Throttle Bar", "Brake Bar"])
+    }
+
+    /// #870: a Brake Bar added to the Classic Dash took the nearest free place, across the top of
+    /// its tachometer. It goes to a standard place along the frame's edges, clear of every object.
+    @MainActor
+    func testABrakeBarAddedToTheClassicDashIsClearOfItsTachometer() throws {
+        launch()
+        addFixtureVideo()
+        addFixtureData()
+        menu("Project", "Apply Template", "Classic Dash")
+        XCTAssertTrue(sidebarObject("RPM").waitForExistence(timeout: Self.timeout), "No Classic Dash")
+        toolbarMenu("toolbar.addObject", "Brake Bar")
+        try expectClear(["Speed", "RPM", "Map", "G", "Lap", "Best", "Gear", "Brake Bar"])
+        let rpm = app.buttons["preview.object.RPM"].frame
+        let brake = app.buttons["preview.object.Brake Bar"].frame
+        XCTAssertTrue(
+            brake.maxX <= rpm.minX || brake.minX >= rpm.maxX,
+            "The Brake Bar \(brake) stands over the tachometer \(rpm)")
+    }
+
+    /// No two of the objects `labels` on the preview share an area.
+    @MainActor
+    private func expectClear(_ labels: [String]) throws {
         var frames: [String: CGRect] = [:]
         for label in labels {
             let element = app.buttons["preview.object.\(label)"]

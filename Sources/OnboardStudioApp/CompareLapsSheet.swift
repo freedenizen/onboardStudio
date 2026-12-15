@@ -8,20 +8,54 @@ extension EditorModel {
     /// `range` narrows the export range (and where the playhead goes) to part of the lap — one
     /// corner, from the Coaching window (#322); by default it is the whole lap.
     func compareLaps(_ settings: LapComparisonSettings, range: ClosedRange<Double>? = nil) {
-        let range = range ?? projectRange(ofLap: settings.lap.lap, in: settings.lap.dataInputID)
+        let lapRange = projectRange(ofLap: settings.lap.lap, in: settings.lap.dataInputID)
+        let range = range ?? lapRange
         edit("Compare Laps") { $0.compareLaps(settings, lapRange: range) }
         selectedObjectID = nil
         selectedSegmentID = nil
-        if let range { seek(to: range.lowerBound) }
+        guard let range else { return }
+        // The whole lap opens on its first frame inside the lap, not the frame that holds its
+        // start, which began in the lap before (#870).
+        if range == lapRange, let start = firstFrame(ofLap: settings.lap.lap, in: settings.lap.dataInputID) {
+            seek(to: start)
+        } else {
+            seek(to: range.lowerBound)
+        }
     }
 
     /// Project ▸ Stop Comparing Laps.
     func stopComparingLaps() {
+        let before = project
         edit("Stop Comparing Laps") { $0.stopComparingLaps() }
         selectedObjectID = nil
-        statusMessage =
+        guard project != before else { return }
+        leaveNote(
             "Stopped comparing laps: the compared lap is gone and this layout stays; undo past Compare Laps, "
-            + "or apply a template, to bring back the objects you had before."
+                + "or apply a template, to bring back the objects you had before.")
+    }
+
+    /// Puts `note` in the status line as the words of the edit just made: undoing the edit takes
+    /// the note away, if it is still there, and redoing it puts it back (#870). Call it right after
+    /// the edit, so its step and the note's share one group in Undo.
+    func leaveNote(_ note: String) {
+        statusMessage = note
+        undoManager?.registerUndo(withTarget: self) { editor in
+            MainActor.assumeIsolated {
+                if editor.statusMessage == note { editor.statusMessage = nil }
+                editor.undoManager?.registerUndo(withTarget: editor) { editor in
+                    MainActor.assumeIsolated { editor.leaveNote(note) }
+                }
+            }
+        }
+    }
+
+    /// The project time of the first frame inside `lap` of a data input: the frame a seek to
+    /// the lap's start shows began in the lap before (#870).
+    func firstFrame(ofLap number: Int, in dataInputID: InputID) -> Double? {
+        guard let input = project.input(dataInputID),
+            let lap = sessions[dataInputID]?.laps.first(where: { $0.number == number })
+        else { return nil }
+        return input.sync.firstFrame(reaching: lap.start, frameRate: project.settings.frameRate)
     }
 
     /// The complete, timed laps of a data input, for choosing one to compare.

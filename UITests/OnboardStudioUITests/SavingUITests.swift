@@ -1,6 +1,6 @@
 import XCTest
 
-// ci-shard: 3
+// ci-shard: 1
 /// J32: try an edit and walk away from it; the project file changes only when you save (#300).
 final class SavingUITests: OnboardStudioUITestCase {
     /// Closing asks, and Don't Save leaves the file as it was, however long the edit sat there.
@@ -38,6 +38,21 @@ final class SavingUITests: OnboardStudioUITestCase {
         openFixtureAndHideSpeed(restoresState: true, environment: scratch)
         crashAndRelaunch(logbook: true, environment: scratch)
         expectTheEditBackInOneWindow()
+    }
+
+    /// A project brought back after a crash into the editor at its least size: its data is read
+    /// again while the status line says it was brought back. On CI's screen the window left the
+    /// screen once the file had been read, and the app stopped at its next launch (#877).
+    @MainActor
+    func testABroughtBackProjectIsReadInTheSmallestWindow() throws {
+        let scratch = crashScratch()
+        let window = openFixtureAndHideSpeed(restoresState: true, environment: scratch)
+        holdAtItsSmallest(window)
+        expectStillOnScreen(window, after: "The project read")
+        crashAndRelaunch(logbook: false, environment: scratch)
+        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "The project reopens after the crash")
+        expectStatus(containing: "Brought back with the unsaved changes")
+        expectStillOnScreen(window, after: "The project brought back and read")
     }
 
     /// And opening the project again once it is back — from the Logbook or the Finder — brings

@@ -49,6 +49,10 @@ struct LapAnalysisView: View {
     /// by side as the Analysis window always is.
     @State private var givenWidth: CGFloat?
 
+    /// The lap list's least height above the charts: a session's heading of two lines and five
+    /// rows of laps (#870).
+    static let lapListMinimumHeight: CGFloat = 180
+
     /// What the lap list beside the charts needs: the list's least and the charts' least.
     static let sideBySideWidth: CGFloat = 220 + 620
 
@@ -57,9 +61,12 @@ struct LapAnalysisView: View {
     /// the split view painted the list over the charts (#837).
     @ViewBuilder private var split: some View {
         if let givenWidth, givenWidth < Self.sideBySideWidth {
+            // The list keeps room for five laps or so under its session's heading, and the charts,
+            // which scroll, give way first: at the Logbook's first size the list was two rows (#870).
             VSplitView {
-                AnalysisLapList(model: model).frame(minHeight: 110, idealHeight: 170, maxHeight: 320)
-                content.frame(minHeight: 260).layoutPriority(1)
+                AnalysisLapList(model: model).frame(
+                    minHeight: Self.lapListMinimumHeight, idealHeight: 220, maxHeight: 320)
+                content.frame(minHeight: 200).layoutPriority(1)
             }
         } else {
             HSplitView {

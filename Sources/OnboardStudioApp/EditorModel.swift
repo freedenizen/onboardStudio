@@ -95,7 +95,9 @@ final class EditorModel {
     /// Most recent import result, including ones superseded before they were applied, so the next
     /// compile can reuse whatever sessions and media info are still valid.
     private var reusableLoad: ProjectCompiler.LoadedProject?
-    private var compileInFlight = false
+    /// While a compile is in flight, the names of the data files it reads for the first time
+    /// (`dataFilesBeingRead`); `nil` with none in flight.
+    private(set) var compileReads: [String]?
     private var compilePending = false
     private var lastCompiledProject: Project?
     private var documentSubscription: AnyCancellable?
@@ -320,14 +322,14 @@ final class EditorModel {
     /// that arrive while one is in flight are coalesced into a single follow-up compile of the
     /// latest project, and a result for an outdated project is discarded.
     func scheduleCompile() {
-        if compileInFlight {
+        if compileReads != nil {
             compilePending = true
             return
         }
-        compileInFlight = true
         let project = previewProject
         let location = self.location
         let previous = reusableLoad ?? loaded
+        compileReads = firstReads(in: project, after: previous)
         let needsRecompile = lastCompiledProject.map { ProjectCompiler.needsRecompile(from: $0, to: project) } ?? true
         Task { [weak self] in
             guard let self else { return }
@@ -376,7 +378,7 @@ final class EditorModel {
                     errorMessage = "\(error)"
                 }
             }
-            compileInFlight = false
+            compileReads = nil
             if compilePending {
                 compilePending = false
                 scheduleCompile()
@@ -396,6 +398,17 @@ extension EditorModel {
         asPartOfAdding([id]) { updateInput(id, name: "Auto-Sync from Timestamps") { $0.sync = suggestion.sync } }
         statusMessage =
             "Synced \(project.input(id)?.label ?? "data") from timestamps using the \(suggestion.videoClock)."
+    }
+
+    /// The names of the data files a compile in flight is reading for the first time: the
+    /// preview has nothing to show of them until it is done, and the status line says so (#870).
+    var dataFilesBeingRead: [String] { compileReads ?? [] }
+
+    /// The data files of `project` that `previous` neither read nor failed to read.
+    func firstReads(in project: Project, after previous: ProjectCompiler.LoadedProject?) -> [String] {
+        project.dataInputs
+            .filter { previous?.sessions[$0.id] == nil && previous?.problems[$0.id] == nil }
+            .map { dataFileURL(of: $0).lastPathComponent }
     }
 
     func addVideo() {

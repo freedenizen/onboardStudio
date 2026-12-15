@@ -92,7 +92,7 @@ three-step tour (**Help ▸ Take the Tour** repeats it). Files can be dropped an
 A folder is not taken apart there — the status line says so: drop the files inside it, or enter
 the folder in the Logbook, which is what takes a day's folder whole. A data file added to a project
 goes into the Logbook as well, and a second one is asked about: another logger of the same session,
-or a session of its own ([Projects and the Logbook](#projects-and-the-logbook)). Then, in the
+or a session of its own ([A second logger's file](#a-second-loggers-file)). Then, in the
 project:
 
 1. **Add the video** (the big button, **⌘I**, or drop it in). If the file is the first chapter of
@@ -106,7 +106,8 @@ project:
 2. **Add the data.** Either **Add Data File…** (**⇧⌘D**) with a RaceChrono export, GPX, FIT, CSV
    or similar, or, for a GoPro clip, select the video and press **Use Embedded GPS** to use the
    GPS, accelerometer and gyro the camera recorded. A DJI or Garmin log next to the clip appears as
-   **Use Sidecar Data**.
+   **Use Sidecar Data**. A long log takes some seconds to read: while it does, a line across the
+   foot of the timeline says *Reading* and the file's name, and the gauges fill in when it is done.
 3. **Line the data up with the video.** Onboard Studio does this by itself the moment a data file
    is added to a project that has a video, and the status line says how. When the log has a clock
    (RaceChrono, GPX, FIT, DJI…) and the camera's clock puts the video inside the log, the two
@@ -858,7 +859,10 @@ saved project is listed on its sessions under **Projects**, every video exported
 **Exports**, both as links. A data file you have moved is found again through whichever side still
 knows where it is, once, when the project opens.
 
-**Whose a second data file is.** A data file added to a project that has one already — or after
+<!-- help-topic -->
+#### A second logger's file
+
+A data file added to a project that has one already — or after
 the first of several added at once — may be a second logger of the same drive, or another session
 altogether, and the app does not guess. When the logbook does not know the file, a sheet asks what
 it **Belongs to**, a row for each file:
@@ -1031,7 +1035,7 @@ synchronized, the first sample's own number, which is the one to start from.
 **A second logger.** An ECU or CAN logger's file has RPM, throttle and pressures but often no GPS,
 and its clock seldom agrees with the GPS logger's. Added to the project, it is asked about: answer
 **This Session**, and the logbook keeps it with the session rather than counting the drive twice
-([Projects and the Logbook](#projects-and-the-logbook)). **Line Up with *the first file*** is a
+([A second logger's file](#a-second-loggers-file)). **Line Up with *the first file*** is a
 menu of the channels both files recorded, RPM first, then speed, throttle and G, then any your
 logger named itself, each named as everywhere else in the app (*front_brake (CAN bus)*). It is in
 three places: the second file's *Synchronization* section in the inspector, the file's right-click
@@ -1486,10 +1490,14 @@ lights** (ABS, traction/stability, brake, warning triangle or text, lit when a c
 threshold, with hold time, flash and glow), text data with formatting and warning zones, shapes, text, images (data-driven rotation, opacity, flashing) and **Script** objects
 that draw with JavaScript ([scripting.md](scripting.md)).
 
-**Add Object** puts a new object where it covers nothing already on the frame: its usual place
-when that is free, else the nearest free place beside what is in the way, so a **Brake Bar** added
-after a **Throttle Bar** sits under it with a gap, clear of the tachometer. When the frame is full
-it takes its usual place. A video is not in the way: the overlays are drawn over it.
+**Add Object** puts a new object where it covers nothing already on the frame. It tries its
+usual place first; then, for a second of a kind, the place in line with the first — a **Brake
+Bar** added after a **Throttle Bar** sits under it with a gap; then a small move from its usual
+place, no further than its own size; then the standard places along the edges of the frame — the
+foot, the top, the sides — so a **Brake Bar** added to the **Classic Dash** goes to the foot of the
+frame rather than over the tachometer. When the frame is full it takes its usual place, a step on
+from the last one added. A video is not in the way: the overlays are drawn over it. Objects
+already in the project never move.
 
 Wherever the inspector asks for a channel it lists the file's channels by the attribute they are —
 *Lateral G*, *Brake pressure (front)* — and a channel the file named itself by that name, with
@@ -1923,14 +1931,15 @@ The project is laid out for the comparison: each lap's picture with its lap time
 between them a **delta** — how far ahead (−, green) or behind (+, red) the lap playing is at that
 point round the track. The compared lap is slowed down or sped up moment by moment to stay level,
 matched by how much of the lap each has covered, so two sessions whose GPS disagree about the lap's
-length still meet at the line. The export range becomes the lap, so **Export** writes just it.
+length still meet at the line. The export range becomes the lap, so **Export** writes just it, and
+the preview opens on the lap's first frame, both timers at the start of the two laps you chose.
 
 Everything in the layout is an ordinary object you can move, restyle or add to. An object's
 **Shows the compared lap** (in its inspector, while comparing) switches it to the other lap; a
 Timer's *Compare with* ▸ **Compared lap** measures against it. **Undo** restores the layout you
 had. **Project ▸ Stop Comparing Laps** removes the compared lap and keeps this layout, and the
 status line says so: the objects you had before come back by undoing past Compare Laps, or with a
-template.
+template. **Edit ▸ Undo Stop Comparing Laps** takes that line away with the step.
 
 ### Exporting and sharing
 
@@ -2509,9 +2518,10 @@ kink the best lap did not. **Edit ▸ Undo Name Turns** puts them back. Names ar
 the catalogue knows, as a plan is.
 
 Under the circuit's last visit the card says what its turns are: how many the laps find and how
-many are named (*12 turns found on the laps; 4 named.*), or, once you have set them, *12 turns, set
-by hand and all named.* It changes as soon as you click **Done**, and back with **Edit ▸ Undo Name
-Turns**.
+many are named (*12 turns found on the laps; 4 named, the rest numbered.*), or, once you have set
+them, *12 turns, set by hand and all named.* A turn that keeps only its number — the count the
+sheet types in for you, or a number you typed — is numbered, not named. The line changes as soon as
+you click **Done**, and back with **Edit ▸ Undo Name Turns**.
 
 #### Adding and moving turns
 

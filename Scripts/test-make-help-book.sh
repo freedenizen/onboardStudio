@@ -69,6 +69,16 @@ else
   problems="$lap_topic is missing"
 fi
 check "the lap terms have a topic page of their own, linking back to their chapter" "$problems"
+# A search for a second logger lands on its own page, which names it as its keywords (#870).
+logger_topic="topic-a-second-loggers-file.html"
+problems=""
+if [ -s "$lproj/$logger_topic" ]; then
+  grep -q '<meta name="keywords" content="A second logger&#x27;s file">' "$lproj/$logger_topic" ||
+    problems="no keywords naming it"
+else
+  problems="$logger_topic is missing"
+fi
+check "a second logger's file has a topic page of its own, with its keywords" "$problems"
 
 # Every heading a help button opens (GuideTopic in the app's sources, #839) has a page of its own,
 # and the button's anchor, topic-<anchor>, is in that page and no other: Help Viewer opens the page

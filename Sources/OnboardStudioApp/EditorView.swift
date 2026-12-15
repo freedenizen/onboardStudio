@@ -46,6 +46,15 @@ struct EditorView: View {
                     // file each get a lane (#868); the preview's minimum is kept back from it.
                     TimelineView(editor: editor)
                         .layoutPriority(1)
+                        // Over the foot of the timeline, where the file's own lane is, rather than a
+                        // row of its own: a row that came and went with every read changed the
+                        // column's least height, and on CI's screen the window then left the
+                        // screen and AppKit stopped the app (#877). An overlay takes no height.
+                        .overlay(alignment: .bottom) {
+                            if !editor.dataFilesBeingRead.isEmpty {
+                                DataReadingLine(names: editor.dataFilesBeingRead)
+                            }
+                        }
                     StatusLineView(editor: editor)
                 }
             }
@@ -282,6 +291,33 @@ struct StatusLineView: View {
             .background(.bar)
             .transition(.move(edge: .bottom))
         }
+    }
+}
+
+/// A data file being read for the first time, with a spinner: a long file takes some seconds, and
+/// until it is read the preview has nothing of it to show — the gauges stood empty on a black
+/// picture with nothing to say why (#870). Laid over the foot of the timeline, so it never
+/// changes the window's least height (#877).
+struct DataReadingLine: View {
+    let names: [String]
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small).accessibilityHidden(true)
+            Text(Self.words(names)).font(.callout).lineLimit(1).truncationMode(.middle)
+                .help(Self.words(names))
+                .accessibilityIdentifier("status.reading")
+            Spacer()
+        }
+        .padding(.horizontal, 10).padding(.vertical, 5)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider() }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Reading Sonoma.csv…", "Reading 2 data files…".
+    static func words(_ names: [String]) -> String {
+        names.count == 1 ? "Reading \(names[0])…" : "Reading \(names.count) data files…"
     }
 }
 

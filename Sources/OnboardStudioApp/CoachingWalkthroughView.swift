@@ -82,7 +82,7 @@ struct CoachingWalkthroughView<Change: View>: View {
                 .accessibilityIdentifier("coaching.walkthrough.headline")
             let detail = [analysis.splicedFrom, analysis.alignmentLine].compactMap { $0 }.joined(separator: ". ")
             if !detail.isEmpty {
-                Text(detail).font(.caption).foregroundStyle(.secondary)
+                Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             Button("Change…") { showingChange = true }
                 .popover(isPresented: $showingChange, arrowEdge: .bottom) { change() }
