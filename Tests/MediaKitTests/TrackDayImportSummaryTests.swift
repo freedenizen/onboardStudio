@@ -215,3 +215,51 @@ struct TrackDayImportSummaryTests {
         #expect(!TrackDayImport.summary(of: [added("a.csv")], chosenDay: nil).contains("again"))
     }
 }
+
+/// Whether what was chosen for Add Files was folders only, for the report of finding nothing in
+/// them (#895).
+@Suite("Folders chosen for Add Files (#895)")
+struct ChosenFoldersTests {
+    private let root: URL
+
+    init() throws {
+        root = FileManager.default.temporaryDirectory.appendingPathComponent("ChosenFolders-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+    }
+
+    private func folder(_ name: String) throws -> URL {
+        let url = root.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    private func file(_ name: String) throws -> URL {
+        let url = root.appendingPathComponent(name)
+        try Data("x".utf8).write(to: url)
+        return url
+    }
+
+    @Test func oneFolderAndSeveral() throws {
+        let day = try folder("Day")
+        #expect(TrackDayImport.chosenFolders([day]) == 1)
+        #expect(TrackDayImport.chosenFolders([day, try folder("Other Day")]) == 2)
+    }
+
+    @Test func filesAndFoldersMixedAreNotFolders() throws {
+        #expect(TrackDayImport.chosenFolders([try folder("Day"), try file("session.csv")]) == 0)
+        #expect(TrackDayImport.chosenFolders([try file("session.csv")]) == 0)
+        #expect(TrackDayImport.chosenFolders([]) == 0)
+    }
+
+    @Test func aProjectPackageIsAFile() throws {
+        // A directory on disk, a document in Finder.
+        let project = try folder("Session.\(ProjectLocation.packageExtension)")
+        #expect(TrackDayImport.chosenFolders([project]) == 0)
+        #expect(TrackDayImport.chosenFolders([try folder("Old.\(ProjectLocation.legacyPackageExtension)")]) == 0)
+        #expect(TrackDayImport.chosenFolders([try folder("Day"), project]) == 0)
+    }
+
+    @Test func aFolderThatIsNotThereIsNotAFolder() {
+        #expect(TrackDayImport.chosenFolders([root.appendingPathComponent("Gone", isDirectory: true)]) == 0)
+    }
+}

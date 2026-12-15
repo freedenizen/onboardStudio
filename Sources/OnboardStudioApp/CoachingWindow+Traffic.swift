@@ -49,10 +49,12 @@ extension CoachingContent {
             at: source.circuitKey(for: session), during: start...end, in: logbook.entries,
             excluding: source.ownContentHash, path: input.source.path)
         var found: [CarAhead] = []
+        // A run that another lap's Coach has cancelled reads on to its end: it leaves the count of
+        // the run that replaced it alone.
         if !others.isEmpty { othersRead = (0, others.count) }
-        defer { othersRead = nil }
+        defer { if !Task.isCancelled { othersRead = nil } }
         for (index, entry) in others.enumerated() {
-            defer { othersRead = (index + 1, others.count) }
+            defer { if !Task.isCancelled { othersRead = (index + 1, others.count) } }
             guard let other = await logbook.session(for: entry), other.hasAbsoluteTime else { continue }
             let car = entry.car.isEmpty ? "other car" : entry.car
             found += await Task.detached(priority: .userInitiated) {

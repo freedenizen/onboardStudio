@@ -2365,8 +2365,9 @@ own picture with its overlays, from where the data's sync puts it; for a Logbook
 clip that the camera's clock puts the lap in. **Play** runs it from the cursor and the cursor follows
 round every trace; **Pause** stops it. With more than one chosen lap filmed, the pop-up beside Play
 chooses whose picture; **Panels ▸ Picture** hides it. A chosen lap of a Logbook session with no
-picture says why under it — its video is still being lined up from its sound and movement, could
-not be, or none of its session's videos covers it. The picture, the map and the friction circle
+picture says why under it, or where the picture would be when no chosen lap has one: its video is
+still being lined up from its sound and movement, could not be lined up, or could not be found
+where it was; its session has no video; or none of its session's videos covers the lap. The picture, the map and the friction circle
 are one column that scrolls when the window is shorter than the three, as the traces beside them
 do.
 

@@ -387,16 +387,15 @@ extension LapAnalysisModel {
             guard footage[trace.id] == nil, builtPicks.indices.contains(trace.id),
                 let entry = groups.first(where: { $0.id == builtPicks[trace.id].groupID })?.entry
             else { return nil }
-            let why: String =
+            let lineUp: MissingPicture.LineUp? =
                 switch ClipLineUps.shared.state(ofSession: entry.id) {
-                case .working: "its video is being lined up with it from its sound and movement"
-                case .failed(.noMatch): "its video could not be lined up with it from its sound and movement"
-                case .failed(.fileMissing): "its video could not be found where it was"
-                case nil:
-                    LogbookModel.shared.clips(of: entry).isEmpty
-                        ? "its session has no video" : "none of its session's videos covers it"
+                case .working: .working
+                case .failed(.noMatch): .noMatch
+                case .failed(.fileMissing): .fileMissing
+                case nil: nil
                 }
-            return "No picture of \(trace.label): \(why)."
+            let sessionHasClips = !LogbookModel.shared.clips(of: entry).isEmpty
+            return MissingPicture(lineUp: lineUp, sessionHasClips: sessionHasClips).line(lap: trace.label)
         }
     }
 }

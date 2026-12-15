@@ -65,6 +65,18 @@ extension TrackDayImport {
         return prefix + sentence(parts.joined(separator: ", ")) + "."
     }
 
+    /// How many folders were chosen, when nothing but folders was: their report speaks of folders
+    /// (#895). A package — a project, an app — is a file to the driver, as Finder shows it.
+    public static func chosenFolders(_ urls: [URL]) -> Int {
+        let packages: Set<String> = [ProjectLocation.packageExtension, ProjectLocation.legacyPackageExtension]
+        let folders = urls.filter { url in
+            let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+            return values?.isDirectory == true && values?.isPackage != true
+                && !packages.contains(url.pathExtension.lowercased())
+        }
+        return folders.count == urls.count ? folders.count : 0
+    }
+
     /// The report of a reading that found nothing to read. An empty folder was answered as if it
     /// held files (#895).
     private static func nothingRead(stopped: Bool, folders: Int) -> String {

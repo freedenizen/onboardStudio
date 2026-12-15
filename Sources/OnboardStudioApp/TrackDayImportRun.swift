@@ -58,13 +58,9 @@ import SwiftUI
     }
 
     var summary: String {
-        TrackDayImport.summary(of: reports, chosenDay: request.day?.id, stopped: stopped, folders: chosenFolders)
-    }
-
-    /// How many folders were chosen, when nothing else was: their report speaks of folders (#895).
-    private var chosenFolders: Int {
-        let folders = request.urls.filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
-        return folders.count == request.urls.count ? folders.count : 0
+        TrackDayImport.summary(
+            of: reports, chosenDay: request.day?.id, stopped: stopped,
+            folders: TrackDayImport.chosenFolders(request.urls))
     }
 
     /// Something went onto the day chosen before the files: a session, or a recording.

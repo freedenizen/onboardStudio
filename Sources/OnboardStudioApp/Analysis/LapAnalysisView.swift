@@ -85,7 +85,9 @@ struct LapAnalysisView: View {
                     metresPerUnit: metresPerUnit, distanceSymbol: distanceSymbol)
                 HStack(alignment: .top, spacing: 12) {
                     ScrollView { traces(analysis) }
-                    if model.layout.showsMap || model.layout.showsFrictionCircle || showsPicture {
+                    if model.layout.showsMap || model.layout.showsFrictionCircle || showsPicture
+                        || !missingPictures(analysis).isEmpty
+                    {
                         // The panels scroll, as the traces beside them do. Their heights are fixed,
                         // and with a lap's picture over the map and the friction circle they are
                         // taller than the window Coaching opens in: the whole view then overflowed
@@ -176,7 +178,12 @@ struct LapAnalysisView: View {
 
     private func sidePanels(_ analysis: LapAnalysis) -> some View {
         VStack(spacing: 10) {
-            if showsPicture { AnalysisPicturePanel(model: model, analysis: analysis, colors: colors) }
+            if showsPicture {
+                AnalysisPicturePanel(model: model, analysis: analysis, colors: colors)
+            } else if !missingPictures(analysis).isEmpty {
+                // No chosen lap has a picture: the panel is not drawn, and why still is (#895).
+                MissingPicturesNote(lines: missingPictures(analysis))
+            }
             if model.layout.showsMap {
                 AnalysisMapPanel(analysis: analysis, colors: colors, cursor: model.cursor) {
                     model.zoom(toCornerAt: $0)
@@ -200,6 +207,11 @@ struct LapAnalysisView: View {
 
     /// The picture shows when asked for and a chosen lap has one.
     private var showsPicture: Bool { model.layout.showsPicture && !model.footage.isEmpty }
+
+    /// Why the chosen laps have no picture, when it is asked for and none has one (#895).
+    private func missingPictures(_ analysis: LapAnalysis) -> [String] {
+        model.layout.showsPicture && model.footage.isEmpty ? model.missingPictures(in: analysis) : []
+    }
 
     private func series(_ analysis: LapAnalysis, _ points: (LapAnalysis.Trace) -> [LapAnalysis.Point])
         -> [AnalysisSeries]
