@@ -117,7 +117,7 @@ struct GettingStartedSection: View {
         case .addVideo: "Add Video…"
         case .addData: "Add Data File…"
         case .useEmbedded: "Use the GoPro's GPS"
-        case .sync: "Synchronize…"
+        case .sync: "Synchronize with Video…"
         case .applyTemplate: "Apply the Classic Dash Template"
         case .mapAttributes, .completeAttributes, .checkScales: "Map Attributes…"
         case .export: "Export Video…"
@@ -278,7 +278,7 @@ struct ShortcutsView: View {
             lines: lines([
                 ("⌘N / ⌘O / ⌘S", "New, open, save project"),
                 ("⌘I", "Add video"), ("⇧⌘I", "Add camera (new lane)"), ("⇧⌘D", "Add data file"),
-                ("⌘Y", "Synchronize data"), ("⌥⌘A", "Map attributes, for the selected data file"),
+                ("⌘Y", "Synchronize with video"), ("⌥⌘A", "Map attributes, for the selected data file"),
                 ("⌃⌘I", "Show the project's details in the inspector"), ("⌥⌘I", "Show / hide the inspector"),
                 ("⌘E", "Export video"), ("⇧⌘E", "Export a lap as a vertical clip"),
                 ("⌥⌘L", "Show activity: everything the status line has said"), ("⌘Z / ⇧⌘Z", "Undo / redo"),

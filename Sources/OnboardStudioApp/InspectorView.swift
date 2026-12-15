@@ -26,6 +26,20 @@ struct InspectorView: View {
             }
         }
         .formStyle(.grouped)
+        // A new form for each thing inspected, so it opens at its top: one form whose contents
+        // were replaced kept the last one's scroll, and the next object's heading and first rows
+        // were above the top (#894).
+        .id(inspected)
+    }
+
+    /// What the inspector shows, as a key that changes when the selection does.
+    private var inspected: String {
+        if editor.hasMultipleSelection { return "selection" }
+        if let object = editor.selectedObject { return "object.\(object.id)" }
+        if let marker = editor.selectedMarker { return "marker.\(marker.id)" }
+        if let segment = editor.selectedSegment { return "segment.\(segment.id)" }
+        if let input = editor.selectedInput { return "input.\(input.id)" }
+        return "project"
     }
 }
 

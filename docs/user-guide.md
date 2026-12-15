@@ -1017,7 +1017,9 @@ also puts the playhead where you clicked, as in any editor. The magnet button (N
   *Undo Change Sweep*, *Redo Rename Object*, *Undo Delete RPM* — before you choose them; a step on
   an object names it, and one on several counts them (*Undo Delete 3 Objects*).
 - **Status line (bottom)**: what the app last did for you — chapters joined, data synced, a file
-  refused. Nothing it says is lost when the next message replaces it: the clock button at its right,
+  refused — in up to four lines; rest the pointer on it for the whole of a longer one. **Edit ▸
+  Undo** clears it, since it spoke of what was just taken back. Nothing it says is lost when the
+  next message replaces it: the clock button at its right,
   or **View ▸ Show Activity** (⌥⌘L), lists everything the app has told you in this project, newest
   first, with **Copy All** for a bug report. Errors shown in an alert are listed there too.
 - **Toolbar**, under the project's name: Add Video, Add Data, Add Object, Layout, Sync, Export
@@ -1329,7 +1331,9 @@ the numbered channels that behave like that attribute, under **Most Likely for R
 attribute's name), best first, then the rest. The app judges how each channel moves with the car's
 speed: the engine speed rises and falls with it and never drops to nought while the car moves; the
 throttle goes with the car gathering speed; a brake goes with it losing speed and is off most of
-the lap; the gear is a small whole number that climbs with the speed. The columns offered as you
+the lap; the gear is a small whole number that climbs with the speed. Each says so beside its
+range, so that two or three can be told apart: `canbus_66569 — 0 to 9,000 · 20 Hz · goes with the
+car slowing closely · at rest 70% of the time moving`. The columns offered as you
 type in the field come in the same order, the likeliest marked *most likely the RPM*. It only
 orders the lists — nothing is mapped until you choose — and a file with no speed channel has no
 such section.

@@ -70,6 +70,7 @@ struct AttributeMappingGrid: View {
         let details = columnDetails
         let likely = likelyColumns
         let axes = likelyAxes
+        let notes = likelyNotes
         let columns = sourceColumns
         return ScrollViewReader { proxy in
             ScrollView {
@@ -78,7 +79,8 @@ struct AttributeMappingGrid: View {
                         ForEach(Array(rows.enumerated()), id: \.element.identifier) { index, role in
                             AttributeRow(
                                 role: role, level: scope.level, resolver: resolver, columns: columns,
-                                columnDetails: details, likely: likely[role] ?? [], likelyAxes: axes[role] ?? [],
+                                columnDetails: details, likely: likely[role] ?? [], likelyNotes: notes[role] ?? [:],
+                                likelyAxes: axes[role] ?? [],
                                 detected: detectedUnits[role.identifier],
                                 detectedSource: detectedSources[role.identifier],
                                 waiting: waiting[role.identifier],
@@ -239,6 +241,11 @@ struct AttributeMappingGrid: View {
     /// The columns with no name likeliest to be each attribute, which the menu offers first (#789).
     private var likelyColumns: [ChannelRole: [String]] {
         editor?.likelyColumns(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
+    }
+
+    /// What the menu says beside each likely column that is no axis (#894).
+    private var likelyNotes: [ChannelRole: [String: String]] {
+        editor?.likelyNotes(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
     }
 
     /// How the likeliest accelerometer axes follow the car, for the G attributes (#817).

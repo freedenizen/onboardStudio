@@ -76,6 +76,37 @@ struct LikelyChannelTests {
         #expect(likely.values.allSatisfy { !$0.contains("canbus_10066") }, "a temperature is none of them")
     }
 
+    /// #894: the brake offered three columns, each with its range and rate and nothing else; each
+    /// now says how it goes with the car slowing and how much of the time it is at rest.
+    @Test func eachLikelyColumnSaysWhyItIsLikely() throws {
+        let drive = Drive()
+        let base = drive.session()
+        // A rear pressure that comes on a second into the braking, and a brake switch on for its
+        // last second only: three columns for the brake, told apart by their words.
+        let rear = drive.times.map { time -> Double in
+            let phase = time.truncatingRemainder(dividingBy: 12)
+            return phase >= 9 ? 3000 + (phase - 9) * 900 : 0
+        }
+        let light = drive.times.map { $0.truncatingRemainder(dividingBy: 12) >= 11 ? 1.0 : 0 }
+        let session = TelemetrySession(
+            info: base.info,
+            channels: base.orderedChannels + [
+                Channel(role: .canbus("66570"), name: "canbus_66570", unit: .none, times: drive.times, values: rear),
+                Channel(role: .canbus("66571"), name: "canbus_66571", unit: .none, times: drive.times, values: light),
+            ])
+        let measured = UnnamedChannels.likelyColumns(in: session)
+        let brake = try #require(measured.columns[.brake])
+        #expect(Set(brake) == ["canbus_66569", "canbus_66570", "canbus_66571"])
+        let notes = try #require(measured.notes[.brake])
+        #expect(notes["canbus_66569"] == "goes with the car slowing closely · at rest 67% of the time moving")
+        #expect(Set(brake.compactMap { notes[$0] }).count == 3, "three columns, three different notes")
+        #expect(notes.values.allSatisfy { $0.hasPrefix("goes with the car slowing") })
+        #expect(measured.notes[.rpm]?["canbus_10024"]?.hasPrefix("rises and falls with the road speed") == true)
+        #expect(measured.notes[.gear]?["canbus_1004"]?.hasPrefix("4 steps, rising with the road speed") == true)
+        #expect(measured.notes[.throttle]?["canbus_10025"]?.hasPrefix("goes with the car gathering speed") == true)
+        #expect(measured.columns == UnnamedChannels.likely(in: session), "the same order as before")
+    }
+
     @Test func withoutASpeedNothingIsGuessed() {
         #expect(UnnamedChannels.likely(in: Drive().session(speed: false)).isEmpty)
     }

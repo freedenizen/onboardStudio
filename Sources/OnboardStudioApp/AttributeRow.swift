@@ -13,6 +13,8 @@ struct AttributeRow: View {
     let columnDetails: [String: String]
     /// The columns with no name likeliest to be this attribute, best first (#789).
     let likely: [String]
+    /// What the menu says beside each likely column that is no axis, by column (#894).
+    var likelyNotes: [String: String] = [:]
     /// For a G attribute, how each likely accelerometer axis follows the car (#817).
     var likelyAxes: [UnnamedChannels.AxisCandidate] = []
     /// What the file said this attribute's numbers are in, if anything.
@@ -72,7 +74,9 @@ struct AttributeRow: View {
             SourceColumnField(
                 pinned: mine.source, detected: detectedSource, columns: columns, columnDetails: columnDetails,
                 likely: likely,
-                likelyNotes: likelyAxes.reduce(into: [:]) { $0[$1.name] = UnnamedChannels.note(for: $1, as: role) },
+                likelyNotes: likelyAxes.reduce(into: likelyNotes) {
+                    $0[$1.name] = UnnamedChannels.note(for: $1, as: role)
+                },
                 reversedLikely: Set(likelyAxes.filter(\.reversed).map(\.name)),
                 reversible: ChannelRole.reversibleAttributes.contains(role),
                 isReversed: resolved.reversed == true,

@@ -128,6 +128,12 @@ struct EditorView: View {
             editor.scheduleCompile()
         }
         .onChange(of: undoManager) { _, newValue in editor.undoManager = newValue }
+        // An undo takes back what the status line was saying: it spoke of the step just undone,
+        // or of one before it (#894). A note left with its edit comes back with Redo (`leaveNote`).
+        .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange)) { note in
+            guard let manager = note.object as? UndoManager, manager === editor.undoManager else { return }
+            editor.statusMessage = nil
+        }
         // Where the playhead was left, for the next time the project opens (#820).
         .onChange(of: editor.isPlaying) { _, playing in if !playing { editor.rememberPlayhead() } }
         .onDisappear { editor.rememberPlayhead() }
@@ -265,7 +271,10 @@ struct StatusLineView: View {
         if editor.statusMessage != nil || editor.showActivity {
             HStack(spacing: 8) {
                 Image(systemName: "info.circle").foregroundStyle(.secondary).accessibilityHidden(true)
-                SelectableText(editor.statusMessage ?? "").font(.callout).lineLimit(2)
+                // Four lines: a sentence that asks whether a file is the video's runs past two, and
+                // its end, which says what to do, was the part cut (#894).
+                SelectableText(editor.statusMessage ?? "").font(.callout).lineLimit(4)
+                    .fixedSize(horizontal: false, vertical: true)
                     .help(editor.statusMessage ?? "")
                     .accessibilityIdentifier("status.message")
                 Spacer()
