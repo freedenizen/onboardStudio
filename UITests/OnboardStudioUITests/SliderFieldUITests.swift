@@ -39,7 +39,10 @@ final class SliderFieldUITests: OnboardStudioUITestCase {
         XCTAssertTrue(box.waitForExistence(timeout: Self.timeout))
         reveal(box)
         box.click()
+        // The keys go where the focus is, and on CI the first ↓ beat the click to the box (#885).
+        expectKeyboardFocus(in: box, "Opacity's box")
         app.typeKey(.downArrow, modifierFlags: [])
+        expect(box, toRead: "99")
         app.typeKey(.downArrow, modifierFlags: [])
         expect(box, toRead: "98")
         XCTAssertEqual(app.sliders["object.opacity"].normalizedSliderPosition, 0.98, accuracy: 0.01)
