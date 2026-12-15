@@ -37,7 +37,7 @@ jobs:
 
   # Only after a first runner that stopped without failing and without finishing, which is what
   # a hang is. A test that failed is a failure: it has already had its own retry on a runner
-  # that worked, and a second runner would say the same twenty minutes later.
+  # that worked, and a second runner would say the same half an hour later.
   again:
     name: fresh runner
     needs: first
