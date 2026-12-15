@@ -370,6 +370,7 @@ extension OnboardStudioUITestCase {
         if nearest.exists { scroll(nearest, toShow: element) }
         guard !element.isHittable else { return }
         for scrollView in app.scrollViews.allElementsBoundByIndex {
+            if scrollView.isHittable { movePointer(onto: scrollView, "a scroll view") }
             for _ in 0..<12 {
                 if element.isHittable { return }
                 scrollView.scroll(byDeltaX: 0, deltaY: -80)
@@ -386,7 +387,9 @@ extension OnboardStudioUITestCase {
     /// travels varies from run to run, and on CI's short screen the inspector's Stabilisation pop-up
     /// was sometimes left across the window's bottom edge, where a click opens nothing (#538).
     /// Stops when two scrolls in a row move nothing — the end of the content, or an element that is
-    /// not in this scroll view at all.
+    /// not in this scroll view at all. A scroll goes where the pointer is, so it waits for the
+    /// pointer to reach the scroll view first: two scrolls sent while it was still crossing the
+    /// preview moved nothing, and were taken for the end of the content (#883).
     private func scroll(_ scrollView: XCUIElement, toShow element: XCUIElement) {
         var last = element.frame
         var stalls = 0
@@ -400,6 +403,7 @@ extension OnboardStudioUITestCase {
                 ? view.minY <= frame.minY && frame.maxY <= view.maxY
                 : view.minY <= frame.midY && frame.midY <= view.maxY
             if shown { return }
+            movePointer(onto: scrollView, "the scroll view")
             scrollView.scroll(byDeltaX: 0, deltaY: frame.midY < view.midY ? 120 : -120)
             stalls = element.frame == last ? stalls + 1 : 0
             if stalls == 2 { return }

@@ -21,6 +21,30 @@ extension OnboardStudioUITestCase {
             if tries.isMultiple(of: 2) { sub.hover() } else { sub.click() }
             tries += 1
         }
+        followPointer(from: sub, into: sub.menus.firstMatch, to: entry, "\(menu) ▸ \(submenu) ▸ \(item)")
         entry.click()
+    }
+
+    /// Takes the pointer from a submenu's title to `entry` the way a person does, and waits for it
+    /// at each step. It goes sideways into the open submenu along the title's own row, then up or
+    /// down inside it.
+    ///
+    /// On CI the pointer reaches a point seconds after it is sent there (#884). A straight line
+    /// from More Fixtures, whose submenu opens to the left of the Testing menu, crosses the rows
+    /// above it, and the submenu closed while the pointer was on them. Into Apply Template's
+    /// submenu, the click was sent while the pointer was still at its edge. Either way the item's
+    /// click chose nothing.
+    private func followPointer(from title: XCUIElement, into list: XCUIElement, to entry: XCUIElement, _ what: String) {
+        movePointer(onto: title, "the title of \(what)")
+        let titleFrame = title.frame
+        let listFrame = list.frame
+        // Just inside the submenu's near edge, level with the title (or as near as the submenu
+        // reaches, when the screen's edge has pushed it up or down).
+        let x = listFrame.midX < titleFrame.midX ? listFrame.maxX - 12 : listFrame.minX + 12
+        let y = min(max(titleFrame.midY, listFrame.minY + 4), listFrame.maxY - 4)
+        let inside = title.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+            .withOffset(CGVector(dx: x - titleFrame.minX, dy: y - titleFrame.midY))
+        movePointer(to: inside, into: listFrame, "the submenu of \(what)")
+        movePointer(onto: entry, what)
     }
 }

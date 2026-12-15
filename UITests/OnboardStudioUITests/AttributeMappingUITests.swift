@@ -116,15 +116,6 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         expectMenu("attribute.rpm.source.menu", isNamed: "Columns for RPM")
     }
 
-    /// Whether keyboard focus is in `element`: the field editor that takes the typing is the
-    /// field's child, so the field itself may not report focus while it is being edited.
-    @MainActor
-    func hasKeyboardFocus(_ element: XCUIElement) -> Bool {
-        if (element.value(forKey: "hasKeyboardFocus") as? Bool) == true { return true }
-        return element.descendants(matching: .any).matching(NSPredicate(format: "hasKeyboardFocus == true"))
-            .firstMatch.exists
-    }
-
     /// The text fields of the table, top to bottom, which is the order Tab has to visit them in.
     @MainActor
     func tableTextFields() -> [XCUIElement] {

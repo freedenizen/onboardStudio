@@ -41,7 +41,8 @@ Local run ≈ 5 min for 13 tests.
   A new item goes in **Testing ▸ More Fixtures** and is chosen with
   `testing("More Fixtures", "…")`, unless a row is taken out of the top level for it.
 - Base class `OnboardStudioUITestCase` provides `launch()`, `menu(_:_:)`, `menu(_:_:_:)`,
-  `toolbarMenu`, `expectMenu(_:isNamed:)`, `choose(_:inPopUpShowing:)`, `reveal`, `expectStatus`, `repeatUntil` (redo a click or key that is safe to repeat until the element shows it — for input the runner drops, #308),
+  `toolbarMenu`, `expectMenu(_:isNamed:)`, `choose(_:inPopUpShowing:)`, `reveal`, `movePointer`,
+  `expectKeyboardFocus(in:)`, `expectStatus`, `repeatUntil` (redo a click or key that is safe to repeat until the element shows it — for input the runner drops, #308),
   `sidebarInput`/`sidebarObject`. Use these rather than raw queries.
 
 ## Query pitfalls
@@ -90,6 +91,14 @@ Local run ≈ 5 min for 13 tests.
   recovers. `Scripts/windowserver-watchdog.sh` stops the shard within about three minutes and
   `ui-shard.yml` runs it again at once on a fresh runner (`… / fresh runner / tests`, #729); if
   that one hangs too, `rerun-runner-hang.yml` reruns the failed jobs once. Do not debug the test.
+- **On CI the pointer arrives seconds after it is sent.** The recordings show it gliding across
+  the screen, and XCUITest does not wait for it. A click still lands, because it carries its
+  own point. But a scroll goes to whatever is under the pointer, a submenu closes under a
+  pointer crossing its parent's rows, and a key typed straight after a click can beat the focus.
+  The fix is to wait for the state: `movePointer(onto:)` / `movePointer(to:into:)` before a
+  scroll or a hover the next step depends on (`reveal` and `menu(_:_:_:)` already do), and
+  `expectKeyboardFocus(in:)` between a click and the keys meant for what was clicked
+  (#883–#885).
 - **"Timed out while enabling automation mode" / "Failed to activate application" means the
   display is asleep** (displaysleep is 120 s; check `ioreg -c IOHIDSystem` `HIDIdleTime`). After a
   wake, 1Password's SSH agent also refuses signing until unlocked.
