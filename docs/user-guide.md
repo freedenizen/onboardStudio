@@ -81,8 +81,8 @@ about them before the app quits.
    ([Making a video](#3-making-a-video))
 6. **Play** (Space) and scrub the timeline to check that the gauges follow the picture; if they
    lead or lag, open **Sync** and nudge.
-7. **Export** (**⌘E**). Pick a range — your best lap is one choice — and a preset (1080p, 4K,
-   vertical…), and press Export. **Upload to YouTube…** appears when it is done.
+7. **Export Video…** (**Project ▸ Export Video…**, **⌘E**, or **Export** in the toolbar). Pick a
+   range — your best lap is one choice — and a preset (1080p, 4K, vertical…), and press Export. **Upload to YouTube…** appears when it is done.
 
 Then **Coach…** on the same session says where the time went ([Being coached](#4-being-coached)).
 
@@ -163,7 +163,7 @@ project:
 5. **Play** (space) and scrub the timeline to check that the gauges follow the picture. If they
    lead or lag, open **Sync** and nudge — the panel sits under the preview, so the picture stays
    visible and scrubbable while you work.
-6. **Export** (**⌘E**). Pick a range first (whole project, a time span, your best lap or any run
+6. **Export Video…** (**⌘E**, or **Export** in the toolbar). Pick a range first (whole project, a time span, your best lap or any run
    of laps), then a preset (1080p, 4K, vertical…), and press Export. **Upload to YouTube…** appears
    when it is done.
 
@@ -988,7 +988,7 @@ instead](#starting-from-files-instead) covers the rest. This chapter is the edit
   held (the step is set in **Settings ▸ Editing**). With nothing selected, ← and → step a frame
   instead; `,` and `.` always step a frame, whatever is selected. **J**, **K** and **L** play
   backward, stop and play forward, each further tap faster. **I** and **O** mark a range on the
-  ruler, which **Export** then offers as *In to out*; ⌥X clears it. **Playback ▸ Change Speed of
+  ruler, which **Export Video…** then offers as *In to out*; ⌥X clears it. **Playback ▸ Change Speed of
   In to Out** plays that range at 25%, 50%, 75%, 150% or 200% (or back at **Normal Speed**), and
   **Hold Frame** (⇧H) freezes the frame at the playhead for a second: picture, gauges, graphs and
   maps slow down and stand still together, with the sound muted meanwhile. Each shows as a band on
@@ -1455,7 +1455,8 @@ bundled list of 1,290 motorsport venues — nothing is fetched and nothing is se
 *Track* section names it, says how sure it is, and lets you search for the right one if it guessed
 wrong or found nothing. *Not This Circuit* clears it.
 
-**Corners.** The map can number the corners, found from your own driving. Out of the box it
+**Corners.** The map numbers the corners when **Corner numbers** is ticked in its inspector's
+*Outline* section; they are found from your own driving. Out of the box it
 counts them 1, 2, 3 — which is not what your circuit calls them: Sonoma runs 1, 2, 3, **3a**, 4,
 **4a**, and letter suffixes are normal everywhere. No public source publishes corner numbering, so
 type the real names into *Corners* once — or name them in the Logbook with **Session ▸ Name
@@ -1527,6 +1528,18 @@ Wherever the inspector asks for a channel it lists the file's channels by the at
 *Lateral G*, *Brake pressure (front)* — and a channel the file named itself by that name, with
 where it came from: `analog_1 (CAN bus)`. Hover over a control whose one-word label does not say
 enough, such as a needle's *Tail* or *Hub*, for a short explanation.
+
+#### The track map's outline
+
+The *Outline* section of a **Track Map**'s inspector says what the map is drawn from and what is
+marked on it. **Draw from** chooses the line: **The track only** (every lap, but only where the car
+drove the circuit, leaving out the pit lane, its entry and exit and the paddock; a session with too
+few laps to tell them apart is drawn whole), **Reference lap only** (the lap sectors and deltas are
+measured against: a crisper line) or **Whole session** (every position in the file). **Colour by
+sector** gives each sector its own colour, **Sector boundary ticks** marks where one sector ends and
+the next begins, and **Corner numbers** writes each turn's name beside it
+(*Corners* under [What the import read](#what-the-import-read) says where the names come from).
+With ticks or numbers on, **Labels** and **Label size** set their colour and size.
 
 #### A track map coloured by a channel
 
@@ -1850,8 +1863,8 @@ over at the cut. That is because a segment can show and hide objects but cannot 
 input an object plays — so without the extra object the second half would sit on the timeline and
 never appear. Both show up in the sidebar named after the original (`Camera 2`, and so on).
 
-**⇧[** drops everything before the playhead and **⇧]** everything after it (**Project ▸ Trim
-Start / End to Playhead**). Everything here is non-destructive — the files are untouched and
+**⇧[** drops everything before the playhead (**Project ▸ Trim Start to Playhead**) and **⇧]**
+everything after it (**Project ▸ Trim End to Playhead**). Everything here is non-destructive — the files are untouched and
 **⌘Z** puts it all back.
 
 **Data files split and trim the same way.** Select the data bar instead of a video and the same
@@ -1886,7 +1899,8 @@ against the video. Click a bar to select that file and see it in the inspector. 
 a lane for each file up to three. With four or more, or in a window too short to leave the preview a
 usable size, the lanes keep their height and scroll up and down.
 
-**⌥↑** and **⌥↓** jump to the previous and next lap (**Marker ▸ Previous / Next Lap**), reporting
+**⌥↑** and **⌥↓** jump to the previous and next lap (**Marker ▸ Previous Lap** and **Marker ▸ Next
+Lap**), reporting
 the lap number and its time in the status line. Going back from mid-lap lands on the start of the
 lap you are in, as previous-edit does in an editor; a second press goes to the one before.
 
@@ -1964,7 +1978,7 @@ The project is laid out for the comparison: each lap's picture with its lap time
 between them a **delta** — how far ahead (−, green) or behind (+, red) the lap playing is at that
 point round the track. The compared lap is slowed down or sped up moment by moment to stay level,
 matched by how much of the lap each has covered, so two sessions whose GPS disagree about the lap's
-length still meet at the line. The export range becomes the lap, so **Export** writes just it, and
+length still meet at the line. The export range becomes the lap, so **Export Video…** writes just it, and
 the preview opens on the lap's first frame, both timers at the start of the two laps you chose.
 
 Everything in the layout is an ordinary object you can move, restyle or add to. An object's
