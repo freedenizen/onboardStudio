@@ -15,10 +15,10 @@ from your camera, driven by the data your logger recorded.
 
 </div>
 
-> [!WARNING]
-> **Early alpha.** Onboard Studio is not yet at 1.0: expect rough edges and project files that
-> may change between versions. It never modifies your video or data files, but keep the originals.
-> Found a bug? [Open an issue](https://github.com/freedenizen/onboardStudio/issues/new) and attach
+> [!NOTE]
+> **Beta.** Onboard Studio is not yet at 1.0, and some edges are still rough. A project saved by one
+> version opens in later ones and renders as it did, and the app never modifies your video or data
+> files. Found a bug? [Open an issue](https://github.com/freedenizen/onboardStudio/issues/new) and attach
 > what **Help ▸ Export Diagnostics…** saves (settings and a description of your files, no media).
 
 ## Features
