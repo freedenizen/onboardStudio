@@ -79,15 +79,64 @@ struct EditorWindowLink: NSViewRepresentable {
 
     final class LinkView: NSView {
         weak var editor: EditorModel?
+        private var becameKey: NSObjectProtocol?
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             if let editor { ActiveEditor.shared.link(editor, to: window) }
+            if let becameKey { NotificationCenter.default.removeObserver(becameKey) }
+            becameKey = nil
+            guard let editor, let window else { return }
+            EditorDeleteResponder.install(for: editor, in: window)
+            becameKey = NotificationCenter.default.addObserver(
+                forName: NSWindow.didBecomeKeyNotification, object: window, queue: .main
+            ) { [weak self, weak window] _ in
+                MainActor.assumeIsolated {
+                    guard let editor = self?.editor, let window else { return }
+                    EditorDeleteResponder.install(for: editor, in: window)
+                }
+            }
         }
 
         override var isHidden: Bool {
             get { true }
             set {}
         }
+    }
+}
+
+/// **Edit ▸ Delete** for the objects selected in a project (#893): the menu's Delete sends
+/// `delete:` along the responder chain, and nothing in the editor answered it, so it stood dimmed
+/// with an object selected while Project ▸ Delete Selected Object did the job. This sits just after
+/// the window in its chain, so a text field being typed in still takes Delete for its own text,
+/// and only what nothing nearer the focus answers reaches the project.
+final class EditorDeleteResponder: NSResponder, NSMenuItemValidation {
+    weak var editor: EditorModel?
+
+    /// Puts one into `window`'s chain, unless one is there already. Called when the editor's view
+    /// joins the window and again each time the window becomes key, so a chain that AppKit or
+    /// SwiftUI has rebuilt since gets one back.
+    @MainActor static func install(for editor: EditorModel, in window: NSWindow) {
+        var next = window.nextResponder
+        while let responder = next {
+            if let existing = responder as? EditorDeleteResponder {
+                existing.editor = editor
+                return
+            }
+            next = responder.nextResponder
+        }
+        let responder = EditorDeleteResponder()
+        responder.editor = editor
+        responder.nextResponder = window.nextResponder
+        window.nextResponder = responder
+    }
+
+    @objc func delete(_ sender: Any?) {
+        MainActor.assumeIsolated { editor?.deleteSelectedObject() }
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        guard menuItem.action == #selector(delete(_:)) else { return true }
+        return MainActor.assumeIsolated { editor?.canDeleteSelectedObject == true }
     }
 }

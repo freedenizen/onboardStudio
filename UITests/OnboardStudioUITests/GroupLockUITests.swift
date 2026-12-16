@@ -3,6 +3,50 @@ import XCTest
 // ci-shard: 5
 /// J20: lock a finished object, and group objects that belong together (#90).
 final class GroupLockUITests: OnboardStudioUITestCase {
+    /// #893: Edit ▸ Delete, where a Mac user looks first, deletes the object selected, as Project ▸
+    /// Delete Selected Object does. It stood dimmed with an object selected.
+    @MainActor
+    func testEditDeleteDeletesTheSelectedObject() throws {
+        launch()
+        addFixtureData()
+        toolbarMenu("toolbar.addObject", "Speedometer")
+        let object = sidebarObject("Speedometer")
+        XCTAssertTrue(object.waitForExistence(timeout: Self.timeout))
+        object.click()
+        menu("Edit", "Delete")
+        XCTAssertTrue(object.waitForNonExistence(timeout: Self.timeout), "Edit ▸ Delete left the object")
+        XCTAssertEqual(undoRedoTitles().undo, "Undo Delete Speedometer")
+
+        // With nothing selected there is nothing for it to take.
+        let edit = app.menuBarItems["Edit"]
+        edit.click()
+        XCTAssertFalse(edit.menus.menuItems["Delete"].isEnabled, "Edit ▸ Delete is on with nothing selected")
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    /// #893: while a text field of the inspector is being typed in, Edit ▸ Delete is the field's,
+    /// for its own text: the object it names stays.
+    @MainActor
+    func testEditDeleteInATextFieldLeavesTheObject() throws {
+        launch()
+        addFixtureData()
+        toolbarMenu("toolbar.addObject", "Speedometer")
+        let object = sidebarObject("Speedometer")
+        XCTAssertTrue(object.waitForExistence(timeout: Self.timeout))
+        object.click()
+        let label = app.textFields["object.label"]
+        XCTAssertTrue(label.waitForExistence(timeout: Self.timeout), "No Label field in the inspector")
+        label.click()
+        expectKeyboardFocus(in: label, "The Label field")
+        app.typeKey("a", modifierFlags: .command)
+        menu("Edit", "Delete")
+        XCTAssertTrue(object.exists, "Edit ▸ Delete in a text field deleted the object")
+        XCTAssertNotEqual(undoRedoTitles().undo, "Undo Delete Speedometer", "The delete reached the project")
+        // Escape abandons what was done to the label.
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(object.exists)
+    }
+
     @MainActor
     func testGroupLockUngroupDeleteUndo() throws {
         launch()
