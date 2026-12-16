@@ -110,7 +110,7 @@ extension EditorModel {
                     self.updateInput(dataID, name: MotionSync.undoName(for: doubt)) { $0.sync = suggestion.sync }
                 }
                 if partOfAdding, !Self.asksWhose(doubt) { asPartOfAdding([dataID], lineUp) } else { lineUp() }
-                statusMessage = suggestion.sentence(doubt)
+                noteStep(suggestion.sentence(doubt))
             } catch is CancellationError {
                 motionSyncProgress = nil
                 statusMessage = "Motion sync cancelled."

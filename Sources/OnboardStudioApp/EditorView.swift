@@ -128,6 +128,16 @@ struct EditorView: View {
             editor.scheduleCompile()
         }
         .onChange(of: undoManager) { _, newValue in editor.undoManager = newValue }
+        // What the status line says of a step the app took goes with that step's Undo and comes
+        // back with its Redo; whatever else it says stays (#894).
+        .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange)) { note in
+            guard let manager = note.object as? UndoManager, manager === editor.undoManager else { return }
+            editor.statusFollowsUndo(isUndo: true)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidRedoChange)) { note in
+            guard let manager = note.object as? UndoManager, manager === editor.undoManager else { return }
+            editor.statusFollowsUndo(isUndo: false)
+        }
         // Where the playhead was left, for the next time the project opens (#820).
         .onChange(of: editor.isPlaying) { _, playing in if !playing { editor.rememberPlayhead() } }
         .onDisappear { editor.rememberPlayhead() }
@@ -265,7 +275,12 @@ struct StatusLineView: View {
         if editor.statusMessage != nil || editor.showActivity {
             HStack(spacing: 8) {
                 Image(systemName: "info.circle").foregroundStyle(.secondary).accessibilityHidden(true)
-                SelectableText(editor.statusMessage ?? "").font(.callout).lineLimit(2)
+                // Four lines: a sentence that asks whether a file is the video's runs past two, and
+                // its end, which says what to do, was the part cut (#894). Never `fixedSize`: a
+                // height that must follow the wrapping made the editor's least height change with
+                // its width, the split view measured it again in its own constraint pass, and AppKit
+                // stopped the app.
+                SelectableText(editor.statusMessage ?? "").font(.callout).lineLimit(4)
                     .help(editor.statusMessage ?? "")
                     .accessibilityIdentifier("status.message")
                 Spacer()

@@ -10,7 +10,7 @@ import Foundation
 /// in the v0.39.0 review. What does tell them apart is how each moves with the car:
 ///
 /// - the **engine speed** rises and falls with the road speed within a gear, so it correlates with
-///   it, and an engine never reads nought while the car is moving. A brake pressure correlates
+///   it, and an engine seldom reads nought while the car is moving. A brake pressure correlates
 ///   with the speed hardly at all and reads nought for most of a lap;
 /// - the **throttle** goes with the car gathering speed, and the **brake** with it losing speed
 ///   and is off most of the time;
@@ -86,6 +86,11 @@ extension UnnamedChannels {
         /// `axisLoose` loosely: words in the menu, not a rank.
         public var axisClose = 0.8
         public var axisLoose = 0.5
+        /// From this score a likely column is said to follow the car closely, and below
+        /// `likelyLoose` loosely (#894): words in the menu, not a rank. A pedal or a pressure
+        /// follows the speed's change less tightly than an accelerometer does the GPS.
+        public var likelyClose = 0.7
+        public var likelyLoose = 0.45
 
         public init() {}
     }
@@ -122,18 +127,64 @@ extension UnnamedChannels {
     public static func likely(
         in session: TelemetrySession, thresholds: LikelyThresholds = LikelyThresholds()
     ) -> [ChannelRole: [String]] {
-        guard let speed = session[.speed] else { return [:] }
+        likelyColumns(in: session, thresholds: thresholds).columns
+    }
+
+    /// Every ranked attribute's likely columns, best first, and what the column menu says beside
+    /// each so that two or three for one attribute can be told apart (#894).
+    public struct LikelyColumns: Hashable, Sendable {
+        public var columns: [ChannelRole: [String]] = [:]
+        /// By attribute, then by column: "goes with the car slowing closely · at rest 81% of the
+        /// time moving". An accelerometer's axes have theirs from `note(for:as:)`, not here.
+        public var notes: [ChannelRole: [String: String]] = [:]
+    }
+
+    /// `likely(in:)` with the menu's words for each column, measuring each channel once.
+    public static func likelyColumns(
+        in session: TelemetrySession, thresholds: LikelyThresholds = LikelyThresholds()
+    ) -> LikelyColumns {
+        guard let speed = session[.speed] else { return LikelyColumns() }
         let behaviours = session.orderedChannels.filter { isUnnamed($0.role) }.compactMap {
             behaviour(of: $0, speed: speed, thresholds: thresholds)
         }
-        var ranked: [ChannelRole: [String]] = [:]
+        let byName = Dictionary(behaviours.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        var ranked = LikelyColumns()
         for role in rankedAttributes {
             let names = rank(behaviours, for: role, thresholds: thresholds)
-            if !names.isEmpty { ranked[role] = names }
+            guard !names.isEmpty else { continue }
+            ranked.columns[role] = names
+            ranked.notes[role] = names.reduce(into: [:]) { notes, name in
+                if let channel = byName[name] { notes[name] = note(for: channel, as: role, thresholds: thresholds) }
+            }
         }
         // The accelerometer's axes, judged against the GPS rather than the speed alone (#817).
-        for (role, axes) in likelyAxes(in: session, thresholds: thresholds) { ranked[role] = axes.map(\.name) }
+        for (role, axes) in likelyAxes(in: session, thresholds: thresholds) { ranked.columns[role] = axes.map(\.name) }
         return ranked
+    }
+
+    /// What the column menu says beside a likely column (#894), as it says beside an axis (#817):
+    /// how it moves with the car, and for a pedal or pressure how much of the time it is at rest.
+    /// "goes with the car slowing closely · at rest 81% of the time moving". `nil` for an attribute
+    /// that is not ranked, or a column that does not fit it.
+    public static func note(
+        for channel: Behaviour, as role: ChannelRole, thresholds: LikelyThresholds = LikelyThresholds()
+    ) -> String? {
+        guard let score = score(channel, as: role, thresholds: thresholds) else { return nil }
+        let how = score >= thresholds.likelyClose ? " closely" : score < thresholds.likelyLoose ? " loosely" : ""
+        func share(_ fraction: Double) -> String { "\(Int((fraction * 100).rounded()))%" }
+        switch role {
+        case .rpm:
+            let stopped = share(channel.zeroWhileMoving)
+            return "rises and falls with the road speed\(how) · at nought \(stopped) of the time moving"
+        case .throttle:
+            return "goes with the car gathering speed\(how)"
+        case .brake, .brakePressureFront, .brakePressureRear:
+            return "goes with the car slowing\(how) · at rest \(share(channel.restingWhileMoving)) of the time moving"
+        case .gear:
+            return "\(channel.distinctValues) steps, rising with the road speed\(how)"
+        default:
+            return nil
+        }
     }
 
     /// The behaviours that fit `role`, best first.

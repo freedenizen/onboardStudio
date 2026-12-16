@@ -47,3 +47,23 @@ extension EditorModel {
         foldingIntoAddition = false
     }
 }
+
+// MARK: - What the status line says of a step goes with its Undo (#894)
+
+extension EditorModel {
+    /// Says `words` in the status line of the step the app just took for the user — a line-up, a
+    /// gap, a crop — so an Undo of that step takes the sentence away and its Redo brings it back
+    /// (`StatusNote`). Call it right after the edit.
+    func noteStep(_ words: String) {
+        statusMessage = words
+        statusNote = StatusNote(words, after: document.ledger.latest)
+    }
+
+    /// After an Undo or a Redo of the document's undo manager: the status line follows the step
+    /// its note spoke of, and says what it said of anything else.
+    func statusFollowsUndo(isUndo: Bool) {
+        guard statusNote != nil else { return }
+        let next = statusNote?.status(afterUndo: isUndo, in: document.ledger, showing: statusMessage)
+        if next != statusMessage { statusMessage = next }
+    }
+}

@@ -13,7 +13,7 @@ struct DataAlignmentRow: View {
         if editor.alignmentReference(for: input.id) != nil {
             switch editor.lineUpChoice(for: input.id) {
             case .ready:
-                LineUpMenu(editor: editor, dataID: input.id)
+                LineUpMenu(editor: editor, dataID: input.id, showsHelp: true)
                     .accessibilityIdentifier("sync.lineUp")
                 Text("For a second logger whose clock disagrees: an ECU log, a CAN logger.")
                     .font(.caption).foregroundStyle(.secondary)
@@ -32,19 +32,26 @@ struct LineUpMenu: View {
     let editor: EditorModel?
     /// The data file to line up; `nil` when none is selected.
     let dataID: InputID?
+    /// Whether it says what it does in a help tag: on the inspector's button. In a menu the tag
+    /// opened over the submenu's first item (#894), so there the submenu's header says it.
+    var showsHelp = false
 
     var body: some View {
         switch choice {
         case .ready(let reference, let roles):
             Menu("Line Up with \(reference.label)") {
-                // Each channel as the rest of the app names it: "Lateral G", "front_brake (CAN bus)".
-                ForEach(roles, id: \.self) { role in
-                    Button("By \(role.pickerTitle)") {
-                        if let dataID { editor?.lineUp(dataID, with: reference.id, by: role) }
+                Section("Where a channel both files recorded reads the same") {
+                    // Each channel as the rest of the app names it: "Lateral G", "front_brake (CAN bus)".
+                    ForEach(roles, id: \.self) { role in
+                        Button("By \(role.pickerTitle)") {
+                            if let dataID { editor?.lineUp(dataID, with: reference.id, by: role) }
+                        }
                     }
                 }
             }
-            .help("Slide this file along until a channel both files recorded reads the same — RPM, else speed")
+            .help(
+                showsHelp
+                    ? "Slide this file along until a channel both files recorded reads the same — RPM, else speed" : "")
         case .unavailable(let reason):
             Button("Line Up with First Data File") {}
                 .disabled(true)

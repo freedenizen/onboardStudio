@@ -70,6 +70,9 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
     private(set) var undoSteps = 0
     /// The name of the last change registered: what Edit ▸ Undo reads once its step has closed.
     private(set) var lastStepName = ""
+    /// The changes registered, as far as Undo and Redo have gone through them: whether the step a
+    /// status sentence spoke of is still in place (#894).
+    private(set) var ledger = UndoLedger()
 
     /// Applies an edit and registers its inverse with the undo manager.
     func apply(_ undoManager: UndoManager?, name: String, _ edit: (inout Project) -> Void) {
@@ -78,12 +81,18 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
         edit(&after)
         guard after != before else { return }
         project = after
-        if undoManager != nil {
+        if let undoManager {
             undoSteps += 1
             lastStepName = name
+            // Only what the undo manager keeps: while a slider drag holds recording off, nothing is.
+            // An Undo or a Redo is counted as it runs, below, whether or not it changes anything.
+            if undoManager.isUndoRegistrationEnabled, !undoManager.isUndoing, !undoManager.isRedoing {
+                ledger.record(.new)
+            }
         }
         undoManager?.registerUndo(withTarget: self) { document in
             MainActor.assumeIsolated {
+                if let undoManager { document.ledger.record(undoManager.isRedoing ? .redo : .undo) }
                 // What happened to the project since — an export — stays: undo takes back edits,
                 // not the record that a video was made (#793).
                 document.apply(undoManager, name: name) { $0 = before.keepingRecords(of: $0) }

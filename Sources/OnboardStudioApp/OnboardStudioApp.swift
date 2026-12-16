@@ -303,7 +303,8 @@ struct EditorCommands: Commands {
                 }
                 .disabled(editor?.selectedSegmentID == nil)
                 Divider()
-                Button("Synchronize Data…") { editor?.showSyncWizard = true }.keyboardShortcut(
+                // The panel's own name, as the inspector's button and the guide call it (#894).
+                Button("Synchronize with Video…") { editor?.showSyncWizard = true }.keyboardShortcut(
                     "y", modifiers: [.command], when: live)
             }
             .disabled(editor == nil)
