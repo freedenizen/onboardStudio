@@ -2193,7 +2193,9 @@ same time — a friend's logger in your run group — the window reads the two t
 gap between you at every moment. A corner you spent within 1.5 s behind the other car is
 suggested the same way, naming it: "You were 0.80 s behind the GR86". It is still a question, not a
 mark, because following a friend can be deliberate; this works with any number of laps. The other
-session needs a position and a time of day, which every GPS logger records.
+session needs a position and a time of day, which every GPS logger records. Reading the day's other
+sessions for this takes a moment each: while it does, *Reading the laps…* says how many of them have
+been read.
 
 **From the video.** When the session has onboard video — a project's camera, or the clips the
 Logbook matched to the session — a bar under the coaching says the video has not been read for
@@ -2362,7 +2364,10 @@ When a lap has video, **Picture** above the map shows it at the cursor: in a pro
 own picture with its overlays, from where the data's sync puts it; for a Logbook session, the day's
 clip that the camera's clock puts the lap in. **Play** runs it from the cursor and the cursor follows
 round every trace; **Pause** stops it. With more than one chosen lap filmed, the pop-up beside Play
-chooses whose picture; **Panels ▸ Picture** hides it. The picture, the map and the friction circle
+chooses whose picture; **Panels ▸ Picture** hides it. A chosen lap of a Logbook session with no
+picture says why under it, or where the picture would be when no chosen lap has one: its video is
+still being lined up from its sound and movement, could not be lined up, or could not be found
+where it was; its session has no video; or none of its session's videos covers the lap. The picture, the map and the friction circle
 are one column that scrolls when the window is shorter than the three, as the traces beside them
 do.
 
@@ -2377,7 +2382,10 @@ instead of beside them; drag the line between them to give either more room.
 
 ## 5. Your progress
 
-Every session in the Logbook counts towards these; nothing has to be set up. They are views of the
+Nothing has to be set up: these read the Logbook as it is. A figure of lap times — the best over
+so many sessions, in Trends, in the import report and on a circuit's card — counts the *timed*
+sessions, those with a complete lap; a camera's own recording with no laps is not one. The count
+beside a circuit in the sidebar is every session there, timed or not. They are views of the
 Logbook: **View ▸ Sessions**, **Trends** and **Season** (⌘1, ⌘2, ⌘3), or the switch in its toolbar,
 whose fourth view, **Analysis** (⌘4), is the selected session's laps.
 

@@ -87,11 +87,11 @@ struct LogbookTrendsTests {
         let summary = LogbookTrends.summary(of: points, calendar: calendar)
         #expect(summary.hasPrefix("Best lap 2:00.00 in"), "the first day's best, not its warm-up session: \(summary)")
         #expect(summary.contains("to 1:56.80 in"))
-        #expect(summary.hasSuffix("quicker by 3.20 s over 2 days, 10 sessions."))
+        #expect(summary.hasSuffix("quicker by 3.20 s over 2 days, 10 timed sessions."))
         let oneDay = Array(points.prefix(6))
         let oneDaySummary = LogbookTrends.summary(of: oneDay, calendar: calendar)
         #expect(oneDaySummary.hasPrefix("Best lap 2:11.60 in the first session to 2:00.00 in the last"))
-        #expect(oneDaySummary.contains("quicker by 11.60 s over 6 sessions on"), "\(oneDaySummary)")
+        #expect(oneDaySummary.contains("quicker by 11.60 s over 6 timed sessions on"), "\(oneDaySummary)")
     }
 
     @Test func aVisitIsATrackDayStoodForByItsBestSession() throws {

@@ -23,7 +23,8 @@ public struct ImportProgress: Sendable, Equatable {
         /// The quickest complete lap of that day's sessions — the new ones and any already in the
         /// logbook for the day; `nil` when none has one.
         public let best: Double?
-        /// How many sessions the logbook has at the circuit on that day.
+        /// How many sessions the logbook has at the circuit on that day with a lap time: what `best`
+        /// is the best of. A camera's own recording, with no laps, is not one (#895).
         public let sessions: Int
         /// The latest earlier day at the circuit with a complete lap.
         public let previous: Visit?
@@ -90,7 +91,7 @@ public struct ImportProgress: Sendable, Equatable {
             let otherBest = others.compactMap(\.bestLap).min()
             return Circuit(
                 key: key, title: titles[key] ?? today.first?.title ?? key, day: latest, best: best,
-                sessions: today.count, previous: previous, isFirstVisit: others.isEmpty,
+                sessions: today.filter { $0.bestLap != nil }.count, previous: previous, isFirstVisit: others.isEmpty,
                 hasLaterVisits: others.contains { day($0) > latest },
                 isPersonalBest: best.flatMap { best in otherBest.map { best < $0 - sameLap } } ?? false,
                 hasTrend: here.filter { $0.bestLap != nil }.count >= 2, isRuns: today.allSatisfy(\.isRuns))
@@ -116,7 +117,7 @@ extension ImportProgress.Circuit {
         let complete = isRuns ? "finished" : "complete"
         if isFirstVisit {
             guard let lap else { return "First visit to \(title). Trends begins with your next day there." }
-            if hasTrend { return "First visit to \(title): best \(noun) \(lap) over \(sessions) sessions." }
+            if hasTrend { return "First visit to \(title): best \(noun) \(lap) over \(sessions) timed sessions." }
             return "First visit to \(title): best \(noun) \(lap). Trends begins with your next day there."
         }
         guard let previous else {

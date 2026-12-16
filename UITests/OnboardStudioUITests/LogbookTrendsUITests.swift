@@ -39,7 +39,7 @@ final class LogbookTrendsUITests: OnboardStudioUITestCase {
         let summary = app.staticTexts["logbook.trends.summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout))
         // Both fixture sessions carry no date, so both are the day they were entered (#424).
-        XCTAssertTrue((summary.value as? String ?? "").contains("3 sessions"), summary.value as? String ?? "")
+        XCTAssertTrue((summary.value as? String ?? "").contains("3 timed sessions"), summary.value as? String ?? "")
         // Consistency says why the short session has no bar, and marks its place (#760).
         let missing = app.staticTexts["logbook.trends.consistency.missing"]
         XCTAssertTrue(missing.waitForExistence(timeout: Self.timeout), "No word for the session without a bar")

@@ -57,7 +57,11 @@ import SwiftUI
         reports.compactMap { if case .waiting(let stray) = $0.outcome { stray } else { nil } }
     }
 
-    var summary: String { TrackDayImport.summary(of: reports, chosenDay: request.day?.id, stopped: stopped) }
+    var summary: String {
+        TrackDayImport.summary(
+            of: reports, chosenDay: request.day?.id, stopped: stopped,
+            folders: TrackDayImport.chosenFolders(request.urls))
+    }
 
     /// Something went onto the day chosen before the files: a session, or a recording.
     private var addedToChosenDay = false

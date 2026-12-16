@@ -108,13 +108,16 @@ struct CircuitCard: View {
         return brief.isEmpty ? "No sessions here yet." : parts.joined(separator: " · ")
     }
 
-    /// "Last visit, 8 Nov 2026: best 1:43.10 over 4 sessions, 0.79 s off your best."
+    /// "Last visit, 8 Nov 2026: best 1:43.10 over 4 timed sessions, 0.79 s off your best." Timed:
+    /// the sessions the best is over, as Trends and the import report count them (#895).
     private var lastVisitLine: String? {
         guard let last = brief.lastVisit else { return nil }
         let when = "Last visit, \(last.date.formatted(date: .abbreviated, time: .omitted))"
-        let sessions = "\(last.sessions) session\(last.sessions == 1 ? "" : "s")"
-        guard let best = last.best else { return "\(when): \(sessions), no complete lap." }
-        var line = "\(when): best \(LogbookTrends.lapTime(best)) over \(sessions)"
+        guard let best = last.best else {
+            return "\(when): \(last.sessions) session\(last.sessions == 1 ? "" : "s"), no complete lap."
+        }
+        let timed = "\(last.timedSessions) timed session\(last.timedSessions == 1 ? "" : "s")"
+        var line = "\(when): best \(LogbookTrends.lapTime(best)) over \(timed)"
         if let record = brief.personalBest?.seconds {
             let gap = best - record
             line += gap < 0.005 ? " — your personal best." : String(format: ", %.2f s off your best.", gap)

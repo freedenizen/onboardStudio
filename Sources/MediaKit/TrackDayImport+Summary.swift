@@ -18,11 +18,12 @@ extension TrackDayImport {
     /// how many of how many files were read before the reading was stopped; the files not reached
     /// have no line, and the report ends by saying how to add them (#793): only the user guide
     /// said that adding the same files again adds the rest. Stopped during the last file, it says
-    /// every file was read (#845).
+    /// every file was read (#845). `folders`: what was chosen was folders only, so an empty
+    /// report is about what they held, not about files (#895).
     public static func summary(
-        of reports: [Report], chosenDay: UUID?, stopped: (read: Int, of: Int)? = nil
+        of reports: [Report], chosenDay: UUID?, stopped: (read: Int, of: Int)? = nil, folders: Int = 0
     ) -> String {
-        let line = firstLine(of: reports, chosenDay: chosenDay, stopped: stopped)
+        let line = firstLine(of: reports, chosenDay: chosenDay, stopped: stopped, folders: folders)
         guard let stopped, stopped.read < stopped.of else { return line }
         return line + " "
             + (stopped.read == 0
@@ -30,12 +31,11 @@ extension TrackDayImport {
                 : "Add the same files again to add the rest; what is in already is not added twice.")
     }
 
-    private static func firstLine(of reports: [Report], chosenDay: UUID?, stopped: (read: Int, of: Int)?) -> String {
+    private static func firstLine(
+        of reports: [Report], chosenDay: UUID?, stopped: (read: Int, of: Int)?, folders: Int
+    ) -> String {
         let prefix = stopped.map(stoppedSentence) ?? ""
-        guard !reports.isEmpty else {
-            return stopped == nil
-                ? "Nothing in those files that this app reads." : "Stopped before any file was read. Nothing was added."
-        }
+        guard !reports.isEmpty else { return nothingRead(stopped: stopped != nil, folders: folders) }
         let added = reports.filter(\.isAdded).count
         let fromClips = reports.filter(\.madeSession).count
         let skipped = reports.filter(\.isAlreadyThere).count
@@ -63,6 +63,28 @@ extension TrackDayImport {
         if leftOut > 0 { parts.append("\(leftOut) left out") }
         if notRead > 0 { parts.append("\(notRead) not read") }
         return prefix + sentence(parts.joined(separator: ", ")) + "."
+    }
+
+    /// How many folders were chosen, when nothing but folders was: their report speaks of folders
+    /// (#895). A package — a project, an app — is a file to the driver, as Finder shows it.
+    public static func chosenFolders(_ urls: [URL]) -> Int {
+        let packages: Set<String> = [ProjectLocation.packageExtension, ProjectLocation.legacyPackageExtension]
+        let folders = urls.filter { url in
+            let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+            return values?.isDirectory == true && values?.isPackage != true
+                && !packages.contains(url.pathExtension.lowercased())
+        }
+        return folders.count == urls.count ? folders.count : 0
+    }
+
+    /// The report of a reading that found nothing to read. An empty folder was answered as if it
+    /// held files (#895).
+    private static func nothingRead(stopped: Bool, folders: Int) -> String {
+        if stopped { return "Stopped before any file was read. Nothing was added." }
+        let what = "no file this app reads: no logger's data and no camera video."
+        if folders == 1 { return "That folder holds " + what }
+        if folders > 1 { return "Those folders hold " + what }
+        return "Nothing in those files that this app reads."
     }
 
     /// "9 sessions added, 3 of them on their own days, 3 of them from camera recordings with no

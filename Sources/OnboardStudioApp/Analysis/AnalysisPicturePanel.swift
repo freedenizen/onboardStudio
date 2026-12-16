@@ -44,6 +44,9 @@ struct AnalysisPicturePanel: View {
                 }
                 Spacer()
             }
+            // A lap left out of the picture says why, rather than the picker leaving it out
+            // without a word (#895).
+            MissingPicturesNote(lines: model.missingPictures(in: analysis))
         }
         .onAppear(perform: model.showPicture)
         .onDisappear { model.picture.stop() }
@@ -51,5 +54,22 @@ struct AnalysisPicturePanel: View {
 
     private var label: String {
         analysis.traces.first { $0.id == model.picture.trace }?.label ?? ""
+    }
+}
+
+/// Why each chosen lap of a Logbook session has no picture, a line each (#895): under the picture,
+/// or where it would be when no chosen lap has one.
+struct MissingPicturesNote: View {
+    let lines: [String]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(lines, id: \.self) { line in
+                Text(line).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("analysis.picture.missing")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

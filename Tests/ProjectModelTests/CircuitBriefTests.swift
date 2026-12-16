@@ -53,6 +53,11 @@ struct CircuitBriefTests {
         #expect(brief.personalBest?.seconds == 60.0)
         let november = Self.calendar.startOfDay(for: Self.date(11, 8))
         #expect(brief.lastVisit == CircuitBrief.Visit(date: november, best: 61.2, sessions: 2))
+        // The camera's own recording that day is a session, but not a timed one (#895).
+        let camera = Self.session("camera", on: Self.date(11, 8, hour: 16), best: nil, corners: [])
+        let withCamera = CircuitBrief.make(
+            entries: Self.entries + [camera], circuitKey: "Stadium", calendar: Self.calendar)
+        #expect(withCamera.lastVisit == CircuitBrief.Visit(date: november, best: 61.2, sessions: 3, timedSessions: 2))
         // Turn 1 lost 0.02 s: not worth a line. The most first.
         #expect(brief.cornersToWorkOn.map(\.label) == ["4", "2", "3"])
         let four = try #require(brief.cornersToWorkOn.first)

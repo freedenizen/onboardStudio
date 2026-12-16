@@ -13,6 +13,8 @@ struct CoachingContent: View {
     @State private var otherProfiles: [LapProfile] = []
     @State private var analysed: CoachingSelection?
     @State private var isAnalysing = false
+    /// The day's other sessions read for the cars ahead, of how many (#895): `carsAhead(in:input:)`.
+    @State var othersRead: (done: Int, of: Int)?
     @State private var selectedCorner: Int?
     /// Set while Show Me selects a corner, so the selection handler does not move the playhead
     /// from the brake point Show Me chose to the turn-in it would choose.
@@ -259,7 +261,7 @@ extension CoachingContent {
             // Afresh for each lap and reference, and each Coach… or Compare With (#760).
             .id(WalkthroughKey(selection: selection, request: CoachingTarget.shared.requests))
         } else if isAnalysing {
-            ProgressView("Reading the laps…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            ReadingLapsView(othersRead: othersRead)
         } else {
             VStack(spacing: 0) {
                 choices(selection: selection, laps: laps)
@@ -348,7 +350,7 @@ extension CoachingContent {
                 }
             }
         } else if isAnalysing {
-            ProgressView("Reading the laps…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            ReadingLapsView(othersRead: othersRead)
         } else {
             ContentUnavailableView(
                 "Nothing to Compare", systemImage: "flag.checkered",

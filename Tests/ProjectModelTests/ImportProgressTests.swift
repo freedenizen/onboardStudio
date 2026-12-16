@@ -114,8 +114,22 @@ struct ImportProgressTests {
         let two = one + [Self.entry("b", on: Self.date(11, 8, hour: 15), best: 74.80)]
         let both = Self.progress(two, added: ["b"])
         #expect(
-            try #require(both.circuits.first).sentence == "First visit to Stadium: best lap 1:14.80 over 2 sessions.")
+            try #require(both.circuits.first).sentence
+                == "First visit to Stadium: best lap 1:14.80 over 2 timed sessions.")
         #expect(both.destination == .trends(circuit: "Stadium", title: "Stadium"))
+    }
+
+    /// #895: the camera's own recording of the day, with no laps, was counted among the sessions
+    /// the best was over; Trends counted only the timed ones, so one window gave two numbers.
+    @Test func theBestIsOverTheTimedSessionsOnly() throws {
+        let day = [
+            Self.entry("a", on: Self.date(11, 8), best: 75.25),
+            Self.entry("b", on: Self.date(11, 8, hour: 15), best: 74.80),
+            Self.entry("camera", on: Self.date(11, 8, hour: 16), best: nil),
+        ]
+        let circuit = try #require(Self.progress(day, added: ["a", "b", "camera"]).circuits.first)
+        #expect(circuit.sessions == 2)
+        #expect(circuit.sentence == "First visit to Stadium: best lap 1:14.80 over 2 timed sessions.")
     }
 
     @Test func noLapTimeOnEitherSideIsSaidPlainly() throws {

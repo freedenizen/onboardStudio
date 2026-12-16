@@ -9,7 +9,17 @@ public struct CircuitBrief: Sendable, Equatable {
         public let date: Date
         /// The quickest complete lap of the day; `nil` when none was complete.
         public let best: Double?
+        /// Every session of the day at the circuit, timed or not.
         public let sessions: Int
+        /// Those with a lap time: what `best` is the best of (#895).
+        public let timedSessions: Int
+
+        public init(date: Date, best: Double?, sessions: Int, timedSessions: Int? = nil) {
+            self.date = date
+            self.best = best
+            self.sessions = sessions
+            self.timedSessions = timedSessions ?? sessions
+        }
     }
 
     /// A corner the last visit was slower through than the personal best's session.
@@ -46,7 +56,9 @@ public struct CircuitBrief: Sendable, Equatable {
         let here = entries.filter { !circuitKey.isEmpty && LogbookFilter.circuitKey(of: $0) == circuitKey }
         let byDay = Dictionary(grouping: here) { calendar.startOfDay(for: $0.when) }
         let last = byDay.max { $0.key < $1.key }.map { day, sessions in
-            Visit(date: day, best: sessions.compactMap(\.bestLap).min(), sessions: sessions.count)
+            Visit(
+                date: day, best: sessions.compactMap(\.bestLap).min(), sessions: sessions.count,
+                timedSessions: sessions.filter { $0.bestLap != nil }.count)
         }
         var corners: [Corner] = []
         // The latest day's best session against the personal best's, when they are two sessions.
