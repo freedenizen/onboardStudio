@@ -34,7 +34,7 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         let object = sidebarObject("Speedometer")
         XCTAssertTrue(object.waitForExistence(timeout: Self.timeout))
         object.click()
-        let label = app.textFields["Label"].firstMatch
+        let label = app.textFields["object.label"]
         XCTAssertTrue(label.waitForExistence(timeout: Self.timeout), "No Label field in the inspector")
         label.click()
         expectKeyboardFocus(in: label, "The Label field")
