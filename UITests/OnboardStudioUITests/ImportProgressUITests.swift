@@ -44,7 +44,7 @@ final class ImportProgressUITests: OnboardStudioUITestCase {
         XCTAssertTrue(progress.waitForExistence(timeout: Self.timeout), "The report says nothing of progress")
         let line = progress.value as? String ?? ""
         XCTAssertTrue(line.contains("best lap"), line)
-        XCTAssertTrue(line.contains("2 sessions"), line)
+        XCTAssertTrue(line.contains("2 timed sessions"), line)
         XCTAssertEqual(showProgress.label, "Show Trends")
         showProgress.click()
 
@@ -54,6 +54,6 @@ final class ImportProgressUITests: OnboardStudioUITestCase {
         let trendsSummary = app.staticTexts["logbook.trends.summary"]
         XCTAssertTrue(trendsSummary.waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(
-            (trendsSummary.value as? String ?? "").contains("2 sessions"), trendsSummary.value as? String ?? "")
+            (trendsSummary.value as? String ?? "").contains("2 timed sessions"), trendsSummary.value as? String ?? "")
     }
 }

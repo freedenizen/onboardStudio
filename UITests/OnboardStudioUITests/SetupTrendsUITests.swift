@@ -64,7 +64,7 @@ final class SetupTrendsUITests: OnboardStudioUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [one], timeout: Self.timeout), .completed, text(of: summary))
         app.buttons["logbook.trends.filter.clear"].click()
         let two = XCTNSPredicateExpectation(
-            predicate: NSPredicate(format: "value CONTAINS '2 sessions' OR label CONTAINS '2 sessions'"),
+            predicate: NSPredicate(format: "value CONTAINS '2 timed sessions' OR label CONTAINS '2 timed sessions'"),
             object: summary)
         XCTAssertEqual(XCTWaiter().wait(for: [two], timeout: Self.timeout), .completed, text(of: summary))
     }
