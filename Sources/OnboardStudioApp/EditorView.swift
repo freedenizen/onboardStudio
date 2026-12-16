@@ -276,9 +276,11 @@ struct StatusLineView: View {
             HStack(spacing: 8) {
                 Image(systemName: "info.circle").foregroundStyle(.secondary).accessibilityHidden(true)
                 // Four lines: a sentence that asks whether a file is the video's runs past two, and
-                // its end, which says what to do, was the part cut (#894).
+                // its end, which says what to do, was the part cut (#894). Never `fixedSize`: a
+                // height that must follow the wrapping made the editor's least height change with
+                // its width, the split view measured it again in its own constraint pass, and AppKit
+                // stopped the app.
                 SelectableText(editor.statusMessage ?? "").font(.callout).lineLimit(4)
-                    .fixedSize(horizontal: false, vertical: true)
                     .help(editor.statusMessage ?? "")
                     .accessibilityIdentifier("status.message")
                 Spacer()
