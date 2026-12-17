@@ -1,5 +1,6 @@
 import ProjectModel
 import SwiftUI
+import TelemetryKit
 
 /// One step of the Logbook's Getting Started (#452).
 struct LogbookStep: Identifiable {
@@ -20,6 +21,16 @@ struct LogbookStep: Identifiable {
         case .chooseSession: "Choose the Newest Session with Laps"
         case .coach: "Coach the Newest Session with Laps"
         case .showTrends: "Show Trends"
+        }
+    }
+
+    /// What the button does, where its name is too short to say it all (#908).
+    var buttonHelp: String? {
+        switch action {
+        case .chooseSession, .coach:
+            "The newest session with a complete lap whose GPS is good enough for advice corner by corner, "
+                + "or the newest with a complete lap when none is"
+        default: nil
         }
     }
 }
@@ -62,8 +73,9 @@ extension LogbookModel {
         ]
     }
 
-    /// The newest session with a complete lap, what the checklist's buttons act on (#891).
-    var newestSessionWithLaps: LogbookEntry? { LogbookChecklist.newestSessionWithLaps(in: entries) }
+    /// The newest session with a complete lap, what the checklist's buttons act on (#891); of those,
+    /// one whose GPS the thresholds in Settings rate fit for advice corner by corner, when one is (#908).
+    var newestSessionWithLaps: LogbookEntry? { LogbookChecklist.newestSessionWithLaps(in: entries, gps: .app) }
 }
 
 /// Getting Started in the Logbook's detail column while no session is chosen (#452): where the app
@@ -99,6 +111,7 @@ struct LogbookGettingStartedView: View {
                                 Button(step.buttonTitle) { perform(step.action) }
                                     .controlSize(.small).padding(.top, 2)
                                     .disabled(step.unavailable)
+                                    .help(step.buttonHelp ?? "")
                                     .accessibilityIdentifier("logbook.gettingStarted.action.\(index + 1)")
                             }
                         }

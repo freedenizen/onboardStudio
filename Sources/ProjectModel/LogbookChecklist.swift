@@ -1,4 +1,5 @@
 import Foundation
+import TelemetryKit
 
 /// How far a driver has come along the Logbook's Getting Started (#452): from a day's files to a
 /// video, a coaching session and the progress across visits — read from the logbook where it
@@ -43,9 +44,16 @@ public struct LogbookChecklist: Sendable, Equatable {
 
     /// The newest session with a complete lap (#891): what Getting Started's buttons choose and
     /// coach. The newest of all was often the camera's own recording, made with no logger running,
-    /// which has no laps to make a video of or to coach.
-    public static func newestSessionWithLaps(in entries: [LogbookEntry]) -> LogbookEntry? {
-        entries.filter(coachingCounts(on:)).max { $0.when < $1.when }
+    /// which has no laps to make a video of or to coach. Of those, the newest whose GPS can carry
+    /// corner-level advice, rated against `gps` (Settings ▸ GPS), when there is one (#908): the
+    /// newest was sometimes the one session the Logbook rated poor, and Coaching went through it
+    /// corner by corner. With none fit, the newest with a complete lap.
+    public static func newestSessionWithLaps(
+        in entries: [LogbookEntry], gps options: GPSQuality.Options = .init()
+    ) -> LogbookEntry? {
+        let withLaps = entries.filter(coachingCounts(on:))
+        let fit = withLaps.filter { $0.gpsCarriesCornerAdvice(options) }
+        return (fit.isEmpty ? withLaps : fit).max { $0.when < $1.when }
     }
 
     /// Whether Coaching opened on `entry` ticks *Be coached through a lap* (#891): only on a session

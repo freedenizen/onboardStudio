@@ -231,6 +231,29 @@ struct GPSQualityTests {
             ])
     }
 
+    /// #908: what Coaching says where the corners are read — the Logbook's own words for poor
+    /// positions, and nothing for positions that can place a corner.
+    @Test func coachingCautionsOnlyWherePositionsArePoor() {
+        let few = GPSQuality(rateHertz: 4, precisionMeters: 5)
+        let poor = few.rated(with: .init())
+        #expect(!poor.carriesCornerAdvice)
+        #expect(
+            poor.cornerAdviceCaution(units: .metric) == [
+                "GPS: Poor", "Only 4 positions a second; corner-level advice needs 10 or more.",
+            ])
+        #expect(
+            poor.cornerAdviceCaution(units: .metric) == ["GPS: \(poor.rating.title)"] + poor.messages(units: .metric))
+        // Fair has something worth knowing, and can still place a corner.
+        let fair = GPSQuality(rateHertz: 7, precisionMeters: 2).rated(with: .init())
+        #expect(fair.rating == .fair && fair.carriesCornerAdvice && fair.cornerAdviceCaution(units: .metric).isEmpty)
+        let good = GPSQuality(rateHertz: 25, precisionMeters: 1).rated(with: .init())
+        #expect(good.carriesCornerAdvice && good.cornerAdviceCaution(units: .metric).isEmpty)
+        // The driver's own thresholds decide: with poor set below 4 a second, it is not poor.
+        var lenient = GPSQuality.Options()
+        lenient.poorRateHertz = 3
+        #expect(few.rated(with: lenient).cornerAdviceCaution(units: .metric).isEmpty)
+    }
+
     @Test func noPositionsNoVerdict() {
         let table = RawTable(
             info: SessionInfo(sourceFormat: "test"), times: [0, 1, 2],

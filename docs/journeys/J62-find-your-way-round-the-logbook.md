@@ -18,8 +18,10 @@ with it. The tour covered the editor only, Help ▸ Take the Tour was dimmed in 
    on a session with a complete lap — #891; Trends or Season).
 3. Each step left has its button: **Add Files…**, **Show the Day** (the newest day with a session
    that has no car), **Choose the Newest Session with Laps**, **Coach the Newest Session with
-   Laps** (the newest session with a complete lap, not the camera's own recording — #891),
-   **Show Trends**.
+   Laps** (the newest session with a complete lap, not the camera's own recording — #891; of
+   those, the newest whose GPS is not rated Poor by the thresholds in Settings, else the newest
+   with a complete lap, as each button's help tag says — #908), **Show Trends**. Coaching opened
+   on a session rated GPS Poor says so above the corners, in the Logbook's words (#908).
 4. With every step done, a last line says so and the list stays until hidden (#891).
 5. **Hide** puts it away, leaving *No Session Selected*; **Help ▸ Show Getting Started** brings it
    back, finished or not.
