@@ -72,6 +72,11 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
         self.plan = plan
     }
 
+    /// The key of the turns this configuration names its corners by (#907).
+    public var turnsKey: String {
+        TurnsKey.of(cornerLabels: cornerLabels, turnNames: turnNames, turnsSetByHand: turnsSetByHand)
+    }
+
     /// What the definition is filed under: the Wikidata id where there is one, otherwise a slug
     /// of the name. The id is preferred because circuits get renamed by sponsors — Laguna Seca
     /// twice — and a definition should survive that.
@@ -239,6 +244,7 @@ public struct TrackLibrary: Sendable {
         var stamped = definition
         stamped.modified = Date()
         try Self.write(stamped, to: url(for: definition.id))
+        NotificationCenter.default.post(name: .trackDefinitionsChanged, object: definition.id)
     }
 
     /// Removes the driver's own definition filed under `id`; one that ships with the app, if any,
@@ -247,6 +253,7 @@ public struct TrackLibrary: Sendable {
         let file = url(for: id)
         guard FileManager.default.fileExists(atPath: file.path) else { return }
         try FileManager.default.removeItem(at: file)
+        NotificationCenter.default.post(name: .trackDefinitionsChanged, object: id)
     }
 
     // MARK: - The file itself
@@ -281,4 +288,10 @@ extension DataInputSettings {
         turnsSetByHand = definition.turnsSetByHand
         cornerLabels = definition.cornerLabels
     }
+}
+
+extension Notification.Name {
+    /// A track definition was saved or removed; the object is its id (#907). The Logbook reads
+    /// again the grip of the sessions whose corners it named by the turns as they were.
+    public static let trackDefinitionsChanged = Notification.Name("OnboardStudioTrackDefinitionsChanged")
 }

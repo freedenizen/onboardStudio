@@ -232,3 +232,37 @@ extension CornerNaming {
         return result
     }
 }
+
+/// What a circuit's corners are named by, as one short string (#907): its labels, its turns pinned
+/// to their apexes and whether they were set by hand. A Logbook session's grip keeps the key of
+/// the turns its corners were named with, so a change made in Name Turns… is seen and read again.
+/// Empty for none of them — a circuit with no definition, or a session read without one.
+public enum TurnsKey {
+    public static func of(cornerLabels: [String], turnNames: [TurnName], turnsSetByHand: Bool) -> String {
+        guard !cornerLabels.isEmpty || !turnNames.isEmpty || turnsSetByHand else { return "" }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let named = Named(labels: cornerLabels, names: turnNames, byHand: turnsSetByHand)
+        let data = (try? encoder.encode(named)) ?? Data()
+        // FNV-1a: the same on every launch, as Swift's own hashing is not.
+        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
+        for byte in data {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100_0000_01b3
+        }
+        return String(hash, radix: 16)
+    }
+
+    private struct Named: Encodable {
+        let labels: [String]
+        let names: [TurnName]
+        let byHand: Bool
+    }
+}
+
+extension TelemetrySession {
+    /// The key of the turns this session's corners are named by (#907).
+    public var turnsKey: String {
+        TurnsKey.of(cornerLabels: cornerLabels, turnNames: turnNames, turnsSetByHand: turnsSetByHand)
+    }
+}

@@ -120,14 +120,34 @@ public enum LogbookReferences {
     public static func load(_ entry: LogbookEntry, tracks: TrackLibrary? = nil) -> TelemetrySession? {
         guard let url = entry.resolveFile() else { return nil }
         var settings = entry.readingSettings
-        if let tracks, entry.circuitID != nil,
-            let definition = tracks.definition(id: LogbookFilter.circuitKey(of: entry))
-        {
+        if let tracks, let definition = definition(for: entry, in: tracks) {
             settings.turnNames = definition.turnNames
             settings.turnsSetByHand = definition.turnsSetByHand
             settings.cornerLabels = definition.cornerLabels
         }
         return try? ProjectCompiler.importData(at: url, settings: settings)
+    }
+
+    /// The definition of the entry's configuration, whose turns `load` reads it with; `nil` for a
+    /// session at no known circuit, or one the library has nothing for.
+    public static func definition(for entry: LogbookEntry, in tracks: TrackLibrary) -> TrackDefinition? {
+        guard entry.circuitID != nil else { return nil }
+        return tracks.definition(id: LogbookFilter.circuitKey(of: entry))
+    }
+
+    /// The entries whose Grip row names its corners by turns other than their circuit's now
+    /// (#907), each with the key of the circuit's turns. Each configuration's definition is read
+    /// once.
+    public static func gripNamingOtherTurns(in entries: [LogbookEntry], tracks: TrackLibrary) -> [UUID: String] {
+        var definitions: [String: TrackDefinition?] = [:]
+        var result: [UUID: String] = [:]
+        for entry in entries where entry.grip?.bestLap != nil {
+            let key = LogbookFilter.circuitKey(of: entry)
+            if definitions[key] == nil { definitions[key] = .some(definition(for: entry, in: tracks)) }
+            let current = definitions[key].flatMap { $0 }
+            if entry.gripNamesOtherTurns(than: current) { result[entry.id] = current?.turnsKey ?? "" }
+        }
+        return result
     }
 
     /// Reads again the files of the entries that were read before a correction to their laps
@@ -155,17 +175,27 @@ public enum LogbookReferences {
     /// is fetched again just before it is written, so an edit made while its file was read is
     /// kept. Returns the ids of those whose file could not be found or read: they keep what they
     /// have.
-    public static func readFiguresAgain(of ids: [UUID], in logbook: Logbook) -> [UUID] {
+    ///
+    /// With `tracks`, each is read with its configuration's turns, as at import, and one whose
+    /// Grip row names its corners by other turns than those (#907) has its grip read again too.
+    public static func readFiguresAgain(of ids: [UUID], in logbook: Logbook, tracks: TrackLibrary? = nil) -> [UUID] {
         var unread: [UUID] = []
         for id in ids {
-            guard let entry = logbook.entry(id: id), entry.needsReadingAgain else { continue }
-            guard let session = load(entry) else {
+            guard let entry = logbook.entry(id: id) else { continue }
+            let definition = tracks.flatMap { definition(for: entry, in: $0) }
+            func due(_ entry: LogbookEntry) -> Bool {
+                entry.needsReadingAgain || (tracks != nil && entry.gripNamesOtherTurns(than: definition))
+            }
+            guard due(entry) else { continue }
+            guard let session = load(entry, tracks: tracks) else {
                 unread.append(id)
                 continue
             }
-            guard var latest = logbook.entry(id: id), latest.needsReadingAgain else { continue }
+            guard var latest = logbook.entry(id: id), due(latest) else { continue }
             if latest.needsFigureReading { latest.readFigures(of: session) }
-            if latest.needsGripReading { latest.readGrip(of: session) }
+            if latest.needsGripReading || (tracks != nil && latest.gripNamesOtherTurns(than: definition)) {
+                latest.readGrip(of: session)
+            }
             try? logbook.save(latest)
         }
         return unread

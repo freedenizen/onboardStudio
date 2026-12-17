@@ -7,10 +7,14 @@ import TelemetryKit
 public struct GripRecord: Hashable, Codable, Sendable {
     public var envelope: GripEnvelope
     public var bestLap: GripTrace?
+    /// The key of the turns `bestLap`'s corners were found at and named by (`TurnsKey`, #907);
+    /// `nil` for one read before it was kept.
+    public var turns: String?
 
-    public init(envelope: GripEnvelope, bestLap: GripTrace?) {
+    public init(envelope: GripEnvelope, bestLap: GripTrace?, turns: String? = nil) {
         self.envelope = envelope
         self.bestLap = bestLap
+        self.turns = turns
     }
 
     /// `session`'s; `nil` without G to read (no laps, no position, a straight-line log). Each lap's
@@ -33,6 +37,7 @@ public struct GripRecord: Hashable, Codable, Sendable {
             let corners = session.agreedCorners(of: profile)
             return GripTrace(profile, corners: corners, labels: session.cornerNames(for: corners).map(\.label))
         }
+        turns = session.turnsKey
     }
 }
 
@@ -50,6 +55,16 @@ extension LogbookEntry {
     /// reading every such file again would cost far more than the rare one it could.
     public var needsGripReading: Bool {
         gripMeasurement < 1 || (gripMeasurement < Self.gripMeasurement && grip != nil)
+    }
+
+    /// Whether its Grip row names its corners by turns other than the circuit's now (#907): read
+    /// with no circuit's turns, or before they were set or renamed in Name Turns…. `definition` is
+    /// the configuration's, as the session is read with it (`LogbookReferences.definition(for:in:)`).
+    /// Only a grip whose best lap has corners to name, and one not waiting to be read anyway. A
+    /// grip kept before the key was counts as named by no circuit's turns.
+    public func gripNamesOtherTurns(than definition: TrackDefinition?) -> Bool {
+        guard !needsGripReading, let grip, grip.bestLap?.corners.isEmpty == false else { return false }
+        return (grip.turns ?? "") != (definition?.turnsKey ?? "")
     }
 
     /// Something kept with the entry is from before it was read: sectors, GPS, grip, or the

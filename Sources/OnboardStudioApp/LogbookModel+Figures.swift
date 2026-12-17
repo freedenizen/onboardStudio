@@ -32,17 +32,36 @@ extension LogbookModel {
     /// main thread, so the Season's total and the car's grip limit come right without each session
     /// being opened. Bookkeeping, not an edit: no step of Undo. Each is tried once a run; one whose
     /// file cannot be read keeps what it has, and is tried again at the next launch.
+    ///
+    /// The same for a session whose Grip row names its corners by other turns than its circuit's
+    /// now (#907) — read without them, or before Name Turns… changed them — so the sentence uses
+    /// the circuit's turns and names. Each is tried once a run for each set of turns: naming them
+    /// again tries it again.
     func readFiguresAgain() {
-        let due = entries.filter { $0.needsReadingAgain && !figuresAttempted.contains($0.id) }.map(\.id)
+        let tracks = TrackLibrary.app
+        let renamed = LogbookReferences.gripNamingOtherTurns(in: entries, tracks: tracks)
+            .filter { id, turns in turnsAttempted[id] != turns }
+        let stale = entries.filter { $0.needsReadingAgain && !figuresAttempted.contains($0.id) }.map(\.id)
+        let due = Array(Set(stale).union(renamed.keys))
         guard !due.isEmpty else { return }
         figuresAttempted.formUnion(due)
+        turnsAttempted.merge(renamed) { _, new in new }
         let logbook = AppLogbook.shared
         Task { @MainActor in
             let unread = await Task.detached(priority: .utility) {
-                LogbookReferences.readFiguresAgain(of: due, in: logbook)
+                LogbookReferences.readFiguresAgain(of: due, in: logbook, tracks: tracks)
             }
             .value
             if unread.count < due.count { reload() }
         }
+    }
+
+    /// A track definition was saved or removed (#907): a circuit's turns may have been named or
+    /// moved, so the plans are read again and so is the grip of each session whose Grip row named
+    /// its corners by the turns as they were.
+    func trackDefinitionsChanged() {
+        guard hasLoaded else { return }
+        reloadPlans()
+        readFiguresAgain()
     }
 }
