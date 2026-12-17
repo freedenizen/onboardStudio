@@ -2582,9 +2582,9 @@ number it, and Coaching and Trends call it by the turns either side.
 **Done** keeps the names for the circuit — for that configuration of it, if it has more than one
 ([Configuration](#configurations-a-circuits-layouts)) — and the sessions there are read again with
 them, so Trends, goals, plans, Coaching and each session's **Grip** row call the turns by their
-names, and a project at the circuit starts with them. Each name stays on its turn on every lap and every visit, even one that finds a
-kink the best lap did not. **Edit ▸ Undo Name Turns** puts them back. Names are kept for a circuit
-the catalogue knows, as a plan is.
+names, and a project at the circuit starts with them. Each name stays on its turn on every lap and
+every visit, even one that finds a kink the best lap did not. **Edit ▸ Undo Name Turns** puts them
+back. Names are kept for a circuit the catalogue knows, as a plan is.
 
 Under the circuit's last visit the card says what its turns are: how many the laps find and how
 many are named (*12 turns found on the laps; 4 named, the rest numbered.*), or, once you have set
