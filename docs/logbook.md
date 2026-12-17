@@ -399,7 +399,12 @@ and peak cornering, and the seconds under `gapBelow` (0.5). Every threshold is i
 
 An entry keeps `grip: GripRecord` — the session's envelope and its best lap's `GripTrace` (G every
 5 m with the pedals and the corners) — read at entry and lazily for older entries
-(`gripMeasurement`), so the lap is read again against a limit learned later. `CarGrip.limit` takes
+(`gripMeasurement`), so the lap is read again against a limit learned later. `GripRecord.turns`
+is the `TurnsKey` of the circuit's turns its best lap's corners were found at and named by (#907):
+when it differs from the configuration's definition — read before the key was kept, without the
+circuit's turns, or before Name Turns… changed them — the Logbook reads the grip again in the
+background with the definition's turns (`LogbookReferences.readFiguresAgain(of:in:tracks:)`),
+after every reload and whenever a definition is saved or removed (`.trackDefinitionsChanged`). `CarGrip.limit` takes
 the car's entries on the same kind of surface (damp, wet, drying and greasy are all wet; unnoted is
 dry), then the same tyres and air within 8 °C when noted, letting the air and then the tyres go
 below two sessions, and returns `CarGripLimit`: the median and the best envelope each way and the

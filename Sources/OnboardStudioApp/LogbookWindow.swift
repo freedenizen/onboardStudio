@@ -10,6 +10,14 @@ import UniformTypeIdentifiers
 @MainActor @Observable final class LogbookModel {
     static let shared = LogbookModel()
 
+    private init() {
+        definitionsObserver = NotificationCenter.default.addObserver(
+            forName: .trackDefinitionsChanged, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.trackDefinitionsChanged() }
+        }
+    }
+
     private(set) var entries: [LogbookEntry] = []
     /// The track days (#392), newest first; every entry is on one once `reload` has run.
     private(set) var days: [TrackDay] = []
@@ -24,6 +32,10 @@ import UniformTypeIdentifiers
     /// Sessions whose figures this run has read again (#753), so one whose file is gone is not
     /// tried on every reload.
     @ObservationIgnored var figuresAttempted: Set<UUID> = []
+    /// The turns each session's grip was last read again for this run (#907), by `TurnsKey`.
+    @ObservationIgnored var turnsAttempted: [UUID: String] = [:]
+    /// Hears a track definition saved or removed, wherever it was (#907).
+    @ObservationIgnored private var definitionsObserver: (any NSObjectProtocol)?
     /// The plan kept for each circuit (#330), by its catalogue id: what its card shows (#460).
     var plans: [String: NextSessionPlan] = [:]
     /// Every track definition kept, read with the plans: the configurations named at each circuit

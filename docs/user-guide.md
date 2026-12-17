@@ -504,7 +504,11 @@ those were noted. It is a range, from the typical session to the best (*Against 
 sessions, dry, RE-71RS*), and the best is what the lap is read against. With fewer than two
 sessions alike the air and then the tyres are let go, but wet grip never stands for dry. When
 braking stopped before turning — the combined G fell below half the limit between the two — the
-row names the corners. Sessions entered before grip was read are read when you next select them.
+row names the corners, by the circuit's turns and their names when you have set them with **Name
+Turns…**. Name or move a turn later and the sessions at the circuit are read again from their files
+by themselves, in the background, and their Grip rows take the new names a moment later; one whose
+file has moved keeps the names it had until the file is found. Sessions entered before grip was
+read are read when you next select them.
 
 The best is what at least two sessions came near, not the most any one of them showed: a session
 that reached more than a quarter above every other in some direction is not believed alone there,
@@ -2577,8 +2581,8 @@ number it, and Coaching and Trends call it by the turns either side.
 
 **Done** keeps the names for the circuit — for that configuration of it, if it has more than one
 ([Configuration](#configurations-a-circuits-layouts)) — and the sessions there are read again with
-them, so Trends, goals, plans and Coaching call the turns by their names, and a project at the circuit
-starts with them. Each name stays on its turn on every lap and every visit, even one that finds a
+them, so Trends, goals, plans, Coaching and each session's **Grip** row call the turns by their
+names, and a project at the circuit starts with them. Each name stays on its turn on every lap and every visit, even one that finds a
 kink the best lap did not. **Edit ▸ Undo Name Turns** puts them back. Names are kept for a circuit
 the catalogue knows, as a plan is.
 

@@ -12,7 +12,8 @@ still learning.*
    sessions, dry, RE-71RS*). Too few sessions alike, and the air and then the tyres are let go;
    wet grip never stands for dry.
 3. When braking stopped before turning, it says where (*Braking stopped before turning into Turns 2
-   and 5*).
+   and 5*), by the circuit's turns and names from **Name Turns…**; naming or moving a turn there
+   reads the circuit's sessions again in the background, and their rows follow (#907).
 4. Choose the car under **Cars**: its card shows **Grip** on a dry and a wet surface, and a stepper
    scales it (*Adjusted to 105% of what it has shown*) when the car has more grip than its sessions
    have shown. The scale is a step of **Edit ▸ Undo** (*Undo Adjust Grip*).
@@ -24,4 +25,4 @@ still learning.*
 7. In a project whose logger recorded G, add a gauge, bar or graph and choose **Grip used**.
 
 Tests: `GripUITests.testASessionsGripIsReadAgainstTheCars`. Model: `GripTests`, `CarGripTests`,
-`GripWordingTests`, `GripTrendsTests`, `NoGripNotesMigrationTests`.
+`GripWordingTests`, `GripTrendsTests`, `NoGripNotesMigrationTests`, `GripTurnNamesTests`.
