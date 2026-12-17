@@ -291,6 +291,8 @@ struct ShortcutsView: View {
                     "With an object selected, nudge it 1 px (or the step set in Settings); ⇧ for ten times that"
                 ),
                 ("⇧ while resizing", "Keep the object's aspect ratio"), ("⌫", "Delete the selected object"),
+                ("⌘X / ⌘C / ⌘V", "Cut / copy / paste the selected objects, into this project or another"),
+                ("⌘D", "Duplicate the selected objects"),
                 ("⇧⌘A", "Deselect all: the inspector shows the project"),
                 ("⌥⌘G / ⇧⌥⌘G", "Group / ungroup"), ("⌘L", "Lock / unlock"),
                 ("⌥⌘C / ⌥⌘V", "Copy / paste an object's style"),

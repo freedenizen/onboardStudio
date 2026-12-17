@@ -18,6 +18,9 @@ final class EditorModel {
     var undoManager: UndoManager?
     /// The window this project is edited in, for the name its document has (`DocumentNamer`).
     @ObservationIgnored weak var window: NSWindow?
+    /// Which open project objects on the pasteboard were copied from, while it is open (#893): a
+    /// paste back into it keeps their data and segments, and anywhere else binds them afresh.
+    @ObservationIgnored let pasteboardSource = UUID()
 
     /// The object the inspector shows. Setting it — even to the object already there — means
     /// "just this one" and drops the rest of a multiple selection; `selectObject(_:extending:)`

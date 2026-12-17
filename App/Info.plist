@@ -150,6 +150,16 @@
 			<key>UTTypeIdentifier</key>
 			<string>com.freedenizen.onboardstudio.logbook-session</string>
 		</dict>
+		<dict>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+			</array>
+			<key>UTTypeDescription</key>
+			<string>Onboard Studio Objects</string>
+			<key>UTTypeIdentifier</key>
+			<string>com.freedenizen.onboardstudio.objects</string>
+		</dict>
 	</array>
 	<key>UTImportedTypeDeclarations</key>
 	<array>

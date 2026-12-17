@@ -124,7 +124,7 @@ extension EditorModel {
     func deleteSelectedObject() {
         // A picture tool hides the overlays; nothing it hides is deleted (#275, #277).
         guard pictureTool == nil else { return }
-        let ids = selectedObjectIDs.filter { project.displayObject($0)?.isLocked == false }
+        let ids = project.removableObjects(selectedObjectIDs)
         guard !ids.isEmpty else {
             if !selectedObjectIDs.isEmpty { statusMessage = "Locked objects are not deleted. Unlock them first (⌘L)." }
             return

@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 // ci-shard: 5
@@ -45,6 +46,104 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         // Escape abandons what was done to the label.
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(object.exists)
+    }
+
+    /// #893: Edit ▸ Copy, Paste, Cut and Duplicate, from the sidebar and from the picture. A paste
+    /// is selected and unlocked, whatever the original was, and each is one step of Undo.
+    @MainActor
+    func testCopyPasteCutAndDuplicateAnObject() throws {
+        keepPasteboard()
+        NSPasteboard.general.clearContents()
+        launch()
+        addFixtureVideo()
+        addFixtureData()
+        toolbarMenu("toolbar.addObject", "Speedometer")
+        let rows = app.staticTexts.matching(identifier: "object.Speedometer")
+        XCTAssertTrue(sidebarObject("Speedometer").waitForExistence(timeout: Self.timeout))
+        sidebarObject("Speedometer").click()
+
+        // Nothing to paste yet.
+        let edit = app.menuBarItems["Edit"]
+        edit.click()
+        XCTAssertTrue(edit.menus.menuItems["Copy"].isEnabled, "Edit ▸ Copy is off with an object selected")
+        XCTAssertFalse(edit.menus.menuItems["Paste"].isEnabled, "Edit ▸ Paste is on with nothing copied")
+        app.typeKey(.escape, modifierFlags: [])
+
+        // A locked object is copied; its paste is not locked, and is what is selected.
+        menu("Project", "Lock")
+        menu("Edit", "Copy")
+        menu("Edit", "Paste")
+        XCTAssertTrue(waitFor(rows, count: 2), "Edit ▸ Paste added no object")
+        XCTAssertEqual(undoRedoTitles().undo, "Undo Paste Speedometer")
+        menu("Edit", "Delete")
+        XCTAssertTrue(waitFor(rows, count: 1), "The paste was not the object selected, or was locked")
+        expect(app.buttons["object.Speedometer.lock"], toRead: "Unlock Speedometer")
+
+        // From the picture: Cut takes it, and Paste puts it back.
+        sidebarObject("Speedometer").click()
+        menu("Project", "Unlock")
+        let picture = app.buttons["preview.object.Speedometer"]
+        XCTAssertTrue(picture.waitForExistence(timeout: Self.timeout))
+        picture.click()
+        menu("Edit", "Cut")
+        XCTAssertTrue(waitFor(rows, count: 0), "Edit ▸ Cut left the object")
+        XCTAssertEqual(undoRedoTitles().undo, "Undo Cut Speedometer")
+        menu("Edit", "Paste")
+        XCTAssertTrue(waitFor(rows, count: 1), "Edit ▸ Paste after Cut added no object")
+
+        // Duplicate, on the pasted object that Paste selected.
+        menu("Edit", "Duplicate")
+        XCTAssertTrue(waitFor(rows, count: 2), "Edit ▸ Duplicate added no object")
+        XCTAssertEqual(undoRedoTitles().undo, "Undo Duplicate Speedometer")
+    }
+
+    /// #893: in a text field being typed in, Edit ▸ Copy copies the text, not the object.
+    @MainActor
+    func testCopyInATextFieldCopiesTheText() throws {
+        keepPasteboard()
+        NSPasteboard.general.clearContents()
+        launch()
+        addFixtureData()
+        toolbarMenu("toolbar.addObject", "Speedometer")
+        let object = sidebarObject("Speedometer")
+        XCTAssertTrue(object.waitForExistence(timeout: Self.timeout))
+        object.click()
+        let label = app.textFields["object.label"]
+        XCTAssertTrue(label.waitForExistence(timeout: Self.timeout), "No Label field in the inspector")
+        label.click()
+        expectKeyboardFocus(in: label, "The Label field")
+        app.typeKey("a", modifierFlags: .command)
+        menu("Edit", "Copy")
+        XCTAssertEqual(NSPasteboard.general.string(forType: .string), "Speedometer")
+        XCTAssertNil(
+            NSPasteboard.general.data(forType: NSPasteboard.PasteboardType("com.freedenizen.onboardstudio.objects")),
+            "The object was copied, not the field's text")
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    /// Waits for `query` to hold `count` elements.
+    private func waitFor(_ query: XCUIElementQuery, count: Int) -> Bool {
+        let predicate = NSPredicate(format: "count == %d", count)
+        return XCTWaiter().wait(
+            for: [XCTNSPredicateExpectation(predicate: predicate, object: query)], timeout: Self.timeout) == .completed
+    }
+
+    /// Puts back what the pasteboard held when the test began, once it ends: the tests copy
+    /// objects of their fixture, which should not be left on the Mac's pasteboard.
+    private func keepPasteboard() {
+        let saved: [[(String, Data)]] = (NSPasteboard.general.pasteboardItems ?? []).map { item in
+            item.types.compactMap { type in item.data(forType: type).map { (type.rawValue, $0) } }
+        }
+        addTeardownBlock {
+            let pasteboard = NSPasteboard.general
+            pasteboard.clearContents()
+            let items = saved.map { types in
+                let item = NSPasteboardItem()
+                for (type, data) in types { item.setData(data, forType: NSPasteboard.PasteboardType(type)) }
+                return item
+            }
+            if !items.isEmpty { pasteboard.writeObjects(items) }
+        }
     }
 
     @MainActor

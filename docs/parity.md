@@ -41,6 +41,7 @@ the M14 audit. ✅ done, ◐ partial, ❌ not implemented.
 |---|---|---|
 | Common: label, input, X/Y/W/H %, aspect lock, transparency, mirror, RGB mask, volume/pan | ✅ | |
 | Lock an object; group objects | ✅ | ⌘L lock (skipped by clicks, arrows and delete); ⌥⌘G groups that move, resize and nudge as one |
+| Cut, copy, paste and duplicate objects | ✅ | **Edit ▸ Cut / Copy / Paste** and **Duplicate** (⌘D), within a project or into another, where a copy binds to that project's data as a template's objects do |
 | Layer order | ✅ | Arrange ▸ Bring Forward / to Front / Send Backward / to Back (Keynote's keys), or drag rows in the front-first sidebar |
 | Project details (track, car, driver, date) in text | ✅ | Beyond RaceRender: `{track}`-style keys in any Text object, filled in from the data file, plus the owner's own details; **Title Card** object |
 | Font per object | ✅ | Font, typeface and text size on every object that draws text, plus a project-wide font objects follow until they choose their own |
