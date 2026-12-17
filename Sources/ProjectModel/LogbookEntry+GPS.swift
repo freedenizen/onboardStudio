@@ -17,6 +17,13 @@ extension LogbookEntry {
         gpsMeasurement = Self.gpsMeasurement
     }
 
+    /// Whether the session's positions, rated against `options` (Settings ▸ GPS), can carry
+    /// corner-level advice (#908). A session whose GPS was never judged counts as one that can, so
+    /// a Logbook kept before #555 chooses as it did.
+    public func gpsCarriesCornerAdvice(_ options: GPSQuality.Options = .init()) -> Bool {
+        gps.map { $0.rated(with: options).carriesCornerAdvice } ?? true
+    }
+
     /// For sorting by the GPS column: good first, a session not yet judged last.
     public var gpsRank: Int { gps.map { $0.rated(with: .app).rating.rawValue } ?? (needsGPSReading ? 4 : 3) }
 }

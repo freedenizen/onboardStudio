@@ -1,4 +1,5 @@
 import Foundation
+import TelemetryKit
 import Testing
 
 @testable import ProjectModel
@@ -117,6 +118,34 @@ struct LogbookChecklistTests {
         #expect(LogbookChecklist.newestSessionWithLaps(in: [camera, outOnly]) == nil, "nothing to choose")
         #expect(LogbookChecklist.coachingCounts(on: morning))
         #expect(!LogbookChecklist.coachingCounts(on: camera) && !LogbookChecklist.coachingCounts(on: outOnly))
+    }
+
+    /// #908: the newest session with laps was the one the Logbook rated GPS Poor, and Coaching went
+    /// through it corner by corner. The buttons take the newest whose GPS can carry that advice.
+    @Test func theButtonsPreferASessionWhoseGPSCanPlaceACorner() {
+        func session(_ hash: String, month: Int, hertz: Double?) -> LogbookEntry {
+            var entry = Self.entry(hash, month: month)
+            entry.laps = [.init(number: 1, seconds: 100, isComplete: true)]
+            entry.gps = hertz.map { GPSQuality(rateHertz: $0, precisionMeters: 1) }
+            return entry
+        }
+        let poorNewest = session("poor", month: 9, hertz: 4)
+        let goodOlder = session("good", month: 6, hertz: 25)
+        let fairOlder = session("fair", month: 3, hertz: 7)
+        let unjudged = session("unjudged", month: 8, hertz: nil)
+        #expect(LogbookChecklist.newestSessionWithLaps(in: [poorNewest, goodOlder])?.file.contentHash == "good")
+        #expect(LogbookChecklist.newestSessionWithLaps(in: [poorNewest, fairOlder])?.file.contentHash == "fair")
+        // With none fit, the newest with laps, as before.
+        #expect(LogbookChecklist.newestSessionWithLaps(in: [poorNewest])?.file.contentHash == "poor")
+        // A session whose GPS was never judged counts as fit: an old Logbook chooses as it did.
+        #expect(LogbookChecklist.newestSessionWithLaps(in: [unjudged, goodOlder])?.file.contentHash == "unjudged")
+        #expect(unjudged.gpsCarriesCornerAdvice() && !poorNewest.gpsCarriesCornerAdvice())
+        // The thresholds are the driver's (Settings ▸ GPS): with poor below 3 a second, 4 is fit.
+        var lenient = GPSQuality.Options()
+        lenient.poorRateHertz = 3
+        #expect(
+            LogbookChecklist.newestSessionWithLaps(in: [poorNewest, goodOlder], gps: lenient)?.file.contentHash
+                == "poor")
     }
 
     /// #891: Coaching opened from a project on a session that has been read and has no complete lap

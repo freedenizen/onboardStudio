@@ -126,3 +126,37 @@ struct GPSQualityGridRow: View {
         }
     }
 }
+
+/// What Coaching says where the driver reads the corners when the session's positions cannot carry
+/// advice corner by corner (#908): the Logbook's GPS row in its own words — the rating, then what
+/// counts against it. Nothing when they can, or when they were never judged. The notes still
+/// follow it: it tells the driver how far to lean on them, and does not take them away.
+struct CornerAdviceCaution: View {
+    /// As measured; rated here against the thresholds in Settings, as the Logbook rates it.
+    let measured: GPSQuality?
+    var units: CoachingUnits = .app
+    @AppStorage(Preferences.gpsThresholds.key) private var thresholds = Preferences.gpsThresholds.unset
+
+    private var lines: [String] {
+        measured?.rated(with: GPSQuality.Options(preferenceText: thresholds)).cornerAdviceCaution(units: units) ?? []
+    }
+
+    var body: some View {
+        let lines = lines
+        if let first = lines.first {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(first).font(.headline)
+                    ForEach(lines.dropFirst(), id: \.self) { line in Text(line).font(.callout) }
+                }
+            } icon: {
+                Image(systemName: GPSQuality.Rating.poor.symbol)
+                    .foregroundStyle(GPSQuality.Rating.poor.tint)
+                    .accessibilityHidden(true)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(lines.joined(separator: ". "))
+            .accessibilityIdentifier("coaching.gps")
+        }
+    }
+}

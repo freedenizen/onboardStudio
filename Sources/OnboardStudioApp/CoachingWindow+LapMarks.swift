@@ -162,3 +162,12 @@ struct LapTrafficNotes: View {
             leaveLapOut: marking.flatMap { marking in marking.reason == nil ? { marking.mark(.traffic) } : nil })
     }
 }
+
+extension CoachingContent {
+    /// Moves the playhead to `distance` metres into the lap being read.
+    func seek(to distance: Double, in analysis: CoachingAnalysis, input: Input) {
+        guard let editor = source.editor else { return }
+        let dataTime = analysis.lap.time(atDistance: distance)
+        editor.seek(to: max(0, input.sync.projectTime(forInputTime: dataTime)))
+    }
+}

@@ -37,7 +37,10 @@ chosen, the detail column holds the Logbook's **Getting Started**: add a track d
 what was driven, make a video of a session, be coached through a lap, see how you are getting on —
 each ticked as you do it, with a button that does or shows it. **Choose the Newest Session with
 Laps** and **Coach the Newest Session with Laps** act on the newest session that has a complete lap,
-passing over a camera's own recording made with no logger running; they are dimmed until there is
+passing over a camera's own recording made with no logger running, and, of those, on the newest
+whose GPS is good enough for advice corner by corner — any not rated **Poor**
+([How good a session's GPS is](#how-good-a-sessions-gps-is), by your thresholds) — or on the newest
+with a complete lap when none is; each button's help tag says so. They are dimmed until there is
 one. The video is ticked once a project made from a session has been saved, or a video exported
 from one. Coaching is ticked once it has been opened on a session with a complete lap, with
 **Coach…** in the Logbook or **Project ▸ Coaching…** on a project with a data file; opened on a
@@ -2138,6 +2141,13 @@ than that is not called earlier or later at all. A corner a GPS dropout runs thr
 or the reference, gets no brake-point note ("No brake point: the GPS dropped out through this
 corner"); its time lost is still counted. A project saved by an earlier build keeps its notes, and
 its Corner Callouts, to the metre.
+
+**When the GPS is poor.** On a session whose GPS is rated **Poor**
+([How good a session's GPS is](#how-good-a-sessions-gps-is)), however the window was opened, the
+walkthrough's first page and All Corners say so above the corners in the Logbook's own words — *GPS:
+Poor*, then what counts against it, such as *Only 4 positions a second; corner-level advice needs
+10 or more.* The notes still follow: read where each corner's brake point and turn-in fall as rough.
+A session rated Good or Fair, or one whose GPS was never judged, shows no such line.
 
 Every corner is in the table below, sortable by any column: time lost, the phase, and how the
 brake point, minimum speed and where it fell, exit speed and throttle pick-up compare with the

@@ -129,7 +129,7 @@ struct CoachingContent: View {
                 leftOutNotice
                 Group {
                     if mode == .walkthrough {
-                        walkthrough(selection: selection, laps: laps)
+                        walkthrough(selection: selection, laps: laps, gps: session.gpsQuality)
                     } else {
                         allCorners(selection: selection, laps: laps, input: input, session: session)
                     }
@@ -243,10 +243,11 @@ struct CoachingContent: View {
 extension CoachingContent {
     /// The guided debrief: one step at a time, a fresh one for each lap and reference (#458).
     @ViewBuilder
-    private func walkthrough(selection: CoachingSelection, laps: [Lap]) -> some View {
+    private func walkthrough(selection: CoachingSelection, laps: [Lap], gps: GPSQuality?) -> some View {
         if let analysis, analysed == selection {
             CoachingWalkthroughView(
                 analysis: analysis, lapNumber: selection.lapNumber, units: units, others: otherProfiles, source: source,
+                gps: gps,
                 watch: { [source] comparison in
                     await source.watchClips(for: comparison, analysis: analysis, selection: selection)
                 },
@@ -318,6 +319,9 @@ extension CoachingContent {
                 }
                 .padding(.horizontal)
                 .padding(.top, 12)
+                // Where the corners are read, what the Logbook says of positions too coarse or
+                // patchy for them (#908).
+                CornerAdviceCaution(measured: session.gpsQuality, units: units).padding(.horizontal)
                 opportunities(analysis, input: input)
                 Group {
                     if let editor = source.editor {
@@ -489,12 +493,5 @@ extension CoachingContent {
         let endDistance = min(analysis.lap.lengthMeters, comparison.lap.corner.endDistance + 100)
         let end = input.sync.projectTime(forInputTime: analysis.lap.time(atDistance: endDistance))
         return { editor.compareLaps(settings, range: end > start ? max(0, start)...end : nil) }
-    }
-
-    /// Moves the playhead to `distance` metres into the lap being read.
-    func seek(to distance: Double, in analysis: CoachingAnalysis, input: Input) {
-        guard let editor = source.editor else { return }
-        let dataTime = analysis.lap.time(atDistance: distance)
-        editor.seek(to: max(0, input.sync.projectTime(forInputTime: dataTime)))
     }
 }

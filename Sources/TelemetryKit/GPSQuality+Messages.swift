@@ -25,6 +25,17 @@ extension GPSQuality {
         return "\(figures) read without the stretches where the GPS had no proper fix or a position jumped."
     }
 
+    /// Whether these positions, as rated, can carry corner-level advice: a brake point or a turn-in
+    /// placed to the metre. Not when they are poor (#908).
+    public var carriesCornerAdvice: Bool { rating < .poor }
+
+    /// What Coaching says where the driver reads the corners when the positions cannot carry
+    /// corner-level advice (#908): the Logbook's GPS row in its own words — the rating, then each
+    /// finding, worst first. Empty when they can. Rate it against the driver's thresholds first.
+    public func cornerAdviceCaution(units: CoachingUnits) -> [String] {
+        carriesCornerAdvice ? [] : ["GPS: \(rating.title)"] + messages(units: units)
+    }
+
     public func message(of finding: Finding, units: CoachingUnits) -> String {
         switch finding.issue {
         case .rate(let hertz, let wanted):

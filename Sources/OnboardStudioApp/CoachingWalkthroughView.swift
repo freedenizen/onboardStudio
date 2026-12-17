@@ -29,6 +29,8 @@ struct CoachingWalkthroughView<Change: View>: View {
     /// Every other complete lap of the session, for the spread of lines through a corner.
     let others: [LapProfile]
     let source: any CoachingSource
+    /// How far the session's positions can be trusted, as measured; `nil` when not judged (#908).
+    var gps: GPSQuality?
     /// The lap, what it is compared with and how the two are lined up, in a popover.
     let change: () -> Change
     /// What Watch plays for a corner (#516).
@@ -88,6 +90,8 @@ struct CoachingWalkthroughView<Change: View>: View {
                 .popover(isPresented: $showingChange, arrowEdge: .bottom) { change() }
                 .help("Choose the lap, what it is compared with, and how the two are lined up")
                 .accessibilityIdentifier("coaching.walkthrough.change")
+            // Before the corners, what the Logbook says when the positions cannot place them (#908).
+            CornerAdviceCaution(measured: gps, units: units)
             if analysis.top.isEmpty {
                 Text("Nothing was lost against \(analysis.referencePhrase), so there is no corner to go through.")
                     .foregroundStyle(.secondary)
@@ -316,7 +320,7 @@ struct CoachingWalkthroughView<Change: View>: View {
 extension CoachingWalkthroughView {
     init(
         analysis: CoachingAnalysis, lapNumber: Int, units: CoachingUnits, others: [LapProfile],
-        source: any CoachingSource, watch: @escaping (CornerComparison) async -> [WatchClip],
+        source: any CoachingSource, gps: GPSQuality? = nil, watch: @escaping (CornerComparison) async -> [WatchClip],
         markTraffic: ((CornerComparison, TrafficSpan.Kind) -> Void)? = nil,
         answerSuggestion: ((TrafficSuggestion, Bool) -> Void)? = nil,
         lapMarking: LapMarking? = nil,
@@ -330,6 +334,7 @@ extension CoachingWalkthroughView {
         self.units = units
         self.others = others
         self.source = source
+        self.gps = gps
         self.change = change
         self.watch = watch
         _chosen = State(initialValue: Set(analysis.top.map(\.corner.index)))
