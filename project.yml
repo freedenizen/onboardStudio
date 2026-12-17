@@ -102,6 +102,10 @@ targets:
           - UTTypeIdentifier: com.freedenizen.onboardstudio.logbook-session
             UTTypeDescription: Onboard Studio Logbook Session
             UTTypeConformsTo: [public.data]
+          # Display objects on the pasteboard, from Edit ▸ Copy or Cut (#893); never a file.
+          - UTTypeIdentifier: com.freedenizen.onboardstudio.objects
+            UTTypeDescription: Onboard Studio Objects
+            UTTypeConformsTo: [public.data]
         # Documents written by OverlayGen, this app's former name. Declared as imported types so
         # projects, templates and styles saved before the rename still open; new files are written
         # with the exported types above.

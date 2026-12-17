@@ -237,6 +237,11 @@ Chosen against Apple's own document apps, not an editor.
 - **⇧⌘A — Edit ▸ Deselect All**, as in Keynote, Pages and Freeform; ⌘A and ⇧⌘A are Select All and
   Deselect All across the system. A click on empty space in the sidebar does the same, as in the
   Finder's lists.
+- **⌘X / ⌘C / ⌘V — Edit ▸ Cut, Copy, Paste** of display objects, and **⌘D — Edit ▸ Duplicate**
+  just above Deselect All, where Keynote and Pages have it (#893). ⌘D was free here; ⇧⌘D is Add
+  Data File…. As in Keynote, a copy keeps its name (no "copy" suffix) and a paste over the
+  original steps down and right. A text field being typed in keeps Cut, Copy and Paste for its
+  text, as it keeps Delete.
 - **⌥⌘I — View ▸ Show/Hide Inspector**, as in Pages and Keynote, with the toggle at the trailing
   end of the toolbar over the inspector it controls. The menu item names what it will do.
 

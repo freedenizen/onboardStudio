@@ -211,6 +211,10 @@ struct EditorCommands: Commands {
             .keyboardShortcut("n", modifiers: [.command, .option])
         }
         CommandGroup(after: .pasteboard) {
+            // ⌘D, where Keynote and Pages have it (#893): Copy and Paste in one step.
+            Button("Duplicate") { editor?.duplicateObjects() }
+                .keyboardShortcut("d", modifiers: [.command], when: live)
+                .disabled(editor?.canCopyObjects != true)
             // ⇧⌘A, as in Keynote, Pages and Freeform (#280).
             Button("Deselect All") { editor?.deselectAll() }
                 .keyboardShortcut("a", modifiers: [.command, .shift], when: live)

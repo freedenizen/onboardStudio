@@ -138,9 +138,16 @@ struct EditorView: View {
             guard let manager = note.object as? UndoManager, manager === editor.undoManager else { return }
             editor.statusFollowsUndo(isUndo: false)
         }
-        // Edit ▸ Delete where SwiftUI answers it, as `EditorDeleteResponder` does where it does
-        // not (#893).
+        // Edit ▸ Delete, Cut, Copy and Paste where SwiftUI answers them, as `EditorEditResponder`
+        // does where it does not (#893). The objects go onto the pasteboard after SwiftUI has done
+        // with it, which writes what these return: nothing.
         .onDeleteCommand(perform: editor.canDeleteSelectedObject ? { editor.deleteSelectedObject() } : nil)
+        .onCutCommand(perform: editor.canCopyObjects ? { Self.afterwards(editor.cutObjects) } : nil)
+        .onCopyCommand(perform: editor.canCopyObjects ? { Self.afterwards(editor.copyObjects) } : nil)
+        .onPasteCommand(
+            of: [.onboardObjects], validator: { _ in editor.canPasteObjects ? true : nil },
+            perform: { _ in editor.pasteObjects() }
+        )
         // Where the playhead was left, for the next time the project opens (#820).
         .onChange(of: editor.isPlaying) { _, playing in if !playing { editor.rememberPlayhead() } }
         .onDisappear { editor.rememberPlayhead() }

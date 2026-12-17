@@ -1639,8 +1639,33 @@ Select it and press ⌫, or choose **Edit ▸ Delete** or **Project ▸ Delete S
 several selected, all of them go. It is one step of **Edit ▸ Undo** (*Undo Delete Speedometer*). A
 locked object is not deleted until it is unlocked, and while a picture tool is on (Crop, Frame)
 nothing is. While you are typing in a field of the inspector, **Edit ▸ Delete** deletes the text
-selected in it, not the object. An object itself cannot be copied or duplicated; its style can, with **Project ▸ Copy
-Object Style** ([Locking and grouping](#locking-and-grouping) ends with how).
+selected in it, not the object.
+
+#### Copying, pasting and duplicating objects
+
+Select one or more objects, in the sidebar or on the picture, and choose **Edit ▸ Copy** (⌘C) or
+**Edit ▸ Cut** (⌘X); **Edit ▸ Paste** (⌘V) adds them to the project in front, on top of the others
+and selected. **Edit ▸ Duplicate** (⌘D) copies and pastes in one step and leaves what you had
+copied where it was. Each is one step of **Edit ▸ Undo** (*Undo Paste RPM*, *Undo Duplicate 3
+Objects*).
+
+A copy draws exactly as the original does: its kind and every setting, its name, opacity, font
+and units. It comes unlocked, so it can be moved straight away. It goes where the original was,
+or a little down and to the right when something is already there, so pasting twice leaves a
+cascade rather than a stack; several objects keep their arrangement, and objects grouped together
+come as a group of their own. Cut takes what Delete would: a locked object stays, and is not cut.
+The video picture is not copied — it is the camera's place in the frame — and while a picture
+tool is on (Crop, Frame) none of these is.
+
+In the same project, a copy reads the same data as its original and shows in the same segments.
+Pasted into **another project**, it reads that project's data instead, as a template's objects do:
+a light, a steering wheel, a G plot or a bar whose channel the other file has not got takes the
+one that file has for the same thing, with its scale fitted to it; an image comes with its file.
+Segments belong to their project, so a copy shows wherever the other project shows it. While you
+are typing in a field of the inspector, Cut, Copy and Paste are the field's, for its text.
+
+To give one object another's look without copying it, use **Project ▸ Copy Object Style**
+([Locking and grouping](#locking-and-grouping) ends with how).
 
 #### In front and behind
 
@@ -1666,8 +1691,9 @@ are unlocked before they are grouped, and a group that deleting leaves with one 
 a group.
 
 Every object has a position and size in percent of the frame, opacity, mirror and an RGB mask.
-Copy/paste a style between objects (**Project ▸ Copy Object Style**) or save it as an
-`.onboardstyle` file. Save a whole layout as a template to reuse it on the next session (see
+Copy/paste a style between objects (**Project ▸ Copy Object Style**, ⌥⌘C and ⌥⌘V) or save it as
+an `.onboardstyle` file; **Edit ▸ Copy** copies the object itself (see
+[Copying, pasting and duplicating objects](#copying-pasting-and-duplicating-objects)). Save a whole layout as a template to reuse it on the next session (see
 *Your own templates* below).
 
 #### Your own templates
