@@ -96,11 +96,8 @@ public struct TrackModel: Sendable {
         public var cornerEntryPosition: Double = 0.15
         /// The same at the apex, still from the outside edge: near the inside one.
         public var cornerApexPosition: Double = 0.85
-        /// Two corners opposite ways with no more than this between them are an S, which a line goes
-        /// through from apex to apex.
-        public var linkedCornerNearMeters: Double = 50
-        /// With this much between them or more, the first corner's exit runs out to the outside edge
-        /// as if it stood alone. In between, the nearer the next corner the less it runs out.
+        /// How far off a corner the other way must be for a corner's exit to run out to the outside
+        /// edge as if it stood alone. The nearer it is, the less the exit runs out.
         public var linkedCornerFarMeters: Double = 200
         /// Moving average over each edge, so neither jumps. Much longer and the apex of a short
         /// corner is averaged away.

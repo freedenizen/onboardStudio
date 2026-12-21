@@ -80,88 +80,63 @@ extension TrackModelTests {
         #expect(errors.mean < errors.symmetricMean / 3, "\(errors.mean) against \(errors.symmetricMean)")
     }
 
-    /// The bend to the left comes 120 m after one to the right, which the detector reads as 45 m. The
-    /// model takes the two for an S; this line has the room to run out to the outside between them
-    /// and does. So the two places there are well out, and the entry after the bend to the left is a
-    /// little: three of eighteen that miss the 1.5 m wanted. They are named, not let off.
     @Test func turnsBothWaysPutTheLineAtTheRightEdgeOfEach() throws {
         let circuit = RacingLineCircuit.bothWays()
         let track = try Self.road(circuit.session(laps: 6))
         #expect(track.corners.map(\.turnsRight) == circuit.bends.map(\.turnsRight))
+        // Each bend is driven as if it stood alone, and the detector must see them so.
+        for (corner, next) in zip(track.corners, track.corners.dropFirst())
+        where corner.turnsRight != next.turnsRight {
+            #expect(next.startDistance - corner.endDistance >= TrackModel.Options().linkedCornerFarMeters)
+        }
         let errors = EdgeErrors(track, on: circuit)
-        let short = ["exit of 2", "entry of 3", "entry of 4"]
-        for (number, bend) in circuit.bends.enumerated() {
+        for bend in circuit.bends {
             for (place, station) in [("entry", bend.start), ("apex", bend.apex), ("exit", bend.end)] {
-                let name = "\(place) of \(number + 1)"
                 let worst = errors.worst(at: Self.index(at: station, on: circuit, in: track))
-                if short.contains(name) {
-                    withKnownIssue("A line that runs out before a bend the other way") { #expect(worst < 1.5) }
-                } else {
-                    #expect(worst < 1.5, "\(name) is \(worst) m out")
-                }
+                #expect(worst < 1.5, "\(place) at \(station) m is \(worst) m out")
             }
         }
         #expect(errors.mean < errors.symmetricMean / 3, "\(errors.mean) against \(errors.symmetricMean)")
     }
 
-    @Test(arguments: [0.0, 10, 20, 40, 60])
+    // MARK: - Corners one after the other, opposite ways
+
+    @Test(arguments: [25.0, 40, 60, 100, 150])
     func bothCornersOfAnSAreFound(link: Double) throws {
         let circuit = RacingLineCircuit.ess(link: link)
         let lap = try #require(Self.profiles(of: circuit.session(laps: 1)).first)
         #expect(CornerDetector.corners(of: lap).map(\.turnsRight) == [true, true, false, true])
     }
 
-    @Test func anSIsCrossedFromApexToApex() throws {
-        let circuit = RacingLineCircuit.ess()
+    @Test(arguments: [25.0, 40, 60])
+    func anSIsHeldToOneSideUntilTheSecondBend(link: Double) throws {
+        let circuit = RacingLineCircuit.ess(link: link)
         let session = circuit.session(laps: 6)
         let (first, second) = (circuit.bends[1].apex, circuit.bends[2].apex)
         /// The worst edge between the two apexes, and the fastest the road's middle moves sideways
         /// there against the line, metres a metre.
-        func link(_ options: TrackModel.Options) throws -> (worst: Double, rate: Double) {
+        func between(_ options: TrackModel.Options) throws -> (worst: Double, rate: Double) {
             let track = try Self.road(session, options: options)
             let errors = EdgeErrors(track, on: circuit)
-            let between =
+            let indices =
                 Self.index(at: first, on: circuit, in: track)...Self.index(at: second, on: circuit, in: track)
-            let middles = track.samples[between].map { ($0.rightWidth - $0.leftWidth) / 2 }
+            let middles = track.samples[indices].map { ($0.rightWidth - $0.leftWidth) / 2 }
             let rates = zip(middles, middles.dropFirst()).map { abs($1 - $0) / track.stepMeters }
-            return (between.map { errors.worst(at: $0) }.max() ?? 0, rates.max() ?? 0)
+            return (indices.map { errors.worst(at: $0) }.max() ?? 0, rates.max() ?? 0)
         }
         // As fast as the true middle moves against the line there.
-        let true4 = stride(from: first, to: second - 4, by: 1).map {
+        let trueRates = stride(from: first, to: second - 4, by: 1).map {
             abs(circuit.racingLine(at: $0 + 4) - circuit.racingLine(at: $0)) / 4
         }
-        let crossing = try #require(true4.max())
-        let road = try link(.init())
+        let crossing = try #require(trueRates.max())
+        let road = try between(.init())
         #expect(road.worst < 2.5, "\(road.worst) m")
         #expect(road.rate <= crossing, "\(road.rate) against \(crossing)")
-        // Sent to the outside of each on the way, the road would jump across the link.
-        var toTheOutside = TrackModel.Options()
-        toTheOutside.linkedCornerNearMeters = -1
-        toTheOutside.linkedCornerFarMeters = 0
-        let jumping = try link(toTheOutside)
+        // Run out to the outside of the first on the way, the road would jump across the link.
+        var runningOut = TrackModel.Options()
+        runningOut.linkedCornerFarMeters = 1
+        let jumping = try between(runningOut)
         #expect(jumping.rate > crossing && jumping.worst > 5)
-    }
-
-    @Test func onlyCloseCornersOppositeWaysAreAnS() {
-        func corner(_ start: Double, _ apex: Double, _ end: Double, right: Bool) -> Corner {
-            Corner(
-                startDistance: start, endDistance: end, apexDistance: apex, headingChangeDegrees: right ? 90 : -90,
-                lapLengthMeters: 1_000)
-        }
-        func position(_ corners: [Corner], at distance: Double) -> Double {
-            TrackModel.linePositions(for: corners, at: [distance], lap: 1_000, options: .init())[0]
-        }
-        let right = corner(100, 150, 200, right: true)
-        // 20 m between them: half way from apex to apex is half way across the road.
-        #expect(abs(position([right, corner(220, 270, 320, right: false)], at: 210) - 0.5) < 1e-9)
-        #expect(abs(position([right, corner(220, 270, 320, right: false)], at: 200) - 0.558) < 0.001)
-        // 200 m between them, or the same way: out to the outside edge first.
-        #expect(abs(position([right, corner(400, 450, 500, right: false)], at: 200) - 0.15) < 1e-9)
-        #expect(abs(position([right, corner(220, 270, 320, right: true)], at: 210) - 0.15) < 1e-9)
-        // The last corner and the first, across the finish line.
-        let across = [corner(10, 60, 110, right: false), corner(890, 940, 990, right: true)]
-        #expect(abs(position(across, at: 0) - 0.5) < 1e-9)
-        #expect(abs(position(across, at: 110) - 0.85) < 1e-9, "a left-hander's outside is the right")
     }
 
     /// The nearer the next corner the other way, the less of the road a corner's exit runs out over.
@@ -171,26 +146,30 @@ extension TrackModelTests {
                 startDistance: start, endDistance: start + 100, apexDistance: start + 50,
                 headingChangeDegrees: right ? 90 : -90, lapLengthMeters: 1_000)
         }
-        let links = [60.0, 90, 125, 160, 190]
+        func positions(_ corners: [Corner], at distances: [Double]) -> [Double] {
+            TrackModel.linePositions(for: corners, at: distances, lap: 1_000, options: .init())
+        }
+        let links = [1.0, 40, 100, 160, 199]
         for right in [true, false] {
-            /// How far from the corner's outside edge its exit is, and where the next is entered.
-            let places = links.map { link in
-                TrackModel.linePositions(
-                    for: [corner(100, right: right), corner(200 + link, right: !right)], at: [200, 200 + link],
-                    lap: 1_000, options: .init()
-                ).map { right ? $0 : 1 - $0 }
+            /// How far from the first corner's outside edge its exit is, and the next one's entry.
+            func places(link: Double, nextRight: Bool) -> [Double] {
+                positions([corner(100, right: right), corner(200 + link, right: nextRight)], at: [200, 200 + link])
+                    .map { right ? $0 : 1 - $0 }
             }
-            let exits = places.map { $0[0] }
+            let linked = links.map { places(link: $0, nextRight: !right) }
+            let exits = linked.map { $0[0] }
             #expect(exits.allSatisfy { $0 > 0.15 && $0 < 0.85 }, "\(exits)")
             #expect(zip(exits, exits.dropFirst()).allSatisfy { $0 > $1 }, "\(exits)")
-            #expect(abs(exits[2] - 0.5) < 1e-9, "half way between 50 and 200 m")
-            // The next corner's outside is the side the line is already on.
-            #expect(places.allSatisfy { abs($0[1] - 0.85) < 1e-9 })
+            #expect(abs(exits[2] - 0.5) < 1e-9, "half way to 200 m, half way across the road")
+            // The next corner's outside is the side the line is already on, however near it is.
+            #expect(linked.allSatisfy { abs($0[1] - 0.85) < 1e-9 })
+            // Far enough off, or the same way, the corner is driven as if it stood alone.
+            #expect(abs(places(link: 200, nextRight: !right)[0] - 0.15) < 1e-9)
+            #expect(abs(places(link: 40, nextRight: right)[0] - 0.15) < 1e-9)
         }
-        // Across the finish line, 125 m from the last corner to the first.
-        let across = [corner(25, right: false), corner(800, right: true)]
-        let exit = TrackModel.linePositions(for: across, at: [900], lap: 1_000, options: .init())[0]
-        #expect(abs(exit - 0.5) < 1e-9)
+        // Across the finish line, 100 m from the last corner to the first.
+        let across = [corner(25, right: false), corner(825, right: true)]
+        #expect(abs(positions(across, at: [925])[0] - 0.5) < 1e-9)
     }
 
     @Test func oneLapAloneIsPlacedByItsCorners() throws {

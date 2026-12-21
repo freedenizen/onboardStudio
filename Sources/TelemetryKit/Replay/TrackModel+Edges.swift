@@ -73,9 +73,9 @@ extension TrackModel {
     /// by the outside edge where a corner begins and ends, by the inside edge at its apex, and moving
     /// evenly between those places, along the straights too. In the middle with no corners.
     ///
-    /// The outside of a corner's exit is the wrong side of the road for a corner the other way, so a
-    /// line does not run out to it with one coming: through an S it goes from apex to apex, and with
-    /// more road between the two it stays the nearer to the side it is on the sooner the next begins.
+    /// The inside edge of a corner is the outside edge of a corner the other way, so with one coming a
+    /// line has no reason to leave it: it holds that side until it turns in. The further off the next
+    /// corner is, the more of the road the exit runs out over.
     static func linePositions(for corners: [Corner], at distances: [Double], lap: Double, options: Options)
         -> [Double]
     {
@@ -87,28 +87,17 @@ extension TrackModel {
             anchors.append((ordered, turnsRight ? fromOutside : 1 - fromOutside))
         }
         func ahead(from: Double, to: Double) -> Double { to >= from ? to - from : to - from + lap }
-        /// How free the exit of `corner` is of the corner after it: 0 for the two halves of an S, 1
-        /// for a corner that stands alone.
-        func freedom(of corner: Corner, before next: Corner) -> Double {
-            guard corner.turnsRight != next.turnsRight else { return 1 }
-            let link = ahead(from: corner.endDistance, to: next.startDistance)
-            let (near, far) = (options.linkedCornerNearMeters, options.linkedCornerFarMeters)
-            return link <= near ? 0 : min((link - near) / max(far - near, 1), 1)
-        }
         for (index, corner) in corners.enumerated() {
             let apex = corner.apexDistance
             let right = corner.turnsRight
-            // The last corner comes before the first, across the finish line.
-            if freedom(of: corners[(index + corners.count - 1) % corners.count], before: corner) > 0 {
-                add(apex - ahead(from: corner.startDistance, to: apex), options.cornerEntryPosition, turnsRight: right)
-            }
+            // The first corner comes after the last, across the finish line.
+            let next = corners[(index + 1) % corners.count]
+            let link = ahead(from: corner.endDistance, to: next.startDistance)
+            let runOut = next.turnsRight == right ? 1 : min(link / max(options.linkedCornerFarMeters, 1), 1)
+            let exit = options.cornerApexPosition + (options.cornerEntryPosition - options.cornerApexPosition) * runOut
+            add(apex - ahead(from: corner.startDistance, to: apex), options.cornerEntryPosition, turnsRight: right)
             add(apex, options.cornerApexPosition, turnsRight: right)
-            let free = freedom(of: corner, before: corners[(index + 1) % corners.count])
-            if free > 0 {
-                let exit =
-                    options.cornerApexPosition + (options.cornerEntryPosition - options.cornerApexPosition) * free
-                add(apex + ahead(from: apex, to: corner.endDistance), exit, turnsRight: right)
-            }
+            add(apex + ahead(from: apex, to: corner.endDistance), exit, turnsRight: right)
         }
         guard let first = anchors.first, lap > 0 else { return [Double](repeating: 0.5, count: distances.count) }
         anchors.append((max(first.distance + lap, anchors[anchors.count - 1].distance), first.position))
