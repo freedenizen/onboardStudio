@@ -178,10 +178,59 @@ Channel members are named `channel_<deviceType>_<deviceId>_<canId>_<channelId>_<
   timestamps, `…_2_1` the distance at each sample, and `channel2_…_3` the values as `float64`.
   The distance member only repeats the GPS device's and is ignored.
 
-The archive carries **no names** for CAN channels, so one imports as `canbus:<id>` and the user
-says what it is in the attribute table. The data file's inspector counts them above **Map
-Attributes…** and says that RaceChrono's CSV export of the same session carries the names (#657;
-`UnnamedChannels`). The accelerometer's three channels come in as `x_acc`, `y_acc` and `z_acc`, the
+The archive holds **no names**, but the `<canId>` of a vehicle channel is RaceChrono's own number for
+it, the same whichever device it came from, and is three fields in one (#921;
+`RaceChronoChannelID`):
+
+| Bits | Field | Meaning |
+|---|---|---|
+| 0–14 | type | what is measured (the table below) |
+| 15–19 | position | 0 nowhere in particular, 1 rear, 2 front; other values occur and are not identified |
+| 20 and up | number | which of several alike, 0 when there is one |
+
+A vehicle channel of a known type gets the name RaceChrono's CSV v3 export gives it: the type's name,
+then `_rear` or `_front`, then `_<number>`. Type 1033 at position 2 is `brake_pressure_front`; type
+5000 with number 3 is `analog_3`. The value is stored in the CSV's own unit, so nothing is scaled.
+
+| Type | CSV name | Unit |
+|---|---|---|
+| 4 | `speed` | m/s |
+| 1001 | `steering_angle` | deg |
+| 1002 | `brake_pos` | % |
+| 1004 | `gear` | |
+| 1033 | `brake_pressure` | kPa |
+| 5000 | `analog` | |
+| 10024 | `rpm` | rpm |
+| 10025 | `throttle_pos` | % |
+| 10026 | `coolant_temp` | °C |
+| 10029 | `intake_temp` | °C |
+| 10031 | `air_temp` | °C |
+| 10040 | `vehicle_standards` | (the least certain: matched as a constant only) |
+| 10065 | `relative_throttle_pos` | % |
+| 10066 | `engine_oil_temp` | °C |
+
+The device type says where a channel came from: **12 is a CAN bus**, whose columns have the source
+`canbus`, and **5 is OBD-II**, whose columns have the source `obd` — as the CSV's source row has
+them. A named channel is read exactly as the CSV importer reads the column of that name and source,
+so the two files of one session offer the same columns and fill the same attributes. As in the CSV, a
+name can repeat (`speed` from the GPS and from the car, `rpm` from CAN and from OBD-II); the logger's
+own devices come first, so `speed` means the GPS's. A known type from any other device type gets its
+name and fills no attribute by itself.
+
+A type that is not in the table, or a known one at a position other than 0, 1 or 2, keeps its number:
+`canbus:<id>`, or `obd:<id>` from an OBD-II device, and the user says what it is in the attribute
+table. The *From* menu says what the number holds when it holds more than a type — *type 29033,
+front*. The data file's inspector counts the numbered channels above **Map Attributes…** and says
+that RaceChrono's CSV export of the same session carries the names (#657; `UnnamedChannels`).
+
+**To add a type**, export a session that recorded it both ways, import the two, and find the CSV
+column whose values are the numbered channel's at the same times; check that it is the only one, and
+on more than one session when the channel barely moves. Add it to `RaceChronoChannelTypes` and to
+this table; `RCZReferenceTests` then holds the name to the CSV's values. Never add one from its range
+alone. A project saved before a type was known would find its channel renamed, so a type added after
+#921 needs a schema step as that one did (`legacyNumberedChannels`, `docs/project-format.md`).
+
+The accelerometer's three channels come in as `x_acc`, `y_acc` and `z_acc`, the
 device's own axes: the archive does not say how the logger was mounted, so neither lateral nor
 longitudinal G is derived from them, and the same notice says to map two of them until both are
 mapped. The attribute window offers the likeliest axis for each first, read against the GPS's

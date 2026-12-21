@@ -35,7 +35,7 @@ struct CornerLabelsInTurnOrderMigrationTests {
         let project = Project(displayObjects: [map])
         let old = try saved(before: try project.encoded(), versionKey: "schemaVersion", version: 15)
         let opened = try Project.decode(old)
-        #expect(opened.schemaVersion == Project.currentSchemaVersion && Project.currentSchemaVersion == 16)
+        #expect(opened.schemaVersion == Project.currentSchemaVersion)
         let params = try #require(mapParams(opened.displayObjects.first?.kind))
         #expect(params.legacyCornerLabelsInTurnOrder)
         #expect(!params.legacyCornerLabelsOnApex, "schema 13 already put numbers beside the line")

@@ -68,14 +68,7 @@ extension ProjectCompiler {
         options.reversedRoles = reversedRoles
         options.turnNames = settings.turnNames
         options.turnsSetByHand = settings.turnsSetByHand
-        options.legacyCornersPerLap = settings.legacyCornersPerLap
-        options.legacyCornersOnlyDropped = settings.legacyCornersOnlyDropped
-        options.legacyExactDistances = settings.legacyExactDistances
-        options.legacyNoGripNotes = settings.legacyNoGripNotes
-        options.legacyGapAtReferenceEnd = settings.legacyGapAtReferenceEnd
-        options.legacyMappedGUnchecked = settings.legacyMappedGUnchecked
-        options.legacyGripUsedUnchecked = settings.legacyGripUsedUnchecked
-        options.legacyGripTurnsAsRecorded = settings.legacyGripTurnsAsRecorded
+        keepEarlierReadings(of: settings, in: &options)
         var session: TelemetrySession
         if let importerID = settings.importerID {
             guard let importer = FormatDetector.importers.first(where: { type(of: $0).id == importerID }) else {
@@ -90,6 +83,19 @@ extension ProjectCompiler {
         // What the user sent where, for Coaching to say whether Map Attributes can help (#818).
         session.mappedByUser = Set(sourceColumns.keys).union(overrides.values)
         return session
+    }
+
+    /// What an input of a project saved by an earlier build keeps reading as that build did.
+    private static func keepEarlierReadings(of settings: DataInputSettings, in options: inout SessionBuilder.Options) {
+        options.legacyCornersPerLap = settings.legacyCornersPerLap
+        options.legacyCornersOnlyDropped = settings.legacyCornersOnlyDropped
+        options.legacyExactDistances = settings.legacyExactDistances
+        options.legacyNoGripNotes = settings.legacyNoGripNotes
+        options.legacyGapAtReferenceEnd = settings.legacyGapAtReferenceEnd
+        options.legacyMappedGUnchecked = settings.legacyMappedGUnchecked
+        options.legacyGripUsedUnchecked = settings.legacyGripUsedUnchecked
+        options.legacyGripTurnsAsRecorded = settings.legacyGripTurnsAsRecorded
+        options.legacyNumberedChannels = settings.legacyNumberedChannels
     }
 
     /// Leaves the speed readings inside the stretches where the GPS was unsound out of what the

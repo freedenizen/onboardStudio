@@ -1,14 +1,22 @@
 import Foundation
 
-/// Channels a file had no name for: CAN channels known only by the logger's own number, as a
-/// RaceChrono `.rcz` archive carries them (#111). They bind to nothing until the driver says what
+/// Channels a file had no name for: a car's channels, from its CAN bus or an OBD-II reader, known
+/// only by the logger's own number, as a RaceChrono `.rcz` archive carries those whose number is
+/// not understood (#111, #921). They bind to nothing until the driver says what
 /// each is, and nothing said so: a project from such a session had a dead tachometer, a dead gear
 /// readout and empty Throttle and Brake panels, with no word of why (#657).
 public enum UnnamedChannels {
     /// Whether `role` is a channel named by a number alone.
     public static func isUnnamed(_ role: ChannelRole) -> Bool {
-        guard case .canbus(let id) = role else { return false }
-        return !id.isEmpty && id.allSatisfy(\.isNumber)
+        number(of: role) != nil
+    }
+
+    /// The number a channel with no name is known by; `nil` for any other channel.
+    static func number(of role: ChannelRole) -> String? {
+        switch role {
+        case .canbus(let id), .obd(let id): !id.isEmpty && id.allSatisfy(\.isNumber) ? id : nil
+        default: nil
+        }
     }
 
     /// How many of a session's channels have no name.
@@ -67,7 +75,12 @@ public enum UnnamedChannels {
     /// The notice for `session`, saying that the CSV export carries the names when the file is a
     /// RaceChrono archive: what the data file's inspector and the attribute window both say (#755).
     public static func notice(for session: TelemetrySession) -> String? {
-        notice(for: session, namesInCSV: session.info.sourceFormat == "RaceChrono archive")
+        notice(for: session, namesInCSV: isRaceChronoArchive(session))
+    }
+
+    /// Whether the session came from a RaceChrono archive, whose numbers are RaceChrono's own.
+    static func isRaceChronoArchive(_ session: TelemetrySession) -> Bool {
+        session.info.sourceFormat == "RaceChrono archive"
     }
 
     /// What tells a channel with no name apart where it is chosen (#755): its lowest and highest
@@ -95,6 +108,18 @@ public enum UnnamedChannels {
     public static func ranges(in session: TelemetrySession, locale: Locale = .current) -> [String: String] {
         session.orderedChannels.reduce(into: [:]) { ranges, channel in
             if let text = range(of: channel, locale: locale) { ranges[channel.name] = text }
+        }
+    }
+
+    /// What a RaceChrono archive's numbers say of each channel with no name (#921), by the column it
+    /// was read from: "type 4711, position 3", so that one kind of channel at four places on the car
+    /// reads as a set. Only the numbers with something to say, and only an archive's: another
+    /// logger's number is not put together that way.
+    public static func numberDetails(in session: TelemetrySession) -> [String: String] {
+        guard isRaceChronoArchive(session) else { return [:] }
+        return session.orderedChannels.reduce(into: [:]) { details, channel in
+            guard let id = number(of: channel.role).flatMap({ Int($0) }) else { return }
+            details[channel.name] = RaceChronoChannelID(id)?.detail
         }
     }
 }

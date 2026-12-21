@@ -43,10 +43,12 @@ public enum SourceColumnList {
         return trimmed[trimmed.index(after: colon)...].trimmingCharacters(in: .whitespaces)
     }
 
-    /// What the menu shows beside each column: its range when the file gave it no name (#755),
-    /// and what tells apart a name the file repeats.
+    /// What the menu shows beside each column: its range when the file gave it no name (#755), what
+    /// its number says of it (#921), and what tells apart a name the file repeats.
     public static func details(in session: TelemetrySession, locale: Locale = .current) -> [String: String] {
-        UnnamedChannels.ranges(in: session, locale: locale).merging(repeats(in: session)) { "\($0) · \($1)" }
+        UnnamedChannels.ranges(in: session, locale: locale)
+            .merging(UnnamedChannels.numberDetails(in: session)) { "\($0) · \($1)" }
+            .merging(repeats(in: session)) { "\($0) · \($1)" }
     }
 
     /// The columns a typed text leaves, as the column menu and the suggestions under the field

@@ -15,6 +15,10 @@ public struct ChannelSummary: Hashable, Sendable {
     /// and wants inverting. Computed where the samples live (`TurnDirection`), because this type
     /// is deliberately dependency-free.
     public var rightTurnCorrelation: Double?
+    /// What builds before called this channel (#921): `canbus:10024` for the `rpm` of a RaceChrono
+    /// archive. An object from a template or a style made then is moved to the name it has now
+    /// (`Project.followRenamedChannels`).
+    public var earlierIdentifiers: [String] = []
 
     public init(
         identifier: String,

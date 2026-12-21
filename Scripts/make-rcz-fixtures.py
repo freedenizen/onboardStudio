@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""Writes the RaceChrono archive fixtures (#68, #921), every value of them invented.
+
+Tests/Fixtures/session.rcz: a GPS, an accelerometer, a gyro and a CAN-bus logger whose two channels
+are of types RaceChronoChannelTypes does not know, so they come in as numbers: one that climbs as
+an engine speed does (29001) and one that is off and then on as a brake is (94569, which is type
+29033 at position 2).
+
+Tests/Fixtures/.archives/named-channels.rcz: vehicle channels whose types are known, beside ones
+that are not, from a CAN-bus logger (device type 12), an OBD-II reader (5) and a device of a type
+not met yet (7). The CAN bus comes before the GPS in the zip. In a hidden folder, as .circuit is,
+so tests that add every fixture as a track day are unchanged.
+
+A channel's id is its type + (position << 15) + (number << 20); docs/formats.md has the layout.
+Deterministic: run it again and the files do not change."""
+import json
+import math
+import os
+import struct
+import zipfile
+
+START = 1787528100000
+FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "Tests", "Fixtures")
+
+
+def channel_id(kind, position=0, number=0):
+    return kind + (position << 15) + (number << 20)
+
+
+def packed(code, values):
+    return struct.pack("<%d%s" % (len(values), code), *values)
+
+
+def int64s(values):
+    return packed("q", values)
+
+
+def int32s(values):
+    return packed("i", [int(v) for v in values])
+
+
+def gps(device=100, count=40):
+    """40 ms apart, north at 28 to 34 m/s."""
+    steps = range(count)
+    prefix = "channel_1_%d_0_" % device
+    positions = [v for i in steps for v in (228966150 + 150 * i, -734724000)]
+    return [
+        (prefix + "1_1", int64s([START + 40 * i for i in steps])),
+        (prefix + "2_1", int64s([1120 * i for i in steps])),
+        (prefix + "3_1", int32s(positions)),
+        (prefix + "4_0", int32s([28000 + i * 6000 / (count - 1) for i in steps])),
+        (prefix + "5_0", int32s([12000 + 50 * i for i in steps])),
+        (prefix + "6_0", int32s([90000 + 100 * i for i in steps])),
+        (prefix + "46_0", int32s([92000] * count)),
+        (prefix + "30002_0", int32s([13] * count)),
+        (prefix + "30003_0", int32s([3] * count)),
+        (prefix + "30007_0", int32s([400] * count)),
+    ]
+
+
+def imu(kind, device, channel, values):
+    """One more record than the GPS has, as a real accelerometer or gyro may."""
+    prefix = "channel_%d_%d_0_" % (kind, device)
+    return [
+        (prefix + "1_1", int64s([START + 40 * i for i in range(len(values))])),
+        (prefix + "%d_0" % channel, int32s(values)),
+    ]
+
+
+def imu_distance(kind, device, count=41):
+    """The GPS's distance again, on this device's clock (#789)."""
+    return [("channel_%d_%d_0_2_1" % (kind, device), int64s([1120 * min(i, 39) for i in range(count)]))]
+
+
+def vehicle(kind, device, channel, values, step=100, metres=1000):
+    """A CAN bus's or an OBD-II reader's channel: its own times and distances, and float64 values."""
+    prefix = "channel_%d_%d_%d_" % (kind, device, channel)
+    return [
+        (prefix + "1_1", int64s([START + step * i for i in range(len(values))])),
+        (prefix + "2_1", int64s([metres * i for i in range(len(values))])),
+        ("channel2_%d_%d_%d_%d_3" % (kind, device, channel, channel), packed("d", values)),
+    ]
+
+
+def descriptions(devices):
+    session = {
+        "version": 1, "trackId": 301, "trackName": "Synthetic", "firstTimestamp": START,
+        "latestTimestamp": START + 1560, "lengthDistance": 43680, "lengthTime": 1560, "bestLaptime": 800,
+        "optimalLaptime": 760, "firstPositionLatitude": 228966150, "firstPositionLongitude": -734724000,
+        "laps": [
+            {"number": 1, "startTimestamp": START, "finishTimestamp": START + 800, "isInvalid": False},
+            {"number": 2, "startTimestamp": START + 800, "finishTimestamp": START + 1560, "isInvalid": True},
+        ],
+    }
+    fragment = {
+        "version": 1, "firstTimestamp": START, "primaryGpsDeviceIndex": 100, "imuAccDevice": 101,
+        "imuGyroDevice": 102, "devices": {"items": devices},
+    }
+    return [
+        ("session.json", json.dumps(session).encode()),
+        ("trackId.json", json.dumps({"id": 301}).encode()),
+        ("sessionfragment.json", json.dumps(fragment).encode()),
+    ]
+
+
+def write(path, members):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in members:
+            info = zipfile.ZipInfo(name, date_time=(2026, 9, 22, 11, 42, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, data)
+
+
+def session():
+    devices = [
+        {"id": 100, "model": 121, "type": 1}, {"id": 101, "model": 121, "type": 2},
+        {"id": 102, "model": 121, "type": 3}, {"id": 200, "model": 404, "type": 12},
+    ]
+    return (
+        descriptions(devices)
+        + gps()
+        + imu(2, 101, 9, [4000 * math.sin(i / 6) for i in range(41)])
+        + imu(3, 102, 14, [3000 * math.cos(i / 5) for i in range(41)])
+        + vehicle(12, 200, channel_id(29033, position=2), [0.0] * 8 + [11200.0] * 8)
+        + vehicle(12, 200, channel_id(29001), [4100.0 + 40 * i for i in range(32)], step=50, metres=500)
+        + imu_distance(2, 101)
+        + imu_distance(3, 102)
+    )
+
+
+def named_channels():
+    devices = [
+        {"id": 200, "model": 404, "type": 12}, {"id": 100, "model": 121, "type": 1},
+        {"id": 201, "model": 405, "type": 5}, {"id": 202, "model": 406, "type": 7},
+    ]
+
+    def ramp(first, step):
+        return [float(first + step * i) for i in range(16)]
+
+    can = [
+        (channel_id(4), ramp(28, 0.5)),  # the car's own speed, beside the GPS's
+        (channel_id(1004), [3.0] * 8 + [4.0] * 8),
+        (channel_id(10024), ramp(4100, 40)),
+        (channel_id(1033, position=1), ramp(0, 90)),
+        (channel_id(1033, position=2), ramp(0, 150)),
+        (channel_id(5000, number=1), ramp(1, 0.1)),
+        (channel_id(5000, number=2), ramp(2, 0.1)),
+        (channel_id(5000, number=3), ramp(3, 0.1)),
+        (channel_id(29001), ramp(10, 1)),  # a type not known
+        # Four of a type not known, at four positions not identified, as four wheels might be.
+        (channel_id(29050, position=3), ramp(30, 1)),
+        (channel_id(29050, position=4), ramp(40, 1)),
+        (channel_id(29050, position=5), ramp(50, 1)),
+        (channel_id(29050, position=6), ramp(60, 1)),
+        # A type that is known, at a position that is not.
+        (channel_id(10026, position=3), ramp(70, 1)),
+    ]
+    obd = [
+        (channel_id(10024), ramp(4110, 40)),  # a second RPM
+        (channel_id(10025), ramp(0, 5)),
+        (channel_id(10026), ramp(80, 0.2)),
+        (channel_id(29002, number=2), ramp(20, 1)),
+    ]
+    other = [(channel_id(10066), ramp(95, 0.2)), (channel_id(29003), ramp(5, 1))]
+    members = descriptions(devices)
+    for channel, values in can:
+        members += vehicle(12, 200, channel, values)
+    members += gps()
+    for channel, values in obd:
+        members += vehicle(5, 201, channel, values)
+    for channel, values in other:
+        members += vehicle(7, 202, channel, values)
+    return members
+
+
+write(os.path.join(FIXTURES, "session.rcz"), session())
+write(os.path.join(FIXTURES, ".archives", "named-channels.rcz"), named_channels())

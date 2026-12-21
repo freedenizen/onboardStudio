@@ -112,12 +112,37 @@ extension Project {
 }
 
 extension Project {
+    /// Moves objects naming a channel by what an earlier build called it to the name it has now
+    /// (#921): a template, a style or a copied object made when a RaceChrono archive's RPM was
+    /// `canbus:10024`. Nothing in a project saved then, whose data is still read under those names.
+    /// Returns the labels of the objects it moved.
+    @discardableResult
+    public mutating func followRenamedChannels(_ channels: [InputID: [ChannelSummary]]) -> [String] {
+        var moved: [String] = []
+        for index in displayObjects.indices {
+            let object = displayObjects[index]
+            guard let inputID = object.inputID, let available = channels[inputID] else { continue }
+            let offered = Set(available.map(\.identifier))
+            var names: [String: String] = [:]
+            for channel in available {
+                for earlier in channel.earlierIdentifiers where !offered.contains(earlier) {
+                    names[earlier] = channel.identifier
+                }
+            }
+            guard !names.isEmpty else { continue }
+            displayObjects[index].kind.renameChannels { names[$0] ?? $0 }
+            if displayObjects[index].kind != object.kind { moved.append(object.label) }
+        }
+        return moved
+    }
+
     /// Gives lights and steering wheels that have no channel yet the one their data input offers
     /// (templates and object presets name none, because every logger names them differently).
     /// Returns the labels of the objects it bound.
     @discardableResult
     public mutating func bindEmptyChannels(_ channels: [InputID: [ChannelSummary]]) -> [String] {
-        var bound: [String] = []
+        // First, so an object that named its channel keeps it rather than being given another.
+        var bound = followRenamedChannels(channels)
         for index in displayObjects.indices {
             let object = displayObjects[index]
             guard let inputID = object.inputID, let available = channels[inputID], !available.isEmpty else { continue }

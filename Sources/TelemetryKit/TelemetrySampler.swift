@@ -3,12 +3,15 @@ public struct TelemetrySample: Sendable, Equatable {
     public let time: Double
     public let values: [ChannelRole: Double]
     public let lapTiming: LapTiming
+    /// The session's channels by the role an earlier build gave them (`TelemetrySession`).
+    var earlierRoles: [ChannelRole: ChannelRole] = [:]
 
-    /// Falls back to the role's `legacyAlias` (see `TelemetrySession.subscript`).
+    /// Falls back to the role's `legacyAlias`, then to `earlierRoles` (see
+    /// `TelemetrySession.subscript`).
     public subscript(role: ChannelRole) -> Double? {
         if let value = values[role] { return value }
-        guard let alias = role.legacyAlias else { return nil }
-        return values[alias]
+        if let value = role.legacyAlias.flatMap({ values[$0] }) { return value }
+        return earlierRoles[role].flatMap { values[$0] }
     }
 }
 
@@ -35,6 +38,8 @@ public struct TelemetrySampler: Sendable {
             let value = session.shownReadings[role].map { $0.value(at: time) } ?? channel.value(at: time)
             if let value { values[role] = value }
         }
-        return TelemetrySample(time: time, values: values, lapTiming: LapTiming.resolve(at: time, laps: session.laps))
+        return TelemetrySample(
+            time: time, values: values, lapTiming: LapTiming.resolve(at: time, laps: session.laps),
+            earlierRoles: session.earlierRoles)
     }
 }

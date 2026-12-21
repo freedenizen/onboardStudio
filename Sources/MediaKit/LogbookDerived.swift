@@ -54,7 +54,11 @@ public enum LogbookDerived {
         else { return result }
         // The personal best is this very session: the session best already measures it.
         if let own = try? LogbookEntry.hash(of: url).hex, own == entry.file.contentHash { return result }
-        guard let other = try? ProjectCompiler.importData(at: file, settings: entry.readingSettings),
+        // As the project reads its own data: one saved before an archive's channels had names draws
+        // the personal best without them, as it did (#921).
+        var settings = entry.readingSettings
+        settings.legacyNumberedChannels = input.dataSettings?.legacyNumberedChannels ?? false
+        guard let other = try? ProjectCompiler.importData(at: file, settings: settings),
             let lap = other.laps.first(where: { $0.number == best.lapNumber }) ?? LapDeltas.sessionBest(in: other),
             let profile = LapProfile(lap: lap, in: other)
         else { return result }
