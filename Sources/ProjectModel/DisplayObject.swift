@@ -326,6 +326,11 @@ public enum DisplayObjectKind: Hashable, Codable, Sendable {
         case .trackMap(var params):
             params.colorChannel = params.colorChannel.map(name)
             self = .trackMap(params)
+        case .image(var params):
+            params.rotationChannel = params.rotationChannel.map(name)
+            params.opacityChannel = params.opacityChannel.map(name)
+            params.flashChannel = params.flashChannel.map(name)
+            self = .image(params)
         default:
             break
         }

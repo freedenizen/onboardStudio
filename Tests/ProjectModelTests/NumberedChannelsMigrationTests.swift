@@ -72,6 +72,7 @@ struct NumberedChannelsMigrationTests {
             .bar(BarParams(channel: channel)), .textData(TextDataParams(channel: channel, label: "")),
             .gear(GearParams(channel: channel)), .indicator(IndicatorParams(channel: channel)),
             .steeringWheel(SteeringWheelParams(channel: channel)), .graph(graph), .gForce(plot), .trackMap(map),
+            .image(ImageObjectParams(rotationChannel: channel, opacityChannel: channel, flashChannel: channel)),
         ]
     }
 
@@ -86,6 +87,28 @@ struct NumberedChannelsMigrationTests {
         #expect(try Project.decode(Data(renamed.utf8)) == project)
         #expect(project.objectsWithoutData(Self.channels()).isEmpty)
         #expect(project.followRenamedChannels(Self.channels()).isEmpty, "once")
+    }
+
+    /// An image object's own input is its picture; its channels are the first data input's.
+    @Test func anImageFollowsTheChannelsOfTheDataItReads() {
+        let picture = Input(
+            label: "needle", source: MediaReference(path: "needle.png"), kind: .image(ImageInputSettings()))
+        func image(_ params: ImageObjectParams) -> DisplayObject {
+            DisplayObject(label: "Needle", inputID: picture.id, frame: .full, kind: .image(params))
+        }
+        let old = ImageObjectParams(
+            rotationChannel: "canbus:10024", degreesPerUnit: 0.03, opacityChannel: "canbus:10024",
+            flashChannel: "canbus:10024", flashThreshold: 6500)
+        let still = image(ImageObjectParams(rotation: 12))
+        var project = Project(inputs: [picture, Self.input], displayObjects: [image(old), still])
+        #expect(project.followRenamedChannels(Self.channels()) == ["Needle"], "the still one is not reported")
+        #expect(
+            project.displayObjects[0].kind
+                == .image(
+                    ImageObjectParams(
+                        rotationChannel: "rpm", degreesPerUnit: 0.03, opacityChannel: "rpm", flashChannel: "rpm",
+                        flashThreshold: 6500)))
+        #expect(project.displayObjects[1] == still)
     }
 
     /// Loading the data does it, before a light is given whatever channel the data suggests.

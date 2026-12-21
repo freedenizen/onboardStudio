@@ -112,6 +112,12 @@ extension Project {
 }
 
 extension Project {
+    /// The data input an object reads: its own, except that an image object takes its picture
+    /// from an image input and its data from the first data input.
+    public func dataInputID(for object: DisplayObject) -> InputID? {
+        object.kind.needsImage ? dataInputs.first?.id : object.inputID
+    }
+
     /// Moves objects naming a channel by what an earlier build called it to the name it has now
     /// (#921): a template, a style or a copied object made when a RaceChrono archive's RPM was
     /// `canbus:10024`. Nothing in a project saved then, whose data is still read under those names.
@@ -121,7 +127,7 @@ extension Project {
         var moved: [String] = []
         for index in displayObjects.indices {
             let object = displayObjects[index]
-            guard let inputID = object.inputID, let available = channels[inputID] else { continue }
+            guard let inputID = dataInputID(for: object), let available = channels[inputID] else { continue }
             let offered = Set(available.map(\.identifier))
             var names: [String: String] = [:]
             for channel in available {
