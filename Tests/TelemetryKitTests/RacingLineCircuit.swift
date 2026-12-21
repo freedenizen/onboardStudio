@@ -7,8 +7,10 @@ import Foundation
 ///
 /// The road is straights and arcs. The line through a bend is the widest arc the road allows: it
 /// touches the outside edge where it turns in, the inside edge at the middle of the bend and the
-/// outside edge where it straightens, each less the margin a car needs, and crosses over on the
-/// straights when the next bend goes the other way.
+/// outside edge where it straightens, each less the margin a car needs. When the next bend goes the
+/// other way it leaves the one arc for the other along the straight line that touches both; where the
+/// two bends are too close together for such arcs they are an S, driven straight from the inside of
+/// one to the inside of the other.
 struct RacingLineCircuit {
     enum Piece {
         case straight(Double)
@@ -106,7 +108,25 @@ struct RacingLineCircuit {
         ])
     }
 
+    /// A right and a left of 60 degrees with `link` metres between them, on the way down a stadium.
+    static func ess(link: Double = 20) -> RacingLineCircuit {
+        let (radius, turn) = (60.0, Double.pi / 3)
+        // How far the S takes the road sideways and along, which the last bend and straight make up.
+        let sideways = 2 * radius * (1 - cos(turn)) + link * sin(turn)
+        let along = 2 * radius * sin(turn) + link * cos(turn)
+        return RacingLineCircuit([
+            .straight(200), .bend(180, radius: 80), .straight(150), .bend(60, radius: radius), .straight(link),
+            .bend(-60, radius: radius), .straight(150), .bend(180, radius: 80 - sideways / 2),
+            .straight(100 + along),
+        ])
+    }
+
     // MARK: - The line
+
+    /// Whether the line has no room to reach the outside between a bend and the one after it.
+    func isLinked(_ bend: Bend, to next: Bend) -> Bool {
+        bend.turnsRight != next.turnsRight && next.start - turnIn(next) < bend.end + turnIn(bend)
+    }
 
     /// The most the line leaves the road's centre by.
     private var reach: Double { halfWidth - margin }
@@ -116,30 +136,72 @@ struct RacingLineCircuit {
 
     /// Metres right of the road's centre the racing line is at `station` metres round it.
     func racingLine(at station: Double) -> Double {
-        for bend in bends {
-            let extra = turnIn(bend)
-            guard station >= bend.start - extra, station <= bend.end + extra else { continue }
-            let road = self.road(at: station)
-            let right = SIMD2(road.along.y, -road.along.x)
-            let outside = bend.turnsRight ? -right : right
-            // The line's arc: tangent to the outside on both straights, touching the inside at the apex.
-            let radius =
-                bend.radius + reach * (1 + cos(bend.halfAngle)) / (1 - cos(bend.halfAngle))
-            let middle = bend.centre - bend.outward * (radius - bend.radius + reach)
-            let offset = road.point - middle
-            let b = offset.x * outside.x + offset.y * outside.y
-            let c = offset.x * offset.x + offset.y * offset.y - radius * radius
-            let out = -b + max(0, b * b - c).squareRoot()
-            return bend.turnsRight ? -out : out
+        for (bend, next) in zip(bends, bends.dropFirst())
+        where bend.turnsRight != next.turnsRight && station >= bend.apex && station <= next.apex {
+            let linked = isLinked(bend, to: next)
+            let (from, to) = linked ? (inside(of: bend), inside(of: next)) : (widest(bend), widest(next))
+            if let crossing = crossing(from: from, to: to, at: station) { return crossing }
+            return offset(at: station, on: station < (bend.end + next.start) / 2 ? from : to)
         }
-        // On a straight: from the edge the last bend left it at to the one the next wants.
-        let after = bends.first { $0.start > station } ?? bends[0]
+        for bend in bends where station >= bend.start - turnIn(bend) && station <= bend.end + turnIn(bend) {
+            return offset(at: station, on: widest(bend))
+        }
+        // On a straight between two bends the same way: along the outside of both.
         let before = bends.last { $0.end < station } ?? bends[bends.count - 1]
-        let from = before.turnsRight ? -reach : reach
-        let to = after.turnsRight ? -reach : reach
-        let begin = before.end + turnIn(before)
-        let fraction = (station - begin) / max(after.start - turnIn(after) - begin, 1)
-        return from == to ? from : from + (to - from) * (1 - cos(.pi * min(max(fraction, 0), 1))) / 2
+        return before.turnsRight ? -reach : reach
+    }
+
+    private struct Arc {
+        let centre: SIMD2<Double>
+        let radius: Double
+        let turnsRight: Bool
+    }
+
+    /// The widest arc through a bend.
+    private func widest(_ bend: Bend) -> Arc {
+        let radius = bend.radius + reach * (1 + cos(bend.halfAngle)) / (1 - cos(bend.halfAngle))
+        return Arc(
+            centre: bend.centre - bend.outward * (radius - bend.radius + reach), radius: radius,
+            turnsRight: bend.turnsRight)
+    }
+
+    /// The arc along the inside of a bend.
+    private func inside(of bend: Bend) -> Arc {
+        Arc(centre: bend.centre, radius: bend.radius - reach, turnsRight: bend.turnsRight)
+    }
+
+    /// Where an arc crosses the road at `station`, metres right of the centre.
+    private func offset(at station: Double, on arc: Arc) -> Double {
+        let road = road(at: station)
+        let right = SIMD2(road.along.y, -road.along.x)
+        let outside = arc.turnsRight ? -right : right
+        let from = road.point - arc.centre
+        let b = from.x * outside.x + from.y * outside.y
+        let c = from.x * from.x + from.y * from.y - arc.radius * arc.radius
+        let out = -b + max(0, b * b - c).squareRoot()
+        return arc.turnsRight ? -out : out
+    }
+
+    /// Where the straight line touching two arcs that turn opposite ways crosses the road at
+    /// `station`; `nil` off the end of it, where the line is still on one of them.
+    private func crossing(from: Arc, to: Arc, at station: Double) -> Double? {
+        let between = to.centre - from.centre
+        let apart = (between.x * between.x + between.y * between.y).squareRoot()
+        guard apart > from.radius + to.radius else { return nil }
+        // Turned from the way between the centres to the first arc's radius at the touch.
+        let angle = acos((from.radius + to.radius) / apart) * (from.turnsRight ? 1 : -1)
+        let ahead = between / apart
+        let radial = SIMD2(
+            ahead.x * cos(angle) - ahead.y * sin(angle), ahead.x * sin(angle) + ahead.y * cos(angle))
+        let start = from.centre + radial * from.radius
+        let line = to.centre - radial * to.radius - start
+        let road = road(at: station)
+        let right = SIMD2(road.along.y, -road.along.x)
+        let away = start - road.point
+        let out = (away.x * line.y - away.y * line.x) / (right.x * line.y - right.y * line.x)
+        let reached = road.point + right * out - start
+        let along = (reached.x * line.x + reached.y * line.y) / (line.x * line.x + line.y * line.y)
+        return (0...1).contains(along) ? out : nil
     }
 
     /// `laps` laps at 30 m/s, the first exactly on the racing line and the rest within `wander`

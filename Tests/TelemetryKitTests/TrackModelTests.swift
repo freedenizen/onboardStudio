@@ -90,8 +90,8 @@ struct TrackModelTests {
         let alone = try #require(TrackModel.make(reference: reference)).sample(atDistance: 100)
         let straight = track.sample(atDistance: 100)
         #expect(alone.leftWidth < 3)
-        // 4 m is the far lap; the 0.95 quantile of two is 3.8 m, and the margin 1.4 m.
-        #expect(abs(straight.leftWidth - 5.2) < 0.1, "\(straight.leftWidth)")
+        // 4 m to the far lap, which counts as there are only two, and the margin of 1.4 m.
+        #expect(abs(straight.leftWidth - 5.4) < 0.1, "\(straight.leftWidth)")
         #expect(abs(straight.leftWidth + straight.rightWidth - TrackModel.Options().defaultWidth) < 0.1)
 
         // Altitude: a gentle hill once a lap, recorded with noise, comes out smooth and closed.

@@ -38,19 +38,24 @@ where the road is whether or not they are shown:
 - **Width.** The best lap is a racing line and not the middle of the road, so a sample has a width
   to its left and another to its right (#917, `TrackModel+Edges.swift`). They come from three things:
   - *What was driven.* `PositionMatcher.match` gives how far right or left of the line every lap ran at
-    each point. The 0.05 and 0.95 quantiles of those offsets, with the line itself and 1.4 m either
-    side for half a car, are the corridor that must be road. Quantiles, so one trip across the runoff
-    among many laps is not road; with a few laps they are nearly the least and the most, and such a
-    trip still moves the road.
+    each point. From the furthest left to the furthest right that at least one other lap came within
+    2 m of, with the line itself and 1.4 m either side for half a car, is the corridor that must be
+    road. So one lap by itself across the runoff is not road, in a session of three laps or of
+    thirty, except for the 2 m in which it is leaving the others or joining them again. Of two laps
+    nothing says which is the odd one, so both count.
   - *How wide a circuit is.* One width for the whole lap, as circuits state it: 12 m, the FIA's least
     for a new permanent circuit, or the corridor's own width (the 90th percentile of it round the lap)
     where that is more, up to 16 m.
   - *Where a racing line runs.* 0.15 of the way across from the outside edge where a corner begins and
     ends and 0.85 at its apex, from `CornerDetector`'s corners on the line, moving evenly between those
-    places and along the straights; the middle of the road on a lap with no corners.
+    places and along the straights; the middle of the road on a lap with no corners. Two corners
+    opposite ways with less than 40 m between them are an S: the outside of the first is the inside
+    of the second, so the line goes from apex to apex without the two places between. The 40 m is
+    between the corners as the detector finds them, which can be 5 to 35 m more than the road's own
+    link, because a line cut straight through an S bends for less of it.
 
   The road is that width in that place, moved the least that puts the corridor on it, or the
-  corridor itself where the laps spread wider. Each edge is smoothed over 40 m, and the inside edge
+  corridor itself where the laps spread wider. Each edge is smoothed over 20 m, and the inside edge
   of a bend is never further from the line than 0.8 of the bend's radius (a ribbon wider than that folds
   over itself). Every figure is a field of `TrackModel.Options`.
 
@@ -83,9 +88,11 @@ closed, `nearest` tells right from left, and two laps at 30 and 25 m/s stand 50 
 seconds with the gap the leader's speed says. The edges are tested on `RacingLineCircuit`, a 12 m
 road of known centre driven as racing lines: on a stadium the edges are within 1.5 m of the true ones at
 each bend's entry, apex and exit, and round the lap a sixth as far out as those of a ribbon of equal
-width about the same line. Quarter-turns of 40 m come out about 2 m out at the apex, because the
-smoothing is long beside them. One lap alone, laps to one side of the line, one excursion among many, laps
-spread wider than 12 m, a corner on the finish line, hairpins and a circuit with no corners each have
+width about the same line. An L of 40 m quarter-turns both ways is held to the same, and misses it at
+three places of eighteen (up to 2.2 m out), all beside its one bend to the left; the test names them. An S
+of 60 degrees each way with 20 m between is within 2.5 m from apex to apex. One lap alone, laps to one
+side of the line, one excursion among three laps or more, two laps wide together, laps spread wider than
+12 m, a corner on the finish line, hairpins and a circuit with no corners each have
 a test of their own.
 
 ## The scene (#414)

@@ -80,10 +80,12 @@ public struct TrackModel: Sendable {
         /// The widest the laps may make the circuit's one width. A stretch where the laps themselves
         /// spread further is still as wide as they were.
         public var maximumWidth: Double = 16
-        /// Where in the laps' offsets from the line the driven corridor begins and ends, as
-        /// quantiles: not the least and the most, so one trip across the runoff among many laps is
-        /// not road.
-        public var corridorQuantiles: ClosedRange<Double> = 0.05...0.95
+        /// How close another lap must have come to the lap furthest out for the road to reach it:
+        /// one lap by itself across the runoff is not road.
+        public var lapSupportMeters: Double = 2
+        /// How many laps there must be before one of them can be out by itself. With fewer, nothing
+        /// says which of them is the odd one, so all count.
+        public var lapsNeedingSupport: Int = 3
         /// Metres from the middle of the car, where the GPS is, to the edge it must be inside:
         /// half a car and a little.
         public var edgeMargin: Double = 1.4
@@ -94,8 +96,12 @@ public struct TrackModel: Sendable {
         public var cornerEntryPosition: Double = 0.15
         /// The same at the apex, still from the outside edge: near the inside one.
         public var cornerApexPosition: Double = 0.85
-        /// Moving average over each edge, so neither jumps.
-        public var widthSmoothingMeters: Double = 40
+        /// Two corners opposite ways with less than this between them are an S, which a line goes
+        /// through from apex to apex without reaching the outside edge between.
+        public var essLinkMeters: Double = 40
+        /// Moving average over each edge, so neither jumps. Much longer and the apex of a short
+        /// corner is averaged away.
+        public var widthSmoothingMeters: Double = 20
         /// How much of a bend's radius the road may reach to the inside of it; more would fold the
         /// ribbon over itself.
         public var insideRadiusFraction: Double = 0.8

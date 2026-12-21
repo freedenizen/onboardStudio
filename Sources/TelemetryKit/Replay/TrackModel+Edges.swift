@@ -40,8 +40,9 @@ extension TrackModel {
         return corridor.indices.map { Span(left: lefts[$0], right: rights[$0]).covering(corridor[$0]) }
     }
 
-    /// The strip the laps drove at each distance, half a car added either side. The line itself is
-    /// always in it; with no lap to measure it is the line alone.
+    /// The strip the laps drove at each distance, half a car added either side: out to the furthest
+    /// lap that another came near, so that one by itself off the road does not make road of it. The
+    /// line itself is always in it; with no lap to measure it is the line alone.
     static func corridor(of reference: LapProfile, laps: [LapProfile], at distances: [Double], options: Options)
         -> [Span]
     {
@@ -51,9 +52,13 @@ extension TrackModel {
         return distances.map { distance in
             let gridIndex = Int((distance / reference.stepMeters).rounded())
             let offsets = matches.map { $0[min(gridIndex, $0.count - 1)] }.sorted()
-            let low = quantile(options.corridorQuantiles.lowerBound, of: offsets) ?? 0
-            let high = quantile(options.corridorQuantiles.upperBound, of: offsets) ?? 0
-            return Span(left: min(low, 0) - options.edgeMargin, right: max(high, 0) + options.edgeMargin)
+            var (low, high) = (offsets.first, offsets.last)
+            if offsets.count >= options.lapsNeedingSupport {
+                // In order, the nearest lap to one is next to it.
+                let near = zip(offsets, offsets.dropFirst()).filter { $1 - $0 <= options.lapSupportMeters }
+                (low, high) = (near.first?.0, near.last?.1)
+            }
+            return Span(left: min(low ?? 0, 0) - options.edgeMargin, right: max(high ?? 0, 0) + options.edgeMargin)
         }
     }
 
@@ -66,7 +71,9 @@ extension TrackModel {
 
     /// How far across the road the line is at each distance, 0 at the left edge and 1 at the right:
     /// by the outside edge where a corner begins and ends, by the inside edge at its apex, and moving
-    /// evenly between those places, along the straights too. In the middle with no corners.
+    /// evenly between those places, along the straights too. Between the two corners of an S it moves
+    /// from apex to apex: the outside of one is the inside of the other, so a line that went to both
+    /// would cross the whole road on the short piece between them. In the middle with no corners.
     static func linePositions(for corners: [Corner], at distances: [Double], lap: Double, options: Options)
         -> [Double]
     {
@@ -78,12 +85,21 @@ extension TrackModel {
             anchors.append((ordered, turnsRight ? fromOutside : 1 - fromOutside))
         }
         func ahead(from: Double, to: Double) -> Double { to >= from ? to - from : to - from + lap }
-        for corner in corners {
+        func isEss(_ corner: Corner, _ next: Corner) -> Bool {
+            corner.turnsRight != next.turnsRight
+                && ahead(from: corner.endDistance, to: next.startDistance) < options.essLinkMeters
+        }
+        for (index, corner) in corners.enumerated() {
             let apex = corner.apexDistance
             let right = corner.turnsRight
-            add(apex - ahead(from: corner.startDistance, to: apex), options.cornerEntryPosition, turnsRight: right)
+            // The last corner comes before the first, across the finish line.
+            if !isEss(corners[(index + corners.count - 1) % corners.count], corner) {
+                add(apex - ahead(from: corner.startDistance, to: apex), options.cornerEntryPosition, turnsRight: right)
+            }
             add(apex, options.cornerApexPosition, turnsRight: right)
-            add(apex + ahead(from: apex, to: corner.endDistance), options.cornerEntryPosition, turnsRight: right)
+            if !isEss(corner, corners[(index + 1) % corners.count]) {
+                add(apex + ahead(from: apex, to: corner.endDistance), options.cornerEntryPosition, turnsRight: right)
+            }
         }
         guard let first = anchors.first, lap > 0 else { return [Double](repeating: 0.5, count: distances.count) }
         anchors.append((max(first.distance + lap, anchors[anchors.count - 1].distance), first.position))
