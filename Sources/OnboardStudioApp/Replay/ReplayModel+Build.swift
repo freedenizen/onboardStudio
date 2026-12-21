@@ -46,13 +46,15 @@ extension ReplayModel {
                 return
             }
             let cachedTrack = track?.key == homeGroup.id ? track?.model : nil
+            let bestLapNumber = homeGroup.bestLapNumber
             let sessions = picks.map {
                 ReplayPick(
                     groupID: $0.group.id, title: $0.group.title, subtitle: $0.group.subtitle, session: $0.group.session,
                     number: $0.choice.number, isHome: $0.group.isHome)
             }
             let built = await Task.detached(priority: .userInitiated) { () -> (track: TrackModel, laps: [ReplayLap])? in
-                Self.build(home: homeSession, picks: sessions, cachedTrack: cachedTrack)
+                Self.build(
+                    home: homeSession, bestLapNumber: bestLapNumber, picks: sessions, cachedTrack: cachedTrack)
             }.value
             guard generation == myGeneration else { return }
             guard let built else {
@@ -79,18 +81,17 @@ extension ReplayModel {
         scene?.apply(time: time, dt: 1)
     }
 
-    /// The road from the home session's quickest chosen lap (else its best), the laps on it.
-    nonisolated static func build(home: TelemetrySession, picks: [ReplayPick], cachedTrack: TrackModel?)
-        -> (track: TrackModel, laps: [ReplayLap])?
-    {
-        let roles = LapProfile.defaultRoles + [.altitude]
+    /// The channels a lap's profile needs to be shown.
+    nonisolated private static let shownRoles = LapProfile.defaultRoles + [.altitude]
+
+    /// The road from the home session's laps, the laps chosen on it.
+    nonisolated static func build(
+        home: TelemetrySession, bestLapNumber: Int?, picks: [ReplayPick], cachedTrack: TrackModel?
+    ) -> (track: TrackModel, laps: [ReplayLap])? {
         var profiles: [(profile: LapProfile, pick: ReplayPick)] = []
         for pick in picks {
             guard let session = pick.session, let lap = session.laps.first(where: { $0.number == pick.number }),
-                let end = lap.end,
-                let profile = LapProfile(
-                    window: .init(start: lap.start, end: end), in: session, label: "Lap \(lap.number)", stepMeters: 2,
-                    roles: roles, lapNumber: lap.number)
+                let profile = profile(of: lap, in: session, roles: shownRoles)
             else { continue }
             profiles.append((profile, pick))
         }
@@ -98,13 +99,12 @@ extension ReplayModel {
         if let cachedTrack {
             track = cachedTrack
         } else {
-            let homeLaps = profiles.filter(\.pick.isHome).map(\.profile)
-            let reference =
-                homeLaps.min { ($0.elapsed.last ?? .infinity) < ($1.elapsed.last ?? .infinity) }
-                ?? Self.bestLapProfile(of: home, roles: roles)
-            guard let reference, let made = TrackModel.make(reference: reference, laps: profiles.map(\.profile)) else {
-                return nil
-            }
+            let homeLaps = profiles.filter(\.pick.isHome).map { ($0.pick.number, $0.profile) }
+            guard
+                let made = road(
+                    of: home, bestLapNumber: bestLapNumber,
+                    profiled: Dictionary(homeLaps, uniquingKeysWith: { first, _ in first }))
+            else { return nil }
             track = made
         }
         let laps = profiles.compactMap { item -> ReplayLap? in
@@ -118,11 +118,31 @@ extension ReplayModel {
         return (track, laps)
     }
 
-    nonisolated static func bestLapProfile(of session: TelemetrySession, roles: [ChannelRole]) -> LapProfile? {
-        guard let best = LapDeltas.sessionBest(in: session), let end = best.end else { return nil }
+    /// The road along the home session's best lap, measured from every complete lap of the session
+    /// (#917): the laps on offer in the list, shown or not, so that which were ticked first does not
+    /// decide where the road is. Other sessions do not measure it, as each one's GPS has an offset of
+    /// its own. `profiled` are laps already read, by number, so none is read twice.
+    nonisolated static func road(of home: TelemetrySession, bestLapNumber: Int?, profiled: [Int: LapProfile])
+        -> TrackModel?
+    {
+        let laps = completeLaps(of: home)
+        guard
+            let best = laps.first(where: { $0.number == bestLapNumber })
+                ?? laps.min(by: { ($0.duration ?? .infinity) < ($1.duration ?? .infinity) }),
+            let reference = profiled[best.number] ?? profile(of: best, in: home, roles: shownRoles)
+        else { return nil }
+        // A lap that is only measured needs its position and nothing else.
+        let others = laps.filter { $0.number != best.number }.compactMap {
+            profiled[$0.number] ?? profile(of: $0, in: home, roles: [])
+        }
+        return TrackModel.make(reference: reference, laps: [reference] + others)
+    }
+
+    nonisolated static func profile(of lap: Lap, in session: TelemetrySession, roles: [ChannelRole]) -> LapProfile? {
+        guard let end = lap.end else { return nil }
         return LapProfile(
-            window: .init(start: best.start, end: end), in: session, label: "Lap \(best.number)", stepMeters: 2,
-            roles: roles, lapNumber: best.number)
+            window: .init(start: lap.start, end: end), in: session, label: "Lap \(lap.number)", stepMeters: 2,
+            roles: roles, lapNumber: lap.number)
     }
 
     /// A stable id for a lap of a group, so following it survives a rebuild.

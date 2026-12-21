@@ -1,14 +1,18 @@
 import Foundation
 
-/// A circuit as a road, built from one lap's GPS (#413): the centreline every few metres in
-/// metres east, north and up of the track's centre, how wide the road is there, where the kerbs
-/// are, and the corners — what a 3D view draws, and what a replay needs to put a car *on* the
-/// road rather than somewhere near it.
+/// A circuit as a road, built from one lap's GPS (#413): a line every few metres in metres east,
+/// north and up of the track's centre, how far the road reaches to its left and right, where the
+/// kerbs are, and the corners — what a 3D view draws, and what a replay needs to put a car *on*
+/// the road rather than somewhere near it.
 ///
-/// Nothing here comes from a map. The centreline is the reference lap's own line, the elevation
-/// its altitude channel smoothed (GPS altitude wanders by metres), the width the spread of every
-/// other lap's line about it, the kerbs the corners `CornerDetector` finds. A circuit the catalogue
-/// knows and one it does not build the same way.
+/// Nothing here comes from a map. The line is the reference lap's own, the elevation its altitude
+/// channel smoothed (GPS altitude wanders by metres), the kerbs the corners `CornerDetector` finds.
+/// The line is a racing line and not the middle of the road, so each side has its own width (#917):
+/// the road is a circuit's usual width, placed so the line is at the outside edge into a corner, at
+/// the inside edge at its apex and at the outside edge again on the way out, and then moved or
+/// widened wherever the laps driven on it say otherwise. That is an estimate. Laps show only the
+/// tarmac somebody used, so the true width, and an edge nobody went near, are not in it (#918). A
+/// circuit the catalogue knows and one it does not build the same way.
 public struct TrackModel: Sendable {
     /// Metres east and north of a fixed point: flat enough for a circuit, the same constants
     /// `PositionMatcher` and `LapDetector` use so a gate, a line and a road agree.
@@ -38,21 +42,27 @@ public struct TrackModel: Sendable {
         }
     }
 
-    /// One point of the centreline.
+    /// One point of the line the road is built along: the reference lap's, not the road's middle.
     public struct Sample: Sendable, Hashable {
         /// Metres east, north and up of the plane's origin.
         public var position: SIMD3<Double>
         /// Direction of travel, degrees clockwise from north.
         public var heading: Double
-        /// Metres from the centreline to either edge of the road.
-        public var halfWidth: Double
+        /// Metres from the line to the road's left edge, looking the way the lap goes.
+        public var leftWidth: Double
+        /// Metres from the line to the road's right edge.
+        public var rightWidth: Double
         public var kerbLeft: Bool
         public var kerbRight: Bool
 
-        public init(position: SIMD3<Double>, heading: Double, halfWidth: Double, kerbLeft: Bool, kerbRight: Bool) {
+        public init(
+            position: SIMD3<Double>, heading: Double, leftWidth: Double, rightWidth: Double, kerbLeft: Bool,
+            kerbRight: Bool
+        ) {
             self.position = position
             self.heading = heading
-            self.halfWidth = halfWidth
+            self.leftWidth = leftWidth
+            self.rightWidth = rightWidth
             self.kerbLeft = kerbLeft
             self.kerbRight = kerbRight
         }
@@ -62,16 +72,41 @@ public struct TrackModel: Sendable {
     }
 
     public struct Options: Sendable, Hashable {
-        /// Metres between centreline samples.
+        /// Metres between samples of the line.
         public var stepMeters: Double = 4
-        /// The road's half-width with no other lap to measure it from.
-        public var defaultHalfWidth: Double = 6
-        /// The narrowest and widest the measured road may be.
-        public var halfWidthRange: ClosedRange<Double> = 5...12
-        /// Metres added either side of the widest line driven.
-        public var widthMargin: Double = 2
-        /// Moving average over the measured width, so one wide moment does not bulge the road.
-        public var widthSmoothingMeters: Double = 40
+        /// The road's width where the laps do not show more: the least the FIA asks of a new
+        /// permanent circuit, and about what many club circuits state for the whole lap.
+        public var defaultWidth: Double = 12
+        /// The widest the laps may make the circuit's one width. A stretch where the laps themselves
+        /// spread further is still as wide as they were.
+        public var maximumWidth: Double = 16
+        /// How close another lap must have come to the lap furthest out for the road to reach it:
+        /// one lap by itself across the runoff is not road.
+        public var lapSupportMeters: Double = 2
+        /// How many laps there must be before one of them can be out by itself. With fewer, nothing
+        /// says which of them is the odd one, so all count.
+        public var lapsNeedingSupport: Int = 3
+        /// Metres from the middle of the car, where the GPS is, to the edge it must be inside:
+        /// half a car and a little.
+        public var edgeMargin: Double = 1.4
+        /// Which quantile of the corridor's width round the lap the circuit's width is read from.
+        public var circuitWidthQuantile: Double = 0.9
+        /// How far across the road, from its outside edge, the line is where a corner begins and
+        /// ends, as a fraction of the width.
+        public var cornerEntryPosition: Double = 0.15
+        /// The same at the apex, still from the outside edge: near the inside one.
+        public var cornerApexPosition: Double = 0.85
+        /// How far off a corner the other way must be for a corner's exit to run out to the outside
+        /// edge as if it stood alone. The nearer it is, the less the exit runs out.
+        public var linkedCornerFarMeters: Double = 200
+        /// Moving average over each edge, so neither jumps. Much longer and the apex of a short
+        /// corner is averaged away.
+        public var widthSmoothingMeters: Double = 20
+        /// How much of a bend's radius the road may reach to the inside of it; more would fold the
+        /// ribbon over itself.
+        public var insideRadiusFraction: Double = 0.8
+        /// The least the bend's limit leaves on the inside, so the line is always on the road.
+        public var minimumSideWidth: Double = 1
         /// Moving average over the altitude; GPS altitude is noisy by metres.
         public var elevationSmoothingMeters: Double = 80
         /// How far from the reference's line another lap may stray and still be the same road.
@@ -93,8 +128,10 @@ public struct TrackModel: Sendable {
     private let cells: [SIMD2<Int>: [Int]]
     private static let cellMeters = 20.0
 
-    /// The reference lap's line as the road. `laps` are the other lines driven on it, which set
-    /// the width; the reference itself may be among them. `nil` without position.
+    /// The road along the reference lap's line. `laps` are the lines driven on it, which measure
+    /// where the road must be; the reference itself may be among them. They should be laps of the
+    /// reference's own session, since each session's GPS has an offset of its own. `nil` without
+    /// position.
     public static func make(reference: LapProfile, laps: [LapProfile] = [], options: Options = Options())
         -> TrackModel?
     {
@@ -109,14 +146,17 @@ public struct TrackModel: Sendable {
             longitude0: longitudes.reduce(0, +) / Double(longitudes.count))
         guard let line = centreline(of: reference, at: distances, on: plane) else { return nil }
         let (ups, altitude0) = elevation(of: reference, at: distances, step: step, options: options)
-        let halfWidths = halfWidths(of: reference, laps: laps, at: distances, headings: line.headings, options: options)
         let corners = CornerDetector.corners(of: reference)
+        let edges = limited(
+            edges(of: reference, laps: laps, corners: corners, at: distances, options: options),
+            toTheInsideOf: line.headings, step: step, options: options)
         let length = Double(count) * step
         let kerbs = kerbs(for: corners, at: distances, lap: length)
         let samples = (0..<count).map { index in
             Sample(
                 position: SIMD3(line.points[index].x, line.points[index].y, ups[index]), heading: line.headings[index],
-                halfWidth: halfWidths[index], kerbLeft: kerbs.left[index], kerbRight: kerbs.right[index])
+                leftWidth: -edges[index].left, rightWidth: edges[index].right, kerbLeft: kerbs.left[index],
+                kerbRight: kerbs.right[index])
         }
         return TrackModel(
             plane: Plane(latitude0: plane.latitude0, longitude0: plane.longitude0, altitude0: altitude0),
@@ -143,7 +183,7 @@ public struct TrackModel: Sendable {
         self.cells = cells
     }
 
-    /// The centreline `distance` metres round the lap (wrapping), interpolated between samples.
+    /// The line and its road `distance` metres round the lap (wrapping), interpolated between samples.
     public func sample(atDistance distance: Double) -> Sample {
         let count = samples.count
         guard count > 1 else { return samples[0] }
@@ -160,12 +200,13 @@ public struct TrackModel: Sendable {
         return Sample(
             position: a.position + (b.position - a.position) * fraction,
             heading: (a.heading + turn * fraction + 360).truncatingRemainder(dividingBy: 360),
-            halfWidth: a.halfWidth + (b.halfWidth - a.halfWidth) * fraction, kerbLeft: a.kerbLeft,
+            leftWidth: a.leftWidth + (b.leftWidth - a.leftWidth) * fraction,
+            rightWidth: a.rightWidth + (b.rightWidth - a.rightWidth) * fraction, kerbLeft: a.kerbLeft,
             kerbRight: a.kerbRight)
     }
 
-    /// Where on the road a point is: metres round the lap of the nearest piece of centreline, and
-    /// metres right (+) or left (−) of it. Searched by cell, so a lap of points costs nothing much.
+    /// Where on the road a point is: metres round the lap of the nearest piece of the line, and
+    /// metres right (+) or left (−) of the line (not of the road's middle). Searched by cell, so a lap of points costs nothing much.
     public func nearest(to point: SIMD2<Double>) -> (distance: Double, lateral: Double) {
         let home = Self.cell(of: point)
         var nearIndex: Int?
@@ -263,43 +304,6 @@ extension TrackModel {
         }
         let altitude0 = smoothed.min() ?? 0
         return (smoothed.map { $0 - altitude0 }, altitude0)
-    }
-
-    /// The road's half-width at each distance: the widest any other line strays from the
-    /// reference, with a margin, smoothed, and never wider than the bend allows.
-    static func halfWidths(
-        of reference: LapProfile, laps: [LapProfile], at distances: [Double], headings: [Double], options: Options
-    ) -> [Double] {
-        let count = distances.count
-        let step = distances.count > 1 ? distances[1] - distances[0] : options.stepMeters
-        var spread = [Double](repeating: 0, count: count)
-        var measured = false
-        for lap in laps {
-            guard
-                let match = PositionMatcher.match(
-                    lap: lap, reference: reference, tolerance: options.matchToleranceMeters)
-            else { continue }
-            measured = true
-            for (index, distance) in distances.enumerated() {
-                let gridIndex = min(match.lateral.count - 1, Int((distance / reference.stepMeters).rounded()))
-                if gridIndex >= 0 { spread[index] = max(spread[index], abs(match.lateral[gridIndex])) }
-            }
-        }
-        var halfWidths = [Double](repeating: options.defaultHalfWidth, count: count)
-        if measured {
-            let range = options.halfWidthRange
-            halfWidths = circularMovingAverage(
-                spread.map { min(max($0 + options.widthMargin, range.lowerBound), range.upperBound) },
-                window: Int((options.widthSmoothingMeters / step).rounded()))
-        }
-        for index in halfWidths.indices {
-            // A ribbon wider than the bend's radius folds over itself on the inside.
-            var turn = abs(headings[(index + 1) % count] - headings[index])
-            if turn > 180 { turn = 360 - turn }
-            let radius = turn > 0.01 ? step / (turn * .pi / 180) : .infinity
-            halfWidths[index] = min(halfWidths[index], max(2, radius * 0.8))
-        }
-        return halfWidths
     }
 
     /// Kerbs at each distance: the inside of a corner from entry to apex, the outside from apex

@@ -33,8 +33,9 @@ struct TrackModelTests {
         let back = track.plane.coordinate(at: first.point)
         #expect(abs(back.latitude - (reference.latitude?[0] ?? 0)) < 1e-7)
         #expect(abs(back.longitude - (reference.longitude?[0] ?? 0)) < 1e-7)
-        // One lap, no other line: the default width everywhere on the straights.
-        #expect(abs(first.halfWidth - TrackModel.Options().defaultHalfWidth) < 0.01)
+        // One lap, no other line: the default width all the way round.
+        let width = TrackModel.Options().defaultWidth
+        #expect(track.samples.allSatisfy { abs($0.leftWidth + $0.rightWidth - width) < 0.01 })
         // Two bends, kerbs only inside them.
         #expect(track.corners.count == 2)
         for (index, sample) in track.samples.enumerated() {
@@ -56,6 +57,13 @@ struct TrackModelTests {
         #expect(abs(wrapped.position.x - plain.position.x) < 1e-6 && abs(wrapped.heading - plain.heading) < 1e-6)
         let half = track.sample(atDistance: track.stepMeters / 2)
         #expect(abs(half.position.x - (track.samples[0].position.x + track.samples[1].position.x) / 2) < 1e-6)
+        // Each side of the road is interpolated by itself: on the way into the bend the two differ.
+        let index = Int(track.corners[0].startDistance / track.stepMeters) + 3
+        let (a, b) = (track.samples[index], track.samples[index + 1])
+        let between = track.sample(atDistance: (Double(index) + 0.5) * track.stepMeters)
+        #expect(a.leftWidth != b.leftWidth && a.leftWidth != a.rightWidth)
+        #expect(abs(between.leftWidth - (a.leftWidth + b.leftWidth) / 2) < 1e-6)
+        #expect(abs(between.rightWidth - (a.rightWidth + b.rightWidth) / 2) < 1e-6)
         // A grid point is found at its own distance; a point to its right reads as right of the road.
         let at = 120.0
         let sample = track.sample(atDistance: at)
@@ -70,18 +78,21 @@ struct TrackModelTests {
         _ = track.nearest(to: SIMD2(5_000, 5_000))
     }
 
-    @Test func anotherLineWidensTheRoadAndAltitudeGivesItHills() throws {
+    @Test func anotherLineMovesTheRoadAndAltitudeGivesItHills() throws {
         // A second session on the same circuit driven 4 m to the north of the first: the road
-        // must be wide enough for both lines.
+        // must have both lines on it.
         let shifted = Self.shifted(Self.session, north: 4)
         let reference = try Self.profile(0)
         let other = try Self.profile(0, in: shifted)
         let track = try #require(TrackModel.make(reference: reference, laps: [reference, other]))
+        // Heading east, north is left. By itself the line would be near the left edge there, between
+        // two right-handers; the other line moves the road over to it, no wider than before.
+        let alone = try #require(TrackModel.make(reference: reference)).sample(atDistance: 100)
         let straight = track.sample(atDistance: 100)
-        #expect(straight.halfWidth > 5.9, "4 m of spread plus the margin: \(straight.halfWidth)")
-        #expect(straight.halfWidth <= TrackModel.Options().halfWidthRange.upperBound)
-        // The bends hold the width down to what their radius allows.
-        #expect(track.samples.allSatisfy { $0.halfWidth >= 2 })
+        #expect(alone.leftWidth < 3)
+        // 4 m to the far lap, which counts as there are only two, and the margin of 1.4 m.
+        #expect(abs(straight.leftWidth - 5.4) < 0.1, "\(straight.leftWidth)")
+        #expect(abs(straight.leftWidth + straight.rightWidth - TrackModel.Options().defaultWidth) < 0.1)
 
         // Altitude: a gentle hill once a lap, recorded with noise, comes out smooth and closed.
         let hilly = Self.withAltitude(Self.session)

@@ -168,8 +168,8 @@ public struct ReplayStyle: Sendable {
             // Outside the corner: the left edge of a right-hander.
             let heading = sample.heading * .pi / 180
             let right = SIMD3(cos(heading), -sin(heading), 0)
-            let outside = corner.turnsRight ? -right : right
-            let foot = sample.position + outside * (sample.halfWidth + 3)
+            let outside = corner.turnsRight ? -(sample.leftWidth + 3) : sample.rightWidth + 3
+            let foot = sample.position + right * outside
             guard let image = SceneImages.label("T\(index + 1)", color: RGBAColor(red: 1, green: 1, blue: 1)) else {
                 continue
             }
@@ -392,13 +392,13 @@ extension TrackScene {
         return node
     }
 
-    /// Camera posts every 150 m, 25 m to the left of the road, 4 m up.
+    /// Camera posts every 150 m, 25 m to the left of the road's edge, 4 m up.
     static func tracksidePosts(_ track: TrackModel) -> [SIMD3<Float>] {
         stride(from: 0.0, to: track.lengthMeters, by: 150).map { distance in
             let sample = track.sample(atDistance: distance)
             let heading = sample.heading * .pi / 180
             let right = SIMD3(cos(heading), -sin(heading), 0)
-            return SceneCoordinates.vector(sample.position - right * (sample.halfWidth + 25)) + SIMD3(0, 4, 0)
+            return SceneCoordinates.vector(sample.position - right * (sample.leftWidth + 25)) + SIMD3(0, 4, 0)
         }
     }
 }
