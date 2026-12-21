@@ -48,11 +48,13 @@ where the road is whether or not they are shown:
     where that is more, up to 16 m.
   - *Where a racing line runs.* 0.15 of the way across from the outside edge where a corner begins and
     ends and 0.85 at its apex, from `CornerDetector`'s corners on the line, moving evenly between those
-    places and along the straights; the middle of the road on a lap with no corners. Two corners
-    opposite ways with less than 40 m between them are an S: the outside of the first is the inside
-    of the second, so the line goes from apex to apex without the two places between. The 40 m is
-    between the corners as the detector finds them, which can be 5 to 35 m more than the road's own
-    link, because a line cut straight through an S bends for less of it.
+    places and along the straights; the middle of the road on a lap with no corners.
+    The outside of a corner's exit is the wrong side of the road for a corner the other way, so a line
+    does not run out to it with one coming. With up to 50 m between the two they are an S, and the line
+    goes from apex to apex without the places between. With 200 m or more the exit runs out as if the
+    corner stood alone. In between it runs out in proportion: at 125 m, to the middle of the road. The
+    distances are between the corners as the detector finds them, which can be much shorter or up to
+    35 m longer than the road's own link.
 
   The road is that width in that place, moved the least that puts the corridor on it, or the
   corridor itself where the laps spread wider. Each edge is smoothed over 20 m, and the inside edge
@@ -89,8 +91,9 @@ seconds with the gap the leader's speed says. The edges are tested on `RacingLin
 road of known centre driven as racing lines: on a stadium the edges are within 1.5 m of the true ones at
 each bend's entry, apex and exit, and round the lap a sixth as far out as those of a ribbon of equal
 width about the same line. An L of 40 m quarter-turns both ways is held to the same, and misses it at
-three places of eighteen (up to 2.2 m out), all beside its one bend to the left; the test names them. An S
-of 60 degrees each way with 20 m between is within 2.5 m from apex to apex. One lap alone, laps to one
+three places of eighteen (up to 4.3 m out), which the test names: its line has room to run out before the
+one bend to the left, and the model takes the two bends for an S. An S of 60 degrees each way with 20 m
+between is within 2.5 m from apex to apex. One lap alone, laps to one
 side of the line, one excursion among three laps or more, two laps wide together, laps spread wider than
 12 m, a corner on the finish line, hairpins and a circuit with no corners each have
 a test of their own.
