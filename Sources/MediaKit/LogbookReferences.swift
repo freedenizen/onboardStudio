@@ -182,7 +182,7 @@ public enum LogbookReferences {
         var unread: [UUID] = []
         for id in ids {
             guard let entry = logbook.entry(id: id) else { continue }
-            let definition = tracks.flatMap { definition(for: entry, in: $0) }
+            let definition = tracks.flatMap { Self.definition(for: entry, in: $0) }
             func due(_ entry: LogbookEntry) -> Bool {
                 entry.needsReadingAgain || (tracks != nil && entry.gripNamesOtherTurns(than: definition))
             }
