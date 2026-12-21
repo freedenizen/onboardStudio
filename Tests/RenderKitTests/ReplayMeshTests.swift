@@ -7,7 +7,8 @@ import simd
 
 @Suite("Replay meshes (#414)")
 struct ReplayMeshTests {
-    /// A square-ish loop of 40 samples, 4 m apart, 6 m wide, flat; kerbs on samples 10–14 left.
+    /// A square-ish loop of 40 samples, 4 m apart, flat, its road 2 m to the left of the line and
+    /// 4 m to the right; kerbs on samples 10–14 left.
     static func track(elevated: Bool = false) -> TrackModel {
         let count = 40
         let step = 4.0
@@ -18,8 +19,8 @@ struct ReplayMeshTests {
             let position = SIMD3(radius * cos(angle), -radius * sin(angle), elevated ? 3 * sin(angle) + 3 : 0)
             let heading = (180 + angle * 180 / .pi).truncatingRemainder(dividingBy: 360)
             return TrackModel.Sample(
-                position: position, heading: heading, halfWidth: 3, kerbLeft: (10...14).contains(index),
-                kerbRight: index == 20)
+                position: position, heading: heading, leftWidth: 2, rightWidth: 4,
+                kerbLeft: (10...14).contains(index), kerbRight: (20...22).contains(index))
         }
         return TrackModel(
             plane: .init(latitude0: 0, longitude0: 0), stepMeters: step, lengthMeters: Double(count) * step,
@@ -33,18 +34,19 @@ struct ReplayMeshTests {
         #expect(mesh.triangleCount == track.samples.count * 2)
         #expect(mesh.indices.allSatisfy { Int($0) < mesh.vertexCount })
         #expect(mesh.normals.allSatisfy { abs($0.y - 1) < 1e-5 }, "flat: every normal straight up")
-        // The first pair straddles the first sample, 6 m apart, at road level.
+        // The first pair straddles the first sample, 6 m apart, at road level: 2 m to its left and
+        // 4 m to its right, which heading south is east (+x) and west.
         let left = mesh.positions[0]
         let right = mesh.positions[1]
         #expect(abs(simd_length(left - right) - 6) < 1e-4)
         #expect(left.y == 0 && right.y == 0)
+        let line = SceneCoordinates.vector(track.samples[0].position)
+        #expect(simd_length(left - (line + SIMD3(2, 0, 0))) < 1e-4)
+        #expect(simd_length(right - (line - SIMD3(4, 0, 0))) < 1e-4)
         // Heading south at the first sample: right is west (−x).
         #expect(right.x < left.x)
-        // Counter-clockwise from above: the first triangle's normal (y of the cross product) is up.
-        let a = mesh.positions[Int(mesh.indices[0])]
-        let b = mesh.positions[Int(mesh.indices[1])]
-        let c = mesh.positions[Int(mesh.indices[2])]
-        #expect(simd_cross(b - a, c - a).y > 0, "front face up")
+        // Counter-clockwise from above: every triangle's normal (y of the cross product) is up.
+        #expect(Self.facesUp(mesh), "front face up")
         // The seam pair sits on the first pair.
         let seamLeft = mesh.positions[mesh.vertexCount - 2]
         #expect(simd_length(seamLeft - left) < 1e-4)
@@ -70,20 +72,30 @@ struct ReplayMeshTests {
     @Test func kerbsOnlyWhereFlaggedAndOutsideTheEdge() {
         let track = Self.track()
         let mesh = KerbMesh.make(track: track)
-        // Left kerb on 5 samples (a run of 5 pairs, 4 quads) and a right kerb on one sample
-        // (a single pair, no quad).
-        #expect(mesh.vertexCount == 12)
-        #expect(mesh.triangleCount == 8)
+        // Left kerb on 5 samples (a run of 5 pairs, 4 quads) and a right kerb on three (2 quads).
+        #expect(mesh.vertexCount == 16)
+        #expect(mesh.triangleCount == 12)
+        #expect(Self.facesUp(mesh), "front face up")
         let road = RoadMesh.make(track: track)
-        // Every kerb vertex is outside the road's edge and a touch above it.
+        // Every kerb vertex is on the road's edge or a kerb's width beyond it, and a touch above it:
+        // clockwise round the loop, the left edge is 2 m outside the line and the right 4 m inside.
         let radius = Double(track.samples.count) * track.stepMeters / (2 * .pi)
-        for position in mesh.positions {
-            let fromCentre = sqrt(Double(position.x * position.x + position.z * position.z))
-            #expect(fromCentre > radius + 3 - 0.01 || fromCentre < radius - 3 + 0.01, "outside an edge: \(fromCentre)")
+        for (index, position) in mesh.positions.enumerated() {
+            let fromLine = sqrt(Double(position.x * position.x + position.z * position.z)) - radius
+            let wanted = index < 10 ? [3.0, 2.0] : [-4.0, -5.0]
+            #expect(abs(fromLine - wanted[index % 2]) < 0.01, "vertex \(index) is \(fromLine) m outside the line")
             #expect(abs(Double(position.y) - KerbMesh.lift) < 1e-5)
         }
         #expect(road.positions.allSatisfy { $0.y == 0 })
         #expect(KerbMesh.make(track: Self.trackWithoutKerbs()).vertexCount == 0)
+    }
+
+    /// Whether every triangle is wound counter-clockwise seen from above.
+    static func facesUp(_ mesh: MeshArrays) -> Bool {
+        stride(from: 0, to: mesh.indices.count, by: 3).allSatisfy { first in
+            let corners = (first..<first + 3).map { mesh.positions[Int(mesh.indices[$0])] }
+            return simd_cross(corners[1] - corners[0], corners[2] - corners[0]).y > 0
+        }
     }
 
     static func trackWithoutKerbs() -> TrackModel {

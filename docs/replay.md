@@ -22,26 +22,48 @@ sessions; SceneKit; a road from the session's own GPS over a plain ground, no ti
 ## The track as a road (#413)
 
 `TrackModel` (`Sources/TelemetryKit/Replay/TrackModel.swift`) is built from one lap's
-`LapProfile` — the home session's best lap — and the other laps that will be shown on it:
+`LapProfile` — the home session's best lap — and every complete lap of that session, which measure
+where the road is whether or not they are shown:
 
 - **The plane.** Metres east and north of the track's centre (the mean of the reference's
   positions), with the constants `PositionMatcher` and `LapDetector` already use, so a gate, a
   line and a road agree; `coordinate(at:)` goes back.
-- **The centreline.** The reference lap's position every `stepMeters` (4 m) round the loop,
+- **The line.** The reference lap's position every `stepMeters` (4 m) round the loop,
   with its heading, as a closed loop whose last sample is one step short of the first.
 - **Elevation.** The reference's altitude channel (`ChannelRole.altitude`, which RaceChrono,
   RCZ, GPX, FIT, GoPro GPMF, VBO, TCX and NMEA all fill and nothing read before) smoothed over
   80 m round the loop — GPS altitude wanders by metres — then levelled so the lap closes on
   itself and lifted so the lowest point reads as 0. `hasElevation` says whether up means
   anything; a logger without altitude gets a flat road, not a guess.
-- **Width.** For every other lap, `PositionMatcher.match` gives how far right or left of the
-  reference's line it ran at each point; the road's half-width is the widest excursion plus a
-  2 m margin, clamped to 5–12 m and smoothed over 40 m, and never wider than 0.8 of the bend's
-  radius (a ribbon wider than that folds over itself on the inside). One lap alone gets 6 m.
+- **Width.** The best lap is a racing line and not the middle of the road, so a sample has a width
+  to its left and another to its right (#917, `TrackModel+Edges.swift`). They come from three things:
+  - *What was driven.* `PositionMatcher.match` gives how far right or left of the line every lap ran at
+    each point. The 0.05 and 0.95 quantiles of those offsets, with the line itself and 1.4 m either
+    side for half a car, are the corridor that must be road. Quantiles, so one trip across the runoff
+    among many laps is not road; with a few laps they are nearly the least and the most, and such a
+    trip still moves the road.
+  - *How wide a circuit is.* One width for the whole lap, as circuits state it: 12 m, the FIA's least
+    for a new permanent circuit, or the corridor's own width (the 90th percentile of it round the lap)
+    where that is more, up to 16 m.
+  - *Where a racing line runs.* 0.15 of the way across from the outside edge where a corner begins and
+    ends and 0.85 at its apex, from `CornerDetector`'s corners on the line, moving evenly between those
+    places and along the straights; the middle of the road on a lap with no corners.
+
+  The road is that width in that place, moved the least that puts the corridor on it, or the
+  corridor itself where the laps spread wider. Each edge is smoothed over 40 m, and the inside edge
+  of a bend is never further from the line than 0.8 of the bend's radius (a ribbon wider than that folds
+  over itself). Every figure is a field of `TrackModel.Options`.
+
+  **What this cannot know.** The laps say where the road must be and never where it ends. Laps that
+  run alike do not show how wide it is, so most of the width is the 12 m assumed; what they and the
+  corners settle is where that road lies about the line. A straight driven down one side looks no
+  different from a straight driven down the other. Edges surveyed from aerial pictures, or from laps
+  driven along them, are #918. Laps of other sessions are shown on the road but do not measure it,
+  since each session's GPS has an offset of its own.
 - **Kerbs.** From `CornerDetector`'s corners on the reference: the inside edge from entry to
   apex, the outside edge from apex to exit, which is where circuits put them.
 - `sample(atDistance:)` interpolates (wrapping) and `nearest(to:)` finds the piece of road a
-  point is on — distance round the lap and metres right or left of the centreline — through a
+  point is on — distance round the lap and metres right or left of the line — through a
   20 m cell grid, so lifting a whole lap onto the road costs nothing much.
 
 `ReplayLap` (`ReplayLap.swift`) is a lap as a car on that road: its line in the plane's metres
@@ -56,14 +78,20 @@ the followed car's apex so the braking shows.
 
 Tested on the synthetic stadium circuit (`TrackModelTests`): the loop closes at the lap's length,
 kerbs appear only inside the two bends and on the right side of each phase of a right-hander, a
-second line driven 4 m to the north widens the road, a noisy 10 m hill comes out smooth and
+second line driven 4 m to the north moves the road to have both on it, a noisy 10 m hill comes out smooth and
 closed, `nearest` tells right from left, and two laps at 30 and 25 m/s stand 50 m apart after ten
-seconds with the gap the leader's speed says.
+seconds with the gap the leader's speed says. The edges are tested on `RacingLineCircuit`, a 12 m
+road of known centre driven as racing lines: on a stadium the edges are within 1.5 m of the true ones at
+each bend's entry, apex and exit, and round the lap a sixth as far out as those of a ribbon of equal
+width about the same line. Quarter-turns of 40 m come out about 2 m out at the apex, because the
+smoothing is long beside them. One lap alone, laps to one side of the line, one excursion among many, laps
+spread wider than 12 m, a corner on the finish line, hairpins and a circuit with no corners each have
+a test of their own.
 
 ## The scene (#414)
 
 `Sources/RenderKit/Replay/` has two layers. **Mesh builders with no SceneKit in them**
-(`MeshArrays.swift`): `RoadMesh` walks the centreline and emits each sample's left and right
+(`MeshArrays.swift`): `RoadMesh` walks the line and emits each sample's left and right
 edge (a pair per sample and a seam pair, so the loop closes), normals tilted by the climb,
 texture coordinates along the strip; `KerbMesh` the same strip just outside whichever edge the
 model flags, lifted 2 cm, its v coordinate in stripes so a two-pixel red-and-white texture
@@ -85,7 +113,7 @@ slow to make and awkward to centre.
 Everything runs on the main actor: `apply(time:dt:)` puts every car where its lap says and then
 the camera. The cameras are per-frame updates, not constraints, so the easing is in seconds:
 **Chase** sits 14 m behind and 5 m above the watched car, easing with a 0.25 s time constant;
-**Trackside** is the nearest of fixed posts every 150 m, 25 m to the left of the road, with a
+**Trackside** is the nearest of fixed posts every 150 m, 25 m to the left of the road's edge, with a
 narrower lens; **Above** is orthographic straight down (a hair to the south of vertical, since
 exactly vertical has no up) over the followed car, or over the whole circuit when nobody is
 followed; **In Car** sits in the driver's seat looking along the heading; **Free** is an orbit
@@ -106,7 +134,8 @@ files; or `show(entry:)` — a logbook session read in on demand), the groups of
 `LogbookReferences.sessions`, their laps from the entries until a lap of theirs is chosen and
 the file read), the laps chosen (the home session's three quickest to begin with, each in the
 next palette colour), and the replay built from them: `rebuild` reads any session a chosen lap
-needs, builds the `TrackModel` (cached per home session) and the `ReplayField` off the main
+needs, builds the `TrackModel` (from the home session's best lap and all its complete laps, whichever
+are chosen, so it is cached per home session) and the `ReplayField` off the main
 actor, then the `TrackScene` on it; a later choice supersedes an earlier build.
 
 `ReplaySceneHost` wraps an `SCNView` subclass with the keys and gestures a replay wants (Space,

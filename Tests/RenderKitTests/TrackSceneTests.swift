@@ -69,6 +69,29 @@ struct TrackSceneTests {
         #expect(scene.cornerCount == 0, "the toy loop names no corners")
     }
 
+    /// What stands beside the road is measured from the edge on its own side (#917).
+    @MainActor @Test func postsStandOffTheEdgeOnTheirSide() throws {
+        let loop = ReplayMeshTests.track()
+        let radius = loop.lengthMeters / (2 * .pi)
+        // The road's left edge is 2 m from the line, its right edge 4 m; clockwise, left is outside.
+        for post in TrackScene.tracksidePosts(loop) {
+            let fromCentre = Double(simd_length(SIMD2(post.x, post.z)))
+            #expect(abs(fromCentre - (radius + 2 + 25)) < 0.1)
+        }
+        for (turn, wanted) in [(90.0, radius + 2 + 3), (-90.0, radius - 4 - 3)] {
+            let corner = Corner(
+                startDistance: 20, endDistance: 60, apexDistance: 40, headingChangeDegrees: turn,
+                lapLengthMeters: loop.lengthMeters)
+            let track = TrackModel(
+                plane: loop.plane, stepMeters: loop.stepMeters, lengthMeters: loop.lengthMeters,
+                samples: loop.samples, corners: [corner], hasElevation: false)
+            let scene = TrackScene(field: ReplayField(track: track, laps: []))
+            let marker = try #require(scene.scene.rootNode.childNode(withName: "corner.1", recursively: false))
+            let place = SIMD3<Float>(marker.position)
+            #expect(abs(Double(simd_length(SIMD2(place.x, place.z))) - wanted) < 0.1, "turning \(turn)")
+        }
+    }
+
     @MainActor @Test func carsMoveWithTimeAndTheCameraFollows() throws {
         let field = try Self.field()
         let scene = TrackScene(field: field)
