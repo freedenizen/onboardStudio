@@ -16,11 +16,14 @@ change; the app showed sector deltas and left the rest to the driver.*
 4. Sort the **corner table** by any column — time lost, brake point, minimum speed, exit speed,
    throttle, consistency — and select a row to go to that corner's turn-in. The corner's detail
    opens beside the table: the time lost per phase, both laps' readings with their sources, and
-   the two lines through the corner with brake points and slowest points marked.
+   the two lines through the corner with brake points and slowest points marked. At a circuit whose
+   edges are known the lines lie on the road between them, dashed where an edge is still to be checked,
+   and the line below says how far they can be trusted (#918).
 5. **Compare in Video** lays the project out with both laps' pictures over that corner, the
    export range set to it; **Undo Compare Laps** puts the layout back.
 6. **Undo** steps back through the lap and reference choices; both are saved with the project.
 
-Tests: `CoachingUITests.testTheCoachingWindowRanksCornersAndShowsThem`. Model:
+Tests: `CoachingUITests.testTheCoachingWindowRanksCornersAndShowsThem`,
+`TrackEdgesUITests.testCoachingDrawsACornerOnTheRoadUntilTheEdgesAreRemoved`. Model: `CornerPictureTests`,
 `CoachingAnalysisTests`, `CornerMetricsTests`, `CoachingReferenceTests`, `LapAlignmentTests`,
 `CoachingSettingsTests`.

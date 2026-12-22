@@ -13,26 +13,40 @@ extension TrackModel {
     }
 
     /// `estimate` with its edges moved to the real ones wherever those are known, blended back into
-    /// the estimate beyond them, and out to what the laps together drove.
+    /// the estimate beyond them, and out to what the laps together drove; and how well each edge is known.
     static func road(
         _ estimate: [Span], movedTo edges: TrackEdges, line: Line, driven: [Span?], options: Options
-    ) -> [Span] {
-        func moved(_ points: [GeoPoint], _ side: KeyPath<Span, Double>, isRight: Bool) -> [Double] {
+    ) -> ([Span], [RealEdges.Standings]) {
+        func moved(_ points: [GeoPoint], _ side: KeyPath<Span, Double>, isRight: Bool)
+            -> (offsets: [Double], standings: [EdgeOffsets.Standing])
+        {
             let estimate = estimate.map { $0[keyPath: side] }
             let edge = EdgeLoop(points, on: line.plane)
-            guard edge.isEdge(of: line, onTheRight: isRight, options: options) else { return estimate }
+            guard edge.isEdge(of: line, onTheRight: isRight, options: options) else {
+                return (estimate, estimate.map { _ in .estimated })
+            }
             let limit = max(options.maximumRealSideWidth, options.minimumSideWidth)
-            return blended(
-                edge.offsets(from: line, reach: options.edgeReachMeters).map { $0.map { min(max($0, -limit), limit) } },
-                into: estimate, over: options.widthSmoothingMeters / line.step)
+            let offsets = edge.offsets(from: line, reach: options.edgeReachMeters)
+            let doubted = RealEdges.Doubted(edges, isRight ? .right : .left, on: line.plane)
+            let standings = offsets.indices.map { index -> EdgeOffsets.Standing in
+                guard let offset = offsets[index], abs(offset) <= limit else { return .estimated }
+                let heading = line.headings[index] * .pi / 180
+                let place = line.points[index] + SIMD2(cos(heading), -sin(heading)) * offset
+                return doubted.contains(place) ? .uncertain : .known
+            }
+            let held = blended(
+                offsets.map { $0.map { min(max($0, -limit), limit) } }, into: estimate,
+                over: options.widthSmoothingMeters / line.step)
+            return (held, standings)
         }
         let (lefts, rights) = (moved(edges.left, \.left, isRight: false), moved(edges.right, \.right, isRight: true))
-        return estimate.indices.map { index in
+        let spans = estimate.indices.map { index in
             // The line may be a little outside a real edge, by the GPS or with a wheel on the kerb.
-            let left = min(lefts[index], driven[index]?.left ?? 0, -options.minimumSideWidth)
-            let right = max(rights[index], driven[index]?.right ?? 0, options.minimumSideWidth)
+            let left = min(lefts.offsets[index], driven[index]?.left ?? 0, -options.minimumSideWidth)
+            let right = max(rights.offsets[index], driven[index]?.right ?? 0, options.minimumSideWidth)
             return Span(left: left, right: right)
         }
+        return (spans, zip(lefts.standings, rights.standings).map { .init(left: $0, right: $1) })
     }
 
     /// The strip laps drove together at each distance, half a car added either side; `nil` where no
@@ -68,6 +82,46 @@ extension TrackModel {
             let ofNext = max(0, 1 - y / reach) * x / (x + y)
             return estimate[index] + ofLast * correction(at: (index + count - back[index]) % count)
                 + ofNext * correction(at: (index + on[index]) % count)
+        }
+    }
+}
+
+/// How well a circuit's real edges are known along a line.
+enum RealEdges {
+    /// Of the two edges at one place.
+    struct Standings {
+        var left = EdgeOffsets.Standing.estimated
+        var right = EdgeOffsets.Standing.estimated
+    }
+
+    /// The stretches of one side the measuring was not sure of.
+    struct Doubted {
+        private let stretches: [TrackEdges.Stretch]
+        private let points: [SIMD2<Double>]
+
+        init(_ edges: TrackEdges, _ side: TrackEdges.Side, on plane: TrackModel.Plane) {
+            stretches = edges.uncertain.filter { $0.side == side }
+            points =
+                stretches.isEmpty
+                ? []
+                : (side == .left ? edges.left : edges.right).map {
+                    plane.point(latitude: $0.latitude, longitude: $0.longitude)
+                }
+        }
+
+        /// Whether the point of the edge nearest `place` is in one of them, which may run across the join.
+        func contains(_ place: SIMD2<Double>) -> Bool {
+            var nearest = (index: 0, squared: Double.infinity)
+            for (index, point) in points.enumerated() {
+                let away = point - place
+                let squared = (away * away).sum()
+                if squared < nearest.squared { nearest = (index, squared) }
+            }
+            return stretches.contains { stretch in
+                stretch.first <= stretch.last
+                    ? (stretch.first...stretch.last).contains(nearest.index)
+                    : nearest.index >= stretch.first || nearest.index <= stretch.last
+            }
         }
     }
 }

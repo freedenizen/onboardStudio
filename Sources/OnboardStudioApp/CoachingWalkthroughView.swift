@@ -28,6 +28,8 @@ struct CoachingWalkthroughView<Change: View>: View {
     let units: CoachingUnits
     /// Every other complete lap of the session, for the spread of lines through a corner.
     let others: [LapProfile]
+    /// The road at the circuit's real edges, where it has them (#918).
+    let road: CoachingRoad?
     let source: any CoachingSource
     /// How far the session's positions can be trusted, as measured; `nil` when not judged (#908).
     var gps: GPSQuality?
@@ -145,7 +147,8 @@ struct CoachingWalkthroughView<Change: View>: View {
             VStack(alignment: .leading, spacing: 16) {
                 CornerWatchView(entry: (source as? LogbookCoachingSource)?.entry) { await watch(opportunity.corner) }
                     .id(opportunity.corner.index)
-                CornerLinesView(analysis: analysis, comparison: opportunity.corner, units: units, others: others)
+                CornerLinesView(
+                    analysis: analysis, comparison: opportunity.corner, units: units, others: others, road: road)
                 CornerSpeedChart(analysis: analysis, comparison: opportunity.corner, units: units, others: others)
                 PhaseLossBars(comparison: opportunity.corner, units: units)
             }
@@ -308,18 +311,12 @@ struct CoachingWalkthroughView<Change: View>: View {
         case .plan: return "Plan for Next Time"
         }
     }
-
-    private func go(_ destination: CoachingWalkthrough.Step?) {
-        guard let destination else { return }
-        if destination == .plan { makeDraft() }
-        step = destination
-    }
 }
 
 // Outside the type's body, which is long enough with the steps in it.
 extension CoachingWalkthroughView {
     init(
-        analysis: CoachingAnalysis, lapNumber: Int, units: CoachingUnits, others: [LapProfile],
+        analysis: CoachingAnalysis, lapNumber: Int, units: CoachingUnits, others: [LapProfile], road: CoachingRoad?,
         source: any CoachingSource, gps: GPSQuality? = nil, watch: @escaping (CornerComparison) async -> [WatchClip],
         markTraffic: ((CornerComparison, TrafficSpan.Kind) -> Void)? = nil,
         answerSuggestion: ((TrafficSuggestion, Bool) -> Void)? = nil,
@@ -333,6 +330,7 @@ extension CoachingWalkthroughView {
         self.lapNumber = lapNumber
         self.units = units
         self.others = others
+        self.road = road
         self.source = source
         self.gps = gps
         self.change = change
@@ -342,6 +340,12 @@ extension CoachingWalkthroughView {
 }
 
 extension CoachingWalkthroughView {
+    private func go(_ destination: CoachingWalkthrough.Step?) {
+        guard let destination else { return }
+        if destination == .plan { makeDraft() }
+        step = destination
+    }
+
     /// What follows a saved plan, in a sentence: where it is now and where to look closer.
     static func walkIsOver(savedFor circuit: String) -> String {
         let kept =

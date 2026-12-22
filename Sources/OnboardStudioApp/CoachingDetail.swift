@@ -11,6 +11,8 @@ struct CornerDetailView: View {
     let units: CoachingUnits
     /// Every other complete lap of the session, for the spread of lines through the corner (#334).
     var others: [LapProfile] = []
+    /// The road at the circuit's real edges, where it has them (#918).
+    var road: CoachingRoad?
     /// `nil` when the reference cannot be filmed: a spliced lap, or a file without a camera.
     let compareInVideo: (() -> Void)?
     /// The lap being read, for the traffic mark's label.
@@ -44,7 +46,8 @@ struct CornerDetailView: View {
                     TrafficSuggestionNote(suggestion: suggestion, units: units) { answerSuggestion(suggestion, $0) }
                 }
                 PhaseLossBars(comparison: comparison, units: units)
-                CornerLinesView(analysis: analysis, comparison: comparison, units: units, others: others)
+                CornerLinesView(
+                    analysis: analysis, comparison: comparison, units: units, others: others, road: road)
                 readings
             }
             .padding()
@@ -123,190 +126,6 @@ struct CornerDetailView: View {
         let brake = comparison.lap.brakeSource?.displayName ?? "no braking found"
         let throttle = comparison.lap.throttleSource?.displayName ?? "no pick-up found"
         return "Distances are from the apex. Brakes read from \(brake); throttle from \(throttle)."
-    }
-}
-
-/// The two lines through the corner, drawn from GPS, with the brake points and slowest points
-/// marked. A relative picture, not a survey: lap-to-lap spread is about a metre and absolute
-/// accuracy one to three, and the help tag says so.
-struct CornerLinesView: View {
-    let analysis: CoachingAnalysis
-    let comparison: CornerComparison
-    let units: CoachingUnits
-    var others: [LapProfile] = []
-
-    struct Mark {
-        var point: CGPoint
-        var isReference: Bool
-        var isBrake: Bool
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Canvas { context, size in
-                draw(in: &context, size: size)
-            }
-            .frame(height: 200)
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
-            .accessibilityLabel(accessibilityDescription)
-            .help(
-                "The two lines through the corner from GPS, this lap in the accent colour. Lap-to-lap spread is about "
-                    + "a metre and absolute accuracy one to three, so read the lines relative to each other.")
-            // Rows of whole entries: an `HStack` shared the width out and broke each over two lines,
-            // one of them inside a word (#457).
-            FlowLayout {
-                Group {
-                    Label("This lap", systemImage: "line.diagonal").foregroundStyle(Color.accentColor)
-                    Label(analysis.reference.label, systemImage: "line.diagonal").foregroundStyle(.secondary)
-                    if !others.isEmpty {
-                        Label("Other laps", systemImage: "line.diagonal").foregroundStyle(.tertiary)
-                    }
-                    Label("Brake point", systemImage: "circle.fill")
-                    Label("Slowest", systemImage: "square.fill")
-                }
-                .lineLimit(1)
-                .padding(.trailing, 6)
-            }
-            .font(.caption).foregroundStyle(.secondary)
-            if let offset = analysis.delta.lateralOffset(atDistance: comparison.reference.corner.apexDistance) {
-                let format = CoachingNotes.Formatter(units: units)
-                let side = offset > 0 ? "right" : "left"
-                let distance = format.metres(abs(offset))
-                // Wrapped in full: in the walkthrough's column, at the window's first size, it was cut
-                // to one line with nothing to give the rest (#870).
-                Text("At the apex this lap ran \(distance) to the \(side) of \(analysis.referencePhrase)'s line.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-    }
-
-    private var accessibilityDescription: String {
-        let lines = lines()
-        let all = lines.reference + lines.lap
-        var across = ""
-        if let minX = all.map(\.x).min(), let maxX = all.map(\.x).max(), let minY = all.map(\.y).min(),
-            let maxY = all.map(\.y).max()
-        {
-            let format = CoachingNotes.Formatter(units: units)
-            across = " It shows about \(format.metres(max(maxX - minX, maxY - minY))) from side to side."
-        }
-        return "Map of turn \(comparison.label): this lap's line and \(analysis.reference.label)'s line, "
-            + "with the brake points and slowest points marked.\(across)"
-    }
-
-    /// 1 for metres, 0.3048 for feet: the unit the scale bar is round in.
-    private var metresPerUnit: Double { units.distance == .feet ? 0.3048 : 1 }
-
-    struct Lines {
-        var reference: [CGPoint] = []
-        var lap: [CGPoint] = []
-        var others: [[CGPoint]] = []
-        var marks: [Mark] = []
-    }
-
-    /// Both lines over the corner and a little either side, in metres about the reference's apex.
-    func lines() -> Lines {
-        let corner = comparison.reference.corner
-        guard let apex = analysis.reference.position(atDistance: corner.apexDistance) else { return Lines() }
-        let perLatitude = 110_540.0
-        let perLongitude = 111_320.0 * cos(apex.latitude * .pi / 180)
-        func local(_ position: (latitude: Double, longitude: Double)) -> CGPoint {
-            CGPoint(
-                x: (position.longitude - apex.longitude) * perLongitude,
-                y: (position.latitude - apex.latitude) * perLatitude)
-        }
-        let margin = 80.0
-        let from = max(0, min(comparison.reference.phaseStart, corner.startDistance) - margin)
-        let to = min(analysis.reference.lengthMeters, corner.endDistance + margin)
-        var reference: [CGPoint] = []
-        var lap: [CGPoint] = []
-        var otherLines = Array(repeating: [CGPoint](), count: others.count)
-        var distance = from
-        while distance <= to {
-            if let position = analysis.reference.position(atDistance: distance) { reference.append(local(position)) }
-            let onLap = analysis.delta.lapDistance(atReferenceDistance: distance)
-            if let position = analysis.lap.position(atDistance: onLap) { lap.append(local(position)) }
-            // The other laps by distance: same session, same line to a metre, which is the point.
-            for (index, other) in others.enumerated() {
-                if let position = other.position(atDistance: distance) { otherLines[index].append(local(position)) }
-            }
-            distance += 2
-        }
-        var marks: [Mark] = []
-        func mark(_ metrics: CornerMetrics, profile: LapProfile, isReference: Bool) {
-            let apexDistance = metrics.corner.apexDistance
-            if let brake = metrics.brakePointMeters, let position = profile.position(atDistance: apexDistance - brake) {
-                marks.append(Mark(point: local(position), isReference: isReference, isBrake: true))
-            }
-            if let position = profile.position(atDistance: apexDistance + metrics.minimumSpeedMeters) {
-                marks.append(Mark(point: local(position), isReference: isReference, isBrake: false))
-            }
-        }
-        mark(comparison.reference, profile: analysis.reference, isReference: true)
-        mark(comparison.lap, profile: analysis.lap, isReference: false)
-        return Lines(reference: reference, lap: lap, others: otherLines, marks: marks)
-    }
-
-    private func draw(in context: inout GraphicsContext, size: CGSize) {
-        let lines = lines()
-        let (reference, lap, marks) = (lines.reference, lines.lap, lines.marks)
-        let all = reference + lap + lines.others.flatMap { $0 }
-        guard let minX = all.map(\.x).min(), let maxX = all.map(\.x).max(), let minY = all.map(\.y).min(),
-            let maxY = all.map(\.y).max()
-        else { return }
-        let padding = 14.0
-        let span = max(maxX - minX, maxY - minY, 1)
-        let scale = (min(size.width, size.height) - 2 * padding) / span
-        let offsetX = (size.width - (maxX - minX) * scale) / 2
-        let offsetY = (size.height - (maxY - minY) * scale) / 2
-        func place(_ point: CGPoint) -> CGPoint {
-            // North up: y grows downwards on screen.
-            CGPoint(x: offsetX + (point.x - minX) * scale, y: size.height - offsetY - (point.y - minY) * scale)
-        }
-        func path(_ points: [CGPoint]) -> Path {
-            var path = Path()
-            guard let first = points.first else { return path }
-            path.move(to: place(first))
-            for point in points.dropFirst() { path.addLine(to: place(point)) }
-            return path
-        }
-        for other in lines.others { context.stroke(path(other), with: .color(.secondary.opacity(0.35)), lineWidth: 1) }
-        context.stroke(path(reference), with: .color(.secondary), lineWidth: 2)
-        context.stroke(path(lap), with: .color(.accentColor), lineWidth: 2)
-        drawScale(in: &context, size: size, pointsPerMetre: scale, padding: padding)
-        for mark in marks {
-            let at = place(mark.point)
-            let rect = CGRect(x: at.x - 4, y: at.y - 4, width: 8, height: 8)
-            let shading: GraphicsContext.Shading = .color(mark.isReference ? .secondary : .accentColor)
-            if mark.isBrake {
-                context.fill(Path(ellipseIn: rect), with: shading)
-            } else {
-                context.fill(Path(rect), with: shading)
-            }
-        }
-    }
-}
-
-extension CornerLinesView {
-    /// A scale bar in the bottom corner, a round length in the user's distance unit (#760): the
-    /// map had no numbers and no unit.
-    func drawScale(in context: inout GraphicsContext, size: CGSize, pointsPerMetre: Double, padding: Double) {
-        guard pointsPerMetre > 0 else { return }
-        let metres = DistanceTicks.scaleLength(atMost: size.width / 4 / pointsPerMetre, metresPerUnit: metresPerUnit)
-        guard metres > 0 else { return }
-        let length = metres * pointsPerMetre
-        let y = size.height - 8
-        var bar = Path()
-        bar.move(to: CGPoint(x: padding, y: y - 4))
-        bar.addLine(to: CGPoint(x: padding, y: y))
-        bar.addLine(to: CGPoint(x: padding + length, y: y))
-        bar.addLine(to: CGPoint(x: padding + length, y: y - 4))
-        context.stroke(bar, with: .color(.secondary), lineWidth: 1)
-        let label = "\(Int((metres / metresPerUnit).rounded())) \(units.distance.symbol)"
-        context.draw(
-            Text(label).font(.caption2).foregroundStyle(.secondary), at: CGPoint(x: padding, y: y - 5),
-            anchor: .bottomLeading)
     }
 }
 

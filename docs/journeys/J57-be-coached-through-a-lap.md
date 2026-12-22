@@ -7,7 +7,8 @@ the session had to assemble it from the parts.*
    the walkthrough: **The Lap** says, in a sentence, how far behind the lap finished and against
    what; **Change…** chooses the lap, what it is compared with and how the two are lined up.
 2. **Next** (Return): the biggest loss first, one corner per step — *Turn 4 · 1 of 3* — with what
-   happened, the whole of what to try, the corner on the map with both lines and a scale bar, the
+   happened, the whole of what to try, the corner on the map with both lines and a scale bar — on the
+   road between the circuit's edges, where it has them (#918) — the
    speed through it with its axes — speed in the app's unit, distance from the apex in feet or
    metres (#760) — and where the time went phase by phase. **Watch** plays the corner in the window — this lap's, then the compared
    lap's when it was filmed — from the project's picture, or from the Logbook from the day's clips;

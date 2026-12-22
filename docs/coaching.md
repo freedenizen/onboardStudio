@@ -515,7 +515,20 @@ The selected corner's **detail** (`CoachingDetail.swift`, #322) sits beside the 
 lost per phase as bars, both laps' readings side by side with where each came from, and the two
 lines through the corner drawn in a `Canvas` from the profiles' positions — the lap's at the
 aligned distances, so a lap from another session draws at the right place — with the brake points
-and slowest points marked, north up, in metres about the reference's apex. *Compare in Video*
+and slowest points marked, north up, in metres about the reference's apex.
+
+Where the circuit's definition has edges (#918), the lines lie on the road between them. What is drawn is
+worked out by `CornerPicture` (TelemetryKit), which `CornerLinesView` only draws, in the detail and in the
+walkthrough. The road is a `TrackModel`, built by the function Replay builds its own with
+(`ReplayModel.road`), along the session's best lap whichever lap is read, once for a session and again when
+a track definition changes (`CoachingRoadReading`). Only what is real is drawn: the model says of each side of
+each sample whether its edge is known, uncertain or estimated (`TrackModel.Sample.leftStanding`,
+`rightStanding`); uncertain is dashed and estimated is left out, because an estimated width beside a line
+would be read as room that was left. The words hold to what GPS can say: a line is one to three metres off
+against the edges, so VoiceOver is told the room at the apex and the exit only where it is more than three
+metres and the edge is sure. The coaching sheet has no corner pictures, so it has no road.
+
+*Compare in Video*
 calls the existing Compare Laps with the corner's span as the range (one undo step, "Compare
 Laps"), so the export is the corner's clip; it is offered only when the reference is a real lap
 with a camera, because a rolling or spliced lap has no single picture until #328.

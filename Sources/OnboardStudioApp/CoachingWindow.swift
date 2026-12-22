@@ -12,6 +12,8 @@ struct CoachingContent: View {
     /// spread of lines (#334).
     @State private var otherProfiles: [LapProfile] = []
     @State private var analysed: CoachingSelection?
+    /// The road at the circuit's real edges, for the corners' pictures (#918); `nil` with none.
+    @State private var road: CoachingRoad?
     @State private var isAnalysing = false
     /// The day's other sessions read for the cars ahead, of how many (#895): `carsAhead(in:input:)`.
     @State var othersRead: (done: Int, of: Int)?
@@ -137,6 +139,7 @@ struct CoachingContent: View {
                 FindTrafficBar(source: source, input: input)
             }
             .task(id: selection) { await analyse(selection, session: session) }
+            .modifier(CoachingRoadReading(source: source, selection: selection, session: session, road: $road))
             .onChange(of: selectedCorner) { _, corner in
                 guard !selectingForShowMe else {
                     selectingForShowMe = false
@@ -246,8 +249,8 @@ extension CoachingContent {
     private func walkthrough(selection: CoachingSelection, laps: [Lap], gps: GPSQuality?) -> some View {
         if let analysis, analysed == selection {
             CoachingWalkthroughView(
-                analysis: analysis, lapNumber: selection.lapNumber, units: units, others: otherProfiles, source: source,
-                gps: gps,
+                analysis: analysis, lapNumber: selection.lapNumber, units: units, others: otherProfiles, road: road,
+                source: source, gps: gps,
                 watch: { [source] comparison in
                     await source.watchClips(for: comparison, analysis: analysis, selection: selection)
                 },
@@ -293,7 +296,7 @@ extension CoachingContent {
                 let comparison = analysis.corners.first(where: { $0.index == corner })
             {
                 CornerDetailView(
-                    analysis: analysis, comparison: comparison, units: units, others: otherProfiles,
+                    analysis: analysis, comparison: comparison, units: units, others: otherProfiles, road: road,
                     compareInVideo: compareAction(
                         for: comparison, analysis: analysis, selection: selection, session: session),
                     lapNumber: selection.lapNumber,

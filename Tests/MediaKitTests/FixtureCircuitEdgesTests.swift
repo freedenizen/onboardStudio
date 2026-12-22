@@ -39,4 +39,23 @@ struct FixtureCircuitEdgesTests {
         }
         #expect(runs == [2, 1], "the shadows on the left, the other tarmac on the right")
     }
+
+    /// What `TrackEdgesUITests` reads in Coaching: the slow lap's corners on the road between those edges.
+    @Test func coachingDrawsBothCornersOnThatRoad() throws {
+        let session = try Self.session.get()
+        let laps = try #require(EdgeMeasurement.Laps(of: session))
+        let edges = try EdgeMeasurement.measure(try Self.photo(), along: laps).get()
+        let road = try #require(TrackModel.make(reference: laps.reference, laps: laps.all, edges: edges))
+        let slow = try #require(session.laps.first { $0.number == 3 })
+        let analysis = try #require(CoachingAnalysis.analyse(lap: slow, reference: .sessionBest, in: session))
+        #expect(analysis.top.count == 2)
+        for corner in analysis.corners {
+            let picture = CornerPicture(analysis: analysis, comparison: corner, road: road)
+            #expect(Set(picture.edges.map(\.side)) == [.left, .right] && picture.surface.count == 1)
+            #expect(picture.isPartUncertain && !picture.isPartOfTheRoadUnknown, "a shadow lies over each")
+            // The laps run 5.5 m from the left edge and 6.5 m from the right, and both corners go right.
+            let room = Dictionary(uniqueKeysWithValues: picture.room.map { ($0.place, $0.metres) })
+            #expect(abs((room[.apex] ?? 0) - 6.5) < 0.9 && abs((room[.exit] ?? 0) - 5.5) < 0.9)
+        }
+    }
 }

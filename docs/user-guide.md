@@ -2245,13 +2245,22 @@ corner's **detail** beside the table: the time lost in each phase as bars, both 
 side by side (brake point, peak braking, where the brakes came off, trail braking, entry and
 minimum and exit speed, where the slowest point fell, throttle pick-up, full throttle, coasting,
 peak lateral G, time in corner) with where each reading came from, and the two lines through the
-corner drawn from GPS with the brake points and slowest points marked — a relative picture, since
-lap-to-lap spread is about a metre and absolute accuracy one to three. **Compare in Video**, beside
-the corner's name, lays
-the project out as Compare Laps does, with both laps' pictures, over that corner only: the
+corner drawn from GPS with the brake points and slowest points marked. **Compare in Video**, beside
+the corner's name, lays the project out as Compare Laps does, with both laps' pictures, over that corner only: the
 playhead goes to the brake point and the export range is the corner, so one export is the clip.
 It is offered when the reference is a real lap with a camera; the rolling and spliced laps are
 data only.
+
+**The road in the picture.** Where the circuit has [edges](#the-tracks-edges), the two lines are drawn
+on the road between them, here and in the walkthrough: the same road [Replay](#replay-your-laps-in-3d)
+draws, so it is widened where your laps drove beyond an edge. A stretch still to be checked in
+**Track Edges…** is dashed, and an edge that is not known is not drawn; the line under the picture says so.
+At a circuit with no edges the picture is the lines alone.
+
+How far to trust it: GPS puts a lap within about a metre of another lap of the session, but one to three
+metres from the true ground, and the edges are measured from a photo. So believe the difference between the
+two lines, and take from the road only roughly how much of it was left. A line that runs a metre over the
+edge need not mean that you did.
 
 ### Traffic and flags
 
@@ -2719,7 +2728,8 @@ A project made afterwards starts with the circuit's turns.
 
 A lap says where the car went and not where the road ends, so on its own [Replay](#replay-your-laps-in-3d)
 guesses how wide the track is. Where a circuit has an [aerial photo](#the-circuit-from-above), the app reads
-the two edges of the tarmac off it, along your laps, and Replay draws its road at them. It does so by itself
+the two edges of the tarmac off it, along your laps, and Replay draws its road at them. So does
+[Coaching](#4-being-coached), behind the lines through a corner. It does so by itself
 when the photo comes, or when you add a session at a circuit that has one, and it happens on your Mac: nothing
 is sent for it. The card says so: *Track edges measured from the aerial photo; 3 stretches to check.*
 
@@ -2742,7 +2752,8 @@ the edges is not measured. **Next** and **Previous** go from one of these places
   the edges to move about.
 - **Measure Again** reads the edges off the photo once more. It asks first when you have put some right by
   hand, as those are replaced.
-- **Remove Edges** takes them off the circuit, and Replay goes back to its estimate. The app does not measure
+- **Remove Edges** takes them off the circuit: Replay goes back to its estimate, and Coaching to the lines
+  alone. The app does not measure
   them again until you ask it to.
 
 **Edit ▸ Undo** takes back each change while the sheet is open. **Done** keeps them all, and is one step in the
