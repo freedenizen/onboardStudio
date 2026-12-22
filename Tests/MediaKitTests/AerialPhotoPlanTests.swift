@@ -98,6 +98,61 @@ struct AerialPhotoPlanTests {
         #expect(AerialPhotoPlan.sources(at: circuit, record: kept).map(\.id).prefix(2) == [all[1], all[0]])
     }
 
+    /// #942: one that did not answer is not one that has none.
+    @Test func whoDidNotAnswerIsNotSaidToHaveNone() throws {
+        let circuit = try Self.circuit("Hockenheimring")
+        let all = AerialPhotoPlan.sources(at: circuit, record: nil)
+        try #require(all.count >= 2)
+        let names = all.map(\.publisher)
+        var record = try Self.record(circuit, photo: false)
+        record.noteNoPhoto(from: [all[0].id], failed: [all[1].id], at: Self.began, after: nil)
+        #expect(
+            AerialPhotoPlan.line(for: circuit, record: record) == "No aerial photo yet: the \(names[1]) did not answer")
+        #expect(
+            AerialPhotoPlan.whyNoPhoto(of: circuit, record: record)
+                == "The \(names[0]) had no photo of this circuit when it was last asked. The \(names[1]) did not "
+                + "answer, and may have one.")
+        let next = AerialPhotoPlan.sources(at: circuit, record: record, now: Self.began.addingTimeInterval(60))
+        #expect(next.contains(all[1]) && !next.contains(all[0]), "asked again at once and not after 30 days")
+
+        // Everybody has answered since.
+        let blank = all.dropFirst().map(\.id)
+        record.noteNoPhoto(from: blank, failed: [], at: Self.began.addingTimeInterval(90), after: record)
+        #expect(AerialPhotoPlan.line(for: circuit, record: record) == "No aerial photo for this area")
+        let why = AerialPhotoPlan.whyNoPhoto(of: circuit, record: record)
+        #expect(names.allSatisfy(why.contains))
+        #expect(why.hasSuffix("when they were last asked, so there is nothing to measure the edges on."))
+
+        // It said lately that it has none: that it does not answer today changes nothing.
+        let day = Self.began.addingTimeInterval(86_400)
+        record.noteNoPhoto(from: [all[0].id], failed: [all[1].id], at: day, after: record)
+        #expect(record.unanswered == nil && record.hadNone(all[1]))
+        #expect(AerialPhotoPlan.whyNoPhoto(of: circuit, record: nil).hasPrefix("A circuit's edges are measured on"))
+    }
+
+    /// #942: a photo of a part of the place is asked about again when somebody did not answer, a day later.
+    @Test func theRestOfAPhotoIsAskedForAgainTheNextDay() throws {
+        let circuit = try Self.circuit("Hockenheimring")
+        let all = AerialPhotoPlan.sources(at: circuit, record: nil)
+        try #require(all.count >= 2)
+        let entries = [Self.session(at: circuit.id, day: 0.1)]
+        var record = try Self.record(circuit, photo: true, through: 1)
+        record.source = all[1].id
+        func due(_ hours: Double) -> Int {
+            AerialPhotoPlan.due(
+                in: entries, since: Self.began, records: [circuit.id: record],
+                now: Self.began.addingTimeInterval(hours * 3_600)
+            ).count
+        }
+        #expect(due(48) == 0, "a photo nobody is missing from is left alone")
+        record.noteUnanswered([all[0].id], at: Self.began)
+        #expect(due(23) == 0 && due(24) == 1)
+        #expect(
+            AerialPhotoPlan.sourcesForTheRest(at: circuit, record: record, now: Self.began.addingTimeInterval(86_400))
+                == [all[0]])
+        #expect(AerialPhotoPlan.line(for: circuit, record: record) == "Aerial photo: \(record.credit)")
+    }
+
     @Test func theCardSaysWhosePhotoItIsOrThatThereIsNoneToHave() throws {
         let thunderhill = try Self.circuit("Thunderhill")
         #expect(AerialPhotoPlan.line(for: thunderhill, record: nil) == nil)

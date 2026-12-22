@@ -358,7 +358,8 @@ private struct TrackEdgesPhotoOffer: View {
         ContentUnavailableView {
             Label("No Aerial Photo Yet", systemImage: "photo")
         } description: {
-            Text(problem ?? explanation).accessibilityIdentifier("edges.noPhoto")
+            Text(problem ?? AerialPhotoPlan.whyNoPhoto(of: circuit, record: AerialPhotos.shared.records[circuit.id]))
+                .accessibilityIdentifier("edges.noPhoto")
         } actions: {
             if AerialPhotos.shared.underWay.contains(circuit.id) {
                 ProgressView("Getting the aerial photo…").controlSize(.small)
@@ -370,23 +371,6 @@ private struct TrackEdgesPhotoOffer: View {
                 .accessibilityIdentifier("edges.getPhoto")
             }
         }
-    }
-
-    private var explanation: String {
-        let sources = AerialPhotoSource.covering(circuit)
-        let isOne = sources.count == 1
-        guard AerialPhotos.shared.records[circuit.id]?.hasPhoto == false else {
-            let from =
-                isOne
-                ? "The photo comes from \(AerialPhotoSource.asked(sources, joined: .and)), which is sent a box "
-                    + "around the circuit and nothing else."
-                : "The app asks \(AerialPhotoSource.asked(sources, joined: .and)), one after another until one has "
-                    + "it, and sends a box around the circuit and nothing else."
-            return "A circuit's edges are measured on its aerial photo, and put right on it. " + from
-        }
-        let asked = AerialPhotoSource.asked(sources, joined: .and)
-        return asked.prefix(1).uppercased() + asked.dropFirst() + " had no photo of this circuit when "
-            + (isOne ? "it was" : "they were") + " last asked, so there is nothing to measure the edges on."
     }
 }
 

@@ -14,6 +14,8 @@ import UniformTypeIdentifiers
 @Suite("Aerial photos from the country's own service (#942)")
 struct AerialPhotoSourcesFetchTests {
     static let box = GeoBox.degrees(4.54, 52.386, 4.543, 52.388)
+    /// For laps that ran out of it to the west.
+    static let wider = GeoBox.degrees(4.539, 52.386, 4.543, 52.388)
 
     static func source(_ id: String, maximumPixels: Int = 4_000) -> AerialPhotoSource {
         AerialPhotoSource(
@@ -182,16 +184,12 @@ struct AerialPhotoSourcesFetchTests {
             let whole = Services(["a": .status(404), "b": Self.everywhere])
             let kept = try await whole.fetcher(store).fetch(Self.box, for: "Q1", from: sources)
             #expect(kept.source == "b")
-            // A part of the place is no photo while the one that did not answer may have it all.
-            let part = Services(["a": .status(404), "b": .from(4.541)])
-            await #expect(throws: AerialPhotoFetcher.Failure.answer(404)) {
-                try await part.fetcher(store).fetch(Self.box, for: "Q2", from: sources)
-            }
-            #expect(store.record(for: "Q2") == nil)
+            #expect(kept.unanswered == nil, "nothing is missing from it")
             let message = Services(["a": .message])
             await #expect(throws: AerialPhotoLookup.Failure.unreadable) {
                 try await message.fetcher(store).fetch(Self.box, for: "Q2", from: [sources[0]])
             }
+            #expect(store.record(for: "Q2") == nil)
         }
     }
 
@@ -205,12 +203,14 @@ struct AerialPhotoSourcesFetchTests {
                 try await services.fetcher(store).fetch(Self.box, for: "Q1", from: sources, now: first)
             }
             let some = try #require(store.record(for: "Q1"))
+            #expect(sources.map(some.hadNone) == [true, true, false] && some.unanswered == ["c": first])
             #expect(!some.hasPhoto && sources.map { some.shouldAsk($0, now: first) } == [false, false, true])
 
             let later = first.addingTimeInterval(20 * 86_400)
             let none = Services(["c": Self.nowhere])
             try await none.fetcher(store).fetch(Self.box, for: "Q1", from: [sources[2]], now: later)
             let all = try #require(store.record(for: "Q1"))
+            #expect(sources.allSatisfy(all.hadNone) && all.unanswered == nil)
             func due(_ day: Double) -> [Bool] {
                 sources.map { all.shouldAsk($0, now: first.addingTimeInterval(day * 86_400)) }
             }
@@ -227,7 +227,7 @@ struct AerialPhotoSourcesFetchTests {
                 Self.box, for: "Q1", from: [sources[0]])
             let failing = Services(["a": Self.nowhere, "b": .status(404)])
             await #expect(throws: AerialPhotoFetcher.Failure.answer(404)) {
-                try await failing.fetcher(store).fetch(Self.box, for: "Q1", from: sources)
+                try await failing.fetcher(store).fetch(Self.wider, for: "Q1", from: sources)
             }
             #expect(store.record(for: "Q1") == kept && store.hasPicture(of: kept))
         }
@@ -275,5 +275,106 @@ struct AerialPhotoSourcesFetchTests {
         #expect(record.credit == "LGL-BW (2026), dl-de/by-2-0, www.lgl-bw.de")
         record.source = "Some later build's"
         #expect(record.credit == "Some later build's")
+    }
+}
+
+// MARK: - When one does not answer
+
+extension AerialPhotoSourcesFetchTests {
+    /// Most of the place is kept while another does not answer, and that one is asked again for the whole.
+    @Test func mostOfThePlaceIsKeptUntilTheOneThatFailedAnswers() async throws {
+        try await AerialPhotoStoreTests.withStore { store in
+            let sources = ["a", "b"].map { Self.source($0) }
+            let first = Date(timeIntervalSince1970: 1_781_395_200)
+            let part = Services(["a": .status(404), "b": .from(4.541)])
+            let kept = try await part.fetcher(store).fetch(Self.box, for: "Q1", from: sources, now: first)
+            #expect(kept.hasPhoto && kept.source == "b" && kept.unanswered == ["a": first])
+            #expect(!kept.shouldAsk(sources[0], now: first.addingTimeInterval(3_600)))
+            let day = first.addingTimeInterval(86_400)
+            #expect(sources.map { kept.shouldAsk($0, now: day) } == [true, false])
+
+            // Still down: the photo stays, and it is tried again a day after this.
+            let down = try await part.fetcher(store).fetch(Self.box, for: "Q1", from: [sources[0]], now: day)
+            #expect(down.picture == kept.picture && down.fetched == first && down.unanswered == ["a": day])
+            #expect(store.record(for: "Q1") == down && store.hasPicture(of: down))
+            // It has none, or less: the photo stays, and nobody is asked again.
+            for less in [Self.nowhere, .from(4.5414)] {
+                let same = try await Services(["a": less]).fetcher(store).fetch(
+                    Self.box, for: "Q1", from: [sources[0]], now: day)
+                #expect(same.picture == kept.picture && same.source == "b" && same.unanswered == nil)
+                #expect(store.hasPicture(of: same))
+            }
+            // It has the whole.
+            let whole = try await Services(["a": Self.everywhere]).fetcher(store).fetch(
+                Self.box, for: "Q1", from: [sources[0]], now: day)
+            #expect(whole.source == "a" && whole.unanswered == nil && whole.picture != kept.picture)
+        }
+    }
+
+    /// The laps ran out of the photo there is, and its own source is down: a neighbour's part does not take
+    /// its place.
+    @Test func aNeighboursPartDoesNotReplaceThePhotoThereWas() async throws {
+        try await AerialPhotoStoreTests.withStore { store in
+            let sources = ["a", "b"].map { Self.source($0) }
+            let kept = try await Services(["a": Self.everywhere]).fetcher(store).fetch(
+                Self.box, for: "Q1", from: [sources[0]])
+            let part = Services(["a": .status(404), "b": .from(4.541)])
+            await #expect(throws: AerialPhotoFetcher.Failure.answer(404)) {
+                try await part.fetcher(store).fetch(Self.wider, for: "Q1", from: sources)
+            }
+            #expect(store.record(for: "Q1") == kept && store.hasPicture(of: kept))
+        }
+    }
+
+    /// One piece of a photo that does not come, or is not the size asked for, and there is no photo.
+    @Test func aPieceThatFailsKeepsNothing() async throws {
+        try await AerialPhotoStoreTests.withStore { store in
+            let source = Self.source("a", maximumPixels: 150)
+            let calls = Mutex(0)
+            func fetcher(_ second: @escaping @Sendable (URL) throws -> AerialPhotoFetcher.Answer) -> AerialPhotoFetcher
+            {
+                calls.withLock { $0 = 0 }
+                return AerialPhotoFetcher(store: store, pause: .zero) { url in
+                    let call = calls.withLock { count in
+                        count += 1
+                        return count
+                    }
+                    return call == 2 ? try second(url) : (try Self.answer(url), 200)
+                }
+            }
+            await #expect(throws: AerialPhotoFetcher.Failure.answer(404)) {
+                try await fetcher { _ in (Data(), 404) }.fetch(Self.box, for: "Q1", from: [source])
+            }
+            #expect(calls.withLock { $0 } == 2, "the rest is not asked for")
+            await #expect(throws: AerialPhotoLookup.Failure.unreadable) {
+                try await fetcher { _ in (try Self.png(Self.image(20, 20) { _, _ in [9, 9, 9] }), 200) }
+                    .fetch(Self.box, for: "Q1", from: [source])
+            }
+            #expect(store.record(for: "Q1") == nil)
+            #expect((try? FileManager.default.contentsOfDirectory(atPath: store.directory.path))?.isEmpty ?? true)
+
+            // An error of the service's own is tried once more, for the one piece.
+            let record = try await fetcher { _ in (Data(), 503) }.fetch(Self.box, for: "Q1", from: [source])
+            #expect(record.hasPhoto && calls.withLock { $0 } == 13)
+        }
+    }
+
+    /// A box goes to the computer the user guide names and is not sent on to another.
+    @Test func aRequestIsNotSentOnToAnotherComputer() async throws {
+        let session = URLSession(configuration: .ephemeral)
+        defer { session.invalidateAndCancel() }
+        let asked = try #require(URL(string: "https://photos.example.com/wms?BBOX=1,2,3,4"))
+        // Never begun, so nothing is sent.
+        let task = session.dataTask(with: asked)
+        let response = try #require(HTTPURLResponse(url: asked, statusCode: 302, httpVersion: nil, headerFields: nil))
+        func follows(_ address: String) async throws -> Bool {
+            let request = URLRequest(url: try #require(URL(string: address)))
+            return await AerialPhotoRequest.SameHost().urlSession(
+                session, task: task, willPerformHTTPRedirection: response, newRequest: request) == request
+        }
+        #expect(try await follows("https://photos.example.com/new/wms?BBOX=1,2,3,4"))
+        #expect(try await !follows("https://other.example.com/wms?BBOX=1,2,3,4"))
+        #expect(try await !follows("https://example.com/wms?BBOX=1,2,3,4"))
+        #expect(try await !follows("http://photos.example.com/wms?BBOX=1,2,3,4"))
     }
 }

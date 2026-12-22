@@ -25,6 +25,8 @@ public enum AerialPhotoLookup {
     static let maximumDistanceMeters = 10_000.0
     /// A place with no photo is asked about again after this long.
     public static let askAgainAfter: TimeInterval = 30 * 86_400
+    /// How long after a source did not answer it is tried again for more of a place there is a photo of a part of.
+    public static let tryAgainAfter: TimeInterval = 86_400
 
     // MARK: - The box
 

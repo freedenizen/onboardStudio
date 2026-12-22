@@ -227,12 +227,14 @@ of Undo. `WeatherService` makes the request; under UI tests it answers itself (s
 **A circuit's aerial photo (#918, #942).** `AerialPhotoSource` (`ProjectModel/AerialPhotoSource.swift`) is who
 may be asked: `all`, in order of preference, each with its country and box, how it is asked, its largest
 picture and the credit its licence wants. `covering(_:)` picks by the circuit's country and place; a circuit of no
-known country goes by the boxes alone. Germany is a service for each state, whose boxes overlap: the
+known country is asked of the USGS alone, when it is in its box (`Scripts/update-circuits.sh` gives a country to those
+Wikidata has none for). Germany is a service for each state, whose boxes overlap: the
 circuit's are asked in turn, the one it is nearest the middle of first (tried on the catalogue's 61 German
 circuits: 74 questions for the 55 found). An `id` is what the records on people's Macs say, so it never changes. To
 add a source, read its capabilities and its licence, look at a picture (Croatia's has a watermark across the
 ground), and add its row to the user guide's list: nothing may be sent to a host that is not there, and
-`AerialPhotoService` follows no redirection to another. `AerialPhotoLookup` is the
+`AerialPhotoRequest` (MediaKit) follows no redirection to another. The tests hold the guide's list and `all` to
+the same hosts. `AerialPhotoLookup` is the
 arithmetic. `driven(in:)` is the space a session's
 complete laps took, less a thousandth of the positions at each side; `box(for:at:)` pads it by 150 m,
 moves it out to 0.001° and is `nil`, so that nothing is sent, when the box is where no source has photos,
@@ -248,10 +250,13 @@ covers the box to the pixel.
 `AerialPhotoFetcher` (MediaKit) does it over a `load` it is given and tries a 5xx once more. What a
 service has no photo of is transparent from an image server and white from a WMS, asked for JPEG. A
 picture less than a twentieth there from the first, or less than half from the second, is none: a state's service
-shows its own side of a border. One 95 % there ends the asking; else the source that shows most is kept, unless
-one failed, and then nothing is. A record of no photo names each source that had none and when
+shows its own side of a border. One 95 % there ends the asking; else the source that shows most is kept.
+A record of no photo names each source that had none and when
 (`source` and `fetched`, `othersWithNone`), so each holds for its own 30 days and one a later build adds is
-asked at once.
+asked at once. Sources that failed are in `unanswered`, by id with when: beside no photo they are asked at the next
+launch and are never said to have none; beside a photo of a part of the place they are asked for the same box a day
+later (`AerialPhotoPlan.sourcesForTheRest`), and a picture that shows more takes its place. Laps that ran out of a
+photo whose own source fails do not get a neighbour's part instead. Where every source failed nothing is written.
 `AerialPhotoStore` keeps
 `~/Library/Application Support/OnboardStudio/Aerial/<circuit>.json` (the box asked for, the extent, size,
 source, year, when) beside the picture, as it was sent or as joined. It is Application Support and not Caches because
@@ -269,8 +274,10 @@ card says nothing of it and the Logbook looks again at its next reload. A reques
 that fails is silent, and nothing asks about that circuit by itself again until the next launch; one whose
 sessions could not be read, or were not driven there, is `passedOver` for as long, by the Logbook alone,
 since Replay has laps of its own. Replay names no session when it asks, so a new photo that takes in all
-that the one before was asked for keeps its `sessionsThrough`. `AerialPhotoService` makes the request in
-a session without cookies or cache; under UI tests it answers with the fixture's invented picture, whose
+that the one before was asked for keeps its `sessionsThrough`. `AerialPhotoRequest` makes the request in
+a session without cookies or cache, and waits through 90 s of silence, not 90 s in all: some services draw a large
+picture for 18 s before they send any. Under UI tests `AerialPhotoService` (app) answers with the fixture's invented
+picture, whose
 road runs under the laps of the fixture session at a circuit (`Scripts/make-aerial-fixture.py`). There is
 no way to take a photo away yet.
 

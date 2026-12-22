@@ -3,8 +3,9 @@ import Foundation
 // MARK: - The sources (#942)
 
 // Each was asked for a picture of a public circuit, and its capabilities document and licence were read,
-// on 2026-12-22 (Saarland's licence as the federal catalogue of geodata has it). All answer white, or with nothing, where they have no photo. Never one of Apple's, Google's,
-// Bing's, Esri's or HERE's here: their terms forbid measuring on their pictures.
+// on 2026-12-22. All answer white where they have no photo, but the USGS, whose pictures are transparent there,
+// and Switzerland's, which shows ground across the border. Never one of Apple's, Google's, Bing's, Esri's or
+// HERE's here: their terms forbid measuring on their pictures.
 
 extension AerialPhotoSource {
     /// In order of preference.
@@ -21,10 +22,11 @@ extension AerialPhotoSource {
         endpoint: "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer",
         service: .imageServer, maximumPixels: 4_000)
 
-    /// CC BY 4.0, to be credited to Beeldmateriaal.nl. The service says 2,500 pixels a side.
+    /// CC BY 4.0, to be credited to Beeldmateriaal.nl, which its page on the photos asks for. The service says
+    /// 2,500 pixels a side.
     static let netherlands = AerialPhotoSource(
         id: "Luchtfoto Beeldmateriaal", place: "Netherlands", publisher: "Dutch Kadaster (PDOK)",
-        credit: "Beeldmateriaal.nl, CC BY 4.0", page: "https://www.beeldmateriaal.nl/", country: "NL",
+        credit: "Beeldmateriaal.nl, CC BY 4.0", page: "https://www.beeldmateriaal.nl/dataroom", country: "NL",
         area: .degrees(3.17, 50.58, 7.49, 53.64), endpoint: "https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0",
         service: .webMap(version: .v111, layer: "Actueel_orthoHR"), maximumPixels: 2_000)
 
@@ -115,9 +117,11 @@ extension AerialPhotoSource {
             credit: "©GeoBasis-DE / LVermGeoRP ({year}), dl-de/by-2-0, http://www.lvermgeo.rlp.de",
             page: "https://www.lvermgeo.rlp.de/", area: .degrees(6.03, 48.89, 8.62, 51.01),
             endpoint: "https://geo4.service24.rlp.de/wms/rp_dop20.fcgi", layer: "rp_dop20"),
+        // The credit in the form of the LVGL's terms (6. Schutzrechte), which its page is.
         state(
-            "Saarland", id: "LVGL-SL DOP20", agency: "LVGL", credit: "© GeoBasis DE/LVGL-SL ({year}), dl-de/by-2-0",
-            page: "https://geoportal.saarland.de/", area: .degrees(6.34, 49.08, 7.44, 49.66),
+            "Saarland", id: "LVGL-SL DOP20", agency: "LVGL",
+            credit: "© GeoBasis DE/LVGL-SL ({year}) - http://www.govdata.de/dl-de/by-2-0",
+            page: "https://www.shop.lvgl.saarland.de/index.php?Itemid=292", area: .degrees(6.34, 49.08, 7.44, 49.66),
             endpoint: "https://geoportal.saarland.de/freewms/dop2020", layer: "sl_dop2020"),
         state(
             "Saxony", id: "GeoSN DOP20", agency: "GeoSN", credit: "Quelle: GeoSN, dl-de/by-2-0",

@@ -56,8 +56,40 @@ struct AerialPhotoSourceTests {
         // In the country, and not in the box: Hawaii, an overseas department, the Azores.
         #expect(Self.ids(21.3, -158.1, "US").isEmpty && Self.ids(-21, 55.5, "FR").isEmpty)
         #expect(Self.ids(37.75, -25.6, "PT").isEmpty)
-        // No country known: the box alone.
+        // No country known: the USGS by the box alone.
         #expect(Self.ids(36.585, -121.754, "") == ["USGS NAIP"])
+    }
+
+    /// #942: a circuit of no known country in the box of a German state could be Poland's.
+    @Test func aCircuitOfNoKnownCountryIsAskedOfNobodyButTheUSGS() {
+        #expect(Self.ids(53.42, 14.77, "").isEmpty && Self.ids(45.45, 10.33, "").isEmpty)
+        for circuit in CircuitCatalog.all {
+            for source in AerialPhotoSource.covering(circuit) where source != .usgs {
+                #expect(source.countries.contains(circuit.country), "\(circuit.id) of \(source.id)")
+            }
+        }
+        for (id, country) in [("Q97373192", "PL"), ("Q111103709", "IT"), ("Q141164572", "US")] {
+            #expect(CircuitCatalog.circuit(id: id)?.country == country)
+        }
+    }
+
+    /// The user guide says who is asked, and at what address: these and nobody else.
+    @Test func theGuideNamesEveryHostAndNoOther() throws {
+        let file = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "docs/user-guide.md")
+        let lines = try String(contentsOf: file, encoding: .utf8).components(separatedBy: .newlines)
+        let start = try #require(lines.firstIndex(of: "#### Where the photos come from"))
+        let section = lines[(start + 1)...].prefix { !$0.hasPrefix("#") }
+        // Circuits in | who is asked | `address` | licence and credit
+        let rows = section.filter { $0.hasPrefix("|") }.dropFirst(2)
+        let named = rows.map { row in
+            row.split(separator: "|").dropFirst(2).first.map {
+                $0.trimmingCharacters(in: CharacterSet(charactersIn: " `"))
+            }
+        }
+        #expect(rows.count == AerialPhotoSource.all.count)
+        #expect(Set(named) == Set(AerialPhotoSource.all.map(\.host)))
     }
 
     @Test func aGermanCircuitIsAskedOfTheStatesItMayBeInAndTheLikeliestFirst() {
@@ -75,8 +107,9 @@ struct AerialPhotoSourceTests {
     @Test func theFirstChoiceComesFirstWhateverTheBoxes() throws {
         // The same place in two sources' boxes, deep inside the second's.
         let first = Self.source(id: "First", country: "NL", area: .degrees(4.5, 52, 10, 58))
-        let second = Self.source(id: "Second", country: "", area: .degrees(0, 48, 9, 56))
-        let circuit = Circuit(id: "Q1", name: "Test", latitude: 52.1, longitude: 4.6)
+        var second = Self.source(id: "Second", area: .degrees(0, 48, 9, 56))
+        second.countries = ["NL", "BE"]
+        let circuit = Circuit(id: "Q1", name: "Test", latitude: 52.1, longitude: 4.6, country: "NL")
         #expect(AerialPhotoSource.covering(circuit, in: [first, second]).map(\.id) == ["First", "Second"])
         #expect(AerialPhotoSource.covering(circuit, in: [second, first]).map(\.id) == ["Second", "First"])
     }

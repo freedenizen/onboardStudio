@@ -497,7 +497,10 @@ circuit's card still gets one when you press it. That is also the way for a circ
 all in the Logbook before there were photos, and for one where the photo did not come. Switch the setting
 back on, and the photos of circuits whose sessions you added while it was off are fetched too, as the
 weather is. Where the agency
-has no photo the card says *No aerial photo for this area*, and the app asks again after 30 days.
+has no photo the card says *No aerial photo for this area*, and the app asks again after 30 days. Where one of
+several had none and another did not answer, the card names the one that did not, *No aerial photo yet: the mapping
+agency of Saxony (GeoSN) did not answer*, and the app asks that one again the next time it opens. At a state's
+border a photo that shows most of the place is kept meanwhile, and the app tries the other agency again a day later.
 
 In a country with no open photos the card says so, *No open aerial photos for this country (United Kingdom)*, and
 where a country has them for a part of it only, *No open aerial photo of this circuit*. Nothing is sent for
@@ -509,7 +512,7 @@ yourself, for an autocross course, or for laps that were not driven near the cir
 | Circuits in | Who is asked | Address | Licence and credit |
 |---|---|---|---|
 | United States, the 48 states between Canada and Mexico | [US Geological Survey](https://apps.nationalmap.gov/basemap/) | `imagery.nationalmap.gov` | Public domain. Aerial photos: USGS, USDA, The National Map |
-| Netherlands | [Kadaster (PDOK)](https://www.pdok.nl/) | `service.pdok.nl` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Beeldmateriaal.nl](https://www.beeldmateriaal.nl/) |
+| Netherlands | [Kadaster (PDOK)](https://www.pdok.nl/) | `service.pdok.nl` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Beeldmateriaal.nl](https://www.beeldmateriaal.nl/dataroom) |
 | Spain | [Instituto Geográfico Nacional](https://www.ign.es/) | `www.ign.es` | CC BY 4.0. PNOA CC-BY 4.0 [scne.es](https://www.scne.es/) |
 | France, with Corsica | [IGN](https://www.data.gouv.fr/datasets/bd-ortho-r) | `data.geopf.fr` | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf). IGN – BD ORTHO |
 | Portugal, the mainland | [Direção-Geral do Território](https://www.dgterritorio.gov.pt/) | `cartografia.dgterritorio.gov.pt` | CC BY 4.0. Fonte: Direção-Geral do Território (DGT) |
@@ -523,7 +526,7 @@ yourself, for an autocross course, or for laps that were not driven near the cir
 | Germany, Mecklenburg-Western Pomerania | [LAiV](https://www.laiv-mv.de/) | `www.geodaten-mv.de` | CC BY 4.0. © GeoBasis-DE/M-V |
 | Germany, North Rhine-Westphalia | [Geobasis NRW](https://www.bezreg-koeln.nrw.de/geobasis-nrw) | `www.wms.nrw.de` | [dl-de/zero-2-0](https://www.govdata.de/dl-de/zero-2-0), with no credit asked for |
 | Germany, Rhineland-Palatinate | [LVermGeo](https://www.lvermgeo.rlp.de/) | `geo4.service24.rlp.de` | dl-de/by-2-0. ©GeoBasis-DE / LVermGeoRP |
-| Germany, Saarland | [LVGL](https://geoportal.saarland.de/) | `geoportal.saarland.de` | dl-de/by-2-0. © GeoBasis DE/LVGL-SL |
+| Germany, Saarland | [LVGL](https://www.shop.lvgl.saarland.de/index.php?Itemid=292) | `geoportal.saarland.de` | dl-de/by-2-0. © GeoBasis DE/LVGL-SL |
 | Germany, Saxony | [GeoSN](https://www.landesvermessung.sachsen.de/allgemeine-nutzungsbedingungen-8954.html) | `geodienste.sachsen.de` | dl-de/by-2-0. Quelle: GeoSN |
 | Germany, Thuringia | [TLBG](https://geoportal.thueringen.de/) | `www.geoproxy.geoportal-th.de` | CC BY 4.0. © GDI-Th |
 

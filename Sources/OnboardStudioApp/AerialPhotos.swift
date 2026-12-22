@@ -22,28 +22,9 @@ extension AerialPhotoStore {
 /// The request for a circuit's aerial photo (#918), to a service of `AerialPhotoSource`. Under UI tests
 /// nothing is sent: an invented picture comes back.
 enum AerialPhotoService {
-    /// Keeps no cookies and no copy of the answers: the photo has a folder of its own.
-    private static let session = URLSession(configuration: .ephemeral)
-
-    /// Keeps a request at the computer it was meant for: a service that sends it on to another would have the
-    /// box go somewhere the user guide does not name. The answer is then the redirection, which is a failure.
-    private final class SameHost: NSObject, URLSessionTaskDelegate {
-        func urlSession(
-            _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-            newRequest request: URLRequest
-        ) async -> URLRequest? {
-            let isSame = request.url?.scheme == "https" && request.url?.host() == task.originalRequest?.url?.host()
-            return isSame ? request : nil
-        }
-    }
-
     static var fetcher: AerialPhotoFetcher {
         guard UITestSupport.isActive else {
-            return AerialPhotoFetcher(store: .app) { url in
-                let (data, response) = try await session.data(
-                    for: URLRequest(url: url, timeoutInterval: 30), delegate: SameHost())
-                return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
-            }
+            return AerialPhotoFetcher(store: .app) { try await AerialPhotoRequest.answer(to: $0) }
         }
         let fixtures = UITestSupport.fixtures?.appending(path: ".aerial")
         return AerialPhotoFetcher(store: .app) { url in (try testAnswer(to: url, fixtures: fixtures), 200) }
@@ -119,31 +100,37 @@ enum AerialPhotoService {
         _ circuit: Circuit, through: Date? = nil, byHand: Bool = false, laps: () async -> GeoBox?
     ) async -> Outcome {
         let record = records[circuit.id]
-        let sources = AerialPhotoPlan.sources(at: circuit, record: record, byHand: byHand)
+        var sources = AerialPhotoPlan.sources(at: circuit, record: record, byHand: byHand)
         guard !sources.isEmpty else { return record?.hasPhoto == true ? .photo : .noPhoto }
         guard underWay.insert(circuit.id).inserted else { return .underWay }
         defer { underWay.remove(circuit.id) }
         guard let laps = await laps() else { return .noLaps }
         let box: GeoBox
         if let record, record.hasPhoto {
-            guard let wider = AerialPhotoLookup.wider(than: record.asked, for: laps, at: circuit) else {
+            if let wider = AerialPhotoLookup.wider(than: record.asked, for: laps, at: circuit) {
+                box = wider
+            } else {
+                // It shows a part of the place, and somebody who may have the whole did not answer.
+                sources = AerialPhotoPlan.sourcesForTheRest(at: circuit, record: record)
+                box = record.asked
+            }
+            guard !sources.isEmpty else {
                 if let through { try? AerialPhotoStore.app.noteSessions(through: through, for: circuit.id) }
                 records[circuit.id] = AerialPhotoStore.app.record(for: circuit.id)
                 return .photo
             }
-            box = wider
         } else {
             guard let first = AerialPhotoLookup.box(for: laps, at: circuit) else { return .notThere }
             box = first
         }
         do {
             let fetcher = AerialPhotoService.fetcher
-            let kept = try await Task.detached(priority: .utility) {
+            let kept = try await Task.detached(priority: .utility) { [sources] in
                 try await fetcher.fetch(box, for: circuit.id, from: sources, sessionsThrough: through)
             }.value
             records[circuit.id] = kept
             failed.remove(circuit.id)
-            ReplayModel.shared.aerialPhotoChanged(at: circuit.id)
+            if kept.picture != record?.picture { ReplayModel.shared.aerialPhotoChanged(at: circuit.id) }
             LogbookModel.shared.measureNewEdges()
             return kept.hasPhoto ? .photo : .noPhoto
         } catch {

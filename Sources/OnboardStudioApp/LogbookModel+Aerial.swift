@@ -61,7 +61,11 @@ extension LogbookModel {
             return "No session here could be read, so the app cannot tell where the track is. Check that a "
                 + "session's file is where it was, and try again."
         case .notThere: return "The sessions here were not driven near this circuit, so no photo was asked for."
-        case .failed: return "The aerial photo could not be fetched. Check the connection and try again."
+        case .failed:
+            // Where another had none of the place, the card and Track Edges… say who did not answer.
+            let record = AerialPhotos.shared.records[circuit.id]
+            guard record?.unanswered == nil else { return nil }
+            return "The aerial photo could not be fetched. Check the connection and try again."
         }
     }
 

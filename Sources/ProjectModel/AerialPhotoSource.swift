@@ -39,7 +39,7 @@ public struct AerialPhotoSource: Equatable, Sendable, Identifiable {
     /// The page the credit links to.
     public let creditURL: URL
     /// Where it has photos: circuits of these countries (`Circuit.country`), inside this box.
-    let countries: Set<String>
+    var countries: Set<String>
     let area: GeoBox
     let endpoint: URLComponents
     public let service: Service
@@ -84,9 +84,10 @@ public struct AerialPhotoSource: Equatable, Sendable, Identifiable {
         .map(\.source)
     }
 
-    /// A circuit whose country is not known goes by the box alone.
+    /// A circuit whose country is not known goes by the box alone for the USGS, as it did when that was the
+    /// only source, and is asked of nobody else: it could be the next country's.
     func covers(_ circuit: Circuit) -> Bool {
-        (circuit.country.isEmpty || countries.contains(circuit.country)) && circuit.longitude > area.west
+        countries.contains(circuit.country.isEmpty ? "US" : circuit.country) && circuit.longitude > area.west
             && circuit.longitude < area.east && circuit.latitude > area.south && circuit.latitude < area.north
     }
 
