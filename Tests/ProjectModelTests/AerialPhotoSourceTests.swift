@@ -48,9 +48,18 @@ struct AerialPhotoSourceTests {
         #expect(Self.ids(52.388, 4.543, "NL") == ["Luchtfoto Beeldmateriaal"])
         #expect(Self.ids(41.57, 2.261, "ES") == ["PNOA"] && Self.ids(47.954, 0.211, "FR") == ["BD ORTHO"])
         #expect(Self.ids(37.229, -8.631, "PT") == ["Ortos 2018"] && Self.ids(47.066, 7.288, "CH") == ["SWISSIMAGE"])
-        // Belgium has the north alone, and the photos of the country next door are not asked for.
+        // Belgium has a source for each half, both asked where their boxes overlap.
         #expect(Self.ids(50.989, 5.256, "BE") == ["Luchtopnamen Digitaal Vlaanderen"])
-        #expect(Self.ids(50.437, 5.971, "BE").isEmpty)
+        #expect(Self.ids(50.437, 5.971, "BE") == ["SPW Orthophotos"])
+        #expect(Set(Self.ids(50.7, 4.4, "BE")) == ["Luchtopnamen Digitaal Vlaanderen", "SPW Orthophotos"])
+        #expect(Self.ids(47.22, 14.765, "AT") == ["basemap.at Orthofoto"])
+        #expect(
+            Self.ids(49.205, 16.445, "CZ") == ["ČÚZK Ortofoto"] && Self.ids(46.446, 15.811, "SI") == ["GURS DOF025"])
+        #expect(Self.ids(58.41, 24.45, "EE") == ["Estonian Orthophoto"])
+        #expect(Self.ids(34.842, 136.539, "JP") == ["GSI seamlessphoto"])
+        // One province of Canada, and of Japan not the atoll whose picture wants another credit.
+        #expect(Self.ids(47.039, -65.529, "CA") == ["GeoNB Imagery"])
+        #expect(Self.ids(20.42, 136.08, "JP").isEmpty)
         // In the box of the 48 states, and not in the country.
         #expect(Self.ids(44.05, -78.68, "CA").isEmpty)
         // In the country, and not in the box: Hawaii, an overseas department, the Azores.
@@ -130,7 +139,8 @@ struct AerialPhotoSourceTests {
                 at: Circuit(id: "Q1", name: "Test", latitude: latitude, longitude: longitude, country: country))
         }
         #expect(absence(52.07, -1.02, "GB") == "No open aerial photos for this country (United Kingdom)")
-        #expect(absence(50.437, 5.971, "BE") == "No open aerial photo of this circuit")
+        #expect(absence(44.05, -78.68, "CA") == "No open aerial photo of this circuit")
+        #expect(absence(50.437, 5.971, "BE") == nil && absence(34.842, 136.539, "JP") == nil)
         #expect(absence(0, 0, "") == "No open aerial photo of this circuit")
         #expect(absence(36.585, -121.754, "US") == nil && absence(52.388, 4.543, "NL") == nil)
     }
@@ -204,6 +214,32 @@ struct AerialPhotoSourceTests {
         #expect(
             badenWuerttemberg.credit(year: nil, fetched: fetched) == "LGL-BW (2026), dl-de/by-2-0, www.lgl-bw.de")
         #expect(badenWuerttemberg.credit == "LGL-BW, dl-de/by-2-0, www.lgl-bw.de")
+    }
+
+    /// #942, part 2.
+    @Test func theCreditsOfTheTilesAndTheLaterServicesAreTheirPublishers() {
+        let fetched = Date(timeIntervalSince1970: 1_781_395_200)  // 14 June 2026
+        func credit(_ source: AerialPhotoSource) -> String { source.credit(year: nil, fetched: fetched) }
+        // The day it was got, where a licence wants the data's date, and none in a list.
+        #expect(
+            credit(.estonia) == "Orthophoto 14.06.2026, Republic of Estonia Land and Spatial Development Board")
+        #expect(
+            AerialPhotoSource.estonia.credit == "Orthophoto, Republic of Estonia Land and Spatial Development Board")
+        #expect(
+            credit(.slovenia)
+                == "Geodetska uprava Republike Slovenije, ortofoto, stanje zbirke podatkov 14.06.2026, CC BY 4.0")
+        #expect(AerialPhotoSource.slovenia.credit == "Geodetska uprava Republike Slovenije, ortofoto, CC BY 4.0")
+        #expect(credit(.austria) == "Data source: basemap.at, CC BY 4.0")
+        #expect(AerialPhotoSource.austria.creditURL.absoluteString == "https://basemap.at/")
+        #expect(credit(.japan).hasPrefix("地理院タイル（全国最新写真）を加工して作成") && credit(.japan).contains("国土地理院"))
+        #expect(AerialPhotoSource.japan.creditURL.absoluteString.hasSuffix("/development/ichiran.html"))
+        #expect(
+            credit(.wallonia)
+                == "Source : Service public de Wallonie (SPW) - Orthophotos - "
+                + "Vues aériennes les plus récentes, CC BY 4.0")
+        #expect(credit(.czechia).contains("© ČÚZK"))
+        #expect(
+            credit(.newBrunswick) == "Contains information licensed under the Open Government Licence – New Brunswick")
     }
 
     @Test func whoIsAskedReadsAsASentence() throws {

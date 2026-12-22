@@ -21,6 +21,12 @@ enum PictureParts {
                 space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
                 bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)
         else { return nil }
+        draw(parts, in: context, height: height)
+        return context.makeImage()
+    }
+
+    /// Each part where it goes in a context `height` pixels high.
+    static func draw(_ parts: [Part], in context: CGContext, height: Int) {
         context.interpolationQuality = .none
         for part in parts {
             // The context counts from the bottom, and a piece from the top.
@@ -29,7 +35,6 @@ enum PictureParts {
                 height: part.piece.height)
             context.draw(part.image, in: frame)
         }
-        return context.makeImage()
     }
 
     static func jpeg(_ image: CGImage) -> Data? {
