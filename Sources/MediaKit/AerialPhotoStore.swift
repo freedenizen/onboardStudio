@@ -11,21 +11,27 @@ public struct AerialPhotoRecord: Codable, Equatable, Sendable {
     public var circuit: String
     /// The box that was asked for.
     public var asked: GeoBox
-    /// The picture's file name beside the record; `nil` when the service had no photo there.
+    /// The picture's file name beside the record; `nil` when nobody had a photo there.
     public var picture: String?
     /// What the picture covers, which can be a little more than was asked for.
     public var extent: GeoBox?
     public var width: Int?
     public var height: Int?
+    /// `AerialPhotoSource.id`: whose photo it is, or who had none.
     public var source: String
     /// The newest year in the picture, when the service said.
     public var year: Int?
     public var fetched: Date
     /// The logbook's sessions added until then have had their laps held against the photo.
     public var sessionsThrough: Date?
+    /// With no photo: the other sources that had none, by id, and when each was asked (#942).
+    public var othersWithNone: [String: Date]?
+    /// The sources that could not be asked, by id, and when that was last tried: with no photo, or with one of
+    /// a part of the place alone, which one of these may have the whole of.
+    public var unanswered: [String: Date]?
 
     public init(
-        circuit: String, asked: GeoBox, source: String = AerialPhotoLookup.source, year: Int? = nil,
+        circuit: String, asked: GeoBox, source: String = AerialPhotoSource.usgs.id, year: Int? = nil,
         fetched: Date = Date(), sessionsThrough: Date? = nil
     ) {
         self.circuit = circuit
@@ -38,13 +44,56 @@ public struct AerialPhotoRecord: Codable, Equatable, Sendable {
 
     public var hasPhoto: Bool { picture != nil && extent != nil }
 
-    /// A record that there is no photo holds for 30 days; then the place is asked about again.
-    public func shouldAskAgain(now: Date = Date()) -> Bool {
-        !hasPhoto && now.timeIntervalSince(fetched) >= AerialPhotoLookup.askAgainAfter
+    /// When each source had no photo of the place; empty when there is one.
+    private var none: [String: Date] {
+        hasPhoto ? [:] : [source: fetched].merging(othersWithNone ?? [:]) { first, _ in first }
     }
 
-    /// "USGS NAIP, 2022".
-    public var credit: String { source + (year.map { ", \($0)" } ?? "") }
+    /// That a source has no photo there holds for 30 days; then it is asked about the place again. One that
+    /// has not been asked, as a later build may bring, or did not answer, is asked at once. Where there is a
+    /// photo of a part of the place, only one that did not answer is asked again, a day later.
+    public func shouldAsk(_ source: AerialPhotoSource, now: Date = Date()) -> Bool {
+        if hasPhoto {
+            return unanswered?[source.id].map { now.timeIntervalSince($0) >= AerialPhotoLookup.tryAgainAfter } ?? false
+        }
+        return none[source.id].map { now.timeIntervalSince($0) >= AerialPhotoLookup.askAgainAfter } ?? true
+    }
+
+    /// Whether `source` answered that it has no photo there, and has not failed to answer since.
+    public func hadNone(_ source: AerialPhotoSource) -> Bool {
+        none[source.id] != nil && !didNotAnswer(source)
+    }
+
+    public func didNotAnswer(_ source: AerialPhotoSource) -> Bool { unanswered?[source.id] != nil }
+
+    /// Makes this the record that `sources` had no photo at `date`, and with them those that `earlier` says
+    /// had none before, and that `failed` did not answer. One that failed and had none less than 30 days ago
+    /// still has none.
+    mutating func noteNoPhoto(
+        from sources: [String], failed: [String], at date: Date, after earlier: AerialPhotoRecord?
+    ) {
+        guard let first = sources.first else { return }
+        (source, fetched) = (first, date)
+        let now = Dictionary(sources.map { ($0, date) }, uniquingKeysWith: { first, _ in first })
+        let others = now.merging(earlier?.none ?? [:]) { new, _ in new }.filter { $0.key != first }
+        othersWithNone = others.isEmpty ? nil : others
+        noteUnanswered(
+            failed.filter { id in
+                none[id].map { date.timeIntervalSince($0) >= AerialPhotoLookup.askAgainAfter } ?? true
+            }, at: date)
+    }
+
+    mutating func noteUnanswered(_ sources: [String], at date: Date) {
+        unanswered =
+            sources.isEmpty ? nil : Dictionary(sources.map { ($0, date) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Whose photo it is, as its licence wants it said: "USGS NAIP, 2022". A source only a later build knows
+    /// is named by its id.
+    public var credit: String {
+        AerialPhotoSource.named(source)?.credit(year: year, fetched: fetched)
+            ?? source + (year.map { ", \($0)" } ?? "")
+    }
 }
 
 /// A circuit's kept photo, and where it lies: north up, linear in latitude and longitude.
@@ -64,7 +113,7 @@ public struct AerialPhoto: Sendable {
 
 /// The aerial photos kept for circuits (#918): in Application Support and not Caches, as Replay draws
 /// them with no connection later. A circuit has one JSON record and, when there is a photo, one
-/// picture, as the service sent it.
+/// picture, as the service sent it or put together from the pieces it did.
 public struct AerialPhotoStore: Sendable {
     public let directory: URL
 
@@ -124,7 +173,7 @@ public struct AerialPhotoStore: Sendable {
         return kept
     }
 
-    /// Notes that the service has no photo there. A photo the circuit already has is kept: it is still
+    /// Notes that there is no photo there. A photo the circuit already has is kept: it is still
     /// one of the place.
     @discardableResult
     public func saveNone(_ record: AerialPhotoRecord) throws -> AerialPhotoRecord {
@@ -139,6 +188,18 @@ public struct AerialPhotoStore: Sendable {
         }
         try write(kept)
         return kept
+    }
+
+    /// Notes that these sources did not answer when they were asked for more of the place than the circuit's photo
+    /// shows; none, when all have now. The photo stays as it is.
+    func noteUnanswered(
+        _ sources: [String], through sessions: Date?, at date: Date, for circuit: String
+    ) throws -> AerialPhotoRecord {
+        guard var record = record(for: circuit) else { throw AerialPhotoLookup.Failure.unreadable }
+        record.noteUnanswered(sources, at: date)
+        record.sessionsThrough = sessions
+        try write(record)
+        return record
     }
 
     /// Notes that the sessions added until `date` have had their laps held against the photo.

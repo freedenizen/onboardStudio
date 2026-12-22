@@ -1,23 +1,13 @@
 import Foundation
 import TelemetryKit
 
-/// A circuit's aerial photo (#918), from the US Geological Survey's NAIP imagery: what to ask for,
-/// how to read the answers, and when a photo already kept no longer reaches the laps.
+/// A circuit's aerial photo (#918): what to ask an `AerialPhotoSource` for, how to read the answers, and
+/// when a photo already kept no longer reaches the laps.
 ///
 /// Only a box round the circuit is sent. It is the space the laps took, 150 m wider on every side and
 /// moved out to a thousandth of a degree (about 100 m), so it does not say where anybody drove. The
 /// network request is the app's; this is the arithmetic.
 public enum AerialPhotoLookup {
-    /// What a kept photo says it came from.
-    public static let source = "USGS NAIP"
-    /// Where the pictures come from. They are in the public domain; the service asks to be named.
-    public static let credit = "Aerial photos: USGS, USDA, The National Map"
-    public static let creditURL = page(path: "/basemap/") ?? URL(filePath: "/")
-
-    /// The one computer asked, and the only one a picture is then fetched from.
-    static let host = "imagery.nationalmap.gov"
-    private static let service = "/arcgis/rest/services/USGSNAIPImagery/ImageServer"
-
     /// How far beyond the laps the photo reaches: the runoff, the paddock, and room to fade out in.
     public static let paddingMeters = 150.0
     /// The box is moved out to a multiple of this many degrees.
@@ -26,7 +16,8 @@ public enum AerialPhotoLookup {
     public static let toleranceMeters = 50.0
     /// Metres on the ground a pixel covers from north to south, near the pictures' own.
     public static let pixelMeters = 0.6
-    /// The largest picture the service makes, in pixels a side.
+    /// The largest picture kept, in pixels a side. One of a source that gives less at once is put together
+    /// from pieces.
     public static let maximumPixels = 4_000
     /// Laps that take more room than this are a road, or a GPS that lost its place: nothing is asked.
     public static let maximumSpanMeters = 15_000.0
@@ -34,16 +25,8 @@ public enum AerialPhotoLookup {
     static let maximumDistanceMeters = 10_000.0
     /// A place with no photo is asked about again after this long.
     public static let askAgainAfter: TimeInterval = 30 * 86_400
-
-    /// What the service has pictures of, roughly: the United States without Alaska and Hawaii.
-    public static let coverage = GeoBox(checkedWest: -124.83, south: 24.48, east: -66.85, north: 49.58)
-
-    public static func covers(_ box: GeoBox) -> Bool { coverage.contains(box) }
-
-    public static func covers(_ circuit: Circuit) -> Bool {
-        circuit.longitude > coverage.west && circuit.longitude < coverage.east && circuit.latitude > coverage.south
-            && circuit.latitude < coverage.north
-    }
+    /// How long after a source did not answer it is tried again for more of a place there is a photo of a part of.
+    public static let tryAgainAfter: TimeInterval = 86_400
 
     // MARK: - The box
 
@@ -73,7 +56,7 @@ public enum AerialPhotoLookup {
     }
 
     /// The box to ask about for laps that took `laps` at `circuit`: `nil` when nothing should be
-    /// asked, because the laps are not at that circuit, take too much room, or are outside coverage.
+    /// asked, because the laps are not at that circuit, take too much room, or are where no source has photos.
     public static func box(for laps: GeoBox, at circuit: Circuit) -> GeoBox? {
         guard laps.widthMeters <= maximumSpanMeters, laps.heightMeters <= maximumSpanMeters,
             let reach = laps.grown(by: maximumDistanceMeters), reach.west <= circuit.longitude,
@@ -85,7 +68,8 @@ public enum AerialPhotoLookup {
             south: (padded.south * stepsPerDegree).rounded(.down) / stepsPerDegree,
             east: (padded.east * stepsPerDegree).rounded(.up) / stepsPerDegree,
             north: (padded.north * stepsPerDegree).rounded(.up) / stepsPerDegree)
-        return snapped.flatMap { covers($0) ? $0 : nil }
+        let sources = AerialPhotoSource.covering(circuit)
+        return snapped.flatMap { box in sources.contains { $0.area.contains(box) } ? box : nil }
     }
 
     /// The box to ask about when a photo asked for as `kept` does not reach `laps`: both together.
@@ -103,9 +87,9 @@ public enum AerialPhotoLookup {
 
     // MARK: - The requests
 
-    /// The size to ask for, in pixels: as many degrees to a pixel both ways, since the service keeps
+    /// The picture's size in pixels: as many degrees to a pixel both ways, since an image server keeps
     /// them so and would otherwise widen the box, `pixelMeters` from north to south, and coarser where
-    /// that would be more pixels than it makes.
+    /// that would be more pixels than `maximumPixels`.
     public static func pixelSize(of box: GeoBox) -> (width: Int, height: Int) {
         let width = box.east - box.west
         let height = box.north - box.south
@@ -114,21 +98,56 @@ public enum AerialPhotoLookup {
         return (pixels(width), pixels(height))
     }
 
-    /// Asks for the picture of `box`: the answer says where the picture is and what it covers.
-    public static func pictureURL(for box: GeoBox) -> URL {
+    /// Part of a picture, asked for by itself.
+    public struct Piece: Equatable, Sendable {
+        public var box: GeoBox
+        /// Where it goes in the whole, in pixels from the left and from the top.
+        public var x: Int
+        public var y: Int
+        public var width: Int
+        public var height: Int
+    }
+
+    /// The picture of `box` in pieces `source` will give, row after row from the north-west. Each piece's box
+    /// ends where its pixels do, so that together they cover `box` and every pixel is where it would be in
+    /// one picture of it.
+    public static func pieces(of box: GeoBox, from source: AerialPhotoSource) -> [Piece] {
+        let size = pixelSize(of: box)
+        /// Where the pieces along a side of `pixels` begin, and the end of the last.
+        func cuts(_ pixels: Int) -> [Int] {
+            let count = (pixels + source.maximumPixels - 1) / source.maximumPixels
+            return (0...count).map { $0 * pixels / count }
+        }
+        let (columns, rows) = (cuts(size.width), cuts(size.height))
+        func longitude(_ x: Int) -> Double {
+            x == size.width ? box.east : box.west + (box.east - box.west) * Double(x) / Double(size.width)
+        }
+        func latitude(_ y: Int) -> Double {
+            y == size.height ? box.south : box.north - (box.north - box.south) * Double(y) / Double(size.height)
+        }
+        return zip(rows, rows.dropFirst()).flatMap { top, bottom in
+            zip(columns, columns.dropFirst()).compactMap { left, right in
+                GeoBox(west: longitude(left), south: latitude(bottom), east: longitude(right), north: latitude(top))
+                    .map { Piece(box: $0, x: left, y: top, width: right - left, height: bottom - top) }
+            }
+        }
+    }
+
+    /// Asks an image server for the picture of `box`: the answer says where the picture is and what it covers.
+    public static func pictureURL(for box: GeoBox, from source: AerialPhotoSource) -> URL {
         let size = pixelSize(of: box)
         return request(
-            "exportImage",
+            source, "exportImage",
             [
                 ("bbox", text(box)), ("bboxSR", "4326"), ("imageSR", "4326"), ("size", "\(size.width),\(size.height)"),
                 ("format", "jpgpng"), ("f", "json"),
             ])
     }
 
-    /// Asks which years' pictures `box` is made of.
-    public static func yearURL(for box: GeoBox) -> URL {
+    /// Asks an image server which years' pictures `box` is made of.
+    public static func yearURL(for box: GeoBox, from source: AerialPhotoSource) -> URL {
         request(
-            "query",
+            source, "query",
             [
                 ("geometry", text(box)), ("geometryType", "esriGeometryEnvelope"), ("inSR", "4326"),
                 ("spatialRel", "esriSpatialRelIntersects"), ("outFields", "Year,acquisition_date,Category"),
@@ -136,11 +155,29 @@ public enum AerialPhotoLookup {
             ])
     }
 
-    private static func request(_ operation: String, _ query: [(String, String)]) -> URL {
-        var components = URLComponents()
-        components.scheme = "https"
-        components.host = host
-        components.path = "\(service)/\(operation)"
+    /// Asks a WMS for one piece: the answer is the picture itself. JPEG, as a PNG of this size is some 30 MB;
+    /// what the service has no photo of is white in it.
+    public static func mapURL(
+        for piece: Piece, version: AerialPhotoSource.WebMapVersion, layer: String, from source: AerialPhotoSource
+    ) -> URL {
+        let edges = [piece.box.west, piece.box.south, piece.box.east, piece.box.north]
+        return request(
+            source, nil,
+            [
+                ("SERVICE", "WMS"), ("VERSION", version == .v111 ? "1.1.1" : "1.3.0"), ("REQUEST", "GetMap"),
+                ("LAYERS", layer), ("STYLES", ""),
+                version == .v111 ? ("SRS", "EPSG:4326") : ("CRS", "CRS:84"),
+                // A millimetre of latitude, so that pieces meet.
+                ("BBOX", edges.map { String(format: "%.8f", $0) }.joined(separator: ",")),
+                ("WIDTH", "\(piece.width)"), ("HEIGHT", "\(piece.height)"), ("FORMAT", "image/jpeg"),
+            ])
+    }
+
+    private static func request(
+        _ source: AerialPhotoSource, _ operation: String?, _ query: [(String, String)]
+    ) -> URL {
+        var components = source.endpoint
+        if let operation { components.path += "/\(operation)" }
         components.queryItems = query.map { URLQueryItem(name: $0.0, value: $0.1) }
         // Every part above is a plain host, path and query, so this always makes a URL.
         return components.url ?? URL(filePath: "/")
@@ -148,14 +185,6 @@ public enum AerialPhotoLookup {
 
     private static func text(_ box: GeoBox) -> String {
         [box.west, box.south, box.east, box.north].map { String(format: "%.3f", $0) }.joined(separator: ",")
-    }
-
-    private static func page(path: String) -> URL? {
-        var components = URLComponents()
-        components.scheme = "https"
-        components.host = "apps.nationalmap.gov"
-        components.path = path
-        return components.url
     }
 
     // MARK: - The answers
@@ -173,7 +202,7 @@ public enum AerialPhotoLookup {
         public var extent: GeoBox
     }
 
-    public static func parsePicture(_ data: Data) throws -> Picture {
+    public static func parsePicture(_ data: Data, from source: AerialPhotoSource) throws -> Picture {
         guard let answer = try? JSONDecoder().decode(ExportAnswer.self, from: data),
             answer.width > 0, answer.height > 0, answer.width <= maximumPixels, answer.height <= maximumPixels,
             answer.extent.spatialReference.map({ $0.wkid == 4326 }) ?? true,
@@ -181,7 +210,7 @@ public enum AerialPhotoLookup {
                 west: answer.extent.xmin, south: answer.extent.ymin, east: answer.extent.xmax, north: answer.extent.ymax
             ),
             // The picture is fetched from where it was asked for, whatever an answer says.
-            var link = URLComponents(string: answer.href), link.host == host
+            var link = URLComponents(string: answer.href), link.host == source.host
         else { throw Failure.unreadable }
         link.scheme = "https"
         guard let url = link.url else { throw Failure.unreadable }
@@ -196,21 +225,25 @@ public enum AerialPhotoLookup {
             .filter { (1_900...2_200).contains($0) }.max()
     }
 
-    /// Whether a picture shows nothing of the place: outside its coverage the service answers with one
-    /// that is transparent all over. A twentieth of it showing is a picture, as at a state's border.
-    public static func isBlank(opaque: Int, of pixels: Int) -> Bool {
-        Double(opaque) < Double(max(pixels, 1)) * 0.05
+    /// Whether a picture shows nothing of the place: outside its coverage a service answers with one that
+    /// is transparent, or white, all over. A twentieth of it showing is a picture, as at a state's border.
+    public static func isBlank(shown: Int, of pixels: Int) -> Bool {
+        share(shown, of: pixels) < 0.05
     }
-}
 
-extension GeoBox {
-    /// For the constants here, which are known to be good.
-    fileprivate init(checkedWest west: Double, south: Double, east: Double, north: Double) {
-        self.west = west
-        self.south = south
-        self.east = east
-        self.north = north
+    /// Whether so little of the place is in a picture that it is another's to have: at a border a country's or
+    /// a state's service gives its own side, and white for the rest.
+    public static func isMostlyMissing(shown: Int, of pixels: Int) -> Bool {
+        share(shown, of: pixels) < 0.5
     }
+
+    /// Whether a picture shows as good as all of the place, so that no other source need be asked. A few
+    /// roofs and lines are as white as a picture of nothing.
+    public static func isWhole(shown: Int, of pixels: Int) -> Bool {
+        share(shown, of: pixels) >= 0.95
+    }
+
+    private static func share(_ shown: Int, of pixels: Int) -> Double { Double(shown) / Double(max(pixels, 1)) }
 }
 
 /// `exportImage`'s answer, as far as it is read.

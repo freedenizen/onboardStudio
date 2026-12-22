@@ -10,7 +10,9 @@ extension LogbookWindow {
     /// had, or with no lap there to show them along. What the card's button and Session ▸ Track Edges… call.
     func trackEdges(at key: String, title: String) -> (() -> Void)? {
         // A course laid out at a venue is not the circuit, whose edges these are (#552).
-        guard let circuit = AerialPhotoPlan.circuit(forKey: key), let entry = namingSource(at: key), entry.course == nil
+        guard let circuit = AerialPhotoPlan.circuit(forKey: key),
+            !AerialPhotoSource.covering(circuit).isEmpty || AerialPhotos.shared.records[circuit.id]?.hasPhoto == true,
+            let entry = namingSource(at: key), entry.course == nil
         else { return nil }
         return { model.trackEdges = TrackEdgesRequest(key: key, title: title, entry: entry, circuit: circuit) }
     }

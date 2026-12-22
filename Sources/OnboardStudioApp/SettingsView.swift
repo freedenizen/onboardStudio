@@ -134,14 +134,15 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.fetchAerialPhotos")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(
-                        "Replay lays the photo under the road. When a session at a circuit in the United States "
-                            + "is added or replayed, the area the track takes up, widened by 150 m and rounded "
-                            + "outward to about 100 m, is sent to the US Geological Survey. No lap times and no "
-                            + "positions along the laps are sent, and nothing about you, the car or the files. "
-                            + "The photo is kept on this Mac."
+                        "Replay lays the photo under the road. When a session at a circuit in one of the countries "
+                            + "below is added or replayed, the area the track takes up, widened by 150 m and "
+                            + "rounded outward to about 100 m, is sent to that country's mapping agency; in "
+                            + "Germany to those of the states it may be in, one after another until one has the "
+                            + "photo. No lap times and no positions along the laps are sent, and nothing about "
+                            + "you, the car or the files. The photo is kept on this Mac."
                     )
                     .fixedSize(horizontal: false, vertical: true)
-                    Link(AerialPhotoLookup.credit, destination: AerialPhotoLookup.creditURL)
+                    AerialPhotoSourceList()
                 }
                 .font(.caption).foregroundStyle(.secondary)
             }

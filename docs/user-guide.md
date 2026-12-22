@@ -472,30 +472,67 @@ the weather for sessions added to the logbook*; Fill In Weather still asks when 
 
 ### The circuit from above
 
-A circuit in the United States gets an **aerial photo** the first time a session there is added to the
-Logbook, or replayed. [Replay](#replay-your-laps-in-3d) lays it under the road as its ground, and [the track's edges](#the-tracks-edges) are read off it. The photos
-are the US Geological Survey's and the Department of Agriculture's (NAIP), taken
-from aircraft and in the public domain; a pixel is about 60 cm. The circuit's card in the Logbook says which you have:
-*Aerial photo: USGS NAIP, 2022*, the year it was taken in.
+A circuit the app knows gets an **aerial photo** the first time a session there is added to the Logbook, or
+replayed, in the countries whose public mapping agency gives its photos away:
+[the list](#where-the-photos-come-from) is below. [Replay](#replay-your-laps-in-3d) lays it under the road as its ground, and [the track's edges](#the-tracks-edges) are read off it. The photos
+are taken from aircraft, and a pixel is about 60 cm. The circuit's card in the Logbook says whose you have, in
+the words its licence asks for: *Aerial photo: USGS NAIP, 2022*, with the year it was taken in, or *Aerial
+photo: LGL-BW (2026), dl-de/by-2-0, www.lgl-bw.de*, where the year is the one the app fetched it in.
 
-What leaves your Mac is a box around the circuit, sent to the
-[US Geological Survey](https://apps.nationalmap.gov/basemap/). It is the area your laps covered with
-150 m added on every side, then rounded outward to about 100 m: the area the track takes up, which says
-which circuit it is and not how you drove it. No lap times and no positions along the laps are sent, and
-nothing about you, the car or the files. The photo is then kept on your
+What leaves your Mac is a box around the circuit, sent to the agency of the circuit's country and to nobody
+else. It is the area your laps covered with 150 m added on every side, then rounded outward to about 100 m: the
+area the track takes up, which says which circuit it is and not how you drove it. No lap times and no positions
+along the laps are sent, and nothing about you, the car or the files. A large photo is asked for in several
+pieces, which together are the same box. The photo is then kept on your
 Mac, and Replay needs no connection for it. It is asked for again only when laps on another
 configuration run out of it.
 
-Turn it off in **Settings ▸ Logbook** with *Get aerial photos of circuits*. **Get Aerial Photo** on the
+**Germany** has an agency for each state, and the app knows roughly where each state is and not its border. It
+asks those the circuit may be in, the likeliest first, until one has the photo, so the box round a German circuit
+may be shown to more than one state's agency.
+
+Turn it off in **Settings ▸ Logbook** with *Get aerial photos of circuits*; *Where the photos come from* under it
+lists the agencies. **Get Aerial Photo** on the
 circuit's card still gets one when you press it. That is also the way for a circuit whose sessions were
 all in the Logbook before there were photos, and for one where the photo did not come. Switch the setting
 back on, and the photos of circuits whose sessions you added while it was off are fetched too, as the
-weather is. Where the Survey
-has no photo the card says *No aerial photo for this area*, and the app asks again after 30 days.
+weather is. Where the agency
+has no photo the card says *No aerial photo for this area*, and the app asks again after 30 days. Where one of
+several had none and another did not answer, the card names the one that did not, *No aerial photo yet: the mapping
+agency of Saxony (GeoSN) did not answer*, and the app asks that one again the next time it opens. At a state's
+border a photo that shows most of the place is kept meanwhile, and the app tries the other agency again a day later.
 
-There are photos of the 48 states between Canada and Mexico only: a circuit anywhere else shows nothing
-about a photo, and nothing is sent for it. Nor is anything sent for a place you named yourself, for an
-autocross course, or for laps that were not driven near the circuit they are filed under.
+In a country with no open photos the card says so, *No open aerial photos for this country (United Kingdom)*, and
+where a country has them for a part of it only, *No open aerial photo of this circuit*. Nothing is sent for
+such a circuit, and Replay goes on estimating how wide the road is. Nor is anything sent for a place you named
+yourself, for an autocross course, or for laps that were not driven near the circuit they are filed under.
+
+#### Where the photos come from
+
+| Circuits in | Who is asked | Address | Licence and credit |
+|---|---|---|---|
+| United States, the 48 states between Canada and Mexico | [US Geological Survey](https://apps.nationalmap.gov/basemap/) | `imagery.nationalmap.gov` | Public domain. Aerial photos: USGS, USDA, The National Map |
+| Netherlands | [Kadaster (PDOK)](https://www.pdok.nl/) | `service.pdok.nl` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Beeldmateriaal.nl](https://www.beeldmateriaal.nl/dataroom) |
+| Spain | [Instituto Geográfico Nacional](https://www.ign.es/) | `www.ign.es` | CC BY 4.0. PNOA CC-BY 4.0 [scne.es](https://www.scne.es/) |
+| France, with Corsica | [IGN](https://www.data.gouv.fr/datasets/bd-ortho-r) | `data.geopf.fr` | [Licence Ouverte 2.0](https://www.etalab.gouv.fr/wp-content/uploads/2018/11/open-licence.pdf). IGN – BD ORTHO |
+| Portugal, the mainland | [Direção-Geral do Território](https://www.dgterritorio.gov.pt/) | `cartografia.dgterritorio.gov.pt` | CC BY 4.0. Fonte: Direção-Geral do Território (DGT) |
+| Switzerland | [swisstopo](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices) | `wms.geo.admin.ch` | Free geodata. ©swisstopo |
+| Belgium, Flanders and Brussels | [Digitaal Vlaanderen](https://metadata.vlaanderen.be/srv/api/records/088a9e65-83c7-4154-8078-ac2309bf41a2) | `geo.api.vlaanderen.be` | Free reuse. Bron: Luchtopnamen Digitaal Vlaanderen |
+| Germany, Baden-Württemberg | [LGL](https://www.lgl-bw.de/) | `owsproxy.lgl-bw.de` | [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0). LGL-BW |
+| Germany, Bavaria | [LDBV](https://www.geodaten.bayern.de/) | `geoservices.bayern.de` | CC BY 4.0. Bayerische Vermessungsverwaltung – www.geodaten.bayern.de |
+| Germany, Berlin and Brandenburg | [LGB](https://geobasis-bb.de/) | `isk.geobasis-bb.de` | dl-de/by-2-0. © GeoBasis-DE/LGB; © Geoportal Berlin |
+| Germany, Hesse | [HVBG](https://hvbg.hessen.de/) | `www.gds-srv.hessen.de` | Free, with no credit asked for |
+| Germany, Lower Saxony | [LGLN](https://www.lgln.niedersachsen.de/) | `opendata.lgln.niedersachsen.de` | CC BY 4.0. LGLN |
+| Germany, Mecklenburg-Western Pomerania | [LAiV](https://www.laiv-mv.de/) | `www.geodaten-mv.de` | CC BY 4.0. © GeoBasis-DE/M-V |
+| Germany, North Rhine-Westphalia | [Geobasis NRW](https://www.bezreg-koeln.nrw.de/geobasis-nrw) | `www.wms.nrw.de` | [dl-de/zero-2-0](https://www.govdata.de/dl-de/zero-2-0), with no credit asked for |
+| Germany, Rhineland-Palatinate | [LVermGeo](https://www.lvermgeo.rlp.de/) | `geo4.service24.rlp.de` | dl-de/by-2-0. ©GeoBasis-DE / LVermGeoRP |
+| Germany, Saarland | [LVGL](https://www.shop.lvgl.saarland.de/index.php?Itemid=292) | `geoportal.saarland.de` | dl-de/by-2-0. © GeoBasis DE/LVGL-SL |
+| Germany, Saxony | [GeoSN](https://www.landesvermessung.sachsen.de/allgemeine-nutzungsbedingungen-8954.html) | `geodienste.sachsen.de` | dl-de/by-2-0. Quelle: GeoSN |
+| Germany, Thuringia | [TLBG](https://geoportal.thueringen.de/) | `www.geoproxy.geoportal-th.de` | CC BY 4.0. © GDI-Th |
+
+Schleswig-Holstein, Hamburg, Bremen and Saxony-Anhalt are not in the list yet. A circuit there may still be asked
+of a neighbouring state's agency, and the card then says *No aerial photo for this area*. The app shows the
+photos as they come, joined where they came in pieces and faded out at the sides under Replay's road.
 
 ### The setup sheet
 
@@ -2769,8 +2806,9 @@ track clearly, or was taken before the circuit was built, it keeps no edges rath
 then says why, and you can drag Replay's estimate to where the tarmac ends: the parts you drag are kept. Each
 [configuration](#configurations-a-circuits-layouts) has edges of its own, measured from a session driven on it.
 
-**Track Edges…** is there where the app can get an aerial photo, which is circuits it knows in the 48 states
-between Canada and Mexico. Edges are kept with the circuit, so **Export Track Definition…** hands them on with
+**Track Edges…** is there where the app can get an aerial photo, which is circuits it knows in
+[the countries whose photos are open](#where-the-photos-come-from). Edges remember whose photo they were measured
+on, with the credit its licence asks for, and are kept with the circuit, so **Export Track Definition…** hands them on with
 its turns.
 
 ### Goals

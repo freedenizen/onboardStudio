@@ -1,10 +1,10 @@
 import Foundation
 import Importers
-import ProjectModel
 import TelemetryKit
 import Testing
 
 @testable import MediaKit
+@testable import ProjectModel
 
 /// The photo the UI tests measure (#918): `Tests/Fixtures/.aerial/circuit.png`, painted by
 /// `Scripts/make-aerial-fixture.py` for the fixture session at a circuit.
@@ -14,7 +14,7 @@ struct FixtureCircuitEdgesTests {
         try FormatDetector.importSession(at: GripTurnNamesTests.csv, options: SessionBuilder.Options())
     }
 
-    static func photo() throws -> AerialPhoto {
+    static func photo(from source: AerialPhotoSource = .usgs) throws -> AerialPhoto {
         let session = try session.get()
         let circuit = try #require(CircuitCatalog.identify(session)).circuit
         let driven = try #require(AerialPhotoLookup.driven(in: session))
@@ -22,7 +22,8 @@ struct FixtureCircuitEdgesTests {
         let image = try #require(AerialPhotoStore.image(from: try AerialPhotoStoreTests.fixture("circuit.png")))
         let size = AerialPhotoLookup.pixelSize(of: box)
         #expect(image.width == size.width && image.height == size.height, "painted for another box")
-        return try #require(AerialPhoto(record: .init(circuit: circuit.id, asked: box), extent: box, image: image))
+        let record = AerialPhotoRecord(circuit: circuit.id, asked: box, source: source.id)
+        return try #require(AerialPhoto(record: record, extent: box, image: image))
     }
 
     @Test func theRoadIsMeasuredWithThreeStretchesToCheck() throws {
@@ -57,5 +58,12 @@ struct FixtureCircuitEdgesTests {
             let room = Dictionary(uniqueKeysWithValues: picture.room.map { ($0.place, $0.metres) })
             #expect(abs((room[.apex] ?? 0) - 6.5) < 0.9 && abs((room[.exit] ?? 0) - 5.5) < 0.9)
         }
+    }
+
+    /// #942: the edges say whose photo they were measured on, in the words its licence asks for.
+    @Test func theEdgesKeepTheCreditOfTheirPhoto() throws {
+        let laps = try #require(EdgeMeasurement.Laps(of: try Self.session.get()))
+        let edges = try EdgeMeasurement.measure(try Self.photo(from: .spain), along: laps).get()
+        #expect(edges.source == .init(kind: .aerialPhoto, detail: "PNOA CC-BY 4.0 scne.es"))
     }
 }

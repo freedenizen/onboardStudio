@@ -153,7 +153,7 @@ struct EdgeMeasurementPlanTests {
         try await AerialPhotoStoreTests.withStore { store in
             // The fixture's photo is of somewhere else.
             let record = try await AerialPhotoStoreTests.Service().fetcher(store).fetch(
-                try AerialPhotoStoreTests.box(), for: "Q1")
+                try AerialPhotoStoreTests.box(), for: "Q1", from: [.usgs])
             let photo = try #require(store.photo(for: record.circuit))
             #expect(EdgeMeasurement.measure(photo, along: laps) == .failure(.notCovered))
             #expect(EdgeMeasurement.measure(photo, along: nil) == .failure(.noLap))

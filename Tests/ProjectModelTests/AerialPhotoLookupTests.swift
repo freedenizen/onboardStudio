@@ -36,10 +36,10 @@ struct AerialPhotoLookupTests {
     }
 
     @Test func nothingIsAskedOutsideCoverage() throws {
-        #expect(AerialPhotoLookup.covers(Self.circuit))
-        let spa = Circuit(id: "Q2", name: "Elsewhere", latitude: 50.437, longitude: 5.971)
+        #expect(AerialPhotoSource.covering(Self.circuit) == [.usgs])
+        let spa = Circuit(id: "Q2", name: "Elsewhere", latitude: 50.437, longitude: 5.971, country: "BE")
         let there = try #require(GeoBox(west: 5.96, south: 50.43, east: 5.98, north: 50.45))
-        #expect(!AerialPhotoLookup.covers(spa) && AerialPhotoLookup.box(for: there, at: spa) == nil)
+        #expect(AerialPhotoSource.covering(spa).isEmpty && AerialPhotoLookup.box(for: there, at: spa) == nil)
         // On the line: the circuit inside, its box not.
         let edge = Circuit(id: "Q3", name: "Edge", latitude: 49.575, longitude: -100)
         let across = try #require(GeoBox(west: -100.01, south: 49.57, east: -99.99, north: 49.5795))
@@ -116,12 +116,12 @@ struct AerialPhotoLookupTests {
     /// The whole of what leaves the Mac: the box, and how the answer should be made.
     @Test func theRequestCarriesTheBoxAndNothingElse() throws {
         let box = try #require(AerialPhotoLookup.box(for: try Self.laps(), at: Self.circuit))
-        let picture = AerialPhotoLookup.pictureURL(for: box)
+        let picture = AerialPhotoLookup.pictureURL(for: box, from: .usgs)
         #expect(
             picture.absoluteString
                 == "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/exportImage"
                 + "?bbox=-121.761,36.579,-121.747,36.591&bboxSR=4326&imageSR=4326&size=2579,2211&format=jpgpng&f=json")
-        let year = AerialPhotoLookup.yearURL(for: box)
+        let year = AerialPhotoLookup.yearURL(for: box, from: .usgs)
         #expect(
             year.absoluteString
                 == "https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer/query"
@@ -133,7 +133,7 @@ struct AerialPhotoLookupTests {
     // MARK: - The answers
 
     @Test func thePicturesAnswerSaysWhereItIsAndWhatItCovers() throws {
-        let picture = try AerialPhotoLookup.parsePicture(try Self.fixture("export-image.json"))
+        let picture = try AerialPhotoLookup.parsePicture(try Self.fixture("export-image.json"), from: .usgs)
         #expect(picture.width == 400 && picture.height == 333)
         // A little more than the 0.012° asked for.
         #expect(picture.extent == GeoBox(west: -121.760006, south: 36.58, east: -121.747994, north: 36.59))
@@ -152,7 +152,7 @@ struct AerialPhotoLookupTests {
     ])
     func whatIsNotAPictureIsRefused(_ answer: String) {
         #expect(throws: AerialPhotoLookup.Failure.unreadable) {
-            try AerialPhotoLookup.parsePicture(Data(answer.utf8))
+            try AerialPhotoLookup.parsePicture(Data(answer.utf8), from: .usgs)
         }
     }
 
@@ -165,10 +165,10 @@ struct AerialPhotoLookupTests {
     }
 
     @Test func aPictureOfNothingIsBlank() {
-        #expect(AerialPhotoLookup.isBlank(opaque: 0, of: 40_000))
-        #expect(AerialPhotoLookup.isBlank(opaque: 1_900, of: 40_000))
-        #expect(!AerialPhotoLookup.isBlank(opaque: 2_100, of: 40_000), "a place at the edge of the coverage")
-        #expect(AerialPhotoLookup.isBlank(opaque: 0, of: 0))
+        #expect(AerialPhotoLookup.isBlank(shown: 0, of: 40_000))
+        #expect(AerialPhotoLookup.isBlank(shown: 1_900, of: 40_000))
+        #expect(!AerialPhotoLookup.isBlank(shown: 2_100, of: 40_000), "a place at the edge of the coverage")
+        #expect(AerialPhotoLookup.isBlank(shown: 0, of: 0))
     }
 
     @Test func aBoxThatIsNotOneIsRefused() {

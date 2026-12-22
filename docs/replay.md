@@ -148,7 +148,8 @@ where the road is whether or not they are shown:
   card count the same thing, the stretches in doubt in the edges as they are or would be kept
   (`CircuitEdgesLine`); a part with no edge is said and not counted, since drawing some of it leaves two. Once
   its sheet has gone an editor changes nothing (`close()`), so a measuring that ends late leaves no step of
-  Undo. The sheet shows the public-domain photo and nothing else, because edges put right over a map whose terms forbid it could not be handed on.
+  Undo. The sheet shows the circuit's kept photo, one of the open ones of `AerialPhotoSource`, and nothing else, because
+  edges put right over a map whose terms forbid it could not be handed on. They carry that photo's credit.
 - **Kerbs.** From `CornerDetector`'s corners on the reference: the inside edge from entry to
   apex, the outside edge from apex to exit, which is where circuits put them.
 - `sample(atDistance:)` interpolates (wrapping) and `nearest(to:)` finds the piece of road a

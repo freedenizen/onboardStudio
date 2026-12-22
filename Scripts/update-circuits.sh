@@ -39,6 +39,14 @@ rows = list(csv.DictReader(open(source)))
 if len(rows) < 800:
     raise SystemExit(f"Only {len(rows)} rows came back; refusing to overwrite the list.")
 
+# The country Wikidata does not give, seen from where each lies. A circuit of no known country is asked
+# about at no country's mapping agency but the USGS (#942), so give a new one its own here.
+known = {
+    "Q97373192": "PL",   # Magnolia Circuit, by Szczecin
+    "Q111103709": "IT",  # Montichiari Circuit, by Brescia
+    "Q141164572": "US",  # Washington Street Circuit, Washington, D.C.
+}
+
 kept, unnamed = {}, 0
 for row in rows:
     qid = row["item"].rsplit("/", 1)[-1]
@@ -52,7 +60,7 @@ for row in rows:
         continue
     if not (-90 <= lat <= 90 and -180 <= lon <= 180) or qid in kept:
         continue                              # a second coordinate statement for the same venue
-    kept[qid] = (name, lat, lon, row.get("countryCode", "").strip())
+    kept[qid] = (name, lat, lon, row.get("countryCode", "").strip() or known.get(qid, ""))
 
 with open(destination, "w", newline="") as f:
     writer = csv.writer(f, lineterminator="\n")
@@ -64,6 +72,9 @@ with open(destination, "w", newline="") as f:
 
 print(f"{len(rows)} rows → {len(kept)} circuits ({unnamed} had no usable label), "
       f"{os.path.getsize(destination) // 1024} KB")
+for qid, (name, lat, lon, country) in sorted(kept.items()):
+    if not country:
+        print(f"No country: {qid} {name} at {lat:.5f}, {lon:.5f} (add it to `known` in this script)")
 PY
 
 echo "Wrote $out — review the diff, then run: swift test --filter Circuit"
