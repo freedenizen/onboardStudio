@@ -2447,7 +2447,8 @@ list; a lap you left out is never the best.
 to the leader; click a car to follow it. The HUD reads the followed car's speed, lap time and
 gap; the map at the top right shows where everyone is. The cameras in the toolbar: **Chase**
 behind the car, **Trackside** from a post beside the track, **Above** straight down, **In Car**,
-and **Free** (drag to orbit, scroll or pinch to zoom; keys 1–5). Beside them, **Go to Turn ▸**
+and **Free** (drag to orbit, scroll or pinch to zoom; keys 1–5). The view travels from one camera to
+the next; with **Reduce motion** on in the Mac's Accessibility settings it cuts straight to it. Beside them, **Go to Turn ▸**
 jumps to just before a corner and **Speed** slows or quickens the replay; the scrubber and ← →
 step through the lap. Rest the pointer on any of them for what it does.
 
