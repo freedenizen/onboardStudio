@@ -61,6 +61,18 @@ public struct MapBackground: @unchecked Sendable {
         self.pixelsPerDegreeLatitude = pixelsPerDegreeLatitude
     }
 
+    /// A picture of `extent` with north up, whose rows and columns are evenly spaced in degrees: a
+    /// circuit's aerial photo (#918).
+    public init(covering extent: GeoBox, image: CGImage) {
+        self.init(
+            request: MapBackgroundRequest(
+                minLatitude: extent.south, maxLatitude: extent.north, minLongitude: extent.west,
+                maxLongitude: extent.east, style: .satellite),
+            image: image, centerPoint: CGPoint(x: Double(image.width) / 2, y: Double(image.height) / 2),
+            pixelsPerDegreeLongitude: Double(image.width) / (extent.east - extent.west),
+            pixelsPerDegreeLatitude: Double(image.height) / (extent.north - extent.south))
+    }
+
     public func point(latitude: Double, longitude: Double) -> CGPoint {
         CGPoint(
             x: centerPoint.x + (longitude - request.centerLongitude) * pixelsPerDegreeLongitude,

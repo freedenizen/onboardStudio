@@ -85,9 +85,22 @@ public struct ReplayStyle: Sendable {
     private var blendFrom: (position: SIMD3<Float>, target: SIMD3<Float>)?
     private var blend: Float = 1
     private let lens = SCNCamera()
+    let flatGround = SCNNode()
+    var terrain: SCNNode?
     private let labelImages: [UUID: CGImage]
 
-    public init(field: ReplayField, style: ReplayStyle = ReplayStyle()) {
+    /// The circuit's aerial photo under the road (#918); `nil` for the plain ground alone. One that
+    /// arrives later can be laid at any time.
+    public var ground: AerialGround? {
+        didSet { layGround() }
+    }
+    /// Whether the photo is drawn when there is one.
+    public var showsPhoto = true {
+        didSet { if showsPhoto != oldValue { showGround() } }
+    }
+
+    public init(field: ReplayField, style: ReplayStyle = ReplayStyle(), ground: AerialGround? = nil) {
+        self.ground = ground
         self.field = field
         self.style = style
         let track = field.track
@@ -106,7 +119,8 @@ public struct ReplayStyle: Sendable {
         scene.fogColor = style.sky.cgColor
         scene.fogStartDistance = 800
         scene.fogEndDistance = 4_000
-        addGround(low: low.y)
+        addGround(at: SIMD3(centre.x, low.y, centre.z))
+        layGround()
         addRoad(track)
         addCorners(track)
         addLaps()
@@ -124,17 +138,6 @@ public struct ReplayStyle: Sendable {
     }
 
     // MARK: - Building
-
-    private func addGround(low: Float) {
-        let plane = SCNPlane(width: 20_000, height: 20_000)
-        plane.firstMaterial?.diffuse.contents = style.ground.cgColor
-        plane.firstMaterial?.lightingModel = .lambert
-        let node = SCNNode(geometry: plane)
-        node.eulerAngles.x = -.pi / 2
-        node.position = SCNVector3(centre.x, low - 0.2, centre.z)
-        node.name = "ground"
-        scene.rootNode.addChildNode(node)
-    }
 
     private func addRoad(_ track: TrackModel) {
         let road = RoadMesh.make(track: track).geometry()

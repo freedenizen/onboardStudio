@@ -78,6 +78,10 @@ A definition is filed under its Wikidata id where there is one, and under a slug
 there is not (a club circuit, a car park, an airfield). The id is preferred because circuits get
 renamed by sponsors — Laguna Seca twice — and a definition should outlive that.
 
+A circuit's aerial photo (#918) is not in its definition: it is a picture of several megabytes that anybody
+can fetch again, and one photo serves every configuration. `AerialPhotoStore` keeps it beside the
+definitions, in `OnboardStudio/Aerial` ([logbook.md](logbook.md)).
+
 **When it is applied, and when it is emphatically not.** `EditorModel.applyPendingTrackDefinition`
 runs after a compile, and only for a data file the user has just *added*: it names the circuit and,
 if that circuit has a saved definition, fills in the start/finish line and sectors. Opening a saved

@@ -166,6 +166,28 @@ sources and primitive count) and drive it: cars move with time and sit on the ro
 each camera ends up where it should. There are no golden images of the 3D view: GPU snapshots
 differ across machines, and GitHub's macOS runners may have no Metal device at all.
 
+**The ground** (#918, `AerialGround.swift`, `TerrainMesh.swift`). At a circuit that has an aerial photo
+([logbook.md](logbook.md)) the photo lies on a terrain; without one the scene is what it was. The plain
+ground is a flat plane at the lowest of the road, and a photo down there would be metres under a road on a
+hill and slide against it as the camera moves.
+- *Height.* A grid over the photo's extent, 9 m to a cell and at most 256 cells a side. Each point is the
+  road's own height weighted by the inverse cube of the distance, so near the road it is the road and
+  between two legs it goes from one to the other. Then every point of the road and its kerbs, halfway
+  between samples too, brings the triangle under it down to 15 cm below the road where it stands higher, each
+  corner by its share. Nothing is raised again, so the road is on top everywhere. On a 15 % hill the ground is
+  24 cm under the road on average. Where two legs pass each other within a cell or two at different heights
+  the lower one decides, and the upper one stands clear of the ground.
+- *The border.* Over a band inside the photo's border, as wide as the road leaves room for and at most 200 m,
+  the ground comes down to the plain's level and the picture fades into the plain's colour. A photo with
+  less than 40 m of itself round the whole road is another configuration's and is not used.
+- *Which way up.* v = 0 is the picture's first row, north, as `SCNPlane` has it.
+- *Drawing.* With the photo on, the plain ground is drawn first and writes no depth: the terrain meets it
+  at the border and is centimetres above it at the lowest of the road, too near to tell apart by depth.
+
+`AerialGround.make` is the slow part and runs off the main actor; `TrackScene.ground` and `showsPhoto` can be
+set at any time, so a photo that comes while the window is open is laid under the replay as it runs.
+`TerrainMeshTests` holds the road's clearance, the border, the picture's corners and the scene's nodes.
+
 ## The window (#415)
 
 `ReplayWindow` (`Sources/OnboardStudioApp/Replay/`), a `Window` scene (⌃⌘R) beside the
@@ -177,8 +199,8 @@ files; or `show(entry:)` — a logbook session read in on demand), the groups of
 the file read), the laps chosen (the home session's three quickest to begin with, each in the
 next palette colour), and the replay built from them: `rebuild` reads any session a chosen lap
 needs, builds the `TrackModel` (from the home session's best lap and all its complete laps, whichever
-are chosen, and its circuit's edges, so it is cached by those two) and the `ReplayField` off the main
-actor, then the `TrackScene` on it; a later choice supersedes an earlier build.
+are chosen, and its circuit's edges, so it is cached by those two), the photo's ground for that road
+(cached by the road and the picture) and the `ReplayField` off the main actor, then the `TrackScene` on it; a later choice supersedes an earlier build.
 
 `ReplaySceneHost` wraps an `SCNView` subclass with the keys and gestures a replay wants (Space,
 ← →, 1–5, drag to orbit, scroll or pinch to zoom) and a display link on the main actor that

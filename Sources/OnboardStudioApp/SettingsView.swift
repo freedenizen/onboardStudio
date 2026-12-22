@@ -10,6 +10,7 @@ struct SettingsView: View {
     @AppStorage(Preferences.ffmpegPath.key) private var ffmpegPath = Preferences.ffmpegPath.unset
     @AppStorage(Preferences.logbookAutoAdd.key) private var logbookAutoAdd = Preferences.logbookAutoAdd.unset
     @AppStorage(Preferences.lookUpWeather.key) private var lookUpWeather = Preferences.lookUpWeather.unset
+    @AppStorage(Preferences.fetchAerialPhotos.key) private var fetchAerialPhotos = Preferences.fetchAerialPhotos.unset
     @AppStorage(Preferences.openLogbookAtLaunch.key) private var openLogbookAtLaunch = Preferences.openLogbookAtLaunch
         .unset
     @AppStorage(Preferences.speedUnit.key) private var speedUnit = Preferences.speedUnit.unset
@@ -115,17 +116,31 @@ struct SettingsView: View {
                         + "Window ▸ Logbook."
                 )
                 .font(.caption).foregroundStyle(.secondary)
-                // The app's one request for analysis (#560): what it sends, said where it is switched.
+                // What the app looks up by itself, the weather (#560) and a circuit's photo (#918): what
+                // each sends, said where it is switched.
                 Toggle("Look up the weather for sessions added to the logbook", isOn: $lookUpWeather)
                     .accessibilityIdentifier("settings.lookUpWeather")
                 VStack(alignment: .leading, spacing: 2) {
                     Text(
                         "Fills in a session's weather, surface and air temperature when they are empty. The "
                             + "circuit's position, rounded to about 10 km, and the session's date are sent to "
-                            + "Open-Meteo; nothing else is."
+                            + "Open-Meteo, and nothing about you, the car, the laps or the files."
                     )
                     .fixedSize(horizontal: false, vertical: true)
                     Link(WeatherLookup.credit, destination: WeatherLookup.creditURL)
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                Toggle("Get aerial photos of circuits", isOn: $fetchAerialPhotos)
+                    .accessibilityIdentifier("settings.fetchAerialPhotos")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(
+                        "Replay lays the photo under the road. When a session at a circuit in the United States "
+                            + "is added or replayed, a box around the circuit, rounded outward to about 100 m, is "
+                            + "sent to the US Geological Survey, and nothing about you, the car, the laps or the "
+                            + "files. The photo is kept on this Mac."
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                    Link(AerialPhotoLookup.credit, destination: AerialPhotoLookup.creditURL)
                 }
                 .font(.caption).foregroundStyle(.secondary)
             }

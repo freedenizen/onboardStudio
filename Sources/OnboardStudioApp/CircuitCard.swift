@@ -19,6 +19,8 @@ struct CircuitCard: View {
     var nameTurns: (() -> Void)?
     /// What the circuit's turns are (#819): how many, how many named, whether set by hand.
     var turns: String?
+    /// What there is of the circuit's aerial photo (#918); `nil` where no photo can be had.
+    var aerial: CircuitAerialRow?
     /// The plan as changed, and the name of the change for Edit ▸ Undo.
     let savePlan: (NextSessionPlan?, String) -> Void
     /// The goals at the circuit and how far each has come (#461), and what setting one offers.
@@ -60,6 +62,7 @@ struct CircuitCard: View {
                     .accessibilityLabel(turns)
                     .accessibilityIdentifier("circuit.card.turns")
             }
+            aerial
             planSection
             if !brief.isEmpty {
                 CircuitGoalsSection(

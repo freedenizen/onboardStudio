@@ -97,7 +97,7 @@ extension LogbookWindow {
             },
             makePlan: lastVisitSession(at: key).map { entry in { coach(entry) } },
             nameTurns: nameTurns(at: key, title: title),
-            turns: turnsLine(at: key),
+            turns: turnsLine(at: key), aerial: aerialRow(at: key),
             savePlan: { try? model.savePlan($0, for: key, name: $1, undo: undoManager) },
             goals: model.goals(at: key).map { GoalProgress.make($0, entries: model.entries) },
             speed: units.speed, corners: cornerLabels(at: key), cars: carsDriven(at: key),
@@ -106,6 +106,20 @@ extension LogbookWindow {
         .id(key)
         // What a popover opened from the card gives the keyboard back to (#711).
         .environment(\.giveSessionsTheKeyboard) { sessionsFocused = true }
+    }
+
+    /// The card's line about the circuit's aerial photo (#918): its configurations share one. `nil` at a
+    /// place the photos do not cover, or one the catalogue does not know.
+    private func aerialRow(at key: String) -> CircuitAerialRow? {
+        guard let circuit = AerialPhotoPlan.circuit(forKey: key) else { return nil }
+        let photos = AerialPhotos.shared
+        let record = photos.records[circuit.id]
+        let line = record.map { $0.hasPhoto ? "Aerial photo: \($0.credit)" : "No aerial photo for this area" }
+        let isGetting = photos.fetching.contains(circuit.id)
+        let canGet = record?.hasPhoto != true && AerialPhotoPlan.due(at: circuit, in: model.entries) != nil
+        guard line != nil || isGetting || canGet else { return nil }
+        return CircuitAerialRow(
+            line: line, isGetting: isGetting, get: canGet ? { await model.getAerialPhoto(of: circuit) } : nil)
     }
 
     /// The quickest session of the latest day at the circuit: what Make a Plan in Coaching… reads.

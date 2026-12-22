@@ -144,6 +144,14 @@ public enum Preferences {
     public static let weatherSince = Preference(key: "weatherSince", unset: 0.0)
     /// The offer to fill in the earlier sessions has been taken or turned down.
     public static let weatherOfferAnswered = Preference(key: "weatherOfferAnswered", unset: false)
+    /// A circuit has its aerial photo fetched when a session there is added or replayed (#918): a box
+    /// round the circuit goes to the US Geological Survey.
+    public static let fetchAerialPhotos = Preference(key: "fetchAerialPhotos", unset: true)
+    /// When that began, as seconds since 1970; 0 before. The circuits of sessions added earlier are
+    /// not all asked about at the first launch: their photo comes with Replay, or by hand.
+    public static let aerialSince = Preference(key: "aerialSince", unset: 0.0)
+    /// Replay lays the circuit's aerial photo under the road, when there is one.
+    public static let replayShowsPhoto = Preference(key: "replayShowsPhoto", unset: true)
 
     /// All of them, for the test that no two share a key.
     public static let allKeys: [String] = [
@@ -153,7 +161,7 @@ public enum Preferences {
         youTubeClientSecret.key, openLogbookAtLaunch.key, tourSeen.key, showGettingStarted.key,
         logbookTourSeen.key, showLogbookGettingStarted.key, logbookCoached.key, logbookSawProgress.key,
         mapColorRamp.key, analysisLayout.key, setupPressureUnit.key, lookUpWeather.key, weatherSince.key,
-        weatherOfferAnswered.key,
+        weatherOfferAnswered.key, fetchAerialPhotos.key, aerialSince.key, replayShowsPhoto.key,
     ]
 }
 

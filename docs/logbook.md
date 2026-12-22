@@ -89,8 +89,8 @@ cars kept for their notes.
 written through the same pattern as `TrackLibrary` (`entries()` newest session first, `save`
 stamps `modified`, unreadable files are skipped rather than failing the list). Separate files, as
 the tracks are, so a season can be copied, backed up, diffed or handed over as files; a selection
-export and a merge-by-hash import are #350. **Local only: nothing is uploaded.** The one request
-the Logbook makes is a session's weather (#560), below.
+export and a merge-by-hash import are #350. **Local only: nothing is uploaded.** The Logbook
+makes two requests, a session's weather (#560) and a circuit's aerial photo (#918), both below.
 
 What is deliberately not here: samples (the file has them; an entry is a card, not a copy), and
 anything a later build might compute differently from the same file — an entry records what the app read
@@ -223,6 +223,33 @@ lookup runs, so the logbook from before is offered, not looked up unasked) that 
 failed request is not stamped and is tried again next launch. `fillWeather` (the offer, and Fill In
 Weather on a selection) looks every session up first and then writes them in one `edit`, one step
 of Undo. `WeatherService` makes the request; under UI tests it answers itself (sunny, dry, 21.5 °C).
+
+**A circuit's aerial photo (#918).** `AerialPhotoLookup` (`ProjectModel/AerialPhotoLookup.swift`) is the
+arithmetic for the USGS's NAIP service (no key, public domain). `driven(in:)` is the space a session's
+complete laps took, less a thousandth of the positions at each side; `box(for:at:)` pads it by 150 m,
+moves it out to 0.001° and is `nil`, so that nothing is sent, when the box is outside the service's
+coverage, wider than 15 km, or more than 10 km from the circuit it is filed under. `pixelSize` keeps
+degrees per pixel equal both ways, since the service does and would otherwise widen the box: 0.6 m to a
+pixel, or coarser where a side would pass its 4,000. Two requests carry the box and nothing else:
+`exportImage`, whose answer says where the picture is and which extent it really has, and `query`, for the
+newest `Year` of its category 1 items. A picture is fetched only from the host that was asked.
+`AerialPhotoFetcher` (MediaKit) does it in that order over a `load` it is given, tries a 5xx once more,
+and takes a picture less than a twentieth opaque for none, which is how the service answers outside its
+coverage. `AerialPhotoStore` keeps
+`~/Library/Application Support/OnboardStudio/Aerial/<circuit>.json` (the box asked for, the extent, size,
+source, year, when) beside the picture as it was sent. It is Application Support and not Caches because
+Replay draws it offline. A record without a picture says there is none, and holds for 30 days. A new picture
+has a new name and the record is written after it, so the two always belong together. Configurations share
+the circuit's photo; when laps run more than 50 m beyond the laps it was fetched for, the box is widened to
+both.
+`AerialPhotoPlan.due` says which circuits to ask about after a reload: those the catalogue knows, of
+sessions added since `Preferences.aerialSince`, that have no photo, or one the new sessions
+(`sessionsThrough`) have not been held against. Nothing in an entry says where its laps went, so the file of
+the newest session of each configuration is read again, off the main thread. `AerialPhotos` (app) is the one
+place that asks, for the Logbook, the card and Replay, so a place is never asked about twice at once; a
+failure nobody asked for is silent and left until the next launch. `AerialPhotoService` makes the request in
+a session without cookies or cache; under UI tests it answers with the fixture's invented picture. There is
+no way to take a photo away yet.
 
 **The setup sheet (#559).** `SetupSheet` (`ProjectModel/SetupSheet.swift`) sits on the conditions
 as `sheet`, beside the free-text `tyres` (the tyre set) and `setup` (what was changed, shown as

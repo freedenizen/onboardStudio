@@ -463,11 +463,36 @@ The sessions already in the Logbook before this was added are offered once, abov
 **Edit ▸ Undo**; **Not Now** leaves them. **Fill In Weather** on a session's right-click menu or the
 **Session** menu does the same for the sessions selected, whenever you like.
 
-This is the one thing the app looks up for you, so here is exactly what leaves your Mac: the
+The weather is one of the two things the app looks up for you, the other being
+[a circuit's aerial photo](#the-circuit-from-above). Here is exactly what leaves your Mac for it: the
 circuit's position rounded to about 10 km, and the session's dates, sent to
 [Open-Meteo](https://open-meteo.com/) (weather data by Open-Meteo.com, CC BY 4.0). Nothing about
 you, the car, the laps or the files is sent. Turn it off in **Settings ▸ Logbook** with *Look up
 the weather for sessions added to the logbook*; Fill In Weather still asks when you choose it.
+
+### The circuit from above
+
+A circuit in the United States gets an **aerial photo** the first time a session there is added to the
+Logbook, or replayed. [Replay](#replay-your-laps-in-3d) lays it under the road as its ground. The photos
+are the US Geological Survey's and the Department of Agriculture's (NAIP), taken
+from aircraft and in the public domain; a pixel is about 60 cm. The circuit's card in the Logbook says which you have:
+*Aerial photo: USGS NAIP, 2022*, the year it was taken in.
+
+What leaves your Mac is a box around the circuit, sent to the
+[US Geological Survey](https://apps.nationalmap.gov/basemap/). It is the area your laps covered with
+150 m added on every side, then rounded outward to about 100 m, so it shows which circuit and not how
+you drove it. Nothing about you, the car, the laps or the files is sent. The photo is then kept on your
+Mac, and Replay needs no connection for it. It is asked for again only when laps on another
+configuration run out of it.
+
+Turn it off in **Settings ▸ Logbook** with *Get aerial photos of circuits*. **Get Aerial Photo** on the
+circuit's card still gets one when you press it. That is also the way for a circuit whose sessions were
+all in the Logbook before there were photos, and for one where the photo did not come. Where the Survey
+has no photo the card says *No aerial photo for this area*, and the app asks again after 30 days.
+
+There are photos of the 48 states between Canada and Mexico only: a circuit anywhere else shows nothing
+about a photo, and nothing is sent for it. Nor is anything sent for a place you named yourself, for an
+autocross course, or for laps that were not driven near the circuit they are filed under.
 
 ### The setup sheet
 
@@ -1469,7 +1494,8 @@ earlier never changes its line, whatever the file says.
 
 **The circuit.** Onboard Studio recognises where you were driving from the GPS trace, against a
 bundled list of 1,290 motorsport venues — nothing is fetched and nothing is sent anywhere for it
-(the one thing the app does look up is a session's weather; see *The weather, looked up*). The
+(what the app does look up is a session's weather and a circuit's aerial photo; see *The weather, looked
+up* and *The circuit from above*). The
 *Track* section names it, says how sure it is, and lets you search for the right one if it guessed
 wrong or found nothing. *Not This Circuit* clears it.
 
@@ -2382,8 +2408,8 @@ where the reference braked, use **Every corner, one file each** in the export sh
 Select a session in the **Logbook** and **Replay…** (or **Window ▸ Replay**, ⌃⌘R, for the
 project in front; or **Replay**, beside the view picker in the Coaching window's toolbar). The
 circuit is drawn as a road
-with kerbs over the elevation your logger recorded, from the session's own GPS — nothing comes
-from a map, and a logger without altitude gets a flat road. The road's edges are an estimate, not a
+with kerbs over the elevation your logger recorded, from the session's own GPS — no part of the road
+comes from a map, and a logger without altitude gets a flat one. The road's edges are an estimate, not a
 survey: it is about 12 m wide unless your laps used more, and it is placed by how a lap is driven, with
 your best lap at the outside edge into and out of each corner and at the inside edge at its apex. Every
 complete lap of the session helps to place it, shown or not. A circuit's track definition file can now
@@ -2403,6 +2429,13 @@ behind the car, **Trackside** from a post beside the track, **Above** straight d
 and **Free** (drag to orbit, scroll or pinch to zoom; keys 1–5). Beside them, **Go to Turn ▸**
 jumps to just before a corner and **Speed** slows or quickens the replay; the scrubber and ← →
 step through the lap. Rest the pointer on any of them for what it does.
+
+At a circuit that has [an aerial photo](#the-circuit-from-above) the ground is that photo, with the
+circuit's runoff, paddock and access roads where they are. Its hills are the road's own: the ground is as
+high as the nearest road, since your logger measured nothing beside it, so a bank or a cutting is not
+there. A photo that arrives while the window is open appears by itself. **Aerial Photo**, the last button
+in the toolbar, turns it off and on, and the window remembers which; under the map a line says whose photo
+it is. Your line and the photo can be a few metres apart, which is your logger's GPS.
 
 ### Laps as data: the Analysis window
 

@@ -1,4 +1,5 @@
 import Foundation
+import MediaKit
 import ProjectModel
 import RenderKit
 import TelemetryKit
@@ -9,7 +10,7 @@ extension ReplayModel {
     // MARK: - Building the replay
 
     /// What a road is built from: the session whose laps measure it, and its circuit's real edges.
-    struct RoadKey: Equatable {
+    nonisolated struct RoadKey: Equatable {
         var home: String
         var edges: TrackEdges?
     }
@@ -40,25 +41,7 @@ extension ReplayModel {
         isBuilding = true
         buildProblem = nil
         Task { @MainActor in
-            // Sessions first: a logbook lap's file is read the first time it is chosen.
-            for index in groups.indices
-            where groups[index].session == nil
-                && chosen.contains(where: { $0.hasPrefix(groups[index].id + "#") })
-            {
-                guard let entry = groups[index].entry else { continue }
-                groups[index].isLoading = true
-                let loaded = await LogbookModel.shared.session(for: entry)
-                guard generation == myGeneration else { return }
-                groups[index].isLoading = false
-                groups[index].session = loaded
-                if let loaded {
-                    groups[index].choices = Self.completeLaps(of: loaded).map { lap in
-                        ReplayLapChoice(
-                            id: "\(entry.id.uuidString)#\(lap.number)", groupID: entry.id.uuidString,
-                            number: lap.number, seconds: lap.duration)
-                    }
-                }
-            }
+            guard await readSessions(for: myGeneration) else { return }
             let picks = chosen.compactMap { id -> (group: ReplaySessionGroup, choice: ReplayLapChoice)? in
                 guard let group = groups.first(where: { id.hasPrefix($0.id + "#") }),
                     let choice = group.choices.first(where: { $0.id == id })
@@ -70,6 +53,7 @@ extension ReplayModel {
                 return
             }
             let (key, library, cached) = (definitionKey, TrackLibrary.app, track)
+            let (circuit, photos, cachedGround) = (photoCircuit, AerialPhotoStore.app, ground)
             let bestLapNumber = homeGroup.bestLapNumber
             let sessions = picks.map {
                 ReplayPick(
@@ -77,12 +61,16 @@ extension ReplayModel {
                     number: $0.choice.number, isHome: $0.group.isHome)
             }
             let homeID = homeGroup.id
-            let (roadKey, built) = await Task.detached(priority: .userInitiated) {
+            let (roadKey, built, ground) = await Task.detached(priority: .userInitiated) {
                 let roadKey = RoadKey(home: homeID, edges: Self.edges(at: key, in: library))
                 let built = Self.build(
                     home: homeSession, bestLapNumber: bestLapNumber, picks: sessions, edges: roadKey.edges,
                     cachedTrack: cached?.key == roadKey ? cached?.model : nil)
-                return (roadKey, built)
+                let ground = built.flatMap {
+                    ReplayGround.make(
+                        circuit: circuit, road: roadKey, track: $0.track, in: photos, cached: cachedGround)
+                }
+                return (roadKey, built, ground)
             }.value
             guard generation == myGeneration else { return }
             guard let built else {
@@ -92,8 +80,31 @@ extension ReplayModel {
                 return
             }
             track = (roadKey, built.track)
+            self.ground = ground
             finishBuild(ReplayField(track: built.track, laps: built.laps), problem: nil, generation: myGeneration)
         }
+    }
+
+    /// Reads in the session of every lap chosen: a logbook lap's file is read the first time it is
+    /// chosen. False when a later build has begun meanwhile.
+    private func readSessions(for myGeneration: Int) async -> Bool {
+        for index in groups.indices
+        where groups[index].session == nil && chosen.contains(where: { $0.hasPrefix(groups[index].id + "#") }) {
+            guard let entry = groups[index].entry else { continue }
+            groups[index].isLoading = true
+            let loaded = await LogbookModel.shared.session(for: entry)
+            guard generation == myGeneration else { return false }
+            groups[index].isLoading = false
+            groups[index].session = loaded
+            if let loaded {
+                groups[index].choices = Self.completeLaps(of: loaded).map { lap in
+                    ReplayLapChoice(
+                        id: "\(entry.id.uuidString)#\(lap.number)", groupID: entry.id.uuidString,
+                        number: lap.number, seconds: lap.duration)
+                }
+            }
+        }
+        return true
     }
 
     private func finishBuild(_ field: ReplayField?, problem: String?, generation: Int) {
@@ -103,7 +114,8 @@ extension ReplayModel {
         self.field = field
         let keepFollowing = followed.flatMap { id in field?.laps.first { $0.id == id }?.id }
         followed = keepFollowing
-        scene = field.map { TrackScene(field: $0) }
+        scene = field.map { TrackScene(field: $0, ground: ground?.ground) }
+        scene?.showsPhoto = showsPhoto
         scene?.set(camera: camera, following: followed)
         time = min(time, field?.duration ?? 0)
         scene?.apply(time: time, dt: 1)

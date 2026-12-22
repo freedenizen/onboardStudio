@@ -115,6 +115,7 @@ import UniformTypeIdentifiers
         goals = logbook.goals()
         hasLoaded = true
         lookUpNewWeather()
+        fetchNewAerialPhotos()
         readFiguresAgain()
     }
 

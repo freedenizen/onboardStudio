@@ -56,6 +56,8 @@ class OnboardStudioUITestCase: XCTestCase {
             // No weather is looked up and no offer for it stands in the way, but in the weather's
             // own journey (#560); there the app answers itself, and nothing is sent.
             "-lookUpWeather", "NO", "-weatherOfferAnswered", "YES",
+            // Nor an aerial photo of a circuit, but in the photo's own journey (#918), the same way.
+            "-fetchAerialPhotos", "NO", "-replayShowsPhoto", "YES",
             // The air in Celsius and distances in kilometres, whatever region the runner is in:
             // with nothing chosen they follow it (#651), and a test reads what it typed.
             "-temperatureUnit", "C", "-distanceUnit", "km",
@@ -79,6 +81,9 @@ class OnboardStudioUITestCase: XCTestCase {
         // change what a test sees (#458).
         app.launchEnvironment["ONBOARD_TEST_TRACKS_DIR"] =
             FileManager.default.temporaryDirectory.appending(path: "onboard-uitests-tracks-\(UUID().uuidString)").path
+        // And no aerial photos (#918).
+        app.launchEnvironment["ONBOARD_TEST_AERIAL_DIR"] =
+            FileManager.default.temporaryDirectory.appending(path: "onboard-uitests-aerial-\(UUID().uuidString)").path
         // And no measurement of the picture's motion left by an earlier run (#288).
         app.launchEnvironment["ONBOARD_TEST_MOTION_DIR"] =
             FileManager.default.temporaryDirectory.appending(path: "onboard-uitests-motion-\(UUID().uuidString)").path

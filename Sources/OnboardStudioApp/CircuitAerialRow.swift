@@ -1,0 +1,45 @@
+import SwiftUI
+
+/// The circuit card's line about its aerial photo (#918): whose it is and from when, that there is none
+/// of the place, or a button to get it.
+struct CircuitAerialRow: View {
+    /// "Aerial photo: USGS NAIP, 2022"; `nil` before anybody has asked.
+    let line: String?
+    /// The photo is on its way, asked for here or by the app.
+    let isGetting: Bool
+    /// Asks for the photo and says what went wrong; `nil` when there is one, or no session to go by.
+    let get: (() async -> String?)?
+    @State private var problem: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if let line {
+                Label(line, systemImage: "photo")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(line)
+                    .accessibilityIdentifier("circuit.card.aerial")
+            }
+            if isGetting {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.small)
+                    Text("Getting the aerial photo…").font(.callout).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            } else if let get {
+                Button("Get Aerial Photo", systemImage: "photo") {
+                    problem = nil
+                    Task { problem = await get() }
+                }
+                .help("Ask the US Geological Survey for a photo of the circuit from above, for Replay's ground")
+                .accessibilityIdentifier("circuit.card.getAerial")
+            }
+            if let problem {
+                Text(problem).font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("circuit.card.aerialProblem")
+            }
+        }
+    }
+}

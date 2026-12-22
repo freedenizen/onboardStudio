@@ -4,7 +4,8 @@ import TelemetryKit
 
 // MARK: - The weather, looked up (#560)
 
-/// The app's one request for analysis: the hourly weather for a session's place and time, from
+/// One of the two things the app looks up by itself, the other being a circuit's aerial photo
+/// (`AerialPhotoService`): the hourly weather for a session's place and time, from
 /// Open-Meteo. Under UI tests nothing is sent; a fixed sunny, dry, 21.5 °C answer comes back.
 enum WeatherService {
     enum Failure: Error { case answer(Int) }
