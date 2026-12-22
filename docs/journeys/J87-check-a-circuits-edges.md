@@ -2,8 +2,9 @@
 *Source: #918 — Replay guessed how wide the road was. A circuit's aerial photo shows where the tarmac ends,
 and the app reads it off by itself, but a shadow, a tree or a paddock beside the track can mislead it.*
 
-1. Add a session driven at a circuit in the United States to the Logbook, and choose the circuit in the
-   sidebar. Once its aerial photo is there the card says *Track edges measured from the aerial photo; 3
+1. Add a session driven at a circuit in one of the
+   [countries with open aerial photos](../user-guide.md#where-the-photos-come-from) to the Logbook, and choose the
+   circuit in the sidebar. Once its aerial photo is there the card says *Track edges measured from the aerial photo; 3
    stretches to check.*
 2. Click **Track Edges…** on the card, or choose **Session ▸ Track Edges…**. The photo is shown with your
    best lap there and both edges. Edges that are sure are whole lines, stretches to check are dashed.

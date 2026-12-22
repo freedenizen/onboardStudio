@@ -16,8 +16,8 @@ struct TrackEdgesRequest: Identifiable {
 /// A circuit's edges on its aerial photo (#918), to look at where the measuring was not sure and to put right.
 ///
 /// The edges are measured with nobody asking, so most people open this to check: the stretches to check are
-/// counted, and Previous and Next go to each. Only the public-domain photo is ever shown here: edges put right
-/// over a map whose terms forbid it could not be handed on.
+/// counted, and Previous and Next go to each. Only a photo from an `AerialPhotoSource`, whose licence allows it,
+/// is ever shown here: edges put right over a map whose terms forbid it could not be handed on.
 struct TrackEdgesSheet: View {
     let request: TrackEdgesRequest
     /// The session's file, read off the main thread; `nil` when it cannot be found or read.
@@ -355,19 +355,11 @@ private struct TrackEdgesPhotoOffer: View {
     @State private var problem: String?
 
     var body: some View {
-        let record = AerialPhotos.shared.records[circuit.id]
         ContentUnavailableView {
             Label("No Aerial Photo Yet", systemImage: "photo")
         } description: {
-            Text(
-                problem
-                    ?? (record?.hasPhoto != false
-                        ? "A circuit's edges are measured on its aerial photo, and put right on it. The photo comes "
-                            + "from the US Geological Survey, which is sent a box around the circuit and nothing else."
-                        : "The US Geological Survey had no photo of this circuit when it was last asked, so there "
-                            + "is nothing to measure the edges on.")
-            )
-            .accessibilityIdentifier("edges.noPhoto")
+            Text(problem ?? AerialPhotoPlan.whyNoPhoto(of: circuit, record: AerialPhotos.shared.records[circuit.id]))
+                .accessibilityIdentifier("edges.noPhoto")
         } actions: {
             if AerialPhotos.shared.underWay.contains(circuit.id) {
                 ProgressView("Getting the aerial photo…").controlSize(.small)

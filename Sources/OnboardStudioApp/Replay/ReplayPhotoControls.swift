@@ -25,7 +25,7 @@ struct ReplayPhotoCredit: View {
 
     var body: some View {
         if model.showsPhoto, let credit = model.ground?.credit {
-            Text("Aerial photo: \(credit)")
+            Text(verbatim: "Aerial photo: \(credit)")
                 .font(.caption).foregroundStyle(.secondary)
                 .padding(.horizontal, 8).padding(.vertical, 3)
                 .background(.regularMaterial, in: Capsule())

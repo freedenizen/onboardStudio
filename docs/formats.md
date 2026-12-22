@@ -433,7 +433,8 @@ the shipped file's.
   often. Leave out a stretch you do not know; across one shorter than that the edge goes straight. On a course
   whose two edges both end more than 50 m from where they begin, there is no gap between its end and its start.
 - `source` is `{ kind, detail }`: `kind` one of `aerialPhoto`, `edgeLaps`, `drawn` (a word a later build
-  adds is kept as it is), `detail` free text such as `USGS NAIP, 2022`. Edges the app measured say
+  adds is kept as it is), `detail` free text such as `USGS NAIP, 2022`, for a photo under a licence the credit
+  it asks for (`PNOA CC-BY 4.0 scne.es`). Edges the app measured say
   `aerialPhoto` and whose photo; ones drawn with none to begin from say `drawn` and the photo they were
   drawn over.
 - **One side may be empty** (`[]`) when only the other is known: Replay estimates that side. Both empty is no

@@ -80,7 +80,8 @@ renamed by sponsors — Laguna Seca twice — and a definition should outlive th
 
 A circuit's aerial photo (#918) is not in its definition: it is a picture of several megabytes that anybody
 can fetch again, and one photo serves every configuration. `AerialPhotoStore` keeps it beside the
-definitions, in `OnboardStudio/Aerial` ([logbook.md](logbook.md)).
+definitions, in `OnboardStudio/Aerial` ([logbook.md](logbook.md)). It comes from the public mapping agency
+of the circuit's country (`AerialPhotoSource`, #942), whose credit its record and any edges measured on it name.
 
 **When it is applied, and when it is emphatically not.** `EditorModel.applyPendingTrackDefinition`
 runs after a compile, and only for a data file the user has just *added*: it names the circuit and,
@@ -455,11 +456,14 @@ under CC0, so the app can ship it and anyone can reuse it. Only what you can ded
    and name the turns on the circuit's card (*Name Turns…*) with the circuit's own numbering — a
    fact, readable from its published map. Never trace the start/finish, sectors or turns from any
    imagery or a circuit's map drawing, and never copy a map's or a site's text.
-   The **track's edges** (#918) are the one thing that may come from a picture, and only from one in the
-   public domain: edges the app measured from the USGS's NAIP photo, put right over that photo in *Track
-   Edges…*, are fine. Nothing may be traced from, or adjusted over, imagery whose terms forbid deriving
-   data from it: Apple, Google, Bing, Mapbox and Esri among them. The file's `edges.source` has to say
-   which photo (`"kind": "aerialPhoto", "detail": "USGS NAIP, 2022"`), as the app writes it.
+   The **track's edges** (#918) are the one thing that may come from a picture, and only from an open one:
+   edges the app measured from the aerial photo it fetched, put right over that photo in *Track Edges…*,
+   are fine, whether the photo is in the public domain, as the USGS's NAIP is, or under a licence that asks
+   for a credit, as most other countries' are (#942). Nothing may be traced from, or adjusted over, imagery
+   whose terms forbid deriving data from it: Apple, Google, Bing, Mapbox and Esri among them. The file's
+   `edges.source` has to say which photo, as the app writes it (`"kind": "aerialPhoto", "detail": "USGS NAIP,
+   2022"`, or `"detail": "PNOA CC-BY 4.0 scne.es"`). **Leave that credit in the file**: it is what the licence
+   asks for, and it stays with the edges, which CC0 does not cover where the photo's licence wants a credit.
 2. **Export it** from the editor's Track section (*Export Track Definition…*).
 3. **Open a pull request** adding it to `Sources/ProjectModel/Resources/Tracks`, named by its id as
    the app names it, with a row in that folder's README saying who made it and how, and a line in

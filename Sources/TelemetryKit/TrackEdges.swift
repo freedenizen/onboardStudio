@@ -13,7 +13,7 @@ public struct TrackEdges: Hashable, Sendable {
     /// Where the edges came from.
     public struct Source: Hashable, Codable, Sendable {
         public var kind: Kind
-        /// Which picture, or whose laps: "USGS NAIP 2022".
+        /// Which picture, in the words its licence asks for, or whose laps: "USGS NAIP, 2022".
         public var detail: String?
 
         public init(kind: Kind, detail: String? = nil) {
