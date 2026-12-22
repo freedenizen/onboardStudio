@@ -255,8 +255,9 @@ circuit), within the zooms the service has, and lists the tiles the box touches,
 The fetcher asks for four tiles at a time. A 404 is ground with no photo, left white; a tile that fails in any
 other way (no answer, a 429, a 5xx, not a tile) is asked for once more after the pause, and then fails the source.
 Where so many are missing that the rest are no photo, one zoom coarser is asked, and one more, before the place has
-none: a service need not go as far in everywhere. Tiles that are coarser than the usual picture make a smaller one, with a
-pixel for each of theirs, never one enlarged. `TilePicture`
+none: a service need not go as far in everywhere. Tiles whose pixels are more than about 1.4 times the size of the usual
+picture's make a smaller picture, with a pixel for each of theirs; any finer than that are spread over a picture of
+the usual size. `TilePicture`
 looks up every row of the ordinary picture where its latitude lies in the tiles, so what is kept covers exactly
 the box, with equal degrees to a pixel, and nothing after it knows it was tiles. Rows spaced evenly
 instead would be up to two pixels out at 60° north. Neither publisher's terms say how fast tiles may be asked for
