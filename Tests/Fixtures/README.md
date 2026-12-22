@@ -26,6 +26,7 @@ All fixtures are small and synthetic; none are copied from third-party files.
 | `generic.csv` | Generic CSV | Unknown app: `hh:mm:ss.nn` time and fuzzy column names (`mph`, `course`, `lateral g`). |
 | `track.gpx` | GPX 1.1 | Six timed track points with elevation and Garmin `hr` extension, one untimed point, fractional-second timestamps. |
 | `slice.onboardproj/` | Onboard Studio project | Video on the left half, speedometer, track map, g-force, lap timer and RPM readout on the right, fed by `racerender-basic.csv` with a 1 s sync offset. |
+| `map-picture.onboardproj/` | Onboard Studio project | A video and a track map saved with `"background" : "satellite"`, which the inspector no longer offers (#919). Open or render it with `ONBOARD_TEST_MAPS_DIR` naming a scratch folder, so that the picture is an invented one and nothing is asked of Apple Maps. |
 | `Goldens/*.png` | golden images | Reference renders for `RenderKitTests`; regenerate with `UPDATE_GOLDENS=1 swift test --filter Golden`. |
 | `test-1s.mts` | MPEG transport stream | 1 s, 320×180, 25 fps, no audio. AVFoundation cannot open it; exercises the ffmpeg remux fallback. |
 | `stereo-1s.mp4` | H.264/AAC | 1 s, 160×90; 440 Hz tone on the left channel only, 880 Hz on the right. Used to verify volume/balance/channel processing. |
