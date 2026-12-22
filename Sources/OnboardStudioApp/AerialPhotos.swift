@@ -36,7 +36,8 @@ enum AerialPhotoService {
         return AerialPhotoFetcher(store: .app) { url in (try testAnswer(to: url, fixtures: fixtures), 200) }
     }
 
-    /// The service as the UI tests have it: the fixture's picture, over the very box asked for.
+    /// The service as the UI tests have it: the fixture's picture, over the very box asked for, which
+    /// for the fixture session at a circuit is the one it was painted for.
     nonisolated private static func testAnswer(to url: URL, fixtures: URL?) throws -> Data {
         guard let fixtures else { throw AerialPhotoLookup.Failure.unreadable }
         switch url.lastPathComponent {
@@ -44,13 +45,16 @@ enum AerialPhotoService {
         case "exportImage":
             let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
             let box = query?.first { $0.name == "bbox" }?.value?.split(separator: ",").map(String.init) ?? []
-            guard box.count == 4, let host = url.host() else { throw AerialPhotoLookup.Failure.unreadable }
+            let size = query?.first { $0.name == "size" }?.value?.split(separator: ",").map(String.init) ?? []
+            guard box.count == 4, size.count == 2, let host = url.host() else {
+                throw AerialPhotoLookup.Failure.unreadable
+            }
             return Data(
                 """
-                {"href":"https://\(host)/aerial.png","width":480,"height":480,
+                {"href":"https://\(host)/circuit.png","width":\(size[0]),"height":\(size[1]),
                 "extent":{"xmin":\(box[0]),"ymin":\(box[1]),"xmax":\(box[2]),"ymax":\(box[3])}}
                 """.utf8)
-        default: return try Data(contentsOf: fixtures.appending(path: "aerial.png"))
+        default: return try Data(contentsOf: fixtures.appending(path: "circuit.png"))
         }
     }
 }
@@ -125,6 +129,7 @@ enum AerialPhotoService {
             records[circuit.id] = kept
             failed.remove(circuit.id)
             ReplayModel.shared.aerialPhotoChanged(at: circuit.id)
+            LogbookModel.shared.measureNewEdges()
             return kept.hasPhoto ? .photo : .noPhoto
         } catch {
             if !byHand { failed.insert(circuit.id) }

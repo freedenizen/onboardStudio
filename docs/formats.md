@@ -429,14 +429,18 @@ The file is named for its circuit and configuration (`q112563.onboardtrack`), wh
   have a gap between them**, where the edge is not known, so a straight needs a point at least that
   often. Leave out a stretch you do not know.
 - `source` is `{ kind, detail }`: `kind` one of `aerialPhoto`, `edgeLaps`, `drawn` (a word a later build
-  adds is kept as it is), `detail` free text such as `USGS NAIP 2022`.
+  adds is kept as it is), `detail` free text such as `USGS NAIP, 2022`. Edges the app measured say
+  `aerialPhoto` and whose photo; ones drawn with none to begin from say `drawn` and the photo they were
+  drawn over.
+- **One side may be empty** (`[]`) when only the other is known: Replay estimates that side. Both empty is no
+  edges.
 - `uncertain` is `[{ side: left|right, first, last }]`, points of a side the measuring was not sure of,
   both ends included and counted from 0; `last` before `first` runs across the end of the loop. Absent
   when there are none.
 - `adjustedByHand` says whether somebody has moved them since they were measured, `measured` when that was.
 
 Edges that cannot be a circuit's are read as none, and the rest of the file is still used: a side with
-fewer than two points or more than 50,000, or a coordinate that is not a place on Earth.
+a single point or more than 50,000, both sides empty, or a coordinate that is not a place on Earth.
 
 **Each side must be in driving order and on its own side of the road.** One listed the other way round, or
 given as `left` when it is the right edge, is kept in the file and not used: Replay estimates that side,

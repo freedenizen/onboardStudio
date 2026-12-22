@@ -104,8 +104,10 @@ new data is set up, so the start/finish is still suggested from the trace, as wi
 **A definition can carry the track's real edges** (#918): `TrackDefinition.edges`, a `TrackEdges` of
 the left and right edge of the tarmac as places in the world, in driving order, with where they came
 from. They belong to a configuration, as turn names do: each configuration's file has its own, and
-one never lends them to another. Replay draws its road at them ([replay.md](replay.md)). The app does
-not make them yet, so a file that has them is the only way in. Edges alone do not count as geometry
+one never lends them to another. Replay draws its road at them ([replay.md](replay.md)). The app measures
+them from the circuit's aerial photo, **Track Edges…** on the circuit's card puts them right, and a file may
+bring them. Undo of either edit restores what it changed alone: **Name Turns** the turns
+(`TrackLibrary.restoreTurns`), **Edit Track Edges** the edges. Edges alone do not count as geometry
 (`hasGeometry`), since nothing a new file is set up with comes from them. A project knows nothing of
 them, nor of the plan and the credit, so what writes a definition from a project goes through
 `TrackLibrary.saveSetup`, which keeps all three (#923); `saveImported` takes a file's edges when it has
@@ -423,8 +425,13 @@ under CC0, so the app can ship it and anyone can reuse it. Only what you can ded
 
 1. **Drive it and set it up in the app**: place the start/finish on your own laps, set the sectors,
    and name the turns on the circuit's card (*Name Turns…*) with the circuit's own numbering — a
-   fact, readable from its published map. Never trace positions from map imagery or a circuit's map
-   drawing, and never copy a map's or a site's text.
+   fact, readable from its published map. Never trace the start/finish, sectors or turns from any
+   imagery or a circuit's map drawing, and never copy a map's or a site's text.
+   The **track's edges** (#918) are the one thing that may come from a picture, and only from one in the
+   public domain: edges the app measured from the USGS's NAIP photo, put right over that photo in *Track
+   Edges…*, are fine. Nothing may be traced from, or adjusted over, imagery whose terms forbid deriving
+   data from it: Apple, Google, Bing, Mapbox and Esri among them. The file's `edges.source` has to say
+   which photo (`"kind": "aerialPhoto", "detail": "USGS NAIP, 2022"`), as the app writes it.
 2. **Export it** from the editor's Track section (*Export Track Definition…*).
 3. **Open a pull request** adding it to `Sources/ProjectModel/Resources/Tracks`, named by its id as
    the app names it, with a row in that folder's README saying who made it and how, and a line in

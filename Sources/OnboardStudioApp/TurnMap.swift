@@ -33,7 +33,7 @@ struct TurnMap: View {
 
     private enum Gesture {
         case turn(TurnEditor.Turn.ID, moved: Bool)
-        case pan(from: CGPoint)
+        case pan(from: MapZoom)
         case press
     }
 
@@ -70,12 +70,21 @@ struct TurnMap: View {
             }
             .contextMenu { contextMenu }
             .onChange(of: editor.selected) { _, selected in follow(selected, view: view) }
-            .onChange(of: zoom) { ghost = nil }
+            .onChange(of: zoom) { _, zoom in
+                ghost = nil
+                if zoom <= 1 { focus = nil }
+            }
             .onChange(of: editor.turns.count) { ghost = nil }
         }
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
         .clipShape(RoundedRectangle(cornerRadius: 8))
-        .overlay(alignment: .topTrailing) { zoomButtons.padding(6) }
+        .overlay(alignment: .topTrailing) {
+            MapZoomButtons(
+                zoom: $zoom, range: Self.zoomRange, help: "Shows the selected turn closer, to place it precisely",
+                identifier: "turns"
+            )
+            .padding(6)
+        }
         .focusable()
         .focused(isFocused)
         .focusEffectDisabled(false)
@@ -175,7 +184,7 @@ struct TurnMap: View {
                         editor.selected = id
                         gesture = .turn(id, moved: false)
                     } else if zoom > 1 {
-                        gesture = .pan(from: view.focus)
+                        gesture = .pan(from: view.camera)
                     } else {
                         gesture = .press
                     }
@@ -188,9 +197,7 @@ struct TurnMap: View {
                     editor.drag(id, to: point)
                     gesture = .turn(id, moved: true)
                 case .pan(let from):
-                    focus = view.clamped(
-                        CGPoint(
-                            x: from.x - value.translation.width / zoom, y: from.y - value.translation.height / zoom))
+                    focus = from.panned(by: value.translation)
                 case .press:
                     break
                 }
@@ -235,37 +242,12 @@ struct TurnMap: View {
         Button("Add Turn") { editor.addTurnAfterSelected() }
     }
 
-    private var zoomButtons: some View {
-        HStack(spacing: 2) {
-            Button {
-                zoom = max(zoom / 1.5, Self.zoomRange.lowerBound)
-                if zoom == 1 { focus = nil }
-            } label: {
-                Label("Zoom Out", systemImage: "minus.magnifyingglass")
-            }
-            .disabled(zoom <= Self.zoomRange.lowerBound)
-            .help("Shows more of the circuit")
-            .accessibilityIdentifier("turns.zoomOut")
-            Button {
-                zoom = min(zoom * 1.5, Self.zoomRange.upperBound)
-            } label: {
-                Label("Zoom In", systemImage: "plus.magnifyingglass")
-            }
-            .disabled(zoom >= Self.zoomRange.upperBound)
-            .help("Shows the selected turn closer, to place it precisely")
-            .accessibilityIdentifier("turns.zoomIn")
-        }
-        .labelStyle(.iconOnly)
-        .buttonStyle(.accessoryBar)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
-    }
-
     /// Keeps the selected turn in view when zoomed in.
     private func follow(_ selected: TurnEditor.Turn.ID?, view: Viewport) {
         guard zoom > 1, let turn = editor.turns.first(where: { $0.id == selected }) else { return }
         let at = view.points[turn.apex]
         guard !CGRect(origin: .zero, size: view.size).insetBy(dx: 30, dy: 30).contains(at) else { return }
-        focus = view.clamped(view.base[turn.apex])
+        focus = view.camera.clamped(view.base[turn.apex])
     }
 }
 
@@ -274,33 +256,22 @@ struct TurnMap: View {
 extension TurnMap {
     /// The lap on the map at the current zoom.
     struct Viewport {
-        let size: CGSize
-        let zoom: Double
+        let camera: MapZoom
+        var size: CGSize { camera.size }
         /// The whole circuit's drawing, fitted to the map.
         let base: [CGPoint]
         /// The same, zoomed about `focus`: where each point of the lap is drawn.
         let points: [CGPoint]
-        let focus: CGPoint
 
         init(path: CornerDetector.Path, size: CGSize, zoom: Double, focus: CGPoint?) {
-            self.size = size
-            self.zoom = zoom
+            let camera = MapZoom(size: size, zoom: zoom, focus: focus)
+            self.camera = camera
             let positions = (0..<path.count).map {
                 GeoPoint(latitude: path.latitude[$0], longitude: path.longitude[$0])
             }
             let projection = Projection(path: positions, size: size, inset: 18)
             base = positions.map { projection?.place($0) ?? .zero }
-            let middle = CGPoint(x: size.width / 2, y: size.height / 2)
-            let focus = zoom > 1 ? (focus ?? middle) : middle
-            self.focus = focus
-            points = base.map { point in
-                CGPoint(x: (point.x - focus.x) * zoom + middle.x, y: (point.y - focus.y) * zoom + middle.y)
-            }
-        }
-
-        /// `point` of the whole drawing, kept where the zoomed map still shows the circuit.
-        func clamped(_ point: CGPoint) -> CGPoint {
-            CGPoint(x: min(max(point.x, 0), size.width), y: min(max(point.y, 0), size.height))
+            points = base.map(camera.place)
         }
 
         /// The turn whose marker is under `location`, the nearest when two overlap.

@@ -21,6 +21,8 @@ struct LogbookCommandContext {
     /// Name Turns… for the circuit on show (#819): the one whose card is showing, else the one the
     /// session on show was driven at; `nil` when it has no lap to name its turns on.
     var nameTurns: (() -> Void)?
+    /// Track Edges… for the same circuit (#918); `nil` also where no aerial photo can be had.
+    var trackEdges: (() -> Void)?
     var newProject: (LogbookEntry, ProjectTemplate?) -> Void
     var addToProject: (LogbookEntry) -> Void
     var coach: (LogbookEntry) -> Void
@@ -174,6 +176,8 @@ private struct SessionMenuItems: View {
         // they drove did not meet it on the card. No key; it is not done often.
         Button("Name Turns…") { logbook?.nameTurns?() }
             .disabled(logbook?.nameTurns == nil)
+        Button("Track Edges…") { logbook?.trackEdges?() }
+            .disabled(logbook?.trackEdges == nil)
         Divider()
         // ⇧⌘R, as Music shows where a song's file is.
         Button("Show in Finder") {

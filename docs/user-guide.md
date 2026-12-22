@@ -473,7 +473,7 @@ the weather for sessions added to the logbook*; Fill In Weather still asks when 
 ### The circuit from above
 
 A circuit in the United States gets an **aerial photo** the first time a session there is added to the
-Logbook, or replayed. [Replay](#replay-your-laps-in-3d) lays it under the road as its ground. The photos
+Logbook, or replayed. [Replay](#replay-your-laps-in-3d) lays it under the road as its ground, and [the track's edges](#the-tracks-edges) are read off it. The photos
 are the US Geological Survey's and the Department of Agriculture's (NAIP), taken
 from aircraft and in the public domain; a pixel is about 60 cm. The circuit's card in the Logbook says which you have:
 *Aerial photo: USGS NAIP, 2022*, the year it was taken in.
@@ -2411,14 +2411,13 @@ where the reference braked, use **Every corner, one file each** in the export sh
 Select a session in the **Logbook** and **Replay…** (or **Window ▸ Replay**, ⌃⌘R, for the
 project in front; or **Replay**, beside the view picker in the Coaching window's toolbar). The
 circuit is drawn as a road
-with kerbs over the elevation your logger recorded, from the session's own GPS — no part of the road
-comes from a map, and a logger without altitude gets a flat one. The road's edges are an estimate, not a
+with kerbs over the elevation your logger recorded, from the session's own GPS; a logger without altitude
+gets a flat one. Where the circuit has [track edges](#the-tracks-edges), measured from its aerial photo or
+brought by a file you imported (**Import Track Definition…**), the road is drawn at them, and it changes while
+the window is open if you put them right. Everywhere else its edges are an estimate, not a
 survey: it is about 12 m wide unless your laps used more, and it is placed by how a lap is driven, with
 your best lap at the outside edge into and out of each corner and at the inside edge at its apex. Every
-complete lap of the session helps to place it, shown or not. A circuit's track definition file can now
-carry the real edges of the track, and where it does the road is drawn at them; Onboard Studio does not
-make them itself yet, so for now they come only in a file somebody gives you (**Import Track
-Definition…**). The session's three quickest laps
+complete lap of the session helps to place it, shown or not. The session's three quickest laps
 start together, each painted on the tarmac in its own colour with a car and its name; the list
 on the left offers every complete lap and, under their own headings, the logbook's other
 sessions at the circuit — tick one and its lap joins the race. Each session's best lap is in the
@@ -2696,6 +2695,46 @@ circuit's turns have changed since — set or renamed in the Logbook — its **T
 (and the data file's **Corners**) says so and offers **Use the Circuit's Turns**, which gives the
 project the circuit's list in one step; **Edit ▸ Undo Use the Circuit's Turns** puts its own back.
 A project made afterwards starts with the circuit's turns.
+
+### The track's edges
+
+A lap says where the car went and not where the road ends, so on its own [Replay](#replay-your-laps-in-3d)
+guesses how wide the track is. Where a circuit has an [aerial photo](#the-circuit-from-above), the app reads
+the two edges of the tarmac off it, along your laps, and Replay draws its road at them. It does so by itself
+when the photo comes, or when you add a session at a circuit that has one, and it happens on your Mac: nothing
+is sent for it. The card says so: *Track edges measured from the aerial photo; 3 stretches to check.*
+
+**Stretches to check** are where the photo could mislead: a shadow or a tree over the edge, a paddock or
+another road joining the track. There the edge is drawn straight across from what is sure on either side, and
+it is worth a look. Click **Track Edges…** on the card, or choose **Session ▸ Track Edges…**, which shows the
+photo with your best lap there and both edges. An edge that is sure is a whole line, a stretch to check is
+dashed, and where the app has no edge at all Replay's estimate is dotted. **Next** and **Previous** go from one
+stretch to check to the next.
+
+- **Drag an edge** to where the tarmac ends. The edge follows for about 24 m either way, so one drag puts a
+  stretch right, and a stretch you have moved is no longer one to check.
+- **Looks Right** keeps the selected stretch as it is drawn.
+- **From the keyboard**, ← and → go along the edge, ten places at a time with Shift, and ↑ and ↓ move it out
+  and in by 0.25 m, or 1 m with Shift. **Left Edge** and **Right Edge** choose which one.
+- **Zoom In** and **Zoom Out** at the photo's corner, or a pinch, bring the track closer; drag anywhere off
+  the edges to move about.
+- **Measure Again** reads the edges off the photo once more. It asks first when you have put some right by
+  hand, as those are replaced.
+- **Remove Edges** takes them off the circuit, and Replay goes back to its estimate. The app does not measure
+  them again until you ask it to.
+
+**Edit ▸ Undo** takes back each change while the sheet is open. **Done** keeps them all, and is one step in the
+Logbook: **Edit ▸ Undo Edit Track Edges**.
+
+Some things the app will not do by itself. Edges you have put right are never replaced, and edges it has
+already measured are not measured again because you came back for another day. Where a photo does not show the
+track clearly, or was taken before the circuit was built, it keeps no edges rather than guess. **Track Edges…**
+then says why, and you can drag Replay's estimate to where the tarmac ends: the parts you drag are kept. Each
+[configuration](#configurations-a-circuits-layouts) has edges of its own, measured from a session driven on it.
+
+**Track Edges…** is there where the app can get an aerial photo, which is circuits it knows in the 48 states
+between Canada and Mexico. Edges are kept with the circuit, so **Export Track Definition…** hands them on with
+its turns.
 
 ### Goals
 
