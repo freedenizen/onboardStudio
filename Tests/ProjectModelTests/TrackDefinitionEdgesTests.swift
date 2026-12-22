@@ -202,6 +202,43 @@ struct TrackDefinitionEdgesTests {
         #expect(folders.library.definition(id: "Q1")?.edges == Self.edges())
     }
 
+    /// Undo of Name Turns puts back the turns and nothing else: edges measured and a plan made since stay.
+    @Test func undoingTheTurnsLeavesWhatCameAfter() throws {
+        let folders = try TrackLibraryBuiltInTests.Folders()
+        let library = folders.library
+        var earlier = Self.definition()
+        earlier.cornerLabels = ["1", "2"]
+        try library.save(earlier)
+        var named = earlier
+        named.cornerLabels = []
+        named.turnNames = TrackLibraryBuiltInTests.shipped.turnNames
+        named.turnsSetByHand = true
+        try library.save(named)
+        try library.setEdges(Self.edges(), id: "Q1")
+        try library.remember(Self.plan, id: "Q1") { nil }
+        try library.restoreTurns(of: earlier, id: "Q1")
+        let now = try #require(library.definition(id: "Q1"))
+        #expect(now.turnNames.isEmpty && !now.turnsSetByHand && now.cornerLabels == ["1", "2"])
+        #expect(now.edges == Self.edges() && now.plan == Self.plan && now.startFinish == earlier.startFinish)
+    }
+
+    @Test func undoingTheFirstThingKeptOfACircuitTakesItAway() throws {
+        let folders = try TrackLibraryBuiltInTests.Folders()
+        let library = folders.library
+        let bare = TrackDefinition(
+            circuitID: "Q1", name: "Test", latitude: 47, longitude: 11,
+            turnNames: TrackLibraryBuiltInTests.shipped.turnNames)
+        try library.save(bare)
+        try library.restoreTurns(of: nil, id: "Q1")
+        #expect(library.source(of: "Q1") == nil)
+        // Not once it has edges.
+        try library.save(bare)
+        try library.setEdges(Self.edges(), id: "Q1")
+        try library.restoreTurns(of: nil, id: "Q1")
+        let now = try #require(library.definition(id: "Q1"))
+        #expect(now.turnNames.isEmpty && now.edges == Self.edges())
+    }
+
     @Test func edgesAreSetAndClearedOnTheirOwn() throws {
         let folders = try TrackLibraryBuiltInTests.Folders()
         let library = folders.library

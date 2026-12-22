@@ -263,6 +263,21 @@ public struct TrackLibrary: Sendable {
         try save(definition)
     }
 
+    /// Puts the turns of the definition filed under `id` back to those of `earlier`, the definition as it was
+    /// before they were named: the undo of Name Turns. Whatever else has been kept for the circuit since —
+    /// its edges (#918), a plan — stays; with no `earlier`, a definition that was only its turns goes.
+    public func restoreTurns(of earlier: TrackDefinition?, id: String) throws {
+        guard var definition = definition(id: id) ?? earlier else { return }
+        definition.turnNames = earlier?.turnNames ?? []
+        definition.turnsSetByHand = earlier?.turnsSetByHand ?? false
+        definition.cornerLabels = earlier?.cornerLabels ?? []
+        if earlier == nil, !definition.hasGeometry, definition.plan == nil, definition.edges == nil {
+            try remove(id: id)
+        } else {
+            try save(definition)
+        }
+    }
+
     // MARK: - A project's settings, and a file from someone else
 
     /// Saves the start/finish, sectors and turns a project has for a circuit. `setup` is made from
