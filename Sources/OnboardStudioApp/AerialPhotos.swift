@@ -74,8 +74,9 @@ enum AerialPhotoService {
         case noLaps
         /// Nothing was asked: the laps were not driven near the circuit, or ran too far from each other.
         case notThere
-        /// There was no photo, and a publisher did not take the driver's key: neither a failure nor "none there".
-        case refused
+        /// There was no photo, and a publisher did not take the driver's key or the keychain did not give it:
+        /// neither a failure nor "none there".
+        case wantsKey
         case failed
     }
 
@@ -141,32 +142,18 @@ enum AerialPhotoService {
         }
         // Those that would be asked with a key that works are named too, for the record to say so.
         let others = AerialPhotoSource.covering(circuit).filter { !sources.contains($0) && $0.key != nil }
-            .filter { keys.isMissing(for: $0) || keys.isRefused(for: $0) }
-        let keysUsed = AerialPhotoKeys.shared.revisions
+            .filter { !keys.isUsable(for: $0) }
         do {
-            let (store, answer) = (AerialPhotoKeys.shared.store, AerialPhotoService.answer)
-            let (kept, read) = try await Task.detached(priority: .utility) { [sources] in
-                // The keychain is read here, away from the main thread, and no key goes any further than this.
-                let inHand = Dictionary(
-                    uniqueKeysWithValues: sources.filter { $0.key != nil }.compactMap { source in
-                        (try? store.key(for: source.id)).map { (source.id, $0) }
-                    })
-                let kept = try await AerialPhotoFetcher(store: .app, keys: inHand, load: answer)
-                    .fetch(box, for: circuit.id, from: sources + others, sessionsThrough: through)
-                return (kept, Array(inHand.keys))
-            }.value
+            let kept = try await AerialPhotoKeys.shared.fetch(
+                box, for: circuit.id, from: sources, others: others, into: .app, sessionsThrough: through)
             records[circuit.id] = kept
-            AerialPhotoKeys.shared.note(
-                refused: kept.wantingKey ?? [], taken: kept.source, asked: read, with: keysUsed)
             failed.remove(circuit.id)
             if kept.picture != record?.picture { ReplayModel.shared.aerialPhotoChanged(at: circuit.id) }
             LogbookModel.shared.measureNewEdges()
             return kept.hasPhoto ? .photo : .noPhoto
-        } catch let refusal as AerialPhotoFetcher.KeyRefused {
-            AerialPhotoKeys.shared.note(
-                refused: refusal.sources, taken: nil, asked: sources.map(\.id), with: keysUsed)
+        } catch  where error is AerialPhotoFetcher.KeyRefused || error is AerialPhotoKeys.NoneRead {
             records[circuit.id] = AerialPhotoStore.app.record(for: circuit.id) ?? records[circuit.id]
-            return .refused
+            return .wantsKey
         } catch {
             if !byHand { failed.insert(circuit.id) }
             // One source may have said that it has none before another failed.

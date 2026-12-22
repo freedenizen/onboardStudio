@@ -7,8 +7,15 @@ public enum AerialPhotoRequest {
     /// never silent for 3, while Lower Saxony's is drawn for 15 to 18 before any of it is sent (2026-12-22).
     static let longestSilence: TimeInterval = 90
 
-    /// Keeps no cookies and no copy of the answers: the photo has a folder of its own.
-    private static let session = URLSession(configuration: .ephemeral)
+    /// Keeps no cookies and no copy of the answers, in memory either: the photo has a folder of its own, and what was
+    /// said to one key is not the answer to the next (#942).
+    static let configuration: URLSessionConfiguration = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return configuration
+    }()
+    private static let session = URLSession(configuration: configuration)
 
     /// What the service said and its status.
     public static func answer(to request: URLRequest) async throws -> AerialPhotoFetcher.Answer {

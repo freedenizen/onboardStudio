@@ -4,15 +4,18 @@ import TelemetryKit
 
 /// Which circuits' photos the logbook's sessions call for (#918).
 public enum AerialPhotoPlan {
-    /// What is known of the driver's own keys (#942), each by its source's id: which there are, and which of them
-    /// the publisher did not take when it was last asked. A new key is not among those.
+    /// What is known of the driver's own keys (#942), each by its source's id: which there are, which of them the
+    /// publisher did not take when it was last asked, and which the keychain did not give. A new key is not among
+    /// those.
     public struct Keys: Equatable, Sendable {
         public var entered: Set<String>
         public var refused: Set<String>
+        public var notRead: Set<String>
 
-        public init(entered: Set<String> = [], refused: Set<String> = []) {
+        public init(entered: Set<String> = [], refused: Set<String> = [], notRead: Set<String> = []) {
             self.entered = entered
             self.refused = refused
+            self.notRead = notRead
         }
 
         public static let none = Keys()
@@ -25,12 +28,21 @@ public enum AerialPhotoPlan {
         public func isRefused(for source: AerialPhotoSource) -> Bool {
             source.key != nil && entered.contains(source.id) && refused.contains(source.id)
         }
+
+        public func isNotRead(for source: AerialPhotoSource) -> Bool {
+            source.key != nil && entered.contains(source.id) && notRead.contains(source.id)
+        }
+
+        /// Whether `source` can be asked with the key there is, or wants none.
+        public func isUsable(for source: AerialPhotoSource) -> Bool {
+            !isMissing(for: source) && !isRefused(for: source) && !isNotRead(for: source)
+        }
     }
 
     /// Those covering the circuit that can be asked with the keys there are, and by hand also one whose key was
-    /// refused: a new key can take a while to work.
+    /// refused or not read: a new key can take a while to work, and a keychain can be unlocked.
     public static func askable(at circuit: Circuit, keys: Keys, byHand: Bool = false) -> [AerialPhotoSource] {
-        AerialPhotoSource.covering(circuit).filter { !keys.isMissing(for: $0) && (byHand || !keys.isRefused(for: $0)) }
+        AerialPhotoSource.covering(circuit).filter { byHand ? !keys.isMissing(for: $0) : keys.isUsable(for: $0) }
     }
 
     /// A circuit to ask about, and the sessions whose laps say where its track is.

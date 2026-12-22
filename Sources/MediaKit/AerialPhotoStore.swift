@@ -52,6 +52,12 @@ public struct AerialPhotoRecord: Codable, Equatable, Sendable {
         hasPhoto ? [:] : [source: fetched].merging(othersWithNone ?? [:]) { first, _ in first }
     }
 
+    /// Whether the source `id` gave the photo, or the answer that it has none, that was fetched at `date`: either
+    /// way it took what it was asked with.
+    func hasAnswer(of id: String, at date: Date) -> Bool {
+        hasPhoto ? source == id && fetched == date : none[id] == date
+    }
+
     /// That a source has no photo there holds for 30 days; then it is asked about the place again. One that
     /// has not been asked, as a later build may bring, or did not answer, is asked at once. Where there is a
     /// photo of a part of the place, only one that did not answer is asked again, a day later, and one that wanted

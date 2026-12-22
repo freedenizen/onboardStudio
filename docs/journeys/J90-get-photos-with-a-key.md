@@ -10,8 +10,9 @@ one's own, so their circuits had none.*
    or that nobody answered. The field says *A key is entered* and does not show it again.
 4. The circuit of a session just added gets its photo by itself, with the publisher's credit on the card. For one that
    was in the Logbook before, press **Get Aerial Photo**.
-5. If the publisher stops taking the key, the card says *refused your key* and has **Change Key…**.
+5. If the publisher stops taking the key, the card says *refused your key* and has **Change Key…**. If the keychain
+   does not give the key, the card says that, and **Get Aerial Photo** tries again.
 6. **Remove Key** takes the key out of the keychain. The photos already there stay.
 
 Tests: `AerialPhotoKeyUITests.testAKeyIsEnteredFromTheCardCheckedAndRemoved`. Model: `AerialPhotoKeyTests`,
-`AerialPhotoKeyedFetchTests`, `AerialPhotoPlanKeysTests`, `AerialPhotoKeyedSourceTests`.
+`AerialPhotoKeysTests`, `AerialPhotoKeyedFetchTests`, `AerialPhotoPlanKeysTests`, `AerialPhotoKeyedSourceTests`.

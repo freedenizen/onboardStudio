@@ -75,14 +75,24 @@ struct AerialPhotoKeyedFetchTests {
     /// Each publisher gets its own key, and one that wants none gets none.
     @Test func noPublisherGetsAnothersKey() async throws {
         try await inStore { store in
-            let services = Services(["keyed": 404, "plain": 404])
-            _ = try await services.fetcher(store, ["keyed": "good", "other": "good"]).fetch(
-                Tiles.box, for: "Q1", from: [Self.plain, Self.keyed, Self.other])
-            for request in services.asked.withLock({ $0 }) {
-                let host = try #require(request.url?.host())
-                #expect((request.value(forHTTPHeaderField: "X-Key") != nil) == (host == "keyed.example.com"))
-                #expect((request.url?.query() != nil) == (host == "other.example.com"))
+            let asked = Mutex<[URLRequest]>([])
+            let keys = ["keyed": try Keys.key("the-first"), "other": try Keys.key("the-second")]
+            let fetcher = AerialPhotoFetcher(store: store, keys: keys, pause: .zero) { request in
+                asked.withLock { $0.append(request) }
+                return (Data(), 404)
             }
+            _ = try await fetcher.fetch(Tiles.box, for: "Q1", from: [Self.plain, Self.keyed, Self.other])
+            var hosts: Set<String> = []
+            for request in asked.withLock({ $0 }) {
+                let url = try #require(request.url)
+                let host = try #require(url.host())
+                hosts.insert(host)
+                let header = request.value(forHTTPHeaderField: "X-Key")
+                #expect(header == (host == "keyed.example.com" ? "the-first" : nil))
+                #expect(url.query() == (host == "other.example.com" ? "apikey=the-second" : nil))
+                #expect(request.allHTTPHeaderFields?.count ?? 0 == (header == nil ? 0 : 1))
+            }
+            #expect(hosts == ["plain.example.com", "keyed.example.com", "other.example.com"])
         }
     }
 

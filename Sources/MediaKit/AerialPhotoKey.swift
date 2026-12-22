@@ -41,10 +41,19 @@ public enum AerialPhotoKeyCheck: Equatable, Sendable {
             let (data, status) = try? await load(request)
         else { return .unanswered }
         if need.isRefusal(status: status, data) { return .refused }
-        // A picture or a description of them. Anything else would not be a photo later either.
+        // Anything but what was asked for says nothing: a message, or the page of a network to sign in to.
         let isAnswer =
-            AerialPhotoStore.image(from: data) != nil || (try? JSONSerialization.jsonObject(with: data)) != nil
+            switch need.checkAnswer {
+            case .tile: AerialPhotoStore.image(from: data) != nil
+            case .tileList: isTileList(data)
+            }
         return status == 200 && isAnswer ? .works : .unanswered
+    }
+
+    /// Whether `data` is a TileJSON document, which names where its tiles are.
+    private static func isTileList(_ data: Data) -> Bool {
+        let document = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
+        return (document?["tiles"] as? [String])?.isEmpty == false
     }
 }
 
@@ -52,9 +61,10 @@ extension AerialPhotoRequest {
     /// The request for `url` with the key `source` wants in the place it wants it. A key goes to its own source's
     /// computer: with any other address there is no request.
     static func request(to url: URL, of source: AerialPhotoSource, with key: AerialPhotoKey?) throws -> URLRequest {
-        guard let need = source.key else { return URLRequest(url: url) }
+        // Each is a question to the publisher: an answer kept from before may be to another key.
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
+        guard let need = source.key else { return request }
         guard let key, source.isOwn(url) else { throw AerialPhotoFetcher.Failure.keyWithheld }
-        var request = URLRequest(url: url)
         switch need.place {
         case .header(let name): request.setValue(key.secret, forHTTPHeaderField: name)
         case .userName:

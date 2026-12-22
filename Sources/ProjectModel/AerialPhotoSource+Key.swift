@@ -11,6 +11,9 @@ extension AerialPhotoSource {
         case query(String)
     }
 
+    /// What a check of a key asks for: a tile, or the description of a service's tiles (TileJSON).
+    public enum CheckAnswer: Sendable { case tile, tileList }
+
     /// What a publisher that gives its photos to those with a key of their own wants (#942): where in a request
     /// the key goes, where one is got, and how it says no. The key itself is never here.
     public struct KeyNeed: Equatable, Sendable {
@@ -21,6 +24,8 @@ extension AerialPhotoSource {
         public let holder: String
         /// The small thing asked for to see whether a key works, under the source's address. No circuit is in it.
         let check: String
+        /// What a key that works is answered with there.
+        public let checkAnswer: CheckAnswer
         /// The words of a refusal that comes as a 400, for a publisher that says it so.
         let refusal: String?
 
@@ -101,16 +106,20 @@ extension AerialPhotoSource {
         key: .init(
             place: .header("X-LINZ-Api-Key"), page: "https://basemaps.linz.govt.nz/",
             holder: "one another, and to you if the key is in your name",
-            check: "tile.json", refusal: "API Key"))
+            check: "tile.json", checkAnswer: .tileList, refusal: "API Key"))
 }
 
 extension AerialPhotoSource.KeyNeed {
     /// For the constants above, which the tests hold to being good.
-    init(place: AerialPhotoSource.KeyPlace, page: String, holder: String, check: String, refusal: String? = nil) {
+    init(
+        place: AerialPhotoSource.KeyPlace, page: String, holder: String, check: String,
+        checkAnswer: AerialPhotoSource.CheckAnswer = .tile, refusal: String? = nil
+    ) {
         self.place = place
         self.page = URL(string: page) ?? URL(filePath: "/")
         self.holder = holder
         self.check = check
+        self.checkAnswer = checkAnswer
         self.refusal = refusal
     }
 }

@@ -27,7 +27,7 @@ extension LogbookModel {
                 let outcome = await photos.get(due.circuit, through: due.through) { await laps(of: due) }
                 next = nextAerialPhoto()
                 switch outcome {
-                case .underWay, .failed, .refused: continue
+                case .underWay, .failed, .wantsKey: continue
                 case .noLaps, .notThere: break
                 case .photo, .noPhoto:
                     // Kept, so these sessions are not due again, unless the folder cannot be written to.
@@ -60,7 +60,7 @@ extension LogbookModel {
         switch outcome {
         case .photo, .noPhoto, .underWay: return nil
         // The card and Track Edges… say whose key it was, and have the button to change it.
-        case .refused: return nil
+        case .wantsKey: return nil
         case .noLaps:
             return "No session here could be read, so the app cannot tell where the track is. Check that a "
                 + "session's file is where it was, and try again."

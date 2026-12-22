@@ -13,7 +13,7 @@ struct CircuitAerialRow: View {
     let isGetting: Bool
     /// Asks for the photo and says what went wrong; `nil` when there is one, or no session to go by.
     let get: (() async -> String?)?
-    /// The source whose key is wanted, or was refused: the button that opens Settings at it.
+    /// The source whose key is wanted, was refused or was not read: the button that opens Settings at it.
     var key: AerialPhotoPlan.KeyWanted?
     @State private var problem: String?
 
@@ -58,7 +58,7 @@ struct AerialPhotoKeyButton: View {
     @Environment(\.openSettings) private var openSettings
 
     var body: some View {
-        Button(key.isRefused ? "Change Key…" : "Enter Key…", systemImage: "key") {
+        Button(key.reason == .missing ? "Enter Key…" : "Change Key…", systemImage: "key") {
             AerialPhotoKeys.shared.show(key.source, in: { openSettings() })
         }
         .help("Open Settings at the key for aerial photos of \(key.source.place)")

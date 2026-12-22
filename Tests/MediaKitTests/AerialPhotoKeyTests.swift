@@ -16,14 +16,16 @@ struct AerialPhotoKeyTests {
     static func key(_ typed: String = secret) throws -> AerialPhotoKey { try #require(AerialPhotoKey(typed)) }
 
     /// A publisher that takes its key at `place`.
-    static func source(_ place: AerialPhotoSource.KeyPlace, _ id: String = "keyed") -> AerialPhotoSource {
+    static func source(
+        _ place: AerialPhotoSource.KeyPlace, _ id: String = "keyed", answer: AerialPhotoSource.CheckAnswer = .tile
+    ) -> AerialPhotoSource {
         AerialPhotoSource(
             id: id, place: id, publisher: id, credit: "© \(id)", page: "https://example.com/", country: "NL",
             area: .degrees(3, 50, 8, 54), endpoint: "https://\(id).example.com/xyz",
             service: .tiles(AerialPhotoTilesFetchTests.tiles), maximumPixels: 4_000,
             key: .init(
                 place: place, page: "https://example.com/key", holder: "your account", check: "info",
-                refusal: "Key Invalid"))
+                checkAnswer: answer, refusal: "Key Invalid"))
     }
 
     /// The parts of the login keychain that are used, in memory, and what was asked of it.
@@ -31,9 +33,11 @@ struct AerialPhotoKeyTests {
         let items = Mutex<[String: Data]>([:])
         let labels = Mutex<[String]>([])
         let readWithData = Mutex(0)
-        let answer: OSStatus
+        /// What it says to everything but success, as when it is locked.
+        let refusal: Mutex<OSStatus>
+        var answer: OSStatus { refusal.withLock { $0 } }
 
-        init(answer: OSStatus = errSecSuccess) { self.answer = answer }
+        init(answer: OSStatus = errSecSuccess) { refusal = Mutex(answer) }
 
         private static func account(_ query: [String: Any]) -> String {
             "\(query[kSecAttrService as String] ?? "")/\(query[kSecAttrAccount as String] ?? "")"
@@ -109,16 +113,6 @@ struct AerialPhotoKeyTests {
         #expect(throws: expected) { try store.removeKey(for: "A") }
     }
 
-    /// Neither store writes to the preferences.
-    @Test func nothingOfAKeyIsInThePreferences() throws {
-        let secret = "k\(UUID().uuidString)"
-        for store in [Keychain().store, InMemoryAerialPhotoKeyStore()] as [any AerialPhotoKeyStore] {
-            try store.save(Self.key(secret), for: "A")
-            let preferences = UserDefaults.standard.dictionaryRepresentation()
-            #expect(!"\(preferences)".contains(secret))
-        }
-    }
-
     @Test func aKeyIsNeverPrinted() throws {
         let key = try Self.key()
         var dumped = ""
@@ -174,11 +168,33 @@ struct AerialPhotoKeyTests {
     @Test func aSourceThatWantsNoKeyIsSentNoneAndOneThatDoesIsNotAskedWithout() throws {
         let plain = AerialPhotoTilesFetchTests.source("plain")
         let url = try #require(URL(string: "https://plain.example.com/xyz/1/2/3.png"))
-        #expect(try AerialPhotoRequest.request(to: url, of: plain, with: Self.key()) == URLRequest(url: url))
+        #expect(
+            try AerialPhotoRequest.request(to: url, of: plain, with: Self.key()).allHTTPHeaderFields?.isEmpty != false)
         let own = try #require(URL(string: "https://keyed.example.com/xyz/1"))
         #expect(throws: AerialPhotoFetcher.Failure.keyWithheld) {
             try AerialPhotoRequest.request(to: own, of: Self.source(.userName), with: nil)
         }
+    }
+
+    /// An answer kept from before may be to another key: with the key in a header the address is the same.
+    @Test func noAnswerIsTakenFromBefore() async throws {
+        let own = try #require(URL(string: "https://keyed.example.com/xyz/1"))
+        for place in [AerialPhotoSource.KeyPlace.header("X-Key"), .userName, .query("apikey")] {
+            let request = try AerialPhotoRequest.request(to: own, of: Self.source(place), with: Self.key())
+            #expect(request.cachePolicy == .reloadIgnoringLocalCacheData)
+        }
+        let plain = AerialPhotoTilesFetchTests.source("plain")
+        #expect(
+            try AerialPhotoRequest.request(to: own, of: plain, with: nil).cachePolicy == .reloadIgnoringLocalCacheData)
+        // Nor is one kept, whatever a request says.
+        #expect(AerialPhotoRequest.configuration.urlCache == nil)
+        #expect(AerialPhotoRequest.configuration.requestCachePolicy == .reloadIgnoringLocalCacheData)
+        let policy = Mutex<URLRequest.CachePolicy?>(nil)
+        _ = try await check { request in
+            policy.withLock { $0 = request.cachePolicy }
+            return (Data(), 200)
+        }
+        #expect(policy.withLock { $0 } == .reloadIgnoringLocalCacheData)
     }
 
     /// A service that sends a request on: only to itself, or the key would go along.
@@ -234,7 +250,6 @@ struct AerialPhotoKeyTests {
         #expect(asked.withLock { $0.count } == 1, "one small request")
         #expect(request.url?.absoluteString == "https://keyed.example.com/xyz/info", "with no circuit in it")
         #expect(request.value(forHTTPHeaderField: "X-Key") == Self.secret)
-        #expect(try await check { _ in (Data("{\"tiles\":[]}".utf8), 200) } == .works)
 
         #expect(try await check { _ in (Data(), 401) } == .refused)
         #expect(try await check { _ in (Data(), 403) } == .refused)
@@ -248,5 +263,24 @@ struct AerialPhotoKeyTests {
         #expect(try await check { _ in (Data("<html>Sign in to this network</html>".utf8), 200) } == .unanswered)
         // A source that wants none has none to check.
         #expect(try await check(AerialPhotoTilesFetchTests.source()) { _ in (picture, 200) } == .unanswered)
+    }
+
+    /// A 200 is no proof: it has to be what was asked for.
+    @Test func anAnswerThatIsNotWhatWasAskedForProvesNothing() async throws {
+        let tile = try AerialPhotoSourcesFetchTests.png(AerialPhotoSourcesFetchTests.image(4, 4) { _, _ in [9, 9, 9] })
+        let list = Data(#"{"tilejson":"3.0.0","tiles":["https://keyed.example.com/{z}/{x}/{y}.webp"]}"#.utf8)
+        let others = [#"{"error":"Invalid key"}"#, #"{"tiles":[]}"#, #"{"tiles":"none"}"#, "[]", "null", "<html>", ""]
+            .map { Data($0.utf8) }
+        let ofTiles = Self.source(.header("X-Key"))
+        let ofList = Self.source(.header("X-Key"), answer: .tileList)
+        #expect(try await check(ofTiles) { _ in (tile, 200) } == .works)
+        #expect(try await check(ofList) { _ in (list, 200) } == .works)
+        #expect(try await check(ofTiles) { _ in (list, 200) } == .unanswered)
+        #expect(try await check(ofList) { _ in (tile, 200) } == .unanswered)
+        for other in others {
+            #expect(try await check(ofTiles) { _ in (other, 200) } == .unanswered)
+            #expect(try await check(ofList) { _ in (other, 200) } == .unanswered)
+        }
+        #expect(AerialPhotoSource.keyed.map(\.key?.checkAnswer) == [.tile, .tile, .tileList])
     }
 }

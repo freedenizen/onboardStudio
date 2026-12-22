@@ -50,6 +50,7 @@ extension UITestSupport {
             }
         guard let key, !key.contains("refused") else { return (Data(), 401) }
         guard !key.contains("silent") else { throw URLError(.timedOut) }
+        if request.url?.lastPathComponent == "tile.json" { return (Data(#"{"tiles":["https://"]}"#.utf8), 200) }
         return (try greenTile(), 200)
     }
 

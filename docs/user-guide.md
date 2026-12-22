@@ -581,7 +581,11 @@ out of the keychain; Undo does not bring it back, though the publisher can give 
 
 When a publisher does not take the key, because it has run out or was mistyped, the card says so: *No aerial photo
 yet: the National Land Survey of Finland refused your key*. **Change Key…** opens the field, and the photo is asked
-for again as soon as the key is another.
+for again as soon as the key is another, or **Check Key** finds that it works after all.
+
+When your keychain is locked, or you do not let the app use the key, nobody is asked and the card says *the keychain
+did not give your key for Finland*. Unlock it and press **Get Aerial Photo** or **Check Key**. A key you deleted in
+Keychain Access counts as removed, and the card asks for one again.
 
 ### The setup sheet
 

@@ -15,6 +15,7 @@ struct AerialPhotoPlanKeysTests {
     static func danish() throws -> Circuit { try #require(CircuitCatalog.circuit(id: "Q194546")) }
     static let entered = Plan.Keys(entered: [denmark.id])
     static let refused = Plan.Keys(entered: [denmark.id], refused: [denmark.id])
+    static let notRead = Plan.Keys(entered: [denmark.id], notRead: [denmark.id])
 
     @Test func aSourceIsAskedOnlyWithItsKey() throws {
         let circuit = try Self.danish()
@@ -24,6 +25,8 @@ struct AerialPhotoPlanKeysTests {
         // A refused one is left alone until it changes, but for the button: a new key takes a while to work.
         #expect(Plan.sources(at: circuit, record: nil, keys: Self.refused).isEmpty)
         #expect(Plan.sources(at: circuit, record: nil, keys: Self.refused, byHand: true) == [Self.denmark])
+        #expect(Plan.sources(at: circuit, record: nil, keys: Self.notRead).isEmpty)
+        #expect(Plan.sources(at: circuit, record: nil, keys: Self.notRead, byHand: true) == [Self.denmark])
         // A refusal of a key that has been removed is of nothing.
         #expect(Plan.sources(at: circuit, record: nil, keys: .init(refused: [Self.denmark.id]), byHand: true).isEmpty)
     }
@@ -50,15 +53,24 @@ struct AerialPhotoPlanKeysTests {
     @Test func theCardSaysThatAKeyIsWantedOrWasRefused() throws {
         let circuit = try Self.danish()
         #expect(Plan.line(for: circuit, record: nil) == "Aerial photos of Denmark need a free key of your own")
-        #expect(Plan.keyWanted(at: circuit, record: nil, keys: .none) == .init(source: Self.denmark, isRefused: false))
+        #expect(Plan.keyWanted(at: circuit, record: nil, keys: .none) == .init(source: Self.denmark, reason: .missing))
         #expect(Plan.line(for: circuit, record: nil, keys: Self.entered) == nil, "nobody has asked yet")
         #expect(Plan.keyWanted(at: circuit, record: nil, keys: Self.entered) == nil)
         #expect(
             Plan.line(for: circuit, record: nil, keys: Self.refused)
                 == "No aerial photo yet: the Danish data service Datafordeleren refused your key")
         #expect(
-            Plan.keyWanted(at: circuit, record: nil, keys: Self.refused) == .init(source: Self.denmark, isRefused: true)
+            Plan.keyWanted(at: circuit, record: nil, keys: Self.refused)
+                == .init(source: Self.denmark, reason: .refused)
         )
+
+        // One the keychain does not give is neither missing nor refused, and no fault of the connection.
+        #expect(
+            Plan.line(for: circuit, record: nil, keys: Self.notRead)
+                == "No aerial photo yet: the keychain did not give your key for Denmark")
+        #expect(
+            Plan.keyWanted(at: circuit, record: nil, keys: Self.notRead)
+                == .init(source: Self.denmark, reason: .notRead))
 
         // It answered that it has none, and its key is of no use there now.
         var none = try AerialPhotoPlanTests.record(circuit, photo: false)
@@ -90,6 +102,10 @@ struct AerialPhotoPlanKeysTests {
             Plan.whyNoPhoto(of: circuit, record: nil, keys: Self.refused)
                 == "The Danish data service Datafordeleren refused your key, so there is no photo to measure the "
                 + "edges on. Check the key in Settings. A new one can take some minutes to begin to work.")
+        #expect(
+            Plan.whyNoPhoto(of: circuit, record: nil, keys: Self.notRead)
+                == "The keychain did not give your key for Denmark, so nobody was asked for a photo to measure the "
+                + "edges on. Unlock the keychain or let the app use the key, and try again.")
         #expect(
             Plan.whyNoPhoto(of: circuit, record: nil, keys: Self.entered)
                 .hasSuffix("is sent a box around the circuit and your key."))

@@ -105,7 +105,8 @@ private struct AerialPhotoKeyRow: View {
         Task {
             await keys.check(source)
             AccessibilityNotification.Announcement(
-                AerialPhotoKeyStanding.words(for: source, hasKey: true, standing: keys.standing(of: source))
+                AerialPhotoKeyStanding.words(
+                    for: source, hasKey: keys.hasKey(for: source), standing: keys.standing(of: source))
             ).post()
         }
     }
@@ -122,7 +123,7 @@ private struct AerialPhotoKeyStanding: View {
             switch standing {
             case .checking: ProgressView().controlSize(.mini)
             case .works: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-            case .refused, .notKept, .notRemoved:
+            case .refused, .notRead, .notKept, .notRemoved:
                 Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
             case .unchecked, .unanswered: EmptyView()
             }
@@ -142,7 +143,8 @@ private struct AerialPhotoKeyStanding: View {
         case .works: "The key works."
         case .refused: "This key was refused. A new one can take some minutes to begin to work."
         case .unanswered: "No answer, so the key could not be checked. Try again later."
-        case .notKept: "The keychain did not take the key, so it is not entered."
+        case .notRead: "The keychain did not give the key, so nobody was asked. Unlock it or let the app use the key."
+        case .notKept: "The keychain did not take the key, so nothing has changed."
         case .notRemoved: "The keychain did not let go of the key, so it is still entered."
         }
     }

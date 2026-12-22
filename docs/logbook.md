@@ -302,18 +302,22 @@ no way to take a photo away yet.
 Zealand) is asked only with a key of the driver's own. `KeyNeed` says where in a request its publisher takes it (a
 header for LINZ, HTTP Basic for the National Land Survey of Finland, the address alone for Datafordeleren), where one
 is got, what is asked for to check one, and which answers are refusals: 401, 403, and LINZ's 400 with *API Key
-Invalid* in it. The key is an `AerialPhotoKey`, which prints as "a key". `KeychainAerialPhotoKeyStore`
+Invalid* in it. **Check Key** believes a 200 only when it is what was asked for, a picture or LINZ's list of tiles.
+The key is an `AerialPhotoKey`, which prints as "a key". `KeychainAerialPhotoKeyStore`
 keeps it, under the service `com.onboardstudio.aerial-photos` with the source's `id` as the account; its tests have a
 keychain of their own and never open the Mac's. `AerialPhotoRequest.request(to:of:with:)` is the one place a key
 goes into a request, and makes none for an address that is not the source's own scheme, host and port;
-no redirection is followed elsewhere, and an error loses the address it carries before anybody can log it.
+no redirection is followed elsewhere, and an error loses the address it carries before anybody can log it. No answer
+is taken from a cache: with a key in a header the address is the same for each, and LINZ lets its tiles be kept a week.
 `AerialPhotoFetcher.KeyRefused` is thrown when there was no photo and a source refused its key: that source
 is written down neither as having none nor as silent. Beside a photo of a part of the place, the sources that were
 refused or had no key are in the record's `wantingKey`, and are asked for the rest once there is a key that works.
-`AerialPhotoKeys` (app) knows which keys there are and how each stands, and never holds one: `AerialPhotos.get` reads
-them in its detached task. A refusal is remembered until the key changes, **Check Key** says that it works, or the
-app quits; `AerialPhotoPlan.Keys` carries both to who is asked (`askable`), what the card and Track Edges… say, and
-`keyWanted`, their button. Under UI tests the keys are in memory, one with "refused" in it is refused, and any other
+`AerialPhotoKeys` (MediaKit, so that its tests are of what the app runs) knows which keys there are and how each
+stands, and never holds one: it reads them away from the main thread for a check or a photo. A key that was
+refused, or that the keychain did not give, is a block: its source is asked by hand alone until the key changes, is
+found to work or the app quits, whatever **Check Key** said in between, and when it ends the logbook's circuits are gone
+through again. One that is gone from the keychain is no longer entered. `AerialPhotoPlan.Keys` carries all this to who is
+asked (`askable`), what the card and Track Edges… say, and `keyWanted`, their button. Under UI tests the keys are in memory, one with "refused" in it is refused, and any other
 gets tiles of plain green.
 Denmark's photos are Datafordeleren's and not Dataforsyningen's, the same agency's other service: that one's
 `orto_foraar` is the photos of 2004 to 2011, and a person's own key there lasts 14 days. Finland's free service ends at zoom 16;
