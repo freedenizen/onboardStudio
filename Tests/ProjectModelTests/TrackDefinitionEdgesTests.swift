@@ -61,7 +61,7 @@ struct TrackDefinitionEdgesTests {
     }
 
     @Test(arguments: [
-        #"{"left":[],"right":SOUND}"#,
+        #"{"left":[],"right":[]}"#,
         #"{"left":[{"latitude":47,"longitude":11}],"right":SOUND}"#,
         #"{"right":SOUND}"#,
         #"{"left":SOUND,"right":[{"latitude":147,"longitude":11},{"latitude":47,"longitude":11}]}"#,
@@ -75,6 +75,12 @@ struct TrackDefinitionEdgesTests {
         let definition = try Self.read(edges: json.replacingOccurrences(of: "SOUND", with: Self.sound))
         #expect(definition.edges == nil)
         #expect(definition.name == "Test", "and the rest of the file is read")
+    }
+
+    @Test func oneSideMayBeUnknown() throws {
+        let edges = try #require(try Self.read(edges: #"{"left":[],"right":\#(Self.sound)}"#).edges)
+        #expect(edges.left.isEmpty && !edges.right.isEmpty)
+        #expect(try JSONDecoder().decode(TrackEdges.self, from: JSONEncoder().encode(edges)).left.isEmpty)
     }
 
     @Test func tooManyPointsAreNoEdges() throws {
@@ -217,7 +223,7 @@ struct TrackDefinitionEdgesTests {
         #expect(library.source(of: "Q1") == .yours && cleared.edges == nil && !cleared.turnNames.isEmpty)
         // Edges that are not sound change nothing.
         var broken = Self.edges()
-        broken.left = []
+        broken.left = [broken.left[0]]
         #expect(throws: CocoaError.self) { try library.setEdges(broken, id: "Q1") }
         #expect(library.definition(id: "Q1")?.edges == nil)
     }
