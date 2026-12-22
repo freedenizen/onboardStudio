@@ -270,6 +270,10 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// copied from the circuit with its names. `false` finds the corners on the laps, as every
     /// project saved before did.
     public var turnsSetByHand = false
+    /// Where the circuit's tarmac ends (#918), copied from its definition as the turns are, so a Track Map
+    /// draws the road the same on a Mac that has no track library. `nil` until a circuit with edges is
+    /// given, and for every project saved before.
+    public var trackEdges: TrackEdges?
     /// Which of the circuit's configurations the file drove (#549): "Club Course"; `nil` for the
     /// circuit's unnamed configuration, which is every file added before configurations existed.
     /// Which saved start/finish, sectors, turn names and plan belong to it.
@@ -390,7 +394,7 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case importerID, roleOverrides, unitOverrides, attributeMappings
         case deriveSpeedFromPosition, deriveHeadingFromPosition
         case resampleHertz, smoothingSeconds, calculatedFields, lapLine, runFinishLine, sectors, circuitID
-        case cornerLabels, turnNames, turnsSetByHand, configuration, trim
+        case cornerLabels, turnNames, turnsSetByHand, trackEdges, configuration, trim
         case logbookEntryID, joinedLogbookEntryID, legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped,
             legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
@@ -429,6 +433,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         // Absent before #794. No project saved before had turns set by hand, so `false` is what it
         // always meant: the corners are found on the laps.
         turnsSetByHand = try c.decodeIfPresent(Bool.self, forKey: .turnsSetByHand) ?? false
+        // Absent before schema 18, and for a circuit without. Damaged ones are none: the map draws its line.
+        trackEdges = try? c.decodeIfPresent(TrackEdges.self, forKey: .trackEdges)
         configuration = try c.decodeIfPresent(String.self, forKey: .configuration)
         // Absent in projects saved before data could be trimmed; no trim is the right reading.
         trim = try c.decodeIfPresent(TrimRange.self, forKey: .trim) ?? .none

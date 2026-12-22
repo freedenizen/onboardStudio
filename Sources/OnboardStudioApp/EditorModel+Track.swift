@@ -134,18 +134,14 @@ extension EditorModel {
             statusMessage = "Could not read that track definition: \(error.localizedDescription)"
             return
         }
+        try? trackLibrary.saveImported(definition)
+        let kept = trackLibrary.definition(id: definition.id)
+        let recognised = circuit(for: id)?.circuit.id
         updateInput(id, name: "Import Track Definition") {
             guard case .data(var settings) = $0.kind else { return }
-            if let circuitID = definition.circuitID { settings.circuitID = circuitID }
-            if let line = definition.startFinish { settings.lapLine = line }
-            settings.sectors = definition.sectors
-            settings.cornerLabels = definition.cornerLabels
-            settings.turnNames = definition.turnNames
-            settings.turnsSetByHand = definition.turnsSetByHand
-            settings.configuration = definition.configuration
+            settings.takeImported(definition, kept: kept, recognised: recognised)
             $0.kind = .data(settings)
         }
-        try? trackLibrary.saveImported(definition)
         statusMessage = "Imported \(definition.name) and kept it for next time."
     }
 
@@ -278,6 +274,8 @@ extension EditorModel {
                 settings.turnNames = saved.turnNames
                 settings.turnsSetByHand = saved.turnsSetByHand
             }
+            // Another layout's edges are not this one's, even where nobody has measured these (#918).
+            settings.takeEdges(of: saved)
             $0.kind = .data(settings)
         }
         if let saved, saved.hasGeometry {
