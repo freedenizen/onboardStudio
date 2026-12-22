@@ -90,6 +90,11 @@ struct ReplayHUD: Equatable {
         didSet { scene?.set(camera: camera, following: followed) }
     }
 
+    /// Whether the scene moves from one camera to the next; the window turns it off for Reduce Motion.
+    @ObservationIgnored var blendsCameraChanges = true {
+        didSet { scene?.blendsCameraChanges = blendsCameraChanges }
+    }
+
     /// The circuit's aerial photo on the road's terrain (#918), kept for as long as both are the same.
     var ground: ReplayGround?
     /// The window was closed and nothing has been chosen for it since, so no photo is kept in memory.

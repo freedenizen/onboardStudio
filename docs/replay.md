@@ -159,11 +159,31 @@ the camera. The cameras are per-frame updates, not constraints, so the easing is
 narrower lens; **Above** is orthographic straight down (a hair to the south of vertical, since
 exactly vertical has no up) over the followed car, or over the whole circuit when nobody is
 followed; **In Car** sits in the driver's seat looking along the heading; **Free** is an orbit
-about the followed car or the circuit's centre at the view's yaw, pitch and distance. A change
-of mode blends from the old pose over 0.6 s. The watched car is the followed lap, else the
-leader. `TrackSceneTests` build the scene without a GPU (node names and counts, the road's
+about the followed car or the circuit's centre at the view's yaw, pitch and distance. The
+watched car is the followed lap, else the leader.
+
+A change of camera, or of the lap followed, moves from the old view to the new over 0.6 s
+(`ReplayViewChange` in `ReplayView.swift`). What is mixed is the camera's place, its heading (the
+short way round), how far along the ground and how far down its target is, and the field of view: the
+horizon stays level, the tilt stays between the tilts at the two ends, and nothing can turn over near
+the vertical, as it can when a target is mixed and looked at with a fixed up. The orthographic lens of
+**Above** only ever looks straight down (#925). On the way there and back the lens is in perspective,
+and the end it goes to or comes from is `ReplayView.inPerspective`: the same look from
+`scale / tan(fieldOfView / 2)` over the target, where the same height of ground fills the picture, so
+the change of lens changes nothing but how lines converge. That can be kilometres up for a whole
+circuit, and SceneKit's haze goes by the distance from the camera, so the haze's start and end move with
+it, to leave the middle and the sides of the picture as hazy as in the settled view; so does the far
+limit of what is drawn, and the cars' names are sized as from the settled height. From one lap to
+another or to the whole circuit within Above the lens stays orthographic and its scale moves too.
+`set(camera:following:)` changes no lens itself: `apply` changes lens and pose together, so no frame
+has one without the other. With `blendsCameraChanges` off the next `apply` is at the new camera at once;
+the Replay window turns it off for the system's Reduce Motion, and while it puts a rebuilt scene on
+the camera already in use.
+
+`TrackSceneTests` build the scene without a GPU (node names and counts, the road's
 sources and primitive count) and drive it: cars move with time and sit on the road's elevation,
-each camera ends up where it should. There are no golden images of the 3D view: GPU snapshots
+each camera ends up where it should; `TrackSceneCameraTests` step through every change of camera to and
+from Above. There are no golden images of the 3D view: GPU snapshots
 differ across machines, and GitHub's macOS runners may have no Metal device at all.
 
 **The ground** (#918, `AerialGround.swift`, `TerrainMesh.swift`). At a circuit that has an aerial photo
