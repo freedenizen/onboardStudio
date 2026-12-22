@@ -20,8 +20,10 @@ Two kinds of file live here, and each says which it is in its `credit`:
   app can ship it and anyone can reuse it. Only add a file you can dedicate that way: positions you
   measured yourself from your own driving, and the circuit's turn numbering, which is a fact. Never
   a start/finish, sector or turn traced from imagery or a circuit's map drawing, and never text copied
-  from a map or a web site. The track's `edges` may be measured from, and adjusted over, a photo in the
-  public domain (USGS NAIP), and `edges.source` must say which; nothing may be traced from or adjusted
+  from a map or a web site. The track's `edges` may be measured from, and adjusted over, an open aerial
+  photo the app fetched: one in the public domain (USGS NAIP), or one whose licence asks for a credit, which
+  then stays in the file and keeps the edges under that licence and not CC0. `edges.source` must say which
+  photo, in the credit's words, as the app writes it; nothing may be traced from or adjusted
   over imagery whose terms forbid deriving data from it (Apple, Google, Bing, Mapbox, Esri).
   A contributed definition for a layout LapViz also covers replaces LapViz's file:
   remove it, and the importer will not write it again while yours is there. How to make and

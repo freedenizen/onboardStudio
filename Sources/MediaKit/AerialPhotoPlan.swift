@@ -13,14 +13,32 @@ public enum AerialPhotoPlan {
         public var through: Date
     }
 
-    /// The circuit keyed `key`, when its photo can be asked for: one the catalogue knows, in the
-    /// service's coverage. A place named by hand may be anywhere, so it is never asked about.
+    /// The circuit keyed `key`, when it can have a photo: one the catalogue knows. A place named by hand may
+    /// be anywhere, so it is never asked about.
     public static func circuit(forKey key: String) -> Circuit? {
-        CircuitCatalog.circuit(id: CircuitKey.base(of: key)).flatMap { AerialPhotoLookup.covers($0) ? $0 : nil }
+        CircuitCatalog.circuit(id: CircuitKey.base(of: key))
     }
 
-    /// The circuits of the sessions added since `since` that have no photo and were not found to have
-    /// none in the last 30 days, or have one these sessions' laps have not been held against.
+    /// The sources to ask about `circuit`, in order; empty when none has photos there, or all said lately that
+    /// they have none of it. `byHand` asks those again too. To widen a photo there is, its own source is first.
+    public static func sources(
+        at circuit: Circuit, record: AerialPhotoRecord?, byHand: Bool = false, now: Date = Date()
+    ) -> [AerialPhotoSource] {
+        let covering = AerialPhotoSource.covering(circuit)
+        guard let record else { return covering }
+        guard record.hasPhoto else { return byHand ? covering : covering.filter { record.shouldAsk($0, now: now) } }
+        return covering.filter { $0.id == record.source } + covering.filter { $0.id != record.source }
+    }
+
+    /// What the circuit's card says of its photo: whose it is, that there is none of the place, or that
+    /// nobody has open ones there; `nil` while it has not been asked about.
+    public static func line(for circuit: Circuit, record: AerialPhotoRecord?) -> String? {
+        if let record, record.hasPhoto { return "Aerial photo: \(record.credit)" }
+        return AerialPhotoSource.absence(at: circuit) ?? record.map { _ in "No aerial photo for this area" }
+    }
+
+    /// The circuits of the sessions added since `since` that somebody may have a photo of and that have none,
+    /// or have one these sessions' laps have not been held against.
     public static func due(
         in entries: [LogbookEntry], since: Date, records: [String: AerialPhotoRecord], now: Date = Date()
     ) -> [Due] {
@@ -28,7 +46,7 @@ public enum AerialPhotoPlan {
         return Dictionary(grouping: recent) { $0.circuitID ?? "" }.compactMap { id, entries -> Due? in
             guard let circuit = circuit(forKey: id) else { return nil }
             let record = records[id]
-            if let record, !record.hasPhoto, !record.shouldAskAgain(now: now) { return nil }
+            guard !sources(at: circuit, record: record, now: now).isEmpty else { return nil }
             let through = record.flatMap { $0.hasPhoto ? $0.sessionsThrough : nil } ?? .distantPast
             return due(at: circuit, in: entries.filter { $0.added > through })
         }

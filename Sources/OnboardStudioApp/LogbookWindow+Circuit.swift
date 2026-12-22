@@ -110,18 +110,22 @@ extension LogbookWindow {
     }
 
     /// The card's line about the circuit's aerial photo (#918): its configurations share one. `nil` at a
-    /// place the photos do not cover, or one the catalogue does not know.
+    /// place the catalogue does not know, and with nothing to say or to get.
     private func aerialRow(at key: String) -> CircuitAerialRow? {
         guard let circuit = AerialPhotoPlan.circuit(forKey: key) else { return nil }
         let photos = AerialPhotos.shared
         let record = photos.records[circuit.id]
-        let line = record.map { $0.hasPhoto ? "Aerial photo: \($0.credit)" : "No aerial photo for this area" }
+        let line = AerialPhotoPlan.line(for: circuit, record: record)
+        let sources = AerialPhotoSource.covering(circuit)
         // Laps being held against a photo that is there already are nothing to wait for.
         let isGetting = record?.hasPhoto != true && photos.underWay.contains(circuit.id)
-        let canGet = record?.hasPhoto != true && AerialPhotoPlan.due(at: circuit, in: model.entries) != nil
+        let canGet =
+            record?.hasPhoto != true && !sources.isEmpty
+            && AerialPhotoPlan.due(at: circuit, in: model.entries) != nil
         guard line != nil || isGetting || canGet else { return nil }
         return CircuitAerialRow(
-            line: line, isGetting: isGetting, get: canGet ? { await model.getAerialPhoto(of: circuit) } : nil)
+            line: line, asked: AerialPhotoSource.asked(sources, joined: .or), isGetting: isGetting,
+            get: canGet ? { await model.getAerialPhoto(of: circuit) } : nil)
     }
 
     /// The quickest session of the latest day at the circuit: what Make a Plan in Coaching… reads.

@@ -42,6 +42,15 @@ public struct PicturePixels: Sendable {
         self.bytes = bytes
     }
 
+    /// How many pixels are there and not white, which is what a service that cannot leave a pixel out puts
+    /// where it has no photo (#942).
+    public var opaqueNotWhiteCount: Int {
+        stride(from: 0, to: bytes.count, by: 4).reduce(0) { count, at in
+            let isWhite = bytes[at] >= 254 && bytes[at + 1] >= 254 && bytes[at + 2] >= 254
+            return count + (bytes[at + 3] >= 128 && !isWhite ? 1 : 0)
+        }
+    }
+
     /// How many pixels are more there than not.
     public var opaqueCount: Int {
         stride(from: 3, to: bytes.count, by: 4).reduce(0) { $0 + (bytes[$1] >= 128 ? 1 : 0) }

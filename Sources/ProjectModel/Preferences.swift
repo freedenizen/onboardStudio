@@ -145,7 +145,7 @@ public enum Preferences {
     /// The offer to fill in the earlier sessions has been taken or turned down.
     public static let weatherOfferAnswered = Preference(key: "weatherOfferAnswered", unset: false)
     /// A circuit has its aerial photo fetched when a session there is added or replayed (#918): a box
-    /// round the circuit goes to the US Geological Survey.
+    /// round the circuit goes to the public mapping agency that has photos there (`AerialPhotoSource`).
     public static let fetchAerialPhotos = Preference(key: "fetchAerialPhotos", unset: true)
     /// When that began, as seconds since 1970; 0 before. The circuits of sessions added earlier are
     /// not all asked about at the first launch: their photo comes with Replay, or by hand.

@@ -19,16 +19,29 @@ extension AerialPhotoStore {
     static var app: AerialPhotoStore { AerialPhotoStore(directory: UITestSupport.aerialDirectory) }
 }
 
-/// The request for a circuit's aerial photo (#918), to the US Geological Survey. Under UI tests nothing
-/// is sent: an invented picture comes back.
+/// The request for a circuit's aerial photo (#918), to a service of `AerialPhotoSource`. Under UI tests
+/// nothing is sent: an invented picture comes back.
 enum AerialPhotoService {
     /// Keeps no cookies and no copy of the answers: the photo has a folder of its own.
     private static let session = URLSession(configuration: .ephemeral)
 
+    /// Keeps a request at the computer it was meant for: a service that sends it on to another would have the
+    /// box go somewhere the user guide does not name. The answer is then the redirection, which is a failure.
+    private final class SameHost: NSObject, URLSessionTaskDelegate {
+        func urlSession(
+            _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest
+        ) async -> URLRequest? {
+            let isSame = request.url?.scheme == "https" && request.url?.host() == task.originalRequest?.url?.host()
+            return isSame ? request : nil
+        }
+    }
+
     static var fetcher: AerialPhotoFetcher {
         guard UITestSupport.isActive else {
             return AerialPhotoFetcher(store: .app) { url in
-                let (data, response) = try await session.data(for: URLRequest(url: url, timeoutInterval: 30))
+                let (data, response) = try await session.data(
+                    for: URLRequest(url: url, timeoutInterval: 30), delegate: SameHost())
                 return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
             }
         }
@@ -36,7 +49,7 @@ enum AerialPhotoService {
         return AerialPhotoFetcher(store: .app) { url in (try testAnswer(to: url, fixtures: fixtures), 200) }
     }
 
-    /// The service as the UI tests have it: the fixture's picture, over the very box asked for, which
+    /// The USGS's service as the UI tests have it: the fixture's picture, over the very box asked for, which
     /// for the fixture session at a circuit is the one it was painted for.
     nonisolated private static func testAnswer(to url: URL, fixtures: URL?) throws -> Data {
         guard let fixtures else { throw AerialPhotoLookup.Failure.unreadable }
@@ -67,7 +80,7 @@ enum AerialPhotoService {
     enum Outcome {
         /// There is a photo that reaches these laps, new or as it was.
         case photo
-        /// The service has none of the place.
+        /// There is none of the place, or nobody to ask for one.
         case noPhoto
         /// Somebody else is already getting it. Not a fault, and nothing to give up for.
         case underWay
@@ -94,6 +107,7 @@ enum AerialPhotoService {
     /// Whether the app may ask by itself: Settings says so, and it has not failed at `circuit` before.
     func mayAsk(about circuit: Circuit) -> Bool {
         UserDefaults.standard.value(for: Preferences.fetchAerialPhotos) && !failed.contains(circuit.id)
+            && !AerialPhotoSource.covering(circuit).isEmpty
     }
 
     /// Sees that `circuit` has a photo that reaches the space `laps` finds, asking for one when it has not.
@@ -105,7 +119,8 @@ enum AerialPhotoService {
         _ circuit: Circuit, through: Date? = nil, byHand: Bool = false, laps: () async -> GeoBox?
     ) async -> Outcome {
         let record = records[circuit.id]
-        if let record, !record.hasPhoto, !byHand, !record.shouldAskAgain() { return .noPhoto }
+        let sources = AerialPhotoPlan.sources(at: circuit, record: record, byHand: byHand)
+        guard !sources.isEmpty else { return record?.hasPhoto == true ? .photo : .noPhoto }
         guard underWay.insert(circuit.id).inserted else { return .underWay }
         defer { underWay.remove(circuit.id) }
         guard let laps = await laps() else { return .noLaps }
@@ -124,7 +139,7 @@ enum AerialPhotoService {
         do {
             let fetcher = AerialPhotoService.fetcher
             let kept = try await Task.detached(priority: .utility) {
-                try await fetcher.fetch(box, for: circuit.id, sessionsThrough: through)
+                try await fetcher.fetch(box, for: circuit.id, from: sources, sessionsThrough: through)
             }.value
             records[circuit.id] = kept
             failed.remove(circuit.id)
@@ -133,6 +148,8 @@ enum AerialPhotoService {
             return kept.hasPhoto ? .photo : .noPhoto
         } catch {
             if !byHand { failed.insert(circuit.id) }
+            // One source may have said that it has none before another failed.
+            records[circuit.id] = AerialPhotoStore.app.record(for: circuit.id) ?? records[circuit.id]
             return .failed
         }
     }

@@ -1,10 +1,12 @@
 import SwiftUI
 
 /// The circuit card's line about its aerial photo (#918): whose it is and from when, that there is none
-/// of the place, or a button to get it.
+/// of the place or none open in the country, or a button to get it.
 struct CircuitAerialRow: View {
     /// "Aerial photo: USGS NAIP, 2022"; `nil` before anybody has asked.
     let line: String?
+    /// Who the button asks: "the US Geological Survey".
+    let asked: String
     /// The photo is on its way, asked for here or by the app: from the click to the answer, the reading of
     /// session files for where the track is included.
     let isGetting: Bool
@@ -33,7 +35,7 @@ struct CircuitAerialRow: View {
                     problem = nil
                     Task { problem = await get() }
                 }
-                .help("Ask the US Geological Survey for a photo of the circuit from above, for Replay's ground")
+                .help("Ask \(asked) for a photo of the circuit from above, for Replay's ground")
                 .accessibilityIdentifier("circuit.card.getAerial")
             }
             // Only while there is still something to get: a photo may have come another way since.
