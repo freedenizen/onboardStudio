@@ -2705,11 +2705,11 @@ when the photo comes, or when you add a session at a circuit that has one, and i
 is sent for it. The card says so: *Track edges measured from the aerial photo; 3 stretches to check.*
 
 **Stretches to check** are where the photo could mislead: a shadow or a tree over the edge, a paddock or
-another road joining the track. There the edge is drawn straight across from what is sure on either side, and
-it is worth a look. Click **Track Edges…** on the card, or choose **Session ▸ Track Edges…**, which shows the
-photo with your best lap there and both edges. An edge that is sure is a whole line, a stretch to check is
-dashed, and where the app has no edge at all Replay's estimate is dotted. **Next** and **Previous** go from one
-stretch to check to the next.
+another road joining the track. There the edge carries on from what is sure on either side, and it is worth a
+look. The edge is where the tarmac ends, so a painted kerb is outside it. Click **Track Edges…** on the card,
+or choose **Session ▸ Track Edges…**, which shows the photo with your best lap there and both edges. An edge
+that is sure is a whole line, a stretch to check is dashed, and where the app has no edge at all Replay's
+estimate is dotted. **Next** and **Previous** go from one stretch to check to the next.
 
 - **Drag an edge** to where the tarmac ends. The edge follows for about 24 m either way, so one drag puts a
   stretch right, and a stretch you have moved is no longer one to check.

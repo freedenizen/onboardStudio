@@ -107,17 +107,30 @@ where the road is whether or not they are shown:
   - *Where it ends.* Every 0.3 m out to 24 m, an edge is a good one when what is inside it is tarmac and the
     3 m beyond it are not. All the stations of a side are decided together (dynamic programming, 2 for each
     metre between neighbours, round the loop), so a painted line or a patch does not move one alone.
+  - *The edge is where the tarmac ends.* A painted kerb is not tarmac, so the edge runs along the inside of it. A
+    strip of tarmac at the exit of a corner is, and so is new tarmac across the road, so the edge runs outside them.
   - *What is in doubt.* A stretch is uncertain where the photo shows no clear step; where the road is over 1.6
-    times its usual width, on the side out of keeping with itself; and where an edge steps in or out by 1.5 m and
-    back within 100 m, as it does along a shadow, which has as sharp an edge as the road. The edge there is drawn
-    straight across from what is known, and never inside where the laps drove. A doubtful stretch over 300 m is
-    left out, for the estimate. A road that really does narrow for less than 100 m is put in doubt as well: it
-    costs somebody a look.
+    times the circuit's usual width; and where it is 3.5 m wider or 3 m narrower than it usually is within 100 m
+    either way and gets so by a step, as beside an apron or under a shadow, which has as sharp an edge as the road. It
+    is the *width* that is compared, because the lap crosses the road and so draws away from an edge that is
+    straight. A step by itself is no reason to doubt: kerbs, strips and the mouths of other roads step the edge of
+    any circuit. The side in doubt is the one that is not where it would be if it carried on from either end;
+    both only when both are well off.
+  - *What stands there instead.* The edge carries on across the stretch: the road's width goes evenly from what it
+    is before to what it is after, measured from the other edge, and never inside where the laps drove. Where that
+    is within 1 m of the photo's own edge the two agree and nothing is left in doubt, nor is it over 12 m or less.
+    A doubtful stretch over 300 m is left out, for the estimate.
   - *No result* rather than a guess: laps that are not on the photo (95 % of them must be), too few pixels to
-    learn from, or less than 60 % of the edges certain.
+    learn from, or a photo that itself shows less than 60 % of the edges clearly. Tarmac beside the road does not
+    count against the photo: that is for a person to look at.
   - *What the invented photos show* (`EdgeMeasurementTests`, a road whose edges are known): within 0.2 m as a
-    rule and 0.7 m at worst, with the laps' GPS 2 m off too. A narrow strip of tarmac beside the road for more
-    than 100 m, not wide enough to pass for a second road, is taken for the road.
+    rule and 0.7 m at worst, with the laps' GPS 2 m off too. `AwkwardCircuitTests` has a circuit with kerbs, strips
+    at the exits, new tarmac, a road that leaves at a shallow angle, a pit lane, a shadow, a width that changes by
+    half and laps that cross the road at up to 15 degrees: what is certain there is as near, what is in doubt is
+    within 1 m, and under a tenth is in doubt, all of it at the shadow, the pit lane and the other road.
+  - *What it cannot tell.* A strip of tarmac beside the road for more than 100 m, not wide enough to pass for a
+    second road, is taken for the road; so is an apron less than 3.5 m wide. A shadow less than 3 m over the edge,
+    or one that begins beside other tarmac, is taken for the edge.
 - **When they are measured.** `EdgeMeasurementPlan.due` names the configurations that have a photo, a timed
   session and no edges, each with its newest session; `LogbookModel.measureNewEdges` goes through them one at a
   time after a reload, when a photo comes and when Track Edges… closes, and saves with no step of Undo. What was

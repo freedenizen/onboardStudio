@@ -45,14 +45,19 @@ public enum EdgeMeasurement {
         public var leastCertainty = 0.4
         /// How many times the circuit's usual width a road may be before it is taken for two.
         public var widestRoad = 1.6
-        /// An edge that steps in or out by as much as this between a couple of places, and back within so
-        /// far along the track, has followed a shadow or something beside the road.
-        public var stepMeters = 1.5
+        /// A road wider or narrower than it usually is within so far either way, by as much as these, has
+        /// followed something beside it or a shadow; when it gets so by a step between a couple of places.
+        /// More for wider: a strip of tarmac at the exit of a corner is two or three metres, and the road's.
         public var longestDetour = 100.0
+        public var leastWider = 3.5
+        public var leastNarrower = 3.0
+        public var stepMeters = 1.5
+        /// An edge no further than this from where it would be carried on is not in doubt.
+        public var agreement = 1.0
         public var smoothingMeters = 12.0
         /// An uncertain stretch longer than this is left out: Replay's estimate is the better guess.
         public var longestUncertain = 300.0
-        /// How much of the edges, both sides together, there must be no doubt of.
+        /// How much of the edges, both sides together, the photo itself must show.
         public var leastCertain = 0.6
         /// How much of the lap must be on the photo, and have a colour to go by.
         public var leastCovered = 0.95
@@ -121,9 +126,12 @@ public enum EdgeMeasurement {
                 })
         }
         var road = MeasuredRoad(line: line, left: side(.left), right: side(.right), options: options)
+        // Asked before the edges found are doubted for where they are: other tarmac beside the road is for a
+        // person to look at, and no fault of the photo's.
+        guard road.certainShare >= options.leastCertain else { return .failure(.unclear) }
         road.findDetours()
         road.findAdjoiningTarmac()
-        guard road.certainShare >= options.leastCertain else { return .failure(.unclear) }
+        road.joinDoubts()
         road.holdInUncertainStretches()
         return .success(road.offsets())
     }

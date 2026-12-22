@@ -145,12 +145,27 @@ struct EdgeMeasurementTests {
         #expect(Self.worst(found) < Self.near, "off by \(Self.worst(found)) m")
     }
 
+    /// Longer than the road beside it is compared with, so only the circuit's usual width says it is too
+    /// wide. A road as wide all along, for nothing tells how wide it is beside so long an apron.
+    @Test func aLongApronIsNotTheRoadEither() throws {
+        let circuit = PaintedCircuit(
+            halfWidth: { _ in 6 },
+            paint: { along, right, colour in
+                along > 20 && along < 210 && right > 0 && right < 17 ? PaintedCircuit.tarmac : colour
+            })
+        let found = try Self.found(circuit)
+        #expect(Self.isInDoubt(found, .right, from: 20, to: 210))
+        #expect(Self.worst(found) < Self.near, "off by \(Self.worst(found)) m")
+    }
+
+    /// Its mouth is short enough for the edge to go straight across it, which is where it belongs.
     @Test func aRoadLeavingTheTrackIsNotFollowed() throws {
         let circuit = PaintedCircuit(paint: { along, right, colour in
             along > 100 && along < 110 && right < 0 ? PaintedCircuit.tarmac : colour
         })
         let found = try Self.found(circuit)
-        #expect(Self.isInDoubt(found, .left, from: 102, to: 108) && Self.worst(found) < Self.near)
+        #expect(Self.worst(found) < Self.near, "off by \(Self.worst(found)) m")
+        #expect(found.allSatisfy { $0.standing == .known || $0.side == .left && abs($0.along - 105) < 20 })
     }
 
     /// Too long to say anything of from its ends: a gap, where Replay makes its own estimate.

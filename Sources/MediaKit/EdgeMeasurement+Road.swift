@@ -10,6 +10,8 @@ struct MeasuredRoad {
     private(set) var isSure: [[Bool]]
     /// The most the whole road may be across, from the usual width of what is certain.
     private(set) var widest = Double.infinity
+    /// How much wider the road is at each station than it usually is for a way either side of there.
+    private var excess: [Double] = []
 
     init(line: EdgeLine, left: EdgeSearch.Side, right: EdgeSearch.Side, options: EdgeMeasurement.Options) {
         self.line = line
@@ -17,6 +19,14 @@ struct MeasuredRoad {
         metres = [left.offsets, right.offsets]
         isSure = [left, right].map { side in
             side.certainty.indices.map { side.certainty[$0] >= options.leastCertainty && !side.isAtReach[$0] }
+        }
+        let widths = line.points.indices.filter { isSure[0][$0] && isSure[1][$0] }.map(across).sorted()
+        if !widths.isEmpty { widest = widths[widths.count / 2] * options.widestRoad }
+        let reach = min(Int((options.longestDetour / line.step).rounded()), (line.count - 1) / 2)
+        excess = line.points.indices.map { index in
+            let near = (-reach...reach).compactMap { line.station(index, movedBy: $0) }
+                .filter { isSure[0][$0] && isSure[1][$0] }.map(across).sorted()
+            return near.isEmpty ? 0 : across(index) - near[near.count / 2]
         }
     }
 
@@ -26,83 +36,139 @@ struct MeasuredRoad {
         return Double(sure) / Double(max(2 * line.count, 1))
     }
 
-    /// Doubts an edge that steps abruptly in or out and soon steps back by about as much. The edge of a road
-    /// does not, but a shadow lying over it does, and so does an apron. The line crossing the road moves
-    /// away from an edge too, but never so fast.
-    mutating func findDetours() {
-        let most = Int((options.longestDetour / line.step).rounded())
-        for side in [0, 1] {
-            // How much further out the edge is two places on.
-            let steps = line.points.indices.map { index in
-                line.station(index, movedBy: 2).map { metres[side][$0] - metres[side][index] } ?? 0
-            }
-            for index in line.points.indices where abs(steps[index]) >= options.stepMeters {
-                let back = (1...max(most, 1)).first { ahead in
-                    guard let from = line.station(index, movedBy: ahead), abs(steps[from]) >= options.stepMeters else {
-                        return false
-                    }
-                    return abs(steps[from] + steps[index]) < max(abs(steps[from]), abs(steps[index])) / 2
-                }
-                guard let back else { continue }
-                for ahead in 1...(back + 1) {
-                    if let station = line.station(index, movedBy: ahead) { isSure[side][station] = false }
-                }
+    /// The road from edge to edge at a station.
+    private func across(_ station: Int) -> Double { metres[0][station] + metres[1][station] }
+
+    /// Where a side's edge would be if it only carried on across the places not in `kept`: the road's width goes
+    /// evenly from what it is before to what it is after, measured from the other edge where that is kept. The
+    /// distance from the lap does so only where neither edge is: the lap crosses the road, and evenly from one
+    /// distance to another is then not straight on. The nearest known distance beyond the ends of an open
+    /// course; as it is when none is kept.
+    private func carriedOn(_ side: Int, over kept: [[Bool]]) -> [Double] {
+        var result = metres[side]
+        for run in line.runs(where: { !kept[side][$0] }) where run.count < line.count {
+            let stations = (0..<run.count).map { (run.first + $0) % line.count }
+            let before = line.station(run.first, movedBy: -1)
+            let after = line.station(run.first, movedBy: run.count)
+            guard let first = before ?? after, let last = after ?? before else { continue }
+            let hasOther = ([first, last] + stations).allSatisfy { kept[1 - side][$0] }
+            func value(_ station: Int) -> Double { hasOther ? across(station) : metres[side][station] }
+            for (turn, station) in stations.enumerated() {
+                let part = Double(turn + 1) / Double(run.count + 1)
+                let even = value(first) + (value(last) - value(first)) * part
+                result[station] = hasOther ? even - metres[1 - side][station] : even
             }
         }
+        return result
     }
 
     /// Doubts the edge where the road is far wider than the circuit usually is, which is other tarmac beside
     /// it. The photo has a clear edge there too, only not the track's.
     mutating func findAdjoiningTarmac() {
-        let widths = line.points.indices.filter { isSure[0][$0] && isSure[1][$0] }
-            .map { metres[0][$0] + metres[1][$0] }.sorted()
-        if !widths.isEmpty { widest = widths[widths.count / 2] * options.widestRoad }
-        let wide = line.points.indices.filter { metres[0][$0] + metres[1][$0] > widest }
-        if !wide.isEmpty {
-            // The side that is out of keeping with itself is the one in doubt; the other only when the road is
-            // still too wide with that one put right.
-            let isWide = Set(wide)
-            let usual = [0, 1].map { side in
-                bridged(metres[side], where: { isSure[side][$0] && !isWide.contains($0) })
-            }
-            for index in wide {
-                let off = [0, 1].map { metres[$0][index] - usual[$0][index] }
-                let worse = off[1] > off[0] ? 1 : 0
-                isSure[worse][index] = false
-                if usual[worse][index] + metres[1 - worse][index] > widest { isSure[1 - worse][index] = false }
-            }
+        for run in line.runs(where: { across($0) > widest }) where run.count < line.count {
+            doubt(run.count, from: run.first, isWider: true)
         }
-        for side in [0, 1] { widenDoubt(of: side) }
     }
 
-    /// The way out to other tarmac and back takes a few stations, which are sure and not wide yet. Bridging
-    /// from one of those would keep half the bulge.
-    private mutating func widenDoubt(of side: Int) {
-        let before = isSure[side]
-        let most = Int((options.widerColour / line.step).rounded())
-        for run in line.runs(where: { !before[$0] }) where run.count < line.count {
-            for (end, way) in [(run.first, -1), ((run.first + run.count - 1) % line.count, 1)] {
-                var here = end
-                for _ in 0..<most {
-                    guard let next = line.station(here, movedBy: way), before[next],
-                        metres[side][next] < metres[side][here] - options.sampleMeters / 2
-                    else { break }
-                    isSure[side][next] = false
-                    here = next
+    /// Doubts an edge where the road is for a short way much wider or narrower than it is either side of
+    /// there, and gets so abruptly: an apron, or a shadow lying over the edge. A step by itself says nothing.
+    /// Kerbs, strips of tarmac at the exits of corners and the mouths of other roads step the edge of any
+    /// circuit.
+    ///
+    /// Told from the width, not from either edge: the lap crossing the road moves away from an edge, too.
+    mutating func findDetours() {
+        for isWider in [true, false] {
+            let least = isWider ? options.leastWider : options.leastNarrower
+            func far(_ station: Int) -> Double { isWider ? excess[station] : -excess[station] }
+            // Well off somewhere, and all the way to where it is on the way back.
+            for run in line.runs(where: { far($0) >= least * 2 / 3 }) {
+                guard (0..<run.count).contains(where: { far((run.first + $0) % line.count) >= least }) else {
+                    continue
                 }
+                let isAbrupt = (-2...run.count).contains { turn in
+                    guard let from = line.station(run.first, movedBy: turn), let to = line.station(from, movedBy: 2)
+                    else { return false }
+                    return abs(across(to) - across(from)) >= options.stepMeters
+                }
+                if isAbrupt, run.count < line.count { doubt(run.count, from: run.first, isWider: isWider) }
             }
         }
     }
 
-    /// Across a stretch in doubt the edge goes evenly from the certain place before to the one after; never
-    /// nearer the line than laps together drove, nor, but for that, so far that the road is too wide.
-    mutating func holdInUncertainStretches() {
-        let driven = [line.driven.map { $0?.left ?? 0 }, line.driven.map { $0?.right ?? 0 }]
+    /// Doubts the edge that makes the road too wide or too narrow over `count` stations: the one that is not
+    /// where it would be carried on from either side. The other only when it is well off as well: with the
+    /// first put right, the road may simply be that wide.
+    private mutating func doubt(_ count: Int, from first: Int, isWider: Bool) {
+        // The way out and back takes a few stations more. Carrying on from one of those would keep half the
+        // bulge.
+        let before = returning(from: first, by: -1, isWider)
+        let after = returning(from: (first + count - 1) % line.count, by: 1, isWider)
+        let stations = (-before..<count + after).compactMap { line.station(first, movedBy: $0) }
+        var kept = isSure
+        for station in stations {
+            for side in [0, 1] { kept[side][station] = false }
+        }
+        let usual = [0, 1].map { carriedOn($0, over: kept) }
+        let off = [0, 1].map { side in
+            stations.map { (metres[side][$0] - usual[side][$0]) * (isWider ? 1 : -1) }
+        }
+        let worse = off[1].reduce(0, +) > off[0].reduce(0, +) ? 1 : 0
+        // Beside a stretch in doubt nothing says that the road ought to be wider here.
+        if !isWider {
+            let beside = Int((options.smoothingMeters / line.step).rounded(.up))
+            let ends = Array(-before - beside..<(-before)) + Array(count + after..<count + after + beside)
+            guard ends.allSatisfy({ line.station(first, movedBy: $0).map { kept[worse][$0] } ?? true }) else { return }
+        }
+        for station in stations { isSure[worse][station] = false }
+        // The other one only from where it goes off to where it is back.
+        let other = off[1 - worse]
+        let far = other.indices.filter { other[$0] > options.agreement / 2 }
+        guard let from = far.first, let to = far.last,
+            far.map({ other[$0] }).sorted()[far.count / 2] >= options.leastNarrower
+        else { return }
+        for turn in from...to { isSure[1 - worse][stations[turn]] = false }
+    }
+
+    /// How many stations on from one the road's width goes on coming back to the usual.
+    private func returning(from station: Int, by way: Int, _ isWider: Bool) -> Int {
+        let most = Int((options.widerColour / line.step).rounded())
+        let sign = isWider ? 1.0 : -1
+        var here = station
+        for count in 0..<most {
+            guard excess[here] * sign > 0, let next = line.station(here, movedBy: way),
+                (across(here) - across(next)) * sign > options.sampleMeters / 2
+            else { return count }
+            here = next
+        }
+        return most
+    }
+
+    /// Joins doubts with next to nothing between them, which are one stretch for a person to look at.
+    mutating func joinDoubts() {
         for side in [0, 1] {
-            let sure = isSure[side]
-            let bridge = bridged(metres[side], where: { sure[$0] })
-            for index in line.points.indices where !sure[index] {
-                metres[side][index] = max(bridge[index], driven[side][index], options.nearestEdge)
+            let before = isSure[side]
+            for gap in line.runs(where: { before[$0] })
+            where gap.count < line.count && Double(gap.count) * line.step <= options.smoothingMeters {
+                guard line.station(gap.first, movedBy: -1) != nil, line.station(gap.first, movedBy: gap.count) != nil
+                else { continue }
+                for turn in 0..<gap.count { isSure[side][(gap.first + turn) % line.count] = false }
+            }
+        }
+    }
+
+    /// Across a stretch in doubt the edge carries on from the certain place before to the one after; never
+    /// nearer the line than laps together drove, nor, but for that, so far that the road is too wide.
+    ///
+    /// Where that is where the photo has it, two ways of telling agree and there is nothing to look at: what
+    /// is left in doubt begins and ends where they part. Nor is there over a few metres, where the way across
+    /// is as good as known.
+    mutating func holdInUncertainStretches() {
+        let found = metres
+        let driven = [line.driven.map { $0?.left ?? 0 }, line.driven.map { $0?.right ?? 0 }]
+        let bridges = [0, 1].map { carriedOn($0, over: isSure) }
+        for side in [0, 1] {
+            for index in line.points.indices where !isSure[side][index] {
+                metres[side][index] = max(bridges[side][index], driven[side][index], options.nearestEdge)
             }
         }
         for index in line.points.indices {
@@ -112,22 +178,21 @@ struct MeasuredRoad {
                     min(metres[side][index], room), driven[side][index], options.nearestEdge)
             }
         }
-    }
-
-    /// `values` where `isKept`, and a straight line between them elsewhere; the nearest one beyond the ends of
-    /// an open course. As they are when none is kept.
-    private func bridged(_ values: [Double], where isKept: (Int) -> Bool) -> [Double] {
-        var result = values
-        for run in line.runs(where: { !isKept($0) }) where run.count < line.count {
-            let before = line.station(run.first, movedBy: -1).map { values[$0] }
-            let after = line.station(run.first, movedBy: run.count).map { values[$0] }
-            guard let from = before ?? after, let to = after ?? before else { continue }
-            for turn in 0..<run.count {
-                let part = Double(turn + 1) / Double(run.count + 1)
-                result[(run.first + turn) % line.count] = from + (to - from) * part
+        for side in [0, 1] {
+            let before = isSure[side]
+            for run in line.runs(where: { !before[$0] }) where run.count < line.count {
+                let stations = (0..<run.count).map { (run.first + $0) % line.count }
+                func agrees(_ station: Int) -> Bool {
+                    abs(found[side][station] - metres[side][station]) <= options.agreement
+                }
+                let start = stations.firstIndex { !agrees($0) } ?? stations.count
+                let end = stations.lastIndex { !agrees($0) } ?? start - 1
+                let isShort = Double(end - start + 1) * line.step <= options.smoothingMeters
+                for (turn, station) in stations.enumerated() where isShort || turn < start || turn > end {
+                    isSure[side][station] = true
+                }
             }
         }
-        return result
     }
 
     /// The edges, a step of the search smoothed out of them, with the longest stretches in doubt left out.
