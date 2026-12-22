@@ -43,6 +43,19 @@ public struct TrackModel: Sendable {
         }
     }
 
+    /// Where the circuit's real edge is beside a sample (#918), whatever the road is drawn at there.
+    public struct RealEdge: Sendable, Hashable {
+        /// Metres from the line, out to the edge's own side; less than 0 where the line is beyond it.
+        public var metres: Double
+        /// Measured without being sure of it.
+        public var isUncertain: Bool
+
+        public init(metres: Double, isUncertain: Bool = false) {
+            self.metres = metres
+            self.isUncertain = isUncertain
+        }
+    }
+
     /// One point of the line the road is built along: the reference lap's, not the road's middle.
     public struct Sample: Sendable, Hashable {
         /// Metres east, north and up of the plane's origin.
@@ -55,10 +68,15 @@ public struct TrackModel: Sendable {
         public var rightWidth: Double
         public var kerbLeft: Bool
         public var kerbRight: Bool
+        /// The circuit's real edges (#918), `nil` where one is not known. The road is not always at them: it goes
+        /// out to laps that drove together beyond one, and is held in where a bend is tight. What says where
+        /// the edge is goes by these and not by the widths.
+        public var leftEdge: RealEdge?
+        public var rightEdge: RealEdge?
 
         public init(
             position: SIMD3<Double>, heading: Double, leftWidth: Double, rightWidth: Double, kerbLeft: Bool,
-            kerbRight: Bool
+            kerbRight: Bool, leftEdge: RealEdge? = nil, rightEdge: RealEdge? = nil
         ) {
             self.position = position
             self.heading = heading
@@ -66,6 +84,8 @@ public struct TrackModel: Sendable {
             self.rightWidth = rightWidth
             self.kerbLeft = kerbLeft
             self.kerbRight = kerbRight
+            self.leftEdge = leftEdge
+            self.rightEdge = rightEdge
         }
 
         /// (east, north) only.
@@ -159,8 +179,9 @@ public struct TrackModel: Sendable {
         let corners = CornerDetector.corners(of: reference)
         let offsets = offsets(of: laps, from: reference, at: distances, options: options)
         var road = edges(of: reference, offsets: offsets, corners: corners, at: distances, options: options)
+        var real = [RealEdges.Pair](repeating: .init(), count: count)
         if let known {
-            road = Self.road(
+            (road, real) = Self.road(
                 road, movedTo: known,
                 line: Line(points: line.points, headings: line.headings, plane: plane, step: step),
                 driven: drivenTogether(offsets, options: options), options: options)
@@ -172,7 +193,7 @@ public struct TrackModel: Sendable {
             Sample(
                 position: SIMD3(line.points[index].x, line.points[index].y, ups[index]), heading: line.headings[index],
                 leftWidth: -edges[index].left, rightWidth: edges[index].right, kerbLeft: kerbs.left[index],
-                kerbRight: kerbs.right[index])
+                kerbRight: kerbs.right[index], leftEdge: real[index].left, rightEdge: real[index].right)
         }
         return TrackModel(
             plane: Plane(latitude0: plane.latitude0, longitude0: plane.longitude0, altitude0: altitude0),
@@ -218,7 +239,9 @@ public struct TrackModel: Sendable {
             heading: (a.heading + turn * fraction + 360).truncatingRemainder(dividingBy: 360),
             leftWidth: a.leftWidth + (b.leftWidth - a.leftWidth) * fraction,
             rightWidth: a.rightWidth + (b.rightWidth - a.rightWidth) * fraction, kerbLeft: a.kerbLeft,
-            kerbRight: a.kerbRight)
+            kerbRight: a.kerbRight,
+            leftEdge: RealEdge.between(a.leftEdge, b.leftEdge, fraction),
+            rightEdge: RealEdge.between(a.rightEdge, b.rightEdge, fraction))
     }
 
     /// Where on the road a point is: metres round the lap of the nearest piece of the line, and
@@ -250,6 +273,42 @@ public struct TrackModel: Sendable {
             if let foot = foot(of: point, onSegmentFrom: start), foot.squared < best.squared { best = foot }
         }
         return (best.distance, best.lateral)
+    }
+
+    /// Whether the last sample leads on to the first, as on a circuit and not on a hill climb.
+    public var isClosed: Bool {
+        guard samples.count > 3, let first = samples.first, let last = samples.last else { return false }
+        let ends = first.point - last.point
+        return (ends * ends).sum().squareRoot() <= TrackEdges.longestStep
+    }
+
+    /// As `nearest(to:)`, looking only within `reach` metres along the road of `expected`: where the circuit
+    /// runs beside itself or crosses itself, the nearest road can be another piece of it. The distance is not
+    /// wrapped, so it can be before the start or past the lap's length; `nil` off the end of an open course.
+    public func nearest(to point: SIMD2<Double>, around expected: Double, within reach: Double)
+        -> (distance: Double, lateral: Double)?
+    {
+        let (count, isClosed) = (samples.count, isClosed)
+        func wrapped(_ index: Int) -> Int? {
+            if isClosed { return (index % count + count) % count }
+            return samples.indices.contains(index) ? index : nil
+        }
+        let (middle, away) = (Int((expected / stepMeters).rounded()), Int((reach / stepMeters).rounded(.up)))
+        let near = (middle - away...middle + away).compactMap { index -> (index: Int, squared: Double)? in
+            wrapped(index).map { place in
+                let delta = samples[place].point - point
+                return (index, (delta * delta).sum())
+            }
+        }.min { $0.squared < $1.squared }
+        guard let near else { return nil }
+        // The better of the two segments touching it.
+        let feet = [near.index - 1, near.index].compactMap { index -> (distance: Double, foot: Foot)? in
+            guard let start = wrapped(index), wrapped(index + 1) != nil,
+                let foot = foot(of: point, onSegmentFrom: start)
+            else { return nil }
+            return (foot.distance + Double(index - start) * stepMeters, foot)
+        }
+        return feet.min { $0.foot.squared < $1.foot.squared }.map { ($0.distance, $0.foot.lateral) }
     }
 
     private struct Foot {

@@ -4,12 +4,15 @@ import Foundation
 /// what adjusting them by hand changes. `TrackEdges` keeps them as places in the world.
 public struct EdgeOffsets: Sendable, Equatable {
     /// How well a piece of edge is known.
-    public enum Standing: Sendable, Equatable {
+    public enum Standing: Int, Sendable, Comparable {
         case known
         /// Measured without being sure of it.
         case uncertain
         /// Not measured: the road's estimate, and not kept as an edge.
         case estimated
+
+        /// The better known first.
+        public static func < (a: Standing, b: Standing) -> Bool { a.rawValue < b.rawValue }
     }
 
     public struct Place: Sendable, Equatable {
@@ -74,14 +77,11 @@ public struct EdgeOffsets: Sendable, Equatable {
             offset.map { side == .right ? $0 : -$0 }
         }
         let blended = TrackModel.blended(offsets, into: estimate, over: options.widthSmoothingMeters / line.step)
-        let unsure = known.uncertain.filter { $0.side == side }.map { stretch in
-            (stretch, places.map { line.plane.point(latitude: $0.latitude, longitude: $0.longitude) })
-        }
+        let doubted = RealEdges.Doubted(known, side, on: line.plane)
         var read = offsets.indices.map { index in
             guard let offset = offsets[index] else { return Place(offset: blended[index], standing: .estimated) }
             let place = line.point(side, offset, at: index)
-            let isUnsure = unsure.contains { stretch, points in Self.isNearest(to: place, in: stretch, of: points) }
-            return Place(offset: offset, standing: isUnsure ? .uncertain : .known)
+            return Place(offset: offset, standing: doubted.contains(place) ? .uncertain : .known)
         }
         // A few places of a doubted stretch that this lap does not see the edge from are in it all the same: they
         // must not make two stretches of it.
@@ -92,21 +92,6 @@ public struct EdgeOffsets: Sendable, Equatable {
             for turn in 0..<hole.count { read[(hole.first + turn) % line.count].standing = .uncertain }
         }
         return read
-    }
-
-    /// Whether the point of the edge nearest `place` is one of `stretch`, which may run across the join.
-    private static func isNearest(
-        to place: SIMD2<Double>, in stretch: TrackEdges.Stretch, of points: [SIMD2<Double>]
-    ) -> Bool {
-        var nearest = (index: 0, squared: Double.infinity)
-        for (index, point) in points.enumerated() {
-            let away = point - place
-            let squared = (away * away).sum()
-            if squared < nearest.squared { nearest = (index, squared) }
-        }
-        return stretch.first <= stretch.last
-            ? (stretch.first...stretch.last).contains(nearest.index)
-            : nearest.index >= stretch.first || nearest.index <= stretch.last
     }
 
     /// The pieces of a side that are only estimated and long enough to be a gap in the file. Across a shorter

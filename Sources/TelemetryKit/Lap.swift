@@ -4,7 +4,7 @@
 /// a hill climb or a stage. Laps cover the session end to end with no gaps (`lap(containing:)`
 /// relies on it), so the driving between runs — back to the start, down the hill — is a lap of
 /// its own, of kind `transit`: never complete, never numbered for the driver, never listed.
-public struct Lap: Sendable, Equatable, Codable {
+public struct Lap: Sendable, Hashable, Codable {
     public enum Kind: String, Sendable, Codable {
         /// A circuit lap, from the start/finish line round to it again.
         case lap
@@ -118,5 +118,17 @@ extension [Lap] {
     /// editor's previous-edit behaves like: the first press goes to the start of what you are in.
     public func lap(startingBefore time: Double, epsilon: Double = 1e-6) -> Lap? {
         listed.sorted { $0.start < $1.start }.last { $0.start < time - epsilon }
+    }
+}
+
+extension TelemetrySession {
+    /// Changes when the session is read again to another length or its laps are cut elsewhere. A start/finish
+    /// line moved a little leaves their number and the session's length as they were. Cheap, and good for this
+    /// launch alone.
+    public var lapsFingerprint: Int {
+        var hasher = Hasher()
+        hasher.combine(laps)
+        hasher.combine(duration)
+        return hasher.finalize()
     }
 }

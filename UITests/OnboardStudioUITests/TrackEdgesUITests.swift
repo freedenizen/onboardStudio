@@ -105,4 +105,48 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
         XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "Undo did not bring the edges back")
         expect(line, toContain: "3 stretches to check")
     }
+
+    /// J33: a corner in Coaching is drawn on the road between the edges, and says where they come from; the
+    /// picture follows them while the window is open.
+    @MainActor
+    func testCoachingDrawsACornerOnTheRoadUntilTheEdgesAreRemoved() throws {
+        showThunderhill()
+        let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
+        let row = table.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
+                XCUIElement.ElementType.outlineRow.rawValue)
+        ).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No session at Thunderhill")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
+        let coach = app.buttons["logbook.coach"]
+        XCTAssertTrue(coach.waitForExistence(timeout: Self.timeout), "No Coach… in the detail")
+        coach.click()
+
+        // The slow lap, which has corners to go through.
+        let step = app.staticTexts["coaching.walkthrough.step"]
+        XCTAssertTrue(step.waitForExistence(timeout: Self.timeout * 2), "Coaching did not open on the walkthrough")
+        app.buttons["coaching.walkthrough.change"].click()
+        let lapPicker = app.popUpButtons["coaching.lap"]
+        XCTAssertTrue(lapPicker.waitForExistence(timeout: Self.timeout), "No lap to choose under Change…")
+        choosePopUpItem("Lap 3 — 0:44.60", in: lapPicker)
+        app.typeKey(.escape, modifierFlags: [])
+        expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 3")
+        app.buttons["coaching.walkthrough.next"].click()
+        XCTAssertTrue(app.staticTexts["coaching.walkthrough.corner"].waitForExistence(timeout: Self.timeout))
+        let road = app.staticTexts["coaching.lines.road"]
+        XCTAssertTrue(road.waitForExistence(timeout: Self.timeout), "The corner's picture has no road")
+        expect(road, toContain: "measured from an aerial photo")
+        expect(road, toContain: "Dashed where Track Edges… has one still to check")
+
+        menu("Window", "Logbook")
+        menu("Session", "Track Edges…")
+        XCTAssertTrue(count.waitForExistence(timeout: Self.timeout * 2), "Session ▸ Track Edges… opened no sheet")
+        app.buttons["edges.remove"].click()
+        app.buttons["edges.done"].click()
+        XCTAssertTrue(count.waitForNonExistence(timeout: Self.timeout), "Done left the sheet up")
+        menu("Window", "Coaching")
+        XCTAssertTrue(app.staticTexts["coaching.walkthrough.corner"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(road.waitForNonExistence(timeout: Self.timeout), "The road is drawn with no edges")
+    }
 }

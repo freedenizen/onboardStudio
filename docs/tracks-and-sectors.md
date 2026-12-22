@@ -104,7 +104,8 @@ new data is set up, so the start/finish is still suggested from the trace, as wi
 **A definition can carry the track's real edges** (#918): `TrackDefinition.edges`, a `TrackEdges` of
 the left and right edge of the tarmac as places in the world, in driving order, with where they came
 from. They belong to a configuration, as turn names do: each configuration's file has its own, and
-one never lends them to another. Replay draws its road at them ([replay.md](replay.md)). The app measures
+one never lends them to another. Replay draws its road at them ([replay.md](replay.md)), and
+Coaching draws the edges behind the lines through a corner ([coaching.md](coaching.md)). The app measures
 them from the circuit's aerial photo, **Track Edges…** on the circuit's card puts them right, and a file may
 bring them. Undo of either edit restores what it changed alone: **Name Turns** the turns
 (`TrackLibrary.restoreTurns`), **Edit Track Edges** the edges. Edges alone do not count as geometry

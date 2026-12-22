@@ -69,7 +69,9 @@ where the road is whether or not they are shown:
   (`TrackDefinition.edges`, [formats.md](formats.md#track-definition-onboardtrack)). Where it does, the
   road ends there: a sample's width to a side is how far along its perpendicular that side's edge is.
   The app measures them from the circuit's aerial photo and **Track Edges…** puts them right (below); a file
-  may bring them too.
+  may bring them too. A sample also carries the real edges themselves (`leftEdge`, `rightEdge`), apart from the
+  widths, which laps can widen and a tight bend hold in: Replay draws the widths, the corner pictures in
+  Coaching the edges ([coaching.md](coaching.md)).
   - *The right piece of edge.* A circuit runs back beside itself, 15 m off at a hairpin, so the nearest
     edge need not be this road's. The edge is in driving order, so it is walked in step with the lap:
     looked for within `edgeReachMeters` (40 m) of the line, going the lap's way, and as far on from the

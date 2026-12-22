@@ -515,7 +515,24 @@ The selected corner's **detail** (`CoachingDetail.swift`, #322) sits beside the 
 lost per phase as bars, both laps' readings side by side with where each came from, and the two
 lines through the corner drawn in a `Canvas` from the profiles' positions — the lap's at the
 aligned distances, so a lap from another session draws at the right place — with the brake points
-and slowest points marked, north up, in metres about the reference's apex. *Compare in Video*
+and slowest points marked, north up, in metres about the reference's apex.
+
+Where the circuit's definition has edges (#918), the lines lie on the road between them. What is drawn is
+worked out by `CornerPicture` (TelemetryKit), which `CornerLinesView` only draws, in the detail and in the
+walkthrough, as large as its box takes by one scale (`CornerPicture.fit`), clear of the scale bar. The road is a `TrackModel`, built by the function Replay builds its own with
+(`ReplayModel.road`), along the session's best lap whichever lap is read, once for a session and again when
+a track definition changes or the laps are cut elsewhere (`CoachingRoadReading`, `lapsFingerprint`). Its widths
+are not what is drawn: they go out to laps that drove together beyond an edge, and are held in round a tight
+bend. Each sample carries the real edges themselves (`TrackModel.Sample.leftEdge`, `rightEdge`), and the
+picture draws those, so a line can cross one; an uncertain edge is dashed, and where there is none nothing is
+drawn, because an estimated width beside a line would be read as room that was left. The words hold to what
+GPS can say. A line is one to three metres off against the edges, or as far as the session's own GPS was
+measured to be (`GPSQuality.precisionMeters`) where that is worse. VoiceOver is told the room at the apex and
+the exit only where the GPS is no worse than three metres, the room is more than that, the edge is sure and the
+lap was on the road or near it. On a session rated Poor, by the thresholds in Settings, no road is drawn: the
+app gives no corner advice as sure there, and how much road was left is less sure than any of it. The coaching sheet has no corner pictures, so it has no road.
+
+*Compare in Video*
 calls the existing Compare Laps with the corner's span as the range (one undo step, "Compare
 Laps"), so the export is the corner's clip; it is offered only when the reference is a real lap
 with a camera, because a rolling or spliced lap has no single picture until #328.

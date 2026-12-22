@@ -136,6 +136,11 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         next.click()
         XCTAssertTrue(app.staticTexts["coaching.walkthrough.corner"].waitForExistence(timeout: Self.timeout))
         expect(step, toContain: "1 of")
+        // The fixture's circuit is not one that is known, so nothing is said of its road (#918).
+        XCTAssertTrue(
+            app.descendants(matching: .any)["coaching.lines"].firstMatch.waitForExistence(timeout: Self.timeout),
+            "The corner has no picture")
+        XCTAssertFalse(app.staticTexts["coaching.lines.road"].exists, "A road at a circuit nobody knows")
     }
 
     @MainActor
