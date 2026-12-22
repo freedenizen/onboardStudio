@@ -35,10 +35,11 @@ extension LogbookModel {
 
     private func edgesDue() -> [EdgeMeasurementPlan.Due] {
         let photos = AerialPhotos.shared.records
-        guard !photos.isEmpty else { return [] }
+        // Without the notes, edges somebody took away could come back.
+        guard !photos.isEmpty, let notes = AerialPhotoStore.app.edgeNotes() else { return [] }
         let edged = Set(trackDefinitions.filter { $0.edges != nil }.map(\.id))
         return EdgeMeasurementPlan.due(
-            in: entries, photos: photos, notes: AerialPhotoStore.app.edgeNotes(), hasEdges: edged.contains)
+            in: entries, photos: photos, notes: notes, hasEdges: edged.contains)
     }
 
     /// Track Edges… opening on a configuration that is due: measured now, as it would have been by itself.
@@ -54,10 +55,11 @@ extension LogbookModel {
             else { return nil }
             return EdgeMeasurement.measure(photo, along: EdgeMeasurement.Laps(of: session))
         }.value
+        // Somebody may have removed the edges, drawn some or added a session while these were being measured.
+        guard EdgeMeasurementPlan.isWanted(due, now: edgesDue()) else { return }
         switch found {
         case nil: return
         case .success(let edges):
-            // Somebody may have drawn them, or opened a file with some, while they were being measured.
             guard tracks.definition(id: due.key)?.edges == nil else { return }
             try? tracks.setEdges(edges, id: due.key) { Self.definition(for: due.key) }
             try? store.setEdgeNote(nil, for: due.key)
@@ -86,7 +88,7 @@ extension LogbookModel {
     private func saveTrackEdges(_ edges: TrackEdges?, note: EdgeNote?, for key: String, undo: UndoManager?) {
         let store = AerialPhotoStore.app
         let before = TrackLibrary.app.definition(id: key)?.edges
-        let noteBefore = store.edgeNotes()[key]
+        let noteBefore = store.edgeNotes()?[key]
         guard edges?.sanitised() != before else { return }
         // Before the edges, whose change is what would measure them again.
         try? store.setEdgeNote(note, for: key)

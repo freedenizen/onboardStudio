@@ -81,15 +81,67 @@ struct EdgeMeasurementPlanTests {
 
     @Test func notesAreKeptBesideThePhotos() async throws {
         try await AerialPhotoStoreTests.withStore { store in
-            #expect(store.edgeNotes().isEmpty)
+            #expect(store.edgeNotes()?.isEmpty == true)
             let note = EdgeNote(session: UUID(), picture: "a.jpg", refusal: .unclear)
             try store.setEdgeNote(note, for: "Q1")
             try store.setEdgeNote(EdgeNote(isRemoved: true), for: "Q1/club")
             #expect(store.edgeNotes() == ["Q1": note, "Q1/club": EdgeNote(isRemoved: true)])
             #expect(store.records().isEmpty, "and are not taken for a photo's record")
             try store.setEdgeNote(nil, for: "Q1")
-            #expect(store.edgeNotes().keys.sorted() == ["Q1/club"])
+            #expect(store.edgeNotes()?.keys.sorted() == ["Q1/club"])
         }
+    }
+
+    /// A note this build does not understand, from a later one, neither hides the others nor is lost.
+    @Test func aNoteFromALaterBuildIsReadAsFarAsItGoes() async throws {
+        try await AerialPhotoStoreTests.withStore { store in
+            let tried = Self.entry(Self.sonoma, added: 5)
+            let file = store.directory.appending(path: "edge-notes.json")
+            let text = """
+                {"Q1": {"isRemoved": true}, "Q2": {"isRemoved": "yes, by hand"}, "Q3": 7,
+                 "\(Self.sonoma)": {"session": "\(tried.id)", "picture": "a.jpg", "refusal": "tooSnowy",
+                 "isRemoved": false, "depth": 3}}
+                """
+            try FileManager.default.createDirectory(at: store.directory, withIntermediateDirectories: true)
+            try Data(text.utf8).write(to: file)
+            let notes = try #require(store.edgeNotes())
+            #expect(notes["Q1"]?.isRemoved == true && notes["Q2"]?.isRemoved == true && notes["Q3"]?.isRemoved == true)
+            #expect(notes[Self.sonoma] == EdgeNote(session: tried.id, picture: "a.jpg", refusal: nil))
+            #expect(try Self.due([tried], notes: notes).isEmpty, "refused, whatever the reason was")
+            let newer = Self.entry(Self.sonoma, added: 6)
+            #expect(try Self.due([tried, newer], notes: notes).map(\.entry) == [newer])
+            try store.setEdgeNote(EdgeNote(isRemoved: true), for: "Q9")
+            try store.setEdgeNote(nil, for: "Q1")
+            let kept = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+            #expect(kept.keys.sorted() == ["Q2", "Q3", "Q9", Self.sonoma].sorted())
+            let later = kept[Self.sonoma] as? [String: Any]
+            #expect(later?["refusal"] as? String == "tooSnowy" && later?["depth"] as? Int == 3)
+        }
+    }
+
+    @Test func aFileThatCannotBeReadIsNotWrittenOver() async throws {
+        try await AerialPhotoStoreTests.withStore { store in
+            let file = store.directory.appending(path: "edge-notes.json")
+            let damaged = Data(#"{"Q1": {"isRemoved": tr"#.utf8)
+            try FileManager.default.createDirectory(at: store.directory, withIntermediateDirectories: true)
+            try damaged.write(to: file)
+            #expect(store.edgeNotes() == nil, "so nothing is measured by itself")
+            #expect(throws: (any Error).self) { try store.setEdgeNote(EdgeNote(isRemoved: true), for: "Q2") }
+            #expect(try Data(contentsOf: file) == damaged)
+        }
+    }
+
+    /// While edges are measured somebody may take them away, draw some, or add a session.
+    @Test func whatIsNoLongerDueWhenItIsMeasuredIsNotKept() throws {
+        let entries = [Self.entry(Self.sonoma, added: 5)]
+        let due = try #require(try Self.due(entries).first)
+        #expect(EdgeMeasurementPlan.isWanted(due, now: try Self.due(entries)))
+        let removed = try Self.due(entries, notes: [Self.sonoma: EdgeNote(isRemoved: true)])
+        #expect(!EdgeMeasurementPlan.isWanted(due, now: removed))
+        #expect(!EdgeMeasurementPlan.isWanted(due, now: try Self.due(entries, edges: [Self.sonoma])))
+        #expect(!EdgeMeasurementPlan.isWanted(due, now: try Self.due(entries, photos: Self.photo("b.jpg"))))
+        let newer = try Self.due(entries + [Self.entry(Self.sonoma, added: 6)])
+        #expect(!newer.isEmpty && !EdgeMeasurementPlan.isWanted(due, now: newer))
     }
 
     /// The whole way from a picture in the store to edges in the library.

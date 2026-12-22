@@ -112,7 +112,8 @@ bring them. Undo of either edit restores what it changed alone: **Name Turns** t
 them, nor of the plan and the credit, so what writes a definition from a project goes through
 `TrackLibrary.saveSetup`, which keeps all three (#923); `saveImported` takes a file's edges when it has
 some and keeps the driver's when it has none; `forSharing` puts them in an exported file; and
-`setEdges` sets or clears them alone, starting from the shipped definition when that is all there is.
+`setEdges` sets or clears them alone, and at a circuit the app ships a definition of it writes the edges and
+nothing else ([below](#definitions-that-ship-with-the-app-584)).
 
 The inspector shows the match with its distance and its runner-up, says so when the match is not
 confident, and offers *Not This Circuit* and a search box. Nothing is insisted on.
@@ -381,11 +382,22 @@ they are drawn where the lap turns, and a real kink there is a real kink.
 
 `TrackLibrary` reads two folders: the driver's own, and behind it a read-only one bundled with the
 app (`Sources/ProjectModel/Resources/Tracks`, `TrackLibrary.bundled`). For any circuit and
-configuration **the driver's own always wins**. Everything that writes — a plan, a turn name,
-*Save Start/Finish, Sectors and Corner Names*, an import — writes the driver's folder, starting from
-the shipped definition when that is all there was; *Forget Saved Settings* removes only the driver's
-copy, and the shipped one shows through again. A copy, once made, does not follow later versions of
-the shipped file: the driver's settings are the driver's. Under UI tests the app reads no shipped
+configuration **the driver's own always wins**, and everything that writes, writes the driver's folder. What
+it writes there is one of two things:
+
+- **A copy**, when the driver sets the circuit up: a turn name, *Save Start/Finish, Sectors and Corner
+  Names*, an import. It starts from the shipped definition and does not follow later versions of it: the
+  driver's settings are the driver's. *Forget Saved Settings* removes it, and the shipped one shows
+  through again.
+- **An overlay**, when only a plan or the track's edges are kept (#918), which the app does by itself. The file
+  has the plan, the edges and no geometry (`hasGeometry` false), and `TrackLibrary` lays them on the shipped
+  definition whenever it reads: `definition(id:)`, `all()` and an exported file have both, `source(of:)` still
+  says `.builtIn`, and a later version of the shipped file comes through under them. An overlay with nothing left
+  in it is removed; naming a turn makes the full copy, plan and edges kept; undoing that makes it an
+  overlay again. Edges the shipped file itself has can only be taken away in a copy, since an overlay cannot
+  say "none".
+
+Under UI tests the app reads no shipped
 folder, so what ships cannot change what a test finds at a fixture's circuit; a plain
 `TrackLibrary(directory:)` reads none either, for the same reason in unit tests.
 

@@ -103,13 +103,13 @@ public final class TrackEdgeEditor {
 
     public func standing(at spot: Spot) -> EdgeOffsets.Standing { state.offsets[spot.side][spot.station].standing }
 
-    /// The stretches to look at, in the order the lap meets them.
+    /// The stretches to look at, and those with no edge, in the order the lap meets them.
     public var stretches: [Stretch] {
         [TrackEdges.Side.left, .right].flatMap { side in
-            [EdgeOffsets.Standing.uncertain, .estimated].flatMap { standing in
-                line.runs { state.offsets[side][$0].standing == standing }
-                    .map { Stretch(side: side, first: $0.first, count: $0.count, standing: standing) }
-            }
+            line.runs { state.offsets[side][$0].standing == .uncertain }
+                .map { Stretch(side: side, first: $0.first, count: $0.count, standing: .uncertain) }
+                + state.offsets.gaps(side)
+                .map { Stretch(side: side, first: $0.first, count: $0.count, standing: .estimated) }
         }
         .sorted { ($0.first, $0.side == .left ? 0 : 1) < ($1.first, $1.side == .left ? 0 : 1) }
     }
@@ -177,9 +177,17 @@ public final class TrackEdgeEditor {
     /// The edges as they were when a drag began.
     @ObservationIgnored private var dragStart: State?
 
+    /// A drag begins at the edges as they are now. One that never ended, because the pointer was taken from it,
+    /// ends here and is a step of Undo of its own.
+    public func beginDrag() {
+        endDrag()
+        dragStart = isClosed ? nil : state
+    }
+
     /// Moves the edge at `spot` to `offset` metres from the line while it is dragged, and what is near it
     /// along the track with it, less and less; `endDrag()` makes the drag one step of Undo.
     public func drag(_ spot: Spot, to offset: Double) {
+        guard !isClosed else { return }
         let start = dragStart ?? state
         dragStart = start
         selected = spot
@@ -264,6 +272,8 @@ public final class TrackEdgeEditor {
     // MARK: - Undo
 
     private func change(_ name: String, _ body: (State) -> Void) {
+        guard !isClosed else { return }
+        endDrag()
         let before = state
         body(before)
         guard state != before else { return }
@@ -275,6 +285,7 @@ public final class TrackEdgeEditor {
         undoManager.registerUndo(withTarget: self) { editor in
             MainActor.assumeIsolated {
                 let now = editor.state
+                editor.dragStart = nil
                 editor.state = to
                 editor.registerUndo(back: now, name: name)
             }
@@ -282,7 +293,15 @@ public final class TrackEdgeEditor {
         undoManager.setActionName(name)
     }
 
-    /// Takes the sheet's steps off the Undo stack: on Cancel and on Done, after which the Logbook has its one
-    /// step, Edit Track Edges.
-    public func forgetUndo() { undoManager?.removeAllActions(withTarget: self) }
+    /// Whether the sheet has gone. Nothing changes the edges after that: a measuring that was still running has
+    /// nobody left to show its result to, and a step of Undo for it would be one of an editor that is gone.
+    @ObservationIgnored public private(set) var isClosed = false
+
+    /// Takes the sheet's steps off the Undo stack for good: on Cancel and on Done, after which the Logbook has
+    /// its one step, Edit Track Edges.
+    public func close() {
+        isClosed = true
+        dragStart = nil
+        undoManager?.removeAllActions(withTarget: self)
+    }
 }

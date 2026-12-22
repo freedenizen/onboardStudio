@@ -60,19 +60,21 @@ struct TrackLibraryBuiltInTests {
         #expect(folders.library.all().map(\.id) == ["Q1"], "one definition per circuit, the driver's")
     }
 
-    @Test func aPlanIsKeptOnTheDriversCopyOfAShippedDefinition() throws {
+    @Test func aPlanIsKeptOverAShippedDefinition() throws {
         let folders = try Folders()
         try folders.ship(Self.shipped)
         let plan = NextSessionPlan(experiments: [PlannedExperiment(cornerLabel: "3a", text: "Brake later.")])
         try folders.library.remember(plan, id: "Q1") { nil }
         let kept = try #require(folders.library.definition(id: "Q1"))
         #expect(kept.plan == plan)
-        #expect(kept.turnNames == [Self.turn], "the copy starts from the shipped definition")
-        #expect(folders.library.source(of: "Q1") == .yours)
+        #expect(kept.turnNames == [Self.turn], "the shipped definition is under it")
+        #expect(folders.library.source(of: "Q1") == .builtIn, "a plan changes nothing of the circuit")
         // The shipped folder is never written.
         let shippedNow = try TrackLibrary.read(
             from: folders.shipped.appending(path: "q1.\(TrackLibrary.fileExtension)"))
         #expect(shippedNow.plan == nil)
+        try folders.library.forgetPlan(id: "Q1")
+        #expect(!FileManager.default.fileExists(atPath: folders.library.url(for: "Q1").path), "nothing is left of it")
     }
 
     @Test func forgettingTheDriversOwnBringsBackTheShippedOne() throws {

@@ -15,33 +15,55 @@ public enum CircuitEdgesLine {
             case (.drawn, _): "Track edges drawn by hand"
             default: "Track edges kept for this circuit"
             }
-        return edges.stretchesToCheck == 0
-            ? "\(beginning)." : "\(beginning); \(count(edges.stretchesToCheck).lowercased())."
+        let rest = [
+            edges.stretchesToCheck == 0 ? nil : count(edges.stretchesToCheck),
+            edges.isPartUnmeasured ? "part of the edges not measured" : nil,
+        ].compactMap(\.self)
+        return ([beginning] + (rest.isEmpty ? [] : [rest.joined(separator: ", and ")])).joined(separator: "; ") + "."
     }
 
-    /// "3 stretches to check", "Nothing to check": also what Track Edges… says of itself.
-    public static func count(_ stretches: Int) -> String {
-        switch stretches {
-        case 0: "Nothing to check"
-        case 1: "1 stretch to check"
-        default: "\(stretches) stretches to check"
+    /// "3 stretches to check": what Track Edges… says of `edges`, the same as the card will.
+    ///
+    /// A part with no edge is said and not counted: drawing some of it leaves two shorter ones, and nobody who
+    /// has just put an edge right should see a number go up.
+    public static func toCheck(_ edges: TrackEdges?) -> String {
+        guard let edges else { return "Edges not measured" }
+        switch (edges.stretchesToCheck, edges.isPartUnmeasured) {
+        case (0, false): return "Nothing to check"
+        case (0, true): return "Part of the edges not measured"
+        case (let stretches, false): return count(stretches)
+        case (let stretches, true): return "\(count(stretches)), and part of the edges not measured"
         }
+    }
+
+    private static func count(_ stretches: Int) -> String {
+        stretches == 1 ? "1 stretch to check" : "\(stretches) stretches to check"
     }
 }
 
 extension TrackEdges {
-    /// The stretches the measuring was unsure of, and the gaps where an edge is not known.
-    public var stretchesToCheck: Int {
-        uncertain.count + gaps(in: left) + gaps(in: right)
+    /// The stretches the measuring was unsure of.
+    public var stretchesToCheck: Int { uncertain.count }
+
+    /// Whether there are parts of the circuit where an edge is not known, which Replay estimates.
+    public var isPartUnmeasured: Bool {
+        // A course is a loop when either edge comes back to where it began, as a lap's line is one
+        // (`EdgeLine`); on one from a place to another nothing is missing between its ends.
+        let steps = [left, right].map(Self.steps(along:))
+        let isLoop = steps.contains { ($0.last ?? .infinity) <= Self.longestStep }
+        return steps.contains { side in
+            side.isEmpty || (isLoop ? side[...] : side.dropLast()).contains { $0 > Self.longestStep }
+        }
     }
 
-    private func gaps(in side: [GeoPoint]) -> Int {
-        guard let first = side.first else { return 1 }
+    /// Metres from each point to the next, the last to the first at the end.
+    private static func steps(along side: [GeoPoint]) -> [Double] {
+        guard let first = side.first else { return [] }
         let plane = TrackModel.Plane(latitude0: first.latitude, longitude0: first.longitude)
         let points = side.map { plane.point(latitude: $0.latitude, longitude: $0.longitude) }
-        return zip(points, points.dropFirst() + points.prefix(1)).filter { here, next in
+        return zip(points, points.dropFirst() + points.prefix(1)).map { here, next in
             let step = next - here
-            return (step * step).sum().squareRoot() > Self.longestStep
-        }.count
+            return (step * step).sum().squareRoot()
+        }
     }
 }

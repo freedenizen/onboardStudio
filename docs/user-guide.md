@@ -2709,10 +2709,13 @@ another road joining the track. There the edge carries on from what is sure on e
 look. The edge is where the tarmac ends, so a painted kerb is outside it. Click **Track Edges…** on the card,
 or choose **Session ▸ Track Edges…**, which shows the photo with your best lap there and both edges. An edge
 that is sure is a whole line, a stretch to check is dashed, and where the app has no edge at all Replay's
-estimate is dotted. **Next** and **Previous** go from one stretch to check to the next.
+estimate is dotted. The sheet says how many stretches there are to check, as the card does, and whether part of
+the edges is not measured. **Next** and **Previous** go from one of these places to the next.
 
 - **Drag an edge** to where the tarmac ends. The edge follows for about 24 m either way, so one drag puts a
-  stretch right, and a stretch you have moved is no longer one to check.
+  stretch right, and a stretch you have moved is no longer one to check. Where the app had no edge, only the
+  part you drag becomes one: the rest stays dotted, and the sheet goes on saying that part of the edges is not
+  measured.
 - **Looks Right** keeps the selected stretch as it is drawn.
 - **From the keyboard**, ← and → go along the edge, ten places at a time with Shift, and ↑ and ↓ move it out
   and in by 0.25 m, or 1 m with Shift. **Left Edge** and **Right Edge** choose which one.
@@ -2725,6 +2728,8 @@ estimate is dotted. **Next** and **Previous** go from one stretch to check to th
 
 **Edit ▸ Undo** takes back each change while the sheet is open. **Done** keeps them all, and is one step in the
 Logbook: **Edit ▸ Undo Edit Track Edges**.
+
+Click **Cancel**, or **Done**, while the edges are being measured again, and that measuring is dropped.
 
 Some things the app will not do by itself. Edges you have put right are never replaced, and edges it has
 already measured are not measured again because you came back for another day. Where a photo does not show the

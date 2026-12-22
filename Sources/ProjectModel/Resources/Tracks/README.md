@@ -3,7 +3,8 @@
 Each `.onboardtrack` file here is a circuit layout's start/finish, sectors and turn names, read
 by every copy of the app behind the driver's own (`TrackLibrary.builtIn`, #584). A driver's own
 definition for the same circuit and configuration always wins; changing a shipped one saves the
-driver's own copy and leaves this folder alone.
+driver's own copy and leaves this folder alone. A plan and the track's edges are not such a change: they are
+kept by themselves in the driver's folder and laid over the file here, so later versions of it still count.
 
 Two kinds of file live here, and each says which it is in its `credit`:
 

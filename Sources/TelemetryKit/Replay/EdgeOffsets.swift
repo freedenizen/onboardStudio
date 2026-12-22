@@ -77,12 +77,21 @@ public struct EdgeOffsets: Sendable, Equatable {
         let unsure = known.uncertain.filter { $0.side == side }.map { stretch in
             (stretch, places.map { line.plane.point(latitude: $0.latitude, longitude: $0.longitude) })
         }
-        return offsets.indices.map { index in
+        var read = offsets.indices.map { index in
             guard let offset = offsets[index] else { return Place(offset: blended[index], standing: .estimated) }
             let place = line.point(side, offset, at: index)
             let isUnsure = unsure.contains { stretch, points in Self.isNearest(to: place, in: stretch, of: points) }
             return Place(offset: offset, standing: isUnsure ? .uncertain : .known)
         }
+        // A few places of a doubted stretch that this lap does not see the edge from are in it all the same: they
+        // must not make two stretches of it.
+        for hole in line.runs(where: { read[$0].standing == .estimated })
+        where hole.count < line.count && Double(hole.count + 1) * line.step <= TrackEdges.longestStep {
+            let ends = [line.station(hole.first, movedBy: -1), line.station(hole.first, movedBy: hole.count)]
+            guard ends.allSatisfy({ $0.map { read[$0].standing == .uncertain } ?? false }) else { continue }
+            for turn in 0..<hole.count { read[(hole.first + turn) % line.count].standing = .uncertain }
+        }
+        return read
     }
 
     /// Whether the point of the edge nearest `place` is one of `stretch`, which may run across the join.
@@ -100,19 +109,21 @@ public struct EdgeOffsets: Sendable, Equatable {
             : nearest.index >= stretch.first || nearest.index <= stretch.last
     }
 
-    /// The edges as places, those that are only estimated left out: Replay makes its own estimate there.
-    /// An estimated piece too short to be a gap in the file is kept as an uncertain one, since the edge
-    /// is drawn straight across it either way. `nil` when neither side is known anywhere.
+    /// The pieces of a side that are only estimated and long enough to be a gap in the file. Across a shorter
+    /// one the edge goes straight from the known place before it to the one after.
+    public func gaps(_ side: TrackEdges.Side) -> [(first: Int, count: Int)] {
+        line.runs { self[side][$0].standing == .estimated }
+            .filter { $0.count == line.count || Double($0.count + 1) * line.step > TrackEdges.longestStep }
+    }
+
+    /// The edges as places, those that are only estimated left out: Replay makes its own estimate in the
+    /// `gaps`. `nil` when neither side is known anywhere.
     public func edges(source: TrackEdges.Source, adjustedByHand: Bool = false, measured: Date = Date())
         -> TrackEdges?
     {
         var uncertain: [TrackEdges.Stretch] = []
         func points(_ side: TrackEdges.Side) -> [GeoPoint] {
-            var places = self[side]
-            for run in line.runs(where: { places[$0].standing == .estimated })
-            where Double(run.count + 1) * line.step <= TrackEdges.longestStep {
-                for turn in 0..<run.count { places[(run.first + turn) % line.count].standing = .uncertain }
-            }
+            let places = self[side]
             let kept = places.indices.filter { places[$0].standing != .estimated }
             guard kept.count >= 2 else { return [] }
             let runs = line.runs { places[$0].standing == .uncertain }

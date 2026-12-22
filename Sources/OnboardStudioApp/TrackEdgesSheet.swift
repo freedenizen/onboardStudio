@@ -40,6 +40,7 @@ struct TrackEdgesSheet: View {
     /// Why Measure Again changed nothing.
     @State private var problem: String?
     @State private var isMeasuring = false
+    @State private var measuring: Task<Void, Never>?
     @State private var isAskingToMeasure = false
     @State private var zoom = 1.0
     @State private var shown: TrackEdgeMap.Shown?
@@ -62,7 +63,7 @@ struct TrackEdgesSheet: View {
                 if phase == .ready, let editor { edgeButtons(editor) }
                 Spacer()
                 Button("Cancel", role: .cancel) {
-                    editor?.forgetUndo()
+                    editor?.close()
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
@@ -75,6 +76,11 @@ struct TrackEdgesSheet: View {
         .padding(20)
         .frame(width: 860)
         .task { await read() }
+        // However it goes: what is still measuring must not change edges nobody is looking at any more.
+        .onDisappear {
+            measuring?.cancel()
+            editor?.close()
+        }
         // Somebody else may have been getting the photo: it is shown when it comes.
         .onChange(of: AerialPhotos.shared.records[request.circuit.id]?.picture) {
             if phase == .noPhoto { Task { await read() } }
@@ -160,16 +166,16 @@ struct TrackEdgesSheet: View {
     private func checkingRow(_ editor: TrackEdgeEditor) -> some View {
         let stretches = editor.stretches.count
         return HStack {
-            Text(CircuitEdgesLine.count(stretches))
+            Text(CircuitEdgesLine.toCheck(editor.result()))
                 .accessibilityIdentifier("edges.count")
             Button("Previous", systemImage: "chevron.left") { go(editor, forward: false) }
                 .disabled(stretches == 0)
-                .help("Shows the stretch to check before this one")
+                .help("Shows the stretch to check before this one, or one that is not measured")
                 .accessibilityLabel("Previous Stretch")
                 .accessibilityIdentifier("edges.previous")
             Button("Next", systemImage: "chevron.right") { go(editor, forward: true) }
                 .disabled(stretches == 0)
-                .help("Shows the next stretch to check")
+                .help("Shows the next stretch to check, or one that is not measured")
                 .accessibilityLabel("Next Stretch")
                 .accessibilityIdentifier("edges.next")
             Button("Looks Right", systemImage: "checkmark") {
@@ -207,13 +213,13 @@ struct TrackEdgesSheet: View {
 
     @ViewBuilder private func edgeButtons(_ editor: TrackEdgeEditor) -> some View {
         Button("Measure Again") {
-            if editor.isAdjustedByHand { isAskingToMeasure = true } else { Task { await measureAgain() } }
+            if editor.isAdjustedByHand { isAskingToMeasure = true } else { measureAgain() }
         }
         .disabled(isMeasuring)
         .help("Reads the edges off the photo once more, along your best lap here")
         .accessibilityIdentifier("edges.measure")
         .confirmationDialog("Measure the edges again?", isPresented: $isAskingToMeasure) {
-            Button("Measure Again") { Task { await measureAgain() } }
+            Button("Measure Again", action: measureAgain)
         } message: {
             Text("What you put right by hand is replaced by what the photo shows. Edit ▸ Undo brings it back.")
         }
@@ -277,7 +283,7 @@ extension TrackEdgesSheet {
             await measureIfDue()
         }
         let kept = TrackLibrary.app.definition(id: key)?.edges
-        refusal = kept == nil ? store.edgeNotes()[key]?.refusal : nil
+        refusal = kept == nil ? store.edgeNotes()?[key]?.refusal : nil
         let ground = EdgeGround(photo: photo, laps: laps)
         let read = await Task.detached { (estimate: ground.offsets(of: nil), kept: ground.offsets(of: kept)) }.value
         guard let estimate = read.estimate, let offsets = read.kept else {
@@ -292,12 +298,20 @@ extension TrackEdgesSheet {
         mapFocused = true
     }
 
-    private func measureAgain() async {
-        guard let editor, let ground, !isMeasuring else { return }
+    private func measureAgain() {
+        guard !isMeasuring else { return }
         isMeasuring = true
         problem = nil
-        defer { isMeasuring = false }
+        measuring = Task {
+            await measureOnceMore()
+            isMeasuring = false
+        }
+    }
+
+    private func measureOnceMore() async {
+        guard let editor, let ground else { return }
         let result = await Task.detached(priority: .userInitiated) { ground.measured() }.value
+        guard !Task.isCancelled, !editor.isClosed else { return }
         switch result {
         case .success(let found): editor.replace(with: found.edges, offsets: found.offsets)
         case .failure(let refusal):
@@ -310,7 +324,7 @@ extension TrackEdgesSheet {
     private func commit() {
         guard let editor else { return }
         let (hasChanged, result) = (editor.hasChanged, editor.result())
-        editor.forgetUndo()
+        editor.close()
         if hasChanged { save(result) }
         dismiss()
     }

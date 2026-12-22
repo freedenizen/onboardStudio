@@ -225,7 +225,7 @@ struct TrackEdgeEditorTests {
         #expect(editor.offsets == before && !editor.hasChanged, "one step for the whole drag")
         undo.redo()
         #expect(editor.offsets == dragged && editor.hasChanged)
-        editor.forgetUndo()
+        editor.close()
         #expect(!undo.canUndo)
     }
 

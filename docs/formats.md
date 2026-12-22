@@ -418,6 +418,9 @@ Definition…** makes. Every key is optional on the way in:
 | `modified` | When it was last written |
 
 The file is named for its circuit and configuration (`q112563.onboardtrack`), which is how it is found.
+In the driver's folder, one with none of `startFinish`, `sectors`, `cornerLabels` and `turnNames` at a circuit the
+app ships a definition of is laid over that definition: its `plan` and `edges` count, and the rest is
+the shipped file's.
 
 `edges` is `{ left, right, source, uncertain, adjustedByHand, measured }`:
 
@@ -427,7 +430,8 @@ The file is named for its circuit and configuration (`q112563.onboardtrack`), wh
   begin at the same place.
 - Each is a loop: the last point leads on to the first. **Two neighbouring points more than 50 m apart
   have a gap between them**, where the edge is not known, so a straight needs a point at least that
-  often. Leave out a stretch you do not know.
+  often. Leave out a stretch you do not know; across one shorter than that the edge goes straight. On a course
+  whose two edges both end more than 50 m from where they begin, there is no gap between its end and its start.
 - `source` is `{ kind, detail }`: `kind` one of `aerialPhoto`, `edgeLaps`, `drawn` (a word a later build
   adds is kept as it is), `detail` free text such as `USGS NAIP, 2022`. Edges the app measured say
   `aerialPhoto` and whose photo; ones drawn with none to begin from say `drawn` and the photo they were

@@ -9,8 +9,9 @@ and the app reads it off by itself, but a shadow, a tree or a paddock beside the
    best lap there and both edges. Edges that are sure are whole lines, stretches to check are dashed.
 3. Press **Next**. The map goes to a stretch to check and selects the middle of it.
 4. Put it right: drag the edge to where the tarmac ends, or press ↑ and ↓ to move it out and in, further with
-   Shift. The edge either side follows, and the count goes down. If it was right as it was, press **Looks
-   Right**.
+   Shift. The edge either side follows, and there is one stretch less to check. If it was right as it was, press
+   **Looks Right**. Where there is no edge at all the line is dotted and the sheet says that part of the edges
+   is not measured, without counting it: drag along it to draw one, as far as you know it.
 5. **Edit ▸ Undo** takes each change back while the sheet is open. Press **Done**: the card says the edges
    are adjusted by hand, and Replay draws its road at them.
 6. **Edit ▸ Undo Edit Track Edges** in the Logbook puts them back as they were.
@@ -19,5 +20,6 @@ and the app reads it off by itself, but a shadow, a tree or a paddock beside the
 
 Tests: `TrackEdgesUITests.testAStretchIsPutRightFromTheKeyboardUntilUndone`,
 `TrackEdgesUITests.testEdgesRemovedStayAwayUntilUndone`. Model: `EdgeMeasurementTests`,
-`FixtureCircuitEdgesTests`, `EdgeMeasurementPlanTests`, `EdgeOffsetsTests`, `TrackEdgeEditorTests`,
-`CircuitEdgesLineTests`, `TrackDefinitionEdgesTests`.
+`AwkwardCircuitTests`, `FixtureCircuitEdgesTests`, `EdgeMeasurementPlanTests`, `EdgeOffsetsTests`,
+`TrackEdgeEditorTests`, `TrackEdgeEditorSafetyTests`, `CircuitEdgesLineTests`, `TrackDefinitionEdgesTests`,
+`TrackLibraryOverlayTests`.

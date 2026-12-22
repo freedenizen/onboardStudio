@@ -24,6 +24,8 @@ struct TrackEdgeMap: View {
     /// The point of the whole circuit's drawing at the middle of the map, when zoomed.
     @State private var focus: CGPoint?
     @State private var gesture: Gesture?
+    /// Whether the pointer is down, which SwiftUI takes back itself when it cancels a drag and says nothing.
+    @GestureState private var isPressed = false
     /// The zoom when a pinch began.
     @State private var pinchStart: Double?
 
@@ -62,6 +64,12 @@ struct TrackEdgeMap: View {
             }
             .contentShape(Rectangle())
             .gesture(drag(view: view))
+            .onChange(of: isPressed) {
+                // Ended, or taken away by a pinch or by the window losing the pointer.
+                guard !isPressed else { return }
+                editor.endDrag()
+                gesture = nil
+            }
             .simultaneousGesture(pinch)
             .onChange(of: editor.selected) { _, selected in follow(selected, view: view) }
             .onChange(of: zoom) { _, zoom in if zoom <= 1 { focus = nil } }
@@ -146,10 +154,12 @@ struct TrackEdgeMap: View {
 
     private func drag(view: Viewport) -> some SwiftUI.Gesture {
         DragGesture(minimumDistance: 0)
+            .updating($isPressed) { _, isPressed, _ in isPressed = true }
             .onChanged { value in
                 switch gesture {
                 case nil:
                     if let spot = view.spot(near: value.startLocation, within: Self.reach) {
+                        editor.beginDrag()
                         gesture = .edge(spot, from: editor.offset(at: spot), moved: false)
                         editor.selected = spot
                     } else {

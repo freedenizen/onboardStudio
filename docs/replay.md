@@ -136,10 +136,17 @@ where the road is whether or not they are shown:
   time after a reload, when a photo comes and when Track Edges… closes, and saves with no step of Undo. What was
   refused, with the session and the photo tried, and what somebody removed is kept in `edge-notes.json` beside
   the photos, so neither is tried again at each launch. Edges that are there are never replaced by themselves.
+  What is due is asked again when a measuring ends, and its result is dropped when that is no longer it: edges
+  removed or drawn meanwhile, a newer session, another photo. A note that cannot be understood, from a later
+  build, is kept in the file as it is and counts as tried, or as removed when even that cannot be told; when the
+  whole file cannot be read nothing is measured by itself, and it is not written over.
 - **Putting them right.** `TrackEdgeEditor` (ProjectModel) is what Track Edges… edits: a drag moves its place and,
   by a cosine share, those within 24 m; the two edges stay 2 m apart. The file has no estimate in it: a place that
-  was only estimated is left out unless somebody moved or confirmed it. The sheet shows the public-domain photo
-  and nothing else, because edges put right over a map whose terms forbid it could not be handed on.
+  was only estimated is left out unless somebody moved or confirmed it. The sheet and the
+  card count the same thing, the stretches in doubt in the edges as they are or would be kept
+  (`CircuitEdgesLine`); a part with no edge is said and not counted, since drawing some of it leaves two. Once
+  its sheet has gone an editor changes nothing (`close()`), so a measuring that ends late leaves no step of
+  Undo. The sheet shows the public-domain photo and nothing else, because edges put right over a map whose terms forbid it could not be handed on.
 - **Kerbs.** From `CornerDetector`'s corners on the reference: the inside edge from entry to
   apex, the outside edge from apex to exit, which is where circuits put them.
 - `sample(atDistance:)` interpolates (wrapping) and `nearest(to:)` finds the piece of road a

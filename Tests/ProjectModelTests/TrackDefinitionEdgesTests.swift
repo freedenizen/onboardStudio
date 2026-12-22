@@ -250,14 +250,14 @@ struct TrackDefinitionEdgesTests {
         try library.setEdges(Self.edges(), id: "Q1") { Self.definition() }
         #expect(library.definition(id: "Q1")?.edges == Self.edges())
         try library.remove(id: "Q1")
-        // A shipped definition is where the driver's copy starts, and is not written.
+        // Over a shipped definition, which stays what the circuit is.
         try folders.ship(TrackLibraryBuiltInTests.shipped)
         try library.setEdges(Self.edges(), id: "Q1")
         #expect(library.definition(id: "Q1")?.edges == Self.edges())
         #expect(library.definition(id: "Q1")?.turnNames == TrackLibraryBuiltInTests.shipped.turnNames)
         try library.setEdges(nil, id: "Q1")
         let cleared = try #require(library.definition(id: "Q1"))
-        #expect(library.source(of: "Q1") == .yours && cleared.edges == nil && !cleared.turnNames.isEmpty)
+        #expect(library.source(of: "Q1") == .builtIn && cleared.edges == nil && !cleared.turnNames.isEmpty)
         // Edges that are not sound change nothing.
         var broken = Self.edges()
         broken.left = [broken.left[0]]

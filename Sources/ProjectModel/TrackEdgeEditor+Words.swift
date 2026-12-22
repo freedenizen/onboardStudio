@@ -20,7 +20,8 @@ extension TrackEdgeEditor {
 
     /// "Stretch to check on the right edge, 412 m into the lap, 40 m long".
     public func words(for stretch: Stretch, in unit: TelemetryUnit = .meters) -> String {
-        "Stretch to check on the \(stretch.side == .left ? "left" : "right") edge, "
+        let what = stretch.standing == .estimated ? "not measured" : "to check"
+        return "Stretch \(what) on the \(stretch.side == .left ? "left" : "right") edge, "
             + "\(Self.length(distance(of: stretch.first), in: unit)) into the lap, "
             + "\(Self.length(Double(stretch.count) * line.step, in: unit)) long"
     }

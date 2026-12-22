@@ -47,12 +47,13 @@ struct EdgeOffsetsTests {
     @Test func whatIsOnlyEstimatedIsNotKept() throws {
         var offsets = Self.offsets(Self.circle())
         for index in 20..<60 { offsets.left[index].standing = .estimated }
-        // Too short a piece to be a gap in the file, which has none under 50 m.
+        // Too short a piece to be a gap in the file, which has none under 50 m: straight across, and nobody's doubt.
         for index in 70..<75 { offsets.left[index].standing = .estimated }
         for index in [98, 99, 0] { offsets.right[index].standing = .uncertain }
         let edges = try #require(offsets.edges(source: .init(kind: .drawn)))
-        #expect(edges.left.count == 60 && edges.right.count == 100)
-        #expect(edges.uncertain == [.init(side: .left, first: 30, last: 34), .init(side: .right, first: 98, last: 0)])
+        #expect(edges.left.count == 55 && edges.right.count == 100)
+        #expect(edges.uncertain == [.init(side: .right, first: 98, last: 0)])
+        #expect(offsets.gaps(.left).map(\.first) == [20] && offsets.gaps(.right).isEmpty)
         // Nothing known of one side, and of either.
         offsets.left = offsets.left.map { .init(offset: $0.offset, standing: .estimated) }
         #expect(try #require(offsets.edges(source: .init(kind: .drawn))).left.isEmpty)
@@ -88,5 +89,25 @@ struct EdgeOffsetsTests {
                 .map { ($0 * $0).sum().squareRoot() }.min()
             #expect((nearest ?? 9) < 2.6)
         }
+    }
+
+    /// A doubted stretch that swings out of a lap's sight for a few places is still one stretch, or the first
+    /// change to the edges would leave more to check than there was.
+    @Test func aStretchIsNotReadAsTwo() throws {
+        let circuit = RacingLineCircuit.stadium()
+        let session = circuit.session(laps: 4)
+        let laps = session.laps.compactMap { LapProfile(lap: $0, in: session) }
+        var offsets = try #require(EdgeOffsets.read(nil, reference: laps[0], laps: laps))
+        let away = TrackModel.Options().edgeReachMeters + 4
+        for side in [TrackEdges.Side.left, .right] {
+            for index in 0..<offsets.line.count { offsets[side][index] = .init(offset: 6, standing: .known) }
+        }
+        for index in 12..<50 { offsets.right[index].standing = .uncertain }
+        offsets.right[26].offset = away
+        let edges = try #require(offsets.edges(source: .init(kind: .aerialPhoto)))
+        let read = try #require(EdgeOffsets.read(edges, reference: laps[0], laps: laps))
+        #expect(read.right.contains { $0.standing == .known } && edges.uncertain.count == 1)
+        #expect(read.line.runs { read.right[$0].standing == .uncertain }.count == 1)
+        #expect(read.right.allSatisfy { $0.offset < away })
     }
 }

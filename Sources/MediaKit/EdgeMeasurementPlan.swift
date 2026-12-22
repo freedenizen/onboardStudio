@@ -8,7 +8,7 @@ public struct EdgeNote: Codable, Equatable, Sendable {
     /// The session and the photo that were tried.
     public var session: UUID?
     public var picture: String?
-    /// Why they gave nothing.
+    /// Why they gave nothing; `nil` too for a reason a later build has and this one does not know.
     public var refusal: EdgeMeasurement.Refusal?
     /// Somebody removed the edges: only asking for them measures again.
     public var isRemoved: Bool
@@ -20,6 +20,15 @@ public struct EdgeNote: Codable, Equatable, Sendable {
         self.picture = picture
         self.refusal = refusal
         self.isRemoved = isRemoved
+    }
+
+    /// Read as far as it can be: what cannot be must not bring back edges that somebody took away.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        session = try? c.decodeIfPresent(UUID.self, forKey: .session)
+        picture = try? c.decodeIfPresent(String.self, forKey: .picture)
+        refusal = try? c.decodeIfPresent(EdgeMeasurement.Refusal.self, forKey: .refusal)
+        isRemoved = (try? c.decode(Bool.self, forKey: .isRemoved)) ?? c.contains(.isRemoved)
     }
 }
 
@@ -57,26 +66,50 @@ public enum EdgeMeasurementPlan {
         }
         .sorted { ($0.entry.added, $0.key) > ($1.entry.added, $1.key) }
     }
+
+    /// Whether what came of measuring `due` is still wanted when it is done, by what is due `now`: not when
+    /// somebody has removed the edges or drawn some meanwhile, or another session or photo has come, which is
+    /// measured in its turn.
+    public static func isWanted(_ due: Due, now: [Due]) -> Bool {
+        now.contains { $0.key == due.key && $0.entry.id == due.entry.id && $0.picture == due.picture }
+    }
 }
 
 extension AerialPhotoStore {
     private var notesURL: URL { directory.appending(path: "edge-notes.json") }
 
-    /// What is remembered of each configuration, by its key; nothing when it cannot be read.
-    public func edgeNotes() -> [String: EdgeNote] {
-        (try? Data(contentsOf: notesURL)).flatMap { try? JSONDecoder().decode([String: EdgeNote].self, from: $0) }
-            ?? [:]
+    /// What is remembered of each configuration, by its key; `nil` when there is a file and it cannot be read, so
+    /// that nobody knows whose edges were taken away.
+    ///
+    /// Each note is read by itself. One that is no note at all counts as edges taken away, the one thing
+    /// that must not be forgotten.
+    public func edgeNotes() -> [String: EdgeNote]? {
+        guard let file = try? edgeNotesFile() else { return nil }
+        return file.mapValues { value in
+            (try? JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed))
+                .flatMap { try? JSONDecoder().decode(EdgeNote.self, from: $0) } ?? EdgeNote(isRemoved: true)
+        }
     }
 
-    /// Remembers `note` of the configuration keyed `key`, or forgets it for `nil`.
+    /// Remembers `note` of the configuration keyed `key`, or forgets it for `nil`. Every other one stays in
+    /// the file as it is, whether or not this build understands it; a file that cannot be read is left alone,
+    /// and throws.
     public func setEdgeNote(_ note: EdgeNote?, for key: String) throws {
-        var notes = edgeNotes()
-        guard notes[key] != note else { return }
-        notes[key] = note
+        var file = try edgeNotesFile()
+        guard edgeNotes()?[key] != note else { return }
+        file[key] = try note.map { try JSONSerialization.jsonObject(with: JSONEncoder().encode($0)) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        try encoder.encode(notes).write(to: notesURL, options: .atomic)
+        try JSONSerialization.data(withJSONObject: file, options: [.prettyPrinted, .sortedKeys])
+            .write(to: notesURL, options: .atomic)
+    }
+
+    /// The file as it is; empty when there is none.
+    private func edgeNotesFile() throws -> [String: Any] {
+        guard FileManager.default.fileExists(atPath: notesURL.path) else { return [:] }
+        guard let notes = try JSONSerialization.jsonObject(with: Data(contentsOf: notesURL)) as? [String: Any] else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return notes
     }
 }
 
