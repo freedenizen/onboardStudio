@@ -213,6 +213,7 @@ final class EditorModel {
         pendingTrackLookup = nil
         // Part of adding the file, in its step of Undo (#867).
         asPartOfAdding([id]) { applyTrackDefinition(to: id, session: session) }
+        asPartOfAdding([id]) { bindCircuitEdges(to: id) }
     }
 
     private func applyTrackDefinition(to id: InputID, session: TelemetrySession) {

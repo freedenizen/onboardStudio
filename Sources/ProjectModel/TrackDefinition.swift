@@ -364,6 +364,22 @@ extension DataInputSettings {
         turnsSetByHand = definition.turnsSetByHand
         cornerLabels = definition.cornerLabels
     }
+
+    /// Whether the project's copy of the circuit's edges (#918) is other than what the track library keeps
+    /// for it, `definition`: measured again, put right by hand, taken away, or measured since the file was
+    /// added. Only where they are counts, and not when or how they were found.
+    public func edgesDiffer(from definition: TrackDefinition?) -> Bool {
+        switch (trackEdges, definition?.edges) {
+        case (nil, nil): false
+        case (let mine?, let kept?): !mine.isSamePlaces(as: kept)
+        default: true
+        }
+    }
+
+    /// The edges `definition` keeps, or none, in place of this file's copy.
+    public mutating func takeEdges(of definition: TrackDefinition?) {
+        trackEdges = definition?.edges?.sanitised()
+    }
 }
 
 extension Notification.Name {

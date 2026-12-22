@@ -105,16 +105,24 @@ new data is set up, so the start/finish is still suggested from the trace, as wi
 the left and right edge of the tarmac as places in the world, in driving order, with where they came
 from. They belong to a configuration, as turn names do: each configuration's file has its own, and
 one never lends them to another. Replay draws its road at them ([replay.md](replay.md)), and
-Coaching draws the edges behind the lines through a corner ([coaching.md](coaching.md)). The app measures
+Coaching draws the edges behind the lines through a corner ([coaching.md](coaching.md)). A project's Track Map
+draws a road between them (`TrackRoad`), from the copy in its data input (below). The app measures
 them from the circuit's aerial photo, **Track Edges…** on the circuit's card puts them right, and a file may
 bring them. Undo of either edit restores what it changed alone: **Name Turns** the turns
 (`TrackLibrary.restoreTurns`), **Edit Track Edges** the edges. Edges alone do not count as geometry
-(`hasGeometry`), since nothing a new file is set up with comes from them. A project knows nothing of
-them, nor of the plan and the credit, so what writes a definition from a project goes through
-`TrackLibrary.saveSetup`, which keeps all three (#923); `saveImported` takes a file's edges when it has
-some and keeps the driver's when it has none; `forSharing` puts them in an exported file; and
-`setEdges` sets or clears them alone, and at a circuit the app ships a definition of it writes the edges and
-nothing else ([below](#definitions-that-ship-with-the-app-584)).
+(`hasGeometry`), since they say nothing of where a lap starts. What writes a definition from a
+project goes through `TrackLibrary.saveSetup`, which keeps the circuit's own edges, plan and credit
+(#923): a project knows nothing of the last two, and its edges are only a copy; `saveImported` takes a
+file's edges when it has some and keeps the driver's when it has none; `forSharing` puts them in an
+exported file; and `setEdges` sets or clears them alone, and at a circuit the app ships a definition of it
+writes the edges and nothing else ([below](#definitions-that-ship-with-the-app-584)).
+
+**A project has its own copy** (#918): `DataInputSettings.trackEdges`, taken when a file is bound to its circuit
+(`takeEdges(of:)`), as the turns are, so a video renders the same without this Mac's track library. When the
+library's differ (`edgesDiffer(from:)`: other places, or other stretches that are uncertain; a new date or
+source alone is no difference) the inspector offers them (`CircuitEdgesOffer`), and nothing takes them unasked.
+`TrackRoad` lays the copy along the reference lap and holds only the stretches where both sides are real. It
+never uses Replay's estimate, nor the width Replay gives a road so that every lap fits on it.
 
 The inspector shows the match with its distance and its runner-up, says so when the match is not
 confident, and offers *Not This Circuit* and a search box. Nothing is insisted on.

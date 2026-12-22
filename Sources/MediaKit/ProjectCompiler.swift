@@ -176,9 +176,18 @@ public enum ProjectCompiler {
         _ input: Input, in project: Project, since previous: LoadedProject?, global: AttributeMappingTable
     ) -> Bool {
         guard let previous, let before = previous.project.input(input.id) else { return false }
-        return before.source == input.source && before.kind == input.kind && previous.problems[input.id] == nil
+        return before.source == input.source && readsTheSame(before.kind, input.kind)
+            && previous.problems[input.id] == nil
             && previous.project.settings.attributeMappings == project.settings.attributeMappings
             && previous.globalAttributeMappings == global
+    }
+
+    /// Whether two settings read a file into the same session. The circuit's edges (#918) are drawn and not
+    /// read, so taking them reads no file again.
+    private static func readsTheSame(_ before: InputKind, _ now: InputKind) -> Bool {
+        guard case .data(var old) = before, case .data(let new) = now else { return before == now }
+        old.trackEdges = new.trackEdges
+        return old == new
     }
 
     static func loadClips(_ clips: [VideoClip], location: ProjectLocation) async throws -> LoadedClips {

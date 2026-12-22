@@ -134,6 +134,9 @@ extension EditorModel {
             statusMessage = "Could not read that track definition: \(error.localizedDescription)"
             return
         }
+        // Kept first: a file without edges leaves the ones the circuit has (#918).
+        try? trackLibrary.saveImported(definition)
+        let kept = trackLibrary.definition(id: definition.id) ?? definition
         updateInput(id, name: "Import Track Definition") {
             guard case .data(var settings) = $0.kind else { return }
             if let circuitID = definition.circuitID { settings.circuitID = circuitID }
@@ -143,9 +146,9 @@ extension EditorModel {
             settings.turnNames = definition.turnNames
             settings.turnsSetByHand = definition.turnsSetByHand
             settings.configuration = definition.configuration
+            settings.takeEdges(of: kept)
             $0.kind = .data(settings)
         }
-        try? trackLibrary.saveImported(definition)
         statusMessage = "Imported \(definition.name) and kept it for next time."
     }
 
@@ -278,6 +281,8 @@ extension EditorModel {
                 settings.turnNames = saved.turnNames
                 settings.turnsSetByHand = saved.turnsSetByHand
             }
+            // Another layout's edges are not this one's, even where nobody has measured these (#918).
+            settings.takeEdges(of: saved)
             $0.kind = .data(settings)
         }
         if let saved, saved.hasGeometry {

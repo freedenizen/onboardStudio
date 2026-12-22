@@ -337,6 +337,7 @@ struct TrackMapInspector: View {
             }
             if let input = object.inputID { CircuitTurnsOffer(editor: editor, input: input) }
         }
+        roadSection
         Section("Lap Colour") {
             lapColourPicker
             if params.colorChannel != nil {

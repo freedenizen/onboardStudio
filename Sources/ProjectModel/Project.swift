@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 17
+    public static let currentSchemaVersion = 18
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -386,6 +386,12 @@ public struct Project: Hashable, Codable, Sendable {
             // nobody had mapped had no data.
             onEveryDataInput { $0.legacyNumberedChannels = true }
             schemaVersion = 17
+        }
+        if schemaVersion < 18 {
+            // 17 → 18 (#918): a track map was a line, and a project had no copy of the circuit's edges.
+            for index in displayObjects.indices { displayObjects[index].kind.pinTrackMapWithoutRoad() }
+            onEveryDataInput { $0.trackEdges = nil }
+            schemaVersion = 18
         }
     }
 

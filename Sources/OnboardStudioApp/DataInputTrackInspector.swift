@@ -30,6 +30,7 @@ extension DataInputInspector {
                     editor.saveTrackDefinition(for: input.id)
                 }
                 savedSettingsRow
+                CircuitEdgesOfferView(editor: editor, input: input.id)
                 Button("Not This Circuit") { setCircuit(nil) }
             } else {
                 Text("No circuit recognised. The bundled list holds 1,290 venues; search for yours.")
@@ -185,7 +186,11 @@ extension DataInputInspector {
     }
 
     func setCircuit(_ id: String?) {
-        update(id == nil ? "Clear Circuit" : "Set Circuit") { $0.circuitID = id }
+        update(id == nil ? "Clear Circuit" : "Set Circuit") {
+            $0.circuitID = id
+            // The edges are that place's and no other's.
+            $0.takeEdges(of: editor.circuitDefinition(id, configuration: $0.configuration))
+        }
     }
 
 }

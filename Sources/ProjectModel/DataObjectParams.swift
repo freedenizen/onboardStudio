@@ -106,6 +106,14 @@ public struct TrackMapParams: Hashable, Codable, Sendable {
     /// keeps every number by its own bend. Set only by the migration of a project saved before
     /// then (`Project.migrateIfNeeded`), never by a default.
     public var legacyCornerLabelsInTurnOrder = false
+    /// Draws the track as a road of its true width between the circuit's measured edges (#918), from the
+    /// data input's own copy of them; where there are none the line stays. Its edges take the line's
+    /// colours, and every line painted on the map lies on it.
+    public var showRoad = false
+    public var roadColor = RGBAColor(red: 0.2, green: 0.21, blue: 0.23)
+    /// The narrowest the road is drawn, in the units of `lineWidth`: a whole circuit in a small map would
+    /// make its road thinner than a line.
+    public var roadLeastWidth = 6.0
 
     public init(
         lineColor: RGBAColor = .white,
@@ -183,7 +191,7 @@ public struct TrackMapParams: Hashable, Codable, Sendable {
         case trace, colorBySector, sectorColors, showSectorTicks, showCornerNumbers, labelColor, labelScale
         case showReferenceLine, referenceLineColor, colorByDelta, gainColor, lossColor, showBrakeMarks, followCorner
         case showLineSpread, spreadColor, colorChannel, showChannelLegend, legacyCornerLabelsOnApex
-        case legacyCornerLabelsInTurnOrder
+        case legacyCornerLabelsInTurnOrder, showRoad, roadColor, roadLeastWidth
     }
 
     public init(from decoder: any Decoder) throws {
@@ -232,6 +240,11 @@ public struct TrackMapParams: Hashable, Codable, Sendable {
         // #862: the same, for numbers kept by their own bends.
         legacyCornerLabelsInTurnOrder =
             try c.decodeIfPresent(Bool.self, forKey: .legacyCornerLabelsInTurnOrder) ?? false
+        // #918: written by every build that can draw the road; a project saved before that has it
+        // switched off by its migration.
+        showRoad = try c.decodeIfPresent(Bool.self, forKey: .showRoad) ?? d.showRoad
+        roadColor = try c.decodeIfPresent(RGBAColor.self, forKey: .roadColor) ?? d.roadColor
+        roadLeastWidth = try c.decodeIfPresent(Double.self, forKey: .roadLeastWidth) ?? d.roadLeastWidth
     }
 }
 
