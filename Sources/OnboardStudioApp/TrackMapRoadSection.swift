@@ -67,7 +67,7 @@ struct TrackMapRoadSection: View {
     /// Lays the road as the map does, off the main thread, to say how much of it there is.
     private func layRoad() async {
         laid = nil
-        guard let session, let edges = settings?.trackEdges else { return }
+        guard let session, let edges = settings?.roadEdges else { return }
         let standing = await Task.detached(priority: .userInitiated) {
             TrackRoadStanding(TrackRoad(session: session, edges: edges))
         }.value

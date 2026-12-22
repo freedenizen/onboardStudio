@@ -123,26 +123,15 @@ extension TrackMapRenderer {
         return wide
     }
 
-    /// The stretches of the trace where the car was not on `road`, each a point longer at either end so that
-    /// the line runs onto it.
+    /// The stretches of the trace that `road` is not the picture of, running onto it at either end.
     static func lines(of projection: TrackProjection, besides road: TrackRoad) -> [Range<Int>] {
-        projection.segments.flatMap { segment -> [Range<Int>] in
-            let off = segment.map { index in
-                let at = projection.basis.unproject(x: projection.points[index].x, y: projection.points[index].y)
-                return !road.covers(GeoPoint(latitude: at.latitude, longitude: at.longitude))
-            }
-            var runs: [Range<Int>] = []
-            var start: Int?
-            for (offset, isOff) in (off + [false]).enumerated() {
-                if isOff {
-                    start = start ?? offset
-                } else if let from = start {
-                    let begin = segment.lowerBound + max(0, from - 1)
-                    runs.append(begin..<min(segment.upperBound, segment.lowerBound + offset + 1))
-                    start = nil
+        projection.segments.flatMap { segment in
+            road.departures(
+                of: segment.map { index in
+                    let at = projection.basis.unproject(x: projection.points[index].x, y: projection.points[index].y)
+                    return GeoPoint(latitude: at.latitude, longitude: at.longitude)
                 }
-            }
-            return runs
+            ).map { (segment.lowerBound + $0.lowerBound)..<(segment.lowerBound + $0.upperBound) }
         }
     }
 

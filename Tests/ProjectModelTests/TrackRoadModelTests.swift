@@ -141,6 +141,85 @@ struct TrackRoadModelTests {
     }
 }
 
+// MARK: - Importing a definition, and choosing the circuit
+
+extension TrackRoadModelTests {
+    /// Two other sets of edges than the project's.
+    static let again = TrackDefinitionEdgesTests.edges(points: 5)
+    static let theirs = TrackDefinitionEdgesTests.edges(points: 7)
+
+    /// For its sector lines, say: the road is as it was, whatever this Mac keeps for the circuit.
+    @Test func importingADefinitionWithoutEdgesLeavesTheProjectsAlone() {
+        for kept in [nil, Self.again] {
+            for circuit in ["Q1", nil] {
+                var settings = Self.settings()
+                settings.circuitID = circuit
+                var imported = Self.definition(nil)
+                imported.cornerLabels = ["1", "2"]
+                settings.takeImported(imported, kept: Self.definition(kept), recognised: "Q1")
+                #expect(settings.trackEdges == Self.edges)
+                #expect(settings.circuitID == "Q1" && settings.cornerLabels == ["1", "2"])
+                #expect(settings.lapLine == imported.startFinish)
+                #expect(settings.edgesDiffer(from: Self.definition(kept)), "and what differs is offered")
+            }
+        }
+        // None are taken unasked either, by a project that has none.
+        var old = Self.settings(edges: nil)
+        old.takeImported(Self.definition(nil), kept: Self.definition(Self.again), recognised: "Q1")
+        #expect(old.trackEdges == nil)
+    }
+
+    @Test func importingADefinitionWithEdgesTakesThem() {
+        for mine in [nil, Self.edges] {
+            var settings = Self.settings(edges: mine)
+            settings.takeImported(Self.definition(Self.theirs), kept: Self.definition(Self.again), recognised: nil)
+            #expect(settings.trackEdges == Self.theirs.sanitised())
+        }
+    }
+
+    /// Another circuit's edges, or another configuration's, are not this one's.
+    @Test func importingAnotherPlacesDefinitionTakesThatPlacesEdges() {
+        var elsewhere = Self.definition(nil)
+        elsewhere.circuitID = "Q2"
+        var club = Self.definition(nil)
+        club.configuration = "Club"
+        for imported in [elsewhere, club] {
+            for kept in [nil, Self.again] {
+                var settings = Self.settings()
+                settings.takeImported(imported, kept: Self.definition(kept), recognised: "Q1")
+                #expect(settings.trackEdges == kept?.sanitised())
+            }
+        }
+    }
+
+    @Test func choosingTheCircuitItIsAtLeavesTheProjectsEdgesAlone() {
+        for kept in [nil, Self.again] {
+            var settings = Self.settings()
+            settings.setCircuit("Q1", recognised: "Q1", definition: Self.definition(kept))
+            #expect(settings.trackEdges == Self.edges)
+            settings.circuitID = nil
+            settings.setCircuit("Q1", recognised: "Q1", definition: Self.definition(kept))
+            #expect(settings.trackEdges == Self.edges && settings.circuitID == "Q1", "copied where it was recognised")
+            settings.setCircuit("Q2", recognised: "Q1", definition: Self.definition(kept))
+            #expect(settings.trackEdges == kept?.sanitised() && settings.circuitID == "Q2")
+        }
+        var cleared = Self.settings()
+        cleared.setCircuit(nil, recognised: "Q1", definition: nil)
+        #expect(cleared.trackEdges == nil && cleared.circuitID == nil)
+        cleared.setCircuit("Q1", recognised: "Q1", definition: Self.definition(Self.again))
+        #expect(cleared.trackEdges == Self.again.sanitised(), "chosen for a file that had none")
+    }
+
+    /// The copy is kept for a file that goes back to laps.
+    @Test func aFileTimedInRunsHasNoRoad() {
+        var settings = Self.settings()
+        #expect(settings.roadEdges == Self.edges)
+        settings.lapLine = LapLineSpec(latitude: 47, longitude: 11, headingDegrees: 0)
+        settings.runFinishLine = LapLineSpec(latitude: 47.1, longitude: 11, headingDegrees: 0)
+        #expect(settings.roadEdges == nil && settings.trackEdges == Self.edges)
+    }
+}
+
 // MARK: - What the inspector says
 
 extension TrackRoadModelTests {

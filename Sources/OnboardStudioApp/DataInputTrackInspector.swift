@@ -186,10 +186,11 @@ extension DataInputInspector {
     }
 
     func setCircuit(_ id: String?) {
+        let recognised = editor.circuit(for: input.id)?.circuit.id
         update(id == nil ? "Clear Circuit" : "Set Circuit") {
-            $0.circuitID = id
             // The edges are that place's and no other's.
-            $0.takeEdges(of: editor.circuitDefinition(id, configuration: $0.configuration))
+            $0.setCircuit(
+                id, recognised: recognised, definition: editor.circuitDefinition(id, configuration: $0.configuration))
         }
     }
 

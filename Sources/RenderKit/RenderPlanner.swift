@@ -224,7 +224,7 @@ public enum RenderPlanner {
                 return TrackMapRenderer(
                     context: context, params: params, second: second,
                     background: request.flatMap { mapBackgrounds[$0] }, ramp: mapColorRamp,
-                    edges: dataInputID.flatMap(project.input)?.dataSettings?.trackEdges)
+                    edges: dataInputID.flatMap(project.input)?.dataSettings?.roadEdges)
             }
             return renderer(for: object.kind.filling(details), context: context, image: image)
         }

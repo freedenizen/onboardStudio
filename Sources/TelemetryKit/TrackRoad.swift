@@ -24,9 +24,13 @@ public struct TrackRoad: Sendable {
     /// The longest stretch without an edge that is still road when it is known either side: where a
     /// perpendicular passed between two points of it, and not where nobody could see it.
     static let bridgedMeters = 20.0
-    /// How far beyond an edge the car can have been and still be on this road: a wheel on the grass and the
-    /// GPS's own error, and less than the way to a pit lane.
-    static let besideMeters = 10.0
+    /// How far beyond an edge nobody is on this road any more, however short a time they are there.
+    static let offMeters = 10.0
+    /// How far beyond an edge the GPS alone can put a car that is on the road.
+    static let errorMeters = 3.0
+    /// How long a car stays further than that beyond an edge, along its way, before it is on a road of its own:
+    /// one that ran wide is back sooner, and a pit lane goes on, though a wall may be all there is between.
+    static let ownRoadMeters = 100.0
     /// How far along the road a place is looked for from where the lap's distance puts it.
     static let searchMeters = 100.0
 
@@ -93,13 +97,35 @@ public struct TrackRoad: Sendable {
     /// How much of the lap has road, 0 to 1.
     public var share: Double { Double(sides.count { $0 != nil }) / Double(max(1, sides.count)) }
 
-    /// Whether the road is where a car was at `point`: on it, or as near it as a lap can be and still be
-    /// said to be on it. `false` in the pit lane and wherever no road is known.
-    public func covers(_ point: GeoPoint) -> Bool {
-        let near = model.nearest(to: model.plane.point(latitude: point.latitude, longitude: point.longitude))
-        let index = Int((near.distance / Self.stepMeters).rounded()) % max(1, sides.count)
-        guard let sides = sides[index] else { return false }
-        return near.lateral >= -sides.left - Self.besideMeters && near.lateral <= sides.right + Self.besideMeters
+    /// The parts of a car's way, `trace`, that this road is not the picture of: the pit lane, the paddock, and
+    /// wherever no road is known. Each begins at the last place between the edges and ends at the next one, so
+    /// that a line drawn along it leaves the road and comes back to it.
+    ///
+    /// A whole departure is judged at once. One place says little: a few metres beyond an edge is a car run
+    /// wide, the GPS, or the pit lane behind a wall, and how long it lasts tells them apart.
+    public func departures(of trace: [GeoPoint]) -> [Range<Int>] {
+        let places = trace.map { model.plane.point(latitude: $0.latitude, longitude: $0.longitude) }
+        let beyond = places.map(metresBeyond)
+        return beyond.indices.split { beyond[$0] == 0 }.compactMap { run in
+            guard let first = run.first, let last = run.last else { return nil }
+            let isGone = run.contains { (beyond[$0] ?? .infinity) > Self.offMeters }
+            let apart = run.dropFirst().reduce(0.0) { sum, index in
+                guard let from = beyond[index - 1], let to = beyond[index], min(from, to) > Self.errorMeters
+                else { return sum }
+                let step = places[index] - places[index - 1]
+                return sum + (step * step).sum().squareRoot()
+            }
+            guard isGone || apart > Self.ownRoadMeters else { return nil }
+            return max(0, first - 1)..<min(trace.count, last + 2)
+        }
+    }
+
+    /// How far beyond the nearer edge `point` is: 0 between them, and `nil` where no road is known.
+    private func metresBeyond(_ point: SIMD2<Double>) -> Double? {
+        guard let near = model.place(near: point) else { return nil }
+        let index = Int((near.distance / Self.stepMeters).rounded())
+        guard let sides = sides[model.isClosed ? index % sides.count : min(index, sides.count - 1)] else { return nil }
+        return max(0, -sides.left - near.lateral, near.lateral - sides.right)
     }
 
     /// Metres round the road of a place some lap passed `expected` metres round it; `expected` itself where

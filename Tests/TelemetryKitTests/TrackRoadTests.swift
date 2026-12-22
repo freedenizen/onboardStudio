@@ -54,8 +54,8 @@ struct TrackRoadTests {
         // One piece, across the start/finish line, in the order it is driven.
         let piece = try #require(road.pieces.first)
         #expect(road.pieces.count == 1 && piece[0].distance > 380 && (piece.last?.distance ?? 0) < 260)
-        #expect(!road.covers(Self.place(Self.stadium, 320, right: 0)))
-        #expect(road.covers(Self.place(Self.stadium, 200, right: 0)))
+        #expect(Self.departures(from: road, along: 100...240) { _ in 0 }.isEmpty)
+        #expect(Self.departures(from: road, along: 300...340) { _ in 0 } == [0..<21])
     }
 
     /// Between two of its points an edge goes on, up to the longest step; beyond that nobody knows it.
@@ -94,16 +94,6 @@ struct TrackRoadTests {
         #expect(road.pieces.map { $0.map(\.right) } == sure.pieces.map { $0.map(\.right) })
     }
 
-    @Test func aCarInThePitLaneIsNotOnTheRoad() throws {
-        let road = try #require(
-            TrackRoad(session: Self.session, edges: TrackModelTests.edges(of: Self.stadium)))
-        for station in [50.0, 300, 600] {
-            #expect(road.covers(Self.place(Self.stadium, station, right: 0)))
-            #expect(road.covers(Self.place(Self.stadium, station, right: 9)), "a wheel off, and the GPS's error")
-            #expect(!road.covers(Self.place(Self.stadium, station, right: -25)))
-        }
-    }
-
     @Test func thereIsNoneWithoutALapOrBesideAnotherCircuit() {
         let edges = TrackModelTests.edges(of: Self.stadium)
         var lapless = Self.session
@@ -124,5 +114,70 @@ struct TrackRoadTests {
             #expect(place.time >= lap.start && place.time <= end)
             #expect(abs((place.time - lap.start) * 30 - place.distance) < 1, "30 m/s")
         }
+    }
+}
+
+// MARK: - Leaving the road
+
+extension TrackRoadTests {
+    /// Where a car driven along `stations`, a place every 2 m, `right` metres right of the middle of the
+    /// stadium's 12 m, is not on `road`.
+    static func departures(
+        from road: TrackRoad, along stations: ClosedRange<Double>, right: (Double) -> Double
+    ) -> [Range<Int>] {
+        road.departures(
+            of: stride(from: stations.lowerBound, through: stations.upperBound, by: 2).map {
+                place(stadium, $0, right: right($0))
+            })
+    }
+
+    static func road() throws -> TrackRoad {
+        try #require(TrackRoad(session: session, edges: TrackModelTests.edges(of: stadium)))
+    }
+
+    /// `metres` right between `stations`, with 40 m to get there and to come back.
+    static func aside(_ metres: Double, _ stations: ClosedRange<Double>) -> (Double) -> Double {
+        { station in
+            let away = min(1, (station - stations.lowerBound) / 40, (stations.upperBound - station) / 40)
+            return metres * max(0, away)
+        }
+    }
+
+    /// From the last place between the edges to the first one back, however far out it goes.
+    @Test func thePitLaneRunsOntoTheRoadAtBothEnds() throws {
+        for lane in [25.0, 60, -25] {
+            let right = Self.aside(lane, 20...300)
+            let runs = Self.departures(from: try Self.road(), along: 0...320, right: right)
+            let run = try #require(runs.first)
+            let offsets = (0...160).map { abs(right(Double($0) * 2)) }
+            #expect(runs.count == 1)
+            #expect(offsets[run.lowerBound] <= 6.3 && offsets[run.lowerBound + 1] > 5.7, "the edge is 6 m out")
+            #expect(offsets[run.upperBound - 1] <= 6.3 && offsets[run.upperBound - 2] > 5.7)
+        }
+    }
+
+    /// 4 m beyond the edge all the way: a wall is all there is between.
+    @Test func thePitLaneBehindAWallIsNotTheRoad() throws {
+        for lane in [10.0, -10] {
+            let runs = Self.departures(from: try Self.road(), along: 0...320, right: Self.aside(lane, 20...300))
+            #expect(runs.count == 1 && (runs.first?.count ?? 0) > 110)
+        }
+    }
+
+    @Test func aCarThatRanWideIsOnTheRoad() throws {
+        let road = try Self.road()
+        #expect(Self.departures(from: road, along: 0...320) { _ in 5 }.isEmpty)
+        #expect(Self.departures(from: road, along: 0...320, right: Self.aside(13, 100...220)).isEmpty, "7 m off")
+        #expect(Self.departures(from: road, along: 0...320) { _ in 8.5 }.isEmpty, "the GPS's error, all the way")
+        #expect(!Self.departures(from: road, along: 0...320, right: Self.aside(20, 100...200)).isEmpty, "gone")
+    }
+
+    /// Hundreds of metres from any piece of the road, which begins with edges.
+    @Test func farFromTheLapIsNotTheRoad() throws {
+        for metres in [100.0, 300, 900, 5_000] {
+            #expect(Self.departures(from: try Self.road(), along: 0...40) { _ in metres } == [0..<21])
+        }
+        #expect(Self.departures(from: try Self.road(), along: 0...40) { _ in -900 } == [0..<21])
+        #expect(try Self.road().departures(of: []).isEmpty)
     }
 }

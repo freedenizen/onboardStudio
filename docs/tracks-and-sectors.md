@@ -121,8 +121,15 @@ writes the edges and nothing else ([below](#definitions-that-ship-with-the-app-5
 (`takeEdges(of:)`), as the turns are, so a video renders the same without this Mac's track library. When the
 library's differ (`edgesDiffer(from:)`: other places, or other stretches that are uncertain; a new date or
 source alone is no difference) the inspector offers them (`CircuitEdgesOffer`), and nothing takes them unasked.
-`TrackRoad` lays the copy along the reference lap and holds only the stretches where both sides are real. It
-never uses Replay's estimate, nor the width Replay gives a road so that every lap fits on it.
+An import takes the file's edges when it has some and leaves the project's otherwise (`takeImported`), and
+choosing the circuit a file is already at changes none (`setCircuit`); a move to another circuit or
+configuration takes that one's.
+
+`TrackRoad` lays the copy along the reference lap and holds only the stretches where both sides are real, with
+gaps of up to 20 m between them joined. It never uses Replay's estimate, nor the width Replay gives a road so
+that every lap fits on it. A trace keeps its line where it leaves the road (`departures(of:)`): anywhere no road
+is known or the car went more than 10 m beyond an edge, and where it stayed more than 3 m beyond for over 100 m,
+which is a pit lane behind a wall and not a car that ran wide. A file timed in runs has no road (`roadEdges`).
 
 The inspector shows the match with its distance and its runner-up, says so when the match is not
 confident, and offers *Not This Circuit* and a search box. Nothing is insisted on.

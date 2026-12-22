@@ -8,8 +8,10 @@ struct RoadCircuit {
     /// Metres across, near enough.
     var across = 700.0
     var laps = 3
-    /// Whether the last lap leaves the road along the bottom for a pit lane 40 m outside it.
-    var pits = false
+    /// How far outside the middle of the road the last lap goes along the bottom, down a pit lane.
+    var pitLane: Double?
+    /// Whether the car then goes half a kilometre straight out from the start/finish line.
+    var paddock = false
     static let speed = 40.0
     static let plane = TrackModel.Plane(latitude0: 46, longitude0: 8)
 
@@ -55,11 +57,15 @@ struct RoadCircuit {
             for index in 0..<perLap {
                 let turn = Double(index) / Double(perLap)
                 var right = 3.5 * sin(6 * .pi * turn) + Double(lap) * 0.4
-                if pits, lap == laps - 1, (0.1...0.28).contains(turn) { right = -40 }
+                if let pitLane, lap == laps - 1, (0.1...0.28).contains(turn) {
+                    let away = min(1, (turn - 0.1) / 0.02, (0.28 - turn) / 0.02)
+                    right += (-pitLane - right) * away * away * (3 - 2 * away)
+                }
                 points.append(point(turn, right: right))
             }
         }
         points.append(points[0])
+        if paddock { points += (1...50).map { point(0, right: -10 * Double($0)) } }
         // Slower in lap 2, and in the bends of every lap, so that a lap gains and loses on another.
         var (distances, times) = ([0.0], [0.0])
         for index in 1..<points.count {
@@ -88,6 +94,8 @@ struct RoadCircuit {
 
     private func speed(_ index: Int, of count: Int, lap: Int) -> Double {
         let turn = Double(index) / Double(count)
+        // Slow enough in the pit lane that it is never the reference lap.
+        if pitLane != nil, lap == laps - 1, (0.1...0.28).contains(turn) { return Self.speed / 3 }
         return Self.speed * (1 + 0.45 * cos(6 * .pi * turn)) * (lap == 1 ? 0.97 + 0.02 * sin(4 * .pi * turn) : 1)
     }
 }

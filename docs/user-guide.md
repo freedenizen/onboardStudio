@@ -1597,14 +1597,19 @@ do, on every map.
 The road is the tarmac between the circuit's [measured edges](#the-tracks-edges), which the Logbook reads off
 the circuit's aerial photo. No photo is drawn: only where the edges are. A project takes a copy of them when
 you add a data file driven at the circuit or choose the file's circuit, so its video looks the same on another
-Mac, with no network and with nothing in that Mac's Logbook.
+Mac, with no network and with nothing in that Mac's Logbook. A camera's own telemetry (**Use Embedded GPS**)
+takes nothing of its circuit when it is added, so its edges are offered instead: click **Use the Circuit's
+Edges** in the same section.
 
 Where there are no edges to use, the switch is off and the line under it says why: the data file has no circuit,
 the circuit's edges have not been measured, or the file has no complete lap to lay them along. To get them,
-select the circuit in the Logbook and click **Track Edges…**.
+select the circuit in the Logbook and click **Track Edges…**. A file timed in runs draws its line, as its course
+is not the circuit.
 
 **Only measured edges are road.** Along a stretch where one side or the other is not known the map draws its
-line, and so it does in the pit lane and the paddock. The section says how much of the lap has both edges. A
+line. The one exception is a gap of up to 20 m between two measured places, which is joined up. The way through
+the pit lane and the paddock is a line too, from where the car left the road to where it came back; a car that
+only ran wide gets none. The section says how much of the lap has both edges. A
 stretch the measuring was not sure of is drawn as road like the rest, as nobody watching the video could act on
 the doubt; the section says there are some, and **Track Edges…** in the Logbook is where to look at them.
 
@@ -1625,8 +1630,9 @@ The map's other settings work on the road:
 When the circuit's edges change in the Logbook — measured again, put right by hand or removed — a project keeps
 the ones it has, so a video you have made does not change by itself. The **Road** section, and the data file's
 **Track** section, say so and offer **Use the Circuit's Edges**, or **Remove This Project's Edges** where the
-Logbook has none. Either is one step, and **Edit ▸ Undo** takes it back. A project saved by an earlier version
-has no edges and draws what it always drew, until you take the circuit's the same way.
+Logbook has none. Either is one step, and **Edit ▸ Undo** takes it back. **Import Track Definition…** changes
+a project's edges when the file you choose has some, and otherwise leaves them. A project saved by an earlier
+version has no edges and draws what it always drew, until you take the circuit's the same way.
 
 #### A track map saved with an Apple Maps picture
 

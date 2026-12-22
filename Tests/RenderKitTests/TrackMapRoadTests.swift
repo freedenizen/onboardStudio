@@ -116,6 +116,27 @@ struct TrackMapRoadTests {
         try GoldenImage.assertMatches(try Self.frame(overlay), named: "trackmap-road")
     }
 
+    /// Edges copied while the file was timed in laps are no road for one timed in runs, as its inspector says.
+    @Test func aFileTimedInRunsHasNoRoad() throws {
+        func image(_ change: (inout DataInputSettings) -> Void) throws -> CGImage {
+            var settings = DataInputSettings()
+            settings.trackEdges = Self.edges
+            settings.lapLine = LapLineSpec(latitude: 46, longitude: 8, headingDegrees: 0)
+            change(&settings)
+            let data = Input(label: "d", source: MediaReference(path: "x.csv"), kind: .data(settings))
+            let map = DisplayObject(label: "Map", inputID: data.id, frame: .full, kind: .trackMap(Self.params()))
+            let project = Project(inputs: [data], displayObjects: [map])
+            let overlay = try #require(RenderPlanner.overlays(for: project, sessions: [data.id: Self.session]).first)
+            return try Self.image(overlay)
+        }
+        let line = try image { $0.trackEdges = nil }
+        let runs = try image {
+            $0.runFinishLine = LapLineSpec(latitude: 46.001, longitude: 8, headingDegrees: 0)
+        }
+        #expect(Self.same(runs, line))
+        #expect(!Self.same(try image { _ in }, line), "and in laps it has one")
+    }
+
     // MARK: - The road
 
     @Test func theRoadBetweenItsEdges() throws {
@@ -256,11 +277,39 @@ extension TrackMapRoadTests {
     /// The way to the pits is not between the edges: the line stays, and runs onto the road at both ends.
     @Test func thePitLaneIsStillALine() throws {
         var circuit = Self.circuit
-        circuit.pits = true
-        let panel = Self.renderer(
-            Self.params { $0.trace = .wholeSession }, session: circuit.session, edges: circuit.edges())
+        circuit.pitLane = 40
+        let panel = Self.wholeSession(circuit)
         try GoldenImage.assertMatches(try Self.frame(panel), named: "trackmap-road-pit-lane")
-        #expect(try #require(Self.road(of: panel, size: 300)).lines.count == 1)
+        let lines = try #require(Self.road(of: panel, size: 300)).lines
+        #expect(lines.count == 1, "\(lines)")
+    }
+
+    /// So does one 5 m from the road all the way, behind a wall.
+    @Test func thePitLaneBehindAWallIsStillALine() throws {
+        var circuit = Self.circuit
+        circuit.pitLane = 15
+        let lines = try #require(Self.road(of: Self.wholeSession(circuit), size: 300)).lines
+        #expect(lines.count == 1 && (lines.first?.count ?? 0) > 60)
+    }
+
+    /// Far from any road, a trace is as much a line as beside it.
+    @Test func theWayToThePaddockIsStillALine() throws {
+        var circuit = Self.circuit
+        circuit.paddock = true
+        let panel = Self.wholeSession(circuit)
+        let projection = try #require(panel.projection)
+        #expect(try #require(Self.road(of: panel, size: 300)).lines.last?.upperBound == projection.points.count)
+        let frame = try Self.frame(panel, at: 1)
+        for metres in [150.0, 250, 450] {
+            let place = RoadCircuit.plane.coordinate(at: circuit.point(0, right: -metres))
+            let at = projection.point(
+                latitude: place.latitude, longitude: place.longitude, in: CGRect(x: 0, y: 0, width: 300, height: 300))
+            #expect(PixelBuffers.pixel(in: frame, x: Int(at.x), y: Int(at.y)).r > 200, "\(metres) m away")
+        }
+    }
+
+    static func wholeSession(_ circuit: RoadCircuit) -> TrackMapRenderer {
+        renderer(params { $0.trace = .wholeSession }, session: circuit.session, edges: circuit.edges())
     }
 
     /// The picture is kept by what it was drawn from, the edges among it.

@@ -134,19 +134,12 @@ extension EditorModel {
             statusMessage = "Could not read that track definition: \(error.localizedDescription)"
             return
         }
-        // Kept first: a file without edges leaves the ones the circuit has (#918).
         try? trackLibrary.saveImported(definition)
-        let kept = trackLibrary.definition(id: definition.id) ?? definition
+        let kept = trackLibrary.definition(id: definition.id)
+        let recognised = circuit(for: id)?.circuit.id
         updateInput(id, name: "Import Track Definition") {
             guard case .data(var settings) = $0.kind else { return }
-            if let circuitID = definition.circuitID { settings.circuitID = circuitID }
-            if let line = definition.startFinish { settings.lapLine = line }
-            settings.sectors = definition.sectors
-            settings.cornerLabels = definition.cornerLabels
-            settings.turnNames = definition.turnNames
-            settings.turnsSetByHand = definition.turnsSetByHand
-            settings.configuration = definition.configuration
-            settings.takeEdges(of: kept)
+            settings.takeImported(definition, kept: kept, recognised: recognised)
             $0.kind = .data(settings)
         }
         statusMessage = "Imported \(definition.name) and kept it for next time."
