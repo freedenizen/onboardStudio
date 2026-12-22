@@ -117,7 +117,10 @@ extension ReplayModel {
         followed = keepFollowing
         scene = field.map { TrackScene(field: $0, ground: ground?.ground, previous: scene) }
         scene?.showsPhoto = showsPhoto
+        // The camera in use has not changed, so the new scene opens on it and does not travel there.
+        scene?.blendsCameraChanges = false
         scene?.set(camera: camera, following: followed)
+        scene?.blendsCameraChanges = blendsCameraChanges
         time = min(time, field?.duration ?? 0)
         scene?.apply(time: time, dt: 1)
     }
