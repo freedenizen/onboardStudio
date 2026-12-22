@@ -90,6 +90,50 @@ struct ReplayMeshTests {
         #expect(KerbMesh.make(track: Self.trackWithoutKerbs()).vertexCount == 0)
     }
 
+    /// A road at a circuit's real edges (#918) is a sound strip, round a hairpin too: a line of 11 m
+    /// radius with its edge 8 m inside it.
+    @Test func aRoadAtRealEdgesDoesNotFoldRoundAHairpin() throws {
+        let (straight, radius) = (120.0, 11.0)
+        let lap = 2 * straight + 2 * .pi * radius
+        /// Clockwise round two straights and two hairpins, `out` metres outside the line.
+        func point(_ along: Double, out: Double) -> SIMD2<Double> {
+            let half = along.truncatingRemainder(dividingBy: lap / 2)
+            let far = along.truncatingRemainder(dividingBy: lap) >= lap / 2
+            let angle = max(0, half - straight) / radius
+            let place = SIMD2(
+                min(half, straight) + (radius + out) * sin(angle), (radius + out) * cos(angle))
+            return far ? SIMD2(straight - place.x, -place.y) : place
+        }
+        let plane = TrackModel.Plane(latitude0: 47, longitude0: 11)
+        func places(out: Double, step: Double) -> [GeoPoint] {
+            stride(from: 0, to: lap, by: step).map {
+                let place = plane.coordinate(at: point($0, out: out))
+                return GeoPoint(latitude: place.latitude, longitude: place.longitude)
+            }
+        }
+        let line = places(out: 0, step: 1)
+        let times = line.indices.map { Double($0) / 20 }
+        func channel(_ role: ChannelRole, _ unit: TelemetryUnit, _ values: [Double]) -> Channel {
+            Channel(role: role, name: "\(role)", unit: unit, times: times, values: values)
+        }
+        let session = TelemetrySession(
+            info: SessionInfo(sourceFormat: "synthetic"),
+            channels: [
+                channel(.latitude, .degrees, line.map(\.latitude)),
+                channel(.longitude, .degrees, line.map(\.longitude)),
+                channel(.distance, .meters, line.indices.map(Double.init)),
+            ], laps: [Lap(number: 1, start: 0, end: times[times.count - 1], isComplete: true)])
+        let reference = try #require(LapProfile(lap: session.laps[0], in: session))
+        let edges = TrackEdges(
+            left: places(out: 5, step: 3), right: places(out: -8, step: 3), source: .init(kind: .drawn))
+        let track = try #require(TrackModel.make(reference: reference, edges: edges))
+        #expect(abs(track.samples[10].leftWidth - 5) < 0.1 && abs(track.samples[10].rightWidth - 8) < 0.1)
+        let mesh = RoadMesh.make(track: track)
+        #expect(mesh.positions.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
+        #expect(mesh.normals.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite })
+        #expect(Self.facesUp(mesh), "a folded quad faces down")
+    }
+
     /// Whether every triangle is wound counter-clockwise seen from above.
     static func facesUp(_ mesh: MeshArrays) -> Bool {
         stride(from: 0, to: mesh.indices.count, by: 3).allSatisfy { first in

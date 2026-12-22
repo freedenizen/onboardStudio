@@ -227,7 +227,8 @@ extension TrackModelTests {
         // What was driven is on the road everywhere, the smoothing notwithstanding.
         let laps = Self.profiles(of: session)
         let distances = track.samples.indices.map { Double($0) * track.stepMeters }
-        let corridor = TrackModel.corridor(of: laps[0], laps: laps, at: distances, options: .init())
+        let offsets = TrackModel.offsets(of: laps, from: laps[0], at: distances, options: .init())
+        let corridor = TrackModel.corridor(offsets: offsets, options: .init())
         for (sample, driven) in zip(track.samples, corridor) {
             #expect(sample.leftWidth >= -driven.left - 1e-9 && sample.rightWidth >= driven.right - 1e-9)
         }

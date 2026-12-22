@@ -24,10 +24,10 @@ extension TrackModel {
 
     /// The road at each distance, but for what a bend's radius allows (`limited`).
     static func edges(
-        of reference: LapProfile, laps: [LapProfile], corners: [Corner], at distances: [Double], options: Options
+        of reference: LapProfile, offsets: [[Double]], corners: [Corner], at distances: [Double], options: Options
     ) -> [Span] {
         let step = distances.count > 1 ? distances[1] - distances[0] : options.stepMeters
-        let corridor = corridor(of: reference, laps: laps, at: distances, options: options)
+        let corridor = corridor(offsets: offsets, options: options)
         let width = circuitWidth(corridor: corridor, options: options)
         let positions = linePositions(for: corners, at: distances, lap: reference.lengthMeters, options: options)
         let road = zip(positions, corridor).map { position, driven in
@@ -43,23 +43,35 @@ extension TrackModel {
     /// The strip the laps drove at each distance, half a car added either side: out to the furthest
     /// lap that another came near, so that one by itself off the road does not make road of it. The
     /// line itself is always in it; with no lap to measure it is the line alone.
-    static func corridor(of reference: LapProfile, laps: [LapProfile], at distances: [Double], options: Options)
-        -> [Span]
+    static func corridor(offsets: [[Double]], options: Options) -> [Span] {
+        offsets.map { offsets in
+            var (low, high) = (offsets.first, offsets.last)
+            if offsets.count >= options.lapsNeedingSupport {
+                let near = supported(offsets, within: options.lapSupportMeters)
+                (low, high) = (near?.low, near?.high)
+            }
+            return Span(left: min(low ?? 0, 0) - options.edgeMargin, right: max(high ?? 0, 0) + options.edgeMargin)
+        }
+    }
+
+    /// How far right of the line each lap ran at each distance, metres, in order.
+    static func offsets(of laps: [LapProfile], from reference: LapProfile, at distances: [Double], options: Options)
+        -> [[Double]]
     {
         let matches = laps.compactMap {
             PositionMatcher.match(lap: $0, reference: reference, tolerance: options.matchToleranceMeters)?.lateral
         }
         return distances.map { distance in
             let gridIndex = Int((distance / reference.stepMeters).rounded())
-            let offsets = matches.map { $0[min(gridIndex, $0.count - 1)] }.sorted()
-            var (low, high) = (offsets.first, offsets.last)
-            if offsets.count >= options.lapsNeedingSupport {
-                // In order, the nearest lap to one is next to it.
-                let near = zip(offsets, offsets.dropFirst()).filter { $1 - $0 <= options.lapSupportMeters }
-                (low, high) = (near.first?.0, near.last?.1)
-            }
-            return Span(left: min(low ?? 0, 0) - options.edgeMargin, right: max(high ?? 0, 0) + options.edgeMargin)
+            return matches.map { $0[min(gridIndex, $0.count - 1)] }.sorted()
         }
+    }
+
+    /// The furthest of `sorted` either way that another is within `metres` of; `nil` when none is.
+    static func supported(_ sorted: [Double], within metres: Double) -> (low: Double, high: Double)? {
+        // In order, the nearest to one is next to it.
+        let near = zip(sorted, sorted.dropFirst()).filter { $1 - $0 <= metres }
+        return near.first.flatMap { first in near.last.map { (first.0, $0.1) } }
     }
 
     /// One width for the whole lap, as circuits state it: the usual one, or more where the laps

@@ -107,12 +107,13 @@ extension EditorModel {
             halfWidthMeters: line.halfWidthMeters, headingToleranceDegrees: line.headingToleranceDegrees)
     }
 
-    /// Writes this input's circuit, line, sectors and corner names to a file to hand to someone.
+    /// Writes this input's circuit, line, sectors and corner names, and the circuit's edges when it
+    /// has them (#918), to a file to hand to someone.
     func exportTrackDefinition(for id: InputID) {
         guard let definition = trackDefinition(for: id) else { return }
         guard let url = OpenPanels.chooseTrackDestination(suggestedName: definition.name) else { return }
         do {
-            try TrackLibrary.write(definition, to: url)
+            try TrackLibrary.write(trackLibrary.forSharing(definition), to: url)
             statusMessage = "Exported \(definition.name)."
         } catch {
             statusMessage = "Could not export the track: \(error.localizedDescription)"
@@ -144,7 +145,7 @@ extension EditorModel {
             settings.configuration = definition.configuration
             $0.kind = .data(settings)
         }
-        try? trackLibrary.save(definition)
+        try? trackLibrary.saveImported(definition)
         statusMessage = "Imported \(definition.name) and kept it for next time."
     }
 

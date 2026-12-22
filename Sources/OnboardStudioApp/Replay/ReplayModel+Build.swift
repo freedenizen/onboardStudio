@@ -8,6 +8,30 @@ import TelemetryKit
 extension ReplayModel {
     // MARK: - Building the replay
 
+    /// What a road is built from: the session whose laps measure it, and its circuit's real edges.
+    struct RoadKey: Equatable {
+        var home: String
+        var edges: TrackEdges?
+    }
+
+    /// The edges the circuit keyed `key` has in the library; `nil` at no known circuit.
+    nonisolated static func edges(at key: String, in library: TrackLibrary) -> TrackEdges? {
+        key.isEmpty ? nil : library.definition(id: key)?.edges
+    }
+
+    /// A track definition was saved or removed (#918): the road is built again if its edges are not
+    /// the ones it was built with. A plan or a turn's name changes nothing here.
+    func trackDefinitionsChanged() {
+        guard !groups.isEmpty else { return }
+        let (key, library, myGeneration) = (definitionKey, TrackLibrary.app, generation)
+        Task { @MainActor in
+            let edges = await Task.detached { Self.edges(at: key, in: library) }.value
+            // A build begun since then reads the definition as it is now.
+            guard generation == myGeneration, isBuilding || track?.key.edges != edges else { return }
+            rebuild()
+        }
+    }
+
     /// Reads in any session a chosen lap needs, then builds the road and the field off the main
     /// actor and the scene on it. A later call supersedes an earlier one.
     func rebuild() {
@@ -45,16 +69,20 @@ extension ReplayModel {
                 finishBuild(nil, problem: nil, generation: myGeneration)
                 return
             }
-            let cachedTrack = track?.key == homeGroup.id ? track?.model : nil
+            let (key, library, cached) = (definitionKey, TrackLibrary.app, track)
             let bestLapNumber = homeGroup.bestLapNumber
             let sessions = picks.map {
                 ReplayPick(
                     groupID: $0.group.id, title: $0.group.title, subtitle: $0.group.subtitle, session: $0.group.session,
                     number: $0.choice.number, isHome: $0.group.isHome)
             }
-            let built = await Task.detached(priority: .userInitiated) { () -> (track: TrackModel, laps: [ReplayLap])? in
-                Self.build(
-                    home: homeSession, bestLapNumber: bestLapNumber, picks: sessions, cachedTrack: cachedTrack)
+            let homeID = homeGroup.id
+            let (roadKey, built) = await Task.detached(priority: .userInitiated) {
+                let roadKey = RoadKey(home: homeID, edges: Self.edges(at: key, in: library))
+                let built = Self.build(
+                    home: homeSession, bestLapNumber: bestLapNumber, picks: sessions, edges: roadKey.edges,
+                    cachedTrack: cached?.key == roadKey ? cached?.model : nil)
+                return (roadKey, built)
             }.value
             guard generation == myGeneration else { return }
             guard let built else {
@@ -63,7 +91,7 @@ extension ReplayModel {
                     generation: myGeneration)
                 return
             }
-            track = (homeGroup.id, built.track)
+            track = (roadKey, built.track)
             finishBuild(ReplayField(track: built.track, laps: built.laps), problem: nil, generation: myGeneration)
         }
     }
@@ -84,9 +112,9 @@ extension ReplayModel {
     /// The channels a lap's profile needs to be shown.
     nonisolated private static let shownRoles = LapProfile.defaultRoles + [.altitude]
 
-    /// The road from the home session's laps, the laps chosen on it.
+    /// The road from the home session's laps and its circuit's `edges`, the laps chosen on it.
     nonisolated static func build(
-        home: TelemetrySession, bestLapNumber: Int?, picks: [ReplayPick], cachedTrack: TrackModel?
+        home: TelemetrySession, bestLapNumber: Int?, picks: [ReplayPick], edges: TrackEdges?, cachedTrack: TrackModel?
     ) -> (track: TrackModel, laps: [ReplayLap])? {
         var profiles: [(profile: LapProfile, pick: ReplayPick)] = []
         for pick in picks {
@@ -103,7 +131,7 @@ extension ReplayModel {
             guard
                 let made = road(
                     of: home, bestLapNumber: bestLapNumber,
-                    profiled: Dictionary(homeLaps, uniquingKeysWith: { first, _ in first }))
+                    profiled: Dictionary(homeLaps, uniquingKeysWith: { first, _ in first }), edges: edges)
             else { return nil }
             track = made
         }
@@ -121,10 +149,11 @@ extension ReplayModel {
     /// The road along the home session's best lap, measured from every complete lap of the session
     /// (#917): the laps on offer in the list, shown or not, so that which were ticked first does not
     /// decide where the road is. Other sessions do not measure it, as each one's GPS has an offset of
-    /// its own. `profiled` are laps already read, by number, so none is read twice.
-    nonisolated static func road(of home: TelemetrySession, bestLapNumber: Int?, profiled: [Int: LapProfile])
-        -> TrackModel?
-    {
+    /// its own. `profiled` are laps already read, by number, so none is read twice. Where the circuit
+    /// has real `edges` the road ends at them (#918).
+    nonisolated static func road(
+        of home: TelemetrySession, bestLapNumber: Int?, profiled: [Int: LapProfile], edges: TrackEdges?
+    ) -> TrackModel? {
         let laps = completeLaps(of: home)
         guard
             let best = laps.first(where: { $0.number == bestLapNumber })
@@ -135,7 +164,7 @@ extension ReplayModel {
         let others = laps.filter { $0.number != best.number }.compactMap {
             profiled[$0.number] ?? profile(of: $0, in: home, roles: [])
         }
-        return TrackModel.make(reference: reference, laps: [reference] + others)
+        return TrackModel.make(reference: reference, laps: [reference] + others, edges: edges)
     }
 
     nonisolated static func profile(of lap: Lap, in session: TelemetrySession, roles: [ChannelRole]) -> LapProfile? {
