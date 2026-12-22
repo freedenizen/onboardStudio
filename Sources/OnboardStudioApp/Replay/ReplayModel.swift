@@ -61,6 +61,14 @@ struct ReplayHUD: Equatable {
 @MainActor @Observable final class ReplayModel {
     static let shared = ReplayModel()
 
+    private init() {
+        definitionsObserver = NotificationCenter.default.addObserver(
+            forName: .trackDefinitionsChanged, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.trackDefinitionsChanged() }
+        }
+    }
+
     private(set) var kind: ReplaySourceKind = .frontProject
     var groups: [ReplaySessionGroup] = []
     private(set) var chosen: [String] = []
@@ -82,8 +90,14 @@ struct ReplayHUD: Equatable {
         didSet { scene?.set(camera: camera, following: followed) }
     }
 
-    var track: (key: String, model: TrackModel)?
+    /// The road drawn, kept for as long as what it was built from is the same.
+    var track: (key: RoadKey, model: TrackModel)?
     var generation = 0
+    /// What the home session's circuit and configuration are kept under in the track library, whose
+    /// definition may have the road's edges (#918); empty at no known circuit.
+    private(set) var definitionKey = ""
+    /// Hears a track definition saved or removed, wherever it was (#918).
+    @ObservationIgnored private var definitionsObserver: (any NSObjectProtocol)?
 
     var hasSource: Bool { !groups.isEmpty || isLoading || problem != nil }
     var duration: Double { field?.duration ?? 0 }
@@ -119,6 +133,9 @@ struct ReplayHUD: Equatable {
                     lapMarks: Self.lapMarks(of: other, in: editor.project), isHome: false))
         }
         let key = LogbookReferences.circuitKey(for: input, session: session, entries: LogbookModel.shared.entries)
+        // The project's own configuration, which the logbook's key has only once the file is in it:
+        // another layout's edges would be another road.
+        definitionKey = editor.trackKey(for: input.id) ?? key
         let own = input.dataSettings?.logbookEntryID.flatMap { id in LogbookModel.shared.entries.first { $0.id == id } }
         groups += Self.logbookGroups(at: key, excluding: own?.file.contentHash)
         self.groups = groups
@@ -132,6 +149,7 @@ struct ReplayHUD: Equatable {
         reset()
         isLoading = true
         let key = LogbookFilter.circuitKey(of: entry)
+        definitionKey = key
         Task { @MainActor in
             guard let session = await LogbookModel.shared.session(for: entry) else {
                 isLoading = false
@@ -155,6 +173,7 @@ struct ReplayHUD: Equatable {
 
     private func reset() {
         groups = []
+        definitionKey = ""
         chosen = []
         problem = nil
         buildProblem = nil

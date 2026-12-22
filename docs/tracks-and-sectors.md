@@ -89,12 +89,24 @@ project made last month renders — a project-wide rule, and the reason
 the Coaching window last made at that circuit, written whenever the plan in a project changes and
 the circuit is recognised (`EditorModel.rememberPlan`), and read — never applied — when a project
 at the same circuit opens the Coaching window, as "Last time at Sonoma you planned to try…". It
-rides along when a definition is exported and imported. The walkthrough's **Save Plan** keeps a
+stays behind when a definition is exported, being the driver's own; one in a file that is imported is
+taken when the driver has none there (#923). The walkthrough's **Save Plan** keeps a
 plan for the circuit from the Logbook too, with no project (#458, `TrackLibrary.remember`): a
 circuit planned for the first time that way gets a definition holding the plan and nothing else.
 A definition with no start/finish, sectors or corner names (`TrackDefinition.hasGeometry` false —
 also what a file that brings its own laps leaves when its plan is remembered) is passed over when
 new data is set up, so the start/finish is still suggested from the trace, as with no definition.
+
+**A definition can carry the track's real edges** (#918): `TrackDefinition.edges`, a `TrackEdges` of
+the left and right edge of the tarmac as places in the world, in driving order, with where they came
+from. They belong to a configuration, as turn names do: each configuration's file has its own, and
+one never lends them to another. Replay draws its road at them ([replay.md](replay.md)). The app does
+not make them yet, so a file that has them is the only way in. Edges alone do not count as geometry
+(`hasGeometry`), since nothing a new file is set up with comes from them. A project knows nothing of
+them, nor of the plan and the credit, so what writes a definition from a project goes through
+`TrackLibrary.saveSetup`, which keeps all three (#923); `saveImported` takes a file's edges when it has
+some and keeps the driver's when it has none; `forSharing` puts them in an exported file; and
+`setEdges` sets or clears them alone, starting from the shipped definition when that is all there is.
 
 The inspector shows the match with its distance and its runner-up, says so when the match is not
 confident, and offers *Not This Circuit* and a search box. Nothing is insisted on.

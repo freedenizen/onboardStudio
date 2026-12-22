@@ -2386,7 +2386,10 @@ with kerbs over the elevation your logger recorded, from the session's own GPS �
 from a map, and a logger without altitude gets a flat road. The road's edges are an estimate, not a
 survey: it is about 12 m wide unless your laps used more, and it is placed by how a lap is driven, with
 your best lap at the outside edge into and out of each corner and at the inside edge at its apex. Every
-complete lap of the session helps to place it, shown or not. The session's three quickest laps
+complete lap of the session helps to place it, shown or not. A circuit's track definition file can now
+carry the real edges of the track, and where it does the road is drawn at them; Onboard Studio does not
+make them itself yet, so for now they come only in a file somebody gives you (**Import Track
+Definition…**). The session's three quickest laps
 start together, each painted on the tarmac in its own colour with a car and its name; the list
 on the left offers every complete lap and, under their own headings, the logbook's other
 sessions at the circuit — tick one and its lap joins the race. Each session's best lap is in the

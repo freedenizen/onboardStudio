@@ -5,13 +5,14 @@ import Foundation
 /// kerbs are, and the corners — what a 3D view draws, and what a replay needs to put a car *on*
 /// the road rather than somewhere near it.
 ///
-/// Nothing here comes from a map. The line is the reference lap's own, the elevation its altitude
+/// Nothing else here comes from a map. The line is the reference lap's own, the elevation its altitude
 /// channel smoothed (GPS altitude wanders by metres), the kerbs the corners `CornerDetector` finds.
 /// The line is a racing line and not the middle of the road, so each side has its own width (#917):
 /// the road is a circuit's usual width, placed so the line is at the outside edge into a corner, at
 /// the inside edge at its apex and at the outside edge again on the way out, and then moved or
 /// widened wherever the laps driven on it say otherwise. That is an estimate. Laps show only the
-/// tarmac somebody used, so the true width, and an edge nobody went near, are not in it (#918). A
+/// tarmac somebody used, so the true width, and an edge nobody went near, are not in it. Where the
+/// circuit's definition has its real edges (#918) the road is drawn at those instead. A
 /// circuit the catalogue knows and one it does not build the same way.
 public struct TrackModel: Sendable {
     /// Metres east and north of a fixed point: flat enough for a circuit, the same constants
@@ -111,6 +112,12 @@ public struct TrackModel: Sendable {
         public var elevationSmoothingMeters: Double = 80
         /// How far from the reference's line another lap may stray and still be the same road.
         public var matchToleranceMeters: Double = 30
+        /// How far to the side of the line a circuit's real edge is looked for, and how far out of step
+        /// with the lap the edge may come: round the outside of a bend it is longer.
+        public var edgeReachMeters: Double = 40
+        /// The furthest a real edge may be from the line. No road is this wide to one side; a damaged
+        /// edge can be. `maximumWidth` is for what laps suggest and does not hold a real edge in.
+        public var maximumRealSideWidth: Double = 30
 
         public init() {}
     }
@@ -132,9 +139,12 @@ public struct TrackModel: Sendable {
     /// where the road must be; the reference itself may be among them. They should be laps of the
     /// reference's own session, since each session's GPS has an offset of its own. `nil` without
     /// position.
-    public static func make(reference: LapProfile, laps: [LapProfile] = [], options: Options = Options())
-        -> TrackModel?
-    {
+    ///
+    /// `edges` are the circuit's real ones, when its definition has them (#918): the road ends there
+    /// wherever they are known, and is the estimate elsewhere.
+    public static func make(
+        reference: LapProfile, laps: [LapProfile] = [], edges known: TrackEdges? = nil, options: Options = Options()
+    ) -> TrackModel? {
         guard let latitudes = reference.latitude, let longitudes = reference.longitude, reference.count >= 4,
             reference.lengthMeters >= options.stepMeters * 4
         else { return nil }
@@ -147,9 +157,15 @@ public struct TrackModel: Sendable {
         guard let line = centreline(of: reference, at: distances, on: plane) else { return nil }
         let (ups, altitude0) = elevation(of: reference, at: distances, step: step, options: options)
         let corners = CornerDetector.corners(of: reference)
-        let edges = limited(
-            edges(of: reference, laps: laps, corners: corners, at: distances, options: options),
-            toTheInsideOf: line.headings, step: step, options: options)
+        let offsets = offsets(of: laps, from: reference, at: distances, options: options)
+        var road = edges(of: reference, offsets: offsets, corners: corners, at: distances, options: options)
+        if let known {
+            road = Self.road(
+                road, movedTo: known,
+                line: Line(points: line.points, headings: line.headings, plane: plane, step: step),
+                driven: drivenTogether(offsets, options: options), options: options)
+        }
+        let edges = limited(road, toTheInsideOf: line.headings, step: step, options: options)
         let length = Double(count) * step
         let kerbs = kerbs(for: corners, at: distances, lap: length)
         let samples = (0..<count).map { index in

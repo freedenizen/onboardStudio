@@ -279,7 +279,7 @@ final class EditorModel {
             cornerLabels: settings.cornerLabels, turnNames: settings.turnNames,
             turnsSetByHand: settings.turnsSetByHand)
         do {
-            try trackLibrary.save(definition)
+            try trackLibrary.saveSetup(definition)
             statusMessage = "Saved the start/finish, sectors and turn names for \(definition.title)."
         } catch {
             statusMessage = "Could not save the track: \(error.localizedDescription)"

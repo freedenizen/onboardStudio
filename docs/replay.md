@@ -35,7 +35,8 @@ where the road is whether or not they are shown:
   80 m round the loop — GPS altitude wanders by metres — then levelled so the lap closes on
   itself and lifted so the lowest point reads as 0. `hasElevation` says whether up means
   anything; a logger without altitude gets a flat road, not a guess.
-- **Width.** The best lap is a racing line and not the middle of the road, so a sample has a width
+- **Width, by estimate.** Where the circuit has no real edges (next), which is every circuit until
+  somebody measures it: the best lap is a racing line and not the middle of the road, so a sample has a width
   to its left and another to its right (#917, `TrackModel+Edges.swift`). They come from three things:
   - *What was driven.* `PositionMatcher.match` gives how far right or left of the line every lap ran at
     each point. From the furthest left to the furthest right that at least one other lap came within
@@ -62,9 +63,40 @@ where the road is whether or not they are shown:
   **What this cannot know.** The laps say where the road must be and never where it ends. Laps that
   run alike do not show how wide it is, so most of the width is the 12 m assumed; what they and the
   corners settle is where that road lies about the line. A straight driven down one side looks no
-  different from a straight driven down the other. Edges surveyed from aerial pictures, or from laps
-  driven along them, are #918. Laps of other sessions are shown on the road but do not measure it,
+  different from a straight driven down the other. Laps of other sessions are shown on the road but do not measure it,
   since each session's GPS has an offset of its own.
+- **Width, at the real edges** (#918, `TrackModel+KnownEdges.swift`). A circuit's definition can carry
+  the left and right edge of its tarmac as places in the world
+  (`TrackDefinition.edges`, [formats.md](formats.md#track-definition-onboardtrack)). Where it does, the
+  road ends there: a sample's width to a side is how far along its perpendicular that side's edge is.
+  Nothing in the app makes edges yet, so they come only in a file that has them.
+  - *The right piece of edge.* A circuit runs back beside itself, 15 m off at a hairpin, so the nearest
+    edge need not be this road's. The edge is in driving order, so it is walked in step with the lap:
+    looked for within `edgeReachMeters` (40 m) of the line, going the lap's way, and as far on from the
+    last place as the lap has come since, give or take the same 40 m. The walk is begun from 24 places
+    round the lap and the one that stays with it longest and nearest is kept.
+  - *An edge that is not this lap's.* A side has to be in driving order and on its own side of the line.
+    That is decided once for the whole side, before any walk. Each step of it has a say, by its length,
+    when the nearest piece of line going its way and the nearest going against it are more than a road's
+    width (12 m) apart; a step between two legs of the circuit may be either's and has none. A side that
+    runs against the lap, or lies mostly across the line from where it should, is not used at all and is
+    the estimate everywhere. Judged piece by piece it would be used: where the circuit runs back beside
+    itself, the next leg's edge listed the wrong way runs with this leg. How much of the lap a side
+    covers does not count against it, and one with nothing to tell it by is taken at its word.
+  - *Where an edge is not known* — a gap in it, or none in reach — that side is the estimate above, and
+    the two are blended over 20 m of the estimated part, so the road has no step and the known part is
+    not touched.
+  - *Real edges are not tidied.* Neither the 16 m cap nor the 20 m smoothing applies to them: a road is as
+    wide and as abrupt as it is. One limit is for damaged files, 30 m a side.
+  - *The car stays on the road.* Where two laps or more, within 2 m of each other, went beyond an edge
+    (less 1.4 m for half a car), the road is widened to them there. One lap by itself moves nothing, in a
+    session of two laps too: a measured edge is better evidence than it is. A line outside the edge, by the
+    GPS or with a wheel on the kerb, still has 1 m of road on that side.
+  - The inside of a tight bend is still held to 0.8 of its radius, last of all.
+
+  `ReplayModel` reads the edges of the home session's circuit *and configuration* and keeps the road for
+  as long as the session and the edges are the same; a definition saved or removed while the window is
+  open builds it again if its edges changed.
 - **Kerbs.** From `CornerDetector`'s corners on the reference: the inside edge from entry to
   apex, the outside edge from apex to exit, which is where circuits put them.
 - `sample(atDistance:)` interpolates (wrapping) and `nearest(to:)` finds the piece of road a
@@ -93,7 +125,10 @@ them for each to stand alone. An S of two quarter-turns with 25 to 60 m between,
 until the second, is within 2.5 m from apex to apex. One lap alone, laps to one
 side of the line, one excursion among three laps or more, two laps wide together, laps spread wider than
 12 m, a corner on the finish line, hairpins and a circuit with no corners each have
-a test of their own.
+a test of their own. With the fixture's true edges given (#918), the road is within 0.3 m of them at every
+sample, straights, bends and the S alike, whatever the spacing of the edges' points; a road that runs back
+beside itself twice, a missing stretch, laps beyond an edge, a line outside one, edges listed against the lap or on the wrong side, and damaged
+edges have theirs; and with no edges the road is the same to the last bit.
 
 ## The scene (#414)
 
@@ -142,7 +177,7 @@ files; or `show(entry:)` — a logbook session read in on demand), the groups of
 the file read), the laps chosen (the home session's three quickest to begin with, each in the
 next palette colour), and the replay built from them: `rebuild` reads any session a chosen lap
 needs, builds the `TrackModel` (from the home session's best lap and all its complete laps, whichever
-are chosen, so it is cached per home session) and the `ReplayField` off the main
+are chosen, and its circuit's edges, so it is cached by those two) and the `ReplayField` off the main
 actor, then the `TrackScene` on it; a later choice supersedes an earlier build.
 
 `ReplaySceneHost` wraps an `SCNView` subclass with the keys and gestures a replay wants (Space,

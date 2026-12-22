@@ -43,6 +43,9 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
     /// Who made a definition that ships with the app, and under what licence (#584): "LapViz
     /// (Mengal SRL), MIT". `nil` for the driver's own and for every file saved before.
     public var credit: String?
+    /// Where the tarmac of this configuration ends, left and right (#918). `nil` for a circuit nobody
+    /// has measured, for every file saved before, and for a file whose edges are damaged.
+    public var edges: TrackEdges?
 
     public init(
         circuitID: String? = nil,
@@ -56,7 +59,8 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
         turnNames: [TurnName] = [],
         turnsSetByHand: Bool = false,
         modified: Date = Date(),
-        plan: NextSessionPlan? = nil
+        plan: NextSessionPlan? = nil,
+        edges: TrackEdges? = nil
     ) {
         self.circuitID = circuitID
         self.configuration = configuration.map(CircuitKey.cleaned).flatMap { $0.isEmpty ? nil : $0 }
@@ -70,6 +74,7 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
         self.turnsSetByHand = turnsSetByHand
         self.modified = modified
         self.plan = plan
+        self.edges = edges
     }
 
     /// The key of the turns this configuration names its corners by (#907).
@@ -92,6 +97,9 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
     /// sectors or corner names. One that only keeps a plan — made from the Logbook, or from a file
     /// that brought its own laps — says nothing, and a new file at the circuit is set up as if
     /// there were no definition: its start/finish is suggested from the trace (#458).
+    ///
+    /// Edges alone do not count either (#918). None of what is applied to a file comes from them, so a
+    /// circuit with edges and no line would have its new files left with no line suggested.
     public var hasGeometry: Bool {
         startFinish != nil || sectors != SectorSpec() || !cornerLabels.isEmpty || !turnNames.isEmpty
     }
@@ -116,7 +124,7 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case circuitID, configuration, name, latitude, longitude, startFinish, sectors, cornerLabels, turnNames,
-            turnsSetByHand, modified, plan, credit
+            turnsSetByHand, modified, plan, credit, edges
     }
 
     public init(from decoder: any Decoder) throws {
@@ -135,6 +143,8 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
         modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? Date(timeIntervalSince1970: 0)
         plan = try c.decodeIfPresent(NextSessionPlan.self, forKey: .plan)
         credit = try c.decodeIfPresent(String.self, forKey: .credit)
+        // Damaged edges are no edges; the rest of the file is still worth having.
+        edges = try? c.decodeIfPresent(TrackEdges.self, forKey: .edges)
     }
 }
 
@@ -237,6 +247,55 @@ public struct TrackLibrary: Sendable {
         guard var definition = definition(id: id), definition.plan != nil else { return }
         definition.plan = nil
         try save(definition)
+    }
+
+    /// Keeps `edges` on the definition filed under `id`, or on `fresh()` when there is none; `nil`
+    /// takes them off it. Whatever else the definition holds stays. Edges that are not sound throw,
+    /// and ones it has already are not written again.
+    public func setEdges(_ edges: TrackEdges?, id: String, fresh: () -> TrackDefinition? = { nil }) throws {
+        let sound = try edges.map { edges in
+            guard let sound = edges.sanitised() else { throw CocoaError(.coderInvalidValue) }
+            return sound
+        }
+        guard var definition = definition(id: id) ?? (sound == nil ? nil : fresh()), definition.edges != sound
+        else { return }
+        definition.edges = sound
+        try save(definition)
+    }
+
+    // MARK: - A project's settings, and a file from someone else
+
+    /// Saves the start/finish, sectors and turns a project has for a circuit. `setup` is made from
+    /// the project, which knows nothing of the plan, the credit or the edges kept for the circuit,
+    /// so those stay as they are.
+    public func saveSetup(_ setup: TrackDefinition) throws {
+        let kept = definition(id: setup.id)
+        var definition = setup
+        definition.plan = kept?.plan
+        definition.credit = kept?.credit
+        definition.edges = kept?.edges
+        try save(definition)
+    }
+
+    /// Saves a definition someone else made, in place of the one kept. It says nothing of what the
+    /// driver planned here, so their own plan stays; and a file without edges, which every one made
+    /// before they existed is, leaves the ones the driver has.
+    public func saveImported(_ imported: TrackDefinition) throws {
+        let kept = definition(id: imported.id)
+        var definition = imported
+        definition.plan = kept?.plan ?? imported.plan
+        definition.edges = imported.edges ?? kept?.edges
+        try save(definition)
+    }
+
+    /// `setup`, made from a project, as a file to hand to someone: with the edges kept for the
+    /// circuit, and who the definition is owed to. The plan is the driver's own and stays here.
+    public func forSharing(_ setup: TrackDefinition) -> TrackDefinition {
+        let kept = definition(id: setup.id)
+        var definition = setup
+        definition.credit = kept?.credit
+        definition.edges = kept?.edges
+        return definition
     }
 
     public func save(_ definition: TrackDefinition) throws {

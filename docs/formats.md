@@ -396,6 +396,52 @@ why it is only the fallback. `onboard sync --dump signals.csv` writes the signal
 
 `onboard export-data <file> --format csv|gpx|kml|vbo [--lap N|best] [--out path]`.
 
+## Track definition (`.onboardtrack`)
+
+One JSON file per circuit and configuration in `~/Library/Application Support/OnboardStudio/Tracks`,
+written by `TrackLibrary.write` with ISO 8601 dates and sorted keys, and the file **Export Track
+Definition…** makes. Every key is optional on the way in:
+
+| Key | What it is |
+| --- | --- |
+| `circuitID` | Wikidata id (`Q112563`); absent for a place that is not in the catalogue |
+| `configuration` | The layout (#549); absent = the circuit's usual one |
+| `name`, `latitude`, `longitude` | What it is called and where it is |
+| `startFinish` | `{ latitude, longitude, headingDegrees, halfWidthMeters, headingToleranceDegrees, ignoreFirstCrossings }` |
+| `sectors` | `{ mode, count, lines }`, `lines` as `startFinish` |
+| `cornerLabels` | Names in driving order, from before names were pinned (#548) |
+| `turnNames` | `[{ label, latitude, longitude, trace }]`, each pinned to its apex |
+| `turnsSetByHand` | Whether `turnNames` is the circuit's list of turns rather than names for the ones found (#794) |
+| `plan` | The driver's next-session plan (#330); left out of an exported file |
+| `credit` | Who made a definition that ships with the app, and its licence (#584) |
+| `edges` | Where the tarmac ends (#918), below; absent when nobody has measured it |
+| `modified` | When it was last written |
+
+The file is named for its circuit and configuration (`q112563.onboardtrack`), which is how it is found.
+
+`edges` is `{ left, right, source, uncertain, adjustedByHand, measured }`:
+
+- `left` and `right` are `[{ latitude, longitude }]`, the edges to the left and right of the way the
+  circuit is driven, in driving order, in degrees to 7 decimal places (about a centimetre). They are
+  places in the world, not offsets from a lap. The two need not have the same number of points or
+  begin at the same place.
+- Each is a loop: the last point leads on to the first. **Two neighbouring points more than 50 m apart
+  have a gap between them**, where the edge is not known, so a straight needs a point at least that
+  often. Leave out a stretch you do not know.
+- `source` is `{ kind, detail }`: `kind` one of `aerialPhoto`, `edgeLaps`, `drawn` (a word a later build
+  adds is kept as it is), `detail` free text such as `USGS NAIP 2022`.
+- `uncertain` is `[{ side: left|right, first, last }]`, points of a side the measuring was not sure of,
+  both ends included and counted from 0; `last` before `first` runs across the end of the loop. Absent
+  when there are none.
+- `adjustedByHand` says whether somebody has moved them since they were measured, `measured` when that was.
+
+Edges that cannot be a circuit's are read as none, and the rest of the file is still used: a side with
+fewer than two points or more than 50,000, or a coordinate that is not a place on Earth.
+
+**Each side must be in driving order and on its own side of the road.** One listed the other way round, or
+given as `left` when it is the right edge, is kept in the file and not used: Replay estimates that side,
+and still uses the other if that one is right.
+
 ## Logbook entry (`.onboardsession`)
 
 One JSON file per session in `~/Library/Application Support/OnboardStudio/Logbook` (#345), written
