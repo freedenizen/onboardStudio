@@ -15,23 +15,40 @@ public struct PicturePixels: Sendable {
         let scale = min(1, maximumSide.map { Double($0) / Double(max(image.width, image.height, 1)) } ?? 1)
         let width = max(Int((Double(image.width) * scale).rounded()), 1)
         let height = max(Int((Double(image.height) * scale).rounded()), 1)
-        var bytes = [UInt8](repeating: 0, count: width * height * 4)
+        self.init(width: width, height: height, background: 0) { context in
+            context.interpolationQuality = scale < 1 ? .medium : .none
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        }
+    }
+
+    /// What `draw` draws in sRGB on `background`, 255 being white and 0 nothing; `nil` when there is no memory
+    /// for it.
+    init?(width: Int, height: Int, background: UInt8 = 255, draw: (CGContext) -> Void) {
+        var bytes = [UInt8](repeating: background, count: width * height * 4)
         let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
             guard
                 let context = CGContext(
                     data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
-                    bytesPerRow: width * 4,
-                    space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+                    bytesPerRow: width * 4, space: Self.colours,
                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
             else { return false }
-            context.interpolationQuality = scale < 1 ? .medium : .none
-            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            draw(context)
             return true
         }
         guard drawn else { return nil }
-        self.width = width
-        self.height = height
-        self.bytes = bytes
+        self.init(width: width, height: height, bytes: bytes)
+    }
+
+    private static var colours: CGColorSpace { CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB() }
+
+    /// These pixels as a picture with no opacity of its own.
+    var image: CGImage? {
+        CGDataProvider(data: Data(bytes) as CFData).flatMap { provider in
+            CGImage(
+                width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                space: Self.colours, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                provider: provider, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
+        }
     }
 
     /// Pixels already as bytes, `width * height * 4` of them.
@@ -43,10 +60,10 @@ public struct PicturePixels: Sendable {
     }
 
     /// How many pixels are there and not white, which is what a service that cannot leave a pixel out puts
-    /// where it has no photo (#942).
-    public var opaqueNotWhiteCount: Int {
+    /// where it has no photo (#942). Of the three colours, `white` and more is.
+    public func opaqueNotWhiteCount(white: UInt8 = 254) -> Int {
         stride(from: 0, to: bytes.count, by: 4).reduce(0) { count, at in
-            let isWhite = bytes[at] >= 254 && bytes[at + 1] >= 254 && bytes[at + 2] >= 254
+            let isWhite = bytes[at] >= white && bytes[at + 1] >= white && bytes[at + 2] >= white
             return count + (bytes[at + 3] >= 128 && !isWhite ? 1 : 0)
         }
     }

@@ -18,5 +18,5 @@ the circuit the cars were, although a public photo of nearly every circuit in th
 
 Tests: `AerialPhotoUITests.testANewCircuitsPhotoIsFetchedAndIsReplaysGround`,
 `AerialPhotoUITests.testAPhotoIsFetchedByHandWithTheSettingOff`. Model: `AerialPhotoLookupTests`,
-`AerialPhotoSourceTests`, `AerialPhotoSourcesFetchTests`,
+`AerialPhotoSourceTests`, `AerialPhotoTilesTests`, `AerialPhotoSourcesFetchTests`, `AerialPhotoTilesFetchTests`,
 `AerialPhotoStoreTests`, `AerialPhotoPlanTests`, `TerrainMeshTests`.

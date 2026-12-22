@@ -232,7 +232,7 @@ Wikidata has none for). Germany is a service for each state, whose boxes overlap
 circuit's are asked in turn, the one it is nearest the middle of first (tried on the catalogue's 61 German
 circuits: 74 questions for the 55 found). An `id` is what the records on people's Macs say, so it never changes. To
 add a source, read its capabilities and its licence, look at a picture (Croatia's has a watermark across the
-ground), and add its row to the user guide's list: nothing may be sent to a host that is not there, and
+ground; Italy's AGEA answers `exportImage` with a chequerboard, and its licence is for the files one downloads), and add its row to the user guide's list: nothing may be sent to a host that is not there, and
 `AerialPhotoRequest` (MediaKit) follows no redirection to another. The tests hold the guide's list and `all` to
 the same hosts. `AerialPhotoLookup` is the
 arithmetic. `driven(in:)` is the space a session's
@@ -246,9 +246,23 @@ An image server (the USGS) gets two requests that carry the box and nothing else
 newest `Year` of its category 1 items. A picture is fetched only from the host that was asked. A WMS gets
 `GetMap` in degrees, west first, which is `EPSG:4326` in 1.1.1 and `CRS:84` in 1.3.0, and answers with the picture;
 `pieces(of:from:)` divides one larger than the service gives, and `PictureParts` joins them, so that the whole
-covers the box to the pixel.
+covers the box to the pixel. An ArcGIS map (`.mapServer`: Wallonia, New Brunswick) gets `export` with `f=image`, in
+degrees like the rest and in the same pieces: no ArcGIS service tried refuses degrees, so none is asked in Web
+Mercator.
+Tiles (`.tiles`: Austria, Japan) are the one kind that only comes in Web Mercator. `AerialPhotoTileGrid` picks the
+zoom whose pixels on the ground, at that latitude, are nearest in size to the picture's own (0.6 m, coarser for a large
+circuit), within the zooms the service has, and lists the tiles the box touches, 676 at the most.
+Were a service's finest coarser than 0.6 m, its finest would be used and the picture would be of the usual
+size with no more detail in it than the tiles have. The fetcher asks for four tiles at a time. A 404 is ground
+with no photo, left white; a tile that fails otherwise (a 5xx twice) fails the source. `TilePicture` then
+looks up every row of the ordinary picture where its latitude lies in the tiles, so what is kept covers exactly
+the box, with equal degrees to a pixel, and nothing after it knows it was tiles. Rows spaced evenly
+instead would be up to two pixels out at 60° north. Neither publisher's terms say how fast tiles may be asked for
+(basemap.at: any use, credited and linked; GSI: tiles read as they are needed want the credit alone).
 `AerialPhotoFetcher` (MediaKit) does it over a `load` it is given and tries a 5xx once more. What a
-service has no photo of is transparent from an image server and white from a WMS, asked for JPEG. A
+service has no photo of is transparent from an image server and white from the others, asked for JPEG (253, not
+255, from an ArcGIS map). Estonia's draws an error in small print on white when a picture is too large, so it is asked
+for no more than 2,000 pixels. A
 picture less than a twentieth there from the first, or less than half from the second, is none: a state's service
 shows its own side of a border. One 95 % there ends the asking; else the source that shows most is kept.
 A record of no photo names each source that had none and when

@@ -483,13 +483,14 @@ What leaves your Mac is a box around the circuit, sent to the agency of the circ
 else. It is the area your laps covered with 150 m added on every side, then rounded outward to about 100 m: the
 area the track takes up, which says which circuit it is and not how you drove it. No lap times and no positions
 along the laps are sent, and nothing about you, the car or the files. A large photo is asked for in several
-pieces, which together are the same box. The photo is then kept on your
-Mac, and Replay needs no connection for it. It is asked for again only when laps on another
+pieces, which together are the same box. Austria and Japan keep their photos cut up in small squares, some 100
+to 200 m across: those the box touches are asked for by their numbers, a few at a time, and put together. The photo is
+then kept on your Mac, and Replay needs no connection for it. It is asked for again only when laps on another
 configuration run out of it.
 
 **Germany** has an agency for each state, and the app knows roughly where each state is and not its border. It
 asks those the circuit may be in, the likeliest first, until one has the photo, so the box round a German circuit
-may be shown to more than one state's agency.
+may be shown to more than one state's agency. **Belgium** is the same with its two halves.
 
 Turn it off in **Settings ▸ Logbook** with *Get aerial photos of circuits*; *Where the photos come from* under it
 lists the agencies. **Get Aerial Photo** on the
@@ -518,6 +519,13 @@ yourself, for an autocross course, or for laps that were not driven near the cir
 | Portugal, the mainland | [Direção-Geral do Território](https://www.dgterritorio.gov.pt/) | `cartografia.dgterritorio.gov.pt` | CC BY 4.0. Fonte: Direção-Geral do Território (DGT) |
 | Switzerland | [swisstopo](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices) | `wms.geo.admin.ch` | Free geodata. ©swisstopo |
 | Belgium, Flanders and Brussels | [Digitaal Vlaanderen](https://metadata.vlaanderen.be/srv/api/records/088a9e65-83c7-4154-8078-ac2309bf41a2) | `geo.api.vlaanderen.be` | Free reuse. Bron: Luchtopnamen Digitaal Vlaanderen |
+| Belgium, Wallonia | [Service public de Wallonie](https://geodata.wallonie.be/id/dfc9f3a2-adff-4b7f-ab77-8a890c4cabbb) | `geoservices.wallonie.be` | CC BY 4.0. Source : Service public de Wallonie (SPW) - Orthophotos - Vues aériennes les plus récentes (2025-09-20) |
+| Austria | [basemap.at](https://basemap.at/) | `mapsneu.wien.gv.at` | CC BY 4.0. Data source: [basemap.at](https://basemap.at/) |
+| Czechia | [ČÚZK](https://geoportal.cuzk.gov.cz/Default.aspx?mode=TextMeta&text=ortofoto_info&side=ortofoto) | `ags.cuzk.gov.cz` | CC BY 4.0. © ČÚZK, Ortofoto České republiky |
+| Slovenia | [Geodetska uprava](https://www.e-prostor.gov.si/dostopi/javni-dostop/) | `ipi.eprostor.gov.si` | CC BY 4.0. Geodetska uprava Republike Slovenije, ortofoto |
+| Estonia | [Land and Spatial Development Board](https://geoportaal.maaruum.ee/) | `teenus.maaamet.ee` | [Its open data licence](https://geoportaal.maaruum.ee/opendata-licence). Orthophoto, Republic of Estonia Land and Spatial Development Board |
+| Canada, New Brunswick | [GeoNB](https://www.gnb.ca/en/campaign/geonb/data-catalogue/orthoimagery.html) | `geonb.snb.ca` | Contains information licensed under the [Open Government Licence – New Brunswick](https://www.gnb.ca/en/campaign/geonb/open-government-license.html) |
+| Japan | [Geospatial Information Authority (国土地理院)](https://maps.gsi.go.jp/development/ichiran.html) | `cyberjapandata.gsi.go.jp` | [PDL1.0](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html). 地理院タイル（全国最新写真）を加工して作成 (made by processing GSI Tiles) |
 | Germany, Baden-Württemberg | [LGL](https://www.lgl-bw.de/) | `owsproxy.lgl-bw.de` | [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0). LGL-BW |
 | Germany, Bavaria | [LDBV](https://www.geodaten.bayern.de/) | `geoservices.bayern.de` | CC BY 4.0. Bayerische Vermessungsverwaltung – www.geodaten.bayern.de |
 | Germany, Berlin and Brandenburg | [LGB](https://geobasis-bb.de/) | `isk.geobasis-bb.de` | dl-de/by-2-0. © GeoBasis-DE/LGB; © Geoportal Berlin |
@@ -532,7 +540,10 @@ yourself, for an autocross course, or for laps that were not driven near the cir
 
 Schleswig-Holstein, Hamburg, Bremen and Saxony-Anhalt are not in the list yet. A circuit there may still be asked
 of a neighbouring state's agency, and the card then says *No aerial photo for this area*. The app shows the
-photos as they come, joined where they came in pieces and faded out at the sides under Replay's road.
+photos as they come, joined where they came in pieces and faded out at the sides under Replay's road. Austria's
+and Japan's squares are drawn on the flat map every web map uses, which stretches the ground from south to north,
+so the app also redraws those to its own scale. Austria's photos have the year they were taken printed on them in
+small pale figures, over and over: where one lies on the edge of the track, look at that stretch in **Track Edges…**.
 
 ### The setup sheet
 

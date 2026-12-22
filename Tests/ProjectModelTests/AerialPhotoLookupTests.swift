@@ -37,9 +37,9 @@ struct AerialPhotoLookupTests {
 
     @Test func nothingIsAskedOutsideCoverage() throws {
         #expect(AerialPhotoSource.covering(Self.circuit) == [.usgs])
-        let spa = Circuit(id: "Q2", name: "Elsewhere", latitude: 50.437, longitude: 5.971, country: "BE")
-        let there = try #require(GeoBox(west: 5.96, south: 50.43, east: 5.98, north: 50.45))
-        #expect(AerialPhotoSource.covering(spa).isEmpty && AerialPhotoLookup.box(for: there, at: spa) == nil)
+        let ontario = Circuit(id: "Q2", name: "Elsewhere", latitude: 44.05, longitude: -78.68, country: "CA")
+        let there = try #require(GeoBox(west: -78.69, south: 44.04, east: -78.67, north: 44.06))
+        #expect(AerialPhotoSource.covering(ontario).isEmpty && AerialPhotoLookup.box(for: there, at: ontario) == nil)
         // On the line: the circuit inside, its box not.
         let edge = Circuit(id: "Q3", name: "Edge", latitude: 49.575, longitude: -100)
         let across = try #require(GeoBox(west: -100.01, south: 49.57, east: -99.99, north: 49.5795))

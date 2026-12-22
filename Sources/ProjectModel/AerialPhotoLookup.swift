@@ -160,17 +160,40 @@ public enum AerialPhotoLookup {
     public static func mapURL(
         for piece: Piece, version: AerialPhotoSource.WebMapVersion, layer: String, from source: AerialPhotoSource
     ) -> URL {
-        let edges = [piece.box.west, piece.box.south, piece.box.east, piece.box.north]
-        return request(
+        request(
             source, nil,
             [
                 ("SERVICE", "WMS"), ("VERSION", version == .v111 ? "1.1.1" : "1.3.0"), ("REQUEST", "GetMap"),
                 ("LAYERS", layer), ("STYLES", ""),
                 version == .v111 ? ("SRS", "EPSG:4326") : ("CRS", "CRS:84"),
-                // A millimetre of latitude, so that pieces meet.
-                ("BBOX", edges.map { String(format: "%.8f", $0) }.joined(separator: ",")),
+                ("BBOX", exactly(piece.box)),
                 ("WIDTH", "\(piece.width)"), ("HEIGHT", "\(piece.height)"), ("FORMAT", "image/jpeg"),
             ])
+    }
+
+    /// Asks an ArcGIS map for one piece: the answer is the picture itself, JPEG as from a WMS. The service
+    /// widens a box whose pixels are not as many degrees both ways, which for these is by less than half a pixel.
+    public static func exportURL(for piece: Piece, from source: AerialPhotoSource) -> URL {
+        request(
+            source, "export",
+            [
+                ("bbox", exactly(piece.box)), ("bboxSR", "4326"), ("imageSR", "4326"),
+                ("size", "\(piece.width),\(piece.height)"), ("format", "jpg"), ("f", "image"),
+            ])
+    }
+
+    /// The address of one tile. The box itself is not in it.
+    public static func tileURL(
+        for tile: AerialPhotoTileGrid.Tile, at zoom: Int, as tiles: AerialPhotoTiles, from source: AerialPhotoSource
+    ) -> URL {
+        let which =
+            switch tiles.order {
+            case .columnFirst: "\(tile.column)/\(tile.row)"
+            case .rowFirst: "\(tile.row)/\(tile.column)"
+            }
+        var components = source.endpoint
+        components.path += "/\(zoom)/\(which).\(tiles.ending)"
+        return components.url ?? URL(filePath: "/")
     }
 
     private static func request(
@@ -181,6 +204,11 @@ public enum AerialPhotoLookup {
         components.queryItems = query.map { URLQueryItem(name: $0.0, value: $0.1) }
         // Every part above is a plain host, path and query, so this always makes a URL.
         return components.url ?? URL(filePath: "/")
+    }
+
+    /// To a millimetre of latitude, so that pieces meet.
+    private static func exactly(_ box: GeoBox) -> String {
+        [box.west, box.south, box.east, box.north].map { String(format: "%.8f", $0) }.joined(separator: ",")
     }
 
     private static func text(_ box: GeoBox) -> String {

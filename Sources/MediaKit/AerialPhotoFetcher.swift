@@ -36,7 +36,7 @@ public struct AerialPhotoFetcher: Sendable {
         var isNone: Bool {
             switch source.service {
             case .imageServer: AerialPhotoLookup.isBlank(shown: shown, of: pixels)
-            case .webMap: AerialPhotoLookup.isMostlyMissing(shown: shown, of: pixels)
+            case .webMap, .mapServer, .tiles: AerialPhotoLookup.isMostlyMissing(shown: shown, of: pixels)
             }
         }
         var share: Double { Double(shown) / Double(max(pixels, 1)) }
@@ -136,24 +136,73 @@ public struct AerialPhotoFetcher: Sendable {
             guard let image = AerialPhotoStore.image(from: data) else { throw AerialPhotoLookup.Failure.unreadable }
             return found(image, as: data, over: picture.extent, from: source)
         case .webMap(let version, let layer):
-            var parts: [PictureParts.Part] = []
-            var sent = Data()
-            for piece in AerialPhotoLookup.pieces(of: box, from: source) {
-                sent = try await answer(
-                    from: AerialPhotoLookup.mapURL(for: piece, version: version, layer: layer, from: source))
-                // What is not the picture asked for is a message, or would lie somewhere else than it should.
-                guard let image = AerialPhotoStore.image(from: sent), image.width == piece.width,
-                    image.height == piece.height
-                else { throw AerialPhotoLookup.Failure.unreadable }
-                parts.append(.init(piece: piece, image: image))
+            return try await joined(of: box, from: source) {
+                AerialPhotoLookup.mapURL(for: $0, version: version, layer: layer, from: source)
             }
-            if parts.count == 1, let only = parts.first {
-                return found(only.image, as: sent, over: box, from: source)
+        case .mapServer:
+            return try await joined(of: box, from: source) { AerialPhotoLookup.exportURL(for: $0, from: source) }
+        case .tiles(let tiles):
+            let grid = AerialPhotoTileGrid(covering: box, of: tiles)
+            let parts = try await self.parts(grid.tiles) {
+                AerialPhotoLookup.tileURL(for: $0, at: grid.zoom, as: tiles, from: source)
             }
-            guard let whole = PictureParts.join(parts), let data = PictureParts.jpeg(whole) else {
-                throw AerialPhotoLookup.Failure.unreadable
-            }
+            guard let whole = TilePicture.picture(of: box, from: parts, on: grid),
+                let data = PictureParts.jpeg(whole)
+            else { throw AerialPhotoLookup.Failure.unreadable }
             return found(whole, as: data, over: box, from: source)
+        }
+    }
+
+    /// The picture of a service that answers with one, asked for in as many pieces as it takes, one at a time.
+    private func joined(
+        of box: GeoBox, from source: AerialPhotoSource, at url: (AerialPhotoLookup.Piece) -> URL
+    ) async throws -> Found {
+        var parts: [PictureParts.Part] = []
+        var sent = Data()
+        for piece in AerialPhotoLookup.pieces(of: box, from: source) {
+            sent = try await answer(from: url(piece))
+            parts.append(try Self.part(piece, in: sent))
+        }
+        if parts.count == 1, let only = parts.first {
+            return found(only.image, as: sent, over: box, from: source)
+        }
+        guard let whole = PictureParts.join(parts), let data = PictureParts.jpeg(whole) else {
+            throw AerialPhotoLookup.Failure.unreadable
+        }
+        return found(whole, as: data, over: box, from: source)
+    }
+
+    /// What is not the picture asked for is a message, or would lie somewhere else than it should.
+    private static func part(_ piece: AerialPhotoLookup.Piece, in data: Data) throws -> PictureParts.Part {
+        guard let image = AerialPhotoStore.image(from: data), image.width == piece.width,
+            image.height == piece.height
+        else { throw AerialPhotoLookup.Failure.unreadable }
+        return .init(piece: piece, image: image)
+    }
+
+    /// How many tiles are asked for at once: fewer than a browser showing the same map asks for.
+    static let tilesAtOnce = 4
+
+    /// The tiles there are. One the service has not got (404) is ground with no photo; one that fails in any other
+    /// way, twice when the error is the service's own, fails them all, and the rest are not asked for.
+    private func parts(
+        _ tiles: [AerialPhotoTileGrid.Tile], at url: (AerialPhotoTileGrid.Tile) -> URL
+    ) async throws -> [PictureParts.Part] {
+        try await withThrowingTaskGroup(of: PictureParts.Part?.self) { group in
+            var parts: [PictureParts.Part] = []
+            for (index, tile) in tiles.enumerated() {
+                if index >= Self.tilesAtOnce, case let part?? = try await group.next() { parts.append(part) }
+                let address = url(tile)
+                group.addTask {
+                    do {
+                        return try Self.part(tile.piece, in: try await answer(from: address))
+                    } catch Failure.answer(404) {
+                        return nil
+                    }
+                }
+            }
+            for try await case let part? in group { parts.append(part) }
+            return parts
         }
     }
 
@@ -170,8 +219,14 @@ public struct AerialPhotoFetcher: Sendable {
         in pixels: PicturePixels?, from service: AerialPhotoSource.Service?
     ) -> (shown: Int, of: Int) {
         guard let pixels else { return (1, 1) }
-        // Transparent from an image server where there is no photo.
-        let shown = service == .imageServer ? pixels.opaqueCount : pixels.opaqueNotWhiteCount
+        let shown =
+            switch service {
+            // Transparent where there is no photo.
+            case .imageServer: pixels.opaqueCount
+            // An ArcGIS map's JPEG has 253 for white.
+            case .mapServer: pixels.opaqueNotWhiteCount(white: 252)
+            case .webMap, .tiles, nil: pixels.opaqueNotWhiteCount()
+            }
         return (shown, pixels.width * pixels.height)
     }
 

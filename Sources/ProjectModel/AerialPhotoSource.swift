@@ -6,14 +6,19 @@ import TelemetryKit
 ///
 /// Only open government photos are here. `all` is in order of preference. A service that asks for the
 /// driver's own key, whose picture may not be kept, or whose edges may not leave the driver's library
-/// would be a property of its own here, and one of tiles another case of `Service`, listed after these.
+/// would be a property of its own here, listed after these.
 public struct AerialPhotoSource: Equatable, Sendable, Identifiable {
-    /// How the service is asked, always for a box in degrees and always answering in them.
+    /// How the service is asked. All but the tiles are asked for a box in degrees and answer in them; the app
+    /// makes a picture in degrees of the tiles.
     public enum Service: Equatable, Sendable {
         /// ArcGIS `exportImage`, which answers with where the picture is.
         case imageServer
         /// WMS `GetMap`, which answers with the picture.
         case webMap(version: WebMapVersion, layer: String)
+        /// ArcGIS `export` of a map, which can answer with the picture.
+        case mapServer
+        /// Tiles in Web Mercator.
+        case tiles(AerialPhotoTiles)
     }
 
     /// The two ways of asking a WMS for a box as west, south, east, north. (1.3.0 with `EPSG:4326` turns
@@ -32,7 +37,7 @@ public struct AerialPhotoSource: Equatable, Sendable, Identifiable {
     public let place: String
     /// Who is asked, to follow "the" in a sentence: "US Geological Survey".
     public let publisher: String
-    /// The credit the licence asks for. ` ({year})` in it is the year the photo was fetched.
+    /// The credit the licence asks for. ` ({year})` in it is the year the photo was fetched, and ` {date}` the day.
     let creditLine: String
     /// Shown for one photo in place of the credit, where the licence asks for no form of words.
     let photoCredit: String?
@@ -50,7 +55,9 @@ public struct AerialPhotoSource: Equatable, Sendable, Identifiable {
     var host: String { endpoint.host ?? "" }
 
     /// The credit with no photo in mind, as in Settings.
-    public var credit: String { creditLine.replacing(Self.yearMark, with: "") }
+    public var credit: String {
+        creditLine.replacing(Self.yearMark, with: "").replacing(Self.dateMark, with: "")
+    }
 
     /// The credit of a photo from here that shows the ground as it was in `year`, when that is known, and was
     /// fetched at `date`.
@@ -58,10 +65,14 @@ public struct AerialPhotoSource: Equatable, Sendable, Identifiable {
         if let photoCredit { return photoCredit + (year.map { ", \($0)" } ?? "") }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
-        return creditLine.replacing(Self.yearMark, with: " (\(calendar.component(.year, from: date)))")
+        let day = calendar.dateComponents([.year, .month, .day], from: date)
+        let (dayOfMonth, month, year) = (day.day ?? 1, day.month ?? 1, day.year ?? 0)
+        return creditLine.replacing(Self.yearMark, with: " (\(year))")
+            .replacing(Self.dateMark, with: String(format: " %02d.%02d.%04d", dayOfMonth, month, year))
     }
 
     private static let yearMark = " ({year})"
+    private static let dateMark = " {date}"
 
     // MARK: - Which one
 

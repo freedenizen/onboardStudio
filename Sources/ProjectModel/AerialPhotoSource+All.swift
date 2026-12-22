@@ -4,14 +4,14 @@ import Foundation
 
 // Each was asked for a picture of a public circuit, and its capabilities document and licence were read,
 // on 2026-12-22. All answer white where they have no photo, but the USGS, whose pictures are transparent there,
-// and Switzerland's, which shows ground across the border. Never one of Apple's, Google's, Bing's, Esri's or
+// and Switzerland's, which shows ground across the border; one of tiles has none there. Never one of Apple's, Google's, Bing's, Esri's or
 // HERE's here: their terms forbid measuring on their pictures.
 
 extension AerialPhotoSource {
     /// In order of preference.
     public static let all: [AerialPhotoSource] =
         [usgs, netherlands, spain, france] + germany + [
-            portugal, switzerland, flanders,
+            portugal, switzerland, flanders, wallonia, austria, czechia, slovenia, estonia, newBrunswick, japan,
         ]
 
     /// The United States without Alaska and Hawaii. In the public domain; the service asks to be named.
@@ -69,6 +69,72 @@ extension AerialPhotoSource {
         page: "https://metadata.vlaanderen.be/srv/api/records/088a9e65-83c7-4154-8078-ac2309bf41a2", country: "BE",
         area: .degrees(2.54, 50.67, 5.92, 51.51), endpoint: "https://geo.api.vlaanderen.be/OMWRGBMRVL/wms",
         service: .webMap(version: .v111, layer: "Ortho"), maximumPixels: 2_000)
+
+    /// The south of Belgium. CC BY 4.0, with the citation its record sets, whose address is the page.
+    static let wallonia = AerialPhotoSource(
+        id: "SPW Orthophotos", place: "Belgium, Wallonia", publisher: "Service public de Wallonie (SPW)",
+        credit: "Source : Service public de Wallonie (SPW) - Orthophotos - Vues aériennes les plus récentes "
+            + "(2025-09-20), CC BY 4.0",
+        page: "https://geodata.wallonie.be/id/dfc9f3a2-adff-4b7f-ab77-8a890c4cabbb", country: "BE",
+        area: .degrees(2.84, 49.49, 6.41, 50.82),
+        endpoint: "https://geoservices.wallonie.be/arcgis/rest/services/IMAGERIE/ORTHO_LAST/MapServer",
+        service: .mapServer, maximumPixels: 4_000)
+
+    /// CC BY 4.0, with the words basemap.at sets, linked to it. The year of the flight is on the photo in small
+    /// pale figures every 250 m or so.
+    static let austria = AerialPhotoSource(
+        id: "basemap.at Orthofoto", place: "Austria", publisher: "Austrian provinces’ basemap.at",
+        credit: "Data source: basemap.at, CC BY 4.0", page: "https://basemap.at/", country: "AT",
+        area: .degrees(8.78, 46.35, 17.5, 49.04),
+        endpoint: "https://mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857",
+        service: .tiles(.init(order: .rowFirst, ending: "jpeg", zooms: 0...19)), maximumPixels: 4_000)
+
+    /// CC BY 4.0.
+    static let czechia = AerialPhotoSource(
+        id: "ČÚZK Ortofoto", place: "Czechia", publisher: "Czech Office for Surveying, Mapping and Cadastre (ČÚZK)",
+        credit: "© ČÚZK, Ortofoto České republiky, CC BY 4.0",
+        page: "https://geoportal.cuzk.gov.cz/Default.aspx?mode=TextMeta&text=ortofoto_info&side=ortofoto",
+        country: "CZ",
+        area: .degrees(12.05, 48.5, 18.9, 51.1),
+        endpoint: "https://ags.cuzk.gov.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer",
+        service: .webMap(version: .v111, layer: "0"), maximumPixels: 4_000)
+
+    /// CC BY 4.0: the authority, the kind of data and its time.
+    static let slovenia = AerialPhotoSource(
+        id: "GURS DOF025", place: "Slovenia", publisher: "Slovenian Surveying and Mapping Authority (GURS)",
+        credit: "Geodetska uprava Republike Slovenije, ortofoto {date}, CC BY 4.0",
+        page: "https://www.e-prostor.gov.si/dostopi/javni-dostop/", country: "SI",
+        area: .degrees(13.35, 45.4, 16.65, 46.9), endpoint: "https://ipi.eprostor.gov.si/wms-si-gurs-dts/wms",
+        service: .webMap(version: .v111, layer: "SI.GURS.ZPDZ:DOF025"), maximumPixels: 4_000)
+
+    /// The authority's open data licence: what it is, the day it was got and who gives it, with the licence. More
+    /// than some 3,000 pixels a side are answered with a message drawn on white.
+    static let estonia = AerialPhotoSource(
+        id: "Estonian Orthophoto", place: "Estonia", publisher: "Estonian Land and Spatial Development Board",
+        credit: "Orthophoto {date}, Republic of Estonia Land and Spatial Development Board",
+        page: "https://geoportaal.maaruum.ee/opendata-licence", country: "EE", area: .degrees(21.7, 57.5, 28.25, 59.75),
+        endpoint: "https://teenus.maaamet.ee/ows/alusandmed-mix",
+        service: .webMap(version: .v111, layer: "OI_ORTOFOTO"), maximumPixels: 2_000)
+
+    /// The one province of Canada found to have its photos open, under its own Open Government Licence, whose words
+    /// these are.
+    static let newBrunswick = AerialPhotoSource(
+        id: "GeoNB Imagery", place: "Canada, New Brunswick", publisher: "New Brunswick mapping service (GeoNB)",
+        credit: "Contains information licensed under the Open Government Licence – New Brunswick",
+        page: "https://www.gnb.ca/en/campaign/geonb/open-government-license.html", country: "CA",
+        area: .degrees(-69.1, 44.5, -63.7, 48.1),
+        endpoint: "https://geonb.snb.ca/arcgis/rest/services/GeoNB_Basemap_Imagery/MapServer",
+        service: .mapServer, maximumPixels: 4_000)
+
+    /// Public Data License 1.0 with the GSI's terms: the tiles named and that they were made into something else,
+    /// linked to the list of them. The box ends north of the one island whose picture is a satellite company's
+    /// and wants a credit of its own.
+    static let japan = AerialPhotoSource(
+        id: "GSI seamlessphoto", place: "Japan", publisher: "Geospatial Information Authority of Japan (GSI)",
+        credit: "地理院タイル（全国最新写真）を加工して作成, Geospatial Information Authority of Japan (国土地理院), PDL1.0",
+        page: "https://maps.gsi.go.jp/development/ichiran.html", country: "JP", area: .degrees(122.9, 24, 149, 45.6),
+        endpoint: "https://cyberjapandata.gsi.go.jp/xyz/seamlessphoto",
+        service: .tiles(.init(order: .columnFirst, ending: "jpg", zooms: 14...18)), maximumPixels: 4_000)
 
     // MARK: Germany, a service for each state
 
