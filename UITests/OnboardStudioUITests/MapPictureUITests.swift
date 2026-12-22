@@ -28,8 +28,14 @@ final class MapPictureUITests: OnboardStudioUITestCase {
         XCTAssertTrue(picture.waitForExistence(timeout: Self.timeout), "Undo did not bring the picture back")
         expect(picture, toRead: "Apple Maps satellite picture")
 
-        // A new map in the same project has no picture and is offered none.
-        toolbarMenu("toolbar.addObject", "Track Map")
+        // A new map in the same project has no picture and is offered none. From this window's own
+        // toolbar: the blank project the app opened on has an Add Object too.
+        let addObject = window.menuButtons["toolbar.addObject"]
+        XCTAssertTrue(addObject.waitForExistence(timeout: Self.timeout), "No Add Object in the project's window")
+        addObject.click()
+        let trackMap = addObject.menus.menuItems["Track Map"]
+        XCTAssertTrue(trackMap.waitForExistence(timeout: Self.timeout), "No Add Object ▸ Track Map")
+        trackMap.click()
         XCTAssertTrue(
             app.popUpButtons["trackMap.colorChannel"].waitForExistence(timeout: Self.timeout), "No new map selected")
         XCTAssertTrue(picture.waitForNonExistence(timeout: Self.timeout), "A new map has something to say of a picture")
