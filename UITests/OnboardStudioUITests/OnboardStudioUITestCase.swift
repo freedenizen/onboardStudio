@@ -81,9 +81,11 @@ class OnboardStudioUITestCase: XCTestCase {
         // change what a test sees (#458).
         app.launchEnvironment["ONBOARD_TEST_TRACKS_DIR"] =
             FileManager.default.temporaryDirectory.appending(path: "onboard-uitests-tracks-\(UUID().uuidString)").path
-        // And no aerial photos (#918).
+        // And no aerial photos (#918), nor is anything asked of Apple Maps (#919).
         app.launchEnvironment["ONBOARD_TEST_AERIAL_DIR"] =
             FileManager.default.temporaryDirectory.appending(path: "onboard-uitests-aerial-\(UUID().uuidString)").path
+        app.launchEnvironment["ONBOARD_TEST_MAPS_DIR"] =
+            FileManager.default.temporaryDirectory.appending(path: "onboard-uitests-maps-\(UUID().uuidString)").path
         // And no measurement of the picture's motion left by an earlier run (#288).
         app.launchEnvironment["ONBOARD_TEST_MOTION_DIR"] =
             FileManager.default.temporaryDirectory.appending(path: "onboard-uitests-motion-\(UUID().uuidString)").path

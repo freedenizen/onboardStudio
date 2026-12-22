@@ -138,7 +138,7 @@ public enum ProjectCompiler {
         for request in RenderPlanner.mapBackgroundRequests(for: project, sessions: loaded.sessions) {
             if let cached = previous?.mapBackgrounds[request] {
                 loaded.mapBackgrounds[request] = cached
-            } else if let fetched = await MapSnapshotService.background(for: request) {
+            } else if let fetched = await MapSnapshotService.shared.background(for: request) {
                 loaded.mapBackgrounds[request] = fetched
             }
         }

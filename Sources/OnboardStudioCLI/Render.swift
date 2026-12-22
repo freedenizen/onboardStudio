@@ -312,6 +312,7 @@ extension Render {
             let label = loaded.project.input(id)?.label ?? "\(id)"
             FileHandle.standardError.write(Data("warning: \(label): \(problem)\n".utf8))
         }
+        noteMapPictures(in: loaded.project)
         let compiled = try await ProjectCompiler.compile(loaded)
         let settings = resolveProjectSettings(loaded.project)
         var exportRange = range
@@ -346,6 +347,16 @@ extension Render {
         return LoadedForRender(
             compiled: compiled, settings: settings, range: exportRange, batch: batch,
             debrief: debriefPlan.map { ($0, loaded.project) }, loaded: loaded)
+    }
+
+    /// One line for a project saved with an Apple Maps picture behind a track map (#919).
+    private func noteMapPictures(in project: Project) {
+        let pictured = project.trackMapsWithPicture.map(\.label)
+        guard !pictured.isEmpty else { return }
+        let note =
+            "note: \(pictured.joined(separator: ", ")): has an Apple Maps picture behind it, which new Track "
+            + "Maps no longer offer; rendered as saved\n"
+        FileHandle.standardError.write(Data(note.utf8))
     }
 
     /// `--corners all|opportunities`, retimed by `--slow-braking` and `--hold-reference` (#360).

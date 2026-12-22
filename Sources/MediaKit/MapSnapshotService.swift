@@ -1,52 +1,65 @@
 import CoreGraphics
 import Foundation
-import ImageIO
 import MapKit
 import RenderKit
-import UniformTypeIdentifiers
 
-/// Fetches Apple Maps imagery for a track map background with `MKMapSnapshotter` and caches
-/// the result (image + geographic mapping) under `~/Library/Caches/OnboardStudio/maps`.
-public enum MapSnapshotService {
-    public static let snapshotSize = 1024
-    nonisolated(unsafe) private static var memory: [MapBackgroundRequest: MapBackground] = [:]
-    private static let lock = NSLock()
+/// Gets the Apple Maps picture behind a track map saved with one (#919), with `MKMapSnapshotter`. New
+/// track maps offer none. A picture is kept on disk by `MapSnapshotStore` while it is in use, and
+/// fetched again when a saved project needs one that has gone.
+public actor MapSnapshotService {
+    public typealias Fetch = @Sendable (MapBackgroundRequest) async throws -> MapBackground
 
-    public static var cacheDirectory: URL {
-        let base =
-            FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        return base.appending(path: "OnboardStudio/maps")
+    /// The one the app and the CLI use.
+    public static let shared = forLaunch()
+    static let snapshotSize = 1024
+
+    private let store: MapSnapshotStore
+    private let fetch: Fetch
+    private let now: @Sendable () -> Date
+    private var memory: [MapBackgroundRequest: MapBackground] = [:]
+    private var hasSwept = false
+
+    init(store: MapSnapshotStore, now: @escaping @Sendable () -> Date = { Date() }, fetch: @escaping Fetch) {
+        self.store = store
+        self.now = now
+        self.fetch = fetch
+    }
+
+    /// `ONBOARD_TEST_MAPS_DIR`: a folder of the UI tests' own for the pictures. With it nothing is asked
+    /// of Apple Maps: a plain invented picture comes back.
+    static func forLaunch(environment: [String: String] = ProcessInfo.processInfo.environment) -> MapSnapshotService {
+        guard let folder = environment["ONBOARD_TEST_MAPS_DIR"] else {
+            return MapSnapshotService(store: MapSnapshotStore(), fetch: snapshot)
+        }
+        let store = MapSnapshotStore(directory: URL(fileURLWithPath: folder, isDirectory: true))
+        return MapSnapshotService(store: store, fetch: invented)
     }
 
     /// The background for `request`, from memory, disk, or Apple Maps; `nil` when offline.
-    public static func background(for request: MapBackgroundRequest) async -> MapBackground? {
-        if let cached = remembered(request) { return cached }
-        if let stored = loadFromDisk(request) {
-            remember(stored)
+    public func background(for request: MapBackgroundRequest) async -> MapBackground? {
+        sweepOnce()
+        if let cached = memory[request] { return cached }
+        if let stored = store.load(request, now: now()) {
+            memory[request] = stored
             return stored
         }
         guard let fetched = try? await fetch(request) else { return nil }
-        remember(fetched)
-        try? store(fetched)
+        memory[request] = fetched
+        try? store.save(fetched, now: now())
         return fetched
     }
 
-    private static func remembered(_ request: MapBackgroundRequest) -> MapBackground? {
-        lock.lock()
-        defer { lock.unlock() }
-        return memory[request]
-    }
-
-    private static func remember(_ background: MapBackground) {
-        lock.lock()
-        memory[background.request] = background
-        lock.unlock()
+    /// Deletes the pictures no project has used for a while, the first time it is called in a launch.
+    /// The app calls it as it starts, so that they go even when no project with one is opened again.
+    public func sweepOnce() {
+        guard !hasSwept else { return }
+        hasSwept = true
+        store.sweep(now: now())
     }
 
     // MARK: - Apple Maps
 
-    static func fetch(_ request: MapBackgroundRequest) async throws -> MapBackground {
+    private static func snapshot(_ request: MapBackgroundRequest) async throws -> MapBackground {
         let options = MKMapSnapshotter.Options()
         options.region = MKCoordinateRegion(
             center: CLLocationCoordinate2D(latitude: request.centerLatitude, longitude: request.centerLongitude),
@@ -86,58 +99,24 @@ public enum MapSnapshotService {
             pixelsPerDegreeLatitude: (centrePoint.y - northPoint.y) * pointScale / 0.001)
     }
 
+    /// What the UI tests get in place of a picture from Apple Maps: one colour, over the area asked for.
+    private static func invented(_ request: MapBackgroundRequest) throws -> MapBackground {
+        let side = 64
+        guard
+            let context = CGContext(
+                data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
+                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { throw SnapshotError.noImage }
+        context.setFillColor(red: 0.55, green: 0.75, blue: 0.45, alpha: 1)
+        context.fill(CGRect(x: 0, y: 0, width: side, height: side))
+        guard let image = context.makeImage() else { throw SnapshotError.noImage }
+        return MapBackground(
+            request: request, image: image, centerPoint: CGPoint(x: side / 2, y: side / 2),
+            pixelsPerDegreeLongitude: Double(side) / (request.maxLongitude - request.minLongitude),
+            pixelsPerDegreeLatitude: Double(side) / (request.maxLatitude - request.minLatitude))
+    }
+
     enum SnapshotError: Error {
         case noImage
-    }
-
-    // MARK: - Disk cache
-
-    struct Record: Codable {
-        var request: MapBackgroundRequest
-        var centerX: Double
-        var centerY: Double
-        var pixelsPerDegreeLongitude: Double
-        var pixelsPerDegreeLatitude: Double
-    }
-
-    static func cacheName(_ request: MapBackgroundRequest) -> String {
-        let text =
-            "\(request.style.rawValue)|\(request.minLatitude)|\(request.maxLatitude)|\(request.minLongitude)"
-            + "|\(request.maxLongitude)|\(snapshotSize)"
-        var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in text.utf8 {
-            hash ^= UInt64(byte)
-            hash = hash &* 0x0000_0100_0000_01b3
-        }
-        return String(hash, radix: 16)
-    }
-
-    static func loadFromDisk(_ request: MapBackgroundRequest) -> MapBackground? {
-        let name = cacheName(request)
-        let json = cacheDirectory.appending(path: "\(name).json")
-        let png = cacheDirectory.appending(path: "\(name).png")
-        guard let data = try? Data(contentsOf: json), let record = try? JSONDecoder().decode(Record.self, from: data),
-            record.request == request, let source = CGImageSourceCreateWithURL(png as CFURL, nil),
-            let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
-        else { return nil }
-        return MapBackground(
-            request: request, image: image, centerPoint: CGPoint(x: record.centerX, y: record.centerY),
-            pixelsPerDegreeLongitude: record.pixelsPerDegreeLongitude,
-            pixelsPerDegreeLatitude: record.pixelsPerDegreeLatitude)
-    }
-
-    static func store(_ background: MapBackground) throws {
-        try FileManager.default.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
-        let name = cacheName(background.request)
-        let png = cacheDirectory.appending(path: "\(name).png")
-        guard let destination = CGImageDestinationCreateWithURL(png as CFURL, UTType.png.identifier as CFString, 1, nil)
-        else { throw SnapshotError.noImage }
-        CGImageDestinationAddImage(destination, background.image, nil)
-        guard CGImageDestinationFinalize(destination) else { throw SnapshotError.noImage }
-        let record = Record(
-            request: background.request, centerX: background.centerPoint.x, centerY: background.centerPoint.y,
-            pixelsPerDegreeLongitude: background.pixelsPerDegreeLongitude,
-            pixelsPerDegreeLatitude: background.pixelsPerDegreeLatitude)
-        try JSONEncoder().encode(record).write(to: cacheDirectory.appending(path: "\(name).json"))
     }
 }

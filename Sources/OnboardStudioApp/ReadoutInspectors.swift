@@ -349,13 +349,22 @@ struct TrackMapInspector: View {
                 .font(.caption).foregroundStyle(.secondary)
             }
         }
-        Section("Map Background") {
-            Picker("Imagery", selection: field(\.background, "Map Background")) {
-                ForEach(MapBackgroundStyle.allCases, id: \.self) { Text($0.displayName).tag($0) }
-            }
-            if params.background != .none {
-                Text("Fetched from Apple Maps for the session's area and cached; needs a network connection once.")
-                    .font(.caption).foregroundStyle(.secondary)
+        // Only a map saved with a picture has anything to say here; none is offered (#919).
+        if !MapBackgroundStyle.offered.contains(params.background) {
+            Section("Map Background") {
+                LabeledContent("Picture") {
+                    Text(params.background.displayName).accessibilityIdentifier("trackMap.background")
+                }
+                Text(
+                    "The picture comes from Apple Maps. Apple’s terms for Maps pictures do not expressly allow "
+                        + "them in a published video, so new Track Maps no longer offer one. This one keeps the "
+                        + "picture it was saved with until you remove it."
+                )
+                .font(.caption).foregroundStyle(.secondary)
+                .accessibilityIdentifier("trackMap.backgroundNote")
+                Button("Remove Background") { removeBackground() }
+                    .accessibilityIdentifier("trackMap.removeBackground")
+                    .help("Draw this map without the Apple Maps picture")
             }
         }
         Section("Coaching") {
@@ -462,6 +471,12 @@ struct TrackMapInspector: View {
         Binding(
             get: { Color(params[keyPath: keyPath]) }, set: { v in update(name) { $0[keyPath: keyPath] = RGBAColor(v) } }
         )
+    }
+
+    func removeBackground() {
+        var new = params
+        new.background = .none
+        editor.updateObject(object.id, name: "Remove Map Background") { $0.kind = .trackMap(new) }
     }
 
     func update(_ name: String, _ change: (inout TrackMapParams) -> Void) {
