@@ -29,7 +29,7 @@ final class AerialPhotoKeyUITests: OnboardStudioUITestCase {
 
         // The card's button opens Settings with the cursor in the country's own field.
         let enter = app.buttons["aerial.enterKey"].firstMatch
-        XCTAssertEqual(enter.title, "Enter Key…")
+        expect(enter, toRead: "Enter Key…")
         enter.click()
         XCTAssertTrue(field.waitForExistence(timeout: Self.timeout), "No field for Denmark's key in Settings")
         expectKeyboardFocus(in: field, "The field for Denmark's key")

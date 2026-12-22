@@ -39,6 +39,7 @@ private struct AerialPhotoKeyRow: View {
     /// What is being typed. It is emptied as soon as it is kept, so no key is ever read back out of the field.
     @State private var typed = ""
     @FocusState private var isFocused: Bool
+    @Environment(\.appearsActive) private var appearsActive
     private var keys: AerialPhotoKeys { .shared }
 
     var body: some View {
@@ -85,14 +86,18 @@ private struct AerialPhotoKeyRow: View {
         }
         // Closing the window is no reason to lose what was typed.
         .onDisappear { keep() }
-        .onChange(of: keys.wanted, initial: true) {
-            guard keys.wanted == source.id else { return }
+        .onChange(of: isAskedFor, initial: true) {
+            guard isAskedFor else { return }
             Task { @MainActor in
                 isFocused = true
                 keys.wanted = nil
             }
         }
     }
+
+    /// A card wants this key and the window is in front. A window that is still opening chooses where its cursor goes
+    /// when it comes to the front, and would take it back.
+    private var isAskedFor: Bool { keys.wanted == source.id && appearsActive }
 
     private func id(_ part: String) -> String { "settings.aerialKey.\(source.place).\(part)" }
 
@@ -134,6 +139,7 @@ private struct AerialPhotoKeyStanding: View {
         .font(.callout)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Self.words(for: source, hasKey: hasKey, standing: standing))
+        .accessibilityAddTraits(.isStaticText)
     }
 
     static func words(for source: AerialPhotoSource, hasKey: Bool, standing: AerialPhotoKeys.Standing) -> String {
