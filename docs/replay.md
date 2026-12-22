@@ -75,6 +75,14 @@ where the road is whether or not they are shown:
     looked for within `edgeReachMeters` (40 m) of the line, going the lap's way, and as far on from the
     last place as the lap has come since, give or take the same 40 m. The walk is begun from 24 places
     round the lap and the one that stays with it longest and nearest is kept.
+  - *An edge that is not this lap's.* A side has to be in driving order and on its own side of the line.
+    That is decided once for the whole side, before any walk. Each step of it has a say, by its length,
+    when the nearest piece of line going its way and the nearest going against it are more than a road's
+    width (12 m) apart; a step between two legs of the circuit may be either's and has none. A side that
+    runs against the lap, or lies mostly across the line from where it should, is not used at all and is
+    the estimate everywhere. Judged piece by piece it would be used: where the circuit runs back beside
+    itself, the next leg's edge listed the wrong way runs with this leg. How much of the lap a side
+    covers does not count against it, and one with nothing to tell it by is taken at its word.
   - *Where an edge is not known* — a gap in it, or none in reach — that side is the estimate above, and
     the two are blended over 20 m of the estimated part, so the road has no step and the known part is
     not touched.
@@ -119,8 +127,8 @@ side of the line, one excursion among three laps or more, two laps wide together
 12 m, a corner on the finish line, hairpins and a circuit with no corners each have
 a test of their own. With the fixture's true edges given (#918), the road is within 0.3 m of them at every
 sample, straights, bends and the S alike, whatever the spacing of the edges' points; a road that runs back
-beside itself twice, a missing stretch, laps beyond an edge, a line outside one, and damaged edges have
-theirs; and with no edges the road is the same to the last bit.
+beside itself twice, a missing stretch, laps beyond an edge, a line outside one, edges listed against the lap or on the wrong side, and damaged
+edges have theirs; and with no edges the road is the same to the last bit.
 
 ## The scene (#414)
 

@@ -17,14 +17,16 @@ extension TrackModel {
     static func road(
         _ estimate: [Span], movedTo edges: TrackEdges, line: Line, driven: [Span?], options: Options
     ) -> [Span] {
-        func moved(_ points: [GeoPoint], _ side: KeyPath<Span, Double>) -> [Double] {
+        func moved(_ points: [GeoPoint], _ side: KeyPath<Span, Double>, isRight: Bool) -> [Double] {
+            let estimate = estimate.map { $0[keyPath: side] }
+            let edge = EdgeLoop(points, on: line.plane)
+            guard edge.isEdge(of: line, onTheRight: isRight, options: options) else { return estimate }
             let limit = max(options.maximumRealSideWidth, options.minimumSideWidth)
-            let found = EdgeLoop(points, on: line.plane).offsets(from: line, reach: options.edgeReachMeters)
             return blended(
-                found.map { $0.map { min(max($0, -limit), limit) } }, into: estimate.map { $0[keyPath: side] },
-                over: options.widthSmoothingMeters / line.step)
+                edge.offsets(from: line, reach: options.edgeReachMeters).map { $0.map { min(max($0, -limit), limit) } },
+                into: estimate, over: options.widthSmoothingMeters / line.step)
         }
-        let (lefts, rights) = (moved(edges.left, \.left), moved(edges.right, \.right))
+        let (lefts, rights) = (moved(edges.left, \.left, isRight: false), moved(edges.right, \.right, isRight: true))
         return estimate.indices.map { index in
             // The line may be a little outside a real edge, by the GPS or with a wheel on the kerb.
             let left = min(lefts[index], driven[index]?.left ?? 0, -options.minimumSideWidth)
@@ -108,6 +110,40 @@ struct EdgeLoop {
         self.gaps = gaps
     }
 
+    /// Whether the edge runs the way `line` does and lies on the side it is said to: a file may list
+    /// it against the lap, or have left and right the wrong way round. Such an edge is of no use, and
+    /// has to be told as a whole. Piece by piece it can pass for one, since where the circuit runs back
+    /// beside itself the next leg's edge listed the wrong way runs with this leg.
+    ///
+    /// Each step of the edge has a say by its length, when the nearest piece of line going its way and
+    /// the nearest going against it are further apart than a road is wide. Between two legs they are
+    /// not, and the step may be either's. An edge with no step to tell it by is taken at its word, so
+    /// one known on a part of the lap is used, wherever that part is.
+    func isEdge(of line: TrackModel.Line, onTheRight: Bool, options: TrackModel.Options) -> Bool {
+        let reach = options.edgeReachMeters
+        let samples = Cells(line.points, size: reach)
+        var (withLap, toTheRight) = (0.0, 0.0)
+        for index in points.indices where !isGap(from: index) {
+            let step = points[(index + 1) % points.count] - points[index]
+            let middle = points[index] + step / 2
+            let length = along[index + 1] - along[index]
+            var (going, against, offset) = (reach, reach, 0.0)
+            for sample in samples.near(middle) {
+                let away = middle - line.points[sample]
+                let distance = (away * away).sum().squareRoot()
+                let (forward, right) = Self.directions(line.headings[sample])
+                if (step * forward).sum() > 0 {
+                    if distance < going { (going, offset) = (distance, (away * right).sum()) }
+                } else {
+                    against = min(against, distance)
+                }
+            }
+            if abs(against - going) > options.defaultWidth { withLap += against > going ? length : -length }
+            toTheRight += offset * length
+        }
+        return withLap >= 0 && (onTheRight ? toTheRight > 0 : toTheRight < 0)
+    }
+
     /// Metres right of each sample of the line the edge is, `nil` where it is not known or further
     /// than `reach`.
     ///
@@ -171,37 +207,57 @@ struct EdgeLoop {
     /// Where the perpendicular at each sample meets the edge within `reach`, going the lap's way:
     /// the road beside this one, driven the other way, is none of its edges.
     private func crossings(of line: TrackModel.Line, reach: Double) -> [[Crossing]] {
-        // Steps by the cell their middle is in. Cells are as wide as a step's middle can be away.
-        let size = reach + TrackEdges.longestStep / 2
-        func cell(_ point: SIMD2<Double>) -> SIMD2<Int> {
-            SIMD2(Int((point.x / size).rounded(.down)), Int((point.y / size).rounded(.down)))
-        }
-        var cells: [SIMD2<Int>: [Int]] = [:]
-        for index in points.indices where gaps[index + 1] == gaps[index] {
-            cells[cell((points[index] + points[(index + 1) % points.count]) / 2), default: []].append(index)
-        }
-        return zip(line.points, line.headings).map { point, degrees in
-            let heading = degrees * .pi / 180
-            let (forward, right) = (SIMD2(sin(heading), cos(heading)), SIMD2(cos(heading), -sin(heading)))
-            let home = cell(point)
+        // A step's middle can be half the longest step further than where the perpendicular meets it.
+        let middles = points.indices.map { (points[$0] + points[($0 + 1) % points.count]) / 2 }
+        let steps = Cells(middles, size: reach + TrackEdges.longestStep / 2)
+        return zip(line.points, line.headings).map { point, heading in
+            let (forward, right) = Self.directions(heading)
             var found: [Crossing] = []
-            for dx in -1...1 {
-                for dy in -1...1 {
-                    for index in cells[SIMD2(home.x + dx, home.y + dy)] ?? [] {
-                        let (a, b) = (points[index] - point, points[(index + 1) % points.count] - point)
-                        let (behind, ahead) = ((a * forward).sum(), (b * forward).sum())
-                        guard behind <= 0, ahead > 0 else { continue }
-                        let part = -behind / (ahead - behind)
-                        let offset = (a * right).sum() + part * ((b - a) * right).sum()
-                        guard abs(offset) <= reach else { continue }
-                        found.append(
-                            Crossing(
-                                right: offset, along: along[index] + part * (along[index + 1] - along[index]),
-                                gapsBefore: gaps[index]))
-                    }
-                }
+            for index in steps.near(point) where !isGap(from: index) {
+                let (a, b) = (points[index] - point, points[(index + 1) % points.count] - point)
+                let (behind, ahead) = ((a * forward).sum(), (b * forward).sum())
+                guard behind <= 0, ahead > 0 else { continue }
+                let part = -behind / (ahead - behind)
+                let offset = (a * right).sum() + part * ((b - a) * right).sum()
+                guard abs(offset) <= reach else { continue }
+                found.append(
+                    Crossing(
+                        right: offset, along: along[index] + part * (along[index + 1] - along[index]),
+                        gapsBefore: gaps[index]))
             }
             return Array(found.sorted { abs($0.right) < abs($1.right) }.prefix(Self.crossingsKept))
+        }
+    }
+
+    /// Whether the edge is not known between a point and the next.
+    private func isGap(from index: Int) -> Bool { gaps[index + 1] > gaps[index] }
+
+    /// A metre ahead and a metre to the right, going `heading` degrees clockwise from north.
+    private static func directions(_ heading: Double) -> (forward: SIMD2<Double>, right: SIMD2<Double>) {
+        let radians = heading * .pi / 180
+        return (SIMD2(sin(radians), cos(radians)), SIMD2(cos(radians), -sin(radians)))
+    }
+
+    /// Points by the square of ground they are in.
+    private struct Cells {
+        private let size: Double
+        private var indices: [SIMD2<Int>: [Int]] = [:]
+
+        init(_ points: [SIMD2<Double>], size: Double) {
+            self.size = max(size, 1)
+            for (index, point) in points.enumerated() { indices[cell(of: point), default: []].append(index) }
+        }
+
+        private func cell(of point: SIMD2<Double>) -> SIMD2<Int> {
+            SIMD2(Int((point.x / size).rounded(.down)), Int((point.y / size).rounded(.down)))
+        }
+
+        /// Every point within `size` of `point`, and some further off.
+        func near(_ point: SIMD2<Double>) -> [Int] {
+            let home = cell(of: point)
+            return (-1...1).flatMap { dx in
+                (-1...1).flatMap { dy in indices[SIMD2(home.x + dx, home.y + dy)] ?? [] }
+            }
         }
     }
 }

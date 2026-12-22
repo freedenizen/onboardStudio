@@ -387,8 +387,11 @@ The file is named for its circuit and configuration (`q112563.onboardtrack`), wh
 - `adjustedByHand` says whether somebody has moved them since they were measured, `measured` when that was.
 
 Edges that cannot be a circuit's are read as none, and the rest of the file is still used: a side with
-fewer than two points or more than 50,000, or a coordinate that is not a place on Earth. Edges in the
-order of the other direction match no lap and are not drawn.
+fewer than two points or more than 50,000, or a coordinate that is not a place on Earth.
+
+**Each side must be in driving order and on its own side of the road.** One listed the other way round, or
+given as `left` when it is the right edge, is kept in the file and not used: Replay estimates that side,
+and still uses the other if that one is right.
 
 ## Logbook entry (`.onboardsession`)
 

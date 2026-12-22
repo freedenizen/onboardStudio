@@ -262,12 +262,54 @@ extension TrackModelTests {
         #expect(try Self.road(session, edges: edges).samples == plain.samples)
     }
 
-    @Test func edgesInTheOrderOfAnotherDirectionAreNotUsed() throws {
-        let circuit = RacingLineCircuit.stadium()
-        let session = circuit.session(laps: 3)
-        var edges = Self.edges(of: circuit)
+    // MARK: - Edges that are not this lap's
+
+    /// On the switchback a leg's edge listed the wrong way runs with the leg beside it.
+    static let bothShapes = ["stadium", "switchback"]
+    static func shape(_ name: String) -> RacingLineCircuit { name == "switchback" ? switchback() : .stadium() }
+
+    @Test(arguments: bothShapes, ["reversed", "swapped and reversed", "swapped"])
+    func edgesTheWrongWayRoundAreNotUsed(shape: String, wrong: String) throws {
+        let circuit = Self.shape(shape)
+        let session = circuit.session(laps: 3, wander: 0.2)
+        var edges = Self.edges(of: circuit, spacing: 2)
+        if wrong.contains("swapped") { (edges.left, edges.right) = (edges.right, edges.left) }
+        if wrong.contains("reversed") {
+            edges.left.reverse()
+            edges.right.reverse()
+        }
+        let track = try Self.road(session, edges: edges)
+        let estimate = try Self.road(session, edges: nil)
+        let other = zip(track.samples, estimate.samples).filter { $0 != $1 }.count
+        #expect(other == 0, "\(other) of \(track.samples.count) samples are not the estimate")
+    }
+
+    @Test(arguments: bothShapes)
+    func oneSideTheWrongWayRoundLeavesTheOther(shape: String) throws {
+        let circuit = Self.shape(shape)
+        let session = circuit.session(laps: 3, wander: 0.2)
+        var edges = Self.edges(of: circuit, spacing: 2)
+        let whole = try Self.road(session, edges: edges)
         edges.left.reverse()
-        edges.right.reverse()
-        #expect(try Self.road(session, edges: edges).samples == Self.road(session, edges: nil).samples)
+        let track = try Self.road(session, edges: edges)
+        #expect(track.samples.map(\.rightWidth) == whole.samples.map(\.rightWidth))
+        #expect(track.samples.map(\.leftWidth) == (try Self.road(session, edges: nil)).samples.map(\.leftWidth))
+    }
+
+    /// One leg's left edge and nothing else of that side: the first leg's, on the outside, and the
+    /// second's, between it and the third.
+    @Test(arguments: [15.0...135, 185...285])
+    func aSideMeasuredOnOneLegOnlyIsUsedThere(leg: ClosedRange<Double>) throws {
+        let circuit = Self.switchback()
+        let session = circuit.session(laps: 3, wander: 0.2)
+        var edges = Self.edges(of: circuit, spacing: 2)
+        let whole = try Self.road(session, edges: edges)
+        let spacing = circuit.length / Double(edges.left.count)
+        edges.left = edges.left.indices.filter { leg.contains(Double($0) * spacing) }.map { edges.left[$0] }
+        let track = try Self.road(session, edges: edges)
+        for station in stride(from: leg.lowerBound + 10, through: leg.upperBound - 10, by: 10) {
+            let index = Self.index(at: station, on: circuit, in: track)
+            #expect(track.samples[index].leftWidth == whole.samples[index].leftWidth, "\(station) m")
+        }
     }
 }
