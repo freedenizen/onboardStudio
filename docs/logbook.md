@@ -252,9 +252,11 @@ Mercator.
 Tiles (`.tiles`: Austria, Japan) are the one kind that only comes in Web Mercator. `AerialPhotoTileGrid` picks the
 zoom whose pixels on the ground, at that latitude, are nearest in size to the picture's own (0.6 m, coarser for a large
 circuit), within the zooms the service has, and lists the tiles the box touches, 676 at the most.
-Were a service's finest coarser than 0.6 m, its finest would be used and the picture would be of the usual
-size with no more detail in it than the tiles have. The fetcher asks for four tiles at a time. A 404 is ground
-with no photo, left white; a tile that fails otherwise (a 5xx twice) fails the source. `TilePicture` then
+The fetcher asks for four tiles at a time. A 404 is ground with no photo, left white; a tile that fails in any
+other way (no answer, a 429, a 5xx, not a tile) is asked for once more after the pause, and then fails the source.
+Where so many are missing that the rest are no photo, one zoom coarser is asked, and one more, before the place has
+none: a service need not go as far in everywhere. Tiles that are coarser than the usual picture make a smaller one, with a
+pixel for each of theirs, never one enlarged. `TilePicture`
 looks up every row of the ordinary picture where its latitude lies in the tiles, so what is kept covers exactly
 the box, with equal degrees to a pixel, and nothing after it knows it was tiles. Rows spaced evenly
 instead would be up to two pixels out at 60° north. Neither publisher's terms say how fast tiles may be asked for

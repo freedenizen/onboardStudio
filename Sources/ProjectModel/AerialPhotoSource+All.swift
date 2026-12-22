@@ -70,11 +70,12 @@ extension AerialPhotoSource {
         area: .degrees(2.54, 50.67, 5.92, 51.51), endpoint: "https://geo.api.vlaanderen.be/OMWRGBMRVL/wms",
         service: .webMap(version: .v111, layer: "Ortho"), maximumPixels: 2_000)
 
-    /// The south of Belgium. CC BY 4.0, with the citation its record sets, whose address is the page.
+    /// The south of Belgium. CC BY 4.0, on condition that the source is cited: the citation of its record, whose
+    /// address is the page. Its date is left out, being that of the photos there were when the record was written
+    /// and not of those the service gives now.
     static let wallonia = AerialPhotoSource(
         id: "SPW Orthophotos", place: "Belgium, Wallonia", publisher: "Service public de Wallonie (SPW)",
-        credit: "Source : Service public de Wallonie (SPW) - Orthophotos - Vues aériennes les plus récentes "
-            + "(2025-09-20), CC BY 4.0",
+        credit: "Source : Service public de Wallonie (SPW) - Orthophotos - Vues aériennes les plus récentes, CC BY 4.0",
         page: "https://geodata.wallonie.be/id/dfc9f3a2-adff-4b7f-ab77-8a890c4cabbb", country: "BE",
         area: .degrees(2.84, 49.49, 6.41, 50.82),
         endpoint: "https://geoservices.wallonie.be/arcgis/rest/services/IMAGERIE/ORTHO_LAST/MapServer",
@@ -99,10 +100,12 @@ extension AerialPhotoSource {
         endpoint: "https://ags.cuzk.gov.cz/arcgis1/services/ORTOFOTO/MapServer/WMSServer",
         service: .webMap(version: .v111, layer: "0"), maximumPixels: 4_000)
 
-    /// CC BY 4.0: the authority, the kind of data and its time.
+    /// CC BY 4.0. The terms want the authority, the kind of data and the time it is of "or the date of the state of
+    /// the collection" (datum stanja zbirke podatkov). When the photo was taken the service does not say, so it is
+    /// the second, in their words.
     static let slovenia = AerialPhotoSource(
         id: "GURS DOF025", place: "Slovenia", publisher: "Slovenian Surveying and Mapping Authority (GURS)",
-        credit: "Geodetska uprava Republike Slovenije, ortofoto {date}, CC BY 4.0",
+        credit: "Geodetska uprava Republike Slovenije, ortofoto[, stanje zbirke podatkov {date}], CC BY 4.0",
         page: "https://www.e-prostor.gov.si/dostopi/javni-dostop/", country: "SI",
         area: .degrees(13.35, 45.4, 16.65, 46.9), endpoint: "https://ipi.eprostor.gov.si/wms-si-gurs-dts/wms",
         service: .webMap(version: .v111, layer: "SI.GURS.ZPDZ:DOF025"), maximumPixels: 4_000)
@@ -111,7 +114,7 @@ extension AerialPhotoSource {
     /// than some 3,000 pixels a side are answered with a message drawn on white.
     static let estonia = AerialPhotoSource(
         id: "Estonian Orthophoto", place: "Estonia", publisher: "Estonian Land and Spatial Development Board",
-        credit: "Orthophoto {date}, Republic of Estonia Land and Spatial Development Board",
+        credit: "Orthophoto[ {date}], Republic of Estonia Land and Spatial Development Board",
         page: "https://geoportaal.maaruum.ee/opendata-licence", country: "EE", area: .degrees(21.7, 57.5, 28.25, 59.75),
         endpoint: "https://teenus.maaamet.ee/ows/alusandmed-mix",
         service: .webMap(version: .v111, layer: "OI_ORTOFOTO"), maximumPixels: 2_000)

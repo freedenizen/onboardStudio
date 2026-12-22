@@ -37,7 +37,8 @@ public struct AerialPhotoSource: Equatable, Sendable, Identifiable {
     public let place: String
     /// Who is asked, to follow "the" in a sentence: "US Geological Survey".
     public let publisher: String
-    /// The credit the licence asks for. ` ({year})` in it is the year the photo was fetched, and ` {date}` the day.
+    /// The credit the licence asks for. ` ({year})` in it is the year the photo was fetched. What is in
+    /// square brackets has the day it was, `{date}`, and is for a photo's own credit alone.
     let creditLine: String
     /// Shown for one photo in place of the credit, where the licence asks for no form of words.
     let photoCredit: String?
@@ -56,7 +57,7 @@ public struct AerialPhotoSource: Equatable, Sendable, Identifiable {
 
     /// The credit with no photo in mind, as in Settings.
     public var credit: String {
-        creditLine.replacing(Self.yearMark, with: "").replacing(Self.dateMark, with: "")
+        creditLine.replacing(Self.yearMark, with: "").replacing(/\[[^\]]*\]/, with: "")
     }
 
     /// The credit of a photo from here that shows the ground as it was in `year`, when that is known, and was
@@ -68,11 +69,12 @@ public struct AerialPhotoSource: Equatable, Sendable, Identifiable {
         let day = calendar.dateComponents([.year, .month, .day], from: date)
         let (dayOfMonth, month, year) = (day.day ?? 1, day.month ?? 1, day.year ?? 0)
         return creditLine.replacing(Self.yearMark, with: " (\(year))")
-            .replacing(Self.dateMark, with: String(format: " %02d.%02d.%04d", dayOfMonth, month, year))
+            .replacing(Self.dateMark, with: String(format: "%02d.%02d.%04d", dayOfMonth, month, year))
+            .replacing(/[\[\]]/, with: "")
     }
 
     private static let yearMark = " ({year})"
-    private static let dateMark = " {date}"
+    private static let dateMark = "{date}"
 
     // MARK: - Which one
 

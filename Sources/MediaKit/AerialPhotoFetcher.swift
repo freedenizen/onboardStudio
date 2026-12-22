@@ -142,14 +142,7 @@ public struct AerialPhotoFetcher: Sendable {
         case .mapServer:
             return try await joined(of: box, from: source) { AerialPhotoLookup.exportURL(for: $0, from: source) }
         case .tiles(let tiles):
-            let grid = AerialPhotoTileGrid(covering: box, of: tiles)
-            let parts = try await self.parts(grid.tiles) {
-                AerialPhotoLookup.tileURL(for: $0, at: grid.zoom, as: tiles, from: source)
-            }
-            guard let whole = TilePicture.picture(of: box, from: parts, on: grid),
-                let data = PictureParts.jpeg(whole)
-            else { throw AerialPhotoLookup.Failure.unreadable }
-            return found(whole, as: data, over: box, from: source)
+            return try await photo(of: box, from: source, in: tiles)
         }
     }
 
@@ -182,9 +175,35 @@ public struct AerialPhotoFetcher: Sendable {
 
     /// How many tiles are asked for at once: fewer than a browser showing the same map asks for.
     static let tilesAtOnce = 4
+    /// How many zooms are asked before a place whose tiles are missing has no photo.
+    static let zoomsTried = 3
 
-    /// The tiles there are. One the service has not got (404) is ground with no photo; one that fails in any other
-    /// way, twice when the error is the service's own, fails them all, and the rest are not asked for.
+    /// The picture made of a service's tiles. Where so many are missing that the rest are no photo, the place may
+    /// have some one zoom coarser, and after that another: a service need not go as far in everywhere.
+    private func photo(
+        of box: GeoBox, from source: AerialPhotoSource, in tiles: AerialPhotoTiles
+    ) async throws -> Found {
+        var grid = AerialPhotoTileGrid(covering: box, of: tiles)
+        var tried = 1
+        while true {
+            let asked = grid
+            let parts = try await self.parts(asked.tiles) {
+                AerialPhotoLookup.tileURL(for: $0, at: asked.zoom, as: tiles, from: source)
+            }
+            guard let whole = TilePicture.picture(of: box, from: parts, on: asked),
+                let data = PictureParts.jpeg(whole)
+            else { throw AerialPhotoLookup.Failure.unreadable }
+            let found = found(whole, as: data, over: box, from: source)
+            guard found.isNone, parts.count < asked.tiles.count, tried < Self.zoomsTried,
+                asked.zoom > tiles.zooms.lowerBound
+            else { return found }
+            tried += 1
+            grid = AerialPhotoTileGrid(covering: box, of: tiles, finest: asked.zoom - 1)
+        }
+    }
+
+    /// The tiles there are. One the service has not got is ground with no photo; one that fails, and again when
+    /// it is asked for once more, fails them all, and the rest are not asked for.
     private func parts(
         _ tiles: [AerialPhotoTileGrid.Tile], at url: (AerialPhotoTileGrid.Tile) -> URL
     ) async throws -> [PictureParts.Part] {
@@ -193,16 +212,29 @@ public struct AerialPhotoFetcher: Sendable {
             for (index, tile) in tiles.enumerated() {
                 if index >= Self.tilesAtOnce, case let part?? = try await group.next() { parts.append(part) }
                 let address = url(tile)
-                group.addTask {
-                    do {
-                        return try Self.part(tile.piece, in: try await answer(from: address))
-                    } catch Failure.answer(404) {
-                        return nil
-                    }
-                }
+                group.addTask { try await part(tile.piece, at: address) }
             }
             for try await case let part? in group { parts.append(part) }
             return parts
+        }
+    }
+
+    /// One tile; `nil` where there is none, which is a plain 404. Of some hundreds one is likelier to be lost on the
+    /// way than one picture is, so it is asked for once more whatever went wrong.
+    private func part(_ piece: AerialPhotoLookup.Piece, at url: URL) async throws -> PictureParts.Part? {
+        func once() async throws -> PictureParts.Part? {
+            let (data, status) = try await load(url)
+            if status == 404 { return nil }
+            guard status == 200 else { throw Failure.answer(status) }
+            return try Self.part(piece, in: data)
+        }
+        do {
+            return try await once()
+        } catch {
+            // Nor is it asked for again when another tile has failed them all.
+            try Task.checkCancellation()
+            try await Task.sleep(for: pause)
+            return try await once()
         }
     }
 

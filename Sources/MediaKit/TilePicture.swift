@@ -8,7 +8,7 @@ import ProjectModel
 /// apart as each other. Every row of the picture is therefore looked up where its latitude lies in the tiles,
 /// and the picture is like any other source's: as many degrees to a pixel everywhere, over exactly the box.
 enum TilePicture {
-    /// The picture of `box`, of the size every source's is. A place whose tile is not in `parts` is white, as
+    /// The picture of `box`, of the size the grid says. A place whose tile is not in `parts` is white, as
     /// where a map service has no photo; `nil` with no memory for it.
     static func picture(
         of box: GeoBox, from parts: [PictureParts.Part], on grid: AerialPhotoTileGrid
@@ -17,7 +17,7 @@ enum TilePicture {
             PictureParts.draw(parts, in: context, height: grid.height)
         }
         guard let joined else { return nil }
-        let size = AerialPhotoLookup.pixelSize(of: box)
+        let size = (width: grid.pictureWidth, height: grid.pictureHeight)
         let columns = (0..<size.width).map { column in
             let longitude = box.west + (box.east - box.west) * (Double(column) + 0.5) / Double(size.width)
             return Between(grid.x(of: longitude), of: joined.width)

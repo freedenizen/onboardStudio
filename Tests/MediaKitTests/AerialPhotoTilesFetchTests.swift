@@ -17,7 +17,7 @@ struct AerialPhotoTilesFetchTests {
     static let box = GeoBox.degrees(4.54, 52.386, 4.547, 52.391)
     static let tiles = AerialPhotoTiles(order: .columnFirst, ending: "png", zooms: 10...18)
 
-    static func source(_ id: String = "tiles") -> AerialPhotoSource {
+    static func source(_ id: String = "tiles", in tiles: AerialPhotoTiles = tiles) -> AerialPhotoSource {
         AerialPhotoSource(
             id: id, place: id, publisher: id, credit: "© \(id)", page: "https://example.com/", country: "NL",
             area: .degrees(3, 50, 8, 54), endpoint: "https://\(id).example.com/xyz", service: .tiles(tiles),
@@ -58,10 +58,15 @@ struct AerialPhotoTilesFetchTests {
         let asked = Mutex<[URL]>([])
         /// How many are being answered, and the most there have been.
         let busy = Mutex((now: 0, most: 0))
-        let other: @Sendable (URL, Int) throws -> AerialPhotoFetcher.Answer?
+        let order: AerialPhotoTiles.Order
+        let other: @Sendable (URL, Int) async throws -> AerialPhotoFetcher.Answer?
 
         /// `other` is given the address and how many times it has been asked for.
-        init(_ other: @escaping @Sendable (URL, Int) throws -> AerialPhotoFetcher.Answer? = { _, _ in nil }) {
+        init(
+            _ order: AerialPhotoTiles.Order = .columnFirst,
+            _ other: @escaping @Sendable (URL, Int) async throws -> AerialPhotoFetcher.Answer? = { _, _ in nil }
+        ) {
+            self.order = order
             self.other = other
         }
 
@@ -74,9 +79,10 @@ struct AerialPhotoTilesFetchTests {
                 self.busy.withLock { $0 = ($0.now + 1, max($0.most, $0.now + 1)) }
                 defer { self.busy.withLock { $0.now -= 1 } }
                 await Task.yield()
-                if let other = try self.other(url, times) { return other }
+                if let other = try await self.other(url, times) { return other }
                 let at = try AerialPhotoTilesFetchTests.numbers(url)
-                let tile = try AerialPhotoTilesFetchTests.tile(at[0], at[1], at[2], AerialPhotoTilesFetchTests.ground)
+                let (column, row) = self.order == .columnFirst ? (at[1], at[2]) : (at[2], at[1])
+                let tile = try AerialPhotoTilesFetchTests.tile(at[0], column, row, AerialPhotoTilesFetchTests.ground)
                 return (try Sources.png(tile), 200)
             }
         }
@@ -180,8 +186,79 @@ struct AerialPhotoTilesFetchTests {
         }
     }
 
-    // MARK: - Tiles that do not come
+    /// A service that has the row before the column, with every tile where it belongs and none turned.
+    @Test func aServiceWithTheRowFirstGivesTheSamePhoto() async throws {
+        try await AerialPhotoStoreTests.withStore { store in
+            let service = Service(.rowFirst)
+            let source = Self.source(in: .init(order: .rowFirst, ending: "png", zooms: 10...18))
+            let record = try await service.fetcher(store).fetch(Self.box, for: "Q1", from: [source])
+            #expect(record.width == 1_290 && record.height == 921)
+            #expect(try Self.furthest(store, record) <= 8)
+            let numbers = try service.asked.withLock { $0 }.map(Self.numbers)
+            #expect(Set(numbers) == Set(Self.grid().tiles.map { [Self.grid().zoom, $0.row, $0.column] }))
+        }
+    }
+}
 
+// MARK: - Zooms a service has not got everywhere
+
+extension AerialPhotoTilesFetchTests {
+    @Test func aPlaceWithNoTilesAtTheZoomChosenHasThoseOfACoarserOne() async throws {
+        try await AerialPhotoStoreTests.withStore { store in
+            let chosen = Self.grid()
+            for (circuit, steps) in [("Q1", 1), ("Q2", 2)] {
+                let service = Service { url, _ in
+                    try Self.numbers(url)[0] > chosen.zoom - steps ? (Data(), 404) : nil
+                }
+                let record = try await service.fetcher(store).fetch(Self.box, for: circuit, from: [Self.source()])
+                // Of its own size, which is half as many pixels a side each time, over the same box.
+                let coarser = AerialPhotoTileGrid(covering: Self.box, of: Self.tiles, finest: chosen.zoom - steps)
+                #expect(record.hasPhoto && record.extent == Self.box && record.source == "tiles")
+                #expect(record.width == coarser.pictureWidth && record.height == coarser.pictureHeight)
+                #expect(try #require(record.width) < 1_290 * 3 / 4 / steps)
+                #expect(try Self.furthest(store, record) <= 8)
+                let zooms = try service.asked.withLock { $0 }.map { try Self.numbers($0)[0] }
+                #expect(Set(zooms) == Set(chosen.zoom - steps...chosen.zoom))
+            }
+        }
+    }
+
+    /// Nor when a few are there, which are no photo of the place.
+    @Test func aFewTilesAreNotKeptBeforeACoarserPhoto() async throws {
+        try await AerialPhotoStoreTests.withStore { store in
+            let (chosen, one) = (Self.grid().zoom, try Self.middle())
+            let service = Service { url, _ in
+                try Self.numbers(url)[0] == chosen && !Self.isTile(url, one) ? (Data(), 404) : nil
+            }
+            let record = try await service.fetcher(store).fetch(Self.box, for: "Q1", from: [Self.source()])
+            #expect(try record.hasPhoto && Self.furthest(store, record) <= 8)
+        }
+    }
+
+    @Test func aPlaceHasNoPhotoAfterThreeZoomsAndNotAfterOne() async throws {
+        try await AerialPhotoStoreTests.withStore { store in
+            func zooms(_ tiles: AerialPhotoTiles, _ circuit: String) async throws -> [Int] {
+                let service = Service { _, _ in (Data(), 404) }
+                let source = Self.source(in: tiles)
+                let record = try await service.fetcher(store).fetch(Self.box, for: circuit, from: [source])
+                #expect(!record.hasPhoto && record.hadNone(source) && record.unanswered == nil)
+                let asked = try service.asked.withLock { $0 }.map { try Self.numbers($0)[0] }
+                return Array(Set(asked)).sorted()
+            }
+            let chosen = Self.grid().zoom
+            let three = try await zooms(Self.tiles, "Q1")
+            #expect(three == [chosen - 2, chosen - 1, chosen])
+            // No further out than the service goes.
+            let deep = AerialPhotoTiles(order: .columnFirst, ending: "png", zooms: chosen - 1...18)
+            let two = try await zooms(deep, "Q2")
+            #expect(two == [chosen - 1, chosen])
+        }
+    }
+}
+
+// MARK: - Tiles that do not come
+
+extension AerialPhotoTilesFetchTests {
     /// The one tile most in the middle of the box.
     static func middle() throws -> AerialPhotoTileGrid.Tile {
         let centre = Self.box.centre
@@ -242,6 +319,46 @@ struct AerialPhotoTilesFetchTests {
                 url.host() == "next.example.com" ? try await other(url) : try await load(url)
             }
             #expect(try await both.fetch(Self.box, for: "Q3", from: sources).source == "next")
+        }
+    }
+
+    /// Of so many one may be lost on the way: it is asked for again, whatever went wrong.
+    @Test func aTileThatFailsOnceIsAskedForAgain() async throws {
+        try await AerialPhotoStoreTests.withStore { store in
+            let failing = try Self.middle()
+            func service(_ first: @escaping @Sendable () throws -> AerialPhotoFetcher.Answer) -> Service {
+                Service { url, times in try Self.isTile(url, failing) && times == 1 ? first() : nil }
+            }
+            let services = [
+                service { throw URLError(.timedOut) }, service { throw URLError(.networkConnectionLost) },
+                service { (Data(), 429) }, service { (Data("Half a pict".utf8), 200) },
+            ]
+            for service in services {
+                let record = try await service.fetcher(store).fetch(Self.box, for: "Q1", from: [Self.source()])
+                #expect(try record.hasPhoto && Self.furthest(store, record) <= 8)
+                #expect(service.asked.withLock { $0.count } == Self.grid().tiles.count + 1)
+            }
+        }
+    }
+
+    /// Twice is the source not answering. The others under way are given up and the rest never asked for.
+    @Test func aTileThatTimesOutTwiceStopsTheRest() async throws {
+        try await AerialPhotoStoreTests.withStore { store in
+            let first = try #require(Self.grid().tiles.first)
+            try #require(Self.grid().tiles.count > AerialPhotoFetcher.tilesAtOnce)
+            let service = Service { url, _ in
+                if try Self.isTile(url, first) { throw URLError(.timedOut) }
+                // Under way until it is given up.
+                try await Task.sleep(for: .seconds(600))
+                return nil
+            }
+            await #expect(throws: URLError(.timedOut)) {
+                try await service.fetcher(store).fetch(Self.box, for: "Q1", from: [Self.source()])
+            }
+            let asked = service.asked.withLock { $0 }
+            #expect(try asked.count { try Self.isTile($0, first) } == 2)
+            #expect(asked.count <= AerialPhotoFetcher.tilesAtOnce + 1, "\(asked.count)")
+            #expect(store.record(for: "Q1") == nil)
         }
     }
 

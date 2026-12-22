@@ -15,7 +15,7 @@ public struct AerialPhotoTiles: Equatable, Sendable {
     /// What the address ends in, after a dot.
     let ending: String
     /// How far in there are tiles.
-    let zooms: ClosedRange<Int>
+    public let zooms: ClosedRange<Int>
 
     /// Pixels a side.
     public static let side = 256
@@ -37,20 +37,30 @@ public struct AerialPhotoTileGrid: Equatable, Sendable {
     /// The size of all of them together, in pixels.
     public let width: Int
     public let height: Int
+    /// The size of the picture of the box to make of them, in pixels: that of any source's, but where the tiles are
+    /// too coarse for that, no more than the pixels they have.
+    public let pictureWidth: Int
+    public let pictureHeight: Int
     private let firstColumn: Int
     private let firstRow: Int
 
     /// Those of `tiles` that `box` is on, at the zoom whose pixels are nearest in size to those of the picture of
     /// it (`AerialPhotoLookup.pixelSize`): 0.6 m, or more for a circuit too large for that. Where the service
-    /// goes no further in than something coarser, that is what there is.
-    public init(covering box: GeoBox, of tiles: AerialPhotoTiles) {
+    /// goes no further in than something coarser, that is what there is, and no further in than `finest` when that
+    /// is given.
+    public init(covering box: GeoBox, of tiles: AerialPhotoTiles, finest: Int? = nil) {
         let size = AerialPhotoLookup.pixelSize(of: box)
         // Degrees of latitude in a pixel, of the picture and of a tile in the middle of the box.
         let wanted = max((box.north - box.south) / Double(size.height), (box.east - box.west) / Double(size.width))
         let shrink = cos(box.centre.latitude * .pi / 180)
         func pixel(_ zoom: Int) -> Double { 360 * shrink / Self.side(at: zoom) }
-        zoom =
-            tiles.zooms.min { abs(pixel($0) - wanted) < abs(pixel($1) - wanted) } ?? tiles.zooms.upperBound
+        let zooms = tiles.zooms.lowerBound...max(min(finest ?? .max, tiles.zooms.upperBound), tiles.zooms.lowerBound)
+        zoom = zooms.min { abs(pixel($0) - wanted) < abs(pixel($1) - wanted) } ?? zooms.upperBound
+        // The nearest of all zooms is at most a third larger than wanted, which is spread over the usual pixels.
+        let ratio = pixel(zoom) / wanted
+        let coarseness = ratio > 1.4 ? ratio : 1
+        pictureWidth = max(Int((Double(size.width) / coarseness).rounded()), 1)
+        pictureHeight = max(Int((Double(size.height) / coarseness).rounded()), 1)
 
         let across = Self.side(at: zoom)
         let last = (1 << zoom) - 1

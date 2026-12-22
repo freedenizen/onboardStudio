@@ -42,6 +42,27 @@ struct AerialPhotoTilesTests {
         #expect(AerialPhotoTileGrid(covering: try Self.box(15, 35, 0.15, 0.13), of: Self.deep).zoom == 15)
     }
 
+    /// Coarser tiles than the picture's pixels make a smaller picture and not a blurred one: a pixel for each of
+    /// theirs from north to south, over the same box.
+    @Test func coarserTilesMakeASmallerPicture() throws {
+        let box = try Self.box(15, 35)
+        let usual = AerialPhotoLookup.pixelSize(of: box)
+        let nearest = AerialPhotoTileGrid(covering: box, of: Self.deep)
+        #expect(nearest.pictureWidth == usual.width && nearest.pictureHeight == usual.height)
+        for steps in 1...3 {
+            let grid = AerialPhotoTileGrid(covering: box, of: Self.deep, finest: nearest.zoom - steps)
+            #expect(grid.zoom == nearest.zoom - steps)
+            let ground = box.heightMeters / Double(grid.pictureHeight)
+            // The app's metres to a degree are a rounder number than the formula's.
+            if steps > 1 { #expect(abs(ground / Self.metres(grid.zoom, 35) - 1) < 0.02, "\(ground)") }
+            #expect(abs(Double(grid.pictureWidth) / Double(grid.pictureHeight) - 1.2) < 0.01)
+        }
+        // No coarser than a service has, whatever is asked for.
+        #expect(
+            AerialPhotoTileGrid(covering: box, of: .init(order: .rowFirst, ending: "jpg", zooms: 14...18), finest: 3)
+                .zoom == 14)
+    }
+
     @Test(arguments: [
         (0.001, -0.001, 18, 131_072, 131_072), (136.5389, 34.8417, 18, 230_496, 103_975),
         (25.0, 60.0, 17, 74_638, 38_063), (14.7647, 47.2197, 18, 141_823, 91_967),

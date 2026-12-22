@@ -475,7 +475,7 @@ the weather for sessions added to the logbook*; Fill In Weather still asks when 
 A circuit the app knows gets an **aerial photo** the first time a session there is added to the Logbook, or
 replayed, in the countries whose public mapping agency gives its photos away:
 [the list](#where-the-photos-come-from) is below. [Replay](#replay-your-laps-in-3d) lays it under the road as its ground, and [the track's edges](#the-tracks-edges) are read off it. The photos
-are taken from aircraft, and a pixel is about 60 cm. The circuit's card in the Logbook says whose you have, in
+are taken from aircraft, and a pixel is about 60 cm, or more for a long circuit and where the agency has nothing finer. The circuit's card in the Logbook says whose you have, in
 the words its licence asks for: *Aerial photo: USGS NAIP, 2022*, with the year it was taken in, or *Aerial
 photo: LGL-BW (2026), dl-de/by-2-0, www.lgl-bw.de*, where the year is the one the app fetched it in.
 
@@ -483,9 +483,9 @@ What leaves your Mac is a box around the circuit, sent to the agency of the circ
 else. It is the area your laps covered with 150 m added on every side, then rounded outward to about 100 m: the
 area the track takes up, which says which circuit it is and not how you drove it. No lap times and no positions
 along the laps are sent, and nothing about you, the car or the files. A large photo is asked for in several
-pieces, which together are the same box. Austria and Japan keep their photos cut up in small squares, some 100
-to 200 m across: those the box touches are asked for by their numbers, a few at a time, and put together. The photo is
-then kept on your Mac, and Replay needs no connection for it. It is asked for again only when laps on another
+pieces, which together are the same box. Austria and Japan keep their photos cut up in squares, which
+are about 100 m across for a short circuit and more for a longer one, up to a kilometre or two: those the box
+touches are asked for by their numbers, a few at a time, and put together. The photo is then kept on your Mac, and Replay needs no connection for it. It is asked for again only when laps on another
 configuration run out of it.
 
 **Germany** has an agency for each state, and the app knows roughly where each state is and not its border. It
@@ -519,10 +519,10 @@ yourself, for an autocross course, or for laps that were not driven near the cir
 | Portugal, the mainland | [Direção-Geral do Território](https://www.dgterritorio.gov.pt/) | `cartografia.dgterritorio.gov.pt` | CC BY 4.0. Fonte: Direção-Geral do Território (DGT) |
 | Switzerland | [swisstopo](https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices) | `wms.geo.admin.ch` | Free geodata. ©swisstopo |
 | Belgium, Flanders and Brussels | [Digitaal Vlaanderen](https://metadata.vlaanderen.be/srv/api/records/088a9e65-83c7-4154-8078-ac2309bf41a2) | `geo.api.vlaanderen.be` | Free reuse. Bron: Luchtopnamen Digitaal Vlaanderen |
-| Belgium, Wallonia | [Service public de Wallonie](https://geodata.wallonie.be/id/dfc9f3a2-adff-4b7f-ab77-8a890c4cabbb) | `geoservices.wallonie.be` | CC BY 4.0. Source : Service public de Wallonie (SPW) - Orthophotos - Vues aériennes les plus récentes (2025-09-20) |
+| Belgium, Wallonia | [Service public de Wallonie](https://geodata.wallonie.be/id/dfc9f3a2-adff-4b7f-ab77-8a890c4cabbb) | `geoservices.wallonie.be` | CC BY 4.0. Source : Service public de Wallonie (SPW) - Orthophotos - Vues aériennes les plus récentes |
 | Austria | [basemap.at](https://basemap.at/) | `mapsneu.wien.gv.at` | CC BY 4.0. Data source: [basemap.at](https://basemap.at/) |
 | Czechia | [ČÚZK](https://geoportal.cuzk.gov.cz/Default.aspx?mode=TextMeta&text=ortofoto_info&side=ortofoto) | `ags.cuzk.gov.cz` | CC BY 4.0. © ČÚZK, Ortofoto České republiky |
-| Slovenia | [Geodetska uprava](https://www.e-prostor.gov.si/dostopi/javni-dostop/) | `ipi.eprostor.gov.si` | CC BY 4.0. Geodetska uprava Republike Slovenije, ortofoto |
+| Slovenia | [Geodetska uprava](https://www.e-prostor.gov.si/dostopi/javni-dostop/) | `ipi.eprostor.gov.si` | CC BY 4.0. Geodetska uprava Republike Slovenije, ortofoto, stanje zbirke podatkov (the state of the collection) and the day the app fetched it |
 | Estonia | [Land and Spatial Development Board](https://geoportaal.maaruum.ee/) | `teenus.maaamet.ee` | [Its open data licence](https://geoportaal.maaruum.ee/opendata-licence). Orthophoto, Republic of Estonia Land and Spatial Development Board |
 | Canada, New Brunswick | [GeoNB](https://www.gnb.ca/en/campaign/geonb/data-catalogue/orthoimagery.html) | `geonb.snb.ca` | Contains information licensed under the [Open Government Licence – New Brunswick](https://www.gnb.ca/en/campaign/geonb/open-government-license.html) |
 | Japan | [Geospatial Information Authority (国土地理院)](https://maps.gsi.go.jp/development/ichiran.html) | `cyberjapandata.gsi.go.jp` | [PDL1.0](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html). 地理院タイル（全国最新写真）を加工して作成 (made by processing GSI Tiles) |

@@ -225,7 +225,10 @@ struct AerialPhotoSourceTests {
             credit(.estonia) == "Orthophoto 14.06.2026, Republic of Estonia Land and Spatial Development Board")
         #expect(
             AerialPhotoSource.estonia.credit == "Orthophoto, Republic of Estonia Land and Spatial Development Board")
-        #expect(credit(.slovenia) == "Geodetska uprava Republike Slovenije, ortofoto 14.06.2026, CC BY 4.0")
+        #expect(
+            credit(.slovenia)
+                == "Geodetska uprava Republike Slovenije, ortofoto, stanje zbirke podatkov 14.06.2026, CC BY 4.0")
+        #expect(AerialPhotoSource.slovenia.credit == "Geodetska uprava Republike Slovenije, ortofoto, CC BY 4.0")
         #expect(credit(.austria) == "Data source: basemap.at, CC BY 4.0")
         #expect(AerialPhotoSource.austria.creditURL.absoluteString == "https://basemap.at/")
         #expect(credit(.japan).hasPrefix("地理院タイル（全国最新写真）を加工して作成") && credit(.japan).contains("国土地理院"))
@@ -233,7 +236,7 @@ struct AerialPhotoSourceTests {
         #expect(
             credit(.wallonia)
                 == "Source : Service public de Wallonie (SPW) - Orthophotos - "
-                + "Vues aériennes les plus récentes (2025-09-20), CC BY 4.0")
+                + "Vues aériennes les plus récentes, CC BY 4.0")
         #expect(credit(.czechia).contains("© ČÚZK"))
         #expect(
             credit(.newBrunswick) == "Contains information licensed under the Open Government Licence – New Brunswick")
