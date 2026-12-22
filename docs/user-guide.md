@@ -482,8 +482,9 @@ photo: LGL-BW (2026), dl-de/by-2-0, www.lgl-bw.de*, where the year is the one th
 What leaves your Mac is a box around the circuit, sent to the agency of the circuit's country and to nobody
 else. It is the area your laps covered with 150 m added on every side, then rounded outward to about 100 m: the
 area the track takes up, which says which circuit it is and not how you drove it. No lap times and no positions
-along the laps are sent, and nothing about you, the car or the files. A large photo is asked for in several
-pieces, which together are the same box. Austria and Japan keep their photos cut up in squares, which
+along the laps are sent, and nothing about you, the car or the files. Three countries want
+[a key of yours](#countries-that-want-a-key) with it, and get nothing until you have entered one. A large photo is asked for in several
+pieces, which together are the same box. Austria, Japan and those three keep their photos cut up in squares, which
 are about 100 m across for a short circuit and more for a longer one, up to a kilometre or two: those the box
 touches are asked for by their numbers, a few at a time, and put together. The photo is then kept on your Mac, and Replay needs no connection for it. It is asked for again only when laps on another
 configuration run out of it.
@@ -502,6 +503,9 @@ has no photo the card says *No aerial photo for this area*, and the app asks aga
 several had none and another did not answer, the card names the one that did not, *No aerial photo yet: the mapping
 agency of Saxony (GeoSN) did not answer*, and the app asks that one again the next time it opens. At a state's
 border a photo that shows most of the place is kept meanwhile, and the app tries the other agency again a day later.
+
+In Denmark, Finland and New Zealand the card says *Aerial photos of Denmark need a free key of your own* until there
+is one, with the button **Enter Key…**; [below](#countries-that-want-a-key) is how to get one.
 
 In a country with no open photos the card says so, *No open aerial photos for this country (United Kingdom)*, and
 where a country has them for a part of it only, *No open aerial photo of this circuit*. Nothing is sent for
@@ -526,6 +530,9 @@ yourself, for an autocross course, or for laps that were not driven near the cir
 | Estonia | [Land and Spatial Development Board](https://geoportaal.maaruum.ee/) | `teenus.maaamet.ee` | [Its open data licence](https://geoportaal.maaruum.ee/opendata-licence). Orthophoto, Republic of Estonia Land and Spatial Development Board |
 | Canada, New Brunswick | [GeoNB](https://www.gnb.ca/en/campaign/geonb/data-catalogue/orthoimagery.html) | `geonb.snb.ca` | Contains information licensed under the [Open Government Licence – New Brunswick](https://www.gnb.ca/en/campaign/geonb/open-government-license.html) |
 | Japan | [Geospatial Information Authority (国土地理院)](https://maps.gsi.go.jp/development/ichiran.html) | `cyberjapandata.gsi.go.jp` | [PDL1.0](https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html). 地理院タイル（全国最新写真）を加工して作成 (made by processing GSI Tiles) |
+| Denmark, with [a key](#countries-that-want-a-key) | [Datafordeleren](https://datafordeler.dk/dataoversigt/geodanmark-ortofoto/ortofoto-foraar-wmts/) | `wmts.datafordeler.dk` | CC BY 4.0. GeoDanmark-ortofoto, GeoDanmark and Klimadatastyrelsen |
+| Finland, with a key | [National Land Survey](https://www.maanmittauslaitos.fi/en/opendata-licence-cc40) | `avoin-karttakuva.maanmittauslaitos.fi` | CC BY 4.0. Contains data from the National Land Survey of Finland Orthophoto and the day the app fetched it |
+| New Zealand, with a key | [Toitū Te Whenua (LINZ)](https://www.linz.govt.nz/products-services/data/licensing-and-using-data/attributing-linz-basemaps-data) | `basemaps.linz.govt.nz` | CC BY 4.0. © LINZ CC BY 4.0 © Imagery Basemap contributors |
 | Germany, Baden-Württemberg | [LGL](https://www.lgl-bw.de/) | `owsproxy.lgl-bw.de` | [dl-de/by-2-0](https://www.govdata.de/dl-de/by-2-0). LGL-BW |
 | Germany, Bavaria | [LDBV](https://www.geodaten.bayern.de/) | `geoservices.bayern.de` | CC BY 4.0. Bayerische Vermessungsverwaltung – www.geodaten.bayern.de |
 | Germany, Berlin and Brandenburg | [LGB](https://geobasis-bb.de/) | `isk.geobasis-bb.de` | dl-de/by-2-0. © GeoBasis-DE/LGB; © Geoportal Berlin |
@@ -540,10 +547,41 @@ yourself, for an autocross course, or for laps that were not driven near the cir
 
 Schleswig-Holstein, Hamburg, Bremen and Saxony-Anhalt are not in the list yet. A circuit there may still be asked
 of a neighbouring state's agency, and the card then says *No aerial photo for this area*. The app shows the
-photos as they come, joined where they came in pieces and faded out at the sides under Replay's road. Austria's
-and Japan's squares are drawn on the flat map every web map uses, which stretches the ground from south to north,
+photos as they come, joined where they came in pieces and faded out at the sides under Replay's road. Squares, as
+Austria's and Japan's, are drawn on the flat map every web map uses, which stretches the ground from south to north,
 so the app also redraws those to its own scale. Austria's photos have the year they were taken printed on them in
 small pale figures, over and over: where one lies on the edge of the track, look at that stretch in **Track Edges…**.
+
+#### Countries that want a key
+
+Denmark, Finland and New Zealand give their photos to anybody, but want to know which key a request comes with. A key
+is a line of letters and figures you get from the publisher, for nothing. The app cannot get one for you and creates
+no account.
+
+| For | Get it | Good to know |
+|---|---|---|
+| Denmark | Make a user with your e-mail address at [Datafordeleren](https://portal.datafordeler.dk/) and sign in with it. **Opret** an IT system, open it, and press **Opret** under *API-key* | It can take about 15 minutes before a new key works, and it has to be renewed after two years |
+| Finland | [The National Land Survey's page](https://www.maanmittauslaitos.fi/rajapinnat/api-avaimen-ohje), in Finnish, leads to its own service, where you register and make a key | Its free photos have a pixel of about 1.2 m, half as fine as most, so look at the edges measured on one more closely |
+| New Zealand | Take one from the menu of [LINZ Basemaps](https://basemaps.linz.govt.nz/), with no account | It works for 90 days. LINZ gives one that lasts to those who write and ask |
+
+1. Open **Settings ▸ Keys for Aerial Photos**, or press **Enter Key…** on the circuit's card or in **Track
+   Edges…**, which takes you to the country's own field. **Get a free key from…** opens the publisher's page.
+2. Paste the key and press Return, or **Check Key**. The app asks the publisher for one small thing, with no circuit in it, and
+   says beside the field whether the key works, was refused, or could not be checked because nobody answered.
+3. A circuit of a session you have just added gets its photo by itself, if *Get aerial photos of circuits* is on. For
+   one that was in the Logbook before, press **Get Aerial Photo** on its card.
+
+What is sent is the box around the circuit, as for the other countries, **and your key**. Denmark's and Finland's
+publishers can tie the two to your account with them, so to you; New Zealand's can tie your requests to one another,
+and to you if the key is in your name. A key goes to its own publisher and to nobody else.
+
+The key is kept in your Mac's keychain, and not in the app's settings, a project, a track file or a diagnostics
+file. It is not shown again once it is entered: the field says *A key is entered*. Type another over it to replace it. **Remove Key** takes it
+out of the keychain; Undo does not bring it back, though the publisher can give you another. Photos you have stay.
+
+When a publisher does not take the key, because it has run out or was mistyped, the card says so: *No aerial photo
+yet: the National Land Survey of Finland refused your key*. **Change Key…** opens the field, and the photo is asked
+for again as soon as the key is another.
 
 ### The setup sheet
 
@@ -2865,7 +2903,8 @@ then says why, and you can drag Replay's estimate to where the tarmac ends: the 
 [configuration](#configurations-a-circuits-layouts) has edges of its own, measured from a session driven on it.
 
 **Track Edges…** is there where the app can get an aerial photo, which is circuits it knows in
-[the countries whose photos are open](#where-the-photos-come-from). Edges remember whose photo they were measured
+[the countries whose photos are open](#where-the-photos-come-from). Where those want
+[a key](#countries-that-want-a-key) and there is none, it says so and has the button to enter one. Edges remember whose photo they were measured
 on, with the credit its licence asks for, and are kept with the circuit, so **Export Track Definition…** hands them on with
 its turns.
 

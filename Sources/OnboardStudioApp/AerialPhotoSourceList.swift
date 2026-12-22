@@ -11,7 +11,7 @@ struct AerialPhotoSourceList: View {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(AerialPhotoSource.all) { source in
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(source.place)
+                        Text(source.key == nil ? source.place : "\(source.place), with a free key of your own")
                         Link(source.credit, destination: source.creditURL)
                             .accessibilityLabel("\(source.place): \(source.credit)")
                     }

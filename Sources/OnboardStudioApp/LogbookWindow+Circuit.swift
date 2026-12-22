@@ -115,8 +115,9 @@ extension LogbookWindow {
         guard let circuit = AerialPhotoPlan.circuit(forKey: key) else { return nil }
         let photos = AerialPhotos.shared
         let record = photos.records[circuit.id]
-        let line = AerialPhotoPlan.line(for: circuit, record: record)
-        let sources = AerialPhotoSource.covering(circuit)
+        let keys = AerialPhotoKeys.shared.known
+        let line = AerialPhotoPlan.line(for: circuit, record: record, keys: keys)
+        let sources = AerialPhotoPlan.askable(at: circuit, keys: keys, byHand: true)
         // Laps being held against a photo that is there already are nothing to wait for.
         let isGetting = record?.hasPhoto != true && photos.underWay.contains(circuit.id)
         let canGet =
@@ -125,7 +126,8 @@ extension LogbookWindow {
         guard line != nil || isGetting || canGet else { return nil }
         return CircuitAerialRow(
             line: line, asked: AerialPhotoSource.asked(sources, joined: .or), isGetting: isGetting,
-            get: canGet ? { await model.getAerialPhoto(of: circuit) } : nil)
+            get: canGet ? { await model.getAerialPhoto(of: circuit) } : nil,
+            key: AerialPhotoPlan.keyWanted(at: circuit, record: record, keys: keys))
     }
 
     /// The quickest session of the latest day at the circuit: what Make a Plan in Coaching… reads.

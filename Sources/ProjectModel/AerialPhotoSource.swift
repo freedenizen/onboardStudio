@@ -4,9 +4,9 @@ import TelemetryKit
 /// A publisher of aerial photos the app may ask for a circuit's (#918, #942): where it has them, how it is
 /// asked, and the credit its licence wants kept with a photo and with edges measured on it.
 ///
-/// Only open government photos are here. `all` is in order of preference. A service that asks for the
-/// driver's own key, whose picture may not be kept, or whose edges may not leave the driver's library
-/// would be a property of its own here, listed after these.
+/// Only open government photos are here. `all` is in order of preference, with those that want the driver's own
+/// key last. A service whose picture may not be kept, or whose edges may not leave the driver's library, would be a
+/// property of its own here, listed after these.
 public struct AerialPhotoSource: Equatable, Sendable, Identifiable {
     /// How the service is asked. All but the tiles are asked for a box in degrees and answer in them; the app
     /// makes a picture in degrees of the tiles.
@@ -51,6 +51,8 @@ public struct AerialPhotoSource: Equatable, Sendable, Identifiable {
     public let service: Service
     /// The largest picture it gives for one request, in pixels a side.
     let maximumPixels: Int
+    /// The key of the driver's own it wants; `nil` for most, which anybody may ask.
+    public let key: KeyNeed?
 
     /// The computer asked, and the only one a picture is fetched from.
     var host: String { endpoint.host ?? "" }

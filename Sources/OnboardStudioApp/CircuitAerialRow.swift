@@ -1,7 +1,8 @@
+import MediaKit
 import SwiftUI
 
 /// The circuit card's line about its aerial photo (#918): whose it is and from when, that there is none
-/// of the place or none open in the country, or a button to get it.
+/// of the place or none open in the country, or that a key is wanted (#942), with a button for each.
 struct CircuitAerialRow: View {
     /// "Aerial photo: USGS NAIP, 2022"; `nil` before anybody has asked.
     let line: String?
@@ -12,6 +13,8 @@ struct CircuitAerialRow: View {
     let isGetting: Bool
     /// Asks for the photo and says what went wrong; `nil` when there is one, or no session to go by.
     let get: (() async -> String?)?
+    /// The source whose key is wanted, or was refused: the button that opens Settings at it.
+    var key: AerialPhotoPlan.KeyWanted?
     @State private var problem: String?
 
     var body: some View {
@@ -38,6 +41,7 @@ struct CircuitAerialRow: View {
                 .help("Ask \(asked) for a photo of the circuit from above, for Replay's ground")
                 .accessibilityIdentifier("circuit.card.getAerial")
             }
+            if let key, !isGetting { AerialPhotoKeyButton(key: key) }
             // Only while there is still something to get: a photo may have come another way since.
             if let problem, get != nil, !isGetting {
                 Text(problem).font(.callout)
@@ -45,5 +49,19 @@ struct CircuitAerialRow: View {
                     .accessibilityIdentifier("circuit.card.aerialProblem")
             }
         }
+    }
+}
+
+/// Opens Settings at the key a circuit's photo wants, or at the one that was refused.
+struct AerialPhotoKeyButton: View {
+    let key: AerialPhotoPlan.KeyWanted
+    @Environment(\.openSettings) private var openSettings
+
+    var body: some View {
+        Button(key.isRefused ? "Change Key…" : "Enter Key…", systemImage: "key") {
+            AerialPhotoKeys.shared.show(key.source, in: { openSettings() })
+        }
+        .help("Open Settings at the key for aerial photos of \(key.source.place)")
+        .accessibilityIdentifier("aerial.enterKey")
     }
 }

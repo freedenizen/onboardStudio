@@ -249,7 +249,7 @@ newest `Year` of its category 1 items. A picture is fetched only from the host t
 covers the box to the pixel. An ArcGIS map (`.mapServer`: Wallonia, New Brunswick) gets `export` with `f=image`, in
 degrees like the rest and in the same pieces: no ArcGIS service tried refuses degrees, so none is asked in Web
 Mercator.
-Tiles (`.tiles`: Austria, Japan) are the one kind that only comes in Web Mercator. `AerialPhotoTileGrid` picks the
+Tiles (`.tiles`: Austria, Japan, Denmark, Finland, New Zealand) are the one kind that only comes in Web Mercator. `AerialPhotoTileGrid` picks the
 zoom whose pixels on the ground, at that latitude, are nearest in size to the picture's own (0.6 m, coarser for a large
 circuit), within the zooms the service has, and lists the tiles the box touches, 676 at the most.
 The fetcher asks for four tiles at a time. A 404 is ground with no photo, left white; a tile that fails in any
@@ -297,6 +297,28 @@ picture for 18 s before they send any. Under UI tests `AerialPhotoService` (app)
 picture, whose
 road runs under the laps of the fixture session at a circuit (`Scripts/make-aerial-fixture.py`). There is
 no way to take a photo away yet.
+
+**Keys for photos (#942).** A source whose `key` is not `nil` (`AerialPhotoSource.keyed`: Denmark, Finland, New
+Zealand) is asked only with a key of the driver's own. `KeyNeed` says where in a request its publisher takes it (a
+header for LINZ, HTTP Basic for the National Land Survey of Finland, the address alone for Datafordeleren), where one
+is got, what is asked for to check one, and which answers are refusals: 401, 403, and LINZ's 400 with *API Key
+Invalid* in it. The key is an `AerialPhotoKey`, which prints as "a key". `KeychainAerialPhotoKeyStore`
+keeps it, under the service `com.onboardstudio.aerial-photos` with the source's `id` as the account; its tests have a
+keychain of their own and never open the Mac's. `AerialPhotoRequest.request(to:of:with:)` is the one place a key
+goes into a request, and makes none for an address that is not the source's own scheme, host and port;
+no redirection is followed elsewhere, and an error loses the address it carries before anybody can log it.
+`AerialPhotoFetcher.KeyRefused` is thrown when there was no photo and a source refused its key: that source
+is written down neither as having none nor as silent. Beside a photo of a part of the place, the sources that were
+refused or had no key are in the record's `wantingKey`, and are asked for the rest once there is a key that works.
+`AerialPhotoKeys` (app) knows which keys there are and how each stands, and never holds one: `AerialPhotos.get` reads
+them in its detached task. A refusal is remembered until the key changes, **Check Key** says that it works, or the
+app quits; `AerialPhotoPlan.Keys` carries both to who is asked (`askable`), what the card and Track Edges… say, and
+`keyWanted`, their button. Under UI tests the keys are in memory, one with "refused" in it is refused, and any other
+gets tiles of plain green.
+Denmark's photos are Datafordeleren's and not Dataforsyningen's, the same agency's other service: that one's
+`orto_foraar` is the photos of 2004 to 2011, and a person's own key there lasts 14 days. Finland's free service ends at zoom 16;
+its finer coverage service answers in GeoTIFF, a kind of service nothing here asks yet. None of the three has been
+asked for a picture with a real key while this was built.
 
 **A circuit's edges (#918).** Where a configuration has a photo and a timed session and no edges,
 `LogbookModel.measureNewEdges` measures them with no step of Undo; [replay.md](replay.md) says how, when and

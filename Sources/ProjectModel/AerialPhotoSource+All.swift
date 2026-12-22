@@ -2,8 +2,8 @@ import Foundation
 
 // MARK: - The sources (#942)
 
-// Each was asked for a picture of a public circuit, and its capabilities document and licence were read,
-// on 2026-12-22. All answer white where they have no photo, but the USGS, whose pictures are transparent there,
+// Each but the last three was asked for a picture of a public circuit, and its capabilities document and licence were
+// read, on 2026-12-22. (Those three want a key: `AerialPhotoSource+Key.swift`.) All answer white where they have no photo, but the USGS, whose pictures are transparent there,
 // and Switzerland's, which shows ground across the border; one of tiles has none there. Never one of Apple's, Google's, Bing's, Esri's or
 // HERE's here: their terms forbid measuring on their pictures.
 
@@ -12,6 +12,7 @@ extension AerialPhotoSource {
     public static let all: [AerialPhotoSource] =
         [usgs, netherlands, spain, france] + germany + [
             portugal, switzerland, flanders, wallonia, austria, czechia, slovenia, estonia, newBrunswick, japan,
+            denmark, finland, newZealand,
         ]
 
     /// The United States without Alaska and Hawaii. In the public domain; the service asks to be named.
@@ -220,7 +221,7 @@ extension AerialPhotoSource {
     init(
         id: String, place: String, publisher: String, credit: String, photoCredit: String? = nil, page: String,
         country: String, area: GeoBox, endpoint: String,
-        service: Service, maximumPixels: Int
+        service: Service, maximumPixels: Int, key: KeyNeed? = nil
     ) {
         self.id = id
         self.place = place
@@ -233,6 +234,7 @@ extension AerialPhotoSource {
         self.endpoint = URLComponents(string: endpoint) ?? URLComponents()
         self.service = service
         self.maximumPixels = maximumPixels
+        self.key = key
     }
 }
 

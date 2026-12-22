@@ -29,6 +29,9 @@ public struct AerialPhotoRecord: Codable, Equatable, Sendable {
     /// The sources that could not be asked, by id, and when that was last tried: with no photo, or with one of
     /// a part of the place alone, which one of these may have the whole of.
     public var unanswered: [String: Date]?
+    /// With a photo of a part of the place: the sources that may have the whole and were not asked, or refused, for
+    /// want of a key that works (#942).
+    public var wantingKey: [String]?
 
     public init(
         circuit: String, asked: GeoBox, source: String = AerialPhotoSource.usgs.id, year: Int? = nil,
@@ -51,9 +54,11 @@ public struct AerialPhotoRecord: Codable, Equatable, Sendable {
 
     /// That a source has no photo there holds for 30 days; then it is asked about the place again. One that
     /// has not been asked, as a later build may bring, or did not answer, is asked at once. Where there is a
-    /// photo of a part of the place, only one that did not answer is asked again, a day later.
+    /// photo of a part of the place, only one that did not answer is asked again, a day later, and one that wanted
+    /// a key, which whoever asks has by then.
     public func shouldAsk(_ source: AerialPhotoSource, now: Date = Date()) -> Bool {
         if hasPhoto {
+            if wantingKey?.contains(source.id) == true { return true }
             return unanswered?[source.id].map { now.timeIntervalSince($0) >= AerialPhotoLookup.tryAgainAfter } ?? false
         }
         return none[source.id].map { now.timeIntervalSince($0) >= AerialPhotoLookup.askAgainAfter } ?? true
@@ -193,10 +198,11 @@ public struct AerialPhotoStore: Sendable {
     /// Notes that these sources did not answer when they were asked for more of the place than the circuit's photo
     /// shows; none, when all have now. The photo stays as it is.
     func noteUnanswered(
-        _ sources: [String], through sessions: Date?, at date: Date, for circuit: String
+        _ sources: [String], wantingKey: [String]?, through sessions: Date?, at date: Date, for circuit: String
     ) throws -> AerialPhotoRecord {
         guard var record = record(for: circuit) else { throw AerialPhotoLookup.Failure.unreadable }
         record.noteUnanswered(sources, at: date)
+        record.wantingKey = wantingKey
         record.sessionsThrough = sessions
         try write(record)
         return record

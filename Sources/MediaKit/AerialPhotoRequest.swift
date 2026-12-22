@@ -11,20 +11,34 @@ public enum AerialPhotoRequest {
     private static let session = URLSession(configuration: .ephemeral)
 
     /// What the service said and its status.
-    public static func answer(to url: URL) async throws -> AerialPhotoFetcher.Answer {
-        let (data, response) = try await session.data(
-            for: URLRequest(url: url, timeoutInterval: longestSilence), delegate: SameHost())
-        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+    public static func answer(to request: URLRequest) async throws -> AerialPhotoFetcher.Answer {
+        var request = request
+        request.timeoutInterval = longestSilence
+        do {
+            let (data, response) = try await session.data(for: request, delegate: SameHost())
+            return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+        } catch {
+            throw withoutAddress(error)
+        }
     }
 
-    /// Keeps a request at the computer it was meant for: a service that sends it on to another would have the
-    /// box go somewhere the user guide does not name. The answer is then the redirection, which is a failure.
+    /// What went wrong and not what was asked for: the system's own error carries the whole address, and a publisher
+    /// may take the driver's key nowhere else.
+    static func withoutAddress(_ error: any Error) -> any Error {
+        if error is CancellationError { return error }
+        return (error as? URLError).map { URLError($0.code) } ?? URLError(.unknown)
+    }
+
+    /// Keeps a request at the computer it was meant for: a service that sends it on to another would have the box,
+    /// and with it a key (#942), go somewhere the user guide does not name. The answer is then the redirection,
+    /// which is a failure.
     final class SameHost: NSObject, URLSessionTaskDelegate {
         func urlSession(
             _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
             newRequest request: URLRequest
         ) async -> URLRequest? {
-            let isSame = request.url?.scheme == "https" && request.url?.host() == task.originalRequest?.url?.host()
+            let (asked, next) = (task.originalRequest?.url, request.url)
+            let isSame = next?.scheme == "https" && next?.host() == asked?.host() && next?.port == asked?.port
             return isSame ? request : nil
         }
     }
