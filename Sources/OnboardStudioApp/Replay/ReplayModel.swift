@@ -90,6 +90,18 @@ struct ReplayHUD: Equatable {
         didSet { scene?.set(camera: camera, following: followed) }
     }
 
+    /// The circuit's aerial photo on the road's terrain (#918), kept for as long as both are the same.
+    var ground: ReplayGround?
+    /// The window was closed and nothing has been chosen for it since, so no photo is kept in memory.
+    @ObservationIgnored var isWindowClosed = false
+    /// Whether the photo is drawn when there is one: the toolbar's switch, remembered.
+    var showsPhoto = UserDefaults.standard.value(for: Preferences.replayShowsPhoto) {
+        didSet {
+            UserDefaults.standard.set(showsPhoto, for: Preferences.replayShowsPhoto)
+            scene?.showsPhoto = showsPhoto
+        }
+    }
+
     /// The road drawn, kept for as long as what it was built from is the same.
     var track: (key: RoadKey, model: TrackModel)?
     var generation = 0
@@ -140,6 +152,7 @@ struct ReplayHUD: Equatable {
         groups += Self.logbookGroups(at: key, excluding: own?.file.contentHash)
         self.groups = groups
         chooseDefaults()
+        getAerialPhoto(for: session)
     }
 
     /// A logbook session, read in on demand, the logbook's other sessions at its circuit beside it.
@@ -168,6 +181,7 @@ struct ReplayHUD: Equatable {
             self.groups = groups
             isLoading = false
             chooseDefaults()
+            getAerialPhoto(for: session)
         }
     }
 
@@ -179,6 +193,8 @@ struct ReplayHUD: Equatable {
         buildProblem = nil
         field = nil
         scene = nil
+        ground = nil
+        isWindowClosed = false
         time = 0
         isPlaying = false
         followed = nil

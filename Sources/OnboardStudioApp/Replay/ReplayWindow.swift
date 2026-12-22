@@ -52,7 +52,9 @@ struct ReplayWindow: View {
         // when there is one, are what the user means.
         .onAppear {
             if !model.hasSource, let editor = active.editor { model.showFrontProject(editor: editor) }
+            model.windowOpened()
         }
+        .onDisappear { model.windowClosed() }
     }
 
     // MARK: - Laps
@@ -129,7 +131,10 @@ struct ReplayWindow: View {
             HStack(alignment: .top) {
                 hud
                 Spacer()
-                ReplayMiniMap(model: model).frame(width: 180, height: 180)
+                VStack(alignment: .trailing, spacing: 6) {
+                    ReplayMiniMap(model: model).frame(width: 180, height: 180)
+                    ReplayPhotoCredit(model: model)
+                }
             }
             .padding(12)
             Spacer()
@@ -268,6 +273,9 @@ struct ReplayWindow: View {
             .accessibilityLabel("Replay Speed")
             .help("How fast the replay runs")
             .accessibilityIdentifier("replay.rate")
+        }
+        ToolbarItem(placement: .principal) {
+            ReplayPhotoToggle(model: model)
         }
     }
 }

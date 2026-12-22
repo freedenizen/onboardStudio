@@ -77,7 +77,18 @@ public struct ReplayStyle: Sendable {
     }
 
     private var cars: [UUID: Car] = [:]
-    private var posts: [SIMD3<Float>] = []
+    /// Where the trackside camera can stand, and the signs at the corners, as `standOnGround` has them.
+    var posts: [SIMD3<Float>] = []
+    var signs: [Sign] = []
+
+    /// A corner's label on its post: `foot` is beside the road, as high as the road is there.
+    struct Sign {
+        static let height: Float = 2.5
+        let foot: SIMD3<Float>
+        let label: SCNNode
+        let post: SCNNode
+    }
+
     private let centre: SIMD3<Float>
     private let extent: Float
     private var eased = SIMD3<Float>(0, 50, 100)
@@ -85,9 +96,27 @@ public struct ReplayStyle: Sendable {
     private var blendFrom: (position: SIMD3<Float>, target: SIMD3<Float>)?
     private var blend: Float = 1
     private let lens = SCNCamera()
+    let flatGround = SCNNode()
+    var terrain: SCNNode?
     private let labelImages: [UUID: CGImage]
 
-    public init(field: ReplayField, style: ReplayStyle = ReplayStyle()) {
+    /// The circuit's aerial photo under the road (#918); `nil` for the plain ground alone. One that
+    /// arrives later can be laid at any time.
+    public var ground: AerialGround? {
+        didSet { layGround() }
+    }
+    /// Whether the photo is drawn when there is one.
+    public var showsPhoto = true {
+        didSet { if showsPhoto != oldValue { showGround() } }
+    }
+
+    /// `previous` is the scene this one takes the place of: where both have the same ground, it is taken
+    /// over as it was drawn, since its picture can be 64 MB to hand to the graphics card again.
+    public init(
+        field: ReplayField, style: ReplayStyle = ReplayStyle(), ground: AerialGround? = nil,
+        previous: TrackScene? = nil
+    ) {
+        self.ground = ground
         self.field = field
         self.style = style
         let track = field.track
@@ -106,7 +135,7 @@ public struct ReplayStyle: Sendable {
         scene.fogColor = style.sky.cgColor
         scene.fogStartDistance = 800
         scene.fogEndDistance = 4_000
-        addGround(low: low.y)
+        addGround(at: SIMD3(centre.x, low.y, centre.z))
         addRoad(track)
         addCorners(track)
         addLaps()
@@ -117,24 +146,13 @@ public struct ReplayStyle: Sendable {
         cameraNode.camera = lens
         cameraNode.position = SCNVector3(eased)
         scene.rootNode.addChildNode(cameraNode)
-        posts = Self.tracksidePosts(track)
+        layGround(as: previous?.ground?.id == ground?.id ? previous?.terrain?.geometry : nil)
         set(camera: .chase, following: field.laps.min { $0.lapTime < $1.lapTime }?.id)
         apply(time: 0, dt: 1)
         blend = 1
     }
 
     // MARK: - Building
-
-    private func addGround(low: Float) {
-        let plane = SCNPlane(width: 20_000, height: 20_000)
-        plane.firstMaterial?.diffuse.contents = style.ground.cgColor
-        plane.firstMaterial?.lightingModel = .lambert
-        let node = SCNNode(geometry: plane)
-        node.eulerAngles.x = -.pi / 2
-        node.position = SCNVector3(centre.x, low - 0.2, centre.z)
-        node.name = "ground"
-        scene.rootNode.addChildNode(node)
-    }
 
     private func addRoad(_ track: TrackModel) {
         let road = RoadMesh.make(track: track).geometry()
@@ -174,11 +192,11 @@ public struct ReplayStyle: Sendable {
                 continue
             }
             let marker = Self.billboard(image, height: 1.6)
-            marker.position = SCNVector3(SceneCoordinates.vector(foot) + SIMD3(0, 2.5, 0))
             marker.name = "corner.\(index + 1)"
-            let post = SCNNode(geometry: SCNCylinder(radius: 0.08, height: 2.5))
+            let post = SCNNode(geometry: SCNCylinder(radius: 0.08, height: CGFloat(Sign.height)))
             post.geometry?.firstMaterial?.diffuse.contents = CGColor(gray: 0.9, alpha: 1)
-            post.position = SCNVector3(SceneCoordinates.vector(foot) + SIMD3(0, 1.25, 0))
+            post.name = "corner.\(index + 1).post"
+            signs.append(Sign(foot: SceneCoordinates.vector(foot), label: marker, post: post))
             scene.rootNode.addChildNode(post)
             scene.rootNode.addChildNode(marker)
         }
@@ -207,20 +225,6 @@ public struct ReplayStyle: Sendable {
             scene.rootNode.addChildNode(car)
             cars[lap.id] = Car(node: car, label: label)
         }
-    }
-
-    private func addLights() {
-        let sun = SCNNode()
-        sun.light = SCNLight()
-        sun.light?.type = .directional
-        sun.light?.intensity = 900
-        sun.eulerAngles = SCNVector3(-Float.pi / 3, Float.pi / 6, 0)
-        scene.rootNode.addChildNode(sun)
-        let ambient = SCNNode()
-        ambient.light = SCNLight()
-        ambient.light?.type = .ambient
-        ambient.light?.intensity = 350
-        scene.rootNode.addChildNode(ambient)
     }
 
     // MARK: - Driving
@@ -279,6 +283,7 @@ public struct ReplayStyle: Sendable {
             position = blendFrom.position + (eased - blendFrom.position) * mix
             target = blendFrom.target + (easedTarget - blendFrom.target) * mix
         }
+        position.y = max(position.y, lowestCamera(at: position))
         cameraNode.position = SCNVector3(position)
         cameraNode.look(at: SCNVector3(target), up: SCNVector3(up), localFront: SCNVector3(0, 0, -1))
         // Labels read the same size near and far.
@@ -341,6 +346,20 @@ public struct ReplayStyle: Sendable {
 // MARK: - Pieces of the scene
 
 extension TrackScene {
+    private func addLights() {
+        let sun = SCNNode()
+        sun.light = SCNLight()
+        sun.light?.type = .directional
+        sun.light?.intensity = 900
+        sun.eulerAngles = SCNVector3(-Float.pi / 3, Float.pi / 6, 0)
+        scene.rootNode.addChildNode(sun)
+        let ambient = SCNNode()
+        ambient.light = SCNLight()
+        ambient.light?.type = .ambient
+        ambient.light?.intensity = 350
+        scene.rootNode.addChildNode(ambient)
+    }
+
     /// A wedge of boxes on four wheels, forward along −z, in `color`.
     static func car(color: RGBAColor, length: Double, width: Double) -> SCNNode {
         let node = SCNNode()
@@ -392,13 +411,16 @@ extension TrackScene {
         return node
     }
 
-    /// Camera posts every 150 m, 25 m to the left of the road's edge, 4 m up.
+    /// How high over the road beside it a trackside camera stands.
+    static let postHeight: Float = 4
+
+    /// Camera posts every 150 m, 25 m to the left of the road's edge, as over the plain ground.
     static func tracksidePosts(_ track: TrackModel) -> [SIMD3<Float>] {
         stride(from: 0.0, to: track.lengthMeters, by: 150).map { distance in
             let sample = track.sample(atDistance: distance)
             let heading = sample.heading * .pi / 180
             let right = SIMD3(cos(heading), -sin(heading), 0)
-            return SceneCoordinates.vector(sample.position - right * (sample.leftWidth + 25)) + SIMD3(0, 4, 0)
+            return SceneCoordinates.vector(sample.position - right * (sample.leftWidth + 25)) + SIMD3(0, postHeight, 0)
         }
     }
 }
