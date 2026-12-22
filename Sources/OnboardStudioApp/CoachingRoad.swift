@@ -9,11 +9,14 @@ struct CoachingRoad: Sendable {
     let place: Place
     let model: TrackModel
     let edges: TrackEdges
+    /// How far the session's positions can be trusted against them; `nil` when not judged.
+    let gps: GPSQuality?
 
     /// What a road is of: a session, read as it is now, and the circuit it is at.
     nonisolated struct Place: Hashable, Sendable {
         var source: String
         var input: InputID
+        /// Changes when the laps are cut elsewhere, which the road's distances are along (`lapsFingerprint`).
         var sessionStamp: Int
         var definitionKey: String
         var bestLapNumber: Int?
@@ -78,12 +81,18 @@ struct CoachingRoadReading: ViewModifier {
         let present = road.flatMap { $0.place == place ? $0 : nil }
         // Never one session's road behind another's lines.
         road = present
-        let read = await Task.detached(priority: .userInitiated) { () -> CoachingRoad? in
-            guard let edges = ReplayModel.edges(at: place.definitionKey, in: library) else { return nil }
+        let reading = Task.detached(priority: .userInitiated) { () -> CoachingRoad? in
+            guard let edges = ReplayModel.edges(at: place.definitionKey, in: library), !Task.isCancelled
+            else { return nil }
             if let present, present.edges == edges { return present }
             return ReplayModel.road(of: session, bestLapNumber: place.bestLapNumber, profiled: [:], edges: edges)
-                .map { CoachingRoad(place: place, model: $0, edges: edges) }
-        }.value
+                .map { CoachingRoad(place: place, model: $0, edges: edges, gps: session.gpsQuality) }
+        }
+        let read = await withTaskCancellationHandler {
+            await reading.value
+        } onCancel: {
+            reading.cancel()
+        }
         guard !Task.isCancelled else { return }
         road = read
     }

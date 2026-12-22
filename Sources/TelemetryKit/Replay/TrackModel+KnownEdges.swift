@@ -13,31 +13,31 @@ extension TrackModel {
     }
 
     /// `estimate` with its edges moved to the real ones wherever those are known, blended back into
-    /// the estimate beyond them, and out to what the laps together drove; and how well each edge is known.
+    /// the estimate beyond them, and out to what the laps together drove; and where each real edge itself is.
     static func road(
         _ estimate: [Span], movedTo edges: TrackEdges, line: Line, driven: [Span?], options: Options
-    ) -> ([Span], [RealEdges.Standings]) {
+    ) -> ([Span], [RealEdges.Pair]) {
         func moved(_ points: [GeoPoint], _ side: KeyPath<Span, Double>, isRight: Bool)
-            -> (offsets: [Double], standings: [EdgeOffsets.Standing])
+            -> (offsets: [Double], real: [RealEdge?])
         {
             let estimate = estimate.map { $0[keyPath: side] }
             let edge = EdgeLoop(points, on: line.plane)
             guard edge.isEdge(of: line, onTheRight: isRight, options: options) else {
-                return (estimate, estimate.map { _ in .estimated })
+                return (estimate, estimate.map { _ in nil })
             }
             let limit = max(options.maximumRealSideWidth, options.minimumSideWidth)
             let offsets = edge.offsets(from: line, reach: options.edgeReachMeters)
             let doubted = RealEdges.Doubted(edges, isRight ? .right : .left, on: line.plane)
-            let standings = offsets.indices.map { index -> EdgeOffsets.Standing in
-                guard let offset = offsets[index], abs(offset) <= limit else { return .estimated }
+            let real = offsets.indices.map { index -> RealEdge? in
+                guard let offset = offsets[index], abs(offset) <= limit else { return nil }
                 let heading = line.headings[index] * .pi / 180
                 let place = line.points[index] + SIMD2(cos(heading), -sin(heading)) * offset
-                return doubted.contains(place) ? .uncertain : .known
+                return RealEdge(metres: isRight ? offset : -offset, isUncertain: doubted.contains(place))
             }
             let held = blended(
                 offsets.map { $0.map { min(max($0, -limit), limit) } }, into: estimate,
                 over: options.widthSmoothingMeters / line.step)
-            return (held, standings)
+            return (held, real)
         }
         let (lefts, rights) = (moved(edges.left, \.left, isRight: false), moved(edges.right, \.right, isRight: true))
         let spans = estimate.indices.map { index in
@@ -46,7 +46,7 @@ extension TrackModel {
             let right = max(rights.offsets[index], driven[index]?.right ?? 0, options.minimumSideWidth)
             return Span(left: left, right: right)
         }
-        return (spans, zip(lefts.standings, rights.standings).map { .init(left: $0, right: $1) })
+        return (spans, zip(lefts.real, rights.real).map { .init(left: $0, right: $1) })
     }
 
     /// The strip laps drove together at each distance, half a car added either side; `nil` where no
@@ -86,12 +86,21 @@ extension TrackModel {
     }
 }
 
-/// How well a circuit's real edges are known along a line.
+extension TrackModel.RealEdge {
+    /// Between two samples: known only where it is at both.
+    static func between(_ a: Self?, _ b: Self?, _ fraction: Double) -> Self? {
+        guard fraction > 0 else { return a }
+        guard let a, let b else { return nil }
+        return Self(metres: a.metres + (b.metres - a.metres) * fraction, isUncertain: a.isUncertain || b.isUncertain)
+    }
+}
+
+/// A circuit's real edges along a line.
 enum RealEdges {
-    /// Of the two edges at one place.
-    struct Standings {
-        var left = EdgeOffsets.Standing.estimated
-        var right = EdgeOffsets.Standing.estimated
+    /// The two at one place.
+    struct Pair {
+        var left: TrackModel.RealEdge?
+        var right: TrackModel.RealEdge?
     }
 
     /// The stretches of one side the measuring was not sure of.

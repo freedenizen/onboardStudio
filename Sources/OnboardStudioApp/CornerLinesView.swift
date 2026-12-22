@@ -1,3 +1,4 @@
+import ProjectModel
 import SwiftUI
 import TelemetryKit
 
@@ -11,12 +12,16 @@ struct CornerLinesView: View {
     let units: CoachingUnits
     var others: [LapProfile] = []
     var road: CoachingRoad?
-    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// What makes GPS poor, from Settings, as the Logbook and the caution above the corners rate it.
+    @AppStorage(Preferences.gpsThresholds.key) private var thresholds = Preferences.gpsThresholds.unset
 
     private var format: CoachingNotes.Formatter { CoachingNotes.Formatter(units: units) }
 
     var body: some View {
-        let picture = CornerPicture(analysis: analysis, comparison: comparison, others: others, road: road?.model)
+        let picture = CornerPicture(
+            analysis: analysis, comparison: comparison, others: others, road: road?.model,
+            gps: road?.gps?.rated(with: GPSQuality.Options(preferenceText: thresholds)))
         return VStack(alignment: .leading, spacing: 4) {
             Canvas { context, size in
                 draw(picture, in: &context, size: size)
@@ -80,15 +85,13 @@ struct CornerLinesView: View {
     private var metresPerUnit: Double { units.distance == .feet ? 0.3048 : 1 }
 
     private func draw(_ picture: CornerPicture, in context: inout GraphicsContext, size: CGSize) {
-        guard let (low, high) = picture.bounds else { return }
         let padding = 14.0
-        let extent = high - low
-        let scale = (min(size.width, size.height) - 2 * padding) / max(extent.x, extent.y, 1)
-        let offsetX = (size.width - extent.x * scale) / 2
-        let offsetY = (size.height - extent.y * scale) / 2
+        // Clear of the scale bar in the bottom corner: as wide as `drawScale` makes it, with its number above.
+        let bar = SIMD2(padding + size.width / 4 + 6, 30)
+        guard let fit = picture.fit(in: SIMD2(size.width, size.height), padding: padding, clearing: bar) else { return }
         func place(_ point: SIMD2<Double>) -> CGPoint {
-            // North up: y grows downwards on screen.
-            CGPoint(x: offsetX + (point.x - low.x) * scale, y: size.height - offsetY - (point.y - low.y) * scale)
+            let at = fit.place(point)
+            return CGPoint(x: at.x, y: at.y)
         }
         func path(_ points: [SIMD2<Double>]) -> Path {
             var path = Path()
@@ -101,7 +104,7 @@ struct CornerLinesView: View {
         }
         context.stroke(path(picture.reference), with: .color(.secondary), lineWidth: 2)
         context.stroke(path(picture.lap), with: .color(.accentColor), lineWidth: 2)
-        drawScale(in: &context, size: size, pointsPerMetre: scale, padding: padding)
+        drawScale(in: &context, size: size, pointsPerMetre: fit.scale, padding: padding)
         for mark in picture.marks {
             let at = place(mark.point)
             let rect = CGRect(x: at.x - 4, y: at.y - 4, width: 8, height: 8)
@@ -114,7 +117,8 @@ struct CornerLinesView: View {
     }
 
     /// The road under the lines: a quiet surface and a thin edge to either side, dashed where it is still to be
-    /// checked. Thinner than the lines and of no colour of theirs, so they stay what is looked at.
+    /// checked. In the reference line's colour at half its width, so that with Increase Contrast too the
+    /// lines stay what is looked at.
     private func drawRoad(
         _ picture: CornerPicture, in context: inout GraphicsContext, path: ([SIMD2<Double>]) -> Path
     ) {
@@ -125,7 +129,7 @@ struct CornerLinesView: View {
         }
         for edge in picture.edges {
             context.stroke(
-                path(edge.points), with: .color(.primary.opacity(contrast == .increased ? 1 : 0.6)),
+                path(edge.points), with: .color(.secondary),
                 style: StrokeStyle(lineWidth: 1, dash: edge.isUncertain ? [4, 3] : []))
         }
     }

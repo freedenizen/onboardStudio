@@ -43,6 +43,19 @@ public struct TrackModel: Sendable {
         }
     }
 
+    /// Where the circuit's real edge is beside a sample (#918), whatever the road is drawn at there.
+    public struct RealEdge: Sendable, Hashable {
+        /// Metres from the line, out to the edge's own side; less than 0 where the line is beyond it.
+        public var metres: Double
+        /// Measured without being sure of it.
+        public var isUncertain: Bool
+
+        public init(metres: Double, isUncertain: Bool = false) {
+            self.metres = metres
+            self.isUncertain = isUncertain
+        }
+    }
+
     /// One point of the line the road is built along: the reference lap's, not the road's middle.
     public struct Sample: Sendable, Hashable {
         /// Metres east, north and up of the plane's origin.
@@ -55,15 +68,15 @@ public struct TrackModel: Sendable {
         public var rightWidth: Double
         public var kerbLeft: Bool
         public var kerbRight: Bool
-        /// Whether the road ends to the left where the circuit's real edge is (#918), for what must not show
-        /// an estimate as if it were one.
-        public var leftStanding: EdgeOffsets.Standing
-        public var rightStanding: EdgeOffsets.Standing
+        /// The circuit's real edges (#918), `nil` where one is not known. The road is not always at them: it goes
+        /// out to laps that drove together beyond one, and is held in where a bend is tight. What says where
+        /// the edge is goes by these and not by the widths.
+        public var leftEdge: RealEdge?
+        public var rightEdge: RealEdge?
 
         public init(
             position: SIMD3<Double>, heading: Double, leftWidth: Double, rightWidth: Double, kerbLeft: Bool,
-            kerbRight: Bool, leftStanding: EdgeOffsets.Standing = .estimated,
-            rightStanding: EdgeOffsets.Standing = .estimated
+            kerbRight: Bool, leftEdge: RealEdge? = nil, rightEdge: RealEdge? = nil
         ) {
             self.position = position
             self.heading = heading
@@ -71,8 +84,8 @@ public struct TrackModel: Sendable {
             self.rightWidth = rightWidth
             self.kerbLeft = kerbLeft
             self.kerbRight = kerbRight
-            self.leftStanding = leftStanding
-            self.rightStanding = rightStanding
+            self.leftEdge = leftEdge
+            self.rightEdge = rightEdge
         }
 
         /// (east, north) only.
@@ -125,8 +138,6 @@ public struct TrackModel: Sendable {
         /// The furthest a real edge may be from the line. No road is this wide to one side; a damaged
         /// edge can be. `maximumWidth` is for what laps suggest and does not hold a real edge in.
         public var maximumRealSideWidth: Double = 30
-        /// How far inside a real edge a bend's limit may hold the road and it still be said to end there.
-        public var realEdgeTolerance: Double = 2
 
         public init() {}
     }
@@ -168,29 +179,21 @@ public struct TrackModel: Sendable {
         let corners = CornerDetector.corners(of: reference)
         let offsets = offsets(of: laps, from: reference, at: distances, options: options)
         var road = edges(of: reference, offsets: offsets, corners: corners, at: distances, options: options)
-        var standings = [RealEdges.Standings](repeating: .init(), count: count)
+        var real = [RealEdges.Pair](repeating: .init(), count: count)
         if let known {
-            (road, standings) = Self.road(
+            (road, real) = Self.road(
                 road, movedTo: known,
                 line: Line(points: line.points, headings: line.headings, plane: plane, step: step),
                 driven: drivenTogether(offsets, options: options), options: options)
         }
         let edges = limited(road, toTheInsideOf: line.headings, step: step, options: options)
-        // Held in from a real edge by what the ribbon can bend round, the road does not end at it.
-        for index in standings.indices {
-            if edges[index].left - road[index].left > options.realEdgeTolerance { standings[index].left = .estimated }
-            if road[index].right - edges[index].right > options.realEdgeTolerance {
-                standings[index].right = .estimated
-            }
-        }
         let length = Double(count) * step
         let kerbs = kerbs(for: corners, at: distances, lap: length)
         let samples = (0..<count).map { index in
             Sample(
                 position: SIMD3(line.points[index].x, line.points[index].y, ups[index]), heading: line.headings[index],
                 leftWidth: -edges[index].left, rightWidth: edges[index].right, kerbLeft: kerbs.left[index],
-                kerbRight: kerbs.right[index], leftStanding: standings[index].left,
-                rightStanding: standings[index].right)
+                kerbRight: kerbs.right[index], leftEdge: real[index].left, rightEdge: real[index].right)
         }
         return TrackModel(
             plane: Plane(latitude0: plane.latitude0, longitude0: plane.longitude0, altitude0: altitude0),
@@ -237,8 +240,8 @@ public struct TrackModel: Sendable {
             leftWidth: a.leftWidth + (b.leftWidth - a.leftWidth) * fraction,
             rightWidth: a.rightWidth + (b.rightWidth - a.rightWidth) * fraction, kerbLeft: a.kerbLeft,
             kerbRight: a.kerbRight,
-            leftStanding: fraction > 0 ? max(a.leftStanding, b.leftStanding) : a.leftStanding,
-            rightStanding: fraction > 0 ? max(a.rightStanding, b.rightStanding) : a.rightStanding)
+            leftEdge: RealEdge.between(a.leftEdge, b.leftEdge, fraction),
+            rightEdge: RealEdge.between(a.rightEdge, b.rightEdge, fraction))
     }
 
     /// Where on the road a point is: metres round the lap of the nearest piece of the line, and

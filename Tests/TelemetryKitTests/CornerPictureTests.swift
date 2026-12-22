@@ -27,10 +27,10 @@ struct CornerPictureTests {
             try #require(TrackModel.make(reference: laps[0], laps: laps, edges: edges))
         }
 
-        func picture(corner: Int = 0, _ edges: TrackEdges?) throws -> CornerPicture {
+        func picture(corner: Int = 0, _ edges: TrackEdges?, gps: GPSQuality? = nil) throws -> CornerPicture {
             CornerPicture(
                 analysis: analysis, comparison: try #require(analysis.corners.dropFirst(corner).first), others: others,
-                road: try road(edges))
+                road: try road(edges), gps: gps)
         }
 
         /// How far each point of `edge` is from the true edge of the road.
@@ -181,35 +181,50 @@ struct CornerPictureTests {
         #expect(picture.edges.allSatisfy { abs(Self.length($0.points) - Self.length(picture.lap)) < 25 })
     }
 
-    /// Where two laps ran wide together the road is out to them, as Replay's is; one by itself moves nothing.
-    @Test func lapsBeyondAnEdgeTogetherWidenTheRoad() throws {
-        // On the straight after the first bend, 5 m further left than the line, which is at the left edge there.
-        func wide(_ laps: Set<Int>) -> (Int, Double) -> Double {
-            { lap, station in laps.contains(lap) && (395...425).contains(station) ? -5 : 0 }
-        }
+    /// Two laps that ran wide together take Replay's road out with them, and the picture's edge stays where it
+    /// was measured, with the line across it.
+    @Test func lapsBeyondAnEdgeTogetherCrossIt() throws {
+        // On the straight after the first bend, where the line is 1.4 m from the left edge: 2 m beyond it.
+        let fixture = try Fixture(
+            .stadium(), aside: { lap, station in (0...1).contains(lap) && (395...425).contains(station) ? -3.4 : 0 })
         let edges = TrackModelTests.edges(of: .stadium())
-        func widest(_ laps: Set<Int>) throws -> Double {
-            let fixture = try Fixture(.stadium(), aside: wide(laps))
-            let picture = try fixture.picture(edges)
-            #expect(!picture.isPartOfTheRoadUnknown)
-            return try picture.edges.filter { $0.side == .left }.flatMap { try fixture.errors($0) }.max() ?? 0
-        }
-        let (alone, together) = (try widest([1]), try widest([1, 2]))
-        // Where it leaves the others it is near them still, and they count as two.
-        #expect(alone < 1.5, "\(alone)")
-        #expect((3...6).contains(together), "\(together)")
+        let picture = try fixture.picture(edges)
+        let left = picture.edges.filter { $0.side == .left }
+        #expect(left.count == 1 && !picture.isPartOfTheRoadUnknown)
+        #expect(try fixture.errors(left[0]).allSatisfy { $0 < 0.4 })
+        // The nearest the line comes to the edge, and how far past it: within a step of the line's own points.
+        let beyond =
+            zip(left[0].points, left[0].points.dropFirst()).flatMap { a, b in
+                picture.lap.compactMap { point -> Double? in
+                    let (along, away) = (b - a, point - a)
+                    let length = (along * along).sum().squareRoot()
+                    let part = (away * along).sum() / length
+                    guard length > 0, (0...length).contains(part) else { return nil }
+                    let across = (along.y * away.x - along.x * away.y) / length
+                    return abs(across) < 10 ? -across : nil
+                }
+            }.max() ?? 0
+        #expect((1.5...2.5).contains(beyond), "\(beyond)")
+        // Replay's road is out under both laps, and says where the edge is all the same.
+        let sample = try fixture.road(edges).sample(atDistance: 410)
+        #expect(sample.leftWidth - (sample.leftEdge?.metres ?? 0) > 1.5, "\(sample)")
+        #expect((sample.leftEdge?.metres ?? 0) < -1)
     }
 
-    /// The road is found by the lap's own distances, so the leg beside it is not taken for it.
+    /// The road is found by the lap's own distances, so the leg beside it is not taken for it; and
+    /// where its bends are too tight for the road, which is held in, the edge stays where it was measured.
     @Test func roadBesideTheCornerIsNotTakenForIt() throws {
         let circuit = TrackModelTests.switchback()
         let fixture = try Fixture(circuit)
+        let road = try fixture.road(TrackModelTests.edges(of: circuit, spacing: 2))
+        #expect(road.samples.contains { $0.rightWidth < ($0.rightEdge?.metres ?? 0) - 1 })
         for corner in fixture.analysis.corners.indices {
             let picture = try fixture.picture(corner: corner, TrackModelTests.edges(of: circuit, spacing: 2))
             for edge in picture.edges {
-                // Off by what the bend's limit takes at the most, and never 9 m, on the next leg's edge.
+                // Between two of the road's samples, 30° apart round a bend of 7.5 m; and never 9 m, on the next
+                // leg's edge.
                 let worst = try fixture.errors(edge, corner: corner).max() ?? 9
-                #expect(worst < 2.3, "corner \(corner): \(worst)")
+                #expect(worst < 0.9, "corner \(corner): \(worst)")
                 let longest = zip(edge.points, edge.points.dropFirst()).map { Self.length([$0, $1]) }.max() ?? 0
                 #expect(longest < 5, "corner \(corner): \(longest)")
             }

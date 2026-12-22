@@ -101,7 +101,7 @@ struct CoachingSelection: Hashable, Sendable {
     var lapNumber: Int
     var reference: CoachingSettings.Reference
     var alignByPosition: Bool
-    /// A cheap fingerprint of the session, so a re-import re-reads the analysis.
+    /// A cheap fingerprint of the session, so a re-import, or its laps cut elsewhere, re-reads the analysis.
     var sessionStamp: Int
     /// The stretches marked as traffic or a flag (#571); a mark re-reads the analysis.
     var traffic: [TrafficSpan] = []

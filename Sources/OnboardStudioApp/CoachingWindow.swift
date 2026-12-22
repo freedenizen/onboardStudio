@@ -105,10 +105,9 @@ struct CoachingContent: View {
             saved?.lap.flatMap { number in laps.first { $0.number == number } }
             ?? defaultLap(in: laps, input: input, reference: reference)
         guard let lap else { return nil }
-        let stamp = session.laps.count &* 31 &+ Int(session.duration * 10)
         return CoachingSelection(
             input: input, lapNumber: lap.number, reference: reference, alignByPosition: saved?.alignByPosition ?? false,
-            sessionStamp: stamp, traffic: saved?.traffic(for: input.id) ?? [],
+            sessionStamp: session.lapsFingerprint, traffic: saved?.traffic(for: input.id) ?? [],
             dismissedTraffic: saved?.dismissedTraffic(for: input.id) ?? [], lapMarks: source.lapMarks,
             videoReadings: TrafficVideoJobs.shared.generation)
     }

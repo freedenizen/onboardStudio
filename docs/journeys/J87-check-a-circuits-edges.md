@@ -13,8 +13,8 @@ and the app reads it off by itself, but a shadow, a tree or a paddock beside the
    **Looks Right**. Where there is no edge at all the line is dotted and the sheet says that part of the edges
    is not measured, without counting it: drag along it to draw one, as far as you know it.
 5. **Edit ▸ Undo** takes each change back while the sheet is open. Press **Done**: the card says the edges
-   are adjusted by hand, and Replay draws its road at them, as Coaching does behind the lines through a
-   corner.
+   are adjusted by hand, Replay draws its road at them, and Coaching draws them behind the lines through a
+   corner (not on a session whose GPS is rated Poor).
 6. **Edit ▸ Undo Edit Track Edges** in the Logbook puts them back as they were.
 7. **Remove Edges** takes them off the circuit, so Replay estimates the road again and Coaching draws none.
    They do not come back by themselves; **Measure Again** in the sheet reads them off the photo once more.

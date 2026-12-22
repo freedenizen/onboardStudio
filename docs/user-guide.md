@@ -2252,15 +2252,17 @@ It is offered when the reference is a real lap with a camera; the rolling and sp
 data only.
 
 **The road in the picture.** Where the circuit has [edges](#the-tracks-edges), the two lines are drawn
-on the road between them, here and in the walkthrough: the same road [Replay](#replay-your-laps-in-3d)
-draws, so it is widened where your laps drove beyond an edge. A stretch still to be checked in
+on the road between them, here and in the walkthrough. The edges are where they were measured or where you
+put them. [Replay](#replay-your-laps-in-3d) widens its road where your laps together drove beyond an edge;
+this picture does not, so here a line can cross one. A stretch still to be checked in
 **Track Edges…** is dashed, and an edge that is not known is not drawn; the line under the picture says so.
 At a circuit with no edges the picture is the lines alone.
 
 How far to trust it: GPS puts a lap within about a metre of another lap of the session, but one to three
 metres from the true ground, and the edges are measured from a photo. So believe the difference between the
 two lines, and take from the road only roughly how much of it was left. A line that runs a metre over the
-edge need not mean that you did.
+edge need not mean that you did. Where the session's own GPS is coarser than that, the line under the picture
+says by how much. On a session whose GPS is rated **Poor** the road is left out and the lines stand alone.
 
 ### Traffic and flags
 
