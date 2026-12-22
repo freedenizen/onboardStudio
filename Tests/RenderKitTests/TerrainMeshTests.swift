@@ -76,16 +76,27 @@ struct TerrainMeshTests {
         return nil
     }
 
+    /// Across the road from the outside of one kerb to that of the other, at the samples and at places
+    /// between them, on the road as it is drawn: straight from each sample's edge to the next one's.
     @Test func theGroundStaysJustUnderTheRoadOnAHill() throws {
         let track = Self.hillyTrack()
         let ground = try #require(AerialGround.make(photo: try Self.photo(of: track), track: track))
+        func row(_ sample: TrackModel.Sample) -> [SIMD3<Double>] {
+            let road = RoadMesh.edges(of: sample, band: RoadMesh.Band(side: nil, inset: 0, outset: 0))
+            let left = RoadMesh.edges(of: sample, band: RoadMesh.Band(side: .left, inset: 0, outset: KerbMesh.width))
+            let right = RoadMesh.edges(of: sample, band: RoadMesh.Band(side: .right, inset: 0, outset: KerbMesh.width))
+            return [left.left, road.left, sample.position, road.right, right.right]
+        }
         var gaps: [Double] = []
-        for sample in track.samples.enumerated().filter({ $0.offset % 2 == 0 }).map(\.element) {
-            let band = RoadMesh.Band(side: nil, inset: 0, outset: 0)
-            let (left, right) = RoadMesh.edges(of: sample, band: band)
-            for place in [left, sample.position, right] {
-                let height = try #require(Self.height(of: ground.terrain.mesh, east: place.x, north: place.y))
-                gaps.append(place.z - height)
+        for index in track.samples.indices {
+            let here = row(track.samples[index])
+            let next = row(track.samples[(index + 1) % track.samples.count])
+            for part in [0, 0.3, 0.5, 0.8] {
+                for (from, to) in zip(here, next) {
+                    let place = from + (to - from) * part
+                    let height = try #require(ground.terrain.height(at: SIMD2(place.x, place.y)))
+                    gaps.append(place.z - height)
+                }
             }
         }
         let least = try #require(gaps.min())
@@ -93,6 +104,18 @@ struct TerrainMeshTests {
         let mean = gaps.reduce(0, +) / Double(gaps.count)
         #expect(least >= 0.13, "the ground came up to \(least) m under the road")
         #expect(mean < 0.3 && most < 0.8, "the road floats: \(mean) m on average, \(most) m at most")
+    }
+
+    /// `height(at:)` is what stands things on the ground, so it has to be the ground that is drawn.
+    @Test func theHeightAskedForIsTheHeightDrawn() throws {
+        let track = Self.hillyTrack()
+        let terrain = try #require(AerialGround.make(photo: try Self.photo(of: track), track: track)).terrain
+        for place in [SIMD2(0.0, 0.0), SIMD2(61.3, -40.2), SIMD2(-120.7, 88.8), SIMD2(150.1, 100.9)] {
+            let drawn = try #require(Self.height(of: terrain.mesh, east: place.x, north: place.y))
+            let told = try #require(terrain.height(at: place))
+            #expect(abs(told - drawn) < 0.001, "\(told) for \(drawn) at \(place)")
+        }
+        #expect(terrain.height(at: SIMD2(5_000, 0)) == nil && terrain.height(at: SIMD2(0, -5_000)) == nil)
     }
 
     @Test func everyFigureIsFiniteAndEveryTriangleFacesUp() throws {
@@ -115,19 +138,27 @@ struct TerrainMeshTests {
         let track = Self.hillyTrack()
         let photo = try Self.photo(of: track)
         let mesh = try #require(AerialGround.make(photo: photo, track: track)).terrain.mesh
-        let northEast = try #require(mesh.uvs.firstIndex(of: SIMD2(1, 0)))
-        let place = mesh.positions[northEast]
-        let wanted = track.plane.point(latitude: photo.northEast.latitude, longitude: photo.northEast.longitude)
-        #expect(abs(Double(place.x) - wanted.x) < 0.01 && abs(Double(-place.z) - wanted.y) < 0.01)
-        #expect(place.x == mesh.positions.map(\.x).max() && place.z == mesh.positions.map(\.z).min())
-        // What is halfway between is halfway across the picture, as the photo says it is.
-        let middle = track.plane.coordinate(at: SIMD2(10, -20))
-        let pixel = photo.point(latitude: middle.latitude, longitude: middle.longitude)
-        let size = SIMD2(mesh.positions.map(\.x).max() ?? 0, mesh.positions.map(\.z).max() ?? 0)
-        let corner = SIMD2(mesh.positions.map(\.x).min() ?? 0, mesh.positions.map(\.z).min() ?? 0)
-        let u = (10 - Double(corner.x)) / Double(size.x - corner.x)
-        let v = (20 - Double(corner.y)) / Double(size.y - corner.y)
-        #expect(abs(u * 480 - pixel.x) < 0.1 && abs(v * 480 - pixel.y) < 0.1)
+        /// Where the vertex with the picture's (u, v) is, in the track's plane.
+        func place(_ u: Float, _ v: Float) throws -> SIMD2<Double> {
+            let vertex = mesh.positions[try #require(mesh.uvs.firstIndex(of: SIMD2(u, v)))]
+            return SIMD2(Double(vertex.x), Double(-vertex.z))
+        }
+        let southWest = track.plane.point(latitude: photo.southWest.latitude, longitude: photo.southWest.longitude)
+        let northEast = track.plane.point(latitude: photo.northEast.latitude, longitude: photo.northEast.longitude)
+        #expect(simd_distance(try place(0, 0), SIMD2(southWest.x, northEast.y)) < 0.01, "first row, first column")
+        #expect(simd_distance(try place(1, 0), northEast) < 0.01)
+        #expect(simd_distance(try place(0, 1), southWest) < 0.01)
+        #expect(simd_distance(try place(1, 1), SIMD2(northEast.x, southWest.y)) < 0.01)
+        // Every vertex inside shows the pixel that the photo says is at that place.
+        let width = Double(photo.image.width)
+        let height = Double(photo.image.height)
+        for index in stride(from: 0, to: mesh.positions.count, by: 7) {
+            let vertex = mesh.positions[index]
+            let coordinate = track.plane.coordinate(at: SIMD2(Double(vertex.x), Double(-vertex.z)))
+            let pixel = photo.point(latitude: coordinate.latitude, longitude: coordinate.longitude)
+            let shown = SIMD2(Double(mesh.uvs[index].x) * width, Double(mesh.uvs[index].y) * height)
+            #expect(simd_distance(shown, SIMD2(pixel.x, pixel.y)) < 0.1, "\(shown) for \(pixel)")
+        }
 
         let plane = SCNPlane(width: 2, height: 2)
         let corners = try #require(plane.sources(for: .vertex).first).vectors
@@ -159,6 +190,42 @@ struct TerrainMeshTests {
         // And the middle is the photo itself.
         let original = try Self.pixels(of: try Self.picture())
         #expect(pixels(250, 250) == original(250, 250))
+    }
+
+    /// Fading draws the picture again, which is where it could be turned over: four quarters of four
+    /// colours are each still where they were, right up to the band.
+    @Test func fadingNeitherFlipsNorMirrorsThePicture() throws {
+        let side = 200
+        let quarters: [SIMD3<UInt8>] = [  // North-west, north-east, south-west, south-east.
+            SIMD3(200, 0, 0), SIMD3(0, 200, 0), SIMD3(0, 0, 200), SIMD3(200, 200, 0),
+        ]
+        var bytes: [UInt8] = []
+        for y in 0..<side {
+            for x in 0..<side {
+                let color = quarters[(y < side / 2 ? 0 : 2) + (x < side / 2 ? 0 : 1)]
+                bytes += [color.x, color.y, color.z, 255]
+            }
+        }
+        let provider = try #require(CGDataProvider(data: Data(bytes) as CFData))
+        let space = try #require(CGColorSpace(name: CGColorSpace.sRGB))
+        let image = try #require(
+            CGImage(
+                width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: side * 4, space: space,
+                bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: provider,
+                decode: nil, shouldInterpolate: false, intent: .defaultIntent))
+        // The band is 20 pixels at the sides and 40 at the top and bottom, so it cannot be turned either.
+        let faded = try #require(
+            AerialGround.faded(image, into: RGBAColor(red: 1, green: 1, blue: 1), band: SIMD2(0.1, 0.2)))
+        #expect(faded.width == side && faded.height == side)
+        let pixels = try Self.pixels(of: faded)
+        for (quarter, x, y) in [(0, 23, 43), (1, 176, 43), (2, 23, 156), (3, 176, 156)] {
+            let (found, wanted) = (pixels(x, y), quarters[quarter])
+            let off = (0..<3).map { abs(Int(found[$0]) - Int(wanted[$0])) }.max() ?? 255
+            #expect(off <= 3, "\(found) for \(wanted) at \(x), \(y)")
+        }
+        let (side1, top) = (pixels(10, 60), pixels(60, 10))
+        #expect(side1.y > 100 && side1.y < 155, "half faded 10 in from the side: \(side1)")
+        #expect(top.y > 180, "nearly all faded 10 down from the top: \(top)")
     }
 
     @Test func aPhotoThatDoesNotReachRoundTheRoadIsNotUsed() throws {
@@ -233,5 +300,151 @@ extension SCNGeometrySource {
             }
             return vector
         }
+    }
+}
+
+/// What stands beside the road against a neighbouring leg's hill (#918).
+@Suite("Posts, signs and cameras on the aerial photo's ground (#918)")
+struct TerrainStandingTests {
+    /// A stadium 700 m long whose two straights are 30 m apart and 10 m different in height. The lower one
+    /// is driven with the higher on its left.
+    static func twoLegs(corners: [Corner] = []) -> TrackModel {
+        let (half, radius, step) = (300.0, 15.0, 4.0)
+        let bend = Double.pi * radius
+        let length = 4 * half + 2 * bend
+        let count = Int(length / step)
+        let samples = (0..<count).map { index -> TrackModel.Sample in
+            let along = Double(index) / Double(count) * length
+            let place: SIMD2<Double>
+            let heading: Double
+            let height: Double
+            switch along {
+            case ..<(2 * half):  // West along the low straight.
+                (place, heading, height) = (SIMD2(half - along, 15), 270, 0)
+            case ..<(2 * half + bend):
+                let part = (along - 2 * half) / bend
+                let angle = part * .pi
+                (place, heading) = (SIMD2(-half - radius * sin(angle), radius * cos(angle)), 270 - part * 180)
+                height = 10 * part * part * (3 - 2 * part)
+            case ..<(4 * half + bend):  // East along the high one.
+                (place, heading, height) = (SIMD2(-half + along - 2 * half - bend, -15), 90, 10)
+            default:
+                let part = (along - 4 * half - bend) / bend
+                let angle = part * .pi
+                (place, heading) = (SIMD2(half + radius * sin(angle), -radius * cos(angle)), 90 - part * 180)
+                height = 10 - 10 * part * part * (3 - 2 * part)
+            }
+            return TrackModel.Sample(
+                position: SIMD3(place.x, place.y, height), heading: heading, leftWidth: 5, rightWidth: 5,
+                kerbLeft: false, kerbRight: false)
+        }
+        return TrackModel(
+            plane: .init(latitude0: 40, longitude0: -100), stepMeters: length / Double(count), lengthMeters: length,
+            samples: samples, corners: corners, hasElevation: true)
+    }
+
+    /// Half way along the low straight, and half way along the high one.
+    static let corners = [300.0, 947.0].map {
+        Corner(
+            startDistance: $0 - 20, endDistance: $0 + 20, apexDistance: $0, headingChangeDegrees: 40,
+            lapLengthMeters: 1_294)
+    }
+
+    /// What the ground is `scene` stands on at a place in it.
+    static func drawn(_ ground: AerialGround, under place: SIMD3<Float>) throws -> Float {
+        Float(
+            try #require(
+                TerrainMeshTests.height(of: ground.terrain.mesh, east: Double(place.x), north: Double(-place.z))))
+    }
+
+    static func ground(for track: TrackModel) throws -> AerialGround {
+        try #require(AerialGround.make(photo: try TerrainMeshTests.photo(of: track), track: track))
+    }
+
+    @MainActor @Test func theTracksideCameraIsNeverInAHill() throws {
+        let track = Self.twoLegs()
+        let ground = try Self.ground(for: track)
+        let plain = TrackScene.tracksidePosts(track)
+        // Without standing on the ground some would be metres inside the bank between the legs.
+        let sunk = try plain.filter { try Self.drawn(ground, under: $0) > $0.y + 1 }
+        #expect(!sunk.isEmpty, "the fixture has no hill to be in")
+
+        let scene = TrackScene(field: ReplayField(track: track, laps: []), ground: ground)
+        #expect(scene.posts.count == plain.count)
+        for (post, before) in zip(scene.posts, plain) {
+            #expect(post.y >= (try Self.drawn(ground, under: post)) + TrackScene.postHeight - 0.01)
+            #expect(post.x == before.x && post.z == before.z && post.y >= before.y, "never lower than on the plain")
+        }
+        // The photo put away, everything is where it was without one; and back.
+        let stood = scene.posts
+        scene.showsPhoto = false
+        #expect(scene.posts == plain)
+        scene.showsPhoto = true
+        #expect(scene.posts == stood)
+        scene.ground = nil
+        #expect(scene.posts == plain)
+    }
+
+    @MainActor @Test func aCornersSignStandsOnTheGround() throws {
+        let track = Self.twoLegs(corners: Self.corners)
+        let ground = try Self.ground(for: track)
+        let scene = TrackScene(field: ReplayField(track: track, laps: []), ground: ground)
+        #expect(scene.signs.count == 2)
+        func ends(of sign: TrackScene.Sign) throws -> (foot: Float, top: Float) {
+            let length = Float(try #require(sign.post.geometry as? SCNCylinder).height)
+            let middle = Float(sign.post.position.y)
+            return (middle - length / 2, middle + length / 2)
+        }
+        for sign in scene.signs {
+            let height = try Self.drawn(ground, under: sign.foot)
+            let post = try ends(of: sign)
+            #expect(abs(post.foot - height) < 0.01, "its post ends \(post.foot - height) m off the ground")
+            #expect(abs(post.top - Float(sign.label.position.y)) < 0.01)
+            #expect(post.top >= height + 2.49 && post.top >= sign.foot.y + 2.49)
+        }
+        scene.showsPhoto = false
+        for sign in scene.signs {
+            let post = try ends(of: sign)
+            #expect(abs(post.foot - sign.foot.y) < 0.001 && abs(post.top - sign.foot.y - 2.5) < 0.001)
+        }
+    }
+
+    /// The free camera orbiting low about the lower leg would look out from inside the bank.
+    @MainActor @Test func noCameraLooksFromInsideTheGround() throws {
+        let track = Self.twoLegs()
+        let ground = try Self.ground(for: track)
+        let scene = TrackScene(field: ReplayField(track: track, laps: []), ground: ground)
+        var raised = 0
+        for camera in [ReplayCamera.free, .trackside] {
+            scene.set(camera: camera, following: nil)
+            for yaw in stride(from: Float(0), to: 6.28, by: 0.4) {
+                scene.orbit = .init()
+                (scene.orbit.yaw, scene.orbit.pitch, scene.orbit.distance) = (yaw, 0, 20)
+                scene.showsPhoto = false
+                for _ in 0..<3 { scene.apply(time: 0, dt: 0.5) }
+                let without = Float(scene.cameraNode.position.y)
+                scene.showsPhoto = true
+                scene.apply(time: 0, dt: 0.5)
+                let position = SIMD3<Float>(scene.cameraNode.position)
+                #expect(position.y >= (try Self.drawn(ground, under: position)) + 0.99)
+                if camera == .free, position.y > without + 0.1 { raised += 1 }
+            }
+        }
+        #expect(raised > 0, "the fixture has no place where the camera had to be raised")
+    }
+
+    /// A lap ticked makes a new scene; the photo in it is not handed to the graphics card again.
+    @MainActor @Test func theNextSceneTakesTheGroundOverAsDrawn() throws {
+        let track = Self.twoLegs()
+        let ground = try Self.ground(for: track)
+        let field = ReplayField(track: track, laps: [])
+        let first = TrackScene(field: field, ground: ground)
+        let drawn = try #require(first.terrain?.geometry)
+        let second = TrackScene(field: field, ground: ground, previous: first)
+        #expect(second.terrain?.geometry === drawn)
+        #expect(first.terrain?.parent != nil, "the scene before is still whole while it is on screen")
+        let other = TrackScene(field: field, ground: try Self.ground(for: track), previous: second)
+        #expect(other.terrain != nil && other.terrain?.geometry !== drawn)
+        #expect(TrackScene(field: field, previous: second).terrain == nil)
     }
 }

@@ -24,60 +24,66 @@ extension LogbookModel {
             // Asked for again each time, as sessions may have been added while a photo came.
             while let due = next {
                 let photos = AerialPhotos.shared
-                if let laps = await laps(of: due) {
-                    let outcome = await photos.get(due.circuit, for: laps, through: due.through)
-                    if case .notAsked = outcome { photos.giveUp(on: due.circuit) }
-                } else {
-                    photos.giveUp(on: due.circuit)
+                let outcome = await photos.get(due.circuit, through: due.through) { await laps(of: due) }
+                next = nextAerialPhoto()
+                switch outcome {
+                case .underWay, .failed: continue
+                case .noLaps, .notThere: break
+                case .photo, .noPhoto:
+                    // Kept, so these sessions are not due again, unless the folder cannot be written to.
+                    guard let next, next.circuit == due.circuit, next.through == due.through else { continue }
                 }
-                let after = nextAerialPhoto()
-                // Not twice over the same sessions, as when the folder cannot be written to.
-                if let after, after.circuit == due.circuit, after.through == due.through {
-                    photos.giveUp(on: due.circuit)
-                    next = nextAerialPhoto()
-                } else {
-                    next = after
-                }
+                photos.passedOver.insert(due.circuit.id)
+                next = nextAerialPhoto()
             }
         }
     }
 
     private func nextAerialPhoto() -> AerialPhotoPlan.Due? {
+        let photos = AerialPhotos.shared
         let since = Date(timeIntervalSince1970: UserDefaults.standard.value(for: Preferences.aerialSince))
-        return AerialPhotoPlan.due(in: entries, since: since, records: AerialPhotos.shared.records)
-            .first {
-                AerialPhotos.shared.mayAsk(about: $0.circuit) && !AerialPhotos.shared.fetching.contains($0.circuit.id)
-            }
+        return AerialPhotoPlan.due(in: entries, since: since, records: photos.records).first {
+            photos.mayAsk(about: $0.circuit) && !photos.underWay.contains($0.circuit.id)
+                && !photos.passedOver.contains($0.circuit.id)
+        }
     }
 
     /// Get Aerial Photo on a circuit's card: the button is the request, whatever Settings says. What
     /// went wrong, in words, or `nil`: the card says the rest by itself.
     func getAerialPhoto(of circuit: Circuit) async -> String? {
-        guard let due = AerialPhotoPlan.due(at: circuit, in: entries), let laps = await laps(of: due) else {
+        guard let due = AerialPhotoPlan.due(at: circuit, in: entries) else { return nil }
+        let outcome = await AerialPhotos.shared.get(circuit, through: due.through, byHand: true) {
+            await laps(of: due)
+        }
+        switch outcome {
+        case .photo, .noPhoto, .underWay: return nil
+        case .noLaps:
             return "No session here could be read, so the app cannot tell where the track is. Check that a "
                 + "session's file is where it was, and try again."
-        }
-        switch await AerialPhotos.shared.get(circuit, for: laps, through: due.through, byHand: true) {
-        case .photo, .noPhoto: return nil
-        case .notAsked: return "The sessions here were not driven near this circuit, so no photo was asked for."
+        case .notThere: return "The sessions here were not driven near this circuit, so no photo was asked for."
         case .failed: return "The aerial photo could not be fetched. Check the connection and try again."
         }
     }
 
     /// The space the sessions' laps took together. Nothing kept in the logbook says it, so each file is
     /// read again, away from the main thread, unless it already has been. A session that was not driven
-    /// at the circuit it is filed under has no say.
+    /// at the circuit it is filed under has no say, unless none was.
     private func laps(of due: AerialPhotoPlan.Due) async -> GeoBox? {
         let tracks = TrackLibrary.app
         var together: GeoBox?
+        var elsewhere: GeoBox?
         for entry in due.sessions {
             let read = sessions[entry.id]
             let laps = await Task.detached(priority: .utility) {
                 (read ?? LogbookReferences.load(entry, tracks: tracks)).flatMap(AerialPhotoLookup.driven(in:))
             }.value
-            guard let laps, AerialPhotoLookup.box(for: laps, at: due.circuit) != nil else { continue }
+            guard let laps else { continue }
+            guard AerialPhotoLookup.box(for: laps, at: due.circuit) != nil else {
+                elsewhere = laps
+                continue
+            }
             together = together?.union(laps) ?? laps
         }
-        return together
+        return together ?? elsewhere
     }
 }

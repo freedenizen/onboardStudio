@@ -52,7 +52,9 @@ struct ReplayWindow: View {
         // when there is one, are what the user means.
         .onAppear {
             if !model.hasSource, let editor = active.editor { model.showFrontProject(editor: editor) }
+            model.windowOpened()
         }
+        .onDisappear { model.windowClosed() }
     }
 
     // MARK: - Laps

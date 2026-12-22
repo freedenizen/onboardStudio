@@ -115,7 +115,8 @@ extension LogbookWindow {
         let photos = AerialPhotos.shared
         let record = photos.records[circuit.id]
         let line = record.map { $0.hasPhoto ? "Aerial photo: \($0.credit)" : "No aerial photo for this area" }
-        let isGetting = photos.fetching.contains(circuit.id)
+        // Laps being held against a photo that is there already are nothing to wait for.
+        let isGetting = record?.hasPhoto != true && photos.underWay.contains(circuit.id)
         let canGet = record?.hasPhoto != true && AerialPhotoPlan.due(at: circuit, in: model.entries) != nil
         guard line != nil || isGetting || canGet else { return nil }
         return CircuitAerialRow(

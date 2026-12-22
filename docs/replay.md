@@ -183,10 +183,18 @@ hill and slide against it as the camera moves.
 - *Which way up.* v = 0 is the picture's first row, north, as `SCNPlane` has it.
 - *Drawing.* With the photo on, the plain ground is drawn first and writes no depth: the terrain meets it
   at the border and is centimetres above it at the lowest of the road, too near to tell apart by depth.
+- *What stands on it.* Another leg 30 m away and 10 m higher makes a bank beside this one, which the plain
+  ground does not have. So with the photo on, a trackside camera stands 4 m over the road beside it or over the
+  ground at its own place, whichever is higher; a corner's sign is raised in the same way and its post
+  reaches down to the ground; and no camera is ever less than a metre above the ground under it.
+  `TerrainMesh.height(at:)` reads the triangle that is drawn. With the photo off all of it is as on the plain.
 
 `AerialGround.make` is the slow part and runs off the main actor; `TrackScene.ground` and `showsPhoto` can be
-set at any time, so a photo that comes while the window is open is laid under the replay as it runs.
-`TerrainMeshTests` holds the road's clearance, the border, the picture's corners and the scene's nodes.
+set at any time, so a photo that comes while the window is open is laid under the replay as it runs. A lap
+ticked makes a new `TrackScene`, which takes the drawn ground over from the one before (`previous:`) when it
+is the same, rather than hand the graphics card up to 64 MB again; the window lets go of the photo when it
+closes or its source changes. `TerrainMeshTests` holds the road's clearance, the border, the picture's corners
+and the scene's nodes, and `TerrainStandingTests` what stands beside two legs at different heights.
 
 ## The window (#415)
 

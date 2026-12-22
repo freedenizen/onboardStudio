@@ -162,6 +162,44 @@ struct AerialPhotoStoreTests {
         }
     }
 
+    /// Replay fetches without saying which sessions: those the photo before was held against still are, or
+    /// the Logbook would read them all again.
+    @Test func aPhotoFetchedForNoSessionKeepsTheOnesItHad() async throws {
+        try await Self.withStore { store in
+            let first = Date(timeIntervalSince1970: 1_000_000)
+            try await Service().fetcher(store).fetch(try Self.box(), for: "Q1", sessionsThrough: first)
+            try await Service().fetcher(store).fetch(try Self.box(north: 36.6), for: "Q1")
+            #expect(store.record(for: "Q1")?.sessionsThrough == first)
+            // An older session's does not take it back, a newer one's moves it on.
+            let (older, newer) = (first.addingTimeInterval(-60), first.addingTimeInterval(60))
+            try await Service().fetcher(store).fetch(try Self.box(north: 36.6), for: "Q1", sessionsThrough: older)
+            #expect(store.record(for: "Q1")?.sessionsThrough == first)
+            try await Service().fetcher(store).fetch(try Self.box(north: 36.6), for: "Q1", sessionsThrough: newer)
+            #expect(store.record(for: "Q1")?.sessionsThrough == newer)
+            // A photo of less than those sessions were held against says nothing of them.
+            try await Service().fetcher(store).fetch(try Self.box(), for: "Q1")
+            let narrower = try #require(store.record(for: "Q1"))
+            #expect(narrower.hasPhoto && narrower.sessionsThrough == nil)
+        }
+    }
+
+    @Test func aRecordWithoutItsPhotoVouchesForNoSession() async throws {
+        try await Self.withStore { store in
+            let first = Date(timeIntervalSince1970: 1_000_000)
+            let blank = Service(picture: "blank.png")
+            try await blank.fetcher(store).fetch(try Self.box(), for: "Q1", sessionsThrough: first)
+            try await Service().fetcher(store).fetch(try Self.box(), for: "Q1")
+            let found = try #require(store.record(for: "Q1"))
+            #expect(found.hasPhoto && found.sessionsThrough == nil)
+
+            let record = try await Service().fetcher(store).fetch(try Self.box(), for: "Q2", sessionsThrough: first)
+            let picture = try #require(record.picture)
+            try FileManager.default.removeItem(at: store.directory.appending(path: picture))
+            try await Service().fetcher(store).fetch(try Self.box(), for: "Q2")
+            #expect(store.record(for: "Q2")?.sessionsThrough == nil)
+        }
+    }
+
     @Test func pixelsAreReadTopRowFirst() throws {
         let image = try #require(AerialPhotoStore.image(from: try Self.fixture("aerial.png")))
         let pixels = try #require(PicturePixels(image))

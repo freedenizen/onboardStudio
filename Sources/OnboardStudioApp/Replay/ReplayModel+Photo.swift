@@ -37,15 +37,16 @@ extension ReplayModel {
         guard let circuit = AerialPhotoPlan.circuit(forKey: definitionKey), AerialPhotos.shared.mayAsk(about: circuit)
         else { return }
         Task { @MainActor in
-            let laps = await Task.detached(priority: .utility) { AerialPhotoLookup.driven(in: session) }.value
-            if let laps { await AerialPhotos.shared.get(circuit, for: laps) }
+            await AerialPhotos.shared.get(circuit) {
+                await Task.detached(priority: .utility) { AerialPhotoLookup.driven(in: session) }.value
+            }
         }
     }
 
     /// A photo of `circuit` has come: it is laid under the road on show, which stays as it is, with the
     /// cars and the camera where they are.
     func aerialPhotoChanged(at circuit: String) {
-        guard circuit == photoCircuit else { return }
+        guard !isWindowClosed, circuit == photoCircuit else { return }
         // A build under way may have looked before the photo was there.
         guard !isBuilding, let track else { return isBuilding ? rebuild() : () }
         let (photos, cached, myGeneration) = (AerialPhotoStore.app, ground, generation)
@@ -53,9 +54,24 @@ extension ReplayModel {
             let made = await Task.detached(priority: .userInitiated) {
                 ReplayGround.make(circuit: circuit, road: track.key, track: track.model, in: photos, cached: cached)
             }.value
-            guard generation == myGeneration else { return }
+            guard generation == myGeneration, !isWindowClosed else { return }
             ground = made
             scene?.ground = made?.ground
         }
+    }
+
+    /// The window has gone: the photo, some 64 MB of picture, goes with it. The laps chosen, the road and
+    /// where the replay was stay for the next time.
+    func windowClosed() {
+        isWindowClosed = true
+        ground = nil
+        scene?.ground = nil
+    }
+
+    /// The window is back, on what it showed or on laps chosen for it since.
+    func windowOpened() {
+        guard isWindowClosed else { return }
+        isWindowClosed = false
+        aerialPhotoChanged(at: photoCircuit)
     }
 }

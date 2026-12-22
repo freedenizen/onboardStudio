@@ -92,6 +92,8 @@ struct ReplayHUD: Equatable {
 
     /// The circuit's aerial photo on the road's terrain (#918), kept for as long as both are the same.
     var ground: ReplayGround?
+    /// The window was closed and nothing has been chosen for it since, so no photo is kept in memory.
+    @ObservationIgnored var isWindowClosed = false
     /// Whether the photo is drawn when there is one: the toolbar's switch, remembered.
     var showsPhoto = UserDefaults.standard.value(for: Preferences.replayShowsPhoto) {
         didSet {
@@ -192,6 +194,7 @@ struct ReplayHUD: Equatable {
         field = nil
         scene = nil
         ground = nil
+        isWindowClosed = false
         time = 0
         isPlaying = false
         followed = nil

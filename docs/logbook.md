@@ -246,8 +246,13 @@ both.
 sessions added since `Preferences.aerialSince`, that have no photo, or one the new sessions
 (`sessionsThrough`) have not been held against. Nothing in an entry says where its laps went, so the file of
 the newest session of each configuration is read again, off the main thread. `AerialPhotos` (app) is the one
-place that asks, for the Logbook, the card and Replay, so a place is never asked about twice at once; a
-failure nobody asked for is silent and left until the next launch. `AerialPhotoService` makes the request in
+place that asks, for the Logbook, the card and Replay. A circuit is `underWay` from before its laps are read
+until its answer is in, so a place is never asked about twice at once, and finding it so is no failure: the
+card says nothing of it and the Logbook looks again at its next reload. A request nobody pressed a button for
+that fails is silent, and nothing asks about that circuit by itself again until the next launch; one whose
+sessions could not be read, or were not driven there, is `passedOver` for as long, by the Logbook alone,
+since Replay has laps of its own. Replay names no session when it asks, so a new photo that takes in all
+that the one before was asked for keeps its `sessionsThrough`. `AerialPhotoService` makes the request in
 a session without cookies or cache; under UI tests it answers with the fixture's invented picture. There is
 no way to take a photo away yet.
 

@@ -5,7 +5,8 @@ import SwiftUI
 struct CircuitAerialRow: View {
     /// "Aerial photo: USGS NAIP, 2022"; `nil` before anybody has asked.
     let line: String?
-    /// The photo is on its way, asked for here or by the app.
+    /// The photo is on its way, asked for here or by the app: from the click to the answer, the reading of
+    /// session files for where the track is included.
     let isGetting: Bool
     /// Asks for the photo and says what went wrong; `nil` when there is one, or no session to go by.
     let get: (() async -> String?)?
@@ -35,7 +36,8 @@ struct CircuitAerialRow: View {
                 .help("Ask the US Geological Survey for a photo of the circuit from above, for Replay's ground")
                 .accessibilityIdentifier("circuit.card.getAerial")
             }
-            if let problem {
+            // Only while there is still something to get: a photo may have come another way since.
+            if let problem, get != nil, !isGetting {
                 Text(problem).font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("circuit.card.aerialProblem")

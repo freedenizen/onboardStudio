@@ -31,7 +31,8 @@ public struct AerialPhotoFetcher: Sendable {
         let picture = try AerialPhotoLookup.parsePicture(try await answer(from: AerialPhotoLookup.pictureURL(for: box)))
         let data = try await answer(from: picture.url)
         guard let image = AerialPhotoStore.image(from: data) else { throw AerialPhotoLookup.Failure.unreadable }
-        var record = AerialPhotoRecord(circuit: circuit, asked: box, fetched: now, sessionsThrough: sessionsThrough)
+        var record = AerialPhotoRecord(
+            circuit: circuit, asked: box, fetched: now, sessionsThrough: through(sessionsThrough, for: circuit, box))
         // A few hundred pixels a side tell whether anything is in it.
         let pixels = PicturePixels(image, maximumSide: 256)
         if let pixels, AerialPhotoLookup.isBlank(opaque: pixels.opaqueCount, of: pixels.width * pixels.height) {
@@ -42,6 +43,16 @@ public struct AerialPhotoFetcher: Sendable {
             record.year = try? AerialPhotoLookup.parseYear(years)
         }
         return try store.save(record, picture: data, extent: picture.extent)
+    }
+
+    /// Which sessions the new photo has been held against: those given, and those the circuit's photo had
+    /// been, when the new one takes in all it was asked for. Replay gives none, as its laps may be of no
+    /// session in the logbook. A record of no photo, or whose picture is gone, vouches for none.
+    private func through(_ given: Date?, for circuit: String, _ box: GeoBox) -> Date? {
+        guard let kept = store.record(for: circuit), store.hasPicture(of: kept), box.contains(kept.asked) else {
+            return given
+        }
+        return [given, kept.sessionsThrough].compactMap(\.self).max()
     }
 
     /// The answer's body. The service has been seen to fail with a 502 and answer seconds later, so an

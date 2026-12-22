@@ -8,6 +8,8 @@ import simd
 /// picture, faded into the plain ground's colour at its border. Making it is work for another thread;
 /// `TrackScene` only puts it in the scene.
 public struct AerialGround: @unchecked Sendable {
+    /// Told apart from another ground without comparing pictures.
+    let id = UUID()
     public let terrain: TerrainMesh
     public let picture: CGImage
 

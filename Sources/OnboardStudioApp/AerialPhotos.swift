@@ -65,31 +65,46 @@ enum AerialPhotoService {
         case photo
         /// The service has none of the place.
         case noPhoto
-        /// Nothing was asked: another request for it is under way, or the laps are not at the circuit.
-        case notAsked
+        /// Somebody else is already getting it. Not a fault, and nothing to give up for.
+        case underWay
+        /// Nothing was asked: no session could be read for where the laps ran.
+        case noLaps
+        /// Nothing was asked: the laps were not driven near the circuit, or ran too far from each other.
+        case notThere
         case failed
     }
 
     /// What is kept for each circuit, by its key without a configuration.
     private(set) var records: [String: AerialPhotoRecord] = AerialPhotoStore.app.records()
-    private(set) var fetching: Set<String> = []
+    /// The circuits somebody is getting a photo of, from before their sessions are read for where the laps
+    /// ran until the answer is kept.
+    private(set) var underWay: Set<String> = []
     /// The logbook's new sessions are being gone through, one circuit at a time.
     @ObservationIgnored var isGoingThroughLogbook = false
     /// Circuits a request nobody pressed a button for has failed for: left until the next launch.
     @ObservationIgnored private(set) var failed: Set<String> = []
+    /// Circuits the logbook's new sessions could not say the place of: passed over until the next launch.
+    /// Replay, which has laps of its own, may still ask.
+    @ObservationIgnored var passedOver: Set<String> = []
 
     /// Whether the app may ask by itself: Settings says so, and it has not failed at `circuit` before.
     func mayAsk(about circuit: Circuit) -> Bool {
         UserDefaults.standard.value(for: Preferences.fetchAerialPhotos) && !failed.contains(circuit.id)
     }
 
-    /// Sees that `circuit` has a photo that reaches `laps`, asking for one when it has not. `byHand` asks
-    /// even where there was none lately. `through` is the newest of the sessions whose laps they are.
+    /// Sees that `circuit` has a photo that reaches the space `laps` finds, asking for one when it has not.
+    /// The circuit is taken before `laps` is run, which can read files for seconds, so nobody else begins on
+    /// it meanwhile. `byHand` asks even where there was none lately. `through` is the newest of the logbook's
+    /// sessions whose laps they are, when they are the logbook's.
     @discardableResult
-    func get(_ circuit: Circuit, for laps: GeoBox, through: Date? = nil, byHand: Bool = false) async -> Outcome {
-        guard !fetching.contains(circuit.id) else { return .notAsked }
+    func get(
+        _ circuit: Circuit, through: Date? = nil, byHand: Bool = false, laps: () async -> GeoBox?
+    ) async -> Outcome {
         let record = records[circuit.id]
         if let record, !record.hasPhoto, !byHand, !record.shouldAskAgain() { return .noPhoto }
+        guard underWay.insert(circuit.id).inserted else { return .underWay }
+        defer { underWay.remove(circuit.id) }
+        guard let laps = await laps() else { return .noLaps }
         let box: GeoBox
         if let record, record.hasPhoto {
             guard let wider = AerialPhotoLookup.wider(than: record.asked, for: laps, at: circuit) else {
@@ -99,11 +114,9 @@ enum AerialPhotoService {
             }
             box = wider
         } else {
-            guard let first = AerialPhotoLookup.box(for: laps, at: circuit) else { return .notAsked }
+            guard let first = AerialPhotoLookup.box(for: laps, at: circuit) else { return .notThere }
             box = first
         }
-        fetching.insert(circuit.id)
-        defer { fetching.remove(circuit.id) }
         do {
             let fetcher = AerialPhotoService.fetcher
             let kept = try await Task.detached(priority: .utility) {
@@ -118,7 +131,4 @@ enum AerialPhotoService {
             return .failed
         }
     }
-
-    /// Nothing more to try for `circuit` until the next launch: its sessions do not say where it is.
-    func giveUp(on circuit: Circuit) { failed.insert(circuit.id) }
 }

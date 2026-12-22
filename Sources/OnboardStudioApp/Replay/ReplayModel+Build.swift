@@ -53,7 +53,7 @@ extension ReplayModel {
                 return
             }
             let (key, library, cached) = (definitionKey, TrackLibrary.app, track)
-            let (circuit, photos, cachedGround) = (photoCircuit, AerialPhotoStore.app, ground)
+            let (circuit, photos, cachedGround) = (isWindowClosed ? "" : photoCircuit, AerialPhotoStore.app, ground)
             let bestLapNumber = homeGroup.bestLapNumber
             let sessions = picks.map {
                 ReplayPick(
@@ -80,7 +80,8 @@ extension ReplayModel {
                 return
             }
             track = (roadKey, built.track)
-            self.ground = ground
+            // The window may have been closed while this was made.
+            self.ground = isWindowClosed ? nil : ground
             finishBuild(ReplayField(track: built.track, laps: built.laps), problem: nil, generation: myGeneration)
         }
     }
@@ -114,7 +115,7 @@ extension ReplayModel {
         self.field = field
         let keepFollowing = followed.flatMap { id in field?.laps.first { $0.id == id }?.id }
         followed = keepFollowing
-        scene = field.map { TrackScene(field: $0, ground: ground?.ground) }
+        scene = field.map { TrackScene(field: $0, ground: ground?.ground, previous: scene) }
         scene?.showsPhoto = showsPhoto
         scene?.set(camera: camera, following: followed)
         time = min(time, field?.duration ?? 0)

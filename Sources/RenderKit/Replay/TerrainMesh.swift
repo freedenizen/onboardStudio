@@ -31,6 +31,10 @@ public struct TerrainMesh: Sendable {
     public let bandMeters: Double
     /// The width and height of what is covered, in metres east and north.
     public let size: SIMD2<Double>
+    private let grid: Grid
+
+    /// How high the ground is at (east, north), on the triangle that is drawn there; `nil` beyond the photo.
+    public func height(at point: SIMD2<Double>) -> Double? { grid.height(at: point) }
 
     /// `southWest` and `northEast` are the photo's corners in the track's plane, `level` the height of the
     /// flat ground round it. `nil` when the photo does not reach round the whole road.
@@ -52,7 +56,7 @@ public struct TerrainMesh: Sendable {
         grid.ease(to: level, over: band)
         // The road is inside the band, so what the easing did does not reach it.
         for point in under { grid.keep(under: point.z - options.dropMeters, at: SIMD2(point.x, point.y)) }
-        return TerrainMesh(mesh: grid.mesh(), bandMeters: band, size: size)
+        return TerrainMesh(mesh: grid.mesh(), bandMeters: band, size: size, grid: grid)
     }
 
     /// Where the road and its kerbs are, close enough together that the ground cannot come up between.
@@ -87,7 +91,7 @@ public struct TerrainMesh: Sendable {
 }
 
 /// Heights on a regular grid, south-west corner first, then east, then north.
-private struct Grid {
+private struct Grid: Sendable {
     let southWest: SIMD2<Double>
     let size: SIMD2<Double>
     let columns: Int
@@ -146,23 +150,32 @@ private struct Grid {
         }
     }
 
-    /// Lowers the triangle `point` is in until the ground there is no higher than `height`. Nothing is
-    /// ever raised, so what one point asked for holds after the next.
-    mutating func keep(under height: Double, at point: SIMD2<Double>) {
+    /// The corners of the triangle `point` is in, and each one's share in the height there. The triangles
+    /// are those `mesh` makes: each cell is cut from its south-west corner to its north-east one.
+    private func corners(at point: SIMD2<Double>) -> [(index: Int, share: Double)] {
         let at = (point - southWest) / cell
         let column = min(max(Int(at.x), 0), columns - 1)
         let row = min(max(Int(at.y), 0), rows - 1)
         let part = SIMD2(at.x - Double(column), at.y - Double(row))
-        // The triangles `mesh` makes: each cell is cut from its south-west corner to its north-east one.
-        let southWest = index(column, row)
-        let northEast = index(column + 1, row + 1)
         let other = part.x >= part.y ? index(column + 1, row) : index(column, row + 1)
         let (far, near) = (min(part.x, part.y), max(part.x, part.y))
-        let corners = [(southWest, 1 - near), (other, near - far), (northEast, far)]
-        let excess = corners.reduce(-height) { $0 + heights[$1.0] * $1.1 }
+        return [(index(column, row), 1 - near), (other, near - far), (index(column + 1, row + 1), far)]
+    }
+
+    func height(at point: SIMD2<Double>) -> Double? {
+        let at = point - southWest
+        guard at.x >= 0, at.y >= 0, at.x <= size.x, at.y <= size.y else { return nil }
+        return corners(at: point).reduce(0) { $0 + heights[$1.index] * $1.share }
+    }
+
+    /// Lowers the triangle `point` is in until the ground there is no higher than `height`. Nothing is
+    /// ever raised, so what one point asked for holds after the next.
+    mutating func keep(under height: Double, at point: SIMD2<Double>) {
+        let corners = corners(at: point)
+        let excess = corners.reduce(-height) { $0 + heights[$1.index] * $1.share }
         guard excess > 0 else { return }
         // Each corner by its own say in the height here: the least change that brings the ground down.
-        let shares = corners.reduce(0) { $0 + $1.1 * $1.1 }
+        let shares = corners.reduce(0) { $0 + $1.share * $1.share }
         for (corner, share) in corners { heights[corner] -= excess * share / shares }
     }
 

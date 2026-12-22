@@ -480,14 +480,17 @@ from aircraft and in the public domain; a pixel is about 60 cm. The circuit's ca
 
 What leaves your Mac is a box around the circuit, sent to the
 [US Geological Survey](https://apps.nationalmap.gov/basemap/). It is the area your laps covered with
-150 m added on every side, then rounded outward to about 100 m, so it shows which circuit and not how
-you drove it. Nothing about you, the car, the laps or the files is sent. The photo is then kept on your
+150 m added on every side, then rounded outward to about 100 m: the area the track takes up, which says
+which circuit it is and not how you drove it. No lap times and no positions along the laps are sent, and
+nothing about you, the car or the files. The photo is then kept on your
 Mac, and Replay needs no connection for it. It is asked for again only when laps on another
 configuration run out of it.
 
 Turn it off in **Settings ▸ Logbook** with *Get aerial photos of circuits*. **Get Aerial Photo** on the
 circuit's card still gets one when you press it. That is also the way for a circuit whose sessions were
-all in the Logbook before there were photos, and for one where the photo did not come. Where the Survey
+all in the Logbook before there were photos, and for one where the photo did not come. Switch the setting
+back on, and the photos of circuits whose sessions you added while it was off are fetched too, as the
+weather is. Where the Survey
 has no photo the card says *No aerial photo for this area*, and the app asks again after 30 days.
 
 There are photos of the 48 states between Canada and Mexico only: a circuit anywhere else shows nothing
