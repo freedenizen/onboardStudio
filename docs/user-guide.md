@@ -1598,11 +1598,13 @@ That is our reading of the terms, not legal advice.
 A project saved with a picture still opens, plays and exports as it was saved. Select its Track Map,
 and **Map Background** in the inspector says which picture it has. **Remove Background** takes it
 away; **Edit ▸ Undo Remove Map Background** brings it back. The section is not there on a map without
-a picture. A template or an object style you saved from such a map, or a copy of the map, brings the
-picture along, and it can be removed there in the same way.
+a picture. A template you saved with such a map, or a copy of the map, brings the picture along, and
+it can be removed there in the same way. An object style does not: a map given another's style keeps
+the picture it has, or stays without one.
 
 The picture is kept on this Mac while it is in use. One that no project has used for 30 days is
-deleted, and fetched from Apple Maps again if you open a project that needs it.
+deleted, and fetched from Apple Maps again if you open a project that needs it. Fetching needs a
+network connection; without one the map draws without its picture until it can be fetched.
 
 #### A track map coloured by a channel
 

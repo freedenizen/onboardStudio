@@ -33,8 +33,13 @@ public struct ObjectStyle: Hashable, Codable, Sendable {
 
     /// Applies the style to `object`, keeping its identity, label, data source and position.
     /// The object's origin is nudged so it stays inside the frame after resizing.
+    ///
+    /// The Apple Maps picture of a saved track map is not part of its look (#919): the object keeps
+    /// the one it has, or none, whatever the style was saved with.
     public func apply(to object: inout DisplayObject) {
+        let picture = object.kind.mapPicture
         object.kind = kind
+        object.kind.mapPicture = picture
         object.opacity = opacity
         object.typeface = typeface
         object.textScale = textScale
@@ -42,6 +47,15 @@ public struct ObjectStyle: Hashable, Codable, Sendable {
         object.frame.height = min(height, 1)
         object.frame.x = min(object.frame.x, 1 - object.frame.width)
         object.frame.y = min(object.frame.y, 1 - object.frame.height)
+    }
+
+    /// A new object with this style, reading `inputID` when it draws data. A track map has no picture.
+    public func makeObject(inputID: InputID?) -> DisplayObject {
+        var plain = kind
+        plain.mapPicture = .none
+        var object = DisplayObject.makeDefault(kind: plain, inputID: kind.needsData ? inputID : nil, index: 0)
+        apply(to: &object)
+        return object
     }
 
     public func data() throws -> Data {

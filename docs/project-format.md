@@ -556,4 +556,5 @@ then project time, so a decode default is enough and no render changes.
 `.onboardstyle` JSON file (`{ "formatVersion": 1, "kind": …, "opacity": 1, "width": 0.22, "height": 0.38 }`).
 **Import Object Style…** applies a file to the selected object (keeping its position, label and data source)
 or adds a new object when nothing is selected. **Copy / Paste Object Style** (⌥⌘C / ⌥⌘V) do the same through
-the clipboard.
+the clipboard. A track map's `background` is in the file, as part of `kind`, but applying a style leaves
+the object's own as it is, and a new object gets `none` (#919).

@@ -50,17 +50,46 @@ struct MapPictureTests {
         #expect(Self.background(try ProjectPackage.read(saved).displayObjects.last) == style)
     }
 
-    /// What the user saved with a picture brings it along, as a saved project does.
+    /// A template the user saved with a picture brings it along, as a saved project does.
     @Test(arguments: pictures)
-    func aSavedTemplateAndStyleKeepTheirPicture(style: MapBackgroundStyle) throws {
+    func aSavedTemplateKeepsItsPicture(style: MapBackgroundStyle) throws {
         var project = Project()
         project.displayObjects = [Self.map(style)]
         let template = try ProjectTemplate(data: ProjectTemplate(name: "Mine", project: project).data())
         #expect(Self.background(template.displayObjects.first) == style)
+    }
 
+    /// A style gives a map its look and neither adds a picture nor takes one away.
+    @Test(arguments: pictures)
+    func aStyleLeavesTheMapsPictureAsItIs(picture: MapBackgroundStyle) throws {
+        func style(of background: MapBackgroundStyle) throws -> ObjectStyle {
+            let look = TrackMapParams(lineWidth: 9, background: background)
+            let source = DisplayObject(label: "Source", inputID: nil, frame: .full, kind: .trackMap(look))
+            return try ObjectStyle(data: ObjectStyle(object: source).data())
+        }
+        func lineWidth(_ object: DisplayObject) -> Double? {
+            guard case .trackMap(let params) = object.kind else { return nil }
+            return params.lineWidth
+        }
         var plain = Self.map(.none)
-        try ObjectStyle(data: ObjectStyle(object: Self.map(style)).data()).apply(to: &plain)
-        #expect(Self.background(plain) == style)
+        try style(of: picture).apply(to: &plain)
+        #expect(Self.background(plain) == MapBackgroundStyle.none)
+        #expect(lineWidth(plain) == 9, "the rest of the look is applied")
+
+        var pictured = Self.map(picture)
+        try style(of: .none).apply(to: &pictured)
+        #expect(Self.background(pictured) == picture)
+        #expect(lineWidth(pictured) == 9)
+
+        // Nothing selected: the style makes a new map, which has no picture either.
+        let made = try style(of: picture).makeObject(inputID: InputID())
+        #expect(Self.background(made) == MapBackgroundStyle.none)
+        #expect(made.inputID != nil && lineWidth(made) == 9)
+
+        // Another kind of object that becomes a map had none to keep.
+        var plot = DisplayObject(label: "G", inputID: nil, frame: .full, kind: .gForce(GForceParams()))
+        try style(of: picture).apply(to: &plot)
+        #expect(Self.background(plot) == MapBackgroundStyle.none)
     }
 
     @Test func onlyMapsWithAPictureAreNamed() {
