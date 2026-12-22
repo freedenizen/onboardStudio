@@ -37,12 +37,16 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
         expect(selection, toContain: "to check")
     }
 
-    /// How far from the line the selected place is: "Left edge, 72 m into the lap: 5.50 m from the line, to check".
+    /// Metres from the line to the selected place: "Left edge, 72 m into the lap: 5.50 m from the line, to check",
+    /// or "…: 18.0 ft from the line…" on a Mac set to US units, as CI's runners are.
     private func offset() -> Double? {
         text(of: selection).components(separatedBy: ": ").last.flatMap { words in
-            Double(words.prefix { $0.isNumber || $0 == "." })
+            Double(words.prefix { $0.isNumber || $0 == "." }).map { words.contains(" ft from") ? $0 * 0.3048 : $0 }
         }
     }
+
+    /// What two readings can be off by between them: each is said to a tenth of a foot at the least.
+    private static let rounding = 0.04
 
     @MainActor
     func testAStretchIsPutRightFromTheKeyboardUntilUndone() throws {
@@ -66,9 +70,9 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
         let before = try XCTUnwrap(offset(), "The selection says no distance: \(text(of: selection))")
         app.typeKey(.upArrow, modifierFlags: [])
         expect(count, toRead: "2 stretches to check")
-        XCTAssertEqual(offset() ?? 0, before + 0.25, accuracy: 0.011, "The up arrow did not move the edge out")
+        XCTAssertEqual(offset() ?? 0, before + 0.25, accuracy: Self.rounding, "The up arrow did not move the edge out")
         app.typeKey(.downArrow, modifierFlags: .shift)
-        XCTAssertEqual(offset() ?? 0, before - 0.75, accuracy: 0.011, "Shift-down did not move it in a metre")
+        XCTAssertEqual(offset() ?? 0, before - 0.75, accuracy: Self.rounding, "Shift-down did not move it in a metre")
 
         // The next one is right as it is, and that can be undone.
         goToTheNextStretch()
