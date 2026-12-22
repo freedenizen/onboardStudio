@@ -1625,6 +1625,52 @@ the next begins, and **Corner numbers** writes each turn's name beside it
 (*Corners* under [What the import read](#what-the-import-read) says where the names come from).
 With ticks or numbers on, **Labels** and **Label size** set their colour and size.
 
+#### A track map drawn as a road
+
+A **Track Map** can draw the track as a road of its true width, with the car's dot on it, in place of the
+single line: switch on **Road at its real width** in the **Road** section of its inspector. It is off until you
+do, on every map.
+
+The road is the tarmac between the circuit's [measured edges](#the-tracks-edges), which the Logbook reads off
+the circuit's aerial photo. No photo is drawn: only where the edges are. A project takes a copy of them when
+you add a data file driven at the circuit or choose the file's circuit, so its video looks the same on another
+Mac, with no network and with nothing in that Mac's Logbook. A camera's own telemetry (**Use Embedded GPS**)
+takes nothing of its circuit when it is added, so its edges are offered instead: click **Use the Circuit's
+Edges** in the same section.
+
+Where there are no edges to use, the switch is off and the line under it says why: the data file has no circuit,
+the circuit's edges have not been measured, or the file has no complete lap to lay them along. To get them,
+select the circuit in the Logbook and click **Track Edges…**. A file timed in runs draws its line, as its course
+is not the circuit.
+
+**Only measured edges are road.** Along a stretch where one side or the other is not known the map draws its
+line. The one exception is a gap of up to 20 m between two measured places, which is joined up. The way through
+the pit lane and the paddock is a line too, from where the car left the road to where it came back; a car that
+only ran wide gets none. The section says how much of the lap has both edges. A
+stretch the measuring was not sure of is drawn as road like the rest, as nobody watching the video could act on
+the doubt; the section says there are some, and **Track Edges…** in the Logbook is where to look at them.
+
+**Tarmac** sets the road's colour. On a small map a road 12 m wide would be thinner than the line it replaces,
+so it is never drawn narrower than **Least width**, which is on the same scale as **Line width**. Raise it for a
+map that is small in the picture, or set it to 0 for the true width at any size.
+
+The map's other settings work on the road:
+
+- **Line** colour and **Line width** are the two edges, and the line where there is no road. **Colour by
+  sector** colours the edges and leaves the tarmac alone.
+- The lap being driven, coloured by a [channel](#a-track-map-coloured-by-a-channel) or by time gained and
+  lost, is a line on the tarmac along the way the car went. So are the reference lap, the other laps and the
+  brake marks from the map's Coaching section. A corner the map follows shows that corner's road, close enough
+  to see how much of it was used.
+- **Sector boundary ticks** go from edge to edge, and **Corner numbers** stand clear of the road.
+
+When the circuit's edges change in the Logbook — measured again, put right by hand or removed — a project keeps
+the ones it has, so a video you have made does not change by itself. The **Road** section, and the data file's
+**Track** section, say so and offer **Use the Circuit's Edges**, or **Remove This Project's Edges** where the
+Logbook has none. Either is one step, and **Edit ▸ Undo** takes it back. **Import Track Definition…** changes
+a project's edges when the file you choose has some, and otherwise leaves them. A project saved by an earlier
+version has no edges and draws what it always drew, until you take the circuit's the same way.
+
 #### A track map saved with an Apple Maps picture
 
 A **Track Map** draws the circuit on its own, over the video or its panel. Earlier versions could put
@@ -2768,7 +2814,8 @@ A project made afterwards starts with the circuit's turns.
 A lap says where the car went and not where the road ends, so on its own [Replay](#replay-your-laps-in-3d)
 guesses how wide the track is. Where a circuit has an [aerial photo](#the-circuit-from-above), the app reads
 the two edges of the tarmac off it, along your laps, and Replay draws its road at them. So does
-[Coaching](#4-being-coached), behind the lines through a corner. It does so by itself
+[Coaching](#4-being-coached), behind the lines through a corner, and a video's Track Map can be
+[drawn as the road](#a-track-map-drawn-as-a-road) between them. The app measures them by itself
 when the photo comes, or when you add a session at a circuit that has one, and it happens on your Mac: nothing
 is sent for it. The card says so: *Track edges measured from the aerial photo; 3 stretches to check.*
 
@@ -2792,7 +2839,7 @@ the edges is not measured. **Next** and **Previous** go from one of these places
 - **Measure Again** reads the edges off the photo once more. It asks first when you have put some right by
   hand, as those are replaced.
 - **Remove Edges** takes them off the circuit: Replay goes back to its estimate, and Coaching to the lines
-  alone. The app does not measure
+  alone. A project keeps the copy it has until you take that away too. The app does not measure
   them again until you ask it to.
 
 **Edit ▸ Undo** takes back each change while the sheet is open. **Done** keeps them all, and is one step in the

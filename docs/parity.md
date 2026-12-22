@@ -47,7 +47,7 @@ the M14 audit. ✅ done, ◐ partial, ❌ not implemented.
 | Font per object | ✅ | Font, typeface and text size on every object that draws text, plus a project-wide font objects follow until they choose their own |
 | Video, Audio Only | ◐ | Video ✅; audio-only inputs mix without an object (an `.audio` input) |
 | Shape, Text, Embedded Image (data-driven rotation/opacity/flash) | ✅ | |
-| Track Map (two-vehicle) | ✅ | Second vehicle; the lap being driven coloured by any channel with a legend, which RaceRender cannot do (#561) |
+| Track Map (two-vehicle) | ✅ | Second vehicle; the lap being driven coloured by any channel with a legend, which RaceRender cannot do (#561). Ahead too: the track can be drawn as a road at its real width, between the circuit's measured edges, where RaceRender has a line of one width (#918) |
 | Map background behind the Track Map | ❌ | No longer offered: ours came from Apple Maps, whose terms do not expressly allow its pictures in a published video. A project saved with one keeps it (#919) |
 | Speedometer, Tachometer, Gauge (Gauge Designer) | ✅ | |
 | Bar / Level, 2D Graph (vs time/distance/channel), G-Force Plot | ✅ | Graph vs time, distance, lap (with a best-lap ghost) or any channel (X-Y, with a fading trail); time and distance graphs can show what is coming as well as what has been |

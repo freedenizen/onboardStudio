@@ -4,7 +4,7 @@ import Foundation
 /// with all its parameters, the opacity, the size and the font. Position, label and data source
 /// are not part of a style.
 public struct ObjectStyle: Hashable, Codable, Sendable {
-    public static let formatVersion = 5
+    public static let formatVersion = 6
     public static let fileExtension = "onboardstyle"
     /// The extension used before the app was renamed from OverlayGen. Still opened, never written.
     public static let legacyFileExtension = "overlaystyle"
@@ -104,6 +104,11 @@ public struct ObjectStyle: Hashable, Codable, Sendable {
             // stretch of the line.
             kind.pinCornerLabelsInTurnOrder()
             formatVersion = 5
+        }
+        if formatVersion < 6 {
+            // 5 → 6 (#918): a track map was a line and never a road.
+            kind.pinTrackMapWithoutRoad()
+            formatVersion = 6
         }
         formatVersion = Self.formatVersion
     }
