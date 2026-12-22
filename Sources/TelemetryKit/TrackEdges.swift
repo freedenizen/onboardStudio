@@ -82,6 +82,15 @@ public struct TrackEdges: Hashable, Sendable {
         return sound
     }
 
+    /// Whether the edges are in the same places as `other`'s, to the centimetre a file keeps, and doubted at
+    /// the same ones. The library's file and a project's do not keep the time they were measured alike.
+    public func isSamePlaces(as other: TrackEdges) -> Bool {
+        if left == other.left, right == other.right, uncertain == other.uncertain { return true }
+        guard left.count == other.left.count, right.count == other.right.count else { return false }
+        guard let mine = sanitised(), let theirs = other.sanitised() else { return false }
+        return mine.left == theirs.left && mine.right == theirs.right && mine.uncertain == theirs.uncertain
+    }
+
     private static func isPlace(_ point: GeoPoint) -> Bool {
         // A NaN is in no range.
         (-90.0...90).contains(point.latitude) && (-180.0...180).contains(point.longitude)

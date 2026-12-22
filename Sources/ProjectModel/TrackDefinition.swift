@@ -364,6 +364,55 @@ extension DataInputSettings {
         turnsSetByHand = definition.turnsSetByHand
         cornerLabels = definition.cornerLabels
     }
+
+    /// Whether the project's copy of the circuit's edges (#918) is other than what the track library keeps
+    /// for it, `definition`: measured again, put right by hand, taken away, or measured since the file was
+    /// added. Only where they are counts, and not when or how they were found.
+    public func edgesDiffer(from definition: TrackDefinition?) -> Bool {
+        switch (trackEdges, definition?.edges) {
+        case (nil, nil): false
+        case (let mine?, let kept?): !mine.isSamePlaces(as: kept)
+        default: true
+        }
+    }
+
+    /// The edges `definition` keeps, or none, in place of this file's copy.
+    public mutating func takeEdges(of definition: TrackDefinition?) {
+        trackEdges = definition?.edges?.sanitised()
+    }
+
+    /// The edges a map draws a road between: none for a file timed in runs, whose course is laid out at the
+    /// venue and is not the circuit. The copy stays, for a file that goes back to laps.
+    public var roadEdges: TrackEdges? { timesRuns ? nil : trackEdges }
+
+    /// Moves the file to the circuit `id`, or to none, with the edges of `definition`, what is kept for it.
+    /// Choosing the circuit it is at already changes nothing: that the kept edges differ is offered. A copy
+    /// taken by a file whose circuit was only `recognised` is that circuit's.
+    public mutating func setCircuit(_ id: String?, recognised: String?, definition: TrackDefinition?) {
+        let before = circuitID ?? (trackEdges == nil ? nil : recognised)
+        circuitID = id
+        if id != before { takeEdges(of: definition) }
+    }
+
+    /// Sets the file up as `definition` says, a file the driver chose to import. Edges it carries are the
+    /// driver's to give. Without any the project's own copy stays, unless the import moves the file to
+    /// another circuit or configuration: then they are `kept`'s, what the track library has for that one.
+    /// `recognised` is the circuit the file is taken to be at when none is set.
+    public mutating func takeImported(_ definition: TrackDefinition, kept: TrackDefinition?, recognised: String?) {
+        let before = CircuitKey.make(circuitID ?? recognised ?? "", configuration: configuration)
+        if let circuitID = definition.circuitID { self.circuitID = circuitID }
+        if let line = definition.startFinish { lapLine = line }
+        sectors = definition.sectors
+        cornerLabels = definition.cornerLabels
+        turnNames = definition.turnNames
+        turnsSetByHand = definition.turnsSetByHand
+        configuration = definition.configuration
+        if definition.edges != nil {
+            takeEdges(of: definition)
+        } else if CircuitKey.make(circuitID ?? recognised ?? "", configuration: configuration) != before {
+            takeEdges(of: kept)
+        }
+    }
 }
 
 extension Notification.Name {

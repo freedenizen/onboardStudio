@@ -17,6 +17,8 @@ extension TrackMapRenderer {
         var corner: CornerComparison?
         /// The projection framing the followed corner; `nil` keeps the whole map.
         var projection: TrackProjection?
+        /// The part of the lap that frames.
+        var stretch: LapStretch?
         /// The lap painted by a channel (#561), which needs no coaching reference.
         var channelLap: Lap?
 
@@ -48,6 +50,9 @@ extension TrackMapRenderer {
             let from = lap.start + analysis.lap.elapsed(atDistance: max(0, metrics.phaseStart - margin))
             let to = lap.start + analysis.lap.elapsed(atDistance: metrics.corner.endDistance + margin)
             if to > from {
+                reading.stretch = LapStretch(
+                    metres: max(0, metrics.phaseStart - margin)...(metrics.corner.endDistance + margin),
+                    lapMeters: analysis.lap.lengthMeters)
                 reading.projection = TrackProjection(
                     session: session, rotationDegrees: params.rotation, range: from...to)
             }

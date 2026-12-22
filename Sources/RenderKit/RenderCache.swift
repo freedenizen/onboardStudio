@@ -6,6 +6,7 @@ import Foundation
 public final class RenderCache: @unchecked Sendable {
     private let lock = NSLock()
     private var images: [String: CGImage] = [:]
+    private var values: [String: any Sendable] = [:]
 
     public init() {}
 
@@ -34,6 +35,23 @@ public final class RenderCache: @unchecked Sendable {
         images[key] = image
         lock.unlock()
         return image
+    }
+
+    /// A value and not an optional one, so that nothing kept can be told from nothing made.
+    private struct Kept<Value: Sendable>: Sendable { let value: Value? }
+
+    /// Something worked out once for the drawings that need it, keyed as an image is. `nil` is kept too: a
+    /// thing that cannot be made is not tried again every frame.
+    func value<Value: Sendable>(for key: String, make: () -> Value?) -> Value? {
+        lock.lock()
+        let kept = values[key] as? Kept<Value>
+        lock.unlock()
+        if let kept { return kept.value }
+        let made = make()
+        lock.lock()
+        values[key] = Kept(value: made)
+        lock.unlock()
+        return made
     }
 
     /// Draws a cached image into `rect` of a top-left-origin context.

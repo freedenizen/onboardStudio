@@ -247,6 +247,11 @@ public struct TrackModel: Sendable {
     /// Where on the road a point is: metres round the lap of the nearest piece of the line, and
     /// metres right (+) or left (−) of the line (not of the road's middle). Searched by cell, so a lap of points costs nothing much.
     public func nearest(to point: SIMD2<Double>) -> (distance: Double, lateral: Double) {
+        place(near: point) ?? (0, 0)
+    }
+
+    /// As `nearest(to:)`, and `nil` where no piece of the line is within some 160 m.
+    func place(near point: SIMD2<Double>) -> (distance: Double, lateral: Double)? {
         let home = Self.cell(of: point)
         var nearIndex: Int?
         var nearSquared = Double.infinity
@@ -266,7 +271,7 @@ public struct TrackModel: Sendable {
             }
             reach += 1
         }
-        guard let near = nearIndex else { return (0, 0) }
+        guard let near = nearIndex else { return nil }
         // Project onto the better of the two segments touching the nearest sample.
         var best = Foot(distance: Double(near) * stepMeters, lateral: 0, squared: .infinity)
         for start in [(near - 1 + samples.count) % samples.count, near] {

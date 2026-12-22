@@ -361,6 +361,14 @@ public enum DisplayObjectKind: Hashable, Codable, Sendable {
         self = .trackMap(params)
     }
 
+    /// A track map as maps drew before #918, a line and no road; anything else unchanged. For the
+    /// migrations of files saved before then.
+    mutating func pinTrackMapWithoutRoad() {
+        guard case .trackMap(var params) = self else { return }
+        params.showRoad = false
+        self = .trackMap(params)
+    }
+
     /// A timer as timers drew before #792, its Best mode showing the best lap so far; anything
     /// else unchanged. For the migrations of files saved before then.
     mutating func pinTimerBestToSoFar() {

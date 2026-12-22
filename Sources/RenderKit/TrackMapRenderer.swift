@@ -30,10 +30,14 @@ public struct TrackMapRenderer: OverlayDrawing {
     /// The channel the lap being driven is painted by, with the low and high the ramp spans; `nil`
     /// when none is chosen or the data has no such channel.
     let channelScale: ChannelScale?
+    /// The circuit's edges, from the data input's own copy (#918), when the map draws them as a road.
+    let edges: TrackEdges?
+    /// What a drawing of the road is kept under; the edges are thousands of points, hashed once.
+    let roadKey: String
 
     public init(
         context: ObjectContext, params: TrackMapParams, second: SecondVehicle? = nil, background: MapBackground? = nil,
-        ramp: ColorRamp = .standard
+        ramp: ColorRamp = .standard, edges: TrackEdges? = nil
     ) {
         self.context = context
         self.params = params
@@ -44,6 +48,8 @@ public struct TrackMapRenderer: OverlayDrawing {
         channelScale = params.colorChannel.flatMap { identifier in
             session.flatMap { ChannelScale(session: $0, identifier: identifier) }
         }
+        self.edges = params.showRoad ? edges : nil
+        roadKey = self.edges.map { "road\($0.hashValue)" } ?? ""
         let built = session.flatMap { TrackProjection(session: $0, params: params) }
         projection = built
         marks = session.map { TrackMapMarks(session: $0, params: params, projection: built) } ?? TrackMapMarks()
@@ -61,11 +67,11 @@ public struct TrackMapRenderer: OverlayDrawing {
         let projection = reading.projection ?? whole
         let key = context.cacheKey(
             "trackmap|\(params.hashValue)|\(ramp.hashValue)|\(background?.request.hashValue ?? 0)|"
-                + reading.cacheSuffix, size: size)
+                + reading.cacheSuffix + roadKey, size: size)
         if let trace = context.cache.image(
             for: key, size: rect.size,
             draw: { traceContext, traceSize in
-                drawTrace(in: traceContext, size: traceSize, projection: projection)
+                drawTrace(in: traceContext, size: traceSize, projection: projection, stretch: reading.stretch)
                 drawCoaching(reading, in: traceContext, size: traceSize, projection: projection)
                 drawChannelLegend(in: traceContext, size: traceSize)
             })
@@ -109,7 +115,11 @@ public struct TrackMapRenderer: OverlayDrawing {
         cg.strokeEllipse(in: box)
     }
 
-    func drawTrace(in cg: CGContext, size: CGSize, projection: TrackProjection) {
+    /// The map without what coaching and a channel paint on it: the track, its sectors and its corners.
+    /// `stretch` is the part of the lap a map that follows a corner shows.
+    func drawTrace(
+        in cg: CGContext, size: CGSize, projection: TrackProjection, stretch: LapStretch? = nil
+    ) {
         let frame = CGRect(origin: .zero, size: size)
         // Where the circuit is fitted: the whole object, less a legend's band at its foot.
         let bounds = plotBounds(in: size)
@@ -130,19 +140,23 @@ public struct TrackMapRenderer: OverlayDrawing {
         cg.setLineWidth(params.lineWidth * scale)
         cg.setLineJoin(.round)
         cg.setLineCap(.round)
-        for run in outlineRuns(segments: projection.segments, count: points.count) {
+        // Where the road is drawn, it is the outline (#918); elsewhere the line still is.
+        let road = roadOnMap(projection: projection, stretch: stretch, bounds: bounds, scale: scale)
+        let segments = road?.lines ?? projection.segments
+        for run in outlineRuns(segments: segments, count: points.count) {
             cg.setStrokeColor(colour(ofSector: run.sector).cgColor)
             cg.move(to: points[run.range.lowerBound])
             for index in (run.range.lowerBound + 1)..<run.range.upperBound { cg.addLine(to: points[index]) }
             cg.strokePath()
         }
+        if let road { drawRoad(road, in: cg) }
         let labelSize = max(6, min(size.width, size.height) * params.labelScale)
         var tickLabels: [CGRect] = []
         if params.showSectorTicks {
             for (index, boundary) in marks.boundaries.enumerated() {
                 if let at = drawTick(
                     boundary, number: index + 2, in: cg, bounds: bounds, projection: projection,
-                    scale: scale, labelSize: labelSize)
+                    scale: scale, labelSize: labelSize, across: road?.across(at: boundary, projection, bounds))
                 {
                     let box = labelBox("S\(index + 2)", size: labelSize)
                     tickLabels.append(
@@ -151,27 +165,39 @@ public struct TrackMapRenderer: OverlayDrawing {
             }
         }
         if params.showCornerNumbers {
-            let apexes = marks.corners.map {
-                projection.point(latitude: $0.latitude, longitude: $0.longitude, in: bounds)
+            var line = segments.filter { $0.count > 1 }.map { Array(points[$0]) }
+            var halfWidth = params.lineWidth * scale / 2
+            if let road {
+                line += road.pieces.map { $0.map(\.middle) }
+                halfWidth = max(halfWidth, road.halfWidth)
             }
-            let names = marks.corners.indices.map(marks.cornerLabel)
-            guard !params.legacyCornerLabelsOnApex else {
-                // A map saved before #819 centres each number on its apex, as it always drew it.
-                for (name, apex) in zip(names, apexes) { label(name, at: apex, size: labelSize, in: cg) }
-                return
-            }
-            let placement = CornerLabelPlacement(
-                runs: projection.segments.filter { $0.count > 1 }.map { Array(points[$0]) },
-                lineHalfWidth: params.lineWidth * scale / 2, frame: frame.insetBy(dx: 1, dy: 1),
-                gap: max(1.5, labelSize * 0.15))
-            let sizes = names.map { labelBox($0, size: labelSize) }
-            // A map saved before #862 places them in turn order, as it drew them then.
-            let boxes =
-                params.legacyCornerLabelsInTurnOrder
-                ? placement.placeInTurnOrder(apexes: apexes, sizes: sizes, obstacles: tickLabels)
-                : placement.place(apexes: apexes, sizes: sizes, obstacles: tickLabels)
-            for (name, box) in zip(names, boxes) { label(name, in: box, size: labelSize, in: cg) }
+            drawCornerNumbers(
+                beside: CornerLabelPlacement(
+                    runs: line, lineHalfWidth: halfWidth, frame: frame.insetBy(dx: 1, dy: 1),
+                    gap: max(1.5, labelSize * 0.15)),
+                at: marks.corners.map {
+                    projection.point(latitude: $0.latitude, longitude: $0.longitude, in: bounds)
+                }, size: labelSize, clearOf: tickLabels, in: cg)
         }
+    }
+
+    private func drawCornerNumbers(
+        beside placement: CornerLabelPlacement, at apexes: [CGPoint], size labelSize: Double, clearOf ticks: [CGRect],
+        in cg: CGContext
+    ) {
+        let names = marks.corners.indices.map(marks.cornerLabel)
+        guard !params.legacyCornerLabelsOnApex else {
+            // A map saved before #819 centres each number on its apex, as it always drew it.
+            for (name, apex) in zip(names, apexes) { label(name, at: apex, size: labelSize, in: cg) }
+            return
+        }
+        let sizes = names.map { labelBox($0, size: labelSize) }
+        // A map saved before #862 places them in turn order, as it drew them then.
+        let boxes =
+            params.legacyCornerLabelsInTurnOrder
+            ? placement.placeInTurnOrder(apexes: apexes, sizes: sizes, obstacles: ticks)
+            : placement.place(apexes: apexes, sizes: sizes, obstacles: ticks)
+        for (name, box) in zip(names, boxes) { label(name, in: box, size: labelSize, in: cg) }
     }
 
     /// Runs of consecutive trace points that share a sector, so the outline is stroked once per
@@ -207,24 +233,35 @@ public struct TrackMapRenderer: OverlayDrawing {
         return params.sectorColors[sector % params.sectorColors.count]
     }
 
+}
+
+// MARK: - Sector ticks, labels and the picture behind
+
+extension TrackMapRenderer {
     // A line across the track at a sector boundary, with the number of the sector it starts; where
     // the number is written, for the corners' numbers to keep clear of (#819).
     // swiftlint:disable:next function_parameter_count
     @discardableResult func drawTick(
         _ boundary: LapComparison.LapPoint, number: Int, in cg: CGContext, bounds: CGRect,
-        projection: TrackProjection, scale: Double, labelSize: Double
+        projection: TrackProjection, scale: Double, labelSize: Double, across road: (CGPoint, CGPoint)? = nil
     ) -> CGPoint? {
         let centre = projection.point(latitude: boundary.latitude, longitude: boundary.longitude, in: bounds)
         guard let travel = direction(of: boundary, projection: projection, bounds: bounds) else { return nil }
         let dx = travel.x
         let dy = travel.y
-        let half = max(4, 7 * scale)
+        var half = max(4, 7 * scale)
+        var middle = centre
+        if let road {
+            // From one side of the road to the other, and as far beyond it as a line's tick is past the line.
+            middle = CGPoint(x: (road.0.x + road.1.x) / 2, y: (road.0.y + road.1.y) / 2)
+            half += max(0, hypot(road.1.x - road.0.x, road.1.y - road.0.y) - params.lineWidth * scale) / 2
+        }
         cg.setStrokeColor(params.labelColor.cgColor)
         cg.setLineWidth(max(1, params.lineWidth * scale * 0.8))
-        cg.move(to: CGPoint(x: centre.x - dy * half, y: centre.y + dx * half))
-        cg.addLine(to: CGPoint(x: centre.x + dy * half, y: centre.y - dx * half))
+        cg.move(to: CGPoint(x: middle.x - dy * half, y: middle.y + dx * half))
+        cg.addLine(to: CGPoint(x: middle.x + dy * half, y: middle.y - dx * half))
         cg.strokePath()
-        let at = labelPoint(from: centre, across: (dy, -dx), by: half * 2.2, in: bounds)
+        let at = labelPoint(from: middle, across: (dy, -dx), by: half + max(4, 7 * scale) * 1.2, in: bounds)
         label("S\(number)", at: at, size: labelSize, in: cg)
         return at
     }

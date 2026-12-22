@@ -64,14 +64,14 @@ struct CornerLabelsInTurnOrderMigrationTests {
         let template = ProjectTemplate(name: "Mine", project: Project(displayObjects: [map]))
         let oldTemplate = try saved(before: try template.data(), versionKey: "formatVersion", version: 4)
         let openedTemplate = try ProjectTemplate(data: oldTemplate)
-        #expect(openedTemplate.formatVersion == ProjectTemplate.formatVersion && ProjectTemplate.formatVersion == 5)
+        #expect(openedTemplate.formatVersion == ProjectTemplate.formatVersion && ProjectTemplate.formatVersion == 6)
         #expect(mapParams(openedTemplate.displayObjects.first?.kind)?.legacyCornerLabelsInTurnOrder == true)
         let newTemplate = try ProjectTemplate(data: try template.data())
         #expect(mapParams(newTemplate.displayObjects.first?.kind)?.legacyCornerLabelsInTurnOrder == false)
 
         let style = ObjectStyle(object: map)
         let oldStyle = try saved(before: try style.data(), versionKey: "formatVersion", version: 4)
-        #expect(ObjectStyle.formatVersion == 5)
+        #expect(ObjectStyle.formatVersion == 6)
         #expect(mapParams(try ObjectStyle(data: oldStyle).kind)?.legacyCornerLabelsInTurnOrder == true)
         #expect(mapParams(try ObjectStyle(data: try style.data()).kind)?.legacyCornerLabelsInTurnOrder == false)
     }
