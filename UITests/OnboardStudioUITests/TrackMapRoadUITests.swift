@@ -5,9 +5,9 @@ import XCTest
 /// circuit's edges are not measured; a project keeps its own copy of the edges and is offered the circuit's when
 /// they change in the Logbook.
 final class TrackMapRoadUITests: OnboardStudioUITestCase {
-    private var road: XCUIElement { app.switches["trackMap.road"] }
-    private var note: XCUIElement { app.staticTexts["trackMap.roadNote"] }
-    private var offer: XCUIElement { app.staticTexts["trackMap.circuitEdgesNote"] }
+    @MainActor private var road: XCUIElement { app.switches["trackMap.road"] }
+    @MainActor private var note: XCUIElement { app.staticTexts["trackMap.roadNote"] }
+    @MainActor private var offer: XCUIElement { app.staticTexts["trackMap.circuitEdgesNote"] }
 
     @MainActor
     func testWithNoCircuitTheSwitchSaysWhyItIsOff() throws {
