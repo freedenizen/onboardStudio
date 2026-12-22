@@ -35,8 +35,7 @@ where the road is whether or not they are shown:
   80 m round the loop — GPS altitude wanders by metres — then levelled so the lap closes on
   itself and lifted so the lowest point reads as 0. `hasElevation` says whether up means
   anything; a logger without altitude gets a flat road, not a guess.
-- **Width, by estimate.** Where the circuit has no real edges (next), which is every circuit until
-  somebody measures it: the best lap is a racing line and not the middle of the road, so a sample has a width
+- **Width, by estimate.** Where the circuit has no real edges (next): the best lap is a racing line and not the middle of the road, so a sample has a width
   to its left and another to its right (#917, `TrackModel+Edges.swift`). They come from three things:
   - *What was driven.* `PositionMatcher.match` gives how far right or left of the line every lap ran at
     each point. From the furthest left to the furthest right that at least one other lap came within
@@ -69,7 +68,8 @@ where the road is whether or not they are shown:
   the left and right edge of its tarmac as places in the world
   (`TrackDefinition.edges`, [formats.md](formats.md#track-definition-onboardtrack)). Where it does, the
   road ends there: a sample's width to a side is how far along its perpendicular that side's edge is.
-  Nothing in the app makes edges yet, so they come only in a file that has them.
+  The app measures them from the circuit's aerial photo and **Track Edges…** puts them right (below); a file
+  may bring them too.
   - *The right piece of edge.* A circuit runs back beside itself, 15 m off at a hairpin, so the nearest
     edge need not be this road's. The edge is in driving order, so it is walked in step with the lap:
     looked for within `edgeReachMeters` (40 m) of the line, going the lap's way, and as far on from the
@@ -97,6 +97,56 @@ where the road is whether or not they are shown:
   `ReplayModel` reads the edges of the home session's circuit *and configuration* and keeps the road for
   as long as the session and the edges are the same; a definition saved or removed while the window is
   open builds it again if its edges changed.
+- **Measuring the edges** (#918, `MediaKit/EdgeMeasurement*.swift`). `EdgeMeasurement.measure` takes the photo's
+  pixels, the box they cover and a session's laps, and gives `TrackEdges` or the reason it has none. It works in
+  metres either side of the best lap (`EdgeOffsets`, at the same stations every 4 m as the road's samples).
+  Every figure below is a field of `EdgeMeasurement.Options`.
+  - *What tarmac looks like* is learned from the pixels under the laps, along 60 m of track and again along
+    12 m, so a resurfaced patch is known for what it is. How far a pixel is from either colour, against how much
+    that colour varies, says how like tarmac it is. No colour is assumed.
+  - *Where it ends.* Every 0.3 m out to 24 m, an edge is a good one when what is inside it is tarmac and the
+    3 m beyond it are not. All the stations of a side are decided together (dynamic programming, 2 for each
+    metre between neighbours, round the loop), so a painted line or a patch does not move one alone.
+  - *The edge is where the tarmac ends.* A painted kerb is not tarmac, so the edge runs along the inside of it. A
+    strip of tarmac at the exit of a corner is, and so is new tarmac across the road, so the edge runs outside them.
+  - *What is in doubt.* A stretch is uncertain where the photo shows no clear step; where the road is over 1.6
+    times the circuit's usual width; and where it is 3.5 m wider or 3 m narrower than it usually is within 100 m
+    either way and gets so by a step, as beside an apron or under a shadow, which has as sharp an edge as the road. It
+    is the *width* that is compared, because the lap crosses the road and so draws away from an edge that is
+    straight. A step by itself is no reason to doubt: kerbs, strips and the mouths of other roads step the edge of
+    any circuit. The side in doubt is the one that is not where it would be if it carried on from either end;
+    both only when both are well off.
+  - *What stands there instead.* The edge carries on across the stretch: the road's width goes evenly from what it
+    is before to what it is after, measured from the other edge, and never inside where the laps drove. Where that
+    is within 1 m of the photo's own edge the two agree and nothing is left in doubt, nor is it over 12 m or less.
+    A doubtful stretch over 300 m is left out, for the estimate.
+  - *No result* rather than a guess: laps that are not on the photo (95 % of them must be), too few pixels to
+    learn from, or a photo that itself shows less than 60 % of the edges clearly. Tarmac beside the road does not
+    count against the photo: that is for a person to look at.
+  - *What the invented photos show* (`EdgeMeasurementTests`, a road whose edges are known): within 0.2 m as a
+    rule and 0.7 m at worst, with the laps' GPS 2 m off too. `AwkwardCircuitTests` has a circuit with kerbs, strips
+    at the exits, new tarmac, a road that leaves at a shallow angle, a pit lane, a shadow, a width that changes by
+    half and laps that cross the road at up to 15 degrees: what is certain there is as near, what is in doubt is
+    within 1 m, and under a tenth is in doubt, all of it at the shadow, the pit lane and the other road.
+  - *What it cannot tell.* A strip of tarmac beside the road for more than 100 m, not wide enough to pass for a
+    second road, is taken for the road; so is an apron less than 3.5 m wide. A shadow less than 3 m over the edge,
+    or one that begins beside other tarmac, is taken for the edge.
+- **When they are measured.** `EdgeMeasurementPlan.due` names the configurations that have a photo, a timed
+  session and no edges, each with its newest session; `LogbookModel.measureNewEdges` goes through them one at a
+  time after a reload, when a photo comes and when Track Edges… closes, and saves with no step of Undo. What was
+  refused, with the session and the photo tried, and what somebody removed is kept in `edge-notes.json` beside
+  the photos, so neither is tried again at each launch. Edges that are there are never replaced by themselves.
+  What is due is asked again when a measuring ends, and its result is dropped when that is no longer it: edges
+  removed or drawn meanwhile, a newer session, another photo. A note that cannot be understood, from a later
+  build, is kept in the file as it is and counts as tried, or as removed when even that cannot be told; when the
+  whole file cannot be read nothing is measured by itself, and it is not written over.
+- **Putting them right.** `TrackEdgeEditor` (ProjectModel) is what Track Edges… edits: a drag moves its place and,
+  by a cosine share, those within 24 m; the two edges stay 2 m apart. The file has no estimate in it: a place that
+  was only estimated is left out unless somebody moved or confirmed it. The sheet and the
+  card count the same thing, the stretches in doubt in the edges as they are or would be kept
+  (`CircuitEdgesLine`); a part with no edge is said and not counted, since drawing some of it leaves two. Once
+  its sheet has gone an editor changes nothing (`close()`), so a measuring that ends late leaves no step of
+  Undo. The sheet shows the public-domain photo and nothing else, because edges put right over a map whose terms forbid it could not be handed on.
 - **Kerbs.** From `CornerDetector`'s corners on the reference: the inside edge from entry to
   apex, the outside edge from apex to exit, which is where circuits put them.
 - `sample(atDistance:)` interpolates (wrapping) and `nearest(to:)` finds the piece of road a

@@ -96,8 +96,9 @@ extension LogbookWindow {
                 model.newDayRequested = true
             },
             makePlan: lastVisitSession(at: key).map { entry in { coach(entry) } },
-            nameTurns: nameTurns(at: key, title: title),
+            nameTurns: nameTurns(at: key, title: title), trackEdges: trackEdges(at: key, title: title),
             turns: turnsLine(at: key), aerial: aerialRow(at: key),
+            edges: CircuitEdgesLine.make(model.trackDefinitions.first { $0.id == key }?.edges),
             savePlan: { try? model.savePlan($0, for: key, name: $1, undo: undoManager) },
             goals: model.goals(at: key).map { GoalProgress.make($0, entries: model.entries) },
             speed: units.speed, corners: cornerLabels(at: key), cars: carsDriven(at: key),
@@ -208,12 +209,12 @@ extension LogbookModel {
         undo?.setActionName("Name Turns")
     }
 
-    /// Undo of `saveTurnNames`: the definition as it was, or none, and Redo back to `names`.
+    /// Undo of `saveTurnNames`: the turns as they were, and Redo back to `names`.
     private func restoreTurnNames(
         _ before: TrackDefinition?, for key: String, names: [TurnName], setByHand: Bool, undo: UndoManager?
     ) {
-        let library = TrackLibrary.app
-        if let before { try? library.save(before) } else { try? library.remove(id: key) }
+        // Only the turns: edges measured or a plan made since are no part of the naming (#918).
+        try? TrackLibrary.app.restoreTurns(of: before, id: key)
         afterTurnNamesChanged(at: key)
         undo?.registerUndo(withTarget: self) { model in
             MainActor.assumeIsolated { model.saveTurnNames(names, setByHand: setByHand, for: key, undo: undo) }

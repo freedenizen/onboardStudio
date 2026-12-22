@@ -253,8 +253,16 @@ that fails is silent, and nothing asks about that circuit by itself again until 
 sessions could not be read, or were not driven there, is `passedOver` for as long, by the Logbook alone,
 since Replay has laps of its own. Replay names no session when it asks, so a new photo that takes in all
 that the one before was asked for keeps its `sessionsThrough`. `AerialPhotoService` makes the request in
-a session without cookies or cache; under UI tests it answers with the fixture's invented picture. There is
+a session without cookies or cache; under UI tests it answers with the fixture's invented picture, whose
+road runs under the laps of the fixture session at a circuit (`Scripts/make-aerial-fixture.py`). There is
 no way to take a photo away yet.
+
+**A circuit's edges (#918).** Where a configuration has a photo and a timed session and no edges,
+`LogbookModel.measureNewEdges` measures them with no step of Undo; [replay.md](replay.md) says how, when and
+when not. The card's line is `CircuitEdgesLine`. **Track Edges…** (`TrackEdgesSheet`) is on the card and in the
+Session menu for a circuit `AerialPhotoPlan.circuit(forKey:)` can have a photo of, with a lap there to show the
+edges along; Done is one step, **Edit Track Edges**, which restores the edges alone, and the note of whether
+they were removed. **Undo Name Turns** leaves edges and a plan kept since as they are.
 
 **The setup sheet (#559).** `SetupSheet` (`ProjectModel/SetupSheet.swift`) sits on the conditions
 as `sheet`, beside the free-text `tyres` (the tyre set) and `setup` (what was changed, shown as

@@ -17,10 +17,14 @@ struct CircuitCard: View {
     let makePlan: (() -> Void)?
     /// Names the circuit's turns on its best lap (#550); `nil` with no lap to name them on.
     var nameTurns: (() -> Void)?
+    /// Shows and adjusts the track's edges on the aerial photo (#918); `nil` where no photo can be had.
+    var trackEdges: (() -> Void)?
     /// What the circuit's turns are (#819): how many, how many named, whether set by hand.
     var turns: String?
     /// What there is of the circuit's aerial photo (#918); `nil` where no photo can be had.
     var aerial: CircuitAerialRow?
+    /// Where the circuit's edges come from and how many stretches are to be checked (#918).
+    var edges: String?
     /// The plan as changed, and the name of the change for Edit ▸ Undo.
     let savePlan: (NextSessionPlan?, String) -> Void
     /// The goals at the circuit and how far each has come (#461), and what setting one offers.
@@ -46,6 +50,12 @@ struct CircuitCard: View {
                     heading
                     HStack { headerButtons }
                 }
+                // Three buttons in a row are wider than the column at its narrowest (#918).
+                VStack(alignment: .leading, spacing: 6) {
+                    heading
+                    HStack { circuitButtons }
+                    newDayButton
+                }
             }
             if let line = lastVisitLine {
                 Text(line).font(.callout)
@@ -63,6 +73,14 @@ struct CircuitCard: View {
                     .accessibilityIdentifier("circuit.card.turns")
             }
             aerial
+            if let edges {
+                Label(edges, systemImage: "road.lanes")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(edges)
+                    .accessibilityIdentifier("circuit.card.edges")
+            }
             planSection
             if !brief.isEmpty {
                 CircuitGoalsSection(
@@ -85,12 +103,26 @@ struct CircuitCard: View {
     }
 
     @ViewBuilder private var headerButtons: some View {
+        circuitButtons
+        newDayButton
+    }
+
+    @ViewBuilder private var circuitButtons: some View {
         if let nameTurns {
             Button("Name Turns…", systemImage: "signpost.right", action: nameTurns)
                 .fixedSize()
                 .help("Say what the circuit calls each of its turns, on your best lap here")
                 .accessibilityIdentifier("circuit.card.nameTurns")
         }
+        if let trackEdges {
+            Button("Track Edges…", systemImage: "road.lanes", action: trackEdges)
+                .fixedSize()
+                .help("See where the track ends on the aerial photo, and put it right by hand")
+                .accessibilityIdentifier("circuit.card.trackEdges")
+        }
+    }
+
+    @ViewBuilder private var newDayButton: some View {
         if showsNewDay {
             Button("New Track Day Here…", systemImage: "calendar.badge.plus", action: newDay)
                 .fixedSize()

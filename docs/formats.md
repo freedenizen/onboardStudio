@@ -418,6 +418,9 @@ Definition…** makes. Every key is optional on the way in:
 | `modified` | When it was last written |
 
 The file is named for its circuit and configuration (`q112563.onboardtrack`), which is how it is found.
+In the driver's folder, one with none of `startFinish`, `sectors`, `cornerLabels` and `turnNames` at a circuit the
+app ships a definition of is laid over that definition: its `plan` and `edges` count, and the rest is
+the shipped file's.
 
 `edges` is `{ left, right, source, uncertain, adjustedByHand, measured }`:
 
@@ -427,16 +430,21 @@ The file is named for its circuit and configuration (`q112563.onboardtrack`), wh
   begin at the same place.
 - Each is a loop: the last point leads on to the first. **Two neighbouring points more than 50 m apart
   have a gap between them**, where the edge is not known, so a straight needs a point at least that
-  often. Leave out a stretch you do not know.
+  often. Leave out a stretch you do not know; across one shorter than that the edge goes straight. On a course
+  whose two edges both end more than 50 m from where they begin, there is no gap between its end and its start.
 - `source` is `{ kind, detail }`: `kind` one of `aerialPhoto`, `edgeLaps`, `drawn` (a word a later build
-  adds is kept as it is), `detail` free text such as `USGS NAIP 2022`.
+  adds is kept as it is), `detail` free text such as `USGS NAIP, 2022`. Edges the app measured say
+  `aerialPhoto` and whose photo; ones drawn with none to begin from say `drawn` and the photo they were
+  drawn over.
+- **One side may be empty** (`[]`) when only the other is known: Replay estimates that side. Both empty is no
+  edges.
 - `uncertain` is `[{ side: left|right, first, last }]`, points of a side the measuring was not sure of,
   both ends included and counted from 0; `last` before `first` runs across the end of the loop. Absent
   when there are none.
 - `adjustedByHand` says whether somebody has moved them since they were measured, `measured` when that was.
 
 Edges that cannot be a circuit's are read as none, and the rest of the file is still used: a side with
-fewer than two points or more than 50,000, or a coordinate that is not a place on Earth.
+a single point or more than 50,000, both sides empty, or a coordinate that is not a place on Earth.
 
 **Each side must be in driving order and on its own side of the road.** One listed the other way round, or
 given as `left` when it is the right edge, is kept in the file and not used: Replay estimates that side,

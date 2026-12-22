@@ -13,7 +13,7 @@ extension LogbookWindow {
             sessionsHaveFocus: sessionsFocused, hasProject: active.editor != nil,
             hasClips: entry.map { !model.clips(of: $0).isEmpty } ?? false,
             comparisons: entry.map { comparisons(for: $0) } ?? [],
-            nameTurns: nameTurnsOnShow,
+            nameTurns: nameTurnsOnShow, trackEdges: trackEdgesOnShow,
             newProject: { newProject(fromSession: $0, template: $1) },
             addToProject: { addToCurrentProject($0) },
             coach: { coach($0) },

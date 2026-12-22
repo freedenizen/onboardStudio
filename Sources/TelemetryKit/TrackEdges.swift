@@ -7,7 +7,8 @@ import Foundation
 ///
 /// Each side is a loop of points in driving order: the last point leads on to the first. Two points
 /// next to each other and further apart than `longestStep` have a gap between them, where the edge
-/// is not known. The sides need not have the same number of points, nor begin at the same place.
+/// is not known. The sides need not have the same number of points, nor begin at the same place; one
+/// that is not known at all is empty.
 public struct TrackEdges: Hashable, Sendable {
     /// Where the edges came from.
     public struct Source: Hashable, Codable, Sendable {
@@ -63,10 +64,12 @@ public struct TrackEdges: Hashable, Sendable {
     }
 
     /// The edges as a file keeps them, their coordinates rounded to a centimetre; `nil` for ones that
-    /// cannot be a circuit's: a side with fewer than two points or more than `maximumPoints`, or a
-    /// coordinate that is not a place. An uncertain stretch of points that are not there is left out.
+    /// cannot be a circuit's: a side with a single point or more than `maximumPoints`, or a coordinate
+    /// that is not a place. One side may be empty, when only the other is known. An uncertain stretch of
+    /// points that are not there is left out.
     public func sanitised() -> TrackEdges? {
-        for side in [left, right] {
+        guard !left.isEmpty || !right.isEmpty else { return nil }
+        for side in [left, right] where !side.isEmpty {
             guard (2...Self.maximumPoints).contains(side.count), side.allSatisfy(Self.isPlace) else { return nil }
         }
         var sound = self

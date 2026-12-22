@@ -43,6 +43,11 @@ import UniformTypeIdentifiers
     var trackDefinitions: [TrackDefinition] = []
     /// The circuit whose turns are being named on its card (#550).
     var turnNaming: TurnNamingRequest?
+    /// The circuit whose edges are on show in Track Edges… (#918).
+    var trackEdges: TrackEdgesRequest?
+    /// Circuits' edges are being measured, one after another (#918), and what this run has tried.
+    @ObservationIgnored var isMeasuringEdges = false
+    @ObservationIgnored var edgesAttempted: Set<String> = []
     /// What the driver is aiming for at each circuit (#461).
     var goals: [Goal] = []
     /// The Logbook window's Undo, for a Logbook edit made in another window: a plan saved for the
@@ -116,6 +121,7 @@ import UniformTypeIdentifiers
         hasLoaded = true
         lookUpNewWeather()
         fetchNewAerialPhotos()
+        measureNewEdges()
         readFiguresAgain()
     }
 
@@ -177,23 +183,6 @@ import UniformTypeIdentifiers
         let name = UserDefaults.standard.string(forKey: "logbook.projectTemplate") ?? "Classic Dash"
         return templates().first { $0.name == name }
     }
-}
-
-/// What a new project is made of from the logbook (#394): the session's data file, the clips
-/// that are its picture, a template to lay it out, and what to show once it is open.
-struct LogbookOpenRequest {
-    enum Then { case coaching, debrief }
-    let entry: LogbookEntry
-    var clips: [URL] = []
-    var template: ProjectTemplate?
-    var then: Then?
-}
-
-/// Hands a session to the next editor that appears (New Project).
-@MainActor
-final class PendingLogbookOpen {
-    static let shared = PendingLogbookOpen()
-    var request: LogbookOpenRequest?
 }
 
 /// Every track day in one place (#347): a sidebar of circuits, cars and years, a sortable,
@@ -282,6 +271,7 @@ struct LogbookWindow: View {
             )
             .modifier(carSheets)
             .sheet(item: $model.turnNaming) { request in turnNamingSheet(request) }
+            .sheet(item: $model.trackEdges, onDismiss: model.measureNewEdges, content: trackEdgesSheet)
             .sheet(item: $exportingTelemetry) { entry in
                 ExportTelemetrySheet(entry: entry) { message = $0 }
             }

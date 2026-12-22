@@ -3,7 +3,8 @@
 Each `.onboardtrack` file here is a circuit layout's start/finish, sectors and turn names, read
 by every copy of the app behind the driver's own (`TrackLibrary.builtIn`, #584). A driver's own
 definition for the same circuit and configuration always wins; changing a shipped one saves the
-driver's own copy and leaves this folder alone.
+driver's own copy and leaves this folder alone. A plan and the track's edges are not such a change: they are
+kept by themselves in the driver's folder and laid over the file here, so later versions of it still count.
 
 Two kinds of file live here, and each says which it is in its `credit`:
 
@@ -18,8 +19,11 @@ Two kinds of file live here, and each says which it is in its `credit`:
   [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)** by the people who made it, so the
   app can ship it and anyone can reuse it. Only add a file you can dedicate that way: positions you
   measured yourself from your own driving, and the circuit's turn numbering, which is a fact. Never
-  positions traced from map imagery or a circuit's map drawing, and never text copied from a map
-  or a web site. A contributed definition for a layout LapViz also covers replaces LapViz's file:
+  a start/finish, sector or turn traced from imagery or a circuit's map drawing, and never text copied
+  from a map or a web site. The track's `edges` may be measured from, and adjusted over, a photo in the
+  public domain (USGS NAIP), and `edges.source` must say which; nothing may be traced from or adjusted
+  over imagery whose terms forbid deriving data from it (Apple, Google, Bing, Mapbox, Esri).
+  A contributed definition for a layout LapViz also covers replaces LapViz's file:
   remove it, and the importer will not write it again while yours is there. How to make and
   contribute one is in
   [`docs/tracks-and-sectors.md`](../../../../docs/tracks-and-sectors.md#contributing-a-circuit-584).

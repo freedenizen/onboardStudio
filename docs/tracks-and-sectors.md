@@ -104,13 +104,16 @@ new data is set up, so the start/finish is still suggested from the trace, as wi
 **A definition can carry the track's real edges** (#918): `TrackDefinition.edges`, a `TrackEdges` of
 the left and right edge of the tarmac as places in the world, in driving order, with where they came
 from. They belong to a configuration, as turn names do: each configuration's file has its own, and
-one never lends them to another. Replay draws its road at them ([replay.md](replay.md)). The app does
-not make them yet, so a file that has them is the only way in. Edges alone do not count as geometry
+one never lends them to another. Replay draws its road at them ([replay.md](replay.md)). The app measures
+them from the circuit's aerial photo, **Track Edges…** on the circuit's card puts them right, and a file may
+bring them. Undo of either edit restores what it changed alone: **Name Turns** the turns
+(`TrackLibrary.restoreTurns`), **Edit Track Edges** the edges. Edges alone do not count as geometry
 (`hasGeometry`), since nothing a new file is set up with comes from them. A project knows nothing of
 them, nor of the plan and the credit, so what writes a definition from a project goes through
 `TrackLibrary.saveSetup`, which keeps all three (#923); `saveImported` takes a file's edges when it has
 some and keeps the driver's when it has none; `forSharing` puts them in an exported file; and
-`setEdges` sets or clears them alone, starting from the shipped definition when that is all there is.
+`setEdges` sets or clears them alone, and at a circuit the app ships a definition of it writes the edges and
+nothing else ([below](#definitions-that-ship-with-the-app-584)).
 
 The inspector shows the match with its distance and its runner-up, says so when the match is not
 confident, and offers *Not This Circuit* and a search box. Nothing is insisted on.
@@ -379,11 +382,22 @@ they are drawn where the lap turns, and a real kink there is a real kink.
 
 `TrackLibrary` reads two folders: the driver's own, and behind it a read-only one bundled with the
 app (`Sources/ProjectModel/Resources/Tracks`, `TrackLibrary.bundled`). For any circuit and
-configuration **the driver's own always wins**. Everything that writes — a plan, a turn name,
-*Save Start/Finish, Sectors and Corner Names*, an import — writes the driver's folder, starting from
-the shipped definition when that is all there was; *Forget Saved Settings* removes only the driver's
-copy, and the shipped one shows through again. A copy, once made, does not follow later versions of
-the shipped file: the driver's settings are the driver's. Under UI tests the app reads no shipped
+configuration **the driver's own always wins**, and everything that writes, writes the driver's folder. What
+it writes there is one of two things:
+
+- **A copy**, when the driver sets the circuit up: a turn name, *Save Start/Finish, Sectors and Corner
+  Names*, an import. It starts from the shipped definition and does not follow later versions of it: the
+  driver's settings are the driver's. *Forget Saved Settings* removes it, and the shipped one shows
+  through again.
+- **An overlay**, when only a plan or the track's edges are kept (#918), which the app does by itself. The file
+  has the plan, the edges and no geometry (`hasGeometry` false), and `TrackLibrary` lays them on the shipped
+  definition whenever it reads: `definition(id:)`, `all()` and an exported file have both, `source(of:)` still
+  says `.builtIn`, and a later version of the shipped file comes through under them. An overlay with nothing left
+  in it is removed; naming a turn makes the full copy, plan and edges kept; undoing that makes it an
+  overlay again. Edges the shipped file itself has can only be taken away in a copy, since an overlay cannot
+  say "none".
+
+Under UI tests the app reads no shipped
 folder, so what ships cannot change what a test finds at a fixture's circuit; a plain
 `TrackLibrary(directory:)` reads none either, for the same reason in unit tests.
 
@@ -423,8 +437,13 @@ under CC0, so the app can ship it and anyone can reuse it. Only what you can ded
 
 1. **Drive it and set it up in the app**: place the start/finish on your own laps, set the sectors,
    and name the turns on the circuit's card (*Name Turns…*) with the circuit's own numbering — a
-   fact, readable from its published map. Never trace positions from map imagery or a circuit's map
-   drawing, and never copy a map's or a site's text.
+   fact, readable from its published map. Never trace the start/finish, sectors or turns from any
+   imagery or a circuit's map drawing, and never copy a map's or a site's text.
+   The **track's edges** (#918) are the one thing that may come from a picture, and only from one in the
+   public domain: edges the app measured from the USGS's NAIP photo, put right over that photo in *Track
+   Edges…*, are fine. Nothing may be traced from, or adjusted over, imagery whose terms forbid deriving
+   data from it: Apple, Google, Bing, Mapbox and Esri among them. The file's `edges.source` has to say
+   which photo (`"kind": "aerialPhoto", "detail": "USGS NAIP, 2022"`), as the app writes it.
 2. **Export it** from the editor's Track section (*Export Track Definition…*).
 3. **Open a pull request** adding it to `Sources/ProjectModel/Resources/Tracks`, named by its id as
    the app names it, with a row in that folder's README saying who made it and how, and a line in

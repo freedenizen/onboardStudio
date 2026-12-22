@@ -155,9 +155,11 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
 ///
 /// Behind the driver's own folder there can be a second, read-only one: the definitions that ship
 /// with the app (#584), contributed by drivers who know those circuits. The driver's own always
-/// wins. Whatever is written — a plan, a name, a saved line — goes into the driver's folder,
-/// starting from the shipped definition when that is all there was, and removing a definition
-/// removes only the driver's copy, so the shipped one shows through again.
+/// wins. Whatever is written goes into the driver's folder. A name or a saved line starts from the
+/// shipped definition when that is all there was and is the driver's own from then on; a plan or the
+/// track's edges are kept by themselves and laid over it, so the shipped one can still be corrected
+/// (`TrackLibrary+Overlay.swift`). Removing a definition removes only the driver's file, so the
+/// shipped one shows through again.
 public struct TrackLibrary: Sendable {
     public static let fileExtension = "onboardtrack"
 
@@ -187,36 +189,41 @@ public struct TrackLibrary: Sendable {
     /// a library that cannot be read is a library with nothing in it, not a reason to fail opening
     /// a project.
     public func definition(id: String) -> TrackDefinition? {
-        (try? Self.read(from: url(for: id))) ?? builtInDefinition(id: id)
+        let shipped = builtInDefinition(id: id)
+        return (try? Self.read(from: url(for: id))).map { Self.composed($0, over: shipped) } ?? shipped
     }
 
     /// Where the definition filed under `id` comes from.
     public enum Source: Sendable, Equatable {
         /// The driver's own: saved, imported or changed here.
         case yours
-        /// One that ships with the app, which the driver has not changed.
+        /// One that ships with the app, which the driver has not changed; they may have a plan or edges of
+        /// their own over it.
         case builtIn
     }
 
     /// Whose the definition filed under `id` is; `nil` when there is none.
     public func source(of id: String) -> Source? {
-        if (try? Self.read(from: url(for: id))) != nil { return .yours }
-        return builtInDefinition(id: id) == nil ? nil : .builtIn
+        let isShipped = shipsDefinition(id: id)
+        if let stored = try? Self.read(from: url(for: id)), stored.hasGeometry || !isShipped { return .yours }
+        return isShipped ? .builtIn : nil
     }
 
     /// Every definition, the driver's own and the app's that the driver has not replaced, newest
     /// first. Unreadable files are skipped.
     public func all() -> [TrackDefinition] {
-        let yours = Self.definitions(in: directory)
+        let shipped = Dictionary(
+            (builtIn.map(Self.definitions(in:)) ?? []).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let yours = Self.definitions(in: directory).map { Self.composed($0, over: shipped[$0.id]) }
         let ids = Set(yours.map(\.id))
-        let shipped = builtIn.map(Self.definitions(in:))?.filter { !ids.contains($0.id) } ?? []
-        return (yours + shipped).sorted { $0.modified > $1.modified }
+        return (yours + shipped.values.filter { !ids.contains($0.id) })
+            .sorted { ($0.modified, $1.id) > ($1.modified, $0.id) }
     }
 
     /// Whether a definition filed under `id` ships with the app, whether or not the driver has one.
     public func shipsDefinition(id: String) -> Bool { builtInDefinition(id: id) != nil }
 
-    private func builtInDefinition(id: String) -> TrackDefinition? {
+    func builtInDefinition(id: String) -> TrackDefinition? {
         guard let builtIn else { return nil }
         return try? Self.read(
             from: builtIn.appending(path: "\(TrackDefinition.slug(id)).\(Self.fileExtension)"))
@@ -230,10 +237,7 @@ public struct TrackLibrary: Sendable {
     /// Keeps `plan` on the definition saved as `id`, or on `fresh()` when there is none — a circuit
     /// planned for the first time. A definition that has the plan already is not written again.
     public func remember(_ plan: NextSessionPlan, id: String, fresh: () -> TrackDefinition?) throws {
-        guard var definition = definition(id: id) ?? fresh(), definition.plan != plan else { return }
-        definition.plan = plan
-        definition.modified = Date()
-        try save(definition)
+        try keep(under: id, fresh: fresh) { $0.plan = plan }
     }
 
     /// Every configuration kept for the circuit `circuitID` (#549), the unnamed one included.
@@ -242,11 +246,9 @@ public struct TrackLibrary: Sendable {
     }
 
     /// Takes the plan off the circuit's definition (#460): its last experiment removed on the
-    /// Logbook's circuit card. The definition stays, with whatever else it holds.
+    /// Logbook's circuit card. Whatever else is kept for the circuit stays.
     public func forgetPlan(id: String) throws {
-        guard var definition = definition(id: id), definition.plan != nil else { return }
-        definition.plan = nil
-        try save(definition)
+        try keep(under: id) { $0.plan = nil }
     }
 
     /// Keeps `edges` on the definition filed under `id`, or on `fresh()` when there is none; `nil`
@@ -257,10 +259,25 @@ public struct TrackLibrary: Sendable {
             guard let sound = edges.sanitised() else { throw CocoaError(.coderInvalidValue) }
             return sound
         }
-        guard var definition = definition(id: id) ?? (sound == nil ? nil : fresh()), definition.edges != sound
-        else { return }
-        definition.edges = sound
-        try save(definition)
+        try keep(under: id, fresh: { sound == nil ? nil : fresh() }, { $0.edges = sound })
+    }
+
+    /// Puts the turns of the definition filed under `id` back to those of `earlier`, the definition as it was
+    /// before they were named: the undo of Name Turns. Whatever else has been kept for the circuit since —
+    /// its edges (#918), a plan — stays; with no `earlier`, a definition that was only its turns goes. One
+    /// that is the shipped definition again is that, and no longer a copy of it.
+    public func restoreTurns(of earlier: TrackDefinition?, id: String) throws {
+        guard var definition = definition(id: id) ?? earlier else { return }
+        definition.turnNames = earlier?.turnNames ?? []
+        definition.turnsSetByHand = earlier?.turnsSetByHand ?? false
+        definition.cornerLabels = earlier?.cornerLabels ?? []
+        if earlier == nil, !definition.hasGeometry, definition.plan == nil, definition.edges == nil {
+            try remove(id: id)
+        } else if let shipped = shippedDefinition(under: definition) {
+            try saveOver(shipped, definition)
+        } else {
+            try save(definition)
+        }
     }
 
     // MARK: - A project's settings, and a file from someone else

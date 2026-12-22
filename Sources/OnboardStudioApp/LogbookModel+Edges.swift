@@ -1,0 +1,106 @@
+import Foundation
+import MediaKit
+import ProjectModel
+import TelemetryKit
+
+// MARK: - Circuits' edges, measured from their aerial photos (#918)
+
+extension LogbookModel {
+    /// After every reload, and whenever a circuit's photo has come: the edges of each configuration that has a
+    /// photo, a timed session and no edges yet are measured, one after another and off the main thread.
+    /// Bookkeeping, not an edit: no step of Undo. One the photo is not clear enough for is remembered, with the
+    /// session and the photo, and not tried again until there is another of either.
+    func measureNewEdges() {
+        guard hasLoaded, !isMeasuringEdges, nextEdges() != nil else { return }
+        isMeasuringEdges = true
+        Task { @MainActor in
+            defer { isMeasuringEdges = false }
+            // Asked for again each time, as sessions may have been added and a sheet opened meanwhile.
+            while let due = nextEdges() {
+                edgesAttempted.insert(Self.attempt(due))
+                await measure(due)
+            }
+        }
+    }
+
+    /// The next to measure: not one tried in this run, whose session could not be read or whose edges could
+    /// not be written, and not the one somebody is looking at in Track Edges….
+    private func nextEdges() -> EdgeMeasurementPlan.Due? {
+        edgesDue().first { !edgesAttempted.contains(Self.attempt($0)) && trackEdges?.key != $0.key }
+    }
+
+    private static func attempt(_ due: EdgeMeasurementPlan.Due) -> String {
+        "\(due.key)|\(due.entry.id)|\(due.picture)"
+    }
+
+    private func edgesDue() -> [EdgeMeasurementPlan.Due] {
+        let photos = AerialPhotos.shared.records
+        // Without the notes, edges somebody took away could come back.
+        guard !photos.isEmpty, let notes = AerialPhotoStore.app.edgeNotes() else { return [] }
+        let edged = Set(trackDefinitions.filter { $0.edges != nil }.map(\.id))
+        return EdgeMeasurementPlan.due(
+            in: entries, photos: photos, notes: notes, hasEdges: edged.contains)
+    }
+
+    /// Track Edges… opening on a configuration that is due: measured now, as it would have been by itself.
+    func measureEdgesIfDue(at key: String) async {
+        if let due = edgesDue().first(where: { $0.key == key }) { await measure(due) }
+    }
+
+    private func measure(_ due: EdgeMeasurementPlan.Due) async {
+        let (tracks, store, read) = (TrackLibrary.app, AerialPhotoStore.app, sessions[due.entry.id])
+        let found = await Task.detached(priority: .utility) { () -> Result<TrackEdges, EdgeMeasurement.Refusal>? in
+            guard let photo = store.photo(for: due.circuit.id),
+                let session = read ?? LogbookReferences.load(due.entry, tracks: tracks)
+            else { return nil }
+            return EdgeMeasurement.measure(photo, along: EdgeMeasurement.Laps(of: session))
+        }.value
+        // Somebody may have removed the edges, drawn some or added a session while these were being measured.
+        guard EdgeMeasurementPlan.isWanted(due, now: edgesDue()) else { return }
+        switch found {
+        case nil: return
+        case .success(let edges):
+            guard tracks.definition(id: due.key)?.edges == nil else { return }
+            try? tracks.setEdges(edges, id: due.key) { Self.definition(for: due.key) }
+            try? store.setEdgeNote(nil, for: due.key)
+        case .failure(let refusal):
+            let note = EdgeNote(session: due.entry.id, picture: due.picture, refusal: refusal)
+            try? store.setEdgeNote(note, for: due.key)
+        }
+    }
+
+    /// A definition to keep the edges on, for a circuit nothing has been kept for.
+    private static func definition(for key: String) -> TrackDefinition? {
+        CircuitCatalog.circuit(id: CircuitKey.base(of: key)).map { circuit in
+            TrackDefinition(
+                circuitID: circuit.id, configuration: CircuitKey.configuration(of: key), name: circuit.name,
+                latitude: circuit.latitude, longitude: circuit.longitude)
+        }
+    }
+
+    /// Keeps `edges` for the circuit and configuration keyed `key` as Track Edges… was done with them, or
+    /// takes them away for `nil`, as one step of the Logbook window's Undo. Edges taken away are not measured
+    /// again by themselves. Undo puts back the edges and nothing else.
+    func saveTrackEdges(_ edges: TrackEdges?, for key: String, undo: UndoManager?) {
+        saveTrackEdges(edges, note: edges == nil ? EdgeNote(isRemoved: true) : nil, for: key, undo: undo)
+    }
+
+    private func saveTrackEdges(_ edges: TrackEdges?, note: EdgeNote?, for key: String, undo: UndoManager?) {
+        let store = AerialPhotoStore.app
+        let before = TrackLibrary.app.definition(id: key)?.edges
+        let noteBefore = store.edgeNotes()?[key]
+        guard edges?.sanitised() != before else { return }
+        // Before the edges, whose change is what would measure them again.
+        try? store.setEdgeNote(note, for: key)
+        do {
+            try TrackLibrary.app.setEdges(edges, id: key) { Self.definition(for: key) }
+        } catch {
+            try? store.setEdgeNote(noteBefore, for: key)
+            return
+        }
+        undo?.registerUndo(withTarget: self) { model in
+            MainActor.assumeIsolated { model.saveTrackEdges(before, note: noteBefore, for: key, undo: undo) }
+        }
+        undo?.setActionName("Edit Track Edges")
+    }
+}

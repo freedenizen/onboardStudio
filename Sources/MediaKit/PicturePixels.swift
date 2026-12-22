@@ -34,6 +34,14 @@ public struct PicturePixels: Sendable {
         self.bytes = bytes
     }
 
+    /// Pixels already as bytes, `width * height * 4` of them.
+    init(width: Int, height: Int, bytes: [UInt8]) {
+        precondition(bytes.count == width * height * 4, "\(bytes.count) bytes for \(width) × \(height)")
+        self.width = width
+        self.height = height
+        self.bytes = bytes
+    }
+
     /// How many pixels are more there than not.
     public var opaqueCount: Int {
         stride(from: 3, to: bytes.count, by: 4).reduce(0) { $0 + (bytes[$1] >= 128 ? 1 : 0) }
