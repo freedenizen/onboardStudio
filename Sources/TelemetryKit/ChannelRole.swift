@@ -37,8 +37,8 @@ public enum ChannelRole: Hashable, Sendable, Codable {
     // MARK: - Vehicle attributes
     //
     // Universal, not the source's wiring: a file may or may not supply one, but what it means
-    // does not change with the file. The same brake pressure is `brake_pressure_front` in a
-    // RaceChrono CSV and channel `66569` in the same session's `.rcz`, and both map to
+    // does not change with the file. The front brake pressure is `brake_pressure_front` in
+    // a RaceChrono file and something else in another logger's, and both map to
     // `brakePressureFront` here.
 
     /// Brake line pressure, as distinct from `brake` — pedal position in percent. A car often

@@ -104,6 +104,10 @@ public struct TelemetrySession: Sendable {
     /// unit chain means. Kept on the session rather than the channel so that resampling and
     /// smoothing, which rebuild channels, cannot lose it.
     public var recordedUnits: [ChannelRole: TelemetryUnit] = [:]
+    /// Channels by the role an earlier build gave them (#921): `canbus:10024` from a RaceChrono
+    /// archive is `rpm` now that its id is understood. A lookup by the old role finds the channel;
+    /// it is not listed under it. Empty for a project that still reads them the old way.
+    public internal(set) var earlierRoles: [ChannelRole: ChannelRole] = [:]
     /// Every column the file offered, in file order — including the ones no channel was built
     /// from. The session keeps only the columns it could make sense of, so without this there is
     /// no way to offer a user a column the importer ignored, which is exactly the column they
@@ -146,11 +150,12 @@ public struct TelemetrySession: Sendable {
     }
 
     /// Falls back to the role's `legacyAlias`, so a project saved when CAN channels were filed
-    /// as `obd:` still finds them now that they import as `canbus:`.
+    /// as `obd:` still finds them now that they import as `canbus:`; then to the channel an
+    /// earlier build gave this role (`earlierRoles`).
     public subscript(role: ChannelRole) -> Channel? {
         if let channel = channels[role] { return channel }
-        guard let alias = role.legacyAlias else { return nil }
-        return channels[alias]
+        if let channel = role.legacyAlias.flatMap({ channels[$0] }) { return channel }
+        return earlierRoles[role].flatMap { channels[$0] }
     }
 
     public mutating func add(_ channel: Channel) {

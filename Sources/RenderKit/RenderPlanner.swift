@@ -65,10 +65,9 @@ public enum RenderPlanner {
         }
     }
 
-    /// The data input an object reads: its own, except that an image object takes its picture
-    /// from an image input and its data from the first data input.
+    /// The data input an object reads (`Project.dataInputID(for:)`).
     static func dataInputID(for object: DisplayObject, in project: Project) -> InputID? {
-        object.kind.needsImage ? project.dataInputs.first?.id : object.inputID
+        project.dataInputID(for: object)
     }
 
     /// #75's chain for one object — object → project → app → the data it reads — so the

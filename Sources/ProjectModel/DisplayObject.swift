@@ -293,6 +293,49 @@ public enum DisplayObjectKind: Hashable, Codable, Sendable {
         }
     }
 
+    /// Every channel this object names, as `name` says it is called now (#921).
+    mutating func renameChannels(_ name: (String) -> String) {
+        switch self {
+        case .speedometer(var params), .tachometer(var params), .gauge(var params):
+            params.channel = name(params.channel)
+            params.secondChannel = name(params.secondChannel)
+            self = replacingGaugeParams(params)
+        case .bar(var params):
+            params.channel = name(params.channel)
+            self = .bar(params)
+        case .textData(var params):
+            params.channel = name(params.channel)
+            self = .textData(params)
+        case .gear(var params):
+            params.channel = name(params.channel)
+            self = .gear(params)
+        case .indicator(var params):
+            params.channel = name(params.channel)
+            self = .indicator(params)
+        case .steeringWheel(var params):
+            params.channel = name(params.channel)
+            self = .steeringWheel(params)
+        case .graph(var params):
+            for index in params.series.indices { params.series[index].channel = name(params.series[index].channel) }
+            params.xChannel = name(params.xChannel)
+            self = .graph(params)
+        case .gForce(var params):
+            params.lateralChannel = name(params.lateralChannel)
+            params.longitudinalChannel = name(params.longitudinalChannel)
+            self = .gForce(params)
+        case .trackMap(var params):
+            params.colorChannel = params.colorChannel.map(name)
+            self = .trackMap(params)
+        case .image(var params):
+            params.rotationChannel = params.rotationChannel.map(name)
+            params.opacityChannel = params.opacityChannel.map(name)
+            params.flashChannel = params.flashChannel.map(name)
+            self = .image(params)
+        default:
+            break
+        }
+    }
+
     /// A graph as graphs drew before #156, with the current moment at the right edge; anything
     /// else unchanged. For the migrations of files saved before then.
     mutating func pinGraphPlayheadToTheRightEdge() {

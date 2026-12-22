@@ -147,7 +147,7 @@ extension ImportReport.Note {
 
 extension ImportReport.Column {
     /// What the column became, in the words the attribute table uses (#200). The role's own
-    /// identifier (`brakePressureFront`, `canbus:66569`) is the codebase's word for it, and the
+    /// identifier (`brakePressureFront`, `canbus:29001`) is the codebase's word for it, and the
     /// user has never met a `ChannelRole`.
     public var becameDescription: String {
         guard let role else { return "Not imported" }

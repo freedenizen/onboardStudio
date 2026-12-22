@@ -39,15 +39,26 @@ struct ColumnMapper {
         /// brake_pressure_front` once it is Brake pressure (front) — so the channel is offered in
         /// both forms and objects bound to the raw one keep drawing (#214).
         var rawAlias: ChannelRole?
+        /// The role an earlier build gave the column, when it is neither of those above: what a
+        /// template or a script made then calls the channel (#921).
+        var earlierRole: ChannelRole?
     }
 
     /// The role this column takes and the column as it should be read, or `nil` to drop it
     /// because nothing claims it and nothing guessed it.
     mutating func map(_ column: RawColumn) -> Mapping? {
-        let named = { (candidate: String) in candidate.caseInsensitiveCompare(column.name) == .orderedSame }
-        let explicitRole =
-            options.roleOverrides.first { named($0.key) }?.value
-            ?? options.sourceColumns.first { named($0.value) }?.key
+        func isName(_ name: String?, _ candidate: String) -> Bool {
+            name.map { candidate.caseInsensitiveCompare($0) == .orderedSame } ?? false
+        }
+        // By the name it has now, then by the one it had (#921): a mapping in Settings goes on
+        // naming the column it was made for.
+        let named = { (candidate: String) in
+            isName(column.name, candidate) || isName(column.earlier?.name, candidate)
+        }
+        let explicitRole = [column.name, column.earlier?.name].lazy.compactMap { [options] name in
+            options.roleOverrides.first { isName(name, $0.key) }?.value
+                ?? options.sourceColumns.first { isName(name, $0.value) }?.key
+        }.first
         guard let role = explicitRole ?? column.suggestedRole else { return nil }
         // First column wins for a given role; later duplicates become aux channels. A guessed
         // role whose attribute is explicitly mapped to some other column loses it outright,
@@ -70,6 +81,12 @@ struct ColumnMapper {
             rawAlias = own
             usedRoles.insert(own)
         }
+        // An attribute the column lost to another was kept as a channel under its own name.
+        var earlierRole = column.earlier?.suggestedRole
+        if let role = earlierRole, role.isStandard {
+            earlierRole = explicitRole == nil && finalRole != role ? column.earlier.map { .aux($0.name) } : nil
+        }
+        if earlierRole == finalRole || earlierRole == rawAlias { earlierRole = nil }
         var effectiveColumn = column
         if let unit = options.unitOverrides.first(where: { named($0.key) })?.value
             ?? options.sourceUnits[finalRole]
@@ -78,7 +95,8 @@ struct ColumnMapper {
         }
         return Mapping(
             role: finalRole, column: effectiveColumn,
-            demotedFrom: finalRole == role ? nil : role, wasNamed: explicitRole != nil, rawAlias: rawAlias)
+            demotedFrom: finalRole == role ? nil : role, wasNamed: explicitRole != nil, rawAlias: rawAlias,
+            earlierRole: earlierRole)
     }
 
     /// The column that kept `role`, for a column that was renamed out of it.

@@ -6,8 +6,8 @@ extension RCZImporter {
     struct Stream {
         let deviceID: Int
         let deviceType: Int
-        /// The CAN channel id, for a CAN stream. `nil` for the GPS and IMU devices, whose channels
-        /// all share one axis.
+        /// The channel's id, for a vehicle stream: one from a CAN bus or an OBD-II reader. `nil` for
+        /// the GPS and IMU devices, whose channels all share one axis.
         let canID: Int?
         var timestamps: [Int64]
         /// Channel id → the raw values read for it, already scaled.
@@ -15,46 +15,98 @@ extension RCZImporter {
         /// Positions, when the device logged them: latitude and longitude in degrees.
         var positions: [RCZImporter.Position] = []
 
+        /// Where the CSV export says this device's columns came from: "200: canbus".
+        private var source: String? {
+            RCZImporter.sourceName(deviceType: deviceType).map { "\(deviceID): \($0)" }
+        }
+
         /// The columns this stream contributes, each aligned to the table's shared axis.
         func columns(rowCount: Int, index: [Int64: Int]) -> [RawColumn] {
             var columns: [RawColumn] = []
             if !positions.isEmpty {
                 let latitude = RCZImporter.Meaning(name: "latitude", role: .latitude, unit: .degrees)
                 let longitude = RCZImporter.Meaning(name: "longitude", role: .longitude, unit: .degrees)
-                columns.append(column(latitude, positions.map(\.latitude), rowCount, index))
-                columns.append(column(longitude, positions.map(\.longitude), rowCount, index))
+                columns.append(column(latitude, earlier: latitude, positions.map(\.latitude), rowCount, index))
+                columns.append(column(longitude, earlier: longitude, positions.map(\.longitude), rowCount, index))
             }
             for (channel, samples) in values.sorted(by: { $0.key < $1.key }) {
-                let meaning = RCZImporter.meaning(deviceType: deviceType, channel: canID ?? channel)
-                columns.append(column(meaning, samples, rowCount, index))
+                let numbered = RCZImporter.numberedMeaning(deviceType: deviceType, channel: canID ?? channel)
+                let meaning = canID.map { RCZImporter.vehicleMeaning(deviceType: deviceType, id: $0) } ?? numbered
+                columns.append(column(meaning, earlier: numbered, samples, rowCount, index))
             }
             return columns
         }
 
         private func column(
-            _ meaning: RCZImporter.Meaning, _ samples: [Double], _ rowCount: Int, _ index: [Int64: Int]
+            _ meaning: RCZImporter.Meaning, earlier: RCZImporter.Meaning, _ samples: [Double], _ rowCount: Int,
+            _ index: [Int64: Int]
         ) -> RawColumn {
             var values = [Double?](repeating: nil, count: rowCount)
             for (position, time) in timestamps.enumerated() where position < samples.count {
                 if let row = index[time] { values[row] = samples[position] }
             }
-            return RawColumn(
-                name: meaning.name, unit: meaning.unit, suggestedRole: meaning.role, values: values)
+            var column = RawColumn(
+                name: meaning.name, unit: meaning.unit, source: source, suggestedRole: meaning.role,
+                interpolation: meaning.interpolation, values: values)
+            // Its place is the table's to say, once it has every column.
+            column.earlier = RawColumn.Earlier(
+                name: earlier.name, unit: earlier.unit, suggestedRole: earlier.role, place: 0)
+            return column
         }
     }
 
     /// What a channel id means, per device kind.
-    ///
-    /// Decoded by importing a session both ways and matching ranges: the archive's channel 4 on a
-    /// GPS device runs 0…54548 where the CSV's speed runs 0…54.548 m/s, and so on for every one of
-    /// them. The scales are exact, not fitted.
     struct Meaning {
         var name: String
         var role: ChannelRole?
         var unit: TelemetryUnit
+        var interpolation: InterpolationPolicy = .linear
     }
 
-    static func meaning(deviceType: Int, channel: Int) -> Meaning {
+    /// What RaceChrono's CSV export calls a device of this type in its row of sources; `nil` for
+    /// one not met in an archive and its export together.
+    static func sourceName(deviceType: Int) -> String? {
+        switch deviceType {
+        case 1: "gps"
+        case 2: "acc"
+        case 3: "gyro"
+        case 5: "obd"
+        case 12: "canbus"
+        default: nil
+        }
+    }
+
+    /// What a vehicle channel is, from its id (#921): the column the CSV export has for it, with
+    /// the role, unit and interpolation the CSV importer gives that column, asked of that importer
+    /// so the two cannot drift. An id that is not known keeps its number for a name.
+    ///
+    /// A device type that is neither a CAN bus nor an OBD-II reader has no source for the CSV
+    /// importer to tell a vehicle's channel by, so its channels take the names and no attribute.
+    static func vehicleMeaning(deviceType: Int, id: Int) -> Meaning {
+        let source = sourceName(deviceType: deviceType) ?? ""
+        let isVehicle = deviceType == 5 || deviceType == 12
+        if let known = RaceChronoChannelTypes.column(for: id) {
+            let mapping = RaceChronoCSVImporter.mapping(for: known.name, unitText: known.unitText, source: source)
+            return Meaning(
+                name: known.name, role: isVehicle ? mapping.role : .aux(known.name), unit: mapping.unit,
+                interpolation: mapping.interpolation)
+        }
+        // The archive carries no name for it, so it keeps the id and the user says what it is in
+        // the attribute table (#111).
+        switch deviceType {
+        case 5: return Meaning(name: "obd_\(id)", role: .obd("\(id)"), unit: .none)
+        case 12: return Meaning(name: "canbus_\(id)", role: .canbus("\(id)"), unit: .none)
+        default: return Meaning(name: "channel_\(id)", role: .aux("channel_\(id)"), unit: .none)
+        }
+    }
+
+    /// What a GPS, accelerometer or gyro channel is, and what every vehicle channel was before its
+    /// id was understood (#921): a number.
+    ///
+    /// Decoded by importing a session both ways and matching ranges: the archive's channel 4 on a
+    /// GPS device runs 0…54548 where the CSV's speed runs 0…54.548 m/s, and so on for every one of
+    /// them. The scales are exact, not fitted.
+    static func numberedMeaning(deviceType: Int, channel: Int) -> Meaning {
         switch (deviceType, channel) {
         case (1, 2): Meaning(name: "distance", role: .distance, unit: .meters)
         case (1, 4): Meaning(name: "speed", role: .speed, unit: .metersPerSecond)
@@ -70,8 +122,6 @@ extension RCZImporter {
         case (3, 12): Meaning(name: "x_rate_of_rotation", role: .aux("x_rate_of_rotation"), unit: .degreesPerSecond)
         case (3, 13): Meaning(name: "y_rate_of_rotation", role: .aux("y_rate_of_rotation"), unit: .degreesPerSecond)
         case (3, 14): Meaning(name: "z_rate_of_rotation", role: .aux("z_rate_of_rotation"), unit: .degreesPerSecond)
-        // A CAN channel id is the logger's own and the archive carries no name for it, so it keeps
-        // the id and the user says what it is in the attribute table (#111).
         case (12, let id): Meaning(name: "canbus_\(id)", role: .canbus("\(id)"), unit: .none)
         default: Meaning(name: "channel_\(channel)", role: .aux("channel_\(channel)"), unit: .none)
         }
@@ -102,7 +152,7 @@ extension RCZImporter {
             let key = parsed.canID.map { "\(parsed.deviceID)/\($0)" } ?? "\(parsed.deviceID)"
             guard let data = try? archive.contents(of: entry) else { continue }
 
-            // `channel2_…` holds a CAN channel's values, as float64.
+            // `channel2_…` holds a vehicle channel's values, as float64.
             if parsed.isValues {
                 canValues[key] = Self.doubles(data)
                 continue
@@ -131,7 +181,7 @@ extension RCZImporter {
             }
         }
 
-        // A CAN stream's timestamps come from its `…_1_1` member and its values from `channel2_…`.
+        // A vehicle stream's timestamps come from its `…_1_1` member and its values from `channel2_…`.
         for (key, values) in canValues {
             guard var stream = byDevice[key], let id = stream.canID else { continue }
             stream.values[id] = values
@@ -141,7 +191,7 @@ extension RCZImporter {
     }
 
     /// `channel_<deviceType>_<deviceId>_<canId>_<channelId>_<kind>`, and `channel2_…` for the
-    /// values of a CAN channel.
+    /// values of a vehicle channel.
     struct Name {
         var deviceType: Int
         var deviceID: Int
@@ -158,7 +208,7 @@ extension RCZImporter {
             else { return nil }
             self.deviceType = type
             self.deviceID = device
-            // The third field is the CAN channel id and is zero for the GPS and IMU devices, whose
+            // The third field is a vehicle channel's id and is zero for the GPS and IMU devices, whose
             // channels all share one axis.
             self.canID = third == 0 ? nil : third
             self.channel = channel

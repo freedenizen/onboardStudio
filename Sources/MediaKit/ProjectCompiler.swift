@@ -333,14 +333,17 @@ extension ProjectCompiler.LoadedProject {
     /// Identifier, name and value range of every channel of every loaded data input.
     public var channelSummaries: [InputID: [ChannelSummary]] {
         sessions.mapValues { session in
+            let earlier = Dictionary(grouping: session.earlierRoles.keys) { session.earlierRoles[$0] }
             // Measuring the turn direction costs a correlation per channel, so only channels that
             // could plausibly carry a steering angle or a lateral acceleration are measured.
-            session.orderedChannels.map { channel in
-                ChannelSummary(
+            return session.orderedChannels.map { channel in
+                var summary = ChannelSummary(
                     identifier: channel.role.identifier, name: channel.name, unit: channel.unit.symbol,
                     minValue: channel.minValue, maxValue: channel.maxValue,
                     rightTurnCorrelation: Self.turnsWith(channel) == true
                         ? TurnDirection.reading(for: channel, in: session)?.correlation : nil)
+                summary.earlierIdentifiers = (earlier[channel.role] ?? []).map(\.identifier).sorted()
+                return summary
             }
         }
     }

@@ -4,7 +4,7 @@ import TelemetryKit
 /// What is said of a dial or a bar that reads past its own scale for much of its session (#789):
 /// in its inspector, and in the editor's next step before Export.
 public enum OffScaleWording {
-    /// The inspector's sentence: "This dial reads RPM from canbus_66569, which runs from 0 to
+    /// The inspector's sentence: "This dial reads RPM from canbus_29001, which runs from 0 to
     /// 12,937: above its scale of 0 to 8,000 for 23% of the session. If that column is not the
     /// RPM, choose another in Map Attributes, or change the scale below."
     ///

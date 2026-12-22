@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 16
+    public static let currentSchemaVersion = 17
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -379,6 +379,13 @@ public struct Project: Hashable, Codable, Sendable {
             // neighbour took the place by its bend could stand across another stretch of the line.
             for index in displayObjects.indices { displayObjects[index].kind.pinCornerLabelsInTurnOrder() }
             schemaVersion = 16
+        }
+        if schemaVersion < 17 {
+            // 16 → 17 (#921): a RaceChrono archive's vehicle channels were all read under the
+            // logger's numbers, so a mapping or an object named `canbus_10024`, and an attribute
+            // nobody had mapped had no data.
+            onEveryDataInput { $0.legacyNumberedChannels = true }
+            schemaVersion = 17
         }
     }
 

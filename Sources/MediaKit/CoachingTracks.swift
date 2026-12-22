@@ -58,10 +58,7 @@ enum CoachingTracks {
                     session: session, reference: profile, referencePhrase: "\(otherInput.label) lap \(number)",
                     sameSession: false, units: units, options: options)
             case .logbook(let entryID, let number):
-                let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
-                guard let entry = logbook.entry(id: entryID), let other = LogbookReferences.load(entry),
-                    let profile = LogbookReferences.profile(of: entry, lap: number, session: other)
-                else {
+                guard let (entry, profile) = logbookLap(number, of: entryID, for: input) else {
                     track = CoachingTrack.make(
                         session: session, reference: .sessionBest, phrase: bestPhrase, units: units)
                     break
@@ -74,5 +71,18 @@ enum CoachingTracks {
             if let track { tracks[input.id] = track }
         }
         return tracks
+    }
+
+    /// A lap of a Logbook session, read as the input it is compared with is (#921).
+    private static func logbookLap(
+        _ number: Int?, of entryID: UUID, for input: Input
+    ) -> (entry: LogbookEntry, profile: LapProfile)? {
+        let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
+        let numbered = input.dataSettings?.legacyNumberedChannels ?? false
+        guard let entry = logbook.entry(id: entryID),
+            let other = LogbookReferences.load(entry, numberedChannels: numbered),
+            let profile = LogbookReferences.profile(of: entry, lap: number, session: other)
+        else { return nil }
+        return (entry, profile)
     }
 }

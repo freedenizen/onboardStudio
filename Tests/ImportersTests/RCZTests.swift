@@ -61,14 +61,14 @@ struct RCZTests {
     }
 
     /// A CAN channel is logged at its own rate and its values are float64 in a separate member.
-    /// The archive carries no name for it, so it keeps the logger's id and the user says what it
-    /// is in the attribute table (#111).
+    /// These two are of types whose names are not known, so each keeps the logger's id and the user
+    /// says what it is in the attribute table (#111). `RCZChannelNameTests` has the named ones.
     @Test func canChannelsKeepTheirIdsAndTheirOwnRates() throws {
         let session = try session()
-        let brake = try #require(session[.canbus("66569")])
+        let brake = try #require(session[.canbus("94569")])
         #expect(brake.count == 16)
         #expect(brake.maxValue == 11200)
-        let rpm = try #require(session[.canbus("10024")])
+        let rpm = try #require(session[.canbus("29001")])
         #expect(rpm.count == 32, "a different rate from the brake channel and from the GPS")
         #expect(rpm.values[0] == 4100)
     }
@@ -147,17 +147,58 @@ struct RCZReferenceTests {
         #expect(fromArchive.info.trackName == "Sonoma")
     }
 
-    /// The CAN channels are the same data under the logger's ids instead of its names — brake
-    /// pressure in kPa peaking at the same number in both.
-    @Test func theCanChannelsMatchTheirNamedCounterparts() throws {
+    /// Every vehicle channel the archive has a name for is the CSV's column of that name from that
+    /// source, reading for reading (#921). This is the check the table of types was derived from:
+    /// a type given the wrong name, unit or scale fails here.
+    @Test func everyNamedVehicleChannelIsTheCSVColumnOfThatName() throws {
         guard let archive = url("session_20260823_163604_sonoma.rcz"),
             let csv = url("session_20260823_163604_sonoma_v3.csv")
         else { return }
-        let fromArchive = try RCZImporter().importSession(at: archive)
-        let fromCSV = try RaceChronoCSVImporter().importSession(at: csv)
-        let brakeByID = try #require(fromArchive[.canbus("66569")])
-        let brakeByName = try #require(fromCSV[.canbus("brake_pressure_front")])
-        #expect(abs(try #require(brakeByID.maxValue) - (try #require(brakeByName.maxValue))) < 0.01)
+        let fromArchive = try RCZImporter().importFile(at: archive)
+        let fromCSV = try RaceChronoCSVImporter().importFile(at: csv)
+        // Both files' clocks are Unix time; the archive's table counts from its own first sample.
+        let origin = try #require(fromArchive.info.createdAt).timeIntervalSince1970
+        func isVehicle(_ column: RawColumn) -> Bool {
+            column.source?.hasSuffix(": canbus") == true || column.source?.hasSuffix(": obd") == true
+        }
+        let vehicle = fromArchive.columns.filter(isVehicle)
+        #expect(!vehicle.isEmpty)
+        #expect(
+            Set(vehicle.map(\.name)) == Set(fromCSV.columns.filter(isVehicle).map(\.name)),
+            "the archive offers the columns the CSV does")
+        for column in vehicle where column.suggestedRole.map(UnnamedChannels.isUnnamed) == false {
+            let counterpart = try #require(
+                fromCSV.columns.first { $0.name == column.name && $0.source == column.source },
+                "\(column.name) is no column of the CSV's")
+            #expect(column.unit == counterpart.unit && column.suggestedRole == counterpart.suggestedRole)
+            #expect(column.interpolation == counterpart.interpolation, "\(column.name)")
+            let disagreeing = Self.shareDisagreeing(
+                column, times: fromArchive.times.map { $0 + origin }, with: counterpart, times: fromCSV.times)
+            #expect(try #require(disagreeing) < 0.01, "\(column.name)")
+        }
+    }
+
+    /// The share of `other`'s readings that are not what `column` read about then: outside the
+    /// lowest and highest of its readings around that moment, by more than the CSV's rounding. The
+    /// CSV writes every channel at the rows' times, so a reading may be the one before or a value on
+    /// the way to the next. `nil` when they share no time.
+    static func shareDisagreeing(
+        _ column: RawColumn, times: [Double], with other: RawColumn, times otherTimes: [Double]
+    ) -> Double? {
+        let samples = zip(times, column.values).compactMap { time, value in value.map { (time, $0) } }
+        guard let highest = samples.map({ abs($0.1) }).max() else { return nil }
+        let tolerance = max(highest * 0.001, 0.01)
+        var (compared, disagreeing, index) = (0, 0, 0)
+        for (time, value) in zip(otherTimes, other.values) {
+            guard let value else { continue }
+            while index + 1 < samples.count, samples[index + 1].0 <= time { index += 1 }
+            guard index + 1 < samples.count, samples[index].0 <= time else { continue }
+            let around = samples[max(0, index - 1)...min(samples.count - 1, index + 2)].map(\.1)
+            guard let low = around.min(), let high = around.max() else { continue }
+            compared += 1
+            if value < low - tolerance || value > high + tolerance { disagreeing += 1 }
+        }
+        return compared > 0 ? Double(disagreeing) / Double(compared) : nil
     }
 
     /// The archive keeps the logger's own lap list, which is what it is worth having for.

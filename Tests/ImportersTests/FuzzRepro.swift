@@ -15,7 +15,7 @@ struct FuzzReproTests {
         let iteration = Int(parts[1]) ?? 0
         let seed = try Data(contentsOf: try Fuzz.fixtureURL(fixture))
         let url = try Fuzz.dump(
-            seed, label: fixture, iteration: iteration, to: URL(fileURLWithPath: dir),
+            seed, label: (fixture as NSString).lastPathComponent, iteration: iteration, to: URL(fileURLWithPath: dir),
             ext: (fixture as NSString).pathExtension)
         print("wrote \(url.path)")
     }

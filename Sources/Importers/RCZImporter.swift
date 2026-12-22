@@ -20,9 +20,10 @@ import TelemetryKit
 /// - **CAN** channels are logged at their own rates, so each gets three files: `…_1_1` its
 ///   timestamps, `…_2_1` the distance at each, and `channel2_…_3` the values, as `float64`.
 ///
-/// Channel ids are the logger's own: the archive carries no names for them, so a CAN channel
-/// imports as `canbus:<id>` and the user says what it is in the attribute table (#111). That is
-/// the same bargain the CSV export offers, which names them only because the phone knew.
+/// The archive has no names, but a vehicle channel's id is RaceChrono's own number for it
+/// (`RaceChronoChannelID`), so the ones whose type is known come in under the name, role and unit
+/// the CSV export gives them (#921, `RaceChronoChannelTypes`). The rest keep the id —
+/// `canbus:<id>`, `obd:<id>` — and the user says what each is in the attribute table (#111).
 public struct RCZImporter: TelemetryImporter {
     public static let id = "racechrono-rcz"
     public static let displayName = "RaceChrono archive"
@@ -58,9 +59,15 @@ public struct RCZImporter: TelemetryImporter {
         index.reserveCapacity(times.count)
         for (position, time) in times.enumerated() { index[time] = position }
 
-        var columns: [RawColumn] = []
+        // The logger's own devices before the car's, as the CSV export has them: a name both give,
+        // `speed`, is read from the first column of that name, which is then the GPS's.
+        var ownColumns: [RawColumn] = []
+        var vehicleColumns: [RawColumn] = []
         for stream in streams {
-            for column in stream.columns(rowCount: times.count, index: index) { columns.append(column) }
+            for var column in stream.columns(rowCount: times.count, index: index) {
+                column.earlier?.place = ownColumns.count + vehicleColumns.count
+                if stream.canID == nil { ownColumns.append(column) } else { vehicleColumns.append(column) }
+            }
         }
 
         var info = SessionInfo(sourceFormat: Self.displayName, sourceFileName: url.lastPathComponent)
@@ -69,11 +76,17 @@ public struct RCZImporter: TelemetryImporter {
         info.createdAt = session.firstTimestamp.map { Date(timeIntervalSince1970: Double($0) / 1000) }
         let origin = Double(times[0]) / 1000
         return RawTable(
-            info: info, times: times.map { Double($0) / 1000 - origin }, columns: columns,
+            info: info, times: times.map { Double($0) / 1000 - origin }, columns: ownColumns + vehicleColumns,
             lapMarkers: session.lapMarkers(origin: times[0]))
     }
 
-    /// Device id → the kind of device it is (1 GPS, 2 accelerometer, 3 gyro, 12 CAN bus).
+    /// A project saved before the channels had names reads them by number, as it did (#921).
+    public func table(_ table: RawTable, readWith options: SessionBuilder.Options) -> RawTable {
+        options.legacyNumberedChannels ? table.readAsEarlier() : table
+    }
+
+    /// Device id → the kind of device it is (1 GPS, 2 accelerometer, 3 gyro, 5 OBD-II reader,
+    /// 12 CAN bus).
     private func deviceTypes(in archive: ZipArchive) throws -> [Int: Int] {
         guard let data = try archive.contents(of: "sessionfragment.json"),
             let fragment = try? JSONDecoder().decode(RCZFragmentJSON.self, from: data)
