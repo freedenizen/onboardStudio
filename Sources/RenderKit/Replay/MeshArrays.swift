@@ -51,7 +51,7 @@ public enum SceneCoordinates {
     }
 }
 
-/// The tarmac: a strip along the centreline, each sample's left and right edge, closed round the
+/// The tarmac: a strip along the reference lap's line, each sample's left and right edge, closed round the
 /// loop, its normal leaning with the slope.
 public enum RoadMesh {
     public static func make(track: TrackModel, vScale: Float = 10) -> MeshArrays {
@@ -61,7 +61,7 @@ public enum RoadMesh {
     enum Side { case left, right }
 
     /// Which strip of the road: `side` nil is the tarmac, edge to edge; `.left`/`.right` is a
-    /// strip just outside that edge, from `halfWidth + inset` to `halfWidth + outset` (a kerb).
+    /// strip just outside that edge, from `inset` to `outset` metres beyond it (a kerb).
     struct Band {
         var side: Side?
         var inset: Double
@@ -106,14 +106,14 @@ public enum RoadMesh {
         let heading = sample.heading * .pi / 180
         // Travelling along heading θ (clockwise from north), right is (cos θ, −sin θ) east/north.
         let right = SIMD3(cos(heading), -sin(heading), 0)
-        let half = sample.halfWidth
-        switch band.side {
-        case nil: return (sample.position - right * half, sample.position + right * half)
-        case .right:
-            return (sample.position + right * (half + band.inset), sample.position + right * (half + band.outset))
-        case .left:
-            return (sample.position - right * (half + band.outset), sample.position - right * (half + band.inset))
-        }
+        // Metres right of the line; the line is not the middle of the road (#917).
+        let span: (left: Double, right: Double) =
+            switch band.side {
+            case nil: (-sample.leftWidth, sample.rightWidth)
+            case .right: (sample.rightWidth + band.inset, sample.rightWidth + band.outset)
+            case .left: (-sample.leftWidth - band.outset, -sample.leftWidth - band.inset)
+            }
+        return (sample.position + right * span.left, sample.position + right * span.right)
     }
 
     /// Up, tilted by the climb between the neighbouring samples.

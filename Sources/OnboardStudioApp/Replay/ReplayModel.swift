@@ -221,7 +221,7 @@ struct ReplayHUD: Equatable {
     /// "23 Aug 2026 at 10:42 · Miata".
     static func subtitle(of entry: LogbookEntry) -> String { LogbookReferences.heading(for: entry) }
 
-    static func completeLaps(of session: TelemetrySession) -> [Lap] {
+    nonisolated static func completeLaps(of session: TelemetrySession) -> [Lap] {
         LapDeltas.demotingShortLaps(session.laps, distance: session[.distance]).filter {
             $0.isComplete && $0.end != nil
         }
