@@ -174,7 +174,7 @@ summary; a next-session plan carried to the circuit. These remain Onboard Studio
 | Support | Element | Onboard Studio |
 | --- | --- | --- |
 | Near-universal | Speedometer | Yes |
-| Near-universal | Track map with position | Yes, plus Apple Maps imagery and a second vehicle |
+| Near-universal | Track map with position | Yes, plus a second vehicle |
 | Near-universal | Lap timer / lap counter | Yes, seven timer modes |
 | Very common | G-force circle / plot | Yes, with a fading trail and per-axis channels |
 | Very common | Predictive lap timer / live delta | Yes — native lap and speed delta, and the projected lap time, against the session best, the best so far or the previous lap (#155) |

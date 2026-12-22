@@ -1,4 +1,5 @@
 import AppKit
+import MediaKit
 import ProjectModel
 
 /// What the app does when it starts with no project to restore (#395).
@@ -33,6 +34,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         _ = DiagnosticsExport.launchedAt
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { DiagnosticsExport.offerAfterCrash() }
+        // Apple Maps pictures no project has used for a while go, off the main thread (#919).
+        Task(priority: .utility) { await MapSnapshotService.shared.sweepOnce() }
     }
 
     /// Files opened from the Finder. A template is not a document: opening one adds it to the

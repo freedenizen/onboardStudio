@@ -1,18 +1,23 @@
 import Foundation
 
-/// Map imagery drawn behind the track outline (fetched from Apple Maps and cached on disk).
+/// The Apple Maps picture drawn behind the track outline. Only maps saved with one have it: Apple's
+/// terms do not expressly allow the pictures in a published video, so none is offered any more (#919).
+/// The cases stay, as saved projects, templates and styles draw as they were saved.
 public enum MapBackgroundStyle: String, Codable, Sendable, CaseIterable {
     case none
     case standard
     case satellite
     case hybrid
 
+    /// What a track map can be given. Not `allCases`: the pictures are for files that have one.
+    public static let offered: [MapBackgroundStyle] = [.none]
+
     public var displayName: String {
         switch self {
         case .none: "None"
-        case .standard: "Map"
-        case .satellite: "Satellite"
-        case .hybrid: "Satellite with labels"
+        case .standard: "Apple Maps street map"
+        case .satellite: "Apple Maps satellite picture"
+        case .hybrid: "Apple Maps satellite picture with labels"
         }
     }
 }
@@ -48,7 +53,7 @@ public struct TrackMapParams: Hashable, Codable, Sendable {
     /// Rotate the map clockwise in degrees (0 = north up).
     public var rotation: Double
     public var backgroundColor: RGBAColor
-    /// Map imagery behind the outline.
+    /// The Apple Maps picture behind the outline, on a map saved with one.
     public var background: MapBackgroundStyle
     /// A second data input whose position is shown as another dot (two-vehicle map).
     public var secondInputID: InputID?

@@ -1554,7 +1554,7 @@ no turns; name those on the circuit's card. To share a circuit you have set up, 
 
 Speedometer, tachometer, custom gauge (the *Gauge Designer*: needle styles, sweep, ticks, colour
 zones, face images), bar/level, 2D graph (against time, distance, the lap with a best-lap ghost, or another channel — see below),
-g-force plot, track map (with a second vehicle, Apple Maps imagery and the lap coloured by any channel — see below), steering wheel, gear, lap counter, timers
+g-force plot, track map (with a second vehicle and the lap coloured by any channel — see below), steering wheel, gear, lap counter, timers
 (current/last/best lap, session, project time, time of day, delta to best), a **timing panel** (best,
 previous and current lap with lap numbers plus speed-vs-best and time-vs-best lanes), a **stat card**
 (the headline numbers — see below), **indicator
@@ -1587,6 +1587,24 @@ sector** gives each sector its own colour, **Sector boundary ticks** marks where
 the next begins, and **Corner numbers** writes each turn's name beside it
 (*Corners* under [What the import read](#what-the-import-read) says where the names come from).
 With ticks or numbers on, **Labels** and **Label size** set their colour and size.
+
+#### A track map saved with an Apple Maps picture
+
+A **Track Map** draws the circuit on its own, over the video or its panel. Earlier versions could put
+a picture from Apple Maps behind it: a street map or a satellite picture. New Track Maps no longer
+offer one, because Apple's terms for Maps pictures do not expressly allow them in a published video.
+That is our reading of the terms, not legal advice.
+
+A project saved with a picture still opens, plays and exports as it was saved. Select its Track Map,
+and **Map Background** in the inspector says which picture it has. **Remove Background** takes it
+away; **Edit ▸ Undo Remove Map Background** brings it back. The section is not there on a map without
+a picture. A template you saved with such a map, or a copy of the map, brings the picture along, and
+it can be removed there in the same way. An object style does not: a map given another's style keeps
+the picture it has, or stays without one.
+
+The picture is kept on this Mac while it is in use. One that no project has used for 30 days is
+deleted, and fetched from Apple Maps again if you open a project that needs it. Fetching needs a
+network connection; without one the map draws without its picture until it can be fetched.
 
 #### A track map coloured by a channel
 
@@ -2428,7 +2446,8 @@ list; a lap you left out is never the best.
 to the leader; click a car to follow it. The HUD reads the followed car's speed, lap time and
 gap; the map at the top right shows where everyone is. The cameras in the toolbar: **Chase**
 behind the car, **Trackside** from a post beside the track, **Above** straight down, **In Car**,
-and **Free** (drag to orbit, scroll or pinch to zoom; keys 1–5). Beside them, **Go to Turn ▸**
+and **Free** (drag to orbit, scroll or pinch to zoom; keys 1–5). The view travels from one camera to
+the next; with **Reduce motion** on in the Mac's Accessibility settings it cuts straight to it. Beside them, **Go to Turn ▸**
 jumps to just before a corner and **Speed** slows or quickens the replay; the scrubber and ← →
 step through the lap. Rest the pointer on any of them for what it does.
 
@@ -2890,7 +2909,7 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
 - **Missing media after moving files.** The sidebar marks the input; select it and press
   **Relink…**.
 - **An export is slow.** `onboard bench --export` reports the speed; on Apple silicon 4K HEVC
-  runs at about twice real time. Large scripted objects and 4K map backgrounds cost the most.
+  runs at about twice real time. Large scripted objects cost the most.
 - **A session went on the wrong day.** Select it (or several) and choose **Session ▸ Move to Day**,
   or drag it onto the day in the Logbook's sidebar; ⌘Z puts it back. A camera or logger with its
   clock wrong is the usual cause: **Add to This Day** in the import sheet puts such files on the day

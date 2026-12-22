@@ -49,6 +49,6 @@ expects, and the tests that drive it.
 ## What stays manual
 
 Open and save panels (Export… and Import Template…), opening a template from the Finder,
-drag-and-drop from Finder, the Apple Maps background (network), Sparkle
+drag-and-drop from Finder, fetching the Apple Maps picture of a project saved with one (network), Sparkle
 updates, the real GoPro/RaceChrono sample files (local only), and anything that needs a second
 machine (YouTube). These keep their scripts in the `docs/qa-m*.md` files.

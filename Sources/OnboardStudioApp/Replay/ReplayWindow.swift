@@ -11,6 +11,7 @@ struct ReplayWindow: View {
     static let windowID = "replay"
 
     @AppStorage(Preferences.speedUnit.key) private var appSpeedUnit = Preferences.speedUnit.unset
+    @Environment(\.accessibilityReduceMotion) private var reducesMotion
     private var model = ReplayModel.shared
     private var active = ActiveEditor.shared
 
@@ -55,6 +56,7 @@ struct ReplayWindow: View {
             model.windowOpened()
         }
         .onDisappear { model.windowClosed() }
+        .onChange(of: reducesMotion, initial: true) { model.blendsCameraChanges = !reducesMotion }
     }
 
     // MARK: - Laps

@@ -62,9 +62,7 @@ extension EditorModel {
                 }
             }
         } else {
-            var object = DisplayObject.makeDefault(
-                kind: style.kind, inputID: style.kind.needsData ? project.dataInputs.first?.id : nil, index: 0)
-            style.apply(to: &object)
+            var object = style.makeObject(inputID: project.dataInputs.first?.id)
             // The style may size it; the place is found for the size it has (#759).
             object.frame = project.freePlace(for: object.frame) ?? object.frame
             edit(name) { $0.displayObjects.append(object) }

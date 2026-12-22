@@ -246,45 +246,6 @@ enum UITestSupport {
             NSApp.windows.last { $0.isVisible && !($0 is NSPanel) }?.makeKeyAndOrderFront(nil)
         }
     }
-
-    /// A copy of the fixture project (with the media it references) in a scratch folder, so tests
-    /// can save it without touching the checkout. Made once per app launch, reused afterwards —
-    /// or, with `ONBOARD_TEST_SCRATCH` named, once for every launch that names it: a test that
-    /// quits and opens the same project again (#820).
-    static func scratchProject() -> URL? {
-        guard let fixtures else { return nil }
-        let environment = ProcessInfo.processInfo.environment
-        let name = environment["ONBOARD_TEST_SCRATCH"] ?? String(ProcessInfo.processInfo.processIdentifier)
-        let scratch = FileManager.default.temporaryDirectory.appending(
-            path: "onboard-uitests-\(name)", directoryHint: .isDirectory)
-        let project = scratch.appending(path: "slice.onboardproj", directoryHint: .isDirectory)
-        if FileManager.default.fileExists(atPath: project.path) { return project }
-        do {
-            try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
-            for name in ["slice.onboardproj", "test-3s.mp4", "racerender-basic.csv"] {
-                try FileManager.default.copyItem(at: fixtures.appending(path: name), to: scratch.appending(path: name))
-            }
-            return project
-        } catch {
-            return nil
-        }
-    }
-}
-
-extension UITestSupport {
-    /// Saves the project in `editor`'s window as "Saved Track Day", in a folder of its own under
-    /// the temporary folder, as Save As would.
-    static func saveAsScratchFile(_ editor: EditorModel?) {
-        guard let window = editor?.window, let document = NSDocumentController.shared.document(for: window),
-            let type = document.fileType
-        else { return }
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "onboard-uitests-saved-\(UUID().uuidString)", directoryHint: .isDirectory)
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let suffix = document.fileNameExtension(forType: type, saveOperation: .saveAsOperation) ?? "onboardproj"
-        let name = "Saved Track Day." + suffix
-        document.save(to: folder.appending(path: name), ofType: type, for: .saveAsOperation) { _ in }
-    }
 }
 
 /// The Testing menu: every item does what the matching open panel would, with a fixture file.
@@ -439,6 +400,12 @@ struct UITestCommands: Commands {
                 Button("Add Copies of the Day's Clips") { UITestSupport.copyTheDaysClips() }
                 Button("Show the Air in Fahrenheit") {
                     UITestSupport.setArgument(Preferences.temperatureUnit.key, to: "F")
+                }
+                // A project saved with an Apple Maps picture behind its Track Map (#919). The picture
+                // is an invented one: with `ONBOARD_TEST_MAPS_DIR` named, nothing is asked of Apple.
+                Button("Open Fixture Project With a Map Picture") {
+                    guard let url = UITestSupport.scratchProject("map-picture.onboardproj") else { return }
+                    NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, _ in }
                 }
                 // The Logbook's toolbar as its shortcut menu shows it, while the window is open (#809).
                 Button("Show Logbook Toolbar as Icon Only") { UITestSupport.showLogbookToolbar(.iconOnly) }

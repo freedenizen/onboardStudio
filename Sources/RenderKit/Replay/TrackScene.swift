@@ -63,6 +63,8 @@ public struct ReplayStyle: Sendable {
     public var followed: UUID?
     /// The free camera's orbit about its target: yaw and pitch in radians, distance in metres.
     public var orbit = Orbit()
+    /// Whether another camera, or another lap to follow, is moved to; `false` cuts to it, for Reduce Motion.
+    public var blendsCameraChanges = true
 
     public struct Orbit: Sendable, Equatable {
         public var yaw: Float = 0.6
@@ -93,8 +95,10 @@ public struct ReplayStyle: Sendable {
     private let extent: Float
     private var eased = SIMD3<Float>(0, 50, 100)
     private var easedTarget = SIMD3<Float>(0, 0, 0)
-    private var blendFrom: (position: SIMD3<Float>, target: SIMD3<Float>)?
-    private var blend: Float = 1
+    /// What the camera last showed, and the change it is in the middle of.
+    private var shown = ReplayView(from: SIMD3(0, 50, 100), to: SIMD3(0, 0, 0))
+    private var change: ReplayViewChange?
+    private var cuts = false
     private let lens = SCNCamera()
     let flatGround = SCNNode()
     var terrain: SCNNode?
@@ -133,23 +137,17 @@ public struct ReplayStyle: Sendable {
 
         scene.background.contents = style.sky.cgColor
         scene.fogColor = style.sky.cgColor
-        scene.fogStartDistance = 800
-        scene.fogEndDistance = 4_000
         addGround(at: SIMD3(centre.x, low.y, centre.z))
         addRoad(track)
         addCorners(track)
         addLaps()
         addLights()
-        lens.zNear = 0.5
-        lens.zFar = 6_000
-        lens.fieldOfView = 60
         cameraNode.camera = lens
-        cameraNode.position = SCNVector3(eased)
         scene.rootNode.addChildNode(cameraNode)
         layGround(as: previous?.ground?.id == ground?.id ? previous?.terrain?.geometry : nil)
         set(camera: .chase, following: field.laps.min { $0.lapTime < $1.lapTime }?.id)
         apply(time: 0, dt: 1)
-        blend = 1
+        change = nil
     }
 
     // MARK: - Building
@@ -235,16 +233,15 @@ public struct ReplayStyle: Sendable {
         return field.standings(at: time).first?.lap
     }
 
+    /// Looks through `mode` at `lapID` from the next `apply` on, which changes the lens and the pose
+    /// together: a frame drawn between the two calls is the one before.
     public func set(camera mode: ReplayCamera, following lapID: UUID?) {
         if mode != camera || lapID != followed {
-            blendFrom = (eased, easedTarget)
-            blend = 0
+            change = blendsCameraChanges ? ReplayViewChange(from: shown) : nil
+            cuts = !blendsCameraChanges
         }
         camera = mode
         followed = lapID
-        lens.usesOrthographicProjection = mode == .above
-        lens.zNear = mode == .inCar ? 0.1 : 0.5
-        lens.fieldOfView = mode == .trackside ? 35 : 60
     }
 
     /// Moves every car to where it is `time` seconds into the replay, then the camera, `dt`
@@ -263,11 +260,10 @@ public struct ReplayStyle: Sendable {
             watchedLap.flatMap { placements[$0.id] }.map { SceneCoordinates.vector($0.point) } ?? centre
         let heading = watchedLap.flatMap { placements[$0.id] }?.heading ?? 0
         let forward = SceneCoordinates.forward(ofHeading: heading)
-        let up = SIMD3<Float>(0, 1, 0)
         let (wantedPosition, wantedTarget) = wanted(camera: camera, watched: watchedPosition, forward: forward)
-        // Chase eases after the car; the others snap, except across a mode change, which blends.
+        // Chase eases after the car; the others snap, except across a change, which blends.
         let step = Float(min(max(dt, 0), 0.5))
-        if camera == .chase {
+        if camera == .chase, !cuts {
             let factor = 1 - exp(-step / 0.25)
             eased += (wantedPosition - eased) * factor
             easedTarget += (wantedTarget - easedTarget) * factor
@@ -275,23 +271,32 @@ public struct ReplayStyle: Sendable {
             eased = wantedPosition
             easedTarget = wantedTarget
         }
-        var position = eased
-        var target = easedTarget
-        if blend < 1, let blendFrom {
-            blend = min(1, blend + step / 0.6)
-            let mix = blend * blend * (3 - 2 * blend)
-            position = blendFrom.position + (eased - blendFrom.position) * mix
-            target = blendFrom.target + (easedTarget - blendFrom.target) * mix
-        }
-        position.y = max(position.y, lowestCamera(at: position))
-        cameraNode.position = SCNVector3(position)
-        cameraNode.look(at: SCNVector3(target), up: SCNVector3(up), localFront: SCNVector3(0, 0, -1))
+        cuts = false
+        var view = ReplayView(from: eased, to: easedTarget)
+        view.fieldOfView = camera == .trackside ? 35 : 60
+        view.scale = camera == .above ? aboveScale : nil
+        if let between = change?.advance(by: step, to: view) { view = between } else { change = nil }
+        view.raise(to: lowestCamera(at: view.position))
+        show(view)
         // Labels read the same size near and far.
         for car in cars.values {
-            let distance = simd_length(SIMD3<Float>(car.node.position) - position)
+            let distance = simd_length(SIMD3<Float>(car.node.position) - view.labelEye)
             let scale = CGFloat(max(1, distance / 18))
             car.label.scale = SCNVector3(scale, scale, scale)
         }
+    }
+
+    private func show(_ view: ReplayView) {
+        shown = view
+        cameraNode.simdPosition = view.position
+        cameraNode.simdOrientation = view.orientation
+        lens.usesOrthographicProjection = view.scale != nil
+        if let scale = view.scale { lens.orthographicScale = Double(scale) }
+        lens.fieldOfView = CGFloat(view.fieldOfView)
+        lens.zNear = camera == .inCar ? 0.1 : 0.5
+        lens.zFar = Double(view.haze.limit)
+        scene.fogStartDistance = CGFloat(view.haze.start)
+        scene.fogEndDistance = CGFloat(view.haze.end)
     }
 
     /// Where a car is in the scene, for a view that wants to point at it.
@@ -301,6 +306,12 @@ public struct ReplayStyle: Sendable {
     public func time(toCorner index: Int) -> Double? { field.time(toCorner: index, following: followed) }
 
     public var cornerCount: Int { field.track.corners.count }
+
+    /// Whether the view from above is of one car, and not of the whole circuit.
+    private var aboveFollows: Bool { followed != nil || field.laps.count == 1 }
+
+    /// Half the height of ground in the view from above.
+    private var aboveScale: Float { aboveFollows ? 110 : extent * 0.55 + 30 }
 
     /// Where the camera wants to be and look for `camera`, given the watched car's place and
     /// the way it faces.
@@ -317,14 +328,12 @@ public struct ReplayStyle: Sendable {
             let post = posts.min { simd_length($0 - watchedPosition) < simd_length($1 - watchedPosition) }
             wantedPosition = post ?? watchedPosition + up * 20
         case .above:
-            if followed != nil || field.laps.count == 1 {
+            if aboveFollows {
                 wantedPosition = watchedPosition + up * 250
                 wantedTarget = watchedPosition
-                lens.orthographicScale = 110
             } else {
                 wantedPosition = centre + up * 500
                 wantedTarget = centre
-                lens.orthographicScale = Double(extent) * 0.55 + 30
             }
             // A look straight down has no up; lean a hair to the south of vertical.
             wantedPosition.z += 0.5
