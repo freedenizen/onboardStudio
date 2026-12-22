@@ -181,7 +181,7 @@ back.
 
 **Gauges with nothing to draw.** A template lays out its gauges whole, whatever the data file has.
 When the file has no channel for some of them — no RPM, gear or G from a camera's or a phone's GPS,
-or a RaceChrono `.rcz` whose engine channels are unnamed — the step before Export says so: *Give 3
+or a file whose engine channels are known only by numbers — the step before Export says so: *Give 3
 gauges their data*, naming them. **Map Attributes…** opens the window where one of the file's
 columns is said to be what a gauge reads ([Data](#data)); **Remove Them** takes those gauges out of
 the project, and **Edit ▸ Undo** brings them back. A gauge you have hidden is not counted. Until one
@@ -1264,10 +1264,10 @@ apps. Details and column names are in [formats.md](formats.md).
 
 ![The Attributes window: each attribute with the column it is read from, the unit it is read in and the unit it shows, for all projects, this project or one data file](images/attributes.png)
 
-Your logger names its channels its own way. One car's ABS light is `canbus:analog_1`; the same
-brake sensor is `brake_pressure_front` in a RaceChrono CSV and `66569` in the `.rcz` of the very
-same session. **Attributes** are the app's names for what those numbers *mean* — Speed, Brake
-pressure (front), Coolant temperature, ABS — and they are the same whatever file you opened.
+Your logger names its channels its own way. One car's ABS light is `canbus:analog_1`; the
+front brake pressure is `brake_pressure_front` in a RaceChrono file and may be anything in another
+logger's. **Attributes** are the app's names for what those numbers *mean* — Speed, Brake pressure
+(front), Coolant temperature, ABS — and they are the same whatever file you opened.
 
 Some files name their channels only by numbers, which nothing can draw from until you say what
 each is: see [Channels with no names](#channels-with-no-names).
@@ -1318,11 +1318,20 @@ columns to choose from then, but you can type a column's name.
 <!-- help-topic -->
 ##### Channels with no names
 
-Some files carry channels with numbers for names. A RaceChrono `.rcz` archive is one: its engine
-channels — RPM, throttle, brake, gear, whatever the car's CAN bus gave the logger — are
-`canbus:10024`, `canbus:66569` and so on, because the archive does not hold the names. Nothing can
-draw from a number, so a tachometer, a gear readout or a throttle bar shows nothing until you say
-which channel it is.
+Some files carry channels with numbers for names. A RaceChrono `.rcz` archive can: it holds
+RaceChrono's own number for each channel the car gave the logger, not a name. The app knows the
+numbers of the usual ones — RPM, throttle, brake, brake pressures front and rear, gear, steering
+angle, the car's speed, the coolant, oil, intake and air temperatures and the analog inputs — and
+gives them the names RaceChrono's CSV export does. RPM, throttle, brake and gear fill their
+attributes as soon as the file is added; the others are listed by name, such as
+`brake_pressure_front`, to choose in the *From* menu. Both are as they are from the CSV.
+
+A channel whose number the app does not know stays a number, `canbus:29001` or `obd:29001`, rather
+than be given a name that may be wrong. Nothing can draw from a number, so a gauge that waits for
+that channel shows nothing until you say which one it is.
+
+A project saved before the app knew these names keeps the numbers it was made with, and its video
+draws as it did. Add the data file again to have it read with the names.
 
 The app says so where you will look. The next step above the preview says the gauges draw nothing
 because the file's channels have only the logger's numbers, and its **Map Attributes…** opens the
@@ -1333,8 +1342,10 @@ even when the window was already open with the keyboard somewhere else. A G plot
 and not the other keeps the missing one on the list. Above the rows, the window says how many channels have no name, as the data
 file's inspector does; its **?** button opens this page. In the *From* menu each numbered channel
 shows its lowest and highest value in the file and how often it was sampled, such as
-`canbus_10024 — 780 to 7,150 · 20 Hz`. Choose one and the attribute is mapped to it; once the
-gauges have their data, their rows are ordinary rows again.
+`canbus_29001 — 780 to 7,150 · 20 Hz`, and when the logger's number says more, that as well: *type
+29033, front* is a channel at the front of the car, *number 2* the second of several alike. Choose
+one and the attribute is mapped to it; once the gauges have their data, their rows are ordinary rows
+again.
 
 For the RPM, the throttle, the brake, the brake pressures and the gear, the *From* menu starts with
 the numbered channels that behave like that attribute, under **Most Likely for RPM** (or the
@@ -1342,8 +1353,8 @@ attribute's name), best first, then the rest. The app judges how each channel mo
 speed: the engine speed rises and falls with it and is at nought for a tenth of the time the car
 moves at most; the throttle goes with the car gathering speed; a brake goes with it losing speed
 and is off most of the lap; the gear is a small whole number that climbs with the speed. Each says
-so beside its range, so that two or three can be told apart: `canbus_66569 — 0 to 9,000 · 20 Hz ·
-goes with the car slowing closely · at rest 70% of the time moving`, or for an engine speed *at
+so beside its range, so that two or three can be told apart: `canbus_94569 — 0 to 9,000 · 20 Hz ·
+type 29033, front · goes with the car slowing closely · at rest 70% of the time moving`, or for an engine speed *at
 nought 2% of the time moving*. The columns offered as you type in the field come in the same order, the likeliest marked *most likely the RPM*. It only
 orders the lists — nothing is mapped until you choose — and a file with no speed channel has no
 such section.
@@ -1384,7 +1395,7 @@ Three ways to tell them apart:
 
 **A gauge that reads past its scale says so.** When a dial or a bar spends more than a twentieth of
 the session above the top of its scale, or below the bottom, its inspector says what it reads,
-the range of that and its scale — *This dial reads RPM from canbus_66569, which runs from 0 to
+the range of that and its scale — *This dial reads RPM from canbus_29001, which runs from 0 to
 11,200: above its scale of 0 to 8,000 for 50% of the session* — with **Map Attributes…** to choose
 another column. The next step above the preview says *Check what 1 gauge reads* before it
 suggests the export, with **Map Attributes…** and **Select Gauge**. Usually it means the gauge reads

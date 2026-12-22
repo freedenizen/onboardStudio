@@ -93,17 +93,23 @@ public protocol TelemetryImporter: Sendable {
     static func confidence(for sniff: FileSniff) -> ImportConfidence
     /// Parses the file into a raw table. Column roles are suggested, not final.
     func importFile(at url: URL) throws -> RawTable
+    /// The table as a session built with `options` is to read it, for an importer that has learned
+    /// more about its files since a project was saved (#921). Applied to the parsed table, which
+    /// every reader of the file shares (`ParsedFileCache`), and never kept.
+    func table(_ table: RawTable, readWith options: SessionBuilder.Options) -> RawTable
 }
 
 extension TelemetryImporter {
     public static var formatName: String { displayName }
+
+    public func table(_ table: RawTable, readWith options: SessionBuilder.Options) -> RawTable { table }
 
     /// Convenience: import and build a session in one step. The file is read from disk only when
     /// it has not been read lately or has changed since (#482); the session is built afresh with
     /// `options` every time, so two readers with different settings share the reading and
     /// nothing else.
     public func importSession(at url: URL, options: SessionBuilder.Options = .init()) throws -> TelemetrySession {
-        SessionBuilder.build(try parsedFile(at: url), options: options)
+        SessionBuilder.build(table(try parsedFile(at: url), readWith: options), options: options)
     }
 
     /// The file as this importer parses it, from the cache (`ParsedFileCache.current`, the shared

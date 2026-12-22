@@ -14,14 +14,14 @@ soon as the file was added.*
 4. The bar's ✕ hides it and the checklist; **Help ▸ Show Getting Started** brings them back.
 5. **Gauges with nothing to draw** (#658, #755): a template's tachometer, gear and G plot on a data
    file that has no such channel make the next step *Give 3 gauges their data*. When the file has
-   channels known only by the logger's numbers — a RaceChrono `.rcz` archive — the bar says that is
-   why, in full; where the window is too narrow for the words beside the buttons, the buttons go
-   on a row beneath them, and the window keeps its size. **Map Attributes…** opens the
-   attribute window with the attributes those gauges wait for listed and marked (*RPM on the video
-   has no data*), the keyboard in the first one's *From*, the window's notice about the numbered
-   channels with a **?** to the guide, and each numbered channel's range in the *From* menu.
-   Mapping one makes its row ordinary and the bar's count drop; **Remove Them** takes the gauges
-   out instead.
+   channels known only by the logger's numbers — a RaceChrono `.rcz` archive with channels the app
+   does not know — the bar says that is why, in full; where the window is too narrow for the words
+   beside the buttons, the buttons go on a row beneath them, and the window keeps its size. **Map
+   Attributes…** opens the attribute window with the attributes those gauges wait for listed and
+   marked (*RPM on the video has no data*), the keyboard in the first one's *From*, the window's
+   notice about the numbered channels with a **?** to the guide, and each numbered channel's range
+   in the *From* menu. Mapping one makes its row ordinary and the bar's count drop; **Remove Them**
+   takes the gauges out instead.
 6. **A gauge that reads past its scale** (#789): before the export, a dial or bar whose value is
    past the top or the bottom of its scale for much of the session makes the next step *Check what
    1 gauge reads*, with **Map Attributes…** and **Select Gauge**, whose inspector says what it reads.

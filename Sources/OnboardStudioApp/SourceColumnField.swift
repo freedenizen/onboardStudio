@@ -137,7 +137,7 @@ struct SourceColumnField: View {
     }
 
     /// A suggestion as it is shown: the menu's title, and for a likely column, that it is likely,
-    /// since no header says so here — "canbus_10024 — 780 to 7,150 · 20 Hz · most likely the RPM".
+    /// since no header says so here — "canbus_29001 — 780 to 7,150 · 20 Hz · most likely the RPM".
     private func suggestionTitle(of column: String) -> String {
         let hint = SourceColumnList.likelyHint(for: column, among: likelyMatches, attribute: accessibilityName)
         return hint.map { "\(likelyTitle(of: column)) · \($0)" } ?? title(of: column)
@@ -164,7 +164,7 @@ struct SourceColumnField: View {
     }
 
     /// A column as the menu shows it: its name, and for one the file gave no name, its range —
-    /// "canbus_10024 — 780 to 7,150 · 20 Hz" — which is how the RPM is told from a pedal (#755);
+    /// "canbus_29001 — 780 to 7,150 · 20 Hz" — which is how the RPM is told from a pedal (#755);
     /// for a name the file repeats, what the others are (#789).
     private func title(of column: String) -> String {
         columnDetails[column].map { "\(column) — \($0)" } ?? column

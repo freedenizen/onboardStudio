@@ -160,6 +160,7 @@ extension Project {
         var scratch = Project(inputs: inputs, displayObjects: pasted)
         scratch.bindOrphanObjects()
         if !sameProject {
+            scratch.followRenamedChannels(destination.channels)
             for index in scratch.displayObjects.indices {
                 forgetMissing(in: &scratch.displayObjects[index], destination)
             }

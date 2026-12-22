@@ -117,9 +117,15 @@ public enum LogbookReferences {
     ///
     /// With `tracks`, the session has the turn names its configuration keeps (#549), so its
     /// corners are read and coached by their names as they were when it was entered.
-    public static func load(_ entry: LogbookEntry, tracks: TrackLibrary? = nil) -> TelemetrySession? {
+    ///
+    /// `numberedChannels` reads an archive's channels as a project saved before #921 does
+    /// (`DataInputSettings.legacyNumberedChannels`), for what such a project draws.
+    public static func load(
+        _ entry: LogbookEntry, tracks: TrackLibrary? = nil, numberedChannels: Bool = false
+    ) -> TelemetrySession? {
         guard let url = entry.resolveFile() else { return nil }
         var settings = entry.readingSettings
+        settings.legacyNumberedChannels = numberedChannels
         if let tracks, let definition = definition(for: entry, in: tracks) {
             settings.turnNames = definition.turnNames
             settings.turnsSetByHand = definition.turnsSetByHand

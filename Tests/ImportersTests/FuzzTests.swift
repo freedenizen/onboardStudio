@@ -75,7 +75,7 @@ enum Fuzz {
         "racerender-basic.csv", "racechrono-v3.csv", "racechrono-v2.csv", "generic.csv", "harrys.csv", "track.gpx",
         "activity.tcx", "track.nmea", "session.vbo", "vbox-canbus.vbo", "dji-mavic.srt", "dji-osmo.srt",
         // A zip read by hand is the likeliest thing here to walk off the end of a buffer.
-        "session.rcz",
+        "session.rcz", ".archives/named-channels.rcz",
     ]
 
     static func fixtureURL(_ name: String) throws -> URL {
@@ -110,7 +110,7 @@ struct ImporterFuzzTests {
     @Test(arguments: Fuzz.fixtures) func mutatedFixturesNeverCrashTheDetectorOrImporters(fixture: String) throws {
         let seed = try Data(contentsOf: try Fuzz.fixtureURL(fixture))
         let ext = (fixture as NSString).pathExtension
-        try Fuzz.run(seed, ext: ext, iterations: 150, label: fixture) { url in
+        try Fuzz.run(seed, ext: ext, iterations: 150, label: (fixture as NSString).lastPathComponent) { url in
             for candidate in try FormatDetector.candidates(for: url) {
                 _ = try? candidate.importer.importSession(at: url)
             }

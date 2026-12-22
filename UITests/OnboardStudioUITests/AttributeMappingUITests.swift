@@ -238,7 +238,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         let menuButton = app.menuButtons["attribute.rpm.source.menu"]
         menuButton.click()
         let entries = menuButton.menus.menuItems
-        let numbered = entries.matching(NSPredicate(format: "title BEGINSWITH 'canbus_10024 — '")).firstMatch
+        let numbered = entries.matching(NSPredicate(format: "title BEGINSWITH 'canbus_29001 — '")).firstMatch
         XCTAssertTrue(numbered.waitForExistence(timeout: Self.timeout), "The numbered channel has no range")
         XCTAssertTrue(numbered.title.contains(" to "), "Not a range: \(numbered.title)")
         XCTAssertFalse(
@@ -252,7 +252,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
             predicate: NSPredicate(format: "NOT (label CONTAINS 'no data') AND NOT (value CONTAINS 'no data')"),
             object: rpm)
         XCTAssertEqual(XCTWaiter().wait(for: [ordinary], timeout: Self.timeout * 2), .completed, "RPM still waits")
-        XCTAssertEqual(rpmSource.value as? String, "canbus_10024", "The column's own name is not what was mapped")
+        XCTAssertEqual(rpmSource.value as? String, "canbus_29001", "The column's own name is not what was mapped")
         // Rebuilt by the mapping, the menu is still named for what it lists, not for its chevron
         // (#769).
         expectMenu("attribute.rpm.source.menu", isNamed: "Columns for RPM")
@@ -362,8 +362,8 @@ extension AttributeMappingUITests {
     private func expectTheLikeliestFirst(in entries: XCUIElementQuery) {
         let titles = entries.allElementsBoundByIndex.map(\.title)
         let header = titles.firstIndex(of: "Most Likely for RPM")
-        let likely = titles.firstIndex { $0.hasPrefix("canbus_10024 — ") }
-        let other = titles.firstIndex { $0.hasPrefix("canbus_66569 — ") }
+        let likely = titles.firstIndex { $0.hasPrefix("canbus_29001 — ") }
+        let other = titles.firstIndex { $0.hasPrefix("canbus_94569 — ") }
         XCTAssertNotNil(header, "No likely section in \(titles)")
         if let header, let likely, let other {
             XCTAssertEqual(likely, header + 1, "The likely RPM is not first under the header: \(titles)")
@@ -380,11 +380,11 @@ extension AttributeMappingUITests {
     private func expectAWrongPickToBeSaid() {
         let menuButton = app.menuButtons["attribute.rpm.source.menu"]
         menuButton.click()
-        let wrong = menuButton.menus.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'canbus_66569 — '"))
+        let wrong = menuButton.menus.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'canbus_94569 — '"))
             .firstMatch
         XCTAssertTrue(wrong.waitForExistence(timeout: Self.timeout), "The other numbered channel is not listed")
         wrong.click()
-        XCTAssertEqual(app.textFields["attribute.rpm.source"].value as? String, "canbus_66569")
+        XCTAssertEqual(app.textFields["attribute.rpm.source"].value as? String, "canbus_94569")
         // Closed by its own close button, so the editor's sidebar is clear on CI's small screen.
         let window = app.windows.containing(.any, identifier: "attributes.scope").firstMatch
         window.buttons[XCUIIdentifierCloseWindow].click()
@@ -394,7 +394,7 @@ extension AttributeMappingUITests {
         XCTAssertTrue(
             notice.waitForExistence(timeout: Self.timeout * 2), "The tachometer does not say it reads past its scale")
         let words = text(of: notice)
-        XCTAssertTrue(words.contains("RPM from canbus_66569"), "It does not name the column: \(words)")
+        XCTAssertTrue(words.contains("RPM from canbus_94569"), "It does not name the column: \(words)")
         XCTAssertTrue(words.contains("above its scale of 0 to 8,000"), "It does not give the scale: \(words)")
         XCTAssertTrue(app.buttons["object.offScale.mapAttributes"].exists, "No way to choose another column")
     }

@@ -149,7 +149,11 @@ extension UnnamedChannels {
         }
         let byName = Dictionary(behaviours.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
         var ranked = LikelyColumns()
-        for role in rankedAttributes {
+        // An attribute the file itself names a column for is not a guess to be made (#921): an
+        // archive says which of its channels is the RPM and still has others that move like one.
+        // One the user mapped is still offered the likely ones, to choose again from.
+        let given = rankedAttributes.filter { session.channels[$0] != nil && !session.mappedByUser.contains($0) }
+        for role in rankedAttributes where !given.contains(role) {
             let names = rank(behaviours, for: role, thresholds: thresholds)
             guard !names.isEmpty else { continue }
             ranked.columns[role] = names

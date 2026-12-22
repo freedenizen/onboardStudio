@@ -16,10 +16,12 @@ logger names its channels differently.*
 7. **All of it from the keyboard** (#200): ⌘F, type `pressure (front)`, Return lands in that row's
    *From* field, type `brake_pressure_front` and Return. Tab walks the rows in reading order and
    Escape abandons a half-typed column.
-8. **Channels with no names** (#657, #755): an attribute that gauges on the video wait for is
-   listed even with *Show every attribute* off, and says so; above the rows, the window says how
-   many channels have only the logger's number, with a **?** to the guide; and each such channel
-   in the *From* menu shows its range in the file (`canbus_10024 — 780 to 7,150 · 20 Hz`).
+8. **Channels with no names** (#657, #755, #921): a RaceChrono `.rcz` archive's usual channels are
+   named as its CSV names them, and RPM, throttle, brake and gear fill by themselves; the ones the
+   app does not know keep the logger's number. For those, an attribute that gauges on the video
+   wait for is listed even with *Show every attribute* off, and says so; above the rows, the window
+   says how many channels have only the logger's number, with a **?** to the guide; and each such
+   channel in the *From* menu shows its range in the file (`canbus_29001 — 780 to 7,150 · 20 Hz`).
 9. **The likeliest first, and a wrong pick said** (#789): for the RPM, throttle, brake and gear the
    *From* menu starts with the numbered channels that move with the car as that attribute does,
    under *Most Likely for RPM*, and the columns offered while typing in the field come in the same
@@ -42,5 +44,6 @@ the resolved source, `testTabWalksTheTableInReadingOrder`,
 `ImportReportUITests.testAPressureAttributeIsMappedToAColumnAndShownInBar`,
 `testASourceChannelIsNotListedAsAnAttribute`. Model: `AttributeMappingTests`,
 `AttributeVocabularyTests`, `DisplayUnitTests`, `AttributeFilterTests`, `AttributeMappingScopeTests`,
-`LikelyChannelTests`, `SourceColumnListTests`, `ScaleCheckTests`, `LikelyAxesTests`, `RawAxesTests`,
-`ReversedAttributeTests`, `GPlotOneAxisTests`, `ReversedMappingTests`, `AtLowestWhileMovingTests`.
+`LikelyChannelTests`, `RCZChannelNameTests`, `SourceColumnListTests`, `ScaleCheckTests`,
+`LikelyAxesTests`, `RawAxesTests`, `ReversedAttributeTests`, `GPlotOneAxisTests`,
+`ReversedMappingTests`, `AtLowestWhileMovingTests`.

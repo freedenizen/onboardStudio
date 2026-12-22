@@ -67,6 +67,9 @@ public enum SessionBuilder {
         /// Coaching's grip without a car's limit read with lateral G the way the logger counts a
         /// turn, as before #830.
         public var legacyGripTurnsAsRecorded = false
+        /// A RaceChrono archive's vehicle channels under the logger's numbers, `canbus_10024` and
+        /// `channel_10024`, as before #921. Read by the importer, not the builder.
+        public var legacyNumberedChannels = false
         /// Ignore samples before this point in the file's own time (`nil` = from the beginning).
         ///
         /// Applied before anything else, so the session behaves as if the recording had started
@@ -123,6 +126,18 @@ public enum SessionBuilder {
         }
     }
 
+    /// The channel at the rate, and as smooth, as the user asked for.
+    private static func resampledAndSmoothed(_ channel: Channel, options: Options) -> Channel {
+        var channel = channel
+        if let hertz = options.resampleHertz, channel.interpolation == .linear {
+            channel = Resampler.resample(channel, hertz: hertz)
+        }
+        guard options.smoothingSeconds > 0 else { return channel }
+        return channel.role == .heading
+            ? Resampler.smoothHeading(channel, windowSeconds: options.smoothingSeconds)
+            : Resampler.smooth(channel, windowSeconds: options.smoothingSeconds)
+    }
+
     public static func build(_ rawTable: RawTable, options: Options = Options()) -> TelemetrySession {
         let table = trimmed(sanitised(rawTable), from: options.trimStart, to: options.trimEnd)
         var channels: [Channel] = []
@@ -132,6 +147,8 @@ public enum SessionBuilder {
         var report = ImportReport()
         // The positions as they arrived, before resampling gives them the resampler's rate.
         var arrived: [ChannelRole: Channel] = [:]
+        // Where the channels that have had another role before are now (#921).
+        var earlierRoles: [ChannelRole: ChannelRole] = [:]
 
         for (index, column) in table.columns.enumerated() {
             guard let mapping = mapper.map(column) else {
@@ -151,14 +168,9 @@ public enum SessionBuilder {
             channel = channel.convertedToCanonicalUnit()
             if channel.unit != recordedUnit { recordedUnits[finalRole] = recordedUnit }
             if finalRole == .latitude || finalRole == .longitude { arrived[finalRole] = channel }
-            if let hertz = options.resampleHertz, channel.interpolation == .linear {
-                channel = Resampler.resample(channel, hertz: hertz)
-            }
-            if options.smoothingSeconds > 0 {
-                channel =
-                    channel.role == .heading
-                    ? Resampler.smoothHeading(channel, windowSeconds: options.smoothingSeconds)
-                    : Resampler.smooth(channel, windowSeconds: options.smoothingSeconds)
+            channel = resampledAndSmoothed(channel, options: options)
+            if let earlier = mapping.earlierRole, earlierRoles[earlier] == nil {
+                earlierRoles[earlier] = mapping.rawAlias ?? finalRole
             }
             // Reversed for the attribute; the column under its own name keeps its sign (#817).
             channels.append(reversing(channel, as: options))
@@ -173,6 +185,7 @@ public enum SessionBuilder {
 
         var session = TelemetrySession(info: table.info, channels: channels)
         session.recordedUnits = recordedUnits
+        session.earlierRoles = earlierRoles
         session.sourceColumns = table.columns.map(\.name)
         session.importReport = report
         session.lapGeometry = rawTable.lapGeometry

@@ -334,6 +334,12 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// is right positive either way. Set by `Project.migrateIfNeeded()` on the inputs of a project
     /// saved at schema 14 or earlier; `false` for every input since.
     public var legacyGripTurnsAsRecorded = false
+    /// A RaceChrono archive's vehicle channels are read under the logger's numbers — `canbus_10024`,
+    /// `channel_10024` — as builds before #921 read them all, rather than under the name RaceChrono
+    /// has for each (`rpm`), so the mappings and objects that name them keep doing so and nothing
+    /// that had no data starts to draw. Set by `Project.migrateIfNeeded()` on the inputs of a
+    /// project saved at schema 16 or earlier; `false` for every input since.
+    public var legacyNumberedChannels = false
     /// The longest stretch of unsound GPS, in seconds, whose speed is bridged from the sound
     /// readings either side (#780); a longer one shows no reading. Read only when
     /// `legacyUnsoundSpeedShown` is off.
@@ -388,7 +394,7 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case logbookEntryID, joinedLogbookEntryID, legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped,
             legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
-            legacyGripUsedUnchecked, legacyGripTurnsAsRecorded
+            legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels
         case measuresPerformance, unsoundBridgeSeconds
     }
 
@@ -449,31 +455,11 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         legacyGripUsedUnchecked = try c.decodeIfPresent(Bool.self, forKey: .legacyGripUsedUnchecked) ?? false
         // Absent before schema 15; the migration sets it on an older project.
         legacyGripTurnsAsRecorded = try c.decodeIfPresent(Bool.self, forKey: .legacyGripTurnsAsRecorded) ?? false
+        // Absent before schema 17; the migration sets it on an older project.
+        legacyNumberedChannels = try c.decodeIfPresent(Bool.self, forKey: .legacyNumberedChannels) ?? false
         // Absent before schema 10, where the flag above keeps every reading, so it is never read.
         unsoundBridgeSeconds =
             try c.decodeIfPresent(Double.self, forKey: .unsoundBridgeSeconds) ?? Self.defaultUnsoundBridgeSeconds
-    }
-}
-
-public enum InputKind: Hashable, Codable, Sendable {
-    case video(VideoInputSettings)
-    case audio
-    case image(ImageInputSettings)
-    case data(DataInputSettings)
-
-    public var isVideo: Bool {
-        if case .video = self { return true }
-        return false
-    }
-
-    public var isData: Bool {
-        if case .data = self { return true }
-        return false
-    }
-
-    public var isImage: Bool {
-        if case .image = self { return true }
-        return false
     }
 }
 
