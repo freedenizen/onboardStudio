@@ -149,6 +149,7 @@ public enum EdgeMeasurement {
         road.findAdjoiningTarmac()
         road.findEdgesInsideTheLaps()
         road.joinDoubts()
+        road.findWhatTheLapsAgreeWith()
         road.holdInUncertainStretches()
         return .success(road.offsets())
     }

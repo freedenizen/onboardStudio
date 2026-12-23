@@ -18,6 +18,8 @@ struct MeasuredRoad {
     private var excess: [Double] = []
     /// Where the laps went well beyond the edge the photo has: a doubt that no agreement takes away.
     private var isContradicted: [[Bool]]
+    /// Where the photo has the edge about where the laps went, though it is in doubt.
+    private var isAgreed: [[Bool]]
 
     init(
         line: EdgeLine, left: EdgeSearch.Side, right: EdgeSearch.Side, lapsAreSound: Bool = true,
@@ -28,6 +30,7 @@ struct MeasuredRoad {
         self.lapsAreSound = lapsAreSound
         driven = [line.driven.map { $0?.left ?? 0 }, line.driven.map { $0?.right ?? 0 }]
         isContradicted = [[Bool]](repeating: [Bool](repeating: false, count: line.count), count: 2)
+        isAgreed = isContradicted
         metres = [left.offsets, right.offsets]
         isSure = [left, right].map { side in
             side.certainty.indices.map { side.certainty[$0] >= options.leastCertainty && !side.isAtReach[$0] }
@@ -186,16 +189,41 @@ struct MeasuredRoad {
         }
     }
 
+    /// Finds, in a stretch in doubt that is too long to carry the edge across, where the photo and the laps have it at
+    /// one place, for longer than an edge on its way from here to there is near it. With other tarmac before and after
+    /// that is the road's own edge, doubted since the road is narrower there than what passes for it. Not in a shorter
+    /// stretch: the end of a shadow may be where the laps went too, and across it is as good as known.
+    mutating func findWhatTheLapsAgreeWith() {
+        guard lapsAreSound else { return }
+        for side in [0, 1] {
+            var isNear = [Bool](repeating: false, count: line.count)
+            for run in line.runs(where: { !isSure[side][$0] })
+            where Double(run.count) * line.step > options.longestUncertain {
+                for turn in 0..<run.count {
+                    let station = (run.first + turn) % line.count
+                    isNear[station] =
+                        !isContradicted[side][station] && driven[side][station] > 0
+                        && abs(metres[side][station] - driven[side][station]) <= options.agreement
+                }
+            }
+            for run in line.runs(where: { isNear[$0] }) where Double(run.count) * line.step > options.smoothingMeters {
+                for turn in 0..<run.count { isAgreed[side][(run.first + turn) % line.count] = true }
+            }
+        }
+    }
+
     /// Across a stretch in doubt the edge carries on from the certain place before to the one after; never
     /// nearer the line than laps together drove, nor, but for that, so far that the road is too wide.
     ///
     /// Where that is where the photo has it, two ways of telling agree and there is nothing to look at: what
-    /// is left in doubt begins and ends where they part. Nor is there over a few metres, where the way across
+    /// is left in doubt begins and ends where they part. It carries on by way of where the photo and the laps agree, which
+    /// is still to check. Nor is there over a few metres, where the way across
     /// is as good as known. It is something to look at all the same where the laps went well beyond what the photo has,
     /// and where only laps with poor GPS put the edge where it is.
     mutating func holdInUncertainStretches() {
         let found = metres
-        let bridges = [0, 1].map { carriedOn($0, over: isSure) }
+        let kept = [0, 1].map { side in line.points.indices.map { isSure[side][$0] || isAgreed[side][$0] } }
+        let bridges = [0, 1].map { carriedOn($0, over: kept) }
         for side in [0, 1] {
             for index in line.points.indices where !isSure[side][index] {
                 metres[side][index] = max(bridges[side][index], driven[side][index], options.nearestEdge)
@@ -250,7 +278,7 @@ struct MeasuredRoad {
             var standing = isSure[side].map { $0 ? EdgeOffsets.Standing.known : .uncertain }
             // Held at the laps for a way is as good as measured, and splits what the photo leaves in doubt in two.
             var isHeld = [Bool](repeating: false, count: line.count)
-            for run in line.runs(where: { !isSure[side][$0] && isContradicted[side][$0] })
+            for run in line.runs(where: { !isSure[side][$0] && (isContradicted[side][$0] || isAgreed[side][$0]) })
             where Double(run.count) * line.step > options.smoothingMeters {
                 for turn in 0..<run.count { isHeld[(run.first + turn) % line.count] = true }
             }

@@ -137,6 +137,35 @@ struct EdgesInsideLapsTests {
         #expect(try Self.right(measured(areSound: false), along: along).allSatisfy { $0.standing == .estimated })
     }
 
+    /// Other tarmac beside the road for as long, but for a piece in the middle where the photo has the road's own edge and
+    /// the laps ran along it: two ways of telling, though the road looks narrow there beside the rest. The edge goes by
+    /// way of it, and is not left out with nothing to go by for the whole length.
+    @Test func aLongStretchInDoubtGoesByWhereThePhotoAndTheLapsAgree() throws {
+        let long = 170.0...550.0
+        let clear = 330.0...390.0
+        let circuit = PaintedCircuit(
+            halfWidth: { _ in 6 },
+            paint: { along, right, colour in
+                long.contains(along) && !clear.contains(along) && right > 0 && right < 17
+                    ? PaintedCircuit.tarmac : colour
+            })
+        // The laps keep away from the edge, so that they bear nothing out by themselves.
+        #expect(try Self.right(Self.measured(circuit), along: 340...380).allSatisfy { $0.standing == .estimated })
+        let laps = Self.profiles(circuit, laps: 4, wide: 4, through: 340...380)
+        let edges = try Self.measured(circuit, others: laps)
+        #expect(edges.right.allSatisfy { $0.standing != .estimated })
+        // Still to check, and at the road's edge from its middle.
+        for (point, place) in zip(edges.line.points, edges.right) {
+            let from = PaintedCircuit.whereabouts(of: point)
+            guard (340...380).contains(from.along) else { continue }
+            #expect(place.standing == .uncertain && abs(from.right + place.offset - 6) < 1, "\(from.along): \(place)")
+        }
+        #expect(edges.edges(source: .init(kind: .aerialPhoto))?.isPartUnmeasured == false)
+        // Laps that do not know where they went agree with nothing.
+        let poor = try Self.measured(circuit, others: laps, areSound: false)
+        #expect(poor.right.contains { $0.standing == .estimated })
+    }
+
     // MARK: - Laps that say nothing
 
     @Test func oneLapOffTheRoadMovesNothing() throws {

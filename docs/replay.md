@@ -146,6 +146,9 @@ where the road is whether or not they are shown:
     contradict the photo they say where the edge is not, and it is held outside them however far that goes. And where
     the edge that stands is within 2.5 m of where the laps went along three quarters of the stretch (`leastBorneOut`),
     as beside a long run-off of tarmac, the estimate has nothing better: it goes by those laps alone.
+    In a stretch that long the edge also goes by way of any piece of over 12 m where the photo's edge is within 1 m of
+    where the laps went: between two lots of other tarmac the road's own edge is doubted for being too narrow. That
+    piece stays to check, and what is left on either side of it is a stretch by itself.
   - *No result* rather than a guess: laps that are not on the photo (95 % of them must be), too few pixels to
     learn from, or a photo that itself shows less than 60 % of the edges clearly. Tarmac beside the road does not
     count against the photo: that is for a person to look at.
