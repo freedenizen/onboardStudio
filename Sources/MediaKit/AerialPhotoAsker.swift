@@ -1,0 +1,294 @@
+import CoreGraphics
+import Foundation
+import ProjectModel
+import RenderKit
+
+/// Asks the sources of aerial photos for the picture of a box, each in the way its service wants, one source after
+/// another (#918, #942). It keeps nothing: what is done with a picture is for whoever asked.
+struct AerialPhotoAsker: Sendable {
+    typealias Answer = AerialPhotoFetcher.Answer
+    typealias Failure = AerialPhotoFetcher.Failure
+
+    /// The driver's own keys, by source.
+    let keys: [String: AerialPhotoKey]
+    /// How long to wait before the one more try that a server's own error gets.
+    let pause: Duration
+    let load: @Sendable (URLRequest) async throws -> Answer
+    private let count = RequestCount()
+
+    init(
+        keys: [String: AerialPhotoKey], pause: Duration, load: @escaping @Sendable (URLRequest) async throws -> Answer
+    ) {
+        self.keys = keys
+        self.pause = pause
+        self.load = load
+    }
+
+    /// A source's picture of the box, and how much of the place is in it.
+    struct Found {
+        let source: AerialPhotoSource
+        /// As the service sent it, or put together of the pieces it did.
+        let image: CGImage
+        let data: Data
+        let extent: GeoBox
+        let shown: Int
+        let pixels: Int
+
+        /// Nothing, or too little, of the place to be a photo of it.
+        var isNone: Bool {
+            switch source.service {
+            case .imageServer: AerialPhotoLookup.isBlank(shown: shown, of: pixels)
+            case .webMap, .mapServer, .tiles: AerialPhotoLookup.isMostlyMissing(shown: shown, of: pixels)
+            }
+        }
+        var share: Double { Double(shown) / Double(max(pixels, 1)) }
+        var isWhole: Bool { AerialPhotoLookup.isWhole(shown: shown, of: pixels) }
+    }
+
+    // MARK: - One source
+
+    func picture(of box: GeoBox, from source: AerialPhotoSource) async throws -> Found {
+        switch source.service {
+        case .imageServer:
+            let link = AerialPhotoLookup.pictureURL(for: box, from: source)
+            let picture = try AerialPhotoLookup.parsePicture(try await answer(from: link, of: source), from: source)
+            let data = try await answer(from: picture.url, of: source)
+            guard let image = AerialPhotoStore.image(from: data) else { throw AerialPhotoLookup.Failure.unreadable }
+            return found(image, as: data, over: picture.extent, from: source)
+        case .webMap(let version, let layer):
+            return try await joined(of: box, from: source) {
+                AerialPhotoLookup.mapURL(for: $0, version: version, layer: layer, from: source)
+            }
+        case .mapServer:
+            return try await joined(of: box, from: source) { AerialPhotoLookup.exportURL(for: $0, from: source) }
+        case .tiles(let tiles):
+            return try await photo(of: box, from: source, in: tiles)
+        }
+    }
+
+    /// The picture of a service that answers with one, asked for in as many pieces as it takes, one at a time.
+    private func joined(
+        of box: GeoBox, from source: AerialPhotoSource, at url: (AerialPhotoLookup.Piece) -> URL
+    ) async throws -> Found {
+        var parts: [PictureParts.Part] = []
+        var sent = Data()
+        for piece in AerialPhotoLookup.pieces(of: box, from: source) {
+            sent = try await answer(from: url(piece), of: source)
+            parts.append(try Self.part(piece, in: sent))
+        }
+        if parts.count == 1, let only = parts.first {
+            return found(only.image, as: sent, over: box, from: source)
+        }
+        guard let whole = PictureParts.join(parts), let data = PictureParts.jpeg(whole) else {
+            throw AerialPhotoLookup.Failure.unreadable
+        }
+        return found(whole, as: data, over: box, from: source)
+    }
+
+    /// What is not the picture asked for is a message, or would lie somewhere else than it should.
+    private static func part(_ piece: AerialPhotoLookup.Piece, in data: Data) throws -> PictureParts.Part {
+        guard let image = AerialPhotoStore.image(from: data), image.width == piece.width,
+            image.height == piece.height
+        else { throw AerialPhotoLookup.Failure.unreadable }
+        return .init(piece: piece, image: image)
+    }
+
+    /// How many tiles are asked for at once: fewer than a browser showing the same map asks for.
+    static let tilesAtOnce = 4
+    /// How many zooms are asked before a place whose tiles are missing has no photo.
+    static let zoomsTried = 3
+
+    /// The picture made of a service's tiles. Where so many are missing that the rest are no photo, the place may
+    /// have some one zoom coarser, and after that another: a service need not go as far in everywhere.
+    private func photo(
+        of box: GeoBox, from source: AerialPhotoSource, in tiles: AerialPhotoTiles
+    ) async throws -> Found {
+        var tiles = tiles
+        var finest: Int?
+        var tried = 1
+        while true {
+            let asked = AerialPhotoTileGrid(covering: box, of: tiles, finest: finest)
+            let parts: [PictureParts.Part]
+            do {
+                parts = try await self.parts(asked.tiles, of: source, sized: tiles.sides) { [tiles] in
+                    AerialPhotoLookup.tileURL(for: $0, at: asked.zoom, as: tiles, from: source)
+                }
+            } catch let other as OtherSide {
+                // How far in to go is another question then.
+                tiles = tiles.of(side: other.side)
+                continue
+            }
+            guard let whole = TilePicture.picture(of: box, from: parts, on: asked),
+                let data = PictureParts.jpeg(whole)
+            else { throw AerialPhotoLookup.Failure.unreadable }
+            let found = found(whole, as: data, over: box, from: source)
+            guard found.isNone, parts.count < asked.tiles.count, tried < Self.zoomsTried,
+                asked.zoom > tiles.zooms.lowerBound
+            else { return found }
+            tried += 1
+            finest = asked.zoom - 1
+        }
+    }
+
+    /// The tiles are not of the size they were taken to have, but of another the service may give.
+    private struct OtherSide: Error { let side: Int }
+
+    /// The tiles there are. One the service has not got is ground with no photo; one that fails, and again when
+    /// it is asked for once more, fails them all, and the rest are not asked for.
+    private func parts(
+        _ tiles: [AerialPhotoTileGrid.Tile], of source: AerialPhotoSource, sized sides: [Int],
+        at url: (AerialPhotoTileGrid.Tile) -> URL
+    ) async throws -> [PictureParts.Part] {
+        try await withThrowingTaskGroup(of: PictureParts.Part?.self) { group in
+            var parts: [PictureParts.Part] = []
+            for (index, tile) in tiles.enumerated() {
+                if index >= Self.tilesAtOnce, case let part?? = try await group.next() { parts.append(part) }
+                let address = url(tile)
+                group.addTask { try await part(tile.piece, at: address, of: source, sized: sides) }
+            }
+            for try await case let part? in group { parts.append(part) }
+            return parts
+        }
+    }
+
+    /// One tile; `nil` where there is none, which is a plain 404. Of some hundreds one is likelier to be lost on the
+    /// way than one picture is, so it is asked for once more whatever went wrong, but for a refused key
+    /// or an account with no requests left.
+    private func part(
+        _ piece: AerialPhotoLookup.Piece, at url: URL, of source: AerialPhotoSource, sized sides: [Int]
+    ) async throws -> PictureParts.Part? {
+        func once() async throws -> PictureParts.Part? {
+            let (data, status) = try await send(url, to: source)
+            // MapTiler says 204 of a tile it has not got.
+            if status == 404 || status == 204 { return nil }
+            guard status == 200 else { throw Failure.answer(status) }
+            if sides.count > 1, let image = AerialPhotoStore.image(from: data), image.width == image.height,
+                image.width != piece.width, sides.contains(image.width)
+            {
+                throw OtherSide(side: image.width)
+            }
+            return try Self.part(piece, in: data)
+        }
+        do {
+            return try await once()
+        } catch let error as Failure where [.keyRefused, .spent, .tooMany].contains(error) {
+            throw error
+        } catch let other as OtherSide {
+            throw other
+        } catch {
+            // Nor is it asked for again when another tile has failed them all.
+            try Task.checkCancellation()
+            try await Task.sleep(for: pause)
+            return try await once()
+        }
+    }
+
+    private func found(
+        _ image: CGImage, as data: Data, over extent: GeoBox, from source: AerialPhotoSource
+    ) -> Found {
+        // A few hundred pixels a side tell whether anything is in it.
+        let (shown, pixels) = Self.shown(in: PicturePixels(image, maximumSide: 256), from: source.service)
+        return Found(source: source, image: image, data: data, extent: extent, shown: shown, pixels: pixels)
+    }
+
+    /// How many of the pixels show the ground. With no memory for them, it is a photo.
+    static func shown(
+        in pixels: PicturePixels?, from service: AerialPhotoSource.Service?
+    ) -> (shown: Int, of: Int) {
+        guard let pixels else { return (1, 1) }
+        let shown =
+            switch service {
+            // Transparent where there is no photo.
+            case .imageServer: pixels.opaqueCount
+            // An ArcGIS map's JPEG has 253 for white.
+            case .mapServer: pixels.opaqueNotWhiteCount(white: 252)
+            case .webMap, .tiles, nil: pixels.opaqueNotWhiteCount()
+            }
+        return (shown, pixels.width * pixels.height)
+    }
+
+    /// The answer's body. The USGS has been seen to fail with a 502 and answer seconds later, so an
+    /// error of a service's own is tried once more.
+    func answer(from url: URL, of source: AerialPhotoSource) async throws -> Data {
+        var (data, status) = try await send(url, to: source)
+        if (500..<600).contains(status) {
+            try await Task.sleep(for: pause)
+            (data, status) = try await send(url, to: source)
+        }
+        guard status == 200 else { throw Failure.answer(status) }
+        return data
+    }
+
+    /// Asks `source`, with the driver's key where it wants one.
+    private func send(_ url: URL, to source: AerialPhotoSource) async throws -> Answer {
+        let request = try AerialPhotoRequest.request(to: url, of: source, with: keys[source.id])
+        try Task.checkCancellation()
+        if let most = source.measuringOnly?.mostRequests { try await count.takeOne(of: source.id, upTo: most) }
+        let answer = try await load(request)
+        if source.key?.isSpent(status: answer.status, answer.data) == true { throw Failure.spent }
+        if source.key?.isRefusal(status: answer.status, answer.data) == true { throw Failure.keyRefused }
+        return answer
+    }
+}
+
+/// How many requests a source has been sent, for one that is counted on the driver's own account.
+private actor RequestCount {
+    private var made: [String: Int] = [:]
+
+    /// Notes one more to `source`, unless it has had `most`.
+    func takeOne(of source: String, upTo most: Int) throws {
+        guard made[source, default: 0] < most else { throw AerialPhotoFetcher.Failure.tooMany }
+        made[source, default: 0] += 1
+    }
+}
+
+// MARK: - One source after another
+
+extension AerialPhotoAsker {
+    /// What the sources said of a box.
+    struct Said {
+        /// The picture that shows most, when it shows more than there was.
+        var best: Found?
+        /// By id: those with no photo there, those that refused their key and those there is no key for.
+        var none: [String] = []
+        var refused: [String] = []
+        var keyless: [String] = []
+        /// Those that could not be reached or did not answer the question.
+        var failed: [String] = []
+        /// Those whose key belongs to an account with no requests left for now.
+        var spent: [String] = []
+        /// What to throw when there is no photo.
+        var failure: (any Error)?
+    }
+
+    /// Asks the sources in order until one shows the whole place. `share` is how much of it there is a photo of.
+    func ask(_ sources: [AerialPhotoSource], for box: GeoBox, beating share: Double) async throws -> Said {
+        var said = Said()
+        for source in sources {
+            guard source.key == nil || keys[source.id] != nil else {
+                said.keyless.append(source.id)
+                continue
+            }
+            do {
+                let found = try await picture(of: box, from: source)
+                if found.isNone {
+                    said.none.append(source.id)
+                } else if found.share > said.best?.share ?? share {
+                    said.best = found
+                }
+                if found.isWhole { break }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch Failure.keyRefused {
+                said.refused.append(source.id)
+            } catch Failure.spent {
+                said.spent.append(source.id)
+            } catch {
+                said.failure = said.failure ?? error
+                said.failed.append(source.id)
+            }
+        }
+        if !said.refused.isEmpty { said.failure = AerialPhotoFetcher.KeyRefused(sources: said.refused) }
+        return said
+    }
+}

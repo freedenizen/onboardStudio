@@ -349,7 +349,9 @@ struct UITestCommands: Commands {
                 // few flying laps for a spread, so Trends ▸ Consistency has no bar for it (#760).
                 Button("Add Fixture Short Visit") { UITestSupport.addShortVisit(to: editor) }
                 // The session at a circuit, at one in Denmark, whose photos want a key (#942).
-                Button("Add Fixture Session at a Danish Circuit") { UITestSupport.addDanishSession() }
+                Button("Add Fixture Session at a Danish Circuit") { UITestSupport.addMovedSession(to: .djursland) }
+                // And at one nobody has open photos of, for a satellite picture (#942).
+                Button("Add Fixture Session With No Open Photo") { UITestSupport.addMovedSession(to: .kirkistown) }
                 // A day's files with one of them dated another day, and no day chosen (#655).
                 Button("Add Fixture Day With One File Dated Apart") {
                     let names = ["racechrono-v2.csv", "session.vbo", "track.nmea", "racechrono-v3.csv"]

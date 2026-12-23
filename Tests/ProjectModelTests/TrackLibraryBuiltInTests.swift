@@ -100,7 +100,7 @@ struct TrackLibraryBuiltInTests {
 
 /// What ships in `Sources/ProjectModel/Resources/Tracks`: every file reads, is filed under its own
 /// id, is at a circuit the catalogue knows, says something about the circuit, carries no driver's
-/// plan, and is listed with who made it in the folder's README.
+/// plan and no edges from a picture they may not be handed on from, and is listed with who made it in the folder's README.
 @Suite("The shipped track definitions")
 struct TrackLibraryBundleTests {
     @Test func everyShippedDefinitionIsSoundAndListed() throws {
@@ -117,6 +117,10 @@ struct TrackLibraryBundleTests {
             #expect(CircuitCatalog.circuit(id: circuit) != nil, "\(circuit) is not in the catalogue")
             #expect(definition.hasGeometry, "\(file.lastPathComponent) says nothing about the circuit")
             #expect(definition.plan == nil, "\(file.lastPathComponent) carries a driver's plan")
+            // A company's satellite picture gives edges for the driver who measured them alone (#942).
+            #expect(
+                definition.edges?.mayBeHandedOn != false,
+                "\(file.lastPathComponent) has edges from \(definition.edges?.measuringCompany ?? "")")
             #expect(readme.contains("`\(file.lastPathComponent)`"), "\(file.lastPathComponent) is not in the README")
             // MIT asks for its notice to travel with what it covers.
             if definition.credit?.hasPrefix("LapViz") == true {

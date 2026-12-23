@@ -24,7 +24,10 @@ Two kinds of file live here, and each says which it is in its `credit`:
   photo the app fetched: one in the public domain (USGS NAIP), or one whose licence asks for a credit, which
   then stays in the file and keeps the edges under that licence and not CC0. `edges.source` must say which
   photo, in the credit's words, as the app writes it; nothing may be traced from or adjusted
-  over imagery whose terms forbid deriving data from it (Apple, Google, Bing, Mapbox, Esri).
+  over imagery whose terms forbid deriving data from it (Apple, Google, Bing, Esri).
+  **Edges measured on, or adjusted over, a satellite picture from Mapbox or MapTiler are never accepted**: the
+  companies let a driver make them on their own account for their own non-commercial use, and that is where they stay
+  (#942). `edges.source` names the company, and `TrackLibraryBundleTests` fails for a file with such edges.
   A contributed definition for a layout LapViz also covers replaces LapViz's file:
   remove it, and the importer will not write it again while yours is there. How to make and
   contribute one is in

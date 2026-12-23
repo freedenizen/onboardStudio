@@ -267,6 +267,17 @@ public final class TrackEdgeEditor {
             state.source = TrackEdges.Source(kind: .drawn, detail: photo)
             state.measured = Date()
         }
+        nameCompany()
+    }
+
+    /// Edges that came from elsewhere and are put right over a company's satellite picture are its as well from then on
+    /// (#942): its credit goes with them, and they are not handed on.
+    private func nameCompany() {
+        guard let photo, var source = state.source, let company = AerialPhotoSource.companies(namedIn: photo).first,
+            !AerialPhotoSource.companies(namedIn: source.detail).contains(company)
+        else { return }
+        source.detail = [source.detail, "adjusted over \(photo)"].compactMap(\.self).joined(separator: "; ")
+        state.source = source
     }
 
     // MARK: - Undo

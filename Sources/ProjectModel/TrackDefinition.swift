@@ -306,12 +306,13 @@ public struct TrackLibrary: Sendable {
     }
 
     /// `setup`, made from a project, as a file to hand to someone: with the edges kept for the
-    /// circuit, and who the definition is owed to. The plan is the driver's own and stays here.
+    /// circuit, and who the definition is owed to. The plan is the driver's own and stays here, and so do edges
+    /// measured on a company's satellite picture (#942).
     public func forSharing(_ setup: TrackDefinition) -> TrackDefinition {
         let kept = definition(id: setup.id)
         var definition = setup
         definition.credit = kept?.credit
-        definition.edges = kept?.edges
+        definition.edges = kept?.edges.flatMap { $0.mayBeHandedOn ? $0 : nil }
         return definition
     }
 

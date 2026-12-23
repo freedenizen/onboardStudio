@@ -221,7 +221,7 @@ extension AerialPhotoSource {
     init(
         id: String, place: String, publisher: String, credit: String, photoCredit: String? = nil, page: String,
         country: String, area: GeoBox, endpoint: String,
-        service: Service, maximumPixels: Int, key: KeyNeed? = nil
+        service: Service, maximumPixels: Int, key: KeyNeed? = nil, measuringOnly: MeasuringOnly? = nil
     ) {
         self.id = id
         self.place = place
@@ -235,6 +235,7 @@ extension AerialPhotoSource {
         self.service = service
         self.maximumPixels = maximumPixels
         self.key = key
+        self.measuringOnly = measuringOnly
     }
 }
 

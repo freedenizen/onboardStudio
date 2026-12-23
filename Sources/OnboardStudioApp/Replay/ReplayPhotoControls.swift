@@ -13,7 +13,8 @@ struct ReplayPhotoToggle: View {
         .accessibilityLabel("Aerial Photo")
         .help(
             model.ground == nil
-                ? "There is no aerial photo of this circuit" : "Lay the circuit's aerial photo under the road"
+                ? model.whyNoGround ?? "There is no aerial photo of this circuit"
+                : "Lay the circuit's aerial photo under the road"
         )
         .accessibilityIdentifier("replay.photo")
     }

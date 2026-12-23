@@ -116,18 +116,23 @@ extension LogbookWindow {
         let photos = AerialPhotos.shared
         let record = photos.records[circuit.id]
         let keys = AerialPhotoKeys.shared.known
-        let line = AerialPhotoPlan.line(for: circuit, record: record, keys: keys)
+        let line = [
+            AerialPhotoPlan.line(for: circuit, record: record, keys: keys),
+            AerialPhotoPlan.measuringLine(for: circuit, record: record, keys: keys),
+        ].compactMap(\.self)
         let sources = AerialPhotoPlan.askable(at: circuit, keys: keys, byHand: true)
         // Laps being held against a photo that is there already are nothing to wait for.
         let isGetting = record?.hasPhoto != true && photos.underWay.contains(circuit.id)
         let canGet =
             record?.hasPhoto != true && !sources.isEmpty
             && AerialPhotoPlan.due(at: circuit, in: model.entries) != nil
-        guard line != nil || isGetting || canGet else { return nil }
+        guard !line.isEmpty || isGetting || canGet else { return nil }
         return CircuitAerialRow(
-            line: line, asked: AerialPhotoSource.asked(sources, joined: .or), isGetting: isGetting,
+            line: line.isEmpty ? nil : line.joined(separator: ". "),
+            asked: AerialPhotoSource.asked(sources, joined: .or), isGetting: isGetting,
             get: canGet ? { await model.getAerialPhoto(of: circuit) } : nil,
-            key: AerialPhotoPlan.keyWanted(at: circuit, record: record, keys: keys))
+            key: AerialPhotoPlan.keyWanted(at: circuit, record: record, keys: keys)
+                ?? AerialPhotoPlan.measuringKeyWanted(at: circuit, record: record, keys: keys))
     }
 
     /// The quickest session of the latest day at the circuit: what Make a Plan in Coaching… reads.

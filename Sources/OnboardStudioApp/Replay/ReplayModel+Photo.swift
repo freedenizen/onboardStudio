@@ -31,6 +31,15 @@ extension ReplayModel {
     /// The circuit whose photo is the ground: its configurations share one. Empty where there can be none.
     var photoCircuit: String { AerialPhotoPlan.circuit(forKey: definitionKey)?.id ?? "" }
 
+    /// Why there is no photo to lay, where the edges came from a picture that is not kept (#942).
+    var whyNoGround: String? {
+        AerialPhotoPlan.circuit(forKey: definitionKey).flatMap {
+            AerialPhotoPlan.whyNoGround(
+                at: $0, record: AerialPhotos.shared.records[$0.id],
+                edges: TrackLibrary.app.definition(id: definitionKey)?.edges)
+        }
+    }
+
     /// Asks for the circuit's photo when there is none, or none that reaches these laps, if Settings says
     /// so. The replay does not wait for it.
     func getAerialPhoto(for session: TelemetrySession) {

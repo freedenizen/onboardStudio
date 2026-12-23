@@ -65,5 +65,9 @@ struct FixtureCircuitEdgesTests {
         let laps = try #require(EdgeMeasurement.Laps(of: try Self.session.get()))
         let edges = try EdgeMeasurement.measure(try Self.photo(from: .spain), along: laps).get()
         #expect(edges.source == .init(kind: .aerialPhoto, detail: "PNOA CC-BY 4.0 scne.es"))
+        #expect(edges.mayBeHandedOn)
+        // And on a company's satellite picture, that they are for the driver alone.
+        let own = try EdgeMeasurement.measure(try Self.photo(from: .mapbox), along: laps).get()
+        #expect(own.source.detail == "© Mapbox © OpenStreetMap © Maxar" && !own.mayBeHandedOn)
     }
 }

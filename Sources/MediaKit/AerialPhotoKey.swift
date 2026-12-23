@@ -27,6 +27,8 @@ extension AerialPhotoKey: CustomReflectable {
 /// How a check of a key went.
 public enum AerialPhotoKeyCheck: Equatable, Sendable {
     case works, refused
+    /// The key's account has no requests left for now, which says that the key is one.
+    case spent
     /// The publisher could not be reached or said something else, which says nothing of the key.
     case unanswered
 
@@ -40,6 +42,7 @@ public enum AerialPhotoKeyCheck: Equatable, Sendable {
             let request = try? AerialPhotoRequest.request(to: url, of: source, with: key),
             let (data, status) = try? await load(request)
         else { return .unanswered }
+        if need.isSpent(status: status, data) { return .spent }
         if need.isRefusal(status: status, data) { return .refused }
         // Anything but what was asked for says nothing: a message, or the page of a network to sign in to.
         let isAnswer =

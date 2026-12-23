@@ -116,7 +116,7 @@ struct AerialPhotoKeyedFetchTests {
             await #expect(throws: refusal) { try await fetcher.fetch(Tiles.box, for: "Q1", from: [Self.keyed]) }
             #expect(store.record(for: "Q1") == nil)
             // Those under way when the first is refused may have been sent; a second try is not.
-            #expect(services.hosts.count <= AerialPhotoFetcher.tilesAtOnce)
+            #expect(services.hosts.count <= AerialPhotoAsker.tilesAtOnce)
 
             await #expect(throws: refusal) {
                 try await fetcher.fetch(Tiles.box, for: "Q1", from: [Self.plain, Self.keyed])

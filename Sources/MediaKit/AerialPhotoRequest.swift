@@ -19,6 +19,11 @@ public enum AerialPhotoRequest {
 
     /// What the service said and its status.
     public static func answer(to request: URLRequest) async throws -> AerialPhotoFetcher.Answer {
+        try await answer(to: request, through: session)
+    }
+
+    /// The same, through a session a test may have made of `configuration` with nothing leaving the Mac.
+    static func answer(to request: URLRequest, through session: URLSession) async throws -> AerialPhotoFetcher.Answer {
         var request = request
         request.timeoutInterval = longestSilence
         do {
