@@ -33,6 +33,9 @@ from your camera, driven by the data your logger recorded.
   to post.
 - Before going back to a circuit, its card has your plan for next time, where the last visit lost
   time, and the goals you set there.
+- Knows where the track ends: the circuit's aerial photo is fetched from mapping agencies in many
+  countries, some with a free key of your own, and the edges measured from it are yours to put right
+  in **Track Edges…**. Replay, Coaching and the Track Map can draw the road at them.
 
 **Sync and data**
 - Syncs data to video automatically, from the clocks in the files or, when there are none, by
@@ -119,7 +122,7 @@ xcodegen generate && open OnboardStudio.xcodeproj
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), then [architecture](docs/architecture.md),
 [testing](docs/testing.md), the [project format](docs/project-format.md) and how it compares with
-other tools in [landscape](docs/landscape.md). The app is at **v0.41.3**.
+other tools in [landscape](docs/landscape.md). The app is at **v0.42.0**.
 
 ## License
 

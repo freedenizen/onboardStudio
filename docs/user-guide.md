@@ -2707,9 +2707,10 @@ Select a session in the **Logbook** and **Replay…** (or **Window ▸ Replay**,
 project in front; or **Replay**, beside the view picker in the Coaching window's toolbar). The
 circuit is drawn as a road
 with kerbs over the elevation your logger recorded, from the session's own GPS; a logger without altitude
-gets a flat one. Where the circuit has [track edges](#the-tracks-edges), measured from its aerial photo or
-brought by a file you imported (**Import Track Definition…**), the road is drawn at them, and it changes while
-the window is open if you put them right. Everywhere else its edges are an estimate, not a
+gets a flat one. Where the circuit has [track edges](#the-tracks-edges), the road is drawn at them, whether they
+were measured from its aerial photo or on a satellite picture, put right by hand in **Track Edges…**, or brought
+by a file you imported (**Import Track Definition…**); it changes while the window is open if you put them right.
+Everywhere else its edges are an estimate, not a
 survey: it is about 12 m wide unless your laps used more, and it is placed by how a lap is driven, with
 your best lap at the outside edge into and out of each corner and at the inside edge at its apex. Every
 complete lap of the session helps to place it, shown or not. The session's three quickest laps
@@ -3022,8 +3023,10 @@ is on a drive that is not connected, the app waits with measuring them by itself
 **A session whose GPS is rated [Poor](#how-good-a-sessions-gps-is) does not count** while there is another at
 the circuit, as its laps can be metres off the track. If your best lap there is in such a session, Track Edges…
 shows your best lap of the others, measures along that one, and says so: *with your best lap here on 3 May 2026,
-not counting sessions whose GPS is poor.* If the GPS was poor in every session, the edges are measured along the
-laps there are, and are worth a closer look.
+not counting sessions whose GPS is poor.* If the GPS was poor in every session, an edge the photo
+shows clearly stays where it is, even inside the laps. Measuring by itself, the app then goes along the best lap
+of the session you added last; Track Edges… shows your best lap of them all, and **Measure Again** goes along
+that one. Either way the edges are worth a closer look.
 
 - **Drag an edge** to where the tarmac ends. The edge follows for about 24 m either way, so one drag puts a
   stretch right, and a stretch you have moved is no longer one to check. Where the app had no edge, only the

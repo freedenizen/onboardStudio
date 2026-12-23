@@ -19,8 +19,10 @@ over its elevation, every lap's line on the tarmac, cars with name labels racing
 chase / trackside / above / in-car cameras, a scrubber, "go to turn N", a mini-map and share
 links. Its per-track file is one reference lap's GPS resampled every 4 m with elevation, a
 half-width and kerb flags — no map tiles. Onboard Studio's Replay window (v0.35.0,
-`docs/replay.md`) does the same offline from any logger the app reads, with the logbook's
-sessions across days and cars as the field.
+`docs/replay.md`) does the same from any logger the app reads, with the logbook's sessions across
+days and cars as the field. Since v0.42.0 it also draws the road at the circuit's
+measured edges, where it has them, and lays the circuit's aerial photo under it, where there is an
+open one. It is still offline once the photo, fetched once, is kept on the Mac.
 
 ## Where Onboard Studio is already ahead
 
