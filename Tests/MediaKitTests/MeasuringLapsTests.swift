@@ -35,9 +35,11 @@ struct MeasuringLapsTests {
             from: AerialPhotoSource.measuring
         ) { entry in
             read += 1
-            return sessions.first { $0.entry.id == entry.id }?.laps
+            return sessions.first { $0.entry.id == entry.id }?.laps.map(Result.success) ?? .failure(.unread)
         }
-        let box = laps.flatMap { AerialPhotoLookup.box(for: $0, at: circuit, from: AerialPhotoSource.measuring) }
+        let box = (try? laps.get()).flatMap {
+            AerialPhotoLookup.box(for: $0, at: circuit, from: AerialPhotoSource.measuring)
+        }
         return (box, read)
     }
 
@@ -75,7 +77,7 @@ struct MeasuringLapsTests {
         #expect(read == 1, "one file of a configuration is enough")
     }
 
-    /// An open photo's laps are read as they were: those of the sources that cover the circuit, one session of each.
+    /// An open photo's laps are read as they were: those of the sources that cover the circuit.
     @Test func anOpenPhotosLapsAreJoinedAsBefore() async throws {
         let circuit = try #require(CircuitCatalog.circuit(id: "Q7799154"))
         let entries = [("A", 1.0), ("B", 2), ("C", 3)].map {
@@ -85,9 +87,9 @@ struct MeasuringLapsTests {
         let laps = [here, Self.elsewhere, Self.west]
         let due = try #require(Plan.due(at: circuit, in: entries))
         let together = await Plan.laps(
-            of: due.sessions.map { [$0] }, at: circuit, from: AerialPhotoSource.covering(circuit)
-        ) { entry in entries.firstIndex { $0.id == entry.id }.map { laps[$0] } }
-        #expect(together == here.union(Self.elsewhere))
+            of: due.sessions, at: circuit, from: AerialPhotoSource.covering(circuit)
+        ) { entry in entries.firstIndex { $0.id == entry.id }.map { .success(laps[$0]) } ?? .failure(.unread) }
+        #expect(together == .success(here.union(Self.elsewhere)))
     }
 }
 

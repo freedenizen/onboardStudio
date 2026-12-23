@@ -70,8 +70,8 @@ enum AerialPhotoService {
         case noPhoto
         /// Somebody else is already getting it. Not a fault, and nothing to give up for.
         case underWay
-        /// Nothing was asked: no session could be read for where the laps ran.
-        case noLaps
+        /// Nothing was asked: no session says where the laps ran, for this reason.
+        case noLaps(AerialPhotoPlan.NoLaps)
         /// Nothing was asked: the laps were not driven near the circuit, or ran too far from each other.
         case notThere
         /// There was no photo, and a publisher did not take the driver's key or the keychain did not give it:
@@ -113,7 +113,8 @@ enum AerialPhotoService {
     /// sessions whose laps they are, when they are the logbook's.
     @discardableResult
     func get(
-        _ circuit: Circuit, through: Date? = nil, byHand: Bool = false, laps: () async -> GeoBox?
+        _ circuit: Circuit, through: Date? = nil, byHand: Bool = false,
+        laps: () async -> Result<GeoBox, AerialPhotoPlan.NoLaps>
     ) async -> Outcome {
         let record = records[circuit.id]
         let keys = AerialPhotoKeys.shared.known
@@ -121,10 +122,14 @@ enum AerialPhotoService {
         guard !sources.isEmpty else { return record?.hasPhoto == true ? .photo : .noPhoto }
         guard underWay.insert(circuit.id).inserted else { return .underWay }
         defer { underWay.remove(circuit.id) }
-        guard let laps = await laps() else { return .noLaps }
+        let space: GeoBox
+        switch await laps() {
+        case .success(let driven): space = driven
+        case .failure(let why): return .noLaps(why)
+        }
         let box: GeoBox
         if let record, record.hasPhoto {
-            if let wider = AerialPhotoLookup.wider(than: record.asked, for: laps, at: circuit) {
+            if let wider = AerialPhotoLookup.wider(than: record.asked, for: space, at: circuit) {
                 box = wider
             } else {
                 // It shows a part of the place, and somebody who may have the whole did not answer.
@@ -137,7 +142,7 @@ enum AerialPhotoService {
                 return .photo
             }
         } else {
-            guard let first = AerialPhotoLookup.box(for: laps, at: circuit) else { return .notThere }
+            guard let first = AerialPhotoLookup.box(for: space, at: circuit) else { return .notThere }
             box = first
         }
         // Those that would be asked with a key that works are named too, for the record to say so.

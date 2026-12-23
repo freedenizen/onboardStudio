@@ -44,8 +44,8 @@ struct AerialPhotoPlanTests {
         let due = AerialPhotoPlan.due(in: entries, since: Self.began, records: [:])
         // Not Silverstone, as nobody has open photos there, nor a place named by hand.
         #expect(due.map(\.circuit) == [thunderhill, zandvoort])
-        // The newest session of each configuration.
-        #expect(due.first?.sessions.map(\.id) == [entries[2].id, entries[1].id])
+        // The sessions of each configuration, the newest first.
+        #expect(due.first?.sessions.map { $0.map(\.id) } == [[entries[1].id, entries[0].id], [entries[2].id]])
         #expect(due.first?.through == entries[2].added)
         // The logbook from before is not swept, but can be asked about by hand.
         let later = Self.began.addingTimeInterval(10 * 86_400)
@@ -61,14 +61,14 @@ struct AerialPhotoPlanTests {
             AerialPhotoPlan.due(
                 in: entries, since: Self.began, records: [circuit.id: record],
                 now: Self.began.addingTimeInterval(day * 86_400)
-            ).flatMap(\.sessions)
+            ).flatMap(\.sessions).flatMap(\.self)
         }
         #expect(due(try Self.record(circuit, photo: true, through: 2)).isEmpty)
         #expect(due(try Self.record(circuit, photo: true, through: 1)).map(\.id) == [entries[1].id])
         // A photo Replay fetched has been held against no session of the logbook yet.
-        #expect(due(try Self.record(circuit, photo: true)).count == 1)
+        #expect(due(try Self.record(circuit, photo: true)).count == 2)
         #expect(due(try Self.record(circuit, photo: false, through: 1)).isEmpty)
-        #expect(due(try Self.record(circuit, photo: false, through: 1), day: 31).count == 1)
+        #expect(due(try Self.record(circuit, photo: false, through: 1), day: 31).count == 2)
     }
 
     @Test func aConfigurationsPhotoIsItsCircuits() throws {

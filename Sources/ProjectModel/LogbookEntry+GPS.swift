@@ -11,6 +11,10 @@ extension LogbookEntry {
     /// reads them from the file when it next shows the session.
     public var needsGPSReading: Bool { gpsMeasurement < Self.gpsMeasurement }
 
+    /// Whether its file was read and has no positions (#965): a camera's recording whose GPS never had a fix, or a
+    /// logger's without one. `false` while nobody has looked.
+    public var isWithoutPositions: Bool { gps == nil && !needsGPSReading }
+
     /// Keeps what `session` says about its positions; `nil` for a file without them.
     public mutating func readGPS(of session: TelemetrySession) {
         gps = session.gpsQuality

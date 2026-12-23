@@ -284,8 +284,13 @@ the circuit's photo; when laps run more than 50 m beyond the laps it was fetched
 both.
 `AerialPhotoPlan.due` says which circuits to ask about after a reload: those the catalogue knows, of
 sessions added since `Preferences.aerialSince`, where a source may have one, that have no photo, or one the new sessions
-(`sessionsThrough`) have not been held against. Nothing in an entry says where its laps went, so the file of
-the newest session of each configuration is read again, off the main thread. `AerialPhotos` (app) is the one
+(`sessionsThrough`) have not been held against. Nothing in an entry says where its laps went, so a file is read
+again, off the main thread. A `Due` has every session of each configuration, those with a complete lap first and then
+the newest first, and `AerialPhotoPlan.laps` reads on only from one that cannot say where it was driven, so one file a
+configuration is the usual cost (#965). An entry does say when its file has no positions
+(`LogbookEntry.isWithoutPositions`: its GPS was judged and there was none): such a file is never read for this, and
+makes no circuit due, or it would again at every launch. `NoLaps` says why nothing was found, and has the words for
+it: files that could not be read, sessions with no position, or both. `AerialPhotos` (app) is the one
 place that asks, for the Logbook, the card and Replay. A circuit is `underWay` from before its laps are read
 until its answer is in, so a place is never asked about twice at once, and finding it so is no failure: the
 card says nothing of it and the Logbook looks again at its next reload. A request nobody pressed a button for

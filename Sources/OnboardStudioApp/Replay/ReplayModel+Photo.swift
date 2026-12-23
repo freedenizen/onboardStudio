@@ -47,7 +47,7 @@ extension ReplayModel {
         else { return }
         Task { @MainActor in
             await AerialPhotos.shared.get(circuit) {
-                await Task.detached(priority: .utility) { AerialPhotoLookup.driven(in: session) }.value
+                await Task.detached(priority: .utility) { AerialPhotoPlan.driven(in: session) }.value
             }
         }
     }

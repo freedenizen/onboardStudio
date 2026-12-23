@@ -498,7 +498,15 @@ lists the agencies. **Get Aerial Photo** on the
 circuit's card still gets one when you press it. That is also the way for a circuit whose sessions were
 all in the Logbook before there were photos, and for one where the photo did not come. Switch the setting
 back on, and the photos of circuits whose sessions you added while it was off are fetched too, as the
-weather is. Where the agency
+weather is.
+
+Where the track is comes from your sessions there. The app reads the newest one with a complete lap, and goes on to
+the next when that one has no GPS position, as a camera's recording has none when its GPS never got a fix. When none of them
+can say, no photo is asked for and the card says why after you press the button: *No session here has a GPS position*,
+which another session logged with GPS puts right, or *No session here could be read*, when the files are no longer
+where they were.
+
+Where the agency
 has no photo the card says *No aerial photo for this area*, and the app asks again after 30 days. Where one of
 several had none and another did not answer, the card names the one that did not, *No aerial photo yet: the mapping
 agency of Saxony (GeoSN) did not answer*, and the app asks that one again the next time it opens. At a state's
@@ -715,7 +723,8 @@ for a photo. The company can tie them to your account, so to you. The key goes t
 kept in the keychain as the others are.
 
 When no picture comes, Track Edges… says why: the company has none of the circuit, it refused your key, it did not
-answer, or your account has no requests left for now, which is no fault of the key's.
+answer, or your account has no requests left for now, which is no fault of the key's. It also says when no session at
+the circuit has a GPS position or none could be read, as [the card does for a photo](#the-circuit-from-above).
 
 ### The setup sheet
 
