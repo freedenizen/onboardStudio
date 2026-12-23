@@ -2996,7 +2996,7 @@ A project made afterwards starts with the circuit's turns.
 
 A lap says where the car went and not where the road ends, so on its own [Replay](#replay-your-laps-in-3d)
 guesses how wide the track is. Where a circuit has an [aerial photo](#the-circuit-from-above), the app reads
-the two edges of the tarmac off it, along your laps, and Replay draws its road at them. So does
+the two edges of the tarmac off it, along your best lap there, and Replay draws its road at them. So does
 [Coaching](#4-being-coached), behind the lines through a corner, and a video's Track Map can be
 [drawn as the road](#a-track-map-drawn-as-a-road) between them. The app measures them by itself
 when the photo comes, or when you add a session at a circuit that has one, and it happens on your Mac: nothing
@@ -3004,11 +3004,23 @@ is sent for it. The card says so: *Track edges measured from the aerial photo; 3
 
 **Stretches to check** are where the photo could mislead: a shadow or a tree over the edge, a paddock or
 another road joining the track. There the edge carries on from what is sure on either side, and it is worth a
-look. The edge is where the tarmac ends, so a painted kerb is outside it. Click **Track Edges…** on the card,
+look. So is a place where the photo seems to have the edge well inside where you drove. The edge is where the tarmac ends, so a painted kerb is outside it. Click **Track Edges…** on the card,
 or choose **Session ▸ Track Edges…**, which shows the photo with your best lap there and both edges. An edge
 that is sure is a whole line, a stretch to check is dashed, and where the app has no edge at all Replay's
 estimate is dotted. The sheet says how many stretches there are to check, as the card does, and whether part of
 the edges is not measured. **Next** and **Previous** go from one of these places to the next.
+
+**Where you drove is track.** The laps of every session you have at the circuit say where the tarmac certainly
+is, and an edge is not drawn inside them: where the photo has one there it is moved out to the laps, and is one
+to check. What a wheel on the kerb and the accuracy of the GPS and the photo explain is left as the photo has it. A
+lap that ran off by itself moves nothing, and nor do the laps that leave the pits. With more than 12 sessions at
+the circuit, the newest are read, and the one with your best lap.
+
+**A session whose GPS is rated [Poor](#how-good-a-sessions-gps-is) does not count** while there is another at
+the circuit, as its laps can be metres off the track. If your best lap there is in such a session, Track Edges…
+shows your best lap of the others, measures along that one, and says so: *with your best lap here on 3 May 2026,
+not counting sessions whose GPS is poor.* If the GPS was poor in every session, the edges are measured along the
+laps there are, and are worth a closer look.
 
 - **Drag an edge** to where the tarmac ends. The edge follows for about 24 m either way, so one drag puts a
   stretch right, and a stretch you have moved is no longer one to check. Where the app had no edge, only the
@@ -3019,8 +3031,8 @@ the edges is not measured. **Next** and **Previous** go from one of these places
   and in by 0.25 m, or 1 m with Shift. **Left Edge** and **Right Edge** choose which one.
 - **Zoom In** and **Zoom Out** at the photo's corner, or a pinch, bring the track closer; drag anywhere off
   the edges to move about.
-- **Measure Again** reads the edges off the photo once more. It asks first when you have put some right by
-  hand, as those are replaced.
+- **Measure Again** reads the edges off the photo once more, with the laps of every session you have there by
+  now. It asks first when you have put some right by hand, as those are replaced.
 - **Remove Edges** takes them off the circuit: Replay goes back to its estimate, and Coaching to the lines
   alone. A project keeps the copy it has until you take that away too. The app does not measure
   them again until you ask it to.
@@ -3034,7 +3046,7 @@ Some things the app will not do by itself. Edges you have put right are never re
 already measured are not measured again because you came back for another day. Where a photo does not show the
 track clearly, or was taken before the circuit was built, it keeps no edges rather than guess. **Track Edges…**
 then says why, and you can drag Replay's estimate to where the tarmac ends: the parts you drag are kept. Each
-[configuration](#configurations-a-circuits-layouts) has edges of its own, measured from a session driven on it.
+[configuration](#configurations-a-circuits-layouts) has edges of its own, measured from the sessions driven on it.
 
 **Track Edges…** is there for every circuit the app knows with a lap of yours. Where the country's photos want
 [a key](#countries-that-want-a-key) and there is none, it says so and has the button to enter one, and where nobody has

@@ -5,7 +5,7 @@ import TelemetryKit
 /// What the app remembers of a configuration whose edges it does not have (#918), so that it does not
 /// measure the same laps on the same photo at every launch, nor bring back edges somebody took away.
 public struct EdgeNote: Codable, Equatable, Sendable {
-    /// The session and the photo that were tried.
+    /// The newest session and the photo that were tried.
     public var session: UUID?
     public var picture: String?
     /// Why they gave nothing; `nil` too for a reason a later build has and this one does not know.
@@ -38,40 +38,87 @@ public enum EdgeMeasurementPlan {
         /// `LogbookFilter.circuitKey`: the circuit and its configuration.
         public var key: String
         public var circuit: Circuit
-        /// The session whose laps they are measured along.
-        public var entry: LogbookEntry
+        /// The sessions whose laps they are measured from.
+        public var sessions: Sessions
         /// The photo's file, for the note when they cannot be.
         public var picture: String
     }
 
-    /// The configurations with a photo, a timed session and no edges. Each is measured from its own newest
-    /// session; one that was refused is not tried again, and nor are older ones, until another session or
+    /// A configuration's sessions, for its edges (#956): the one whose best lap they are measured along and shown
+    /// along, and those whose laps say with it where the car went.
+    public struct Sessions: Equatable, Sendable {
+        /// With the best lap here, of the sessions whose GPS is good enough to say.
+        public var reference: LogbookEntry
+        /// The others that count, the newest first.
+        public var others: [LogbookEntry]
+        /// The one added last of all that count: with another, edges that could not be measured are tried again.
+        public var newest: LogbookEntry
+        /// Whether their GPS says where the car went. Not when it is poor in every session here: there is then only the
+        /// `reference`, and nothing is taken for road because its laps went there.
+        public var areSound: Bool
+        /// Whether there is a better lap here, in a session that does not count for its poor GPS.
+        public var leaveOutTheBest: Bool
+    }
+
+    /// How many sessions' laps say where the car went, the newest. Each file is read again for it, a second or so of
+    /// work, and a few days' laps say as much as all of them.
+    public static let mostSessions = 12
+
+    /// The sessions at the configuration keyed `key`; `nil` for none with a timed lap. One whose GPS the Logbook rates
+    /// poor against `gps` (Settings ▸ GPS) counts for nothing here while another does not: a line metres off the road
+    /// finds edges that are not the road's.
+    public static func sessions(
+        at key: String, in entries: [LogbookEntry], gps: GPSQuality.Options = .init()
+    ) -> Sessions? {
+        let timed = entries.filter { isTimed($0) && LogbookFilter.circuitKey(of: $0) == key }
+        func best(of entries: [LogbookEntry]) -> LogbookEntry? {
+            entries.min { ($0.bestLap ?? .infinity) < ($1.bestLap ?? .infinity) }
+        }
+        let sound = timed.filter { $0.gpsCarriesCornerAdvice(gps) }
+        let counted = sound.isEmpty ? timed : sound
+        guard let reference = best(of: counted), let newest = counted.max(by: { $0.added < $1.added }) else {
+            return nil
+        }
+        let others = sound.filter { $0.id != reference.id }.sorted { $0.added > $1.added }
+        return Sessions(
+            reference: reference, others: Array(others.prefix(mostSessions - 1)), newest: newest,
+            areSound: !sound.isEmpty, leaveOutTheBest: best(of: timed)?.id != reference.id)
+    }
+
+    /// A course laid out at a venue is a place of its own each time (#552), not the circuit.
+    private static func isTimed(_ entry: LogbookEntry) -> Bool {
+        entry.course == nil && entry.bestLap != nil && entry.circuitID != nil
+    }
+
+    /// The configurations with a photo, a timed session and no edges. Each is measured from its own `sessions`, along the
+    /// newest of them when the GPS is poor in all; one that was refused is not tried again until another session or
     /// another photo comes. Edges that are there, measured or adjusted or somebody else's, are left alone.
     public static func due(
         in entries: [LogbookEntry], photos: [String: AerialPhotoRecord], notes: [String: EdgeNote],
-        hasEdges: (String) -> Bool
+        gps: GPSQuality.Options = .init(), hasEdges: (String) -> Bool
     ) -> [Due] {
-        // A course laid out at a venue is a place of its own each time (#552), not the circuit.
-        let timed = entries.filter { $0.course == nil && $0.bestLap != nil && $0.circuitID != nil }
-        return Dictionary(grouping: timed, by: LogbookFilter.circuitKey(of:)).compactMap { key, entries -> Due? in
+        Set(entries.filter(isTimed).map(LogbookFilter.circuitKey(of:))).compactMap { key -> Due? in
             guard let circuit = AerialPhotoPlan.circuit(forKey: key), let record = photos[circuit.id],
-                record.hasPhoto, let picture = record.picture,
-                let entry = entries.max(by: { $0.added < $1.added })
+                record.hasPhoto, let picture = record.picture, var sessions = sessions(at: key, in: entries, gps: gps)
             else { return nil }
             if let note = notes[key] {
-                guard !note.isRemoved, note.session != entry.id || note.picture != picture else { return nil }
+                guard !note.isRemoved, note.session != sessions.newest.id || note.picture != picture else { return nil }
             }
             guard !hasEdges(key) else { return nil }
-            return Due(key: key, circuit: circuit, entry: entry, picture: picture)
+            if !sessions.areSound { sessions.reference = sessions.newest }
+            return Due(key: key, circuit: circuit, sessions: sessions, picture: picture)
         }
-        .sorted { ($0.entry.added, $0.key) > ($1.entry.added, $1.key) }
+        .sorted { ($0.sessions.newest.added, $0.key) > ($1.sessions.newest.added, $1.key) }
     }
 
     /// Whether what came of measuring `due` is still wanted when it is done, by what is due `now`: not when
     /// somebody has removed the edges or drawn some meanwhile, or another session or photo has come, which is
     /// measured in its turn.
     public static func isWanted(_ due: Due, now: [Due]) -> Bool {
-        now.contains { $0.key == due.key && $0.entry.id == due.entry.id && $0.picture == due.picture }
+        now.contains {
+            $0.key == due.key && $0.picture == due.picture && $0.sessions.newest.id == due.sessions.newest.id
+                && $0.sessions.reference.id == due.sessions.reference.id
+        }
     }
 }
 
@@ -110,35 +157,5 @@ extension AerialPhotoStore {
             throw CocoaError(.fileReadCorruptFile)
         }
         return notes
-    }
-}
-
-extension EdgeMeasurement {
-    /// What the edges are measured along: a session's best lap, and with it every complete lap.
-    public struct Laps: Sendable {
-        public let reference: LapProfile
-        public let all: [LapProfile]
-
-        /// `nil` for a session with no complete lap, or none with a position.
-        public init?(of session: TelemetrySession) {
-            let complete = LapDeltas.demotingShortLaps(session.laps, distance: session[.distance])
-                .filter { $0.isComplete && $0.end != nil }
-            guard let best = LapDeltas.sessionBest(in: session) ?? complete.first,
-                let reference = LapProfile(lap: best, in: session), reference.hasPosition
-            else { return nil }
-            self.reference = reference
-            all = complete.compactMap { $0.number == best.number ? reference : LapProfile(lap: $0, in: session) }
-        }
-    }
-
-    /// The edges of the circuit in `photo` along a session's laps.
-    public static func measure(_ photo: AerialPhoto, along laps: Laps?, now: Date = Date()) -> Result<
-        TrackEdges, Refusal
-    > {
-        guard let laps else { return .failure(.noLap) }
-        guard let pixels = PicturePixels(photo.background.image) else { return .failure(.notCovered) }
-        return measure(
-            pixels, covering: photo.extent, credit: photo.record.credit, reference: laps.reference, laps: laps.all,
-            now: now)
     }
 }

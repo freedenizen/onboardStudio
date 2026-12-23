@@ -3,14 +3,18 @@ import ProjectModel
 import SwiftUI
 import TelemetryKit
 
-/// Which circuit and configuration to show the edges of, and the session whose best lap they are shown along.
+/// Which circuit and configuration to show the edges of, and the sessions whose laps they are shown along and measured
+/// from.
 struct TrackEdgesRequest: Identifiable {
     let id = UUID()
     /// `LogbookFilter.circuitKey`: the circuit and its configuration (#549).
     let key: String
     let title: String
-    let entry: LogbookEntry
+    let sessions: EdgeMeasurementPlan.Sessions
     let circuit: Circuit
+
+    /// The session whose best lap is drawn.
+    var entry: LogbookEntry { sessions.reference }
 }
 
 /// A circuit's edges on its aerial photo (#918), to look at where the measuring was not sure and to put right.
@@ -23,6 +27,8 @@ struct TrackEdgesSheet: View {
     let request: TrackEdgesRequest
     /// The session's file, read off the main thread; `nil` when it cannot be found or read.
     let load: () async -> TelemetrySession?
+    /// The laps of every session that says where the car went, for measuring the edges; `nil` when they cannot be read.
+    let loadLaps: () async -> EdgeMeasurement.Laps?
     /// Measures the edges and keeps them, when they would be measured by themselves in a moment.
     let measureIfDue: () async -> Void
     /// Asks for the circuit's photo and says what went wrong.
@@ -103,9 +109,11 @@ struct TrackEdgesSheet: View {
         // Nothing to drag, and nothing to say how to.
         if [.unreadable, .noLap, .noPhoto].contains(phase) { return "Where the track ends at \(request.title)." }
         let when = request.entry.date.map { " on \($0.formatted(date: .abbreviated, time: .omitted))" } ?? ""
-        return "\(request.title) from above, with your best lap here\(when). Drag an edge to where the tarmac ends, "
-            + "and the edge near it follows. From the keyboard, the left and right arrow keys go along the edge, "
-            + "and the up and down ones move it out and in, further with Shift."
+        // The lap drawn is then not the best the circuit's card names.
+        let leavingOut = request.sessions.leaveOutTheBest ? ", not counting sessions whose GPS is poor" : ""
+        return "\(request.title) from above, with your best lap here\(when)\(leavingOut). "
+            + "Drag an edge to where the tarmac ends, and the edge near it follows. From the keyboard, the left and "
+            + "right arrow keys go along the edge, and the up and down ones move it out and in, further with Shift."
     }
 
     @ViewBuilder private var content: some View {
@@ -119,14 +127,15 @@ struct TrackEdgesSheet: View {
             ContentUnavailableView(
                 "The Lap Cannot Be Read", systemImage: "doc.questionmark",
                 description: Text(
-                    "The file of the best session here is not where the logbook has it. Find it, or add the "
-                        + "session again, to see the edges along its lap.")
+                    "The file of the session with your best lap here is not where the logbook has it. Find it, or "
+                        + "add the session again, to see the edges along its lap.")
             )
             .frame(maxWidth: .infinity, minHeight: Self.contentHeight)
         case .noLap:
             ContentUnavailableView(
                 "No Lap to Draw", systemImage: "point.topleft.down.to.point.bottomright.curvepath",
-                description: Text("The best session here has no complete lap with a GPS trace to show the edges along.")
+                description: Text(
+                    "The session with your best lap here has no GPS trace of a complete lap to show the edges along.")
             )
             .frame(maxWidth: .infinity, minHeight: Self.contentHeight)
         case .noPhoto:
@@ -238,7 +247,7 @@ struct TrackEdgesSheet: View {
             if editor.isAdjustedByHand { isAskingToMeasure = true } else { measureAgain() }
         }
         .disabled(isMeasuring)
-        .help("Reads the edges off the photo once more, along your best lap here")
+        .help("Reads the edges off the photo once more, along the lap drawn on it")
         .accessibilityIdentifier("edges.measure")
         .confirmationDialog("Measure the edges again?", isPresented: $isAskingToMeasure) {
             Button("Measure Again", action: measureAgain)
@@ -337,7 +346,8 @@ extension TrackEdgesSheet {
         let ground = EdgeGround(photo: photo, laps: laps)
         if TrackLibrary.app.definition(id: request.key)?.edges == nil {
             phase = .measuring
-            let found = await Task.detached(priority: .userInitiated) { ground.measured().map(\.edges) }.value
+            let from = await loadLaps() ?? laps
+            let found = await Task.detached(priority: .userInitiated) { ground.measured(from: from).map(\.edges) }.value
             guard !Task.isCancelled else { return nil }
             keepMeasured(found)
         }
@@ -375,7 +385,8 @@ extension TrackEdgesSheet {
 
     private func measureOnceMore() async {
         guard let editor, let ground else { return }
-        let result = await Task.detached(priority: .userInitiated) { ground.measured() }.value
+        let from = await loadLaps() ?? ground.laps
+        let result = await Task.detached(priority: .userInitiated) { ground.measured(from: from) }.value
         guard !Task.isCancelled, !editor.isClosed else { return }
         switch result {
         case .success(let found): editor.replace(with: found.edges, offsets: found.offsets)
@@ -395,7 +406,7 @@ extension TrackEdgesSheet {
     }
 }
 
-/// A circuit's photo and the laps its edges are read along.
+/// A circuit's photo and the laps its edges are read along, of the session whose best is drawn.
 nonisolated struct EdgeGround: Sendable {
     let photo: AerialPhoto
     let laps: EdgeMeasurement.Laps
@@ -408,7 +419,10 @@ nonisolated struct EdgeGround: Sendable {
         EdgeOffsets.read(edges, reference: laps.reference, laps: laps.all)
     }
 
-    func measured() -> Result<(edges: TrackEdges, offsets: EdgeOffsets), EdgeMeasurement.Refusal> {
+    /// The edges measured `from` the laps of every session that counts.
+    func measured(
+        from laps: EdgeMeasurement.Laps
+    ) -> Result<(edges: TrackEdges, offsets: EdgeOffsets), EdgeMeasurement.Refusal> {
         EdgeMeasurement.measure(photo, along: laps).flatMap { edges in
             guard let offsets = offsets(of: edges) else { return .failure(.noLap) }
             return .success((edges, offsets))

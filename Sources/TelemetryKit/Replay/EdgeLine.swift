@@ -20,14 +20,17 @@ public struct EdgeLine: Sendable, Equatable {
     public let step: Double
     /// Whether the last station leads on to the first, as on a circuit and not on a hill climb.
     public let isClosed: Bool
-    /// `nil` where no two laps were near each other.
+    /// `nil` where no two laps were near each other, or not as many as it takes.
     public let driven: [Driven?]
 
     public var count: Int { points.count }
 
     /// The stations along `reference`, as many and as far apart as `TrackModel` has samples of it. `laps`
-    /// are the session's; one with a position that is no number is left out. `nil` without position.
-    public init?(reference: LapProfile, laps: [LapProfile], options: TrackModel.Options = TrackModel.Options()) {
+    /// say where the road was `driven`, wherever `agreeing` of them were near each other; one with a position that is no
+    /// number is left out. `nil` without position.
+    public init?(
+        reference: LapProfile, laps: [LapProfile], agreeing: Int = 2, options: TrackModel.Options = TrackModel.Options()
+    ) {
         guard Self.isSound(reference), let latitudes = reference.latitude, let longitudes = reference.longitude,
             reference.lengthMeters >= options.stepMeters * 4
         else { return nil }
@@ -42,7 +45,7 @@ public struct EdgeLine: Sendable, Equatable {
             of: laps.filter(Self.isSound), from: reference, at: distances, options: options)
         self.init(
             plane: plane, points: points, step: step,
-            driven: TrackModel.drivenTogether(offsets, options: options).map { span in
+            driven: TrackModel.drivenTogether(offsets, agreeing: agreeing, options: options).map { span in
                 span.map { Driven(left: -$0.left, right: $0.right) }
             })
     }

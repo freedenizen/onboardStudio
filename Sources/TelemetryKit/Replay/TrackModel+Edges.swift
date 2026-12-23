@@ -67,10 +67,11 @@ extension TrackModel {
         }
     }
 
-    /// The furthest of `sorted` either way that another is within `metres` of; `nil` when none is.
-    static func supported(_ sorted: [Double], within metres: Double) -> (low: Double, high: Double)? {
-        // In order, the nearest to one is next to it.
-        let near = zip(sorted, sorted.dropFirst()).filter { $1 - $0 <= metres }
+    /// The furthest of `sorted` either way that another is within `metres` of, or as many others as make `laps` of
+    /// them; `nil` when none is.
+    static func supported(_ sorted: [Double], within metres: Double, by laps: Int = 2) -> (low: Double, high: Double)? {
+        // In order, the nearest to one are next to it.
+        let near = zip(sorted, sorted.dropFirst(max(laps, 2) - 1)).filter { $1 - $0 <= metres }
         return near.first.flatMap { first in near.last.map { (first.0, $0.1) } }
     }
 

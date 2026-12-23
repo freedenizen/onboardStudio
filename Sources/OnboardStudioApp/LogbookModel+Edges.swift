@@ -30,7 +30,7 @@ extension LogbookModel {
     }
 
     private static func attempt(_ due: EdgeMeasurementPlan.Due) -> String {
-        "\(due.key)|\(due.entry.id)|\(due.picture)"
+        "\(due.key)|\(due.sessions.newest.id)|\(due.sessions.reference.id)|\(due.picture)"
     }
 
     private func edgesDue() -> [EdgeMeasurementPlan.Due] {
@@ -39,7 +39,7 @@ extension LogbookModel {
         guard !photos.isEmpty, let notes = AerialPhotoStore.app.edgeNotes() else { return [] }
         let edged = Set(trackDefinitions.filter { $0.edges != nil }.map(\.id))
         return EdgeMeasurementPlan.due(
-            in: entries, photos: photos, notes: notes, hasEdges: edged.contains)
+            in: entries, photos: photos, notes: notes, gps: .app, hasEdges: edged.contains)
     }
 
     /// Track Edges… opening on a configuration that is due: measured now, as it would have been by itself.
@@ -48,12 +48,11 @@ extension LogbookModel {
     }
 
     private func measure(_ due: EdgeMeasurementPlan.Due) async {
-        let (tracks, store, read) = (TrackLibrary.app, AerialPhotoStore.app, sessions[due.entry.id])
+        let (tracks, store) = (TrackLibrary.app, AerialPhotoStore.app)
+        let laps = await edgeLaps(of: due.sessions, priority: .utility)
         let found = await Task.detached(priority: .utility) { () -> Result<TrackEdges, EdgeMeasurement.Refusal>? in
-            guard let photo = store.photo(for: due.circuit.id),
-                let session = read ?? LogbookReferences.load(due.entry, tracks: tracks)
-            else { return nil }
-            return EdgeMeasurement.measure(photo, along: EdgeMeasurement.Laps(of: session))
+            guard let laps, let photo = store.photo(for: due.circuit.id) else { return nil }
+            return laps.flatMap { EdgeMeasurement.measure(photo, along: $0) }
         }.value
         // Somebody may have removed the edges, drawn some or added a session while these were being measured.
         guard EdgeMeasurementPlan.isWanted(due, now: edgesDue()) else { return }
@@ -64,9 +63,24 @@ extension LogbookModel {
             try? tracks.setEdges(edges, id: due.key) { Self.definition(for: due.key) }
             try? store.setEdgeNote(nil, for: due.key)
         case .failure(let refusal):
-            let note = EdgeNote(session: due.entry.id, picture: due.picture, refusal: refusal)
+            let note = EdgeNote(session: due.sessions.newest.id, picture: due.picture, refusal: refusal)
             try? store.setEdgeNote(note, for: due.key)
         }
+    }
+
+    /// The laps the edges are measured from (#956): each file read once, away from the main thread, unless the Logbook
+    /// holds the session already or these were the last asked for. `nil` when none could be read.
+    func edgeLaps(of sessions: EdgeMeasurementPlan.Sessions, priority: TaskPriority = .userInitiated) async
+        -> Result<EdgeMeasurement.Laps, EdgeMeasurement.Refusal>?
+    {
+        if let edgeLaps, edgeLaps.sessions == sessions { return .success(edgeLaps.laps) }
+        let ids = Set(([sessions.reference] + sessions.others).map(\.id))
+        let (tracks, held) = (TrackLibrary.app, self.sessions.filter { ids.contains($0.key) })
+        let read = await Task.detached(priority: priority) {
+            EdgeMeasurement.Laps.read(sessions) { held[$0.id] ?? LogbookReferences.load($0, tracks: tracks) }
+        }.value
+        if case .success(let laps) = read { edgeLaps = (sessions, laps) }
+        return read
     }
 
     /// Whether edges measured on a satellite picture (#942) are to be kept without anybody saying so, as those
@@ -76,16 +90,19 @@ extension LogbookModel {
         return notes[key]?.isRemoved != true && TrackLibrary.app.definition(id: key)?.edges == nil
     }
 
-    /// Track Edges… has measured the configuration keyed `key` on a satellite picture, along `entry`'s best lap: what
+    /// Track Edges… has measured the configuration keyed `key` on a satellite picture, from the laps of `sessions`: what
     /// it found is kept, or why it found nothing. The picture is not.
-    func keepMeasured(_ found: Result<TrackEdges, EdgeMeasurement.Refusal>, at key: String, along entry: LogbookEntry) {
+    func keepMeasured(
+        _ found: Result<TrackEdges, EdgeMeasurement.Refusal>, at key: String,
+        from sessions: EdgeMeasurementPlan.Sessions
+    ) {
         guard wantsMeasured(at: key) else { return }
         switch found {
         case .success(let edges):
             try? TrackLibrary.app.setEdges(edges, id: key) { Self.definition(for: key) }
             try? AerialPhotoStore.app.setEdgeNote(nil, for: key)
         case .failure(let refusal):
-            try? AerialPhotoStore.app.setEdgeNote(EdgeNote(session: entry.id, refusal: refusal), for: key)
+            try? AerialPhotoStore.app.setEdgeNote(EdgeNote(session: sessions.newest.id, refusal: refusal), for: key)
         }
     }
 

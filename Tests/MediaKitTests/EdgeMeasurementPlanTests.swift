@@ -40,7 +40,8 @@ struct EdgeMeasurementPlanTests {
     @Test func aPhotoAndASessionAndNoEdgesAreMeasured() throws {
         let entries = [Self.entry(Self.sonoma, added: 1), Self.entry(Self.sonoma, added: 2)]
         let due = try Self.due(entries)
-        #expect(due.map(\.key) == [Self.sonoma] && due.first?.entry == entries[1] && due.first?.picture == "a.jpg")
+        #expect(due.map(\.key) == [Self.sonoma] && due.first?.picture == "a.jpg")
+        #expect(due.first?.sessions.newest == entries[1])
         #expect(try Self.due(entries, photos: [:]).isEmpty && Self.due(entries, photos: Self.photo(nil)).isEmpty)
         // No lap to measure along, and places nobody has a photo of.
         #expect(try Self.due([Self.entry(Self.sonoma, added: 1, best: nil)]).isEmpty)
@@ -59,7 +60,8 @@ struct EdgeMeasurementPlanTests {
         let club = Self.entry(Self.sonoma, "Club", added: 5)
         let key = LogbookFilter.circuitKey(of: club)
         let full = Self.entry(Self.sonoma, added: 3)
-        #expect(try Self.due([full, club]).map(\.entry) == [club, full])
+        #expect(try Self.due([full, club]).map(\.sessions.reference) == [club, full])
+        #expect(try Self.due([full, club]).allSatisfy(\.sessions.others.isEmpty))
         #expect(try Self.due([full, club], edges: [Self.sonoma]).map(\.key) == [key])
     }
 
@@ -69,8 +71,9 @@ struct EdgeMeasurementPlanTests {
         let notes = [Self.sonoma: EdgeNote(session: tried.id, picture: "a.jpg", refusal: .unclear)]
         #expect(try Self.due([older, tried], notes: notes).isEmpty, "nor is an older session tried in its place")
         let newer = Self.entry(Self.sonoma, added: 6)
-        #expect(try Self.due([older, tried, newer], notes: notes).map(\.entry) == [newer])
-        #expect(try Self.due([older, tried], photos: Self.photo("b.jpg"), notes: notes).map(\.entry) == [tried])
+        #expect(try Self.due([older, tried, newer], notes: notes).map(\.sessions.newest) == [newer])
+        #expect(
+            try Self.due([older, tried], photos: Self.photo("b.jpg"), notes: notes).map(\.sessions.newest) == [tried])
     }
 
     @Test func removedEdgesDoNotComeBackByThemselves() throws {
@@ -109,7 +112,7 @@ struct EdgeMeasurementPlanTests {
             #expect(notes[Self.sonoma] == EdgeNote(session: tried.id, picture: "a.jpg", refusal: nil))
             #expect(try Self.due([tried], notes: notes).isEmpty, "refused, whatever the reason was")
             let newer = Self.entry(Self.sonoma, added: 6)
-            #expect(try Self.due([tried, newer], notes: notes).map(\.entry) == [newer])
+            #expect(try Self.due([tried, newer], notes: notes).map(\.sessions.newest) == [newer])
             try store.setEdgeNote(EdgeNote(isRemoved: true), for: "Q9")
             try store.setEdgeNote(nil, for: "Q1")
             let kept = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])

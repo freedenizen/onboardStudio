@@ -9,11 +9,10 @@ extension LogbookWindow {
     /// Opens Track Edges… for the circuit and configuration keyed `key`; `nil` at a place that is no circuit the
     /// app knows, or with no lap there to show them along. What the card's button and Session ▸ Track Edges… call.
     func trackEdges(at key: String, title: String) -> (() -> Void)? {
-        // A course laid out at a venue is not the circuit, whose edges these are (#552).
         guard let circuit = AerialPhotoPlan.circuit(forKey: key),
-            let entry = namingSource(at: key), entry.course == nil
+            let sessions = EdgeMeasurementPlan.sessions(at: key, in: model.entries, gps: .app)
         else { return nil }
-        return { model.trackEdges = TrackEdgesRequest(key: key, title: title, entry: entry, circuit: circuit) }
+        return { model.trackEdges = TrackEdgesRequest(key: key, title: title, sessions: sessions, circuit: circuit) }
     }
 
     /// The circuit on show, as Session ▸ Name Turns… has it.
@@ -26,10 +25,11 @@ extension LogbookWindow {
     func trackEdgesSheet(_ request: TrackEdgesRequest) -> some View {
         TrackEdgesSheet(
             request: request, load: { await model.session(for: request.entry) },
+            loadLaps: { try? await model.edgeLaps(of: request.sessions)?.get() },
             measureIfDue: { await model.measureEdgesIfDue(at: request.key) },
             getPhoto: { await model.getAerialPhoto(of: request.circuit) },
             getPicture: { try await model.measuringPicture(of: request.circuit, showing: request.entry) },
-            keepMeasured: { model.keepMeasured($0, at: request.key, along: request.entry) },
+            keepMeasured: { model.keepMeasured($0, at: request.key, from: request.sessions) },
             save: { model.saveTrackEdges($0, for: request.key, undo: undoManager) })
     }
 }
