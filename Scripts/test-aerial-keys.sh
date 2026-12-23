@@ -5,7 +5,8 @@
 #   Scripts/test-aerial-keys.sh               # Denmark, Finland and New Zealand
 #   Scripts/test-aerial-keys.sh --companies   # Mapbox and MapTiler too
 #
-# The keys are read by the tests themselves, from ONBOARD_AERIAL_KEY_* or from
+# These are the only runs that ask: ONBOARD_AERIAL_ASK=1, which this sets for its one `swift test`, is what has the
+# tests look for keys at all. They read the keys themselves, from ONBOARD_AERIAL_KEY_* or from
 # ~/.config/onboard-studio/aerial-photo-keys.env (ONBOARD_AERIAL_KEYS_FILE names another). This script does not
 # read that file and puts nothing of it in the environment.
 #
@@ -26,8 +27,9 @@ esac
 
 swift build --build-tests
 status=0
-# The slash keeps out the suite beside it, whose made-up failures print lines like these.
-said="$(ONBOARD_AERIAL_ASK_COMPANIES="$ask" swift test --skip-build --filter 'MediaKitTests\.RealAerialKeysTests/' 2>&1)" || status=$?
+# The slash keeps out the suites beside it in the file, which ask nobody.
+said="$(ONBOARD_AERIAL_ASK=1 ONBOARD_AERIAL_ASK_COMPANIES="$ask" \
+  swift test --skip-build --filter 'MediaKitTests\.RealAerialKeysTests/' 2>&1)" || status=$?
 
 echo
 line() { # the publisher, and its test
@@ -36,7 +38,7 @@ line() { # the publisher, and its test
   if [ -z "$found" ]; then
     found="$(sed -n "s/^.*Test $2() skipped: \"\(.*\)\".*$/skipped (\1)/p" <<<"$said" | head -1)"
   fi
-  echo "$1: ${found:-nothing was said; run swift test --filter RealAerialKeysTests}"
+  echo "$1: ${found:-nothing was said; the tests may not have run}"
 }
 line Denmark denmark
 line Finland finland

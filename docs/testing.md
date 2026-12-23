@@ -93,6 +93,10 @@ Scripts/test-aerial-keys.sh               # Denmark, Finland and New Zealand
 Scripts/test-aerial-keys.sh --companies   # Mapbox and MapTiler too
 ```
 
+Nothing else asks them. The script sets `ONBOARD_AERIAL_ASK=1` for its one run; without that, `swift test` and
+`Scripts/test.sh` neither open the file of keys nor look for keys in the environment, and the five tests are skipped with
+the script's name as the reason.
+
 It prints a line for each: *works, and a picture of … pixels was read*, *refused*, *no requests left on the account*,
 *no answer …*, or *skipped* with the reason. It fails when one that was asked did not both take its key and send a picture.
 
@@ -114,16 +118,13 @@ file, and `ONBOARD_AERIAL_KEYS_FILE` names another file.
 metres of a well-known square, never a circuit: a handful of requests to each. A government's photo goes through a temporary
 store that is removed; a company's is never on disk.
 
-**Mapbox and MapTiler are asked only when you say so**, with `--companies` or `ONBOARD_AERIAL_ASK_COMPANIES=1`. Their
-terms allow requests a person asked for and no automated ones, and the requests count on your account. Keep that switch
-out of loops, hooks and CI.
+**Mapbox and MapTiler are asked only when you say so**, with `--companies` (`ONBOARD_AERIAL_ASK_COMPANIES=1`, on top
+of the first switch). Their terms allow requests a person asked for and no automated ones, and the requests count on your
+account. Keep that switch out of loops, hooks and CI.
 
 **Keys stay out of sight.** No test's name, message or error has a key or an address in it, and
-`RealAerialKeysPrivacyTests` holds them to that with a made-up one. It makes a test fail on purpose to read what is
-printed, so a run that passes ends with *2 known issues*. The script does not read the file: the tests do.
-
-`Scripts/test.sh` sets the file aside, so everyday runs ask nobody. A plain `swift test` does read it and asks the three
-governments. CI has no keys: there the five tests are skipped.
+`RealAerialKeysPrivacyTests` holds them to that with a made-up one, on every run. The script does not read the file: the
+tests do. CI has no keys and never sets the switch.
 
 ### UI tests (XCUITest)
 

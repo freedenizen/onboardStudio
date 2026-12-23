@@ -8,6 +8,9 @@ import Testing
 
 /// Where the developer's own keys are for the tests that ask the real publishers (#951): the environment, else a file
 /// outside the repository. A key goes from there into an `AerialPhotoKey`, which prints as "a key", and nowhere else.
+///
+/// Nobody looks for them, and nobody is asked, until a run says so: `swift test` is run many times a day, by people and
+/// by programs, on Macs that have the keys.
 struct RealAerialKeys: Sendable {
     /// The variable of each source, in the environment and in the file, by the source's id.
     static let names = [
@@ -18,17 +21,27 @@ struct RealAerialKeys: Sendable {
         AerialPhotoSource.mapTiler.id: "ONBOARD_AERIAL_KEY_MAPTILER",
     ]
     static let fileName = "ONBOARD_AERIAL_KEYS_FILE"
-    /// Mapbox and MapTiler allow requests that a person asked for and no automated ones, so a key alone does not have
-    /// them asked: whoever runs the tests says so each time.
+    /// Set to 1 by `Scripts/test-aerial-keys.sh`, for its one run. Without it no key is looked for anywhere.
+    static let ask = "ONBOARD_AERIAL_ASK"
+    /// Mapbox and MapTiler allow requests that a person asked for and no automated ones, so that switch does not have
+    /// them asked: whoever runs the tests says so each time, on top of it.
     static let askCompanies = "ONBOARD_AERIAL_ASK_COMPANIES"
 
     private let keys: [String: AerialPhotoKey]
+    private let mayAsk: Bool
     private let mayAskCompanies: Bool
 
-    init(environment: [String: String] = ProcessInfo.processInfo.environment) {
+    init(
+        environment: [String: String] = ProcessInfo.processInfo.environment,
+        read: (String) -> String? = { try? String(contentsOfFile: $0, encoding: .utf8) }
+    ) {
+        mayAsk = environment[Self.ask] == "1"
+        guard mayAsk else {
+            (keys, mayAskCompanies) = ([:], false)
+            return
+        }
         let path = environment[Self.fileName] ?? "~/.config/onboard-studio/aerial-photo-keys.env"
-        let file = (try? String(contentsOfFile: (path as NSString).expandingTildeInPath, encoding: .utf8)) ?? ""
-        let kept = Self.values(in: file)
+        let kept = Self.values(in: read((path as NSString).expandingTildeInPath) ?? "")
         keys = Self.names.compactMapValues { name in
             AerialPhotoKey(environment[name] ?? "") ?? AerialPhotoKey(kept[name] ?? "")
         }
@@ -54,6 +67,7 @@ struct RealAerialKeys: Sendable {
 
     /// Why `source` is not asked, for the test that is skipped.
     func reason(for source: AerialPhotoSource) -> Comment {
+        guard mayAsk else { return "nobody is asked unless you say so: run Scripts/test-aerial-keys.sh" }
         guard keys[source.id] != nil else { return "no key: \(Self.names[source.id] ?? "") is empty" }
         return "not asked: its terms want a person to ask, so set \(Self.askCompanies)=1"
     }
@@ -87,17 +101,25 @@ struct RealAerialAnswer: Equatable, Sendable {
         return "aerial key, \(place): \(words) (\(requests) request\(requests == 1 ? "" : "s"))"
     }
 
-    /// What is expected of a publisher whose key is right. Only words made here are in what a failure prints.
-    func expectAPicture(sourceLocation: SourceLocation = #_sourceLocation) {
-        let (check, picture, line) = (check, picture, line)
-        #expect(check == .works, "\(line)", sourceLocation: sourceLocation)
-        if check == .works {
-            var isRead = false
-            if case .read(let width, let height) = picture { isRead = width > 20 && height > 20 }
-            #expect(isRead, "\(line)", sourceLocation: sourceLocation)
+    /// What is wrong with it for a publisher whose key is right, in the words a failed test prints; nothing when the key
+    /// was taken and a picture was read.
+    var shortcomings: [String] {
+        var found: [String] = []
+        switch picture {
+        case .read(let width, let height) where check == .works:
+            if min(width, height) <= 20 { found.append("\(line), which is too small") }
+        default: found.append(line)
         }
         // One for the check, and the few tiles a square is on, each asked for twice at the most.
-        #expect(requests <= 13, "\(line)", sourceLocation: sourceLocation)
+        if requests > 13 { found.append("\(line), which is too many") }
+        return found
+    }
+
+    /// Fails the test with the shortcomings. A failed `#expect` prints its own source and the values in it beside the
+    /// comment, so the one value in it is made here: never the answer, a request, an error or a key.
+    func expectAPicture(sourceLocation: SourceLocation = #_sourceLocation) {
+        let said = shortcomings.joined(separator: "; ")
+        #expect(said.isEmpty, "\(said)", sourceLocation: sourceLocation)
     }
 }
 
@@ -162,8 +184,8 @@ struct RealAerialQuestion: Sendable {
     }
 }
 
-/// #951: the real publishers, asked with the developer's own keys. Each test is skipped where there is no key, as in
-/// CI. `Scripts/test-aerial-keys.sh` runs them, and `docs/testing.md` says where the keys go.
+/// #951: the real publishers, asked with the developer's own keys. Each test is skipped unless
+/// `Scripts/test-aerial-keys.sh` runs it and there is a key; `docs/testing.md` says where the keys go.
 ///
 /// What is asked for is a square everybody knows, a hundred metres of it, and never a circuit.
 @Suite("The real publishers of aerial photos, with real keys (#951)", .serialized, .timeLimit(.minutes(5)))
@@ -249,6 +271,34 @@ struct RealAerialKeysPrivacyTests {
         #expect(Set(RealAerialKeys.names.values).count == RealAerialKeys.names.count)
     }
 
+    /// With a key for everybody in the environment and in a file: the file is not opened, and no test has a key.
+    @Test(arguments: [nil, "", "0", "yes"])
+    func nobodyIsAskedUntilSomebodySaysSo(said: String?) {
+        var environment = Dictionary(uniqueKeysWithValues: RealAerialKeys.names.values.map { ($0, Self.secret) })
+        environment[RealAerialKeys.fileName] = "/a/file/of/keys"
+        environment[RealAerialKeys.askCompanies] = "1"
+        environment[RealAerialKeys.ask] = said
+        var opened: [String] = []
+        let quiet = RealAerialKeys(environment: environment) { path in
+            opened.append(path)
+            return nil
+        }
+        #expect(opened.isEmpty)
+        #expect(AerialPhotoSource.keyed.allSatisfy { quiet[$0] == nil })
+        #expect(
+            AerialPhotoSource.keyed.allSatisfy {
+                quiet.reason(for: $0).rawValue.contains("Scripts/test-aerial-keys.sh")
+            })
+
+        environment[RealAerialKeys.ask] = "1"
+        let asking = RealAerialKeys(environment: environment) { path in
+            opened.append(path)
+            return nil
+        }
+        #expect(opened == ["/a/file/of/keys"])
+        #expect(AerialPhotoSource.keyed.allSatisfy { asking[$0] != nil })
+    }
+
     @Test func theEnvironmentComesBeforeTheFile() throws {
         let file = FileManager.default.temporaryDirectory.appending(path: "keys-\(UUID().uuidString).env")
         defer { try? FileManager.default.removeItem(at: file) }
@@ -259,7 +309,7 @@ struct RealAerialKeysPrivacyTests {
         export ONBOARD_AERIAL_KEY_MAPBOX="quoted"
         ONBOARD_AERIAL_KEY_MAPTILER = 'spaced'
         """.write(to: file, atomically: true, encoding: .utf8)
-        var environment = [RealAerialKeys.fileName: file.path]
+        var environment = [RealAerialKeys.fileName: file.path, RealAerialKeys.ask: "1"]
         let some = RealAerialKeys(environment: environment)
         #expect(some[.denmark] == nil && some[.newZealand] == nil)
         #expect(some[.finland] == AerialPhotoKey("from=file"))
@@ -275,7 +325,9 @@ struct RealAerialKeysPrivacyTests {
         #expect(all[.finland] == AerialPhotoKey("from-environment"))
         #expect(all[.mapbox] == AerialPhotoKey("quoted") && all[.mapTiler] == AerialPhotoKey("spaced"))
 
-        let none = RealAerialKeys(environment: [RealAerialKeys.fileName: "/dev/null", RealAerialKeys.askCompanies: "1"])
+        let none = RealAerialKeys(environment: [
+            RealAerialKeys.fileName: "/dev/null", RealAerialKeys.ask: "1", RealAerialKeys.askCompanies: "1",
+        ])
         #expect(AerialPhotoSource.keyed.allSatisfy { none[$0] == nil })
     }
 
@@ -291,14 +343,29 @@ struct RealAerialKeysPrivacyTests {
         return await question.answer(around: RealAerialKeysTests.square(51.508, -0.1281))
     }
 
+    /// The line, the words a failed test prints and the answer they are made of, for each way a publisher can fail.
     @Test(arguments: AerialPhotoSource.keyed.map(\.id))
-    func whatIsSaidOfAPublisherHasNoKey(id: String) async throws {
+    func whatAFailedTestPrintsHasNoKey(id: String) async throws {
         let source = try #require(AerialPhotoSource.named(id))
         for failing in try FailingPublisher.ways(of: source) {
             let answer = try await Self.answer(of: source, failing: failing)
             #expect(answer.line.contains(source.place) && answer.line.contains(failing.says), "\(answer.line)")
-            #expect(!Self.has("\(answer.line) \(answer)") && !"\(answer)".contains("https://"))
+            #expect(answer.shortcomings == [answer.line])
+            let words = "\(answer.shortcomings) \(answer) \(String(reflecting: answer))"
+            #expect(!Self.has(words) && !words.contains("://"))
         }
+    }
+
+    @Test func aPictureTooSmallAndTooManyRequestsFallShort() {
+        func shortcomings(_ width: Int, _ height: Int, requests: Int) -> Int {
+            RealAerialAnswer(
+                place: "Denmark", check: .works, picture: .read(width: width, height: height), requests: requests
+            ).shortcomings.count
+        }
+        #expect(shortcomings(300, 200, requests: 13) == 0)
+        #expect(shortcomings(300, 1, requests: 2) == 1)
+        #expect(shortcomings(300, 200, requests: 14) == 1)
+        #expect(shortcomings(1, 1, requests: 14) == 2)
     }
 
     /// With a publisher that answers as it should the same way of asking says so, in few requests, and leaves nothing.
@@ -315,25 +382,7 @@ struct RealAerialKeysPrivacyTests {
             of: source, failing: .init(check: good, tile: { _ in (tile, 200) }, says: "works, and a picture"),
             below: folder)
         #expect(answer.line.contains("works, and a picture"), "\(answer.line)")
-        answer.expectAPicture()
+        #expect(answer.shortcomings.isEmpty)
         #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path).isEmpty)
-    }
-
-    /// The failed expectation itself, recorded as known issues and looked through: of Denmark's, whose key is in the
-    /// address, when it is refused and when the error names the address.
-    @Test func whatAFailedTestPrintsHasNoKey() async throws {
-        for failing in try FailingPublisher.ways(of: .denmark).prefix(2) {
-            let answer = try await Self.answer(of: .denmark, failing: failing)
-            let said = Mutex<[String]>([])
-            withKnownIssue("A key that does not work, to see what is printed") {
-                answer.expectAPicture()
-            } matching: { issue in
-                said.withLock { $0.append("\(issue) \(String(reflecting: issue)) \(issue.comments)") }
-                return true
-            }
-            let words = said.withLock { $0.joined() }
-            #expect(words.contains("aerial key, Denmark: \(failing.says)"))
-            #expect(!Self.has(words) && !words.contains("https://"))
-        }
     }
 }
