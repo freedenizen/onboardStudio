@@ -7,7 +7,8 @@ and the app reads it off by itself, but a shadow, a tree or a paddock beside the
    circuit in the sidebar. Once its aerial photo is there the card says *Track edges measured from the aerial photo; 3
    stretches to check.*
 2. Click **Track Edges…** on the card, or choose **Session ▸ Track Edges…**. The photo is shown with your
-   best lap there and both edges. Edges that are sure are whole lines, stretches to check are dashed.
+   best lap there, the one the edges are measured along, and both edges. A session whose GPS is rated Poor does not
+   count while there is another; if every one is, it is the best lap of them all. Edges that are sure are whole lines, stretches to check are dashed.
 3. Press **Next**. The map goes to a stretch to check and selects the middle of it.
 4. Put it right: drag the edge to where the tarmac ends, or press ↑ and ↓ to move it out and in, further with
    Shift. The edge either side follows, and there is one stretch less to check. If it was right as it was, press

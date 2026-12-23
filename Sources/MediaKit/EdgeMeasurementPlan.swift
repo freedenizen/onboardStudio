@@ -5,7 +5,7 @@ import TelemetryKit
 /// What the app remembers of a configuration whose edges it does not have (#918), so that it does not
 /// measure the same laps on the same photo at every launch, nor bring back edges somebody took away.
 public struct EdgeNote: Codable, Equatable, Sendable {
-    /// The newest session and the photo that were tried.
+    /// The newest session that had a say, and the photo, that were tried.
     public var session: UUID?
     public var picture: String?
     /// Why they gave nothing; `nil` too for a reason a later build has and this one does not know.
@@ -55,13 +55,15 @@ public enum EdgeMeasurementPlan {
     }
 
     /// A configuration's sessions, for its edges (#956): the one whose best lap they are measured along and shown
-    /// along, and those whose laps say with it where the car went.
+    /// along, and those whose laps say with it where the car went. The one answer to both, however they come to be
+    /// measured: by themselves (`due`), or in Track Edges… (#963).
     public struct Sessions: Equatable, Sendable {
-        /// With the best lap here, of the sessions whose GPS is good enough to say.
+        /// With the best lap here, of the sessions whose GPS is good enough to say, or of them all where none is.
         public var reference: LogbookEntry
         /// The others that count, the newest first.
         public var others: [LogbookEntry]
-        /// The one added last of all that count: with another, edges that could not be measured are tried again.
+        /// The one added last of all that have a say, so the `reference` where no GPS is sound: with another, edges that
+        /// could not be measured are tried again.
         public var newest: LogbookEntry
         /// Whether their GPS says where the car went. Not when it is poor in every session here: there is then only the
         /// `reference`, and nothing is taken for road because its laps went there.
@@ -81,7 +83,8 @@ public enum EdgeMeasurementPlan {
 
     /// The sessions at the configuration keyed `key`; `nil` for none with a timed lap. One whose GPS the Logbook rates
     /// poor against `gps` (Settings ▸ GPS) counts for nothing here while another does not: a line metres off the road
-    /// finds edges that are not the road's.
+    /// finds edges that are not the road's. Where all are poor there is only the one with the best lap: it is what the
+    /// sheet draws, and it does not change with every day added, as the newest does, while edges once kept stay.
     public static func sessions(
         at key: String, in entries: [LogbookEntry], gps: GPSQuality.Options = .init()
     ) -> Sessions? {
@@ -90,10 +93,8 @@ public enum EdgeMeasurementPlan {
             entries.min { ($0.bestLap ?? .infinity) < ($1.bestLap ?? .infinity) }
         }
         let sound = timed.filter { $0.gpsCarriesCornerAdvice(gps) }
-        let counted = sound.isEmpty ? timed : sound
-        guard let reference = best(of: counted), let newest = counted.max(by: { $0.added < $1.added }) else {
-            return nil
-        }
+        guard let reference = best(of: sound) ?? best(of: timed) else { return nil }
+        let newest = sound.max { $0.added < $1.added } ?? reference
         let others = sound.sorted { $0.added > $1.added }.prefix(mostSessions).filter { $0.id != reference.id }
         return Sessions(
             reference: reference, others: others, newest: newest,
@@ -105,22 +106,20 @@ public enum EdgeMeasurementPlan {
         entry.course == nil && entry.bestLap != nil && entry.circuitID != nil
     }
 
-    /// The configurations with a photo, a timed session and no edges. Each is measured from its own `sessions`, along the
-    /// newest of them when the GPS is poor in all; one that was refused is not tried again until another session or
-    /// another photo comes. Edges that are there, measured or adjusted or somebody else's, are left alone.
+    /// The configurations with a photo, a timed session and no edges. Each is measured from its own `sessions`; one
+    /// that was refused is not tried again until another session with a say or another photo comes. Edges that are there, measured or adjusted or somebody else's, are left alone.
     public static func due(
         in entries: [LogbookEntry], photos: [String: AerialPhotoRecord], notes: [String: EdgeNote],
         gps: GPSQuality.Options = .init(), hasEdges: (String) -> Bool
     ) -> [Due] {
         Set(entries.filter(isTimed).map(LogbookFilter.circuitKey(of:))).compactMap { key -> Due? in
             guard let circuit = AerialPhotoPlan.circuit(forKey: key), let record = photos[circuit.id],
-                record.hasPhoto, let picture = record.picture, var sessions = sessions(at: key, in: entries, gps: gps)
+                record.hasPhoto, let picture = record.picture, let sessions = sessions(at: key, in: entries, gps: gps)
             else { return nil }
             if let note = notes[key] {
                 guard !note.isRemoved, note.session != sessions.newest.id || note.picture != picture else { return nil }
             }
             guard !hasEdges(key) else { return nil }
-            if !sessions.areSound { sessions.reference = sessions.newest }
             return Due(key: key, circuit: circuit, sessions: sessions, picture: picture)
         }
         .sorted { ($0.sessions.newest.added, $0.key) > ($1.sessions.newest.added, $1.key) }
