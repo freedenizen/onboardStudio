@@ -23,6 +23,13 @@ struct SettingsView: View {
     @Environment(YouTubeModel.self) private var youtube
 
     var body: some View {
+        ScrollViewReader { form in
+            settings.showsWantedKey(in: form)
+        }
+        .frame(width: 480, height: 560)
+    }
+
+    private var settings: some View {
         Form {
             Section("Export") {
                 Picker("Default preset", selection: $defaultExportPreset) {
@@ -139,13 +146,15 @@ struct SettingsView: View {
                             + "rounded outward to about 100 m, is sent to that country's mapping agency; in "
                             + "Germany and Belgium to those of the parts it may be in, one after another until one "
                             + "has the photo. No lap times and no positions along the laps are sent, and nothing about "
-                            + "you, the car or the files. The photo is kept on this Mac."
+                            + "you, the car or the files. The photo is kept on this Mac. Countries that want a "
+                            + "key of yours are asked only once you have entered one, below."
                     )
                     .fixedSize(horizontal: false, vertical: true)
                     AerialPhotoSourceList()
                 }
                 .font(.caption).foregroundStyle(.secondary)
             }
+            AerialPhotoKeySettings()
             GPSThresholdSettings()
             Section("Updates") {
                 Toggle("Check for updates automatically", isOn: automaticUpdates)
@@ -153,7 +162,6 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 480, height: 560)
     }
 
     var automaticUpdates: Binding<Bool> {

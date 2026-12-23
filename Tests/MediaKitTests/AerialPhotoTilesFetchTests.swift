@@ -316,7 +316,8 @@ extension AerialPhotoTilesFetchTests {
             let load = most.fetcher(store).load
             let other = next.fetcher(store).load
             let both = AerialPhotoFetcher(store: store, pause: .zero) { url in
-                url.host() == "next.example.com" ? try await other(url) : try await load(url)
+                url.host() == "next.example.com"
+                    ? try await other(URLRequest(url: url)) : try await load(URLRequest(url: url))
             }
             #expect(try await both.fetch(Self.box, for: "Q3", from: sources).source == "next")
         }
@@ -396,7 +397,7 @@ extension AerialPhotoTilesFetchTests {
             let first = Date(timeIntervalSince1970: 1_781_395_200)
             let part = Sources.Services(["part": .from(4.5425)]).fetcher(store).load
             let fetcher = AerialPhotoFetcher(store: store, pause: .zero) { url in
-                url.host() == "part.example.com" ? try await part(url) : (Data(), 500)
+                url.host() == "part.example.com" ? try await part(URLRequest(url: url)) : (Data(), 500)
             }
             let record = try await fetcher.fetch(
                 Self.box, for: "Q1", from: [Self.source(), Sources.source("part")], now: first)

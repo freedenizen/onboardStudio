@@ -6,7 +6,8 @@ the circuit the cars were, although a public photo of nearly every circuit in th
 1. Add a session driven at a circuit in the United States to the Logbook, or in another of the countries the
    user guide lists under *Where the photos come from*.
 2. Choose the circuit in the sidebar. Its card says *Aerial photo: USGS NAIP* and the year it was taken, or
-   the credit of the country's own agency. In a country with no open photos it says that instead.
+   the credit of the country's own agency. In a country with no open photos it says that instead, and in one
+   that wants a key, [that](J90-get-photos-with-a-key.md).
 3. Select the session and choose **Replay…**. The road lies on the photo, over the road's own hills, and
    under the map a line says whose photo it is.
 4. Click **Aerial Photo** in the toolbar: the plain ground is back and the line is gone. Click it again

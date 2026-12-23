@@ -354,21 +354,29 @@ private struct TrackEdgesPhotoOffer: View {
     let get: () async -> String?
     @State private var problem: String?
 
+    private var keys: AerialPhotoPlan.Keys { AerialPhotoKeys.shared.known }
+    private var record: AerialPhotoRecord? { AerialPhotos.shared.records[circuit.id] }
+
     var body: some View {
         ContentUnavailableView {
             Label("No Aerial Photo Yet", systemImage: "photo")
         } description: {
-            Text(problem ?? AerialPhotoPlan.whyNoPhoto(of: circuit, record: AerialPhotos.shared.records[circuit.id]))
+            Text(problem ?? AerialPhotoPlan.whyNoPhoto(of: circuit, record: record, keys: keys))
                 .accessibilityIdentifier("edges.noPhoto")
         } actions: {
             if AerialPhotos.shared.underWay.contains(circuit.id) {
                 ProgressView("Getting the aerial photo…").controlSize(.small)
             } else {
-                Button("Get Aerial Photo") {
-                    problem = nil
-                    Task { problem = await get() }
+                if !AerialPhotoPlan.askable(at: circuit, keys: keys, byHand: true).isEmpty {
+                    Button("Get Aerial Photo") {
+                        problem = nil
+                        Task { problem = await get() }
+                    }
+                    .accessibilityIdentifier("edges.getPhoto")
                 }
-                .accessibilityIdentifier("edges.getPhoto")
+                if let key = AerialPhotoPlan.keyWanted(at: circuit, record: record, keys: keys) {
+                    AerialPhotoKeyButton(key: key)
+                }
             }
         }
     }
