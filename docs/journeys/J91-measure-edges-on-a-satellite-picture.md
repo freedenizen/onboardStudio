@@ -10,7 +10,7 @@ not be measured, though Mapbox and MapTiler let a driver measure on their satell
    entered. Paste a key and press **Check Key**.
 3. Click **Track Edges…** on the card. It says who will be asked, and that the picture is not kept. Press **Get
    Satellite Picture**.
-4. The edges are measured and shown on the picture, with the company's credits beside it as links. Put them right as on
+4. The edges are measured and shown on the picture, with the company's logo on it and its credits beside it, as links. Put them right as on
    any photo, and press **Done**.
 5. The card says *Track edges measured from the aerial photo* and how many stretches there are to check. Replay draws
    its road at them, over the plain ground: the toolbar's **Aerial Photo** is dimmed, and its help tag says why.

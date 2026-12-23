@@ -28,6 +28,10 @@ targets:
       - path: App/Assets.xcassets
       - path: App/DocumentIcon.icns
         buildPhase: resources
+      # The logos Mapbox and MapTiler want on their pictures (#942), as they came. Not in the asset catalog, which
+      # rounds an image's size to whole points and so stretches Mapbox's.
+      - path: App/Logos
+        buildPhase: resources
       - path: App/Sample.onboardproj
         type: folder
         buildPhase: resources

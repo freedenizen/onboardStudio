@@ -347,8 +347,9 @@ the newest was driven somewhere else the next is read, as nobody widens a pictur
 `AerialPhotoTiles.sides` has 512 first and 256 second, and the first tile that comes decides how far in to go.
 `TrackEdges.measuringCompany` knows their edges by the company's name in `source.detail`: `TrackLibrary.forSharing` leaves
 those out, `TrackEdgeEditor` adds the name when others are put right over such a picture, and `TrackLibraryBundleTests`
-refuses a shipped file with any. Both companies want their logo beside the picture as well as the words: `SatelliteCredit`
-shows an image called `MapboxLogo` or `MapTilerLogo` when the app has one, and it has neither yet. Under UI tests a picture is the fixture's
+refuses a shipped file with any. Both companies want their logo on the picture as well as the words: `SatelliteLogo` shows
+the one `MeasuringOnly.logo` names, a file of `App/Logos` left as it came, in the corner the captions leave free. They are not in the asset catalog, which
+rounds a size to whole points and so stretched Mapbox's by 4 %. Under UI tests a picture is the fixture's
 road moved to Kirkistown, and a key with "spent" in it is of an account that has had its share. Neither company has been asked for a
 picture with a real key while this was built.
 

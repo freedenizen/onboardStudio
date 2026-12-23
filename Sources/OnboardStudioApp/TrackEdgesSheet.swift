@@ -171,6 +171,8 @@ struct TrackEdgesSheet: View {
             .background { if ground.company != nil { NoWindowSnapshot() } }
             .overlay(alignment: .bottomTrailing) { caption(EdgeLegend(editor: editor)) }
             .disabled(isMeasuring)
+            // After that, which would dim it.
+            .overlay(alignment: .topTrailing) { if let company = ground.company { SatelliteLogo(company: company) } }
             checkingRow(editor)
         }
     }

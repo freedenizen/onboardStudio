@@ -615,6 +615,9 @@ written to your disk, and never drawn in an overlay or a video. So there is no p
 Replay's road, though the road has its measured edges, and Track Edges… asks for the picture again each time you
 want to see them on it. The app never asks for one by itself, whatever the settings say.
 
+**Credit.** The company's logo and its credits are in two corners of the picture for as long as it is on screen, as its
+terms ask. Each is a link.
+
 **The edges are for you.** They stay in your own track library and your projects, with the company's credit.
 **Export Track Definition…** leaves them out and says so, and they cannot be [contributed](tracks-and-sectors.md#contributing-a-circuit-584)
 to the app.

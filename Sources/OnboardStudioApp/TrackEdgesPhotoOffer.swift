@@ -75,22 +75,33 @@ struct SatelliteCredit: View {
     let company: AerialPhotoSource.MeasuringOnly
     let standing: String?
 
-    /// The company's own mark, as its terms want it beside the picture: an image of the app's called after it.
-    private var mark: NSImage? { NSImage(named: "\(company.company)Logo") }
-
     var body: some View {
         HStack(spacing: 6) {
-            if let mark {
-                Link(destination: company.credits.first?.link ?? company.terms) {
-                    Image(nsImage: mark).resizable().scaledToFit().frame(height: 16)
-                }
-                .accessibilityLabel(company.company)
-            }
             ForEach(company.credits) { Link($0.words, destination: $0.link) }
             if let standing { Text("· \(standing)") }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("edges.source")
+    }
+}
+
+/// A company's logo on its picture, which its terms ask for beside the credits (#942): as the company draws it on its own
+/// maps, white with an outline to be read over any ground, and a link to its page. Nothing is laid under it and
+/// nothing changes its colours.
+struct SatelliteLogo: View {
+    let company: AerialPhotoSource.MeasuringOnly
+
+    var body: some View {
+        // With no image there is nothing to find by the identifier, and the UI test fails.
+        if let logo = NSImage(named: company.logo) {
+            Link(destination: company.home) {
+                Image(nsImage: logo).renderingMode(.original).resizable().scaledToFit().frame(height: 20)
+            }
+            .help("Open \(company.company)'s website")
+            .accessibilityLabel(company.company)
+            .accessibilityIdentifier("edges.logo")
+            .padding(10)
+        }
     }
 }
 

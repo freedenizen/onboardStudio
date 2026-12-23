@@ -54,6 +54,10 @@ final class SatellitePictureUITests: OnboardStudioUITestCase {
         for credit in ["© Mapbox", "© OpenStreetMap", "© Maxar"] {
             XCTAssertTrue(app.links[credit].exists, "\(credit) is not beside the picture")
         }
+        let logo = element("edges.logo")
+        XCTAssertTrue(logo.exists, "Mapbox's logo is not on the picture")
+        XCTAssertEqual(logo.label, "Mapbox")
+        XCTAssertEqual(logo.frame.height, 20, accuracy: 1, "The logo is not of its own size")
         app.buttons["edges.cancel"].click()
 
         // The edges are the circuit's. The picture has gone: the card has none, and the sheet would ask again.
@@ -63,5 +67,17 @@ final class SatellitePictureUITests: OnboardStudioUITestCase {
         XCTAssertTrue(
             app.buttons["edges.getPicture"].waitForExistence(timeout: Self.timeout * 2), "The picture was kept")
         app.buttons["edges.cancel"].click()
+    }
+
+    /// Both companies' logos are in the app that was built. The journey shows Mapbox's alone, and an image that is not
+    /// there is one the app shows nothing for.
+    @MainActor
+    func testTheAppHasBothCompaniesLogos() throws {
+        let app = Bundle.main.bundleURL.deletingLastPathComponent().appending(path: "OnboardStudio.app")
+        let bundle = try XCTUnwrap(Bundle(url: app), "No app beside the test runner at \(app.path)")
+        for (name, width) in [("MapboxLogo", 80.47), ("MapTilerLogo", 67.0)] {
+            let logo = try XCTUnwrap(bundle.image(forResource: name), "\(name) is not in the app")
+            XCTAssertEqual(logo.size.width / logo.size.height, width / 20, accuracy: 0.03, "\(name) is stretched")
+        }
     }
 }

@@ -15,6 +15,10 @@ extension AerialPhotoSource {
         public let terms: URL
         /// The credits its terms want beside the picture, each a link.
         public let credits: [Credit]
+        /// Its own logo, which its terms want on the picture: an image of the app's, in `App/Logos`.
+        public var logo: String { company + "Logo" }
+        /// Where the logo leads, as on the company's own maps.
+        public let home: URL
         /// How many requests the app makes for one picture and no more, lost ones asked for again included.
         public let mostRequests: Int
     }
@@ -50,7 +54,7 @@ extension AerialPhotoSource {
             place: .query("access_token"), page: "https://console.mapbox.com/account/access-tokens/",
             holder: "your account", check: "0/0/0.jpg", spent: spentWords),
         measuringOnly: .init(
-            company: "Mapbox", terms: "https://www.mapbox.com/legal/product-terms",
+            company: "Mapbox", terms: "https://www.mapbox.com/legal/product-terms", home: "https://www.mapbox.com/",
             credits: [
                 .init("© Mapbox", "https://www.mapbox.com/about/maps"),
                 .init("© OpenStreetMap", "https://www.openstreetmap.org/copyright"),
@@ -69,7 +73,7 @@ extension AerialPhotoSource {
             place: .query("key"), page: "https://cloud.maptiler.com/account/keys/", holder: "your account",
             check: "tiles.json", checkAnswer: .tileList, spent: spentWords),
         measuringOnly: .init(
-            company: "MapTiler", terms: "https://www.maptiler.com/terms/cloud/",
+            company: "MapTiler", terms: "https://www.maptiler.com/terms/cloud/", home: "https://www.maptiler.com/",
             credits: [
                 .init("© MapTiler", "https://www.maptiler.com/copyright/"),
                 .init("© OpenStreetMap contributors", "https://www.openstreetmap.org/copyright"),
@@ -93,9 +97,10 @@ extension AerialPhotoSource {
 
 extension AerialPhotoSource.MeasuringOnly {
     /// Three zooms of the largest box there is take about 250 requests in tiles of 512 pixels and 900 in those of 256.
-    fileprivate init(company: String, terms: String, credits: [AerialPhotoSource.Credit]) {
+    fileprivate init(company: String, terms: String, home: String, credits: [AerialPhotoSource.Credit]) {
         self.init(
-            company: company, terms: URL(string: terms) ?? URL(filePath: "/"), credits: credits, mostRequests: 1_000)
+            company: company, terms: URL(string: terms) ?? URL(filePath: "/"), credits: credits,
+            home: URL(string: home) ?? URL(filePath: "/"), mostRequests: 1_000)
     }
 }
 
