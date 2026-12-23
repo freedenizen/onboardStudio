@@ -232,13 +232,33 @@ struct MeasuredRoad {
         }
     }
 
-    /// The edges, a step of the search smoothed out of them, with the longest stretches in doubt left out.
+    /// Whether an edge in doubt is about where the laps went, along enough of these stations. Carried on across other
+    /// tarmac to there, it is no further off than an estimate would be, which has only the laps to go by.
+    private func isBorneOut(_ side: Int, _ stations: [Int]) -> Bool {
+        guard lapsAreSound else { return false }
+        let near = stations.filter {
+            driven[side][$0] > 0 && metres[side][$0] - driven[side][$0] <= options.lapTolerance
+        }
+        return Double(near.count) >= options.leastBorneOut * Double(stations.count)
+    }
+
+    /// The edges, a step of the search smoothed out of them, with the longest stretches in doubt left out: but not
+    /// where the laps contradict the photo, for they say where the edge is not and it is held outside them, nor where
+    /// they bear out what stands there.
     func offsets() -> EdgeOffsets {
         let places = [0, 1].map { side -> [EdgeOffsets.Place] in
             var standing = isSure[side].map { $0 ? EdgeOffsets.Standing.known : .uncertain }
-            for run in line.runs(where: { !isSure[side][$0] })
+            // Held at the laps for a way is as good as measured, and splits what the photo leaves in doubt in two.
+            var isHeld = [Bool](repeating: false, count: line.count)
+            for run in line.runs(where: { !isSure[side][$0] && isContradicted[side][$0] })
+            where Double(run.count) * line.step > options.smoothingMeters {
+                for turn in 0..<run.count { isHeld[(run.first + turn) % line.count] = true }
+            }
+            for run in line.runs(where: { !isSure[side][$0] && !isHeld[$0] })
             where Double(run.count) * line.step > options.longestUncertain {
-                for turn in 0..<run.count { standing[(run.first + turn) % line.count] = .estimated }
+                let stations = (0..<run.count).map { (run.first + $0) % line.count }
+                if isBorneOut(side, stations) { continue }
+                for station in stations { standing[station] = .estimated }
             }
             // Smoothed, but not to inside where the laps went where it was held at them.
             let offsets = smoothed(metres[side]).enumerated().map { index, offset in

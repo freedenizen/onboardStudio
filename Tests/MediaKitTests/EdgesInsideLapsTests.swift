@@ -21,8 +21,10 @@ struct EdgesInsideLapsTests {
     }
 
     /// Two laps wide, as few as count and a few among the others: what tarmac looks like is learned from them all.
-    static func profiles(_ circuit: PaintedCircuit, laps: Int = 2, wide metres: Double) -> [LapProfile] {
-        PaintedCircuit.profiles(of: circuit.session(laps: laps, spread: 0.5, about: running(metres)))
+    static func profiles(
+        _ circuit: PaintedCircuit, laps: Int = 2, wide metres: Double, through stretch: ClosedRange<Double> = wide
+    ) -> [LapProfile] {
+        PaintedCircuit.profiles(of: circuit.session(laps: laps, spread: 0.5, about: running(metres, through: stretch)))
     }
 
     /// Measured along `circuit`'s own laps down the middle, with `others` saying with them where the car went.
@@ -98,6 +100,43 @@ struct EdgesInsideLapsTests {
         #expect(held.contains { $0.standing == .uncertain })
     }
 
+    /// Longer than a stretch in doubt may be: the laps say where the edge is not, and it is held outside them. It is
+    /// to check, and not left out as one the photo shows nothing of.
+    @Test func aLongStretchTheLapsContradictIsMeasured() throws {
+        let circuit = PaintedCircuit(halfWidth: { _ in 5 })
+        let long = 150.0...560.0
+        let edges = try Self.measured(circuit, others: Self.profiles(circuit, wide: 9, through: long))
+        #expect(edges.right.allSatisfy { $0.standing != .estimated })
+        let places = Self.right(edges, along: long)
+        #expect(Double(places.count) * edges.line.step > EdgeMeasurement.Options().longestUncertain)
+        #expect(places.allSatisfy { $0.standing == .uncertain && $0.offset > 9 })
+        #expect(edges.edges(source: .init(kind: .aerialPhoto))?.stretchesToCheck == 1)
+    }
+
+    /// Other tarmac beside the road for as long, which nothing in the photo tells from it. Left out where the laps kept
+    /// away from the edge; to check where they went along it, since an estimate would only have them to go by.
+    @Test func aLongStretchInDoubtIsMeasuredWhereTheLapsBearItOut() throws {
+        let long = 180.0...520.0
+        let circuit = PaintedCircuit(
+            halfWidth: { _ in 6 },
+            paint: { along, right, colour in long.contains(along) && right > 0 ? PaintedCircuit.tarmac : colour })
+        let along = 200.0...500.0
+        func measured(areSound: Bool) throws -> EdgeOffsets {
+            let laps = Self.profiles(circuit, laps: 4, wide: 4, through: long)
+            return try Self.measured(circuit, others: laps, areSound: areSound)
+        }
+        #expect(try Self.right(Self.measured(circuit), along: along).allSatisfy { $0.standing == .estimated })
+        let borneOut = try measured(areSound: true)
+        #expect(Self.right(borneOut, along: along).allSatisfy { $0.standing == .uncertain })
+        // From the middle of the road, which the lap measured along goes from side to side of.
+        let fromMiddle = zip(borneOut.line.points, borneOut.right)
+            .map { (place: PaintedCircuit.whereabouts(of: $0), edge: $1) }
+            .filter { along.contains($0.place.along) }.map { $0.place.right + $0.edge.offset }
+        #expect(fromMiddle.count > 70 && fromMiddle.allSatisfy { abs($0 - 6) < 1 }, "\(fromMiddle)")
+        // Not by laps that do not know where they went.
+        #expect(try Self.right(measured(areSound: false), along: along).allSatisfy { $0.standing == .estimated })
+    }
+
     // MARK: - Laps that say nothing
 
     @Test func oneLapOffTheRoadMovesNothing() throws {
@@ -114,6 +153,10 @@ struct EdgesInsideLapsTests {
         let settled = try Self.measured(circuit)
         #expect(try Self.measured(circuit, others: usual + off.prefix(2)).right == settled.right)
         #expect(try Self.measured(circuit, others: usual + off).right != settled.right)
+        // Laps of somewhere else, which cannot be laid on the line, are not among the many.
+        let elsewhere = PaintedCircuit(gpsError: SIMD2(5_000, 0))
+        let others = Array(repeating: PaintedCircuit.profiles(of: elsewhere.session()), count: 7).flatMap(\.self)
+        #expect(try Self.measured(circuit, others: others + off.prefix(2)).right != settled.right)
     }
 
     /// With the GPS poor in every session the photo is believed as it was before, and an edge that stands where it does
@@ -148,80 +191,5 @@ struct EdgesInsideLapsTests {
         road.findEdgesInsideTheLaps()
         road.holdInUncertainStretches()
         return road.offsets().right[50]
-    }
-
-    // MARK: - The laps of several sessions
-
-    /// Out of a pit lane 16 m to the right of the road, onto it over the first 80 m.
-    static func session(_ circuit: PaintedCircuit, laps: Int = 5) -> TelemetrySession {
-        circuit.session(laps: laps, spread: 2, outLap: { $0 < 80 ? 16 * (1 - $0 / 80) : 0 })
-    }
-
-    static func sessions(_ count: Int, areSound: Bool = true) throws -> EdgeMeasurementPlan.Sessions {
-        let entries = (0..<count).map { index in
-            EdgeMeasurementPlanTests.entry(
-                EdgeMeasurementPlanTests.sonoma, added: Double(index), best: 100 + Double(index))
-        }
-        var sessions = try #require(
-            EdgeMeasurementPlan.sessions(at: EdgeMeasurementPlanTests.sonoma, in: entries))
-        sessions.areSound = areSound
-        return sessions
-    }
-
-    /// Each session's first lap leaves the pits, and they all agree along the way out. The edge by start and finish
-    /// neither moves nor is in doubt for them.
-    @Test func outLapsThatAgreeDoNotMakeRoadOfThePitExit() throws {
-        let circuit = PaintedCircuit()
-        let (pixels, extent) = try circuit.picture()
-        let laps = try #require(EdgeMeasurement.Laps.read(try Self.sessions(4)) { _ in Self.session(circuit) }).get()
-        #expect(laps.all.count == 5 && laps.driven.count == 16)
-        let edges = try EdgeMeasurement.offsets(on: pixels, covering: extent, along: laps).get()
-        let found = EdgeMeasurementTests.compare(edges, with: circuit)
-        #expect(found.allSatisfy { $0.standing == .known })
-        #expect(EdgeMeasurementTests.worst(found) < EdgeMeasurementTests.near)
-        // Counted, they would have been road.
-        let every = PaintedCircuit.profiles(of: Self.session(circuit))
-        let counted = EdgeMeasurement.Laps(
-            reference: laps.reference, all: laps.all, driven: Array(repeating: every, count: 4).flatMap(\.self))
-        let moved = try EdgeMeasurement.offsets(on: pixels, covering: extent, along: counted).get()
-        #expect(moved.right.contains { $0.standing == .uncertain && $0.offset > 12 })
-    }
-
-    /// Two complete laps and the way in and out of them would be one flying lap; a lone out-lap is none.
-    @Test func aSessionWithNoFlyingLapCountsOnlyByItself() throws {
-        let circuit = PaintedCircuit()
-        let lone = try #require(EdgeMeasurement.Laps(of: Self.session(circuit, laps: 1)))
-        #expect(lone.driven.count == 1 && lone.driven.count == lone.all.count)
-        let sessions = try Self.sessions(4)
-        let mixed = try #require(
-            EdgeMeasurement.Laps.read(sessions) { entry in
-                Self.session(circuit, laps: entry.id == sessions.reference.id ? 1 : 3)
-            }
-        ).get()
-        #expect(mixed.all.count == 1 && mixed.driven.count == 6, "the others' flying laps and nobody's out-lap")
-        let none = try #require(EdgeMeasurement.Laps.read(sessions) { _ in Self.session(circuit, laps: 1) }).get()
-        #expect(none.driven.count == 1, "nor do four lone out-laps agree with each other")
-    }
-
-    @Test func eachFileIsReadOnceAndAMissingOneIsPassedOver() throws {
-        let circuit = PaintedCircuit()
-        let sessions = try Self.sessions(3)
-        var asked: [UUID] = []
-        let laps = EdgeMeasurement.Laps.read(sessions) { entry in
-            asked.append(entry.id)
-            return entry.id == sessions.reference.id ? nil : Self.session(circuit)
-        }
-        #expect(asked.count == 3 && Set(asked).count == 3)
-        #expect(try laps?.get().driven.count == 8, "measured along the next best")
-        #expect(EdgeMeasurement.Laps.read(sessions) { _ in nil } == nil, "to be tried again when there is a file")
-        let empty = TelemetrySession(info: Self.session(circuit).info, channels: [], laps: [])
-        guard case .failure(.noLap)? = EdgeMeasurement.Laps.read(sessions, load: { _ in empty }) else {
-            Issue.record("a session with no lap is refused")
-            return
-        }
-        let poor = try #require(
-            EdgeMeasurement.Laps.read(try Self.sessions(1, areSound: false)) { _ in Self.session(circuit) }
-        ).get()
-        #expect(!poor.areSound)
     }
 }

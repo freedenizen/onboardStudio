@@ -85,11 +85,41 @@ struct EdgeSessionsTests {
         #expect(!EdgeMeasurementPlan.isWanted(due, now: try Plan.due(tried)), "nor is one measured without it kept")
     }
 
+    /// Any session with a say, and not only the best and the newest: its laps are in what was measured.
+    @Test func whatWasMeasuredWithASessionThatIsGoneIsNotKept() throws {
+        let entries = [
+            Self.entry(added: 1, best: 101, hertz: 20), Self.entry(added: 2, best: 105, hertz: 20),
+            Self.entry(added: 3, best: 103, hertz: 20),
+        ]
+        let due = try #require(try Plan.due(entries).first)
+        #expect(due.sessions.reference == entries[0] && due.sessions.newest == entries[2])
+        func isWanted(_ now: [LogbookEntry]) throws -> Bool {
+            let next = try Plan.due(now)
+            // One that is not wanted is tried again, as another.
+            #expect((next.first?.attempt == due.attempt) == EdgeMeasurementPlan.isWanted(due, now: next))
+            return EdgeMeasurementPlan.isWanted(due, now: next)
+        }
+        #expect(try isWanted(entries))
+        #expect(try !isWanted([entries[0], entries[2]]), "removed")
+        var moved = entries
+        moved[1].configuration = "Club"
+        #expect(try !isWanted(moved), "of another configuration after all")
+        var rated = entries
+        rated[1].gps = GPSQuality(rateHertz: 1, precisionMeters: 1)
+        #expect(try !isWanted(rated), "its GPS found poor")
+        var noted = entries
+        noted[1].notes = "Windy"
+        #expect(try isWanted(noted), "what is written on it changes nothing")
+    }
+
     @Test func onlyTheNewestCountAndTheBestAlways() throws {
         let count = EdgeMeasurementPlan.mostSessions + 5
         let entries = (0..<count).map { Self.entry(added: Double($0), best: 100 + Double($0)) }
         let sessions = try Self.sessions(entries)
         #expect(sessions.reference == entries[0])
-        #expect(sessions.others == entries.suffix(EdgeMeasurementPlan.mostSessions - 1).reversed())
+        #expect(sessions.others == entries.suffix(EdgeMeasurementPlan.mostSessions).reversed(), "and the best besides")
+        // The best among the newest is one of them.
+        let recent = Array(entries.reversed().enumerated()).map { Self.entry(added: Double($0), best: $1.bestLap) }
+        #expect(try Self.sessions(recent).others.count == EdgeMeasurementPlan.mostSessions - 1)
     }
 }

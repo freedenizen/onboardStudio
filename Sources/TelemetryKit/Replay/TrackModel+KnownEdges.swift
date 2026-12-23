@@ -50,11 +50,13 @@ extension TrackModel {
     }
 
     /// The strip laps drove together at each distance, half a car added either side; `nil` where no
-    /// two were near each other, or no `agreeing` of them where it takes more. Unlike `corridor`, neither the line nor one other lap by itself is
+    /// two were near each other, or not `agreeing` of them, as a share, where that is more. Unlike `corridor`, neither the line nor one other lap by itself is
     /// evidence of road: a real edge knows better than either.
-    static func drivenTogether(_ offsets: [[Double]], agreeing: Int = 2, options: Options) -> [Span?] {
+    static func drivenTogether(_ offsets: [[Double]], agreeing: Double = 0, options: Options) -> [Span?] {
         offsets.map { offsets in
-            guard let near = supported(offsets, within: options.lapSupportMeters, by: agreeing) else { return nil }
+            // One for each lap that was laid on the line, and none for another.
+            let laps = max(Int((agreeing * Double(offsets.count)).rounded(.up)), 2)
+            guard let near = supported(offsets, within: options.lapSupportMeters, by: laps) else { return nil }
             return Span(left: near.low - options.edgeMargin, right: near.high + options.edgeMargin)
         }
     }

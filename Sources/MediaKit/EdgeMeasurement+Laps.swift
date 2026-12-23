@@ -24,50 +24,68 @@ extension EdgeMeasurement {
         }
 
         /// One session's. `nil` for one with no complete lap, or none with a position.
-        public init?(of session: TelemetrySession) {
-            guard let read = SessionLaps(of: session) else { return nil }
-            self.init(read)
+        public init?(of session: TelemetrySession, options: Options = Options()) {
+            guard let read = SessionLaps(of: session, options: options) else { return nil }
+            self.init([read], of: read)
         }
 
-        private init(_ read: SessionLaps) {
-            self.init(reference: read.reference, all: read.all, driven: read.flying.isEmpty ? nil : read.flying)
+        /// The flying laps of them all, or where those are fewer than two, and so say nothing together, the complete laps
+        /// of one session: the `first`, which is measured along, unless only another has two. Never the out-laps of
+        /// several, which agree with each other all along the pit exit.
+        private init(_ read: [SessionLaps], of first: SessionLaps) {
+            let flying = read.flatMap(\.flying)
+            let complete = ([first] + read).first { $0.all.count > 1 } ?? first
+            self.init(reference: first.reference, all: first.all, driven: flying.count > 1 ? flying : complete.all)
         }
 
-        /// The laps of `sessions`, each read once by `load`, the reference first. Where that has no file to read or no lap
-        /// to measure along, the next best is measured along instead. `nil` when none could be read.
+        /// The laps of `sessions`, each read once by `load`, the reference first. Without that one there is nothing to
+        /// measure along: the next best would be, and the edges kept for good. Where it was read and has no lap with a
+        /// position, which no other day changes, the next best is.
         ///
         /// Seconds of work: for another thread.
         public static func read(
-            _ sessions: EdgeMeasurementPlan.Sessions, load: (LogbookEntry) -> TelemetrySession?
-        ) -> Result<Laps, Refusal>? {
-            let others = sessions.others.sorted { ($0.bestLap ?? .infinity) < ($1.bestLap ?? .infinity) }
-            var wasRead = false
-            let read = ([sessions.reference] + others).compactMap { entry -> SessionLaps? in
+            _ sessions: EdgeMeasurementPlan.Sessions, options: Options = Options(),
+            load: (LogbookEntry) -> TelemetrySession?
+        ) -> Reading {
+            var isWhole = true
+            func laps(of entry: LogbookEntry) -> SessionLaps? {
                 autoreleasepool {
-                    guard let session = load(entry) else { return nil }
-                    wasRead = true
-                    return SessionLaps(of: session)
+                    guard let session = load(entry) else {
+                        isWhole = false
+                        return nil
+                    }
+                    return SessionLaps(of: session, options: options)
                 }
             }
-            guard let first = read.first else { return wasRead ? .failure(.noLap) : nil }
-            var laps = Laps(first)
-            laps.areSound = sessions.areSound
-            // An out-lap counts for a session by itself and not among others: those of several agree with each other all
-            // along the pit exit.
-            let flying = read.flatMap(\.flying)
-            if !flying.isEmpty { laps.driven = flying }
-            return .success(laps)
+            let reference = laps(of: sessions.reference)
+            guard isWhole else { return Reading(laps: nil, isWhole: false) }
+            let others = sessions.others.sorted { ($0.bestLap ?? .infinity) < ($1.bestLap ?? .infinity) }
+            let read = [reference].compactMap(\.self) + others.compactMap(laps(of:))
+            guard let first = read.first else { return Reading(laps: .failure(.noLap), isWhole: isWhole) }
+            var found = Laps(read, of: first)
+            found.areSound = sessions.areSound
+            return Reading(laps: .success(found), isWhole: isWhole)
         }
+    }
+
+    /// What came of reading the sessions' files.
+    public struct Reading: Sendable {
+        /// `nil` when the file of the session to measure along could not be read, and nothing is to be measured yet.
+        public let laps: Result<Laps, Refusal>?
+        /// Whether every file was read. When one was not, a drive unplugged or a file not down from iCloud yet, the laps
+        /// are not all there are: they are not kept to measure from again, and what they could not give is not settled.
+        public let isWhole: Bool
     }
 
     /// One session's laps, as the edges are measured from them.
     private struct SessionLaps {
         let reference: LapProfile
         let all: [LapProfile]
-        /// The complete laps with a complete one just before, so not the one that leaves the pits.
+        /// The complete laps with a complete one just before, so not the one that leaves the pits, and with no part of them
+        /// at the pace of a pit lane.
         let flying: [LapProfile]
 
-        init?(of session: TelemetrySession) {
+        init?(of session: TelemetrySession, options: Options) {
             let laps = LapDeltas.demotingShortLaps(session.laps, distance: session[.distance])
             let complete = laps.filter { $0.isComplete && $0.end != nil }
             guard let best = LapDeltas.sessionBest(in: session) ?? complete.first,
@@ -80,6 +98,23 @@ extension EdgeMeasurement {
             }
             all = profiles.map(\.1)
             self.flying = profiles.filter { flying.contains($0.0) }.map(\.1)
+                .filter { !Self.isInThePits($0, beside: reference, options: options) }
+        }
+
+        /// Whether a lap crawled for a way where the session's best was at speed. Where a pit lane passes the timing line,
+        /// the laps in and out of it are complete and follow complete ones, and those of several sessions agree. All of
+        /// such a lap is left out, the way up to speed too, and with it one that spun or crept round behind somebody:
+        /// there are others. Its time says less: a lap out of the pits is no slower than one in traffic.
+        private static func isInThePits(_ lap: LapProfile, beside best: LapProfile, options: Options) -> Bool {
+            let reach = max(Int((options.pitStretch / best.stepMeters).rounded(.up)), 1)
+            guard lap.count > reach, best.count > reach else { return false }
+            // The same share of the way round: no two laps are quite as long.
+            let share = Double(best.count - 1 - reach) / Double(max(lap.count - 1 - reach, 1))
+            return (0..<lap.count - reach).contains { start in
+                let there = min(Int((Double(start) * share).rounded()), best.count - 1 - reach)
+                let usual = best.elapsed[there + reach] - best.elapsed[there]
+                return (lap.elapsed[start + reach] - lap.elapsed[start]) * options.pitPace > usual
+            }
         }
     }
 

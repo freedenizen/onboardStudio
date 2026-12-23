@@ -42,6 +42,16 @@ public enum EdgeMeasurementPlan {
         public var sessions: Sessions
         /// The photo's file, for the note when they cannot be.
         public var picture: String
+
+        /// What tells one measuring from another: the configuration, the photo and every session with a say.
+        public var attempt: String { "\(key)|\(picture)|\(sessions.identity)" }
+
+        /// What to remember when there are no edges for `refusal`; `nil` when a file could not be read, so that it is
+        /// tried again when it can.
+        public func note(of refusal: EdgeMeasurement.Refusal, from reading: EdgeMeasurement.Reading) -> EdgeNote? {
+            guard reading.isWhole else { return nil }
+            return EdgeNote(session: sessions.newest.id, picture: picture, refusal: refusal)
+        }
     }
 
     /// A configuration's sessions, for its edges (#956): the one whose best lap they are measured along and shown
@@ -58,10 +68,15 @@ public enum EdgeMeasurementPlan {
         public var areSound: Bool
         /// Whether there is a better lap here, in a session that does not count for its poor GPS.
         public var leaveOutTheBest: Bool
+
+        /// Every session that has a say, and in what part.
+        var identity: String {
+            ([reference.id, newest.id] + others.map(\.id)).map(\.uuidString).joined(separator: "|") + "|\(areSound)"
+        }
     }
 
-    /// How many sessions' laps say where the car went, the newest. Each file is read again for it, a second or so of
-    /// work, and a few days' laps say as much as all of them.
+    /// How many sessions' laps say where the car went: the newest, and the one with the best lap where it is an
+    /// older one. Each file is read again for it, a second or so of work, and a few days' laps say as much as all.
     public static let mostSessions = 12
 
     /// The sessions at the configuration keyed `key`; `nil` for none with a timed lap. One whose GPS the Logbook rates
@@ -79,9 +94,9 @@ public enum EdgeMeasurementPlan {
         guard let reference = best(of: counted), let newest = counted.max(by: { $0.added < $1.added }) else {
             return nil
         }
-        let others = sound.filter { $0.id != reference.id }.sorted { $0.added > $1.added }
+        let others = sound.sorted { $0.added > $1.added }.prefix(mostSessions).filter { $0.id != reference.id }
         return Sessions(
-            reference: reference, others: Array(others.prefix(mostSessions - 1)), newest: newest,
+            reference: reference, others: others, newest: newest,
             areSound: !sound.isEmpty, leaveOutTheBest: best(of: timed)?.id != reference.id)
     }
 
@@ -115,10 +130,7 @@ public enum EdgeMeasurementPlan {
     /// somebody has removed the edges or drawn some meanwhile, or another session or photo has come, which is
     /// measured in its turn.
     public static func isWanted(_ due: Due, now: [Due]) -> Bool {
-        now.contains {
-            $0.key == due.key && $0.picture == due.picture && $0.sessions.newest.id == due.sessions.newest.id
-                && $0.sessions.reference.id == due.sessions.reference.id
-        }
+        now.contains { $0.attempt == due.attempt }
     }
 }
 

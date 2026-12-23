@@ -26,10 +26,12 @@ public struct EdgeLine: Sendable, Equatable {
     public var count: Int { points.count }
 
     /// The stations along `reference`, as many and as far apart as `TrackModel` has samples of it. `laps`
-    /// say where the road was `driven`, wherever `agreeing` of them were near each other; one with a position that is no
-    /// number is left out. `nil` without position.
+    /// say where the road was `driven`: as far as two of them, or `agreeing` as a share of those that could be laid on the
+    /// line where that is more, were near each other. One with a position that is no number is left out. `nil` without
+    /// position.
     public init?(
-        reference: LapProfile, laps: [LapProfile], agreeing: Int = 2, options: TrackModel.Options = TrackModel.Options()
+        reference: LapProfile, laps: [LapProfile], agreeing: Double = 0,
+        options: TrackModel.Options = TrackModel.Options()
     ) {
         guard Self.isSound(reference), let latitudes = reference.latitude, let longitudes = reference.longitude,
             reference.lengthMeters >= options.stepMeters * 4

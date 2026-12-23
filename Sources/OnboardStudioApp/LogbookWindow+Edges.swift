@@ -25,7 +25,7 @@ extension LogbookWindow {
     func trackEdgesSheet(_ request: TrackEdgesRequest) -> some View {
         TrackEdgesSheet(
             request: request, load: { await model.session(for: request.entry) },
-            loadLaps: { try? await model.edgeLaps(of: request.sessions)?.get() },
+            loadLaps: { try? await model.edgeLaps(of: request.sessions).laps?.get() },
             measureIfDue: { await model.measureEdgesIfDue(at: request.key) },
             getPhoto: { await model.getAerialPhoto(of: request.circuit) },
             getPicture: { try await model.measuringPicture(of: request.circuit, showing: request.entry) },

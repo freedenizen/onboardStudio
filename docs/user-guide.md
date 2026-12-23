@@ -3013,8 +3013,11 @@ the edges is not measured. **Next** and **Previous** go from one of these places
 **Where you drove is track.** The laps of every session you have at the circuit say where the tarmac certainly
 is, and an edge is not drawn inside them: where the photo has one there it is moved out to the laps, and is one
 to check. What a wheel on the kerb and the accuracy of the GPS and the photo explain is left as the photo has it. A
-lap that ran off by itself moves nothing, and nor do the laps that leave the pits. With more than 12 sessions at
-the circuit, the newest are read, and the one with your best lap.
+lap that ran off by itself moves nothing, and nor do the laps in and out of the pits. With more than 12 sessions at
+the circuit, the 12 newest are read, and the one with your best lap if it is older.
+
+The session with your best lap is the one the edges are measured along. While its file cannot be read, because it
+is on a drive that is not connected, the app waits with measuring them by itself.
 
 **A session whose GPS is rated [Poor](#how-good-a-sessions-gps-is) does not count** while there is another at
 the circuit, as its laps can be metres off the track. If your best lap there is in such a session, Track Edges…

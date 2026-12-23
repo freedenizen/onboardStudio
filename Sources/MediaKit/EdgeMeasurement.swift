@@ -58,13 +58,20 @@ public enum EdgeMeasurement {
         /// car on either side, and a car is driven with a wheel over the edge, on a kerb; on top of that come the GPS,
         /// a metre or so different from one session to the next, and where the photo lies on the ground.
         public var lapTolerance = 2.5
-        /// How many of the laps, as a share of them, must have been near each other for the road to reach as far as they
-        /// went, and never fewer than two. The more laps there are, the likelier it is that two left the road at one
-        /// place.
+        /// How many of the laps that could be laid on the line, as a share of them, must have been near each other for the
+        /// road to reach as far as they went, and never fewer than two. The more laps there are, the likelier it is that
+        /// two left the road at one place.
         public var lapsAgreeing = 0.05
+        /// A lap slower than this share of its session's best pace, over a stretch of so many metres, was in the pit lane
+        /// or as good as: it does not say where the road is.
+        public var pitPace = 0.5
+        public var pitStretch = 100.0
         public var smoothingMeters = 12.0
-        /// An uncertain stretch longer than this is left out: Replay's estimate is the better guess.
+        /// An uncertain stretch longer than this is left out: Replay's estimate is the better guess. Not one that is
+        /// uncertain because the laps contradict the photo, which is held at them; nor one where the edge is within
+        /// `lapTolerance` of where they went along this share of it.
         public var longestUncertain = 300.0
+        public var leastBorneOut = 0.75
         /// How much of the edges, both sides together, the photo itself must show.
         public var leastCertain = 0.6
         /// How much of the lap must be on the photo, and have a colour to go by.
@@ -116,8 +123,7 @@ public enum EdgeMeasurement {
     static func offsets(
         on picture: PicturePixels, covering extent: GeoBox, along laps: Laps, options: Options = Options()
     ) -> Result<EdgeOffsets, Refusal> {
-        let agreeing = max(Int((options.lapsAgreeing * Double(laps.driven.count)).rounded(.up)), 2)
-        guard let line = EdgeLine(reference: laps.reference, laps: laps.driven, agreeing: agreeing) else {
+        guard let line = EdgeLine(reference: laps.reference, laps: laps.driven, agreeing: options.lapsAgreeing) else {
             return .failure(.noLap)
         }
         let photo = GroundPicture(picture: picture, extent: extent, plane: line.plane)

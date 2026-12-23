@@ -169,16 +169,23 @@ struct TrackEdgesSheet: View {
                         .accessibilityIdentifier("edges.selection")
                 }
             }
-            .overlay(alignment: .bottomLeading) {
-                if let company = ground.company {
-                    caption(SatelliteCredit(company: company, standing: standing(of: editor)), takesClicks: true)
-                } else {
-                    caption(Text(source(editor, credit: ground.photo.record.credit)))
+            .overlay(alignment: .bottom) {
+                // Beside each other, so that a long credit takes two lines and is not under the legend.
+                HStack(alignment: .bottom, spacing: 0) {
+                    if let company = ground.company {
+                        caption(SatelliteCredit(company: company, standing: standing(of: editor)), takesClicks: true)
+                    } else {
+                        caption(
+                            Text(source(editor, credit: ground.photo.record.credit))
+                                .fixedSize(horizontal: false, vertical: true)
+                        )
                         .accessibilityIdentifier("edges.source")
+                    }
+                    Spacer(minLength: 0)
+                    caption(EdgeLegend(editor: editor).fixedSize())
                 }
             }
             .background { if ground.company != nil { NoWindowSnapshot() } }
-            .overlay(alignment: .bottomTrailing) { caption(EdgeLegend(editor: editor)) }
             .disabled(isMeasuring)
             // After that, which would dim it.
             .overlay(alignment: .topTrailing) { if let company = ground.company { SatelliteLogo(company: company) } }
