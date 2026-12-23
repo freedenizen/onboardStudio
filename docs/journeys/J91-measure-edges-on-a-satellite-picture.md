@@ -18,4 +18,4 @@ not be measured, though Mapbox and MapTiler let a driver measure on their satell
 7. **Export Track Definition…** on a project driven there leaves the edges out, and says so.
 
 Tests: `SatellitePictureUITests.testEdgesAreMeasuredOnAPictureThatIsNotKept`. Model: `MeasuringSourceTests`,
-`MeasuringPictureTests`, `MeasuringPictureOnDiskTests`, `AerialPhotoPlanMeasuringTests`, `TrackLibraryBundleTests`.
+`MeasuringPictureTests`, `MeasuringPictureOnDiskTests`, `AerialPhotoPlanMeasuringTests`, `MeasuringLapsTests`, `TrackLibraryBundleTests`.

@@ -252,7 +252,8 @@ Mercator.
 Tiles (`.tiles`: Austria, Japan, Denmark, Finland, New Zealand) are the one kind that only comes in Web Mercator. `AerialPhotoTileGrid` picks the
 zoom whose pixels on the ground, at that latitude, are nearest in size to the picture's own (0.6 m, coarser for a large
 circuit), within the zooms the service has, and lists the tiles the box touches, 676 at the most.
-The fetcher asks for four tiles at a time. A 404 is ground with no photo, left white; a tile that fails in any
+The fetcher asks for four tiles at a time. A 404 is ground with no photo, left white
+(and of MapTiler a 204, by `AerialPhotoTiles.missing`; of any other service that is no answer); a tile that fails in any
 other way (no answer, a 429, a 5xx, not a tile) is asked for once more after the pause, and then fails the source.
 Where so many are missing that the rest are no photo, one zoom coarser is asked, and one more, before the place has
 none: a service need not go as far in everywhere. Tiles whose pixels are more than about 1.4 times the size of the usual
@@ -334,8 +335,10 @@ answer to a person, so there is no fetching by itself, and `EdgeMeasurementPlan.
 caller is **Get Satellite Picture** in Track Edges…, through `LogbookModel.measuringPicture` and
 `AerialPhotoKeys.measuringPicture`. The `AerialPhoto` that comes back is held by the sheet's state and by nothing else,
 and the sheet's window is kept out of the pictures macOS takes of windows to show at the next launch (`NoWindowSnapshot`).
-`MeasuringPictureOnDiskTests` fetches one through the system's own loading and then looks for it in every file written
-meanwhile. What is measured is kept as if by itself (`keepMeasured`), an `EdgeNote` with no `picture` when it could not be.
+`MeasuringPictureOnDiskTests` fetches one by `AerialPhotoKeys` and the system's own loading, with stand-ins for the sheet
+and what it does with a picture, and then looks for it in every file written meanwhile. The box is that of the laps of the
+session open in the sheet and of one session of every other configuration (`AerialPhotoPlan.sessionsToMeasure`): where
+the newest was driven somewhere else the next is read, as nobody widens a picture that is not kept. What is measured is kept as if by itself (`keepMeasured`), an `EdgeNote` with no `picture` when it could not be.
 
 `AerialPhotoAsker` asks for both kinds; it has no folder. A source with `measuringOnly` is sent at most
 `mostRequests`, counted there, whatever is lost on the way and asked for again. Both take the key in the address alone.

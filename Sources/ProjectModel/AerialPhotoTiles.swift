@@ -21,6 +21,9 @@ public struct AerialPhotoTiles: Equatable, Sendable {
     public var sides = [256]
     /// What stands between a tile's numbers and the dot, to ask for the finer ones: "@2x".
     var mark = ""
+    /// What the service answers for a tile it has not got: ground with no photo. Any other answer but a tile is the
+    /// service not answering, which is never taken for there being no photo.
+    public var missing: Set<Int> = [404]
 
     /// The same, with every tile `side` pixels a side.
     public func of(side: Int) -> AerialPhotoTiles {

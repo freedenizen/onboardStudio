@@ -26,6 +26,20 @@ extension AerialPhotoPlan {
         return AerialPhotoSource.measuring.filter { !keys.isMissing(for: $0) }
     }
 
+    /// The sessions whose laps say what a picture of `circuit` must show, by configuration and the newest first, but for
+    /// the one the edges are measured along, `entry`, which comes before the others of its own. A picture is not kept
+    /// and nobody widens it later, so one session that turns out to be of somewhere else must not stand for the rest.
+    public static func sessionsToMeasure(
+        at circuit: Circuit, in entries: [LogbookEntry], showing entry: LogbookEntry
+    ) -> [[LogbookEntry]] {
+        let others = entries.filter { $0.circuitID == circuit.id && $0.course == nil && $0.id != entry.id }
+            .sorted { $0.added > $1.added }
+        let shown = LogbookFilter.circuitKey(of: entry)
+        let configurations = Dictionary(grouping: others, by: LogbookFilter.circuitKey(of:))
+        return [[entry] + (configurations[shown] ?? [])]
+            + configurations.filter { $0.key != shown }.sorted { $0.key < $1.key }.map(\.value)
+    }
+
     /// The company whose key is wanted to measure the edges on its picture, when no other can be asked: the first
     /// whose key was refused or not read, or the first of all with no key entered.
     public static func measuringKeyWanted(

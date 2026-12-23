@@ -59,12 +59,12 @@ extension AerialPhotoSource {
             ]))
 
     /// Its documents say 512 pixels a side in one place and 256 in another. The key is taken in the address alone, and
-    /// the description of the tiles, which a check asks for, is not counted.
+    /// the description of the tiles, which a check asks for, is not counted. A tile it has not got may be a 204.
     static let mapTiler = AerialPhotoSource(
         id: "MapTiler Satellite", place: "MapTiler", publisher: "company MapTiler",
         credit: "© MapTiler © OpenStreetMap contributors", page: "https://www.maptiler.com/copyright/",
         endpoint: "https://api.maptiler.com/tiles/satellite-v2",
-        tiles: .init(order: .columnFirst, ending: "jpg", zooms: 0...21, sides: [512, 256]),
+        tiles: .init(order: .columnFirst, ending: "jpg", zooms: 0...21, sides: [512, 256], missing: [404, 204]),
         key: .init(
             place: .query("key"), page: "https://cloud.maptiler.com/account/keys/", holder: "your account",
             check: "tiles.json", checkAnswer: .tileList, spent: spentWords),

@@ -110,7 +110,7 @@ struct AerialPhotoAsker: Sendable {
             let asked = AerialPhotoTileGrid(covering: box, of: tiles, finest: finest)
             let parts: [PictureParts.Part]
             do {
-                parts = try await self.parts(asked.tiles, of: source, sized: tiles.sides) { [tiles] in
+                parts = try await self.parts(asked.tiles, of: source, in: tiles) { [tiles] in
                     AerialPhotoLookup.tileURL(for: $0, at: asked.zoom, as: tiles, from: source)
                 }
             } catch let other as OtherSide {
@@ -136,34 +136,33 @@ struct AerialPhotoAsker: Sendable {
     /// The tiles there are. One the service has not got is ground with no photo; one that fails, and again when
     /// it is asked for once more, fails them all, and the rest are not asked for.
     private func parts(
-        _ tiles: [AerialPhotoTileGrid.Tile], of source: AerialPhotoSource, sized sides: [Int],
+        _ wanted: [AerialPhotoTileGrid.Tile], of source: AerialPhotoSource, in tiles: AerialPhotoTiles,
         at url: (AerialPhotoTileGrid.Tile) -> URL
     ) async throws -> [PictureParts.Part] {
         try await withThrowingTaskGroup(of: PictureParts.Part?.self) { group in
             var parts: [PictureParts.Part] = []
-            for (index, tile) in tiles.enumerated() {
+            for (index, tile) in wanted.enumerated() {
                 if index >= Self.tilesAtOnce, case let part?? = try await group.next() { parts.append(part) }
                 let address = url(tile)
-                group.addTask { try await part(tile.piece, at: address, of: source, sized: sides) }
+                group.addTask { try await part(tile.piece, at: address, of: source, in: tiles) }
             }
             for try await case let part? in group { parts.append(part) }
             return parts
         }
     }
 
-    /// One tile; `nil` where there is none, which is a plain 404. Of some hundreds one is likelier to be lost on the
+    /// One tile; `nil` where the service says it has none. Of some hundreds one is likelier to be lost on the
     /// way than one picture is, so it is asked for once more whatever went wrong, but for a refused key
     /// or an account with no requests left.
     private func part(
-        _ piece: AerialPhotoLookup.Piece, at url: URL, of source: AerialPhotoSource, sized sides: [Int]
+        _ piece: AerialPhotoLookup.Piece, at url: URL, of source: AerialPhotoSource, in tiles: AerialPhotoTiles
     ) async throws -> PictureParts.Part? {
         func once() async throws -> PictureParts.Part? {
             let (data, status) = try await send(url, to: source)
-            // MapTiler says 204 of a tile it has not got.
-            if status == 404 || status == 204 { return nil }
+            if tiles.missing.contains(status) { return nil }
             guard status == 200 else { throw Failure.answer(status) }
-            if sides.count > 1, let image = AerialPhotoStore.image(from: data), image.width == image.height,
-                image.width != piece.width, sides.contains(image.width)
+            if tiles.sides.count > 1, let image = AerialPhotoStore.image(from: data), image.width == image.height,
+                image.width != piece.width, tiles.sides.contains(image.width)
             {
                 throw OtherSide(side: image.width)
             }

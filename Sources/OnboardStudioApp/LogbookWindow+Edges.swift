@@ -28,7 +28,7 @@ extension LogbookWindow {
             request: request, load: { await model.session(for: request.entry) },
             measureIfDue: { await model.measureEdgesIfDue(at: request.key) },
             getPhoto: { await model.getAerialPhoto(of: request.circuit) },
-            getPicture: { try await model.measuringPicture(of: request.circuit) },
+            getPicture: { try await model.measuringPicture(of: request.circuit, showing: request.entry) },
             keepMeasured: { model.keepMeasured($0, at: request.key, along: request.entry) },
             save: { model.saveTrackEdges($0, for: request.key, undo: undoManager) })
     }

@@ -7,10 +7,14 @@ import Testing
 @testable import MediaKit
 @testable import ProjectModel
 
-/// #942: a company's satellite picture is never on disk. It is asked for by the way the app takes, `AerialPhotoKeys` to
-/// `AerialPhotoRequest` and the system's own loading, with a protocol in the place of the network; and then it is
-/// looked for wherever the app or the system could have left it.
-@MainActor @Suite("A satellite picture is never written down (#942)", .serialized)
+/// #942: asking for a company's satellite picture leaves none of it on disk. What is proved here is the app's own way of
+/// asking, from `AerialPhotoKeys` down through `AerialPhotoRequest` and the system's loading, with a protocol in the
+/// place of the network; the picture is then looked for wherever the app or the system could have left it.
+///
+/// Not proved here: what Track Edges… and the logbook do with the picture once they have it. The app has no unit tests,
+/// so reading its pixels and keeping a note stand in for the sheet, its map and `keepMeasured`. That the sheet lets the
+/// picture go is held by `SatellitePictureUITests`, and that the photos' folder refuses one by `MeasuringPictureTests`.
+@MainActor @Suite("Asking for a satellite picture writes none of it down (#942)", .serialized)
 struct MeasuringPictureOnDiskTests {
     /// The fixture's road from above, as the company's tiles have it: of one colour no other test paints, and each
     /// with words of its own in it.
@@ -63,7 +67,7 @@ struct MeasuringPictureOnDiskTests {
         }
     }
 
-    @Test func nothingOfThePictureIsLeftAnywhere() async throws {
+    @Test func nothingOfThePictureIsLeftByAskingForIt() async throws {
         let began = Date().addingTimeInterval(-1)
         let folder = FileManager.default.temporaryDirectory.appending(path: "satellite-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -79,7 +83,7 @@ struct MeasuringPictureOnDiskTests {
             let photo = try await keys.measuringPicture(
                 of: MeasuringPictureTests.box, for: "Q1", from: [source], pause: .zero)
             #expect(photo.background.image.width > 500)
-            // What Track Edges… does with it, and what is remembered of the circuit then.
+            // In the place of Track Edges… and `keepMeasured`: its pixels are read and a note is kept.
             _ = PicturePixels(photo.background.image)
             try store.setEdgeNote(EdgeNote(session: UUID(), refusal: .unclear), for: "Q1")
         }
