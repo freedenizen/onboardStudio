@@ -18,6 +18,8 @@ from a map. Everything it needs the app already had, except the 3D drawing.
 
 Decisions (2026-11-04): a window first and a video object later; any laps from any logbook
 sessions; SceneKit; a road from the session's own GPS over a plain ground, no tiles, no network.
+(#918 has since changed the last of these: where a circuit has them, the road is drawn at its real edges and its
+aerial photo is the ground, as the next sections say.)
 
 ## The track as a road (#413)
 
