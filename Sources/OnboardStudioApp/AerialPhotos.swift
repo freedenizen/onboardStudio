@@ -29,7 +29,7 @@ enum AerialPhotoService {
         return { request in
             guard let url = request.url else { throw AerialPhotoLookup.Failure.unreadable }
             if let keyed = AerialPhotoSource.keyed.first(where: { $0.isOwn(url) }) {
-                return try UITestSupport.keyedAnswer(to: request, of: keyed)
+                return try UITestSupport.keyedAnswer(to: request, of: keyed, fixtures: fixtures)
             }
             return (try testAnswer(to: url, fixtures: fixtures), 200)
         }

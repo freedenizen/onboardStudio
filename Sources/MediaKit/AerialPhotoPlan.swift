@@ -113,3 +113,32 @@ public enum AerialPhotoPlan {
         return Due(circuit: circuit, sessions: sessions, through: newest.added)
     }
 }
+
+// MARK: - Where the laps are
+
+extension AerialPhotoPlan {
+    /// The space the laps of `sessions` took together, for a picture of `circuit` from `sources`. Each group is a
+    /// configuration's, and gives the first of its sessions that was driven there. One that was not has no say, unless
+    /// none was. `driven` reads the space one session's laps took, `nil` when it cannot be read.
+    ///
+    /// The `sources` must be those that will be asked: laps are at a circuit only as far as one of them reaches.
+    @MainActor public static func laps(
+        of sessions: [[LogbookEntry]], at circuit: Circuit, from sources: [AerialPhotoSource],
+        driven: @MainActor (LogbookEntry) async -> GeoBox?
+    ) async -> GeoBox? {
+        var together: GeoBox?
+        var elsewhere: GeoBox?
+        for configuration in sessions {
+            for entry in configuration {
+                guard let laps = await driven(entry) else { continue }
+                guard AerialPhotoLookup.box(for: laps, at: circuit, from: sources) != nil else {
+                    elsewhere = laps
+                    continue
+                }
+                together = together?.union(laps) ?? laps
+                break
+            }
+        }
+        return together ?? elsewhere
+    }
+}

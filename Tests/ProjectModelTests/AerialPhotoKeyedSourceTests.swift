@@ -8,7 +8,8 @@ import Testing
 @Suite("Aerial photo sources behind a key (#942)")
 struct AerialPhotoKeyedSourceTests {
     @Test func theyAreThreeAndEachSaysWhereAKeyIsGot() throws {
-        let keyed = AerialPhotoSource.keyed
+        let keyed = AerialPhotoSource.keyed.filter { $0.measuringOnly == nil }
+        #expect(AerialPhotoSource.keyed == keyed + AerialPhotoSource.measuring)
         #expect(keyed.map(\.place) == ["Denmark", "Finland", "New Zealand"])
         #expect(Set(keyed.map(\.host)).isDisjoint(with: AerialPhotoSource.all.filter { $0.key == nil }.map(\.host)))
         for source in keyed {

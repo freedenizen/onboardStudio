@@ -181,7 +181,7 @@ struct AerialPhotoTilesFetchTests {
             // Every tile once, a few at a time.
             let asked = service.asked.withLock { $0 }
             #expect(asked.count == Self.grid().tiles.count && Set(asked).count == asked.count)
-            #expect(service.busy.withLock { $0.most } <= AerialPhotoFetcher.tilesAtOnce)
+            #expect(service.busy.withLock { $0.most } <= AerialPhotoAsker.tilesAtOnce)
             #expect(asked.allSatisfy { $0.host() == "tiles.example.com" && $0.query() == nil })
         }
     }
@@ -346,7 +346,7 @@ extension AerialPhotoTilesFetchTests {
     @Test func aTileThatTimesOutTwiceStopsTheRest() async throws {
         try await AerialPhotoStoreTests.withStore { store in
             let first = try #require(Self.grid().tiles.first)
-            try #require(Self.grid().tiles.count > AerialPhotoFetcher.tilesAtOnce)
+            try #require(Self.grid().tiles.count > AerialPhotoAsker.tilesAtOnce)
             let service = Service { url, _ in
                 if try Self.isTile(url, first) { throw URLError(.timedOut) }
                 // Under way until it is given up.
@@ -358,7 +358,7 @@ extension AerialPhotoTilesFetchTests {
             }
             let asked = service.asked.withLock { $0 }
             #expect(try asked.count { try Self.isTile($0, first) } == 2)
-            #expect(asked.count <= AerialPhotoFetcher.tilesAtOnce + 1, "\(asked.count)")
+            #expect(asked.count <= AerialPhotoAsker.tilesAtOnce + 1, "\(asked.count)")
             #expect(store.record(for: "Q1") == nil)
         }
     }

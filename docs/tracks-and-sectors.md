@@ -460,7 +460,9 @@ under CC0, so the app can ship it and anyone can reuse it. Only what you can ded
    edges the app measured from the aerial photo it fetched, put right over that photo in *Track Edges…*,
    are fine, whether the photo is in the public domain, as the USGS's NAIP is, or under a licence that asks
    for a credit, as most other countries' are (#942). Nothing may be traced from, or adjusted over, imagery
-   whose terms forbid deriving data from it: Apple, Google, Bing, Mapbox and Esri among them. The file's
+   whose terms forbid deriving data from it: Apple, Google, Bing and Esri among them. Nor may edges measured on or put
+   right over a satellite picture from Mapbox or MapTiler be contributed: those are for the driver who measured them
+   alone (#942). *Export Track Definition…* leaves them out, and `TrackLibraryBundleTests` refuses a file that has them. The file's
    `edges.source` has to say which photo, as the app writes it (`"kind": "aerialPhoto", "detail": "USGS NAIP,
    2022"`, or `"detail": "PNOA CC-BY 4.0 scne.es"`). **Leave that credit in the file**: it is what the licence
    asks for, and it stays with the edges, which CC0 does not cover where the photo's licence wants a credit.
@@ -469,7 +471,7 @@ under CC0, so the app can ship it and anyone can reuse it. Only what you can ded
    the app names it, with a row in that folder's README saying who made it and how, and a line in
    the pull request dedicating it to CC0. `TrackLibraryBundleTests` checks that it reads, is filed
    under its own id, is at a circuit the catalogue knows, says something about the circuit, carries
-   no plan, and is in the README.
+   no plan and no edges from Mapbox or MapTiler, and is in the README.
 
 A contributed definition of a layout LapViz also covers replaces LapViz's file, and the importer
 does not write that layout again while it is there.

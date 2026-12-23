@@ -17,7 +17,8 @@ struct TrackEdgesRequest: Identifiable {
 ///
 /// The edges are measured with nobody asking, so most people open this to check: the stretches to check are
 /// counted, and Previous and Next go to each. Only a photo from an `AerialPhotoSource`, whose licence allows it,
-/// is ever shown here: edges put right over a map whose terms forbid it could not be handed on.
+/// is ever shown here, or where there is none a satellite picture on the driver's own account (#942): this sheet is
+/// all that holds that one, and it goes when the sheet does.
 struct TrackEdgesSheet: View {
     let request: TrackEdgesRequest
     /// The session's file, read off the main thread; `nil` when it cannot be found or read.
@@ -26,6 +27,10 @@ struct TrackEdgesSheet: View {
     let measureIfDue: () async -> Void
     /// Asks for the circuit's photo and says what went wrong.
     let getPhoto: () async -> String?
+    /// Asks for a satellite picture to measure on, where there is no photo to be had. It is this sheet's alone.
+    let getPicture: () async throws -> AerialPhoto
+    /// Keeps what was measured on that picture, or why nothing could be, as is done with a photo's by itself.
+    let keepMeasured: (Result<TrackEdges, EdgeMeasurement.Refusal>) -> Void
     /// The edges to keep for the circuit, or `nil` for none, given on Done when they have changed.
     let save: (TrackEdges?) -> Void
     @Environment(\.dismiss) private var dismiss
@@ -35,12 +40,16 @@ struct TrackEdgesSheet: View {
     @State private var editor: TrackEdgeEditor?
     /// The lap and the photo, for Measure Again.
     @State private var ground: EdgeGround?
+    /// The lap, while there is no photo to lay it on.
+    @State private var laps: EdgeMeasurement.Laps?
     /// Why the photo gave no edges, when it gave none.
     @State private var refusal: EdgeMeasurement.Refusal?
-    /// Why Measure Again changed nothing.
+    /// Why Measure Again changed nothing, or why there is no satellite picture.
     @State private var problem: String?
     @State private var isMeasuring = false
     @State private var measuring: Task<Void, Never>?
+    /// A satellite picture is being asked for, or measured.
+    @State private var picturing: Task<Void, Never>?
     @State private var isAskingToMeasure = false
     @State private var zoom = 1.0
     @State private var shown: TrackEdgeMap.Shown?
@@ -79,7 +88,10 @@ struct TrackEdgesSheet: View {
         // However it goes: what is still measuring must not change edges nobody is looking at any more.
         .onDisappear {
             measuring?.cancel()
+            picturing?.cancel()
             editor?.close()
+            // A satellite picture is held for no longer than this is open.
+            ground = nil
         }
         // Somebody else may have been getting the photo: it is shown when it comes.
         .onChange(of: AerialPhotos.shared.records[request.circuit.id]?.picture) {
@@ -118,8 +130,11 @@ struct TrackEdgesSheet: View {
             )
             .frame(maxWidth: .infinity, minHeight: Self.contentHeight)
         case .noPhoto:
-            TrackEdgesPhotoOffer(circuit: request.circuit, get: getPhoto)
-                .frame(maxWidth: .infinity, minHeight: Self.contentHeight)
+            TrackEdgesPhotoOffer(
+                circuit: request.circuit, get: getPhoto, getPicture: askForPicture,
+                isGettingPicture: picturing != nil, pictureProblem: problem
+            )
+            .frame(maxWidth: .infinity, minHeight: Self.contentHeight)
         case .ready:
             if let editor, let ground { ready(editor, on: ground) }
         }
@@ -146,21 +161,28 @@ struct TrackEdgesSheet: View {
                 }
             }
             .overlay(alignment: .bottomLeading) {
-                caption(Text(source(editor, credit: ground.photo.record.credit)))
-                    .accessibilityIdentifier("edges.source")
+                if let company = ground.company {
+                    caption(SatelliteCredit(company: company, standing: standing(of: editor)), takesClicks: true)
+                } else {
+                    caption(Text(source(editor, credit: ground.photo.record.credit)))
+                        .accessibilityIdentifier("edges.source")
+                }
             }
+            .background { if ground.company != nil { NoWindowSnapshot() } }
             .overlay(alignment: .bottomTrailing) { caption(EdgeLegend(editor: editor)) }
             .disabled(isMeasuring)
+            // After that, which would dim it.
+            .overlay(alignment: .topTrailing) { if let company = ground.company { SatelliteLogo(company: company) } }
             checkingRow(editor)
         }
     }
 
-    private func caption(_ content: some View) -> some View {
+    private func caption(_ content: some View, takesClicks: Bool = false) -> some View {
         content.font(.caption)
             .padding(.horizontal, 6).padding(.vertical, 3)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 5))
             .padding(6)
-            .allowsHitTesting(false)
+            .allowsHitTesting(takesClicks)
     }
 
     private func checkingRow(_ editor: TrackEdgeEditor) -> some View {
@@ -245,9 +267,12 @@ struct TrackEdgesSheet: View {
     }
 
     private func source(_ editor: TrackEdgeEditor, credit: String) -> String {
-        let photo = "Photo: \(credit)"
-        guard editor.hasEdges else { return photo }
-        return photo + (editor.isAdjustedByHand ? " · Edges adjusted by hand" : " · Edges as measured")
+        ["Photo: \(credit)", standing(of: editor)].compactMap(\.self).joined(separator: " · ")
+    }
+
+    private func standing(of editor: TrackEdgeEditor) -> String? {
+        guard editor.hasEdges else { return nil }
+        return editor.isAdjustedByHand ? "Edges adjusted by hand" : "Edges as measured"
     }
 
     private func go(_ editor: TrackEdgeEditor, forward: Bool) {
@@ -273,6 +298,7 @@ extension TrackEdgesSheet {
             phase = .noLap
             return
         }
+        self.laps = laps
         let store = AerialPhotoStore.app
         guard let photo = await Task.detached(operation: { store.photo(for: circuit) }).value else {
             phase = .noPhoto
@@ -282,15 +308,54 @@ extension TrackEdgesSheet {
             phase = .measuring
             await measureIfDue()
         }
-        let kept = TrackLibrary.app.definition(id: key)?.edges
-        refusal = kept == nil ? store.edgeNotes()?[key]?.refusal : nil
+        await show(EdgeGround(photo: photo, laps: laps))
+    }
+
+    private func askForPicture() {
+        guard picturing == nil else { return }
+        problem = nil
+        picturing = Task {
+            problem = await showPicture()
+            picturing = nil
+        }
+    }
+
+    /// Asks for a satellite picture and shows the edges on it, measured there when there were none: why there is
+    /// none, or `nil`.
+    private func showPicture() async -> String? {
+        guard let laps else { return nil }
+        let photo: AerialPhoto
+        do {
+            photo = try await getPicture()
+        } catch let none as LogbookModel.NoPicture {
+            return none.words
+        } catch {
+            return nil
+        }
+        // The sheet may have gone, or an open photo have come, while it was on its way.
+        guard !Task.isCancelled, phase == .noPhoto else { return nil }
         let ground = EdgeGround(photo: photo, laps: laps)
+        if TrackLibrary.app.definition(id: request.key)?.edges == nil {
+            phase = .measuring
+            let found = await Task.detached(priority: .userInitiated) { ground.measured().map(\.edges) }.value
+            guard !Task.isCancelled else { return nil }
+            keepMeasured(found)
+        }
+        await show(ground)
+        return nil
+    }
+
+    private func show(_ ground: EdgeGround) async {
+        let key = request.key
+        let kept = TrackLibrary.app.definition(id: key)?.edges
+        refusal = kept == nil ? AerialPhotoStore.app.edgeNotes()?[key]?.refusal : nil
         let read = await Task.detached { (estimate: ground.offsets(of: nil), kept: ground.offsets(of: kept)) }.value
         guard let estimate = read.estimate, let offsets = read.kept else {
             phase = .noLap
             return
         }
-        let editor = TrackEdgeEditor(kept: kept, offsets: offsets, estimate: estimate, photo: photo.record.credit)
+        let editor = TrackEdgeEditor(
+            kept: kept, offsets: offsets, estimate: estimate, photo: ground.photo.record.credit)
         editor.undoManager = undoManager
         self.ground = ground
         self.editor = editor
@@ -335,6 +400,9 @@ nonisolated struct EdgeGround: Sendable {
     let photo: AerialPhoto
     let laps: EdgeMeasurement.Laps
 
+    /// Whose satellite picture it is, when it is one and no open photo.
+    var company: AerialPhotoSource.MeasuringOnly? { AerialPhotoSource.named(photo.record.source)?.measuringOnly }
+
     /// `edges` along the best lap; the road's estimate for `nil`.
     func offsets(of edges: TrackEdges?) -> EdgeOffsets? {
         EdgeOffsets.read(edges, reference: laps.reference, laps: laps.all)
@@ -344,40 +412,6 @@ nonisolated struct EdgeGround: Sendable {
         EdgeMeasurement.measure(photo, along: laps).flatMap { edges in
             guard let offsets = offsets(of: edges) else { return .failure(.noLap) }
             return .success((edges, offsets))
-        }
-    }
-}
-
-/// Track Edges… with no photo to show them on: why, and the button that gets one.
-private struct TrackEdgesPhotoOffer: View {
-    let circuit: Circuit
-    let get: () async -> String?
-    @State private var problem: String?
-
-    private var keys: AerialPhotoPlan.Keys { AerialPhotoKeys.shared.known }
-    private var record: AerialPhotoRecord? { AerialPhotos.shared.records[circuit.id] }
-
-    var body: some View {
-        ContentUnavailableView {
-            Label("No Aerial Photo Yet", systemImage: "photo")
-        } description: {
-            Text(problem ?? AerialPhotoPlan.whyNoPhoto(of: circuit, record: record, keys: keys))
-                .accessibilityIdentifier("edges.noPhoto")
-        } actions: {
-            if AerialPhotos.shared.underWay.contains(circuit.id) {
-                ProgressView("Getting the aerial photo…").controlSize(.small)
-            } else {
-                if !AerialPhotoPlan.askable(at: circuit, keys: keys, byHand: true).isEmpty {
-                    Button("Get Aerial Photo") {
-                        problem = nil
-                        Task { problem = await get() }
-                    }
-                    .accessibilityIdentifier("edges.getPhoto")
-                }
-                if let key = AerialPhotoPlan.keyWanted(at: circuit, record: record, keys: keys) {
-                    AerialPhotoKeyButton(key: key)
-                }
-            }
         }
     }
 }

@@ -58,6 +58,11 @@ public enum AerialPhotoLookup {
     /// The box to ask about for laps that took `laps` at `circuit`: `nil` when nothing should be
     /// asked, because the laps are not at that circuit, take too much room, or are where no source has photos.
     public static func box(for laps: GeoBox, at circuit: Circuit) -> GeoBox? {
+        box(for: laps, at: circuit, from: AerialPhotoSource.covering(circuit))
+    }
+
+    /// The same, of these `sources`.
+    public static func box(for laps: GeoBox, at circuit: Circuit, from sources: [AerialPhotoSource]) -> GeoBox? {
         guard laps.widthMeters <= maximumSpanMeters, laps.heightMeters <= maximumSpanMeters,
             let reach = laps.grown(by: maximumDistanceMeters), reach.west <= circuit.longitude,
             reach.east >= circuit.longitude, reach.south <= circuit.latitude, reach.north >= circuit.latitude,
@@ -68,7 +73,6 @@ public enum AerialPhotoLookup {
             south: (padded.south * stepsPerDegree).rounded(.down) / stepsPerDegree,
             east: (padded.east * stepsPerDegree).rounded(.up) / stepsPerDegree,
             north: (padded.north * stepsPerDegree).rounded(.up) / stepsPerDegree)
-        let sources = AerialPhotoSource.covering(circuit)
         return snapped.flatMap { box in sources.contains { $0.area.contains(box) } ? box : nil }
     }
 
@@ -192,7 +196,7 @@ public enum AerialPhotoLookup {
             case .rowFirst: "\(tile.row)/\(tile.column)"
             }
         var components = source.endpoint
-        components.path += "/\(zoom)/\(which).\(tiles.ending)"
+        components.path += "/\(zoom)/\(which)\(tiles.mark).\(tiles.ending)"
         return components.url ?? URL(filePath: "/")
     }
 

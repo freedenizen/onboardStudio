@@ -61,7 +61,7 @@ struct AerialPhotoKeyButton: View {
         Button(key.reason == .missing ? "Enter Key…" : "Change Key…", systemImage: "key") {
             AerialPhotoKeys.shared.show(key.source, in: { openSettings() })
         }
-        .help("Open Settings at the key for aerial photos of \(key.source.place)")
+        .help("Open Settings at the key for \(key.source.pictures)")
         .accessibilityIdentifier("aerial.enterKey")
     }
 }

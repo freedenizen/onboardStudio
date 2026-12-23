@@ -281,6 +281,6 @@ struct AerialPhotoKeyTests {
             #expect(try await check(ofTiles) { _ in (other, 200) } == .unanswered)
             #expect(try await check(ofList) { _ in (other, 200) } == .unanswered)
         }
-        #expect(AerialPhotoSource.keyed.map(\.key?.checkAnswer) == [.tile, .tile, .tileList])
+        #expect(AerialPhotoSource.keyed.map(\.key?.checkAnswer) == [.tile, .tile, .tileList, .tile, .tileList])
     }
 }

@@ -69,6 +69,26 @@ extension LogbookModel {
         }
     }
 
+    /// Whether edges measured on a satellite picture (#942) are to be kept without anybody saying so, as those
+    /// measured on a photo are: there are none, and nobody took them away.
+    private func wantsMeasured(at key: String) -> Bool {
+        guard let notes = AerialPhotoStore.app.edgeNotes() else { return false }
+        return notes[key]?.isRemoved != true && TrackLibrary.app.definition(id: key)?.edges == nil
+    }
+
+    /// Track Edges… has measured the configuration keyed `key` on a satellite picture, along `entry`'s best lap: what
+    /// it found is kept, or why it found nothing. The picture is not.
+    func keepMeasured(_ found: Result<TrackEdges, EdgeMeasurement.Refusal>, at key: String, along entry: LogbookEntry) {
+        guard wantsMeasured(at: key) else { return }
+        switch found {
+        case .success(let edges):
+            try? TrackLibrary.app.setEdges(edges, id: key) { Self.definition(for: key) }
+            try? AerialPhotoStore.app.setEdgeNote(nil, for: key)
+        case .failure(let refusal):
+            try? AerialPhotoStore.app.setEdgeNote(EdgeNote(session: entry.id, refusal: refusal), for: key)
+        }
+    }
+
     /// A definition to keep the edges on, for a circuit nothing has been kept for.
     private static func definition(for key: String) -> TrackDefinition? {
         CircuitCatalog.circuit(id: CircuitKey.base(of: key)).map { circuit in

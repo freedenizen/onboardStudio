@@ -9,6 +9,8 @@ import ProjectModel
     /// What is said of a source's key beside its field.
     public enum Standing: Equatable, Sendable {
         case unchecked, checking, works, refused, unanswered
+        /// It is a key, and its account has no requests left for now.
+        case spent
         /// There is one, and the keychain did not give it, so nobody was asked anything.
         case notRead
         /// The keychain would not take it, or not let go of it.
@@ -132,6 +134,7 @@ import ProjectModel
         switch result {
         case .works: (standings[id], blocks[id]) = (.works, nil)
         case .refused: (standings[id], blocks[id]) = (.refused, .refused)
+        case .spent: (standings[id], blocks[id]) = (.spent, nil)
         case .unanswered: standings[id] = .unanswered
         }
         if wasBlocked, blocks[id] == nil { canAskAgain(source) }
@@ -177,6 +180,40 @@ import ProjectModel
             askAgain(blocked)
             throw error
         }
+    }
+
+    // MARK: - Asking for a picture to measure on
+
+    /// A company's satellite picture of `box`, to measure a circuit's edges on (#942): the first of the `sources`, in
+    /// order, that has one, with the key it wants. It is in memory alone and goes when whoever asked lets go of it.
+    /// Throws `NoMeasuringPicture`, which says what each of them answered.
+    public func measuringPicture(
+        of box: GeoBox, for circuit: String, from sources: [AerialPhotoSource], pause: Duration = .seconds(2),
+        now: Date = Date()
+    ) async throws -> AerialPhoto {
+        let wanted = sources.filter { $0.measuringOnly != nil }
+        let keys = await read(wanted.map(\.id))
+        let (before, load) = (revisions, load)
+        let asking = Task.detached(priority: .userInitiated) {
+            try await MeasuringPicture.ask(
+                wanted, for: box, of: circuit, with: AerialPhotoAsker(keys: keys, pause: pause, load: load), now: now)
+        }
+        // Whoever closes the sheet spends no more of the account.
+        let said = try await withTaskCancellationHandler {
+            try await asking.value
+        } onCancel: {
+            asking.cancel()
+        }
+        for (id, answer) in said.answers where keys[id] != nil && revisions[id] == before[id] {
+            switch answer {
+            case .picture, .none: (standings[id], blocks[id]) = (.works, nil)
+            case .refused: (standings[id], blocks[id]) = (.refused, .refused)
+            case .spent: (standings[id], blocks[id]) = (.spent, nil)
+            case .unanswered, .tooMany, .keyNotRead: break
+            }
+        }
+        guard let photo = said.photo else { throw NoMeasuringPicture(answers: said.answers) }
+        return photo
     }
 
     /// Those of the `blocked` that have been found not to be.

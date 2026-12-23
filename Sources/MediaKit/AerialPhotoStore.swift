@@ -171,7 +171,10 @@ public struct AerialPhotoStore: Sendable {
     /// its own and the record is written after it, so what is read at any moment belongs together.
     @discardableResult
     public func save(_ record: AerialPhotoRecord, picture: Data, extent: GeoBox) throws -> AerialPhotoRecord {
-        guard let image = Self.image(from: picture) else { throw AerialPhotoLookup.Failure.unreadable }
+        // A company's satellite picture is for measuring on and never written anywhere (#942).
+        guard AerialPhotoSource.named(record.source)?.measuringOnly == nil, let image = Self.image(from: picture) else {
+            throw AerialPhotoLookup.Failure.unreadable
+        }
         var kept = record
         let suffix = picture.starts(with: [0x89, 0x50]) ? "png" : "jpg"
         kept.picture = "\(TrackDefinition.slug(record.circuit))-\(UUID().uuidString.prefix(8)).\(suffix)"

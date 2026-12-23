@@ -6,12 +6,11 @@ import TelemetryKit
 // MARK: - A circuit's edges (#918)
 
 extension LogbookWindow {
-    /// Opens Track Edges… for the circuit and configuration keyed `key`; `nil` where no aerial photo can be
-    /// had, or with no lap there to show them along. What the card's button and Session ▸ Track Edges… call.
+    /// Opens Track Edges… for the circuit and configuration keyed `key`; `nil` at a place that is no circuit the
+    /// app knows, or with no lap there to show them along. What the card's button and Session ▸ Track Edges… call.
     func trackEdges(at key: String, title: String) -> (() -> Void)? {
         // A course laid out at a venue is not the circuit, whose edges these are (#552).
         guard let circuit = AerialPhotoPlan.circuit(forKey: key),
-            !AerialPhotoSource.covering(circuit).isEmpty || AerialPhotos.shared.records[circuit.id]?.hasPhoto == true,
             let entry = namingSource(at: key), entry.course == nil
         else { return nil }
         return { model.trackEdges = TrackEdgesRequest(key: key, title: title, entry: entry, circuit: circuit) }
@@ -29,6 +28,8 @@ extension LogbookWindow {
             request: request, load: { await model.session(for: request.entry) },
             measureIfDue: { await model.measureEdgesIfDue(at: request.key) },
             getPhoto: { await model.getAerialPhoto(of: request.circuit) },
+            getPicture: { try await model.measuringPicture(of: request.circuit, showing: request.entry) },
+            keepMeasured: { model.keepMeasured($0, at: request.key, along: request.entry) },
             save: { model.saveTrackEdges($0, for: request.key, undo: undoManager) })
     }
 }

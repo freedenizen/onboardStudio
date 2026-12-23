@@ -28,10 +28,23 @@ extension AerialPhotoSource {
         public let checkAnswer: CheckAnswer
         /// The words of a refusal that comes as a 400, for a publisher that says it so.
         let refusal: String?
+        /// The words of an answer that is not about the key but about its account, which has had all the requests it
+        /// may make for now; none for a publisher that does not count them.
+        let spent: [String]
+
+        /// Whether an answer is that the key's account has no requests left for now. It comes with a status that is
+        /// otherwise a refusal of the key, so it is asked first.
+        public func isSpent(status: Int, _ body: Data) -> Bool {
+            guard !spent.isEmpty else { return false }
+            if status == 429 || status == 402 { return true }
+            let words = String(bytes: body.prefix(2_000), encoding: .isoLatin1)?.lowercased() ?? ""
+            return status == 403 && spent.contains(where: words.contains)
+        }
 
         /// Whether an answer is the publisher refusing the key.
         public func isRefusal(status: Int, _ body: Data) -> Bool {
-            switch status {
+            if isSpent(status: status, body) { return false }
+            return switch status {
             case 401, 403: true
             case 400: refusal.map { body.prefix(2_000).range(of: Data($0.utf8)) != nil } ?? false
             default: false
@@ -52,8 +65,8 @@ extension AerialPhotoSource {
         url.scheme == "https" && !host.isEmpty && url.host() == host && url.port == endpoint.port
     }
 
-    /// Those that want a key, in the order of the list.
-    public static let keyed: [AerialPhotoSource] = all.filter { $0.key != nil }
+    /// Those that want a key, in the order Settings lists them.
+    public static let keyed: [AerialPhotoSource] = all.filter { $0.key != nil } + measuring
 }
 
 // MARK: - The sources (#942)
@@ -113,7 +126,7 @@ extension AerialPhotoSource.KeyNeed {
     /// For the constants above, which the tests hold to being good.
     init(
         place: AerialPhotoSource.KeyPlace, page: String, holder: String, check: String,
-        checkAnswer: AerialPhotoSource.CheckAnswer = .tile, refusal: String? = nil
+        checkAnswer: AerialPhotoSource.CheckAnswer = .tile, refusal: String? = nil, spent: [String] = []
     ) {
         self.place = place
         self.page = URL(string: page) ?? URL(filePath: "/")
@@ -121,5 +134,6 @@ extension AerialPhotoSource.KeyNeed {
         self.check = check
         self.checkAnswer = checkAnswer
         self.refusal = refusal
+        self.spent = spent
     }
 }

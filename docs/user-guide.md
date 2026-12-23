@@ -509,7 +509,8 @@ is one, with the button **Enter Key…**; [below](#countries-that-want-a-key) is
 
 In a country with no open photos the card says so, *No open aerial photos for this country (United Kingdom)*, and
 where a country has them for a part of it only, *No open aerial photo of this circuit*. Nothing is sent for
-such a circuit, and Replay goes on estimating how wide the road is. Nor is anything sent for a place you named
+such a circuit by itself, and Replay goes on estimating how wide the road is, until you have its edges measured on
+[a satellite picture](#circuits-nobody-has-an-open-photo-of) on an account of your own. Nor is anything sent for a place you named
 yourself, for an autocross course, or for laps that were not driven near the circuit they are filed under.
 
 #### Where the photos come from
@@ -586,6 +587,52 @@ for again as soon as the key is another, or **Check Key** finds that it works af
 When your keychain is locked, or you do not let the app use the key, nobody is asked and the card says *the keychain
 did not give your key for Finland*. Unlock it and press **Get Aerial Photo** or **Check Key**. A key you deleted in
 Keychain Access counts as removed, and the card asks for one again.
+
+#### Circuits nobody has an open photo of
+
+Most of the world's circuits, the British ones among them, are in no country's open photos. [The track's
+edges](#the-tracks-edges) can still be measured there, on a satellite picture from one of two companies, with an
+account and a key of your own:
+
+| Company | Asked at | Get a key | Credit |
+|---|---|---|---|
+| Mapbox | `api.mapbox.com` | [Your access tokens](https://console.mapbox.com/account/access-tokens/); one that begins with `pk.` will do | © Mapbox © OpenStreetMap © Maxar |
+| MapTiler | `api.maptiler.com` | [Your keys](https://cloud.maptiler.com/account/keys/) | © MapTiler © OpenStreetMap contributors |
+
+**What it means.** It is for your own, non-commercial use, under the terms of your own account:
+[Mapbox's](https://www.mapbox.com/legal/product-terms), [MapTiler's](https://www.maptiler.com/terms/cloud/). The
+requests count against that account and what it allows you: some tens for most circuits, and **never more than 1,000**
+each time you ask for a picture, where the app stops.
+
+1. Enter a key in **Settings ▸ Keys for Satellite Pictures**, or press **Enter Key…** on the circuit's card. **Check
+   Key** works as it does for [the countries' keys](#countries-that-want-a-key). One key is enough. With both entered,
+   Mapbox, the first in the list, is asked first, and MapTiler only when Mapbox gave no picture.
+2. Select the circuit in the Logbook, click **Track Edges…** and press **Get Satellite Picture**. The app measures the
+   edges on it, keeps them, and shows them on the picture to be looked at and put right.
+
+**The picture is not kept.** It is in memory while Track Edges… is open and is gone when you close it; it is never
+written to your disk, and never drawn in an overlay or a video. So there is no photo of such a circuit under
+Replay's road, though the road has its measured edges, and Track Edges… asks for the picture again each time you
+want to see them on it. The app never asks for one by itself, whatever the settings say.
+
+**Credit.** The company's logo and its credits are in two corners of the picture for as long as it is on screen, as its
+terms ask. Each is a link.
+
+**The edges are for you.** They stay in your own track library and your projects, with the company's credit.
+**Export Track Definition…** leaves them out and says so, and they cannot be [contributed](tracks-and-sectors.md#contributing-a-circuit-584)
+to the app.
+Edges from an open photo that you put right over such a picture count as measured on it from then on.
+
+**An open photo comes first.** Where a country's agency covers the circuit, it is asked before either company, and so is
+one that wants a key you have not entered yet. The companies can be asked only once every agency there has said that it
+has no photo of the circuit. A photo you have is never replaced by a picture of theirs.
+
+**What is sent** is your key and the numbers of the squares of the map that lie round the circuit, the same area as
+for a photo. The company can tie them to your account, so to you. The key goes to its own company and nobody else, and is
+kept in the keychain as the others are.
+
+When no picture comes, Track Edges… says why: the company has none of the circuit, it refused your key, it did not
+answer, or your account has no requests left for now, which is no fault of the key's.
 
 ### The setup sheet
 
@@ -2906,11 +2953,11 @@ track clearly, or was taken before the circuit was built, it keeps no edges rath
 then says why, and you can drag Replay's estimate to where the tarmac ends: the parts you drag are kept. Each
 [configuration](#configurations-a-circuits-layouts) has edges of its own, measured from a session driven on it.
 
-**Track Edges…** is there where the app can get an aerial photo, which is circuits it knows in
-[the countries whose photos are open](#where-the-photos-come-from). Where those want
-[a key](#countries-that-want-a-key) and there is none, it says so and has the button to enter one. Edges remember whose photo they were measured
+**Track Edges…** is there for every circuit the app knows with a lap of yours. Where the country's photos want
+[a key](#countries-that-want-a-key) and there is none, it says so and has the button to enter one, and where nobody has
+an open photo it can measure on [a satellite picture](#circuits-nobody-has-an-open-photo-of) on your own account. Edges remember whose photo they were measured
 on, with the credit its licence asks for, and are kept with the circuit, so **Export Track Definition…** hands them on with
-its turns.
+its turns, all but those measured on a satellite picture.
 
 ### Goals
 
