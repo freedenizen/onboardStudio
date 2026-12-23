@@ -559,16 +559,52 @@ Denmark, Finland and New Zealand give their photos to anybody, but want to know 
 is a line of letters and figures you get from the publisher, for nothing. The app cannot get one for you and creates
 no account.
 
-| For | Get it | Good to know |
-|---|---|---|
-| Denmark | Make a user with your e-mail address at [Datafordeleren](https://portal.datafordeler.dk/) and sign in with it. **Opret** an IT system, open it, and press **Opret** under *API-key* | It can take about 15 minutes before a new key works, and it has to be renewed after two years |
-| Finland | [The National Land Survey's page](https://www.maanmittauslaitos.fi/rajapinnat/api-avaimen-ohje), in Finnish, leads to its own service, where you register and make a key | Its free photos have a pixel of about 1.2 m, half as fine as most, so look at the edges measured on one more closely |
-| New Zealand | Take one from the menu of [LINZ Basemaps](https://basemaps.linz.govt.nz/), with no account | It works for 90 days. LINZ gives one that lasts to those who write and ask |
+| For | What you need | Its pages are in | The key lasts | Good to know |
+|---|---|---|---|---|
+| Denmark | An account: your e-mail address, name and telephone number, or a MitID | Danish. Signing in is in English | Two years, then you renew it | It can take about 15 minutes before a new key works |
+| Finland | An account, with your e-mail address | English or Finnish | Its page names no end | Its free photos have a pixel of about 1.2 m, half as fine as most, so look at the edges measured on one more closely |
+| New Zealand | No account | English | 90 days | LINZ gives one that lasts to those who write and ask |
+
+The steps below follow what each publisher's own pages said in December 2026, and a page may have changed since.
+
+**Denmark: [Datafordeleren](https://portal.datafordeler.dk/)**
+
+1. Press **Log ind med E-mail** (log in with e-mail). The other button is for MitID, the Danes' own national sign-in.
+2. The next page is in English. The first time, press **Register**, beside *New user?*, and give your e-mail address, your
+   name and a telephone number. The country code is Denmark's until you choose another. Tick that you agree to the
+   terms and press **Register** again. Then sign in.
+3. In Datafordeleren, which is in Danish, press **Opret** (create) to make an *IT-system*. That is its word for whatever
+   will use the key. Give it any name, such as Onboard Studio.
+4. Open the IT system and press **Opret** under *API-key*. The *OAuth Shared Secret* that may be offered beside it is
+   something else and will not do.
+5. Copy the key at once, as it may not be shown again, and [paste it in the app](#paste-the-key-in-the-app).
+6. If **Check Key** says that the key was refused, wait a quarter of an hour and press it again.
+
+**Finland: [the National Land Survey](https://www.maanmittauslaitos.fi/en/rajapinnat/api-avaimen-ohje)**
+
+1. Open its page of instructions with the link above, in English. The app's own button opens the same page in
+   Finnish.
+2. Follow **Register in the My Account service**, give your **Email address** and press **Submit**. You are sent a link
+   to register with. If the page comes up in Finnish, choose *en* at the top.
+3. Go back to the instructions, follow **Log in to the service** with that address, and create a new API key there.
+4. Copy the key and [paste it in the app](#paste-the-key-in-the-app). The survey's page speaks of a user name and a
+   password: the app sends the key the way it is wanted, so there is nothing else to fill in.
+
+**New Zealand: [LINZ Basemaps](https://basemaps.linz.govt.nz/)**
+
+1. Open the map with the link above. There is nothing to sign up for.
+2. Click the menu button **☰** at the top right.
+3. Under **Individual API keys**, press the copy button beside **API Key**. The addresses below it, *WMTS* and *XYZ*, are
+   not the key.
+4. [Paste the key in the app](#paste-the-key-in-the-app). After 90 days it is refused: open the map again and copy the
+   new one it has for you.
+
+##### Paste the key in the app
 
 1. Open **Settings ▸ Keys for Aerial Photos**, or press **Enter Key…** on the circuit's card or in **Track
    Edges…**, which takes you to the country's own field. **Get a free key from…** opens the publisher's page.
 2. Paste the key and press Return, or **Check Key**. The app asks the publisher for one small thing, with no circuit in it, and
-   says beside the field whether the key works, was refused, or could not be checked because nobody answered.
+   says beside the field how the key stands.
 3. A circuit of a session you have just added gets its photo by itself, if *Get aerial photos of circuits* is on. For
    one that was in the Logbook before, press **Get Aerial Photo** on its card.
 
@@ -579,6 +615,18 @@ and to you if the key is in your name. A key goes to its own publisher and to no
 The key is kept in your Mac's keychain, and not in the app's settings, a project, a track file or a diagnostics
 file. It is not shown again once it is entered: the field says *A key is entered*. Type another over it to replace it. **Remove Key** takes it
 out of the keychain; Undo does not bring it back, though the publisher can give you another. Photos you have stay.
+
+##### What Check Key says
+
+This holds for the countries' keys and for [the satellite companies'](#circuits-nobody-has-an-open-photo-of).
+
+| It says | What to do |
+|---|---|
+| *The key works.* | Nothing. The key is kept |
+| *This key was refused.* | Copy the key again, all of it: part of one is refused too. Denmark's takes about 15 minutes to begin to work. New Zealand's has run out after 90 days, Denmark's after two years. A Mapbox or MapTiler key must have no restriction on it, and Mapbox's account needs a payment method |
+| *Your account has no requests left for now.* | The key is right. You have used what your Mapbox or MapTiler account allows; MapTiler's free plan starts again the next month |
+| *No answer, so the key could not be checked.* | The publisher could not be reached, or something is wrong there. Check the connection and try again later |
+| *The keychain did not give the key* | Unlock your keychain or let the app use the key, and press **Check Key** again |
 
 When a publisher does not take the key, because it has run out or was mistyped, the card says so: *No aerial photo
 yet: the National Land Survey of Finland refused your key*. **Change Key…** opens the field, and the photo is asked
@@ -594,18 +642,50 @@ Most of the world's circuits, the British ones among them, are in no country's o
 edges](#the-tracks-edges) can still be measured there, on a satellite picture from one of two companies, with an
 account and a key of your own:
 
-| Company | Asked at | Get a key | Credit |
-|---|---|---|---|
-| Mapbox | `api.mapbox.com` | [Your access tokens](https://console.mapbox.com/account/access-tokens/); one that begins with `pk.` will do | © Mapbox © OpenStreetMap © Maxar |
-| MapTiler | `api.maptiler.com` | [Your keys](https://cloud.maptiler.com/account/keys/) | © MapTiler © OpenStreetMap contributors |
+| Company | Asked at | What you need | What is free | Credit |
+|---|---|---|---|---|
+| Mapbox | `api.mapbox.com` | An account **with a payment method on it** | The first 750,000 tiles a month. More is billed | © Mapbox © OpenStreetMap © Maxar |
+| MapTiler | `api.maptiler.com` | An account. No card | The Free plan: 100,000 requests a month, for personal and non-commercial use. It stops there and is not billed | © MapTiler © OpenStreetMap contributors |
 
 **What it means.** It is for your own, non-commercial use, under the terms of your own account:
 [Mapbox's](https://www.mapbox.com/legal/product-terms), [MapTiler's](https://www.maptiler.com/terms/cloud/). The
 requests count against that account and what it allows you: some tens for most circuits, and **never more than 1,000**
 each time you ask for a picture, where the app stops.
 
-1. Enter a key in **Settings ▸ Keys for Satellite Pictures**, or press **Enter Key…** on the circuit's card. **Check
-   Key** works as it does for [the countries' keys](#countries-that-want-a-key). One key is enough. With both entered,
+One of the two is enough. MapTiler asks less of you to begin with. As for the countries, the steps follow what each
+company's own pages said in December 2026.
+
+**MapTiler**
+
+1. Open [API keys](https://cloud.maptiler.com/account/keys/). You are asked to sign in first, and the same page makes an
+   account: **Sign in with email** or **Sign in with Google**. If you are asked for a plan,
+   the [Free one](https://www.maptiler.com/cloud/pricing/) will do.
+2. That plan has one key. If there is one in the list already, use it. If there is none, press **New key** and save it.
+3. Leave **Allowed HTTP origins** and **Allowed User-Agent header** empty. They hold a key to one website or one app, and a
+   key with either is refused here.
+4. Copy the key and [paste it in the app](#paste-the-key-in-the-app), under **Keys for Satellite Pictures**.
+
+When the month's requests are used up, MapTiler pauses your account until the next month, and the app says *Your account has no
+requests left for now*. MapTiler may count one large tile as more than one request.
+
+**Mapbox**
+
+1. [Sign up](https://account.mapbox.com/auth/signup/) with **Continue with email**, or with Google, GitHub or X. With an
+   e-mail address, open the message from Mapbox and confirm it within 24 hours.
+2. Add a payment method, when you sign up or afterwards with **Add payment method** in Mapbox's console. The app asks
+   Mapbox's *Raster Tiles API*, which an account made with **Start without a credit card** does not have. If you are asked what to do
+   with your trial token, **Rotate token** gives you a new one, and the old one stops working.
+3. Open [Access tokens](https://console.mapbox.com/account/access-tokens/) and copy the **Default public token**, at the top
+   of the list. Every account has it, so there is nothing to create. It begins with `pk.`.
+4. [Paste it in the app](#paste-the-key-in-the-app), under **Keys for Satellite Pictures**.
+
+If you would rather have a token for this app alone, **Create a token** makes one and asks for your password. Give it no
+URL restriction: that is for web pages, and Mapbox refuses such a token to an app. One that begins with `sk.` is a secret token, which this app has no use for.
+
+**Then, in the app**
+
+1. Enter a key in **Settings ▸ Keys for Satellite Pictures**, or press **Enter Key…** on the circuit's card. [**Check
+   Key**](#what-check-key-says) works as it does for the countries' keys. With both entered,
    Mapbox, the first in the list, is asked first, and MapTiler only when Mapbox gave no picture.
 2. Select the circuit in the Logbook, click **Track Edges…** and press **Get Satellite Picture**. The app measures the
    edges on it, keeps them, and shows them on the picture to be looked at and put right.
