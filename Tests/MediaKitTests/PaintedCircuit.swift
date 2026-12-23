@@ -109,11 +109,20 @@ struct PaintedCircuit {
 
     // MARK: - The laps
 
+    /// A lap that is not like the others: into the pits, or out of them.
+    struct OddLap {
+        /// Metres right of the middle of the road at a distance round.
+        var right: (_ along: Double) -> Double
+        /// Its pace there, as a share of the others'.
+        var pace: (_ along: Double) -> Double = { _ in 1 }
+    }
+
     /// `count` laps spread over the road, each wandering across it, the first the quickest; about `line`,
-    /// metres right of the middle at a distance round.
+    /// metres right of the middle at a distance round. Those of the numbers in `odd` are driven as it says instead,
+    /// and are slower.
     func session(
         laps count: Int = 6, from start: Double = 0, driving distance: Double = length, spread: Double = 3,
-        about line: (_ along: Double) -> Double = { _ in 0 }
+        about line: (_ along: Double) -> Double = { _ in 0 }, odd: [Int: OddLap] = [:]
     ) -> TelemetrySession {
         var times: [Double] = []
         var latitudes: [Double] = []
@@ -128,11 +137,13 @@ struct PaintedCircuit {
             for step in 0...steps {
                 let along = start + Double(step) / Double(steps) * distance
                 let phase = (along / Self.length * Double(2 + lap % 3) + Double(lap) * 0.31) * 2 * .pi
-                let right = line(along) + across + spread * 0.4 * sin(phase)
+                let middle = odd[lap + 1]?.right(along) ?? line(along)
+                let right = middle + across + spread * 0.4 * sin(phase)
                 let place = Self.plane.coordinate(at: Self.point(at: along, right: right) + gpsError)
                 if times.count > begins { travelled += distance / Double(steps) }
-                // The first lap is the quickest.
-                times.append((times.last ?? 0) + 0.05 + Double(min(lap, 1)) * 0.001)
+                // The first lap is the quickest, or the second where the first is an odd one.
+                let isSlow = lap > (odd[1] == nil ? 0 : 1) || odd[lap + 1] != nil
+                times.append((times.last ?? 0) + (0.05 + (isSlow ? 0.001 : 0)) / (odd[lap + 1]?.pace(along) ?? 1))
                 latitudes.append(place.latitude)
                 longitudes.append(place.longitude)
                 distances.append(travelled)

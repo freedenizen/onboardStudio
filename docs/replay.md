@@ -100,9 +100,25 @@ where the road is whether or not they are shown:
   as long as the session and the edges are the same; a definition saved or removed while the window is
   open builds it again if its edges changed.
 - **Measuring the edges** (#918, `MediaKit/EdgeMeasurement*.swift`). `EdgeMeasurement.measure` takes the photo's
-  pixels, the box they cover and a session's laps, and gives `TrackEdges` or the reason it has none. It works in
+  pixels, the box they cover and the laps driven there, and gives `TrackEdges` or the reason it has none. It works in
   metres either side of the best lap (`EdgeOffsets`, at the same stations every 4 m as the road's samples).
   Every figure below is a field of `EdgeMeasurement.Options`.
+  - *Whose laps* (#956, `EdgeMeasurementPlan.sessions`, `EdgeMeasurement.Laps`). They are measured along the best lap at
+    the configuration, the one Track Edges… draws, so its "from the line" is the line they were measured from. The
+    flying laps of every session there, the 12 newest and the best lap's where it is an older one, say what
+    tarmac looks like and where the car went. A flying lap is a complete one with a complete one just before: a logger
+    calls the lap out of the pits complete, and the out-laps of several sessions agree with each other all along the
+    pit exit. Where a pit lane passes the timing line, the laps in and out of it follow complete ones too, so a lap
+    that somewhere goes 100 m (`pitStretch`) at under half the pace of its session's best (`pitPace`) is not one
+    either. With fewer than two flying laps in all, which say nothing together, the complete laps of one session count:
+    the one measured along, unless only another has two. A session whose GPS the Logbook
+    rates poor (`gpsCarriesCornerAdvice`) is left out of all this while another is not. With all of them poor the
+    newest is measured along by itself, its laps contradict nothing, and an edge that stands where it does only
+    because of them is never sure.
+  - *A file that cannot be read*, on a drive that is not there or not down from iCloud yet. Without the one with the
+    best lap nothing is measured by itself, since edges once kept stay, and the next reload tries again; Track Edges…
+    says that it cannot be read. Without another the edges are measured from the rest. What was read
+    is kept for **Measure Again** only when it was all of it, and only then is a refusal noted.
   - *What tarmac looks like* is learned from the pixels under the laps, along 60 m of track and again along
     12 m, so a resurfaced patch is known for what it is. How far a pixel is from either colour, against how much
     that colour varies, says how like tarmac it is. No colour is assumed.
@@ -118,10 +134,21 @@ where the road is whether or not they are shown:
     straight. A step by itself is no reason to doubt: kerbs, strips and the mouths of other roads step the edge of
     any circuit. The side in doubt is the one that is not where it would be if it carried on from either end;
     both only when both are well off.
+  - *What the laps contradict.* However clear the photo is, an edge more than 2.5 m inside the space the laps took,
+    half a car included, is uncertain and stays so (`lapTolerance`: a wheel on the kerb, the metre by which one
+    session's GPS is off the next's, and where the photo lies). The laps went as far as two of them, or one in twenty
+    of those that could be laid on the line where that is more, came within 2 m of each other (`lapsAgreeing`), so one
+    that left the road moves nothing.
   - *What stands there instead.* The edge carries on across the stretch: the road's width goes evenly from what it
     is before to what it is after, measured from the other edge, and never inside where the laps drove. Where that
     is within 1 m of the photo's own edge the two agree and nothing is left in doubt, nor is it over 12 m or less.
-    A doubtful stretch over 300 m is left out, for the estimate.
+    A doubtful stretch over 300 m is left out, for the estimate, with two exceptions, which are to check. Where the laps
+    contradict the photo they say where the edge is not, and it is held outside them however far that goes. And where
+    the edge that stands is within 2.5 m of where the laps went along three quarters of the stretch (`leastBorneOut`),
+    as beside a long run-off of tarmac, the estimate has nothing better: it goes by those laps alone.
+    In a stretch that long the edge also goes by way of any piece of over 12 m where the photo's edge is within 1 m of
+    where the laps went: between two lots of other tarmac the road's own edge is doubted for being too narrow. That
+    piece stays to check, and what is left on either side of it is a stretch by itself.
   - *No result* rather than a guess: laps that are not on the photo (95 % of them must be), too few pixels to
     learn from, or a photo that itself shows less than 60 % of the edges clearly. Tarmac beside the road does not
     count against the photo: that is for a person to look at.
@@ -134,9 +161,9 @@ where the road is whether or not they are shown:
     second road, is taken for the road; so is an apron less than 3.5 m wide. A shadow less than 3 m over the edge,
     or one that begins beside other tarmac, is taken for the edge.
 - **When they are measured.** `EdgeMeasurementPlan.due` names the configurations that have a photo, a timed
-  session and no edges, each with its newest session; `LogbookModel.measureNewEdges` goes through them one at a
+  session and no edges, each with its sessions; `LogbookModel.measureNewEdges` goes through them one at a
   time after a reload, when a photo comes and when Track Edges… closes, and saves with no step of Undo. What was
-  refused, with the session and the photo tried, and what somebody removed is kept in `edge-notes.json` beside
+  refused, with the newest session that counted and the photo tried, and what somebody removed is kept in `edge-notes.json` beside
   the photos, so neither is tried again at each launch. Edges that are there are never replaced by themselves.
   What is due is asked again when a measuring ends, and its result is dropped when that is no longer it: edges
   removed or drawn meanwhile, a newer session, another photo. A note that cannot be understood, from a later

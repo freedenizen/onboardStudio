@@ -5,6 +5,10 @@ import TelemetryKit
 struct MeasuredRoad {
     let line: EdgeLine
     let options: EdgeMeasurement.Options
+    /// Whether the laps can be believed about where they went, by the GPS they were logged with.
+    let lapsAreSound: Bool
+    /// How far out laps together drove, half a car included, `[left, right]`; 0 where nothing says.
+    private let driven: [[Double]]
     /// Metres from the line, `[left, right]`, one for each station.
     private(set) var metres: [[Double]]
     private(set) var isSure: [[Bool]]
@@ -12,10 +16,21 @@ struct MeasuredRoad {
     private(set) var widest = Double.infinity
     /// How much wider the road is at each station than it usually is for a way either side of there.
     private var excess: [Double] = []
+    /// Where the laps went well beyond the edge the photo has: a doubt that no agreement takes away.
+    private var isContradicted: [[Bool]]
+    /// Where the photo has the edge about where the laps went, though it is in doubt.
+    private var isAgreed: [[Bool]]
 
-    init(line: EdgeLine, left: EdgeSearch.Side, right: EdgeSearch.Side, options: EdgeMeasurement.Options) {
+    init(
+        line: EdgeLine, left: EdgeSearch.Side, right: EdgeSearch.Side, lapsAreSound: Bool = true,
+        options: EdgeMeasurement.Options
+    ) {
         self.line = line
         self.options = options
+        self.lapsAreSound = lapsAreSound
+        driven = [line.driven.map { $0?.left ?? 0 }, line.driven.map { $0?.right ?? 0 }]
+        isContradicted = [[Bool]](repeating: [Bool](repeating: false, count: line.count), count: 2)
+        isAgreed = isContradicted
         metres = [left.offsets, right.offsets]
         isSure = [left, right].map { side in
             side.certainty.indices.map { side.certainty[$0] >= options.leastCertainty && !side.isAtReach[$0] }
@@ -143,6 +158,24 @@ struct MeasuredRoad {
         return most
     }
 
+    /// Doubts an edge that the laps together went well beyond: the car was there, so the tarmac was, and the photo has
+    /// something else for its end. From where it goes off to where it is back. Laps whose GPS is poor contradict
+    /// nothing.
+    mutating func findEdgesInsideTheLaps() {
+        guard lapsAreSound else { return }
+        for side in [0, 1] {
+            func inside(_ station: Int) -> Double { driven[side][station] - metres[side][station] }
+            for run in line.runs(where: { inside($0) >= options.lapTolerance * 2 / 3 }) {
+                let stations = (0..<run.count).map { (run.first + $0) % line.count }
+                guard stations.contains(where: { inside($0) > options.lapTolerance }) else { continue }
+                for station in stations {
+                    isSure[side][station] = false
+                    isContradicted[side][station] = true
+                }
+            }
+        }
+    }
+
     /// Joins doubts with next to nothing between them, which are one stretch for a person to look at.
     mutating func joinDoubts() {
         for side in [0, 1] {
@@ -156,16 +189,41 @@ struct MeasuredRoad {
         }
     }
 
+    /// Finds, in a stretch in doubt that is too long to carry the edge across, where the photo and the laps have it at
+    /// one place, for longer than an edge on its way from here to there is near it. With other tarmac before and after
+    /// that is the road's own edge, doubted since the road is narrower there than what passes for it. Not in a shorter
+    /// stretch: the end of a shadow may be where the laps went too, and across it is as good as known.
+    mutating func findWhatTheLapsAgreeWith() {
+        guard lapsAreSound else { return }
+        for side in [0, 1] {
+            var isNear = [Bool](repeating: false, count: line.count)
+            for run in line.runs(where: { !isSure[side][$0] })
+            where Double(run.count) * line.step > options.longestUncertain {
+                for turn in 0..<run.count {
+                    let station = (run.first + turn) % line.count
+                    isNear[station] =
+                        !isContradicted[side][station] && driven[side][station] > 0
+                        && abs(metres[side][station] - driven[side][station]) <= options.agreement
+                }
+            }
+            for run in line.runs(where: { isNear[$0] }) where Double(run.count) * line.step > options.smoothingMeters {
+                for turn in 0..<run.count { isAgreed[side][(run.first + turn) % line.count] = true }
+            }
+        }
+    }
+
     /// Across a stretch in doubt the edge carries on from the certain place before to the one after; never
     /// nearer the line than laps together drove, nor, but for that, so far that the road is too wide.
     ///
     /// Where that is where the photo has it, two ways of telling agree and there is nothing to look at: what
-    /// is left in doubt begins and ends where they part. Nor is there over a few metres, where the way across
-    /// is as good as known.
+    /// is left in doubt begins and ends where they part. It carries on by way of where the photo and the laps agree, which
+    /// is still to check. Nor is there over a few metres, where the way across
+    /// is as good as known. It is something to look at all the same where the laps went well beyond what the photo has,
+    /// and where only laps with poor GPS put the edge where it is.
     mutating func holdInUncertainStretches() {
         let found = metres
-        let driven = [line.driven.map { $0?.left ?? 0 }, line.driven.map { $0?.right ?? 0 }]
-        let bridges = [0, 1].map { carriedOn($0, over: isSure) }
+        let kept = [0, 1].map { side in line.points.indices.map { isSure[side][$0] || isAgreed[side][$0] } }
+        let bridges = [0, 1].map { carriedOn($0, over: kept) }
         for side in [0, 1] {
             for index in line.points.indices where !isSure[side][index] {
                 metres[side][index] = max(bridges[side][index], driven[side][index], options.nearestEdge)
@@ -182,12 +240,19 @@ struct MeasuredRoad {
             let before = isSure[side]
             for run in line.runs(where: { !before[$0] }) where run.count < line.count {
                 let stations = (0..<run.count).map { (run.first + $0) % line.count }
+                func staysInDoubt(_ station: Int) -> Bool {
+                    isContradicted[side][station]
+                        || !lapsAreSound && metres[side][station] <= driven[side][station]
+                }
                 func agrees(_ station: Int) -> Bool {
-                    abs(found[side][station] - metres[side][station]) <= options.agreement
+                    !staysInDoubt(station)
+                        && abs(found[side][station] - metres[side][station]) <= options.agreement
                 }
                 let start = stations.firstIndex { !agrees($0) } ?? stations.count
                 let end = stations.lastIndex { !agrees($0) } ?? start - 1
-                let isShort = Double(end - start + 1) * line.step <= options.smoothingMeters
+                let isShort =
+                    Double(end - start + 1) * line.step <= options.smoothingMeters
+                    && !stations.contains(where: staysInDoubt)
                 for (turn, station) in stations.enumerated() where isShort || turn < start || turn > end {
                     isSure[side][station] = true
                 }
@@ -195,15 +260,39 @@ struct MeasuredRoad {
         }
     }
 
-    /// The edges, a step of the search smoothed out of them, with the longest stretches in doubt left out.
+    /// Whether an edge in doubt is about where the laps went, along enough of these stations. Carried on across other
+    /// tarmac to there, it is no further off than an estimate would be, which has only the laps to go by.
+    private func isBorneOut(_ side: Int, _ stations: [Int]) -> Bool {
+        guard lapsAreSound else { return false }
+        let near = stations.filter {
+            driven[side][$0] > 0 && metres[side][$0] - driven[side][$0] <= options.lapTolerance
+        }
+        return Double(near.count) >= options.leastBorneOut * Double(stations.count)
+    }
+
+    /// The edges, a step of the search smoothed out of them, with the longest stretches in doubt left out: but not
+    /// where the laps contradict the photo, for they say where the edge is not and it is held outside them, nor where
+    /// they bear out what stands there.
     func offsets() -> EdgeOffsets {
         let places = [0, 1].map { side -> [EdgeOffsets.Place] in
             var standing = isSure[side].map { $0 ? EdgeOffsets.Standing.known : .uncertain }
-            for run in line.runs(where: { !isSure[side][$0] })
-            where Double(run.count) * line.step > options.longestUncertain {
-                for turn in 0..<run.count { standing[(run.first + turn) % line.count] = .estimated }
+            // Held at the laps for a way is as good as measured, and splits what the photo leaves in doubt in two.
+            var isHeld = [Bool](repeating: false, count: line.count)
+            for run in line.runs(where: { !isSure[side][$0] && (isContradicted[side][$0] || isAgreed[side][$0]) })
+            where Double(run.count) * line.step > options.smoothingMeters {
+                for turn in 0..<run.count { isHeld[(run.first + turn) % line.count] = true }
             }
-            return zip(smoothed(metres[side]), standing).map(EdgeOffsets.Place.init(offset:standing:))
+            for run in line.runs(where: { !isSure[side][$0] && !isHeld[$0] })
+            where Double(run.count) * line.step > options.longestUncertain {
+                let stations = (0..<run.count).map { (run.first + $0) % line.count }
+                if isBorneOut(side, stations) { continue }
+                for station in stations { standing[station] = .estimated }
+            }
+            // Smoothed, but not to inside where the laps went where it was held at them.
+            let offsets = smoothed(metres[side]).enumerated().map { index, offset in
+                isSure[side][index] ? offset : max(offset, min(metres[side][index], driven[side][index]))
+            }
+            return zip(offsets, standing).map(EdgeOffsets.Place.init(offset:standing:))
         }
         return EdgeOffsets(line: line, left: places[0], right: places[1])
     }

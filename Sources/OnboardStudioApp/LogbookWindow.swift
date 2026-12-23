@@ -48,6 +48,8 @@ import UniformTypeIdentifiers
     /// Circuits' edges are being measured, one after another (#918), and what this run has tried.
     @ObservationIgnored var isMeasuringEdges = false
     @ObservationIgnored var edgesAttempted: Set<String> = []
+    /// The laps edges were last measured from (#956), so that measuring again does not read their files again.
+    @ObservationIgnored var edgeLaps: (sessions: EdgeMeasurementPlan.Sessions, reading: EdgeMeasurement.Reading)?
     /// What the driver is aiming for at each circuit (#461).
     var goals: [Goal] = []
     /// The Logbook window's Undo, for a Logbook edit made in another window: a plan saved for the

@@ -23,6 +23,6 @@ and the app reads it off by itself, but a shadow, a tree or a paddock beside the
 Tests: `TrackEdgesUITests.testAStretchIsPutRightFromTheKeyboardUntilUndone`,
 `TrackEdgesUITests.testEdgesRemovedStayAwayUntilUndone`,
 `TrackEdgesUITests.testCoachingDrawsACornerOnTheRoadUntilTheEdgesAreRemoved`. Model: `EdgeMeasurementTests`,
-`AwkwardCircuitTests`, `FixtureCircuitEdgesTests`, `EdgeMeasurementPlanTests`, `EdgeOffsetsTests`,
+`EdgesInsideLapsTests`, `EdgeLapsTests`, `EdgeSessionsTests`, `AwkwardCircuitTests`, `FixtureCircuitEdgesTests`, `EdgeMeasurementPlanTests`, `EdgeOffsetsTests`,
 `TrackEdgeEditorTests`, `TrackEdgeEditorSafetyTests`, `CircuitEdgesLineTests`, `TrackDefinitionEdgesTests`,
 `TrackLibraryOverlayTests`.

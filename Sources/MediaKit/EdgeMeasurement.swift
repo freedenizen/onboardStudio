@@ -11,7 +11,7 @@ import TelemetryKit
 ///
 /// Where other tarmac adjoins the track, or a shadow lies over its edge, the photo has a clear edge that is
 /// not the track's. Such a stretch is held to what the road does either side of it, and marked for somebody
-/// to look at.
+/// to look at. So is one where the photo has the edge well inside where the laps went.
 ///
 /// Pure, and seconds of work on a long session: for another thread.
 public enum EdgeMeasurement {
@@ -54,9 +54,24 @@ public enum EdgeMeasurement {
         public var stepMeters = 1.5
         /// An edge no further than this from where it would be carried on is not in doubt.
         public var agreement = 1.0
+        /// How far inside the space the laps took an edge may be and still be believed, metres. That space has half a
+        /// car on either side, and a car is driven with a wheel over the edge, on a kerb; on top of that come the GPS,
+        /// a metre or so different from one session to the next, and where the photo lies on the ground.
+        public var lapTolerance = 2.5
+        /// How many of the laps that could be laid on the line, as a share of them, must have been near each other for the
+        /// road to reach as far as they went, and never fewer than two. The more laps there are, the likelier it is that
+        /// two left the road at one place.
+        public var lapsAgreeing = 0.05
+        /// A lap slower than this share of its session's best pace, over a stretch of so many metres, was in the pit lane
+        /// or as good as: it does not say where the road is.
+        public var pitPace = 0.5
+        public var pitStretch = 100.0
         public var smoothingMeters = 12.0
-        /// An uncertain stretch longer than this is left out: Replay's estimate is the better guess.
+        /// An uncertain stretch longer than this is left out: Replay's estimate is the better guess. Not one that is
+        /// uncertain because the laps contradict the photo, which is held at them; nor one where the edge is within
+        /// `lapTolerance` of where they went along this share of it.
         public var longestUncertain = 300.0
+        public var leastBorneOut = 0.75
         /// How much of the edges, both sides together, the photo itself must show.
         public var leastCertain = 0.6
         /// How much of the lap must be on the photo, and have a colour to go by.
@@ -80,7 +95,7 @@ public enum EdgeMeasurement {
         /// For the driver, as a sentence.
         public var explanation: String {
             switch self {
-            case .noLap: "The best session here has no complete lap with a position to measure the edges along."
+            case .noLap: "No session here has a complete lap with a position to measure the edges along."
             case .notCovered: "The aerial photo does not reach all the way round these laps."
             case .tooFewPixels:
                 "Too little of these laps lies on the photo to tell what the track's surface looks like in it."
@@ -91,13 +106,12 @@ public enum EdgeMeasurement {
         }
     }
 
-    /// The edges along `reference`, a session's best lap, of a picture that covers `extent`. `laps` are the
-    /// session's complete laps, the reference among them, which say what tarmac looks like.
+    /// The edges along the best of `laps`, of a picture that covers `extent`.
     public static func measure(
-        _ picture: PicturePixels, covering extent: GeoBox, credit: String, reference: LapProfile, laps: [LapProfile],
+        _ picture: PicturePixels, covering extent: GeoBox, credit: String, along laps: Laps,
         options: Options = Options(), now: Date = Date()
     ) -> Result<TrackEdges, Refusal> {
-        offsets(on: picture, covering: extent, reference: reference, laps: laps, options: options).flatMap { found in
+        offsets(on: picture, covering: extent, along: laps, options: options).flatMap { found in
             let source = TrackEdges.Source(kind: .aerialPhoto, detail: credit)
             guard let edges = found.edges(source: source, measured: now), !edges.left.isEmpty, !edges.right.isEmpty
             else { return .failure(.unclear) }
@@ -107,14 +121,15 @@ public enum EdgeMeasurement {
 
     /// The same as metres from the lap's line.
     static func offsets(
-        on picture: PicturePixels, covering extent: GeoBox, reference: LapProfile, laps: [LapProfile],
-        options: Options = Options()
+        on picture: PicturePixels, covering extent: GeoBox, along laps: Laps, options: Options = Options()
     ) -> Result<EdgeOffsets, Refusal> {
-        guard let line = EdgeLine(reference: reference, laps: laps) else { return .failure(.noLap) }
+        guard let line = EdgeLine(reference: laps.reference, laps: laps.driven, agreeing: options.lapsAgreeing) else {
+            return .failure(.noLap)
+        }
         let photo = GroundPicture(picture: picture, extent: extent, plane: line.plane)
         let covered = line.points.filter { photo.colour(at: $0) != nil }.count
         guard Double(covered) >= options.leastCovered * Double(line.count) else { return .failure(.notCovered) }
-        let surfaces = Surface.learned(from: laps, along: line, on: photo, options: options)
+        let surfaces = Surface.learned(from: laps.driven, along: line, on: photo, options: options)
         let calibrated = surfaces.filter { !$0.isEmpty }.count
         guard Double(calibrated) >= options.leastCalibrated * Double(line.count) else {
             return .failure(.tooFewPixels)
@@ -125,13 +140,16 @@ public enum EdgeMeasurement {
                     profile(on: photo, surface: surfaces[index], options: options) { line.point(side, $0, at: index) }
                 })
         }
-        var road = MeasuredRoad(line: line, left: side(.left), right: side(.right), options: options)
+        var road = MeasuredRoad(
+            line: line, left: side(.left), right: side(.right), lapsAreSound: laps.areSound, options: options)
         // Asked before the edges found are doubted for where they are: other tarmac beside the road is for a
         // person to look at, and no fault of the photo's.
         guard road.certainShare >= options.leastCertain else { return .failure(.unclear) }
         road.findDetours()
         road.findAdjoiningTarmac()
+        road.findEdgesInsideTheLaps()
         road.joinDoubts()
+        road.findWhatTheLapsAgreeWith()
         road.holdInUncertainStretches()
         return .success(road.offsets())
     }

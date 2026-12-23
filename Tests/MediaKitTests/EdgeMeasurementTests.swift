@@ -18,7 +18,8 @@ struct EdgeMeasurementTests {
         let (pixels, extent) = try circuit.picture()
         let laps = PaintedCircuit.profiles(of: session ?? circuit.session())
         return try EdgeMeasurement.offsets(
-            on: pixels, covering: extent, reference: try #require(laps.first), laps: laps, options: options
+            on: pixels, covering: extent, along: .init(reference: try #require(laps.first), all: laps),
+            options: options
         ).get()
     }
 
@@ -204,7 +205,7 @@ struct EdgeMeasurementTests {
         let laps = laps ?? PaintedCircuit.profiles(of: circuit.session())
         let (pixels, extent) = try picture ?? circuit.picture()
         let result = EdgeMeasurement.measure(
-            pixels, covering: extent, credit: "Test", reference: try #require(laps.first), laps: laps)
+            pixels, covering: extent, credit: "Test", along: .init(reference: try #require(laps.first), all: laps))
         guard case .failure(let refusal) = result else { return nil }
         return refusal
     }
@@ -276,7 +277,7 @@ struct EdgeMeasurementTests {
         let laps = PaintedCircuit.profiles(of: session)
         let now = Date(timeIntervalSince1970: 1_781_395_200)
         let edges = try EdgeMeasurement.measure(
-            pixels, covering: extent, credit: "USGS NAIP, 2022", reference: laps[0], laps: laps, now: now
+            pixels, covering: extent, credit: "USGS NAIP, 2022", along: .init(reference: laps[0], all: laps), now: now
         ).get()
         #expect(edges.source == .init(kind: .aerialPhoto, detail: "USGS NAIP, 2022"))
         #expect(edges.measured == now && !edges.adjustedByHand)
