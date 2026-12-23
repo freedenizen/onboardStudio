@@ -82,6 +82,49 @@ fixed seed and feed them to every importer, the GPMF/MP4 readers, the expression
 spherical-metadata reader; throwing is fine, crashing or hanging is the failure. Raise the
 iteration counts locally when hunting a bug; CI runs the committed counts.
 
+### The real publishers of aerial photos, with your own keys
+
+Local only. Every other test of the five sources that want a key (Denmark, Finland, New Zealand, Mapbox and MapTiler)
+answers from a stub, so none shows that a publisher takes a right key and sends a picture the app can read.
+`RealAerialKeysTests` (#951) asks them, with keys of your own:
+
+```sh
+Scripts/test-aerial-keys.sh               # Denmark, Finland and New Zealand
+Scripts/test-aerial-keys.sh --companies   # Mapbox and MapTiler too
+```
+
+It prints a line for each: *works, and a picture of … pixels was read*, *refused*, *no requests left on the account*,
+*no answer …*, or *skipped* with the reason. It fails when one that was asked did not both take its key and send a picture.
+
+**Where the keys go.** In a file outside the repository, `~/.config/onboard-studio/aerial-photo-keys.env`. To make it:
+
+```sh
+mkdir -p ~/.config/onboard-studio && chmod 700 ~/.config/onboard-studio
+```
+
+```sh
+(umask 077; printf 'ONBOARD_AERIAL_KEY_%s=\n' DENMARK FINLAND NEW_ZEALAND MAPBOX MAPTILER >> ~/.config/onboard-studio/aerial-photo-keys.env)
+```
+
+Open it in an editor and paste each key after its `=`. The [user guide](user-guide.md#countries-that-want-a-key) says how
+to get them. A line left empty is a publisher that is skipped. An environment variable of the same name comes before the
+file, and `ONBOARD_AERIAL_KEYS_FILE` names another file.
+
+**What is asked.** The same check as **Check Key** in Settings and, when the key works, one picture of about a hundred
+metres of a well-known square, never a circuit: a handful of requests to each. A government's photo goes through a temporary
+store that is removed; a company's is never on disk.
+
+**Mapbox and MapTiler are asked only when you say so**, with `--companies` or `ONBOARD_AERIAL_ASK_COMPANIES=1`. Their
+terms allow requests a person asked for and no automated ones, and the requests count on your account. Keep that switch
+out of loops, hooks and CI.
+
+**Keys stay out of sight.** No test's name, message or error has a key or an address in it, and
+`RealAerialKeysPrivacyTests` holds them to that with a made-up one. It makes a test fail on purpose to read what is
+printed, so a run that passes ends with *2 known issues*. The script does not read the file: the tests do.
+
+`Scripts/test.sh` sets the file aside, so everyday runs ask nobody. A plain `swift test` does read it and asks the three
+governments. CI has no keys: there the five tests are skipped.
+
 ### UI tests (XCUITest)
 
 `UITests/OnboardStudioUITests` drives the real app through its windows, menus, inspectors and sheets,
