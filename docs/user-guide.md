@@ -623,8 +623,8 @@ This holds for the countries' keys and for [the satellite companies'](#circuits-
 | It says | What to do |
 |---|---|
 | *The key works.* | Nothing. The key is kept |
-| *This key was refused.* | Copy the key again, all of it: part of one is refused too. Denmark's takes about 15 minutes to begin to work. New Zealand's has run out after 90 days, Denmark's after two years. A Mapbox or MapTiler key must have no restriction on it, and Mapbox's account needs a payment method |
-| *Your account has no requests left for now.* | The key is right. You have used what your Mapbox or MapTiler account allows; MapTiler's free plan starts again the next month |
+| *This key was refused.* | Copy the key again, all of it: part of one is refused too. Denmark's takes about 15 minutes to begin to work. New Zealand's has run out after 90 days, Denmark's after two years. A Mapbox or MapTiler key must have no restriction on it |
+| *Your account has no requests left for now.* | The key is not at fault. Either your Mapbox account has no payment method: it can then get this answer from its first request, because the service the app asks is not open to it until you [add one](#circuits-nobody-has-an-open-photo-of). Or you have used what your Mapbox or MapTiler account allows; MapTiler's free plan starts again the next month |
 | *No answer, so the key could not be checked.* | The publisher could not be reached, or something is wrong there. Check the connection and try again later |
 | *The keychain did not give the key* | Unlock your keychain or let the app use the key, and press **Check Key** again |
 
@@ -675,6 +675,9 @@ requests left for now*. MapTiler may count one large tile as more than one reque
 2. Add a payment method, when you sign up or afterwards with **Add payment method** in Mapbox's console. The app asks
    Mapbox's *Raster Tiles API*, which an account made with **Start without a credit card** does not have. If you are asked what to do
    with your trial token, **Rotate token** gives you a new one, and the old one stops working.
+
+   Without a payment method, [**Check Key**](#what-check-key-says) can say *Your account has no requests left for now. The key is
+   not at fault*, though you have asked for nothing yet. It said so of such an account in December 2026.
 3. Open [Access tokens](https://console.mapbox.com/account/access-tokens/) and copy the **Default public token**, at the top
    of the list. Every account has it, so there is nothing to create. It begins with `pk.`.
 4. [Paste it in the app](#paste-the-key-in-the-app), under **Keys for Satellite Pictures**.
