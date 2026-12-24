@@ -6,7 +6,8 @@ sent the driver back to the camera's card every time a project was made.*
    drop them on the window). Each recording — GoPro chapters joined — is listed under **Clips**
    in the day's header with when it started and how long it ran, and the sheet's line says which
    session it goes with: *GX010037.MP4 — video, 12:04–12:31, 27 min: goes with the session Sonoma,
-   23 Aug 2026 at 12:04, 12 laps, best 1:56.88*. The camera's clock (a GoPro's GPS clock, else the
+   23 Aug 2026 at 12:04, 12 laps, best 1:56.88; lined up by the camera's clock (GoPro GPS clock)*. The
+   end of the line says how the recording is lined up with the session (#928). The camera's clock (a GoPro's GPS clock, else the
    file's date) against the log's decides; a clip that overlaps no session says *no session at that
    time; assign it under Clips on the day*.
 2. A clip with GPS in it and no session of its own is entered as a session too, as before, and
@@ -30,4 +31,4 @@ sent the driver back to the camera's card every time a project was made.*
 Tests: `LogbookClipsUITests.testAClipIsAssignedAndANewProjectHasVideoAndData`,
 `LogbookClipsUITests.testTheClipsHeadingOpensTheListAndTheSessionsStayInView`. Model:
 `ClipMatcherTests`, `SessionNumberTests`, `TrackDayImportTests.aClipGoesOnTheDayAndIsMatchedOrLeftToAssign`,
-`AddFilesSheetTests`, `ClipLineUpRecordTests`.
+`AddFilesSheetTests`, `ClipLineUpRecordTests`, `ClipPlacementTests`, `ClipPlacingTests`.

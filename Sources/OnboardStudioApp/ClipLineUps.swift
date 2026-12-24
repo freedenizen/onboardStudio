@@ -82,6 +82,15 @@ final class ClipLineUps {
         if let session = states.removeValue(forKey: clipID)?.session { finished[session, default: 0] += 1 }
     }
 
+    /// The clips of a change of the Logbook that moved them (#928): a line-up under way for one is
+    /// for where it was, and what shows its session's picture looks again.
+    func placedAnew(_ clips: [UUID: Set<UUID>]) {
+        for (clipID, sessions) in clips {
+            forget(clipID)
+            for session in sessions { finished[session, default: 0] += 1 }
+        }
+    }
+
     private func start(_ clip: ClipRecord, entry: UUID, session: TelemetrySession) {
         states[clip.id] = (entry, .working(progress: nil))
         tasks[clip.id] = Task {
@@ -90,14 +99,19 @@ final class ClipLineUps {
             }
             do {
                 let outcome = try await Task.detached(priority: .utility) {
-                    try await ClipLineUp.lineUp(
-                        clip, withSession: entry, session, progress: progress)
+                    try await ClipPlacing.place(clip, inSession: entry, session, progress: progress)
                 }.value
                 guard tasks[clip.id] != nil else { return }
                 switch outcome {
-                case .linedUp(let lineUp):
-                    LogbookModel.shared.keepLineUp(lineUp, ofClip: clip.id)
-                    states[clip.id] = nil
+                case .placed(let place):
+                    if let lineUp = place.lineUpToKeep(withSession: entry) {
+                        LogbookModel.shared.keepLineUp(lineUp, ofClip: clip.id)
+                        states[clip.id] = nil
+                    } else {
+                        // Not expected: a clip the clocks or the driver place is not lined up here.
+                        // Remembered as not lined up, or what shows it would ask again without end.
+                        states[clip.id] = (entry, .failed(.noMatch))
+                    }
                 case .noMatch: states[clip.id] = (entry, .failed(.noMatch))
                 case .fileMissing: states[clip.id] = (entry, .failed(.fileMissing))
                 }
@@ -134,13 +148,42 @@ extension LogbookModel {
     /// as it was. Left alone when the clip has gone to another session since.
     func keepLineUp(_ lineUp: ClipRecord.LineUp, ofClip clipID: UUID) {
         let logbook = AppLogbook.shared
-        guard let index = days.firstIndex(where: { $0.clips.contains { $0.id == clipID } }),
-            var day = logbook.day(id: days[index].id),
-            let clip = day.clips.firstIndex(where: { $0.id == clipID }),
-            day.clips[clip].sessionID == lineUp.sessionID, day.clips[clip].isMatchedWithoutClock
+        guard (try? logbook.keepLineUp(lineUp, ofClip: clipID)) == true,
+            let shown = days.first(where: { $0.clips.contains { $0.id == clipID } }),
+            let day = logbook.day(id: shown.id)
         else { return }
-        day.clips[clip].lineUp = lineUp
-        try? logbook.saveDay(day)
-        replaceDay(with: logbook.day(id: day.id) ?? day)
+        replaceDay(with: day)
+    }
+
+    // MARK: - By hand (#928)
+
+    /// Lines a clip up with its session by hand: `sessionTime` is the session's own second at the
+    /// recording's first frame. It beats the camera's clock from then on.
+    func setLineUp(ofClip clipID: UUID, to sessionTime: Double, undo: UndoManager?) {
+        editLineUp(ofClip: clipID, LogbookEditName.settingLineUp, undo: undo) {
+            try $0.setLineUp(ofClip: clipID, to: sessionTime)
+        }
+    }
+
+    /// Moves a clip later on its session's clock by `seconds`, or earlier, from wherever it is now.
+    /// `session` is its session as read.
+    func nudgeLineUp(ofClip clipID: UUID, by seconds: Double, in session: TelemetrySession, undo: UndoManager?) {
+        editLineUp(ofClip: clipID, LogbookEditName.nudgingLineUp, undo: undo) {
+            try $0.nudgeLineUp(ofClip: clipID, by: seconds, in: session)
+        }
+    }
+
+    /// Takes a line-up set by hand away: the clock places the clip again, or its video does.
+    func clearLineUp(ofClip clipID: UUID, undo: UndoManager?) {
+        editLineUp(ofClip: clipID, LogbookEditName.clearingLineUp, undo: undo) { try $0.clearLineUp(ofClip: clipID) }
+    }
+
+    private func editLineUp(
+        ofClip clipID: UUID, _ name: String, undo: UndoManager?, _ body: (Logbook) throws -> Bool
+    ) {
+        var changed = false
+        edit(name, undo: undo) { changed = try body($0) }
+        guard changed, let clip = days.flatMap(\.clips).first(where: { $0.id == clipID }) else { return }
+        ClipLineUps.shared.placedAnew([clipID: Set([clip.sessionID].compactMap(\.self))])
     }
 }

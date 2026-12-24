@@ -35,6 +35,7 @@ extension LogbookModel {
             MainActor.assumeIsolated {
                 try? AppLogbook.shared.apply(change.reversed)
                 model.reload()
+                ClipLineUps.shared.placedAnew(change.clipsPlacedAnew)
                 // Registered while undoing, so it is Redo's.
                 model.register(change.reversed, name: name, undo: undo)
             }

@@ -38,15 +38,34 @@ public enum TrackDayImport {
         /// The recording matched no session and was read as one of its own (#394): the session
         /// in `.clip` is new with this file, and counts among the sessions added (#665).
         public let madeSession: Bool
+        /// How a recording is lined up with its session (#928); `nil` for one with no session, and
+        /// for a file that is not a recording.
+        public let placement: ClipRecord.Placement?
 
+        /// `clipSession`: the session of a recording that was on its day already, which its outcome
+        /// does not name.
         public init(
-            url: URL, outcome: Outcome, dayLabel: String? = nil, notes: [String] = [], madeSession: Bool = false
+            url: URL, outcome: Outcome, dayLabel: String? = nil, notes: [String] = [], madeSession: Bool = false,
+            clipSession: LogbookEntry? = nil
         ) {
             self.url = url
             self.outcome = outcome
             self.dayLabel = dayLabel
             self.notes = notes
             self.madeSession = madeSession
+            switch outcome {
+            case .clip(let clip, let session?): placement = madeSession ? .ownSession : clip.placement(in: session)
+            case .clipAlreadyThere(let clip): placement = clipSession.map { clip.placement(in: $0) }
+            default: placement = nil
+            }
+        }
+
+        /// "; lined up by the camera's clock (GoPro GPS clock)", to end a recording's line. One not
+        /// lined up yet says when it will be: nothing is matched while files are added.
+        private var linedUp: String {
+            guard let placement else { return "" }
+            let later = placement == .notLinedUp ? ": its sound and movement are matched when you first watch it" : ""
+            return "; \(placement.phrase)\(later)"
         }
 
         /// The session this file put in the logbook: its own, or the one a recording with no
@@ -104,22 +123,23 @@ public enum TrackDayImport {
                 // With the time it began: two sessions of a day differed only in their laps (#665).
                 if let session, madeSession {
                     let own = Self.describe(session, time: true)
-                    return "\(name) — \(what): no logger session at that time, so a session of its own: \(own)"
+                    return
+                        "\(name) — \(what): no logger session at that time, so a session of its own: \(own)\(linedUp)"
                 }
                 if let session, clip.matchedBy == .onlySessionWithoutClip {
                     // Its clock was said to be wrong (#757): not matched by it.
                     let only = Self.describe(session, time: true)
                     return "\(name) — \(what): its clock said another day, so it goes with the one session of "
-                        + "this day that had no video: \(only)"
+                        + "this day that had no video: \(only)\(linedUp)"
                 }
                 if let session {
-                    return "\(name) — \(what): goes with the session \(Self.describe(session, time: true))"
+                    return "\(name) — \(what): goes with the session \(Self.describe(session, time: true))\(linedUp)"
                 }
                 if !notes.isEmpty {
                     return "\(name) — \(what): \(notes.joined(separator: "; ")); assign it under Clips on the day"
                 }
                 return "\(name) — \(what): no session at that time; assign it under Clips on the day"
-            case .clipAlreadyThere: return "\(name) — video already on the day"
+            case .clipAlreadyThere: return "\(name) — video already on the day\(linedUp)"
             case .ownExport(let entry):
                 return "\(name) — not added: a video exported from \(Self.describe(entry)), not a recording"
             case .waiting(let stray): return "\(name) — not added yet: \(stray.reason)"
@@ -314,7 +334,12 @@ public enum TrackDayImport {
                 label = logbook.day(id: id)?.label
             }
         }
+        var clipSession: LogbookEntry?
+        if case .clipAlreadyThere(let clip) = filed.outcome {
+            clipSession = clip.sessionID.flatMap { logbook.entry(id: $0) }
+        }
         return Report(
-            url: url, outcome: filed.outcome, dayLabel: label, notes: notes, madeSession: filed.madeSession)
+            url: url, outcome: filed.outcome, dayLabel: label, notes: notes, madeSession: filed.madeSession,
+            clipSession: clipSession)
     }
 }

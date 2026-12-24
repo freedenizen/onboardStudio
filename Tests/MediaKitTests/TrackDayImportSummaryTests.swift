@@ -123,6 +123,47 @@ struct TrackDayImportSummaryTests {
         #expect(clip("GX010001.MP4").addedEntry == nil, "a session's clip adds no session")
     }
 
+    /// #928: each recording's line says how it was lined up with its session.
+    @Test func aRecordingSaysHowItWasLinedUp() {
+        let began = Date(timeIntervalSince1970: 1_700_000_000)
+        var session = entry("log.csv", at: began)
+        session.durationSeconds = 1_200
+        func line(
+            clock: String?, startingAt second: Double, by match: ClipRecord.Match,
+            _ change: (inout ClipRecord) -> Void = { _ in }
+        ) -> String {
+            var record = ClipRecord(
+                path: "/day/GX010001.MP4", byteCount: 1, fingerprint: "x", durationSeconds: 300,
+                recordedAt: began.addingTimeInterval(second), clock: clock, sessionID: session.id, matchedBy: match)
+            change(&record)
+            return TrackDayImport.Report(
+                url: URL(fileURLWithPath: "/day/GX010001.MP4"), outcome: .clip(record, session: session)
+            ).line
+        }
+        #expect(
+            line(clock: "GoPro GPS clock", startingAt: 60, by: .clock)
+                .hasSuffix("; lined up by the camera's clock (GoPro GPS clock)"))
+        #expect(
+            line(clock: "file date", startingAt: 60, by: .clock)
+                .hasSuffix("; lined up by the file's date, as the camera kept no clock"))
+        let waiting = line(clock: "file date", startingAt: 86_400 * 3, by: .onlySessionWithoutClip)
+        #expect(waiting.contains("its clock said another day"))
+        #expect(
+            waiting.hasSuffix(
+                "; not lined up with it yet: its sound and movement are matched when you first watch it"))
+        #expect(clip("GX010007.MP4", madeSession: true, at: began).line.hasSuffix("so there is nothing to line up"))
+        // On its day already: the line-up the logbook has, or nothing for one with no session.
+        var known = ClipRecord(path: "/day/GX010001.MP4", byteCount: 1, fingerprint: "x", sessionID: session.id)
+        known.lineUpByHand(at: 12)
+        let url = URL(fileURLWithPath: known.path)
+        #expect(
+            TrackDayImport.Report(url: url, outcome: .clipAlreadyThere(known), clipSession: session).line
+                == "GX010001.MP4 — video already on the day; lined up by hand")
+        #expect(
+            TrackDayImport.Report(url: url, outcome: .clipAlreadyThere(known)).line
+                == "GX010001.MP4 — video already on the day")
+    }
+
     @Test func anEmptyVideoIsSaidToBeEmptyAndWhatToDo() async throws {
         let folder = FileManager.default.temporaryDirectory.appending(path: "empty-clip-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

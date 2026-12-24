@@ -129,7 +129,7 @@ struct MotionSyncRivalTests {
 
     @Test func aClipAsLongAsItsOwnLogStillLinesUp() throws {
         // Before the rule allowed for it, no rival meant no good match, and a clip given to its own
-        // session was not lined up with it at all (`ClipLineUp` keeps only a good match).
+        // session was not lined up with it at all (`ClipPlacing.place` keeps only a good match).
         let own = try #require(Self.shortMatch(clipOf: 1, against: 1))
         #expect(!own.hasRival && !own.secondLook.hasRival)
         #expect(abs(own.offset - 600) < 1, "offset \(own.offset)")

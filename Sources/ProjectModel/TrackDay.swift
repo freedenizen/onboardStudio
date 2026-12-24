@@ -123,8 +123,9 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
     /// The logbook session it belongs to, when matched.
     public var sessionID: UUID?
     public var matchedBy: Match?
-    /// Where the recording starts on its session's clock, worked out from the sound and movement of
-    /// the video, for a clip given to a session by hand whose own clock does not put it there (#751).
+    /// Where the recording starts on its session's clock, when the clocks do not say or are wrong:
+    /// worked out from the sound and movement of the video, for a clip given to a session by hand
+    /// whose own clock does not put it there (#751), or set by the driver (#928).
     /// The camera's clock, `recordedAt`, is left as the camera said.
     public var lineUp: LineUp?
 

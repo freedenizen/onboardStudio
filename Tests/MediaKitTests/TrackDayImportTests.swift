@@ -254,7 +254,7 @@ struct TrackDayImportTests {
         #expect(logbook.entries().count == 1, "a clip without GPS is not a session")
         // Again: already on the day.
         let again = await TrackDayImport.run([Self.fixtures.appending(path: "test-3s.mp4")], into: logbook, day: day)
-        #expect(again.first?.line.hasSuffix("video already on the day") == true)
+        #expect(again.first?.line.contains("video already on the day; not lined up with it yet") == true)
         #expect(logbook.day(id: day.id)?.clips.count == 1)
         // A second recording: the session has its video, so this one is left to assign.
         let second = await TrackDayImport.run(

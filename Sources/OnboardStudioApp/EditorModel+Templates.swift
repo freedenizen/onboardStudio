@@ -92,22 +92,22 @@ extension EditorModel {
                 applyPendingFill()
             }
             do {
-                let suggestion = try await Task.detached(priority: .userInitiated) {
-                    try await MotionSync.suggest(
-                        video: url, videoSync: videoSync, videoDuration: duration, data: session,
+                let place = try await Task.detached(priority: .userInitiated) {
+                    try await ClipPlacing.byMotion(
+                        file: url, duration: duration, session: session, video: videoSync,
                         progress: { fraction in
                             Task { @MainActor in self.motionSyncProgress = fraction }
                         })
                 }.value
                 motionSyncProgress = nil
-                guard let suggestion else {
+                guard let place, let suggestion = place.match else {
                     errorMessage = "No motion pattern in the video matched the data."
                     return
                 }
                 // What the clocks and the Logbook say decides how sure the sentence is (#860).
                 let doubt = motionSyncDoubt(for: dataID)
                 let lineUp = {
-                    self.updateInput(dataID, name: MotionSync.undoName(for: doubt)) { $0.sync = suggestion.sync }
+                    self.updateInput(dataID, name: MotionSync.undoName(for: doubt)) { $0.sync = place.sync }
                 }
                 if partOfAdding, !Self.asksWhose(doubt) { asPartOfAdding([dataID], lineUp) } else { lineUp() }
                 noteStep(suggestion.sentence(doubt))
@@ -157,13 +157,13 @@ extension EditorModel {
 
     /// Sync settings that line `dataID` up with the first video by timestamps, if both carry a clock
     /// and the clocks agree that the video was recorded while the data was being logged.
-    func suggestedSync(for dataID: InputID) -> TimestampSync.Suggestion? {
+    /// The Logbook places the session's clips by the same step (`ClipPlacing`, #928).
+    func suggestedSync(for dataID: InputID) -> (sync: SyncSettings, videoClock: String)? {
         guard let session = sessions[dataID], session.hasAbsoluteTime, let video = project.videoInputs.first,
             let start = recordingStart(of: video)
         else { return nil }
-        return TimestampSync.suggest(
-            data: session, video: video.sync, videoStartEpoch: start.epoch, videoDuration: videoRunTime,
-            videoClock: start.source)
+        return ClipPlacing.byClocks(start: start, runTime: videoRunTime, session: session, video: video.sync)
+            .map { ($0.sync, start.source) }
     }
 
     /// How far the first video's clock puts it from `dataID`'s log, when the two do not overlap

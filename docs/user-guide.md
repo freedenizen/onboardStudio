@@ -363,7 +363,19 @@ Clips added are counted apart from clips that were on their day already. A folde
 time says so in a sentence of its own: *Nothing new was added: 9 sessions and 7 clips were already in
 the logbook.*, and the project window's status line says nothing new was added. A recording's line
 names the session it goes with, with the time that session began, which is what tells two sessions
-of one day apart. A file that could not be read says why, in words: an empty video file is said to
+of one day apart, and ends with how the two are lined up:
+
+- *lined up by the camera's clock (GoPro GPS clock)* — the clock is named, because they are not equally
+  good: a GPS clock is right to the second, and a file's creation time is only as good as the time set
+  on the camera. *By the file's date, as the camera kept no clock* is the least sure of them.
+- *lined up by the video's sound and movement* — for a recording already in the logbook whose clock did
+  not place it (see [the day's clips](#the-days-clips)).
+- *not lined up with it yet: its sound and movement are matched when you first watch it* — the camera's
+  clock does not put the recording in the session. Nothing is matched while the files are added.
+- *its own GPS is the session's data, so there is nothing to line up* — the recording was read as a
+  session of its own.
+
+A file that could not be read says why, in words: an empty video file is said to
 be empty, and to copy it from the camera's card again; a logger's file that is damaged or cut short
 is said to be, and to export it again from the logger.
 
@@ -407,7 +419,8 @@ A clip you give to a session yourself whose camera clock was wrong, or one that 
 one session without video when you added it to a day its clock did not say, is lined up with that
 session from the sound and the movement of its video, matched against the log's speed — as a
 project's **Auto-Sync by Motion** does — so **Coaching**'s **Watch**, the **Data** view's picture and **Find
-Traffic in Video** show it at the right moment. That happens in the background, once: while it
+Traffic in Video** show it at the right moment. When you add its files again, their report says how
+each recording is lined up ([What the import says](#what-the-import-says)). That happens in the background, once: while it
 runs, **Watch** says it is lining the video up with the session; once it is done, the corner plays.
 The camera's own clock is left as it was. When the video cannot be lined up with confidence —
 a clip with little engine sound or movement, or one that is not of that session — **Watch** says so

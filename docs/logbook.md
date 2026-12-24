@@ -717,8 +717,30 @@ unassigned when there are several or none — not handed to an undated only sess
 and is never read as a session of its own while the day has a logger session. Like a clip given by
 hand, it is lined up by its video on demand (`ClipRecord.isMatchedWithoutClock`).
 
+**Where a clip starts on its session's clock (#928).** The Logbook owns this: the session's own
+seconds at the recording's first frame, one for the whole recording whatever its chapters.
+`ClipRecord.start(inSession:)` answers, in this order: a line-up the driver set by hand for that
+session; the camera's clock, when it puts the recording inside the session; a line-up worked out from
+the video, for a clip matched other than by the clocks; else `nil`. `ClipRecord.lineUp` holds the
+first and the third, told apart by its `origin`. The field is written only for a line-up set by hand,
+and absent means *worked out from the video*, which is all a day saved before #928 can hold.
+`ClipRecord.placement(in:_:)` says which rule answered, from the same code, in words the import
+report uses (`Placement.phrase`); a recording that is its session's own data (`isRecording(of:)`)
+has nothing to line up.
+
+`ClipPlacing` (MediaKit) works a place out, for the Logbook and the editor alike: `byClocks`
+(`TimestampSync`), then `byMotion` (`MotionSync`). `ClipPlacing.place` takes a clip through the
+driver's line-up, the clocks and the video, and keeps only a convincing match; `ClipLineUps` runs it
+in the background. The editor takes the two steps itself, because it applies a weak match with a word
+of warning. `SyncSettings.syncOfData(whereFirstFrameIsAt:)` and `sessionTimeAtFirstFrame(data:)`
+convert between the Logbook's session second and the pair of syncs a project keeps.
+
+`LogbookModel.setLineUp`, `nudgeLineUp` and `clearLineUp` are the edits, each a step of the Logbook's
+Undo (*Line Up Clip*, *Nudge Clip*, *Clear Line-Up*). No view calls them yet (#929). Giving the clip to
+another session clears its line-up (`ClipRecord.assign(toSession:)`).
+
 In the window the day's header lists the clips with a pop-up of the day's sessions (a choice is
-`matchedBy: .byHand`, and clears the clip's `lineUp`), the session detail lists its clips under *Video*, and **New Project**
+`matchedBy: .byHand`, and another session clears the clip's `lineUp`), the session detail lists its clips under *Video*, and **New Project**
 (`LogbookOpenRequest`: the entry, its clips' files with their chapters, a template, and what to
 show next) applies the template, adds the videos (`addVideos(at:)`, chapters joined) and then the
 data file, so the editor's own clock sync lines them up. The template is the one the last New

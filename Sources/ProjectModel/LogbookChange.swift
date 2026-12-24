@@ -54,6 +54,22 @@ public struct LogbookChange: Sendable, Equatable {
 
     public var isEmpty: Bool { entries.isEmpty && days.isEmpty && garage == nil }
 
+    /// The clips this moved against their sessions or gave to another (#928), each with the sessions
+    /// it had before and after: what shows their picture has to look again.
+    public var clipsPlacedAnew: [UUID: Set<UUID>] {
+        var found: [UUID: Set<UUID>] = [:]
+        for pair in days.values {
+            let before = Dictionary((pair.before?.clips ?? []).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            for clip in pair.after?.clips ?? [] {
+                guard let old = before[clip.id], old.lineUp != clip.lineUp || old.sessionID != clip.sessionID else {
+                    continue
+                }
+                found[clip.id] = Set([old.sessionID, clip.sessionID].compactMap(\.self))
+            }
+        }
+        return found
+    }
+
     /// The edit taken back: what Undo writes, and then what Redo writes again.
     public var reversed: LogbookChange {
         LogbookChange(
@@ -85,6 +101,11 @@ extension Logbook {
 /// The names of the Logbook's edits in Edit ▸ Undo (#454), read from what an edit changed — the
 /// fields of a session or a day are written whole, so the field is found by comparing them.
 public enum LogbookEditName {
+    /// A clip's line-up with its session, set, nudged or taken away by hand (#928).
+    public static let settingLineUp = "Line Up Clip"
+    public static let nudgingLineUp = "Nudge Clip"
+    public static let clearingLineUp = "Clear Line-Up"
+
     public static func of(_ old: LogbookEntry, _ new: LogbookEntry) -> String {
         // Another logger taken off the session (#841).
         if let gone = old.furtherFiles.first(where: { file in
