@@ -14,11 +14,12 @@ the circuit the cars were, although a public photo of nearly every circuit in th
 4. Click **Aerial Photo** in the toolbar: the plain ground is back and the line is gone. Click it again
    for the photo. The window remembers which.
 5. For a circuit from before there were photos, or with the setting off, press **Get Aerial Photo** on
-   its card. Where there is no photo the card says so.
+   its card. Where there is no photo the card says so, and so it does when no session there has a GPS position
+   or none could be read (#965).
 6. **Settings ▸ Logbook ▸ Get aerial photos of circuits** turns the fetching off, and says what is
    sent: a box around the circuit, to the mapping agency of its country. *Where the photos come from* lists them.
 
 Tests: `AerialPhotoUITests.testANewCircuitsPhotoIsFetchedAndIsReplaysGround`,
 `AerialPhotoUITests.testAPhotoIsFetchedByHandWithTheSettingOff`. Model: `AerialPhotoLookupTests`,
 `AerialPhotoSourceTests`, `AerialPhotoTilesTests`, `AerialPhotoSourcesFetchTests`, `AerialPhotoTilesFetchTests`,
-`AerialPhotoStoreTests`, `AerialPhotoPlanTests`, `TerrainMeshTests`.
+`AerialPhotoStoreTests`, `AerialPhotoPlanTests`, `AerialPhotoLapsTests`, `TerrainMeshTests`.

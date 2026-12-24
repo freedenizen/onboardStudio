@@ -61,9 +61,7 @@ extension LogbookModel {
         case .photo, .noPhoto, .underWay: return nil
         // The card and Track Edges… say whose key it was, and have the button to change it.
         case .wantsKey: return nil
-        case .noLaps:
-            return "No session here could be read, so the app cannot tell where the track is. Check that a "
-                + "session's file is where it was, and try again."
+        case .noLaps(let why): return why.words
         case .notThere: return "The sessions here were not driven near this circuit, so no photo was asked for."
         case .failed:
             // Where another had none of the place, the card and Track Edges… say who did not answer.
@@ -83,10 +81,10 @@ extension LogbookModel {
         let sources = AerialPhotoPlan.measuringSources(
             at: circuit, record: AerialPhotos.shared.records[circuit.id], keys: AerialPhotoKeys.shared.known)
         let there = AerialPhotoPlan.sessionsToMeasure(at: circuit, in: entries, showing: entry)
-        guard let laps = await AerialPhotoPlan.laps(of: there, at: circuit, from: sources, driven: driven) else {
-            throw NoPicture(
-                words: "No session here could be read, so the app cannot tell where the track is. Check that a "
-                    + "session's file is where it was, and try again.")
+        let laps: GeoBox
+        switch await AerialPhotoPlan.laps(of: there, at: circuit, from: sources, driven: driven) {
+        case .success(let space): laps = space
+        case .failure(let why): throw NoPicture(words: why.words)
         }
         guard let box = AerialPhotoLookup.box(for: laps, at: circuit, from: sources) else {
             throw NoPicture(words: "The sessions here were not driven near this circuit, so no picture was asked for.")
@@ -99,18 +97,17 @@ extension LogbookModel {
     }
 
     /// The space the sessions' laps took together, for a photo to be asked of the publishers of open ones.
-    private func laps(of due: AerialPhotoPlan.Due) async -> GeoBox? {
+    private func laps(of due: AerialPhotoPlan.Due) async -> Result<GeoBox, AerialPhotoPlan.NoLaps> {
         await AerialPhotoPlan.laps(
-            of: due.sessions.map { [$0] }, at: due.circuit, from: AerialPhotoSource.covering(due.circuit),
-            driven: driven)
+            of: due.sessions, at: due.circuit, from: AerialPhotoSource.covering(due.circuit), driven: driven)
     }
 
     /// The space a session's laps took. Nothing kept in the logbook says it, so the file is read again, away from the
     /// main thread, unless it already has been.
-    private func driven(in entry: LogbookEntry) async -> GeoBox? {
+    private func driven(in entry: LogbookEntry) async -> Result<GeoBox, AerialPhotoPlan.NoLaps> {
         let (read, tracks) = (sessions[entry.id], TrackLibrary.app)
         return await Task.detached(priority: .utility) {
-            (read ?? LogbookReferences.load(entry, tracks: tracks)).flatMap(AerialPhotoLookup.driven(in:))
+            AerialPhotoPlan.driven(in: read ?? LogbookReferences.load(entry, tracks: tracks))
         }.value
     }
 }

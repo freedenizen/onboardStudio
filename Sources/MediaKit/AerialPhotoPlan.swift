@@ -48,8 +48,9 @@ public enum AerialPhotoPlan {
     /// A circuit to ask about, and the sessions whose laps say where its track is.
     public struct Due: Equatable, Sendable {
         public var circuit: Circuit
-        /// The newest session of each configuration: they share a place and not every road in it.
-        public var sessions: [LogbookEntry]
+        /// The sessions of each configuration, as they share a place and not every road in it, the likeliest to say
+        /// where it runs first: `laps(of:at:from:driven:)` reads on only from one that cannot.
+        public var sessions: [[LogbookEntry]]
         /// The newest of all the sessions counted, for the record to say it has been held against them.
         public var through: Date
     }
@@ -83,12 +84,13 @@ public enum AerialPhotoPlan {
 
     /// The circuits of the sessions added since `since` that somebody may have a photo of and that have none,
     /// or have one these sessions' laps have not been held against, or one of a part of the place whose rest
-    /// somebody who did not answer may have.
+    /// somebody who did not answer may have. A session known to have no position has no laps to hold against a photo, so
+    /// it makes no circuit due (#965).
     public static func due(
         in entries: [LogbookEntry], since: Date, records: [String: AerialPhotoRecord], keys: Keys = .none,
         now: Date = Date()
     ) -> [Due] {
-        let recent = entries.filter { $0.added >= since }
+        let recent = entries.filter { $0.added >= since && !$0.isWithoutPositions }
         return Dictionary(grouping: recent) { $0.circuitID ?? "" }.compactMap { id, entries -> Due? in
             guard let circuit = circuit(forKey: id) else { return nil }
             let record = records[id]
@@ -104,41 +106,17 @@ public enum AerialPhotoPlan {
     }
 
     /// `circuit`'s photo from every session there, whenever it was added: what asking by hand uses.
+    ///
+    /// Of a configuration those with a complete lap come first, since only a whole lap takes in the whole track, and
+    /// then the newest (#965).
     public static func due(at circuit: Circuit, in entries: [LogbookEntry]) -> Due? {
         // A course laid out at a venue is a place of its own each time (#552), not the circuit.
         let here = entries.filter { $0.circuitID == circuit.id && $0.course == nil }.sorted { $0.added > $1.added }
         guard let newest = here.first else { return nil }
-        var seen: Set<String> = []
-        let sessions = here.filter { seen.insert(LogbookFilter.circuitKey(of: $0)).inserted }
-        return Due(circuit: circuit, sessions: sessions, through: newest.added)
-    }
-}
-
-// MARK: - Where the laps are
-
-extension AerialPhotoPlan {
-    /// The space the laps of `sessions` took together, for a picture of `circuit` from `sources`. Each group is a
-    /// configuration's, and gives the first of its sessions that was driven there. One that was not has no say, unless
-    /// none was. `driven` reads the space one session's laps took, `nil` when it cannot be read.
-    ///
-    /// The `sources` must be those that will be asked: laps are at a circuit only as far as one of them reaches.
-    @MainActor public static func laps(
-        of sessions: [[LogbookEntry]], at circuit: Circuit, from sources: [AerialPhotoSource],
-        driven: @MainActor (LogbookEntry) async -> GeoBox?
-    ) async -> GeoBox? {
-        var together: GeoBox?
-        var elsewhere: GeoBox?
-        for configuration in sessions {
-            for entry in configuration {
-                guard let laps = await driven(entry) else { continue }
-                guard AerialPhotoLookup.box(for: laps, at: circuit, from: sources) != nil else {
-                    elsewhere = laps
-                    continue
-                }
-                together = together?.union(laps) ?? laps
-                break
-            }
+        let configurations = Dictionary(grouping: here, by: LogbookFilter.circuitKey(of:)).sorted { $0.key < $1.key }
+        let sessions = configurations.map { _, entries in
+            entries.filter { $0.completeLapCount > 0 } + entries.filter { $0.completeLapCount == 0 }
         }
-        return together ?? elsewhere
+        return Due(circuit: circuit, sessions: sessions, through: newest.added)
     }
 }
