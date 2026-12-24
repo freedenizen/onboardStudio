@@ -30,6 +30,10 @@ two thin executables.
   No `.metal` files are compiled at build time; any custom kernel is compiled from source at runtime.
 - **Single time mapping.** `SyncSettings` (start position in input, offset within project, play
   speed) converts project time to input time identically for video tracks and telemetry sampling.
+- **One routine lines a video up with its data (#928).** `ClipPlacing` asks the clocks, then matches
+  the video's sound or movement against the log. The Logbook keeps the answer with the clip, as the
+  session's second at the first frame, and the editor as a pair of `SyncSettings`; the two convert
+  into each other (`SyncSettings+LineUp.swift`). See `docs/logbook.md`, *The day's clips*.
 - **Output time and project time (#442).** Everything placed on the timeline — segments, markers,
   in/out, export ranges, laps through sync — is in project time. Retimes (`Project.retimes`) make
   the finished video's clock differ: `TimeMap` maps output time to project time, piecewise linear

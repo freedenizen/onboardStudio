@@ -298,10 +298,7 @@ struct TrackDayHeader: View {
                 // clip would otherwise fold it away the moment it was done.
                 if clipsShown == .automatic { clipsShown = .open }
                 var changed = day
-                changed.clips[index].sessionID = chosen
-                changed.clips[index].matchedBy = chosen == nil ? nil : .byHand
-                // Where it was lined up with the session it leaves means nothing to the next (#751).
-                changed.clips[index].lineUp = nil
+                changed.clips[index].assign(toSession: chosen)
                 ClipLineUps.shared.forget(clip.id)
                 save(changed)
                 // Its own clock may not put it in the session chosen: then its video is lined up
