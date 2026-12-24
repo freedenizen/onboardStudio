@@ -16,8 +16,12 @@ already knew them.*
 4. Move the data file: a video whose path no longer finds it takes the place the logbook's
    bookmark still knows (*Found session_3.csv where the logbook last saw it*, undoable); a logbook
    entry whose path is stale learns the video's. Once, on opening.
-5. Opening a saved video changes nothing it renders: none of this touches a video the user
-   did not just add a file to.
+5. A clip added beside the data is entered with the session too, and follows the Logbook's line-up, when
+   the camera's own clock or a convincing match of its sound and movement puts it there (#930). Otherwise
+   it stays with the video.
+6. Opening a video saved by an earlier version changes nothing it renders: none of this touches a video
+   the user did not just add a file to. A video that follows the Logbook takes a line-up corrected there
+   when it opens, and says so (J4).
 
 Tests: `LogbookLinkUITests.testADataFileAddedToAProjectIsEnteredInTheLogbook`. Model:
-`LogbookLinkTests`.
+`LogbookLinkTests`, `ClipEnrolmentTests`.

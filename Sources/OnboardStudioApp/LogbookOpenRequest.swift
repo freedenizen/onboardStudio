@@ -5,8 +5,13 @@ import ProjectModel
 /// that are its picture, a template to lay it out, and what to show once it is open.
 struct LogbookOpenRequest {
     enum Then { case coaching, debrief }
+    /// A clip of the session, with those of its files that are there, chapters after their first.
+    struct Clip {
+        let record: ClipRecord
+        let files: [URL]
+    }
     let entry: LogbookEntry
-    var clips: [URL] = []
+    var clips: [Clip] = []
     var template: ProjectTemplate?
     var then: Then?
 }

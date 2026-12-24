@@ -118,6 +118,7 @@ struct GettingStartedSection: View {
         case .addData: "Add Data File…"
         case .useEmbedded: "Use the GoPro's GPS"
         case .sync: "Synchronize with Clip…"
+        case .lineUpInLogbook: LineUpInLogbookButton.title
         case .applyTemplate: "Apply the Classic Dash Template"
         case .mapAttributes, .completeAttributes, .checkScales: "Map Attributes…"
         case .export: "Export Video…"
@@ -137,7 +138,7 @@ struct GettingStartedSection: View {
             }
         case .applyTemplate: if let template = ProjectTemplate.builtIn.first { editor.apply(template) }
         // Opened by `StepButtons`, which has the window to open; nothing to do from here.
-        case .mapAttributes, .completeAttributes, .checkScales: break
+        case .mapAttributes, .completeAttributes, .checkScales, .lineUpInLogbook: break
         case .export: if editor.canExport { editor.showExport = true }
         }
     }
@@ -278,7 +279,8 @@ struct ShortcutsView: View {
             lines: lines([
                 ("⌘N / ⌘O / ⌘S", "New, open, save video"),
                 ("⌘I", "Add clip"), ("⇧⌘I", "Add camera (new lane)"), ("⇧⌘D", "Add data file"),
-                ("⌘Y", "Synchronize with clip"), ("⌥⌘A", "Map attributes, for the selected data file"),
+                ("⌘Y", "Synchronize with clip, or line it up in the Logbook"),
+                ("⌥⌘A", "Map attributes, for the selected data file"),
                 ("⌃⌘I", "Show the video's details in the inspector"), ("⌥⌘I", "Show / hide the inspector"),
                 ("⌘E", "Export video"), ("⇧⌘E", "Export a lap as a vertical video"),
                 ("⌥⌘L", "Show activity: everything the status line has said"), ("⌘Z / ⇧⌘Z", "Undo / redo"),
@@ -400,6 +402,8 @@ struct StepButtons: View {
             .fixedSize()
         } else if step.action == .checkScales {
             if wraps { FlowLayout { scaleButtons } } else { HStack { scaleButtons } }
+        } else if step.action == .lineUpInLogbook {
+            LineUpInLogbookButton(editor: editor, identifier: identifier)
         } else {
             Button(GettingStartedSection.label(for: step.action)) {
                 GettingStartedSection.perform(step.action, in: editor)

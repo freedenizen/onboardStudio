@@ -26,6 +26,12 @@ struct SyncPanelView: View {
             header
             if editor.project.dataInputs.isEmpty {
                 Text("Add a data file to synchronize.").font(.callout).foregroundStyle(.secondary)
+            } else if dataInputs.isEmpty {
+                HStack {
+                    Text("This video follows the line-up of its session in the Logbook.").font(.callout)
+                        .foregroundStyle(.secondary)
+                    LineUpInLogbookButton(editor: editor, identifier: "sync.panelLineUpInLogbook")
+                }
             } else {
                 readouts
                 controls
@@ -35,24 +41,36 @@ struct SyncPanelView: View {
         .padding(.vertical, 8)
         .background(.bar)
         .onAppear(perform: choose)
-        .onChange(of: editor.project.inputs.count) { _, _ in choose() }
+        .onChange(of: dataInputs.map(\.id)) { _, _ in choose() }
+        .onChange(of: videoInputs.map(\.id)) { _, _ in choose() }
     }
+
+    /// The data files with a sync of their own: one that follows the Logbook is lined up there (#930).
+    private var dataInputs: [Input] {
+        editor.project.dataInputs.filter { !editor.project.takesSyncFromLogbook($0.id) }
+    }
+    private var videoInputs: [Input] { editor.project.videoInputs }
+    private var offered: UUID? { dataInputID.flatMap(editor.followOfferSession) }
 
     private var header: some View {
         HStack(spacing: 8) {
             Text("Synchronize").font(.headline)
             Picker("", selection: $dataInputID) {
-                ForEach(editor.project.dataInputs) { Text($0.label).tag(InputID?.some($0.id)) }
+                ForEach(dataInputs) { Text($0.label).tag(InputID?.some($0.id)) }
             }
             .labelsHidden().frame(maxWidth: 160).accessibilityIdentifier("sync.dataInput")
             if editor.project.videoInputs.count > 1 {
                 Text("against").foregroundStyle(.secondary)
                 Picker("", selection: $videoInputID) {
-                    ForEach(editor.project.videoInputs) { Text($0.label).tag(InputID?.some($0.id)) }
+                    ForEach(videoInputs) { Text($0.label).tag(InputID?.some($0.id)) }
                 }
                 .labelsHidden().frame(maxWidth: 160).accessibilityIdentifier("sync.videoInput")
             }
             Spacer()
+            if let offered {
+                Button("Follow the Logbook's Line-Up…") { editor.offerToFollow(offered) }
+                    .accessibilityIdentifier("sync.panelFollowLogbook")
+            }
             Text("Scrub to a moment you can recognise, then nudge until the numbers match it.")
                 .font(.caption).foregroundStyle(.secondary).lineLimit(1)
             Button("Done") { editor.showSyncWizard = false }
@@ -163,10 +181,8 @@ struct SyncPanelView: View {
     }
 
     private func choose() {
-        if dataInput == nil {
-            dataInputID =
-                editor.selectedInput?.kind.isData == true
-                ? editor.selectedInputID : editor.project.dataInputs.first?.id
+        if !dataInputs.contains(where: { $0.id == dataInputID }) {
+            dataInputID = dataInputs.first { $0.id == editor.selectedInputID }?.id ?? dataInputs.first?.id
         }
         if videoInput == nil { videoInputID = editor.project.videoInputs.first?.id }
     }

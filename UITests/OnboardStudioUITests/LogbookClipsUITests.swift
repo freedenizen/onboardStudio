@@ -64,6 +64,11 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
         let both = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count >= 2"), object: data)
         XCTAssertEqual(XCTWaiter().wait(for: [both], timeout: Self.timeout), .completed, "No data input beside it")
         XCTAssertTrue(sidebarObject("Speed").waitForExistence(timeout: Self.timeout), "Classic Dash was not applied")
+
+        // The clip follows the Logbook, which has the clip with its session (#930).
+        sidebarInput("test-3s").click()
+        let follows = app.descendants(matching: .any).matching(identifier: "sync.followsLogbook").firstMatch
+        XCTAssertTrue(follows.waitForExistence(timeout: Self.timeout), "The clip does not follow the Logbook")
     }
 
     /// A day's Clips (#758): a click on the word opens and folds the list, not only its arrow; each

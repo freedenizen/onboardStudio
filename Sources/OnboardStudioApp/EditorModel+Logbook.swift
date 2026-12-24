@@ -52,6 +52,11 @@ extension EditorModel {
         let url = dataFileURL(of: input)
         let logbook = AppLogbook.shared
         let model = LogbookModel.shared
+        // The session a video was made from is this one, though its file has been written again since: looked
+        // up by its bytes it was entered a second time, and the video's clips lost their session (#930).
+        if fromLogbook, let entry = settings.logbookEntryID.flatMap({ logbook.entry(id: $0) }) {
+            return fillDetails(fromEntry: entry)
+        }
         // A file the user was asked about is one step of the Logbook window's Undo (#454): its
         // keeping on a session, or the session it became. Unasked, it is bookkeeping, as it was.
         let before = owner == nil ? nil : logbook.snapshot()

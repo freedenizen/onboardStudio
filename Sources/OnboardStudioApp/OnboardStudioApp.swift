@@ -308,8 +308,13 @@ struct EditorCommands: Commands {
                 .disabled(editor?.selectedSegmentID == nil)
                 Divider()
                 // The panel's own name, as the inspector's button and the guide call it (#894).
-                Button("Synchronize with Clip…") { editor?.showSyncWizard = true }.keyboardShortcut(
-                    "y", modifiers: [.command], when: live)
+                // For a video that follows the Logbook, its line-up is there (#930).
+                Button(
+                    editor?.isLinedUpInLogbook == true ? LineUpInLogbookButton.title : "Synchronize with Clip…"
+                ) {
+                    if let editor { LineUpInLogbookButton.synchronize(editor, openWindow) }
+                }
+                .keyboardShortcut("y", modifiers: [.command], when: live)
             }
             .disabled(editor == nil)
             // ⌥⌘A: ⌘A and ⇧⌘A are Select All and Deselect All everywhere; with ⌥ it is free here

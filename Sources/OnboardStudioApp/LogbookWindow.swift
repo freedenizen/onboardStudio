@@ -149,7 +149,7 @@ import UniformTypeIdentifiers
     func openAsProject(_ entry: LogbookEntry, template: ProjectTemplate?, then: LogbookOpenRequest.Then? = nil) {
         guard entry.resolveFile() != nil else { return }
         PendingLogbookOpen.shared.request = LogbookOpenRequest(
-            entry: entry, clips: clipURLs(of: entry), template: template, then: then)
+            entry: entry, clips: clipFiles(of: entry), template: template, then: then)
         NSDocumentController.shared.newDocument(nil)
     }
 
@@ -169,14 +169,13 @@ import UniformTypeIdentifiers
         return clips.sorted { ($0.recordedAt ?? .distantPast, $0.path) < ($1.recordedAt ?? .distantPast, $1.path) }
     }
 
-    /// Each clip's files that still exist, chapters after their first.
-    func clipURLs(of entry: LogbookEntry) -> [URL] {
-        clips(of: entry).flatMap { clip -> [URL] in
-            guard let first = clip.resolveFile() else { return [] }
-            return [first]
-                + clip.chapterPaths.map { URL(fileURLWithPath: $0) }.filter {
-                    FileManager.default.fileExists(atPath: $0.path)
-                }
+    /// The clips whose first file still exists, each with its files that do, chapters after their first.
+    func clipFiles(of entry: LogbookEntry) -> [LogbookOpenRequest.Clip] {
+        clips(of: entry).compactMap { clip in
+            guard let first = clip.resolveFile() else { return nil }
+            let chapters = clip.chapterPaths.map { URL(fileURLWithPath: $0) }
+            return LogbookOpenRequest.Clip(
+                record: clip, files: [first] + chapters.filter { FileManager.default.fileExists(atPath: $0.path) })
         }
     }
 

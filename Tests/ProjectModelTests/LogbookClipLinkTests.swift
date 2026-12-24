@@ -86,12 +86,56 @@ struct LogbookClipLinkTests {
 
     // MARK: - Which clips may follow
 
-    @Test func aClipAddedToASessionThatKeepsItsOwnSyncDoesNotFollow() {
-        #expect(!Project(inputs: [Self.clip(), Self.data()]).mayFollow(Self.session))
-        #expect(Project(inputs: [Self.data()]).mayFollow(Self.session), "no picture is in step with it yet")
-        #expect(Project(inputs: [Self.clip()]).mayFollow(Self.session), "nothing of the session is there")
-        #expect(Project(inputs: [Self.clip(Self.link), Self.clip(), Self.data()]).mayFollow(Self.session))
-        #expect(Project(inputs: [Self.clip(), Self.data(of: UUID())]).mayFollow(Self.session))
+    @Test func aClipWithItsOwnSyncKeepsTheSessionsData() {
+        let clip = Self.clip()
+        let holding = { (project: Project) in project.clipsHolding(Self.session).map(\.id) }
+        #expect(holding(Project(inputs: [clip, Self.data()])) == [clip.id])
+        #expect(holding(Project(inputs: [Self.data()])).isEmpty, "no picture is in step with it yet")
+        #expect(holding(Project(inputs: [clip])).isEmpty, "nothing of the session is there")
+        #expect(holding(Project(inputs: [Self.clip(Self.link), clip, Self.data()])).isEmpty)
+        #expect(holding(Project(inputs: [clip, Self.data(of: UUID())])).isEmpty)
+        let project = Project(inputs: [clip, Self.data()])
+        #expect(project.clipsHolding(Self.session, against: [clip.id]).isEmpty, "it holds nothing against itself")
+    }
+
+    /// A title added before the session's file does not keep its clip from following (#930): nothing has
+    /// lined the file up with it. Once something has, it does, whoever did it.
+    @Test func aTitleThatWasThereFirstHoldsNothingUntilTheDataIsLinedUpWithIt() {
+        let title = Self.clip()
+        var data = Self.data()
+        let new = Project(inputs: [title, data])
+        #expect(new.clipsHolding(Self.session, neverPlaced: [data.id]).isEmpty)
+        #expect(new.clipsHolding(Self.session).map(\.id) == [title.id], "in a saved file, 0 may be its place")
+        data.sync.startPositionInInput = 12
+        let placed = Project(inputs: [title, data])
+        #expect(placed.clipsHolding(Self.session, neverPlaced: [data.id]).map(\.id) == [title.id])
+    }
+
+    @Test func whatGoesWithTheSessionFollowsToo() {
+        var second = Self.data(of: UUID())
+        if case .data(var settings) = second.kind {
+            settings.logbookEntryID = nil
+            settings.joinedLogbookEntryID = Self.session
+            second.kind = .data(settings)
+        }
+        let other = Self.data(of: UUID()).with(id: InputID())
+        let project = Project(inputs: [Self.clip(Self.link), Self.data(), second, other])
+        #expect(project.inputs.map { project.followsLogbook($0.id) } == [false, true, true, false])
+        // Only the session's own file has no sync of its own to look at.
+        #expect(project.inputs.map { project.takesSyncFromLogbook($0.id) } == [false, true, false, false])
+        var stopped = project
+        stopped.stopFollowing(Self.session)
+        #expect(!stopped.inputs.contains { stopped.followsLogbook($0.id) })
+    }
+
+    /// Coaching and Compare Laps look for the camera that filmed the data.
+    @Test func theCameraOfASessionIsAClipOfIt() {
+        var data = Self.data()
+        data.sync = SyncSettings(startPositionInInput: 40)
+        let title = Self.clip().with(id: InputID())
+        let camera = Self.clip(Self.link).with(id: InputID())
+        #expect(Project(inputs: [title, camera, data]).camera(for: data.id) == camera.id)
+        #expect(Project(inputs: [title, data]).camera(for: data.id) == title.id, "as it was, without a link")
     }
 
     @Test func stoppingLeavesEverySyncAsItIs() {

@@ -55,14 +55,22 @@ extension Project {
     /// nowhere and is left out. With no data of the session in the project they are true only against
     /// each other, which is all that seating needs.
     public func lineUps(ofSession sessionID: UUID) -> [UUID: Double] {
+        let byInput = lineUpsByInput(ofSession: sessionID)
+        var found: [UUID: Double] = [:]
+        for clip in clips(following: sessionID) {
+            guard let link = clip.logbookClip, found[link.clipID] == nil else { continue }
+            found[link.clipID] = byInput[clip.id]
+        }
+        return found
+    }
+
+    /// The same of each input: the parts of a split clip are one recording, and agree only once they follow.
+    func lineUpsByInput(ofSession sessionID: UUID) -> [InputID: Double] {
         let clips = clips(following: sessionID)
         guard let first = clips.first else { return [:] }
         let data = data(following: sessionID).first?.sync ?? SyncSettings(playSpeed: first.sync.playSpeed)
-        var found: [UUID: Double] = [:]
-        for clip in clips {
-            guard let link = clip.logbookClip, found[link.clipID] == nil else { continue }
-            found[link.clipID] = clip.playedSync.sessionTimeAtFirstFrame(data: data)
-        }
+        var found: [InputID: Double] = [:]
+        for clip in clips { found[clip.id] = clip.playedSync.sessionTimeAtFirstFrame(data: data) }
         return found
     }
 
@@ -107,11 +115,11 @@ extension Project {
     ) -> [LineUpChange] {
         let known = clips(following: sessionID).filter { $0.logbookClip.map { lineUps[$0.clipID] != nil } ?? false }
         guard let first = known.first else { return [] }
-        let old = self.lineUps(ofSession: sessionID)
+        let old = lineUpsByInput(ofSession: sessionID)
         seat(around: first.id, lineUps: lineUps, lengths: lengths)
-        let new = self.lineUps(ofSession: sessionID)
+        let new = lineUpsByInput(ofSession: sessionID)
         return known.compactMap { clip in
-            guard let id = clip.logbookClip?.clipID, let was = old[id], let now = new[id],
+            guard let was = old[clip.id], let now = new[clip.id],
                 abs(now - was) > SyncSettings.seatTolerance
             else { return nil }
             return LineUpChange(input: clip.id, seconds: now - was)
@@ -195,21 +203,114 @@ extension Project {
 extension Input {
     /// Whether this data was recorded by the camera of `clip`, whose place it shares: embedded in the
     /// clip's own file, or a log beside it put in step with it.
-    fileprivate func isTelemetry(of clip: Input) -> Bool {
+    func isTelemetry(of clip: Input) -> Bool {
         sync.isInStep(with: clip.playedSync) && (source == clip.source || sync != .identity)
     }
 }
 
-extension VideoTrimming {
-    /// `headTrimmed` for a clip in step with others: pulled out past its first frame it stops there, where
-    /// `headTrimmed` goes on moving the clip and leaves the picture behind.
-    public static func headTrimmedInStep(_ sync: SyncSettings, toProjectTime time: Double) -> SyncSettings {
-        let speed = max(sync.playSpeed, 0.001)
-        let firstFrame = sync.offsetInProject - sync.startPositionInInput / speed
-        let head = max(time, 0, firstFrame)
-        var result = sync
-        result.startPositionInInput += (head - sync.offsetInProject) * speed
+// MARK: - Edits of a clip that follows
+
+extension Input {
+    /// `VideoTrimming.headTrimmed` for a clip in step with others: pulled out past its first frame, or past
+    /// its own head trim, it stops there, where `headTrimmed` goes on moving the clip and leaves the
+    /// picture behind.
+    public func headTrimmedInStep(toProjectTime time: Double) -> SyncSettings {
+        guard case .video(let settings) = kind else { return sync }
+        let played = playedSync
+        let speed = max(played.playSpeed, 0.001)
+        let earliest = played.offsetInProject - (played.startPositionInInput - (settings.trim.start ?? 0)) / speed
+        let head = max(time, 0, earliest)
+        var result = played
+        result.startPositionInInput += (head - played.offsetInProject) * speed
         result.offsetInProject = head
         return result
     }
+}
+
+extension Project {
+    /// Changes one input as the driver asked. When it is a clip that follows the Logbook and it plays from
+    /// somewhere else after the change — dragged, trimmed, at another speed — the rest of its session goes
+    /// with it, by the line-ups the project had: moving a clip on the timeline says nothing of the session.
+    public mutating func updateInStep(
+        _ id: InputID, lengths: [InputID: Double] = [:], _ change: (inout Input) -> Void
+    ) {
+        guard let index = inputs.firstIndex(where: { $0.id == id }) else { return }
+        let before = inputs[index]
+        let lineUps = before.logbookClip.map { lineUps(ofSession: $0.sessionID) }
+        change(&inputs[index])
+        guard let lineUps, inputs[index].logbookClip == before.logbookClip,
+            inputs[index].playedSync != before.playedSync
+        else { return }
+        seat(around: id, lineUps: lineUps, lengths: lengths)
+    }
+
+    // MARK: - Clips just added
+
+    /// Clips of one session that overlap by less than this were recorded one after the other.
+    static let leastOverlap = 1.0
+
+    /// Lays out clips just added to a session (#930): in step with it, none of them losing its head to the
+    /// start of the video when they are all the session has here, and one that ran while an earlier clip
+    /// did — a second camera — beside it as picture in picture, since after it, it could not be in step.
+    /// One that nothing lines up yet, still where it was added, goes after the rest: over them, it would
+    /// hide them. Returns what `follow` does, for the clips that were here before.
+    @discardableResult
+    public mutating func layOut(
+        _ added: Set<InputID>, of sessionID: UUID, lineUps: [UUID: Double], lengths: [InputID: Double]
+    ) -> [LineUpChange] {
+        var changes: [LineUpChange] = []
+        let clips = clips(following: sessionID)
+        let known = clips.filter { $0.logbookClip.map { lineUps[$0.clipID] != nil } ?? false }.map(\.id)
+        if let first = known.first, let clip = input(first) {
+            if added.isSuperset(of: known) {
+                var start = clip.sync
+                start.offsetInProject = max(0, start.offsetInProject) + leastOffset(ofClip: first, lineUps: lineUps)
+                seat(around: first, at: start, lineUps: lineUps, lengths: lengths)
+            } else {
+                changes = follow(sessionID, lineUps: lineUps, lengths: lengths).filter { !added.contains($0.input) }
+            }
+        }
+        var shown: [Range<Double>] = []
+        for id in known {
+            guard let span = playedSpan(of: id, lengths) else { continue }
+            if added.contains(id), shown.contains(where: { $0.clamped(to: span).length > Self.leastOverlap }) {
+                showBesideOthers(id)
+            }
+            shown.append(span)
+        }
+        for id in clips.map(\.id) where added.contains(id) && !known.contains(id) {
+            let others = videoInputs.filter { $0.id != id }.compactMap { playedSpan(of: $0.id, lengths)?.upperBound }
+            guard let index = inputs.firstIndex(where: { $0.id == id }), inputs[index].sync == .identity,
+                index > 0, inputs[..<index].contains(where: \.kind.isVideo), let end = others.max()
+            else { continue }
+            inputs[index].sync.offsetInProject = end
+        }
+        return changes
+    }
+
+    /// Where a clip plays on the timeline; `nil` while its length is not known.
+    func playedSpan(of id: InputID, _ lengths: [InputID: Double]) -> Range<Double>? {
+        guard let clip = input(id), let length = lengths[id] else { return nil }
+        let start = clip.sync.startInProject
+        return start..<max(start, clip.sync.offsetInProject + clip.playedSeconds(ofLength: length))
+    }
+
+    /// Shows a clip that fills the frame in a corner of it, over the clips that fill it; one the driver or
+    /// a template has already given a place keeps it.
+    private mutating func showBesideOthers(_ id: InputID) {
+        let videos = Set(videoObjects.map(\.id))
+        guard let index = displayObjects.firstIndex(where: { $0.inputID == id && videos.contains($0.id) }),
+            displayObjects[index].frame == .full, let last = displayObjects.lastIndex(where: { videos.contains($0.id) })
+        else { return }
+        let corners = LayoutPreset.pictureInPicture.frames(count: 3).compactMap(\.self).dropFirst()
+        let taken = Set(displayObjects.map(\.frame))
+        guard let corner = corners.first(where: { !taken.contains($0) }) ?? corners.last else { return }
+        var object = displayObjects.remove(at: index)
+        object.frame = corner
+        displayObjects.insert(object, at: last)
+    }
+}
+
+extension Range where Bound == Double {
+    fileprivate var length: Double { upperBound - lowerBound }
 }

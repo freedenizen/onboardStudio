@@ -11,14 +11,30 @@ extension EditorModel {
     /// in the project are skipped. `asCamera` opens a lane that plays alongside the others
     /// (picture-in-picture) rather than after them.
     func addVideos(at urls: [URL], asCamera: Bool = false) {
+        addVideos(at: urls, asCamera: asCamera, links: [:])
+    }
+
+    /// A session's clips from the Logbook (#930), each following the line-up it has there.
+    func addClips(_ clips: [LogbookOpenRequest.Clip], ofSession sessionID: UUID) {
+        let links = clips.compactMap { clip in
+            clip.files.first.map {
+                ($0.standardizedFileURL.path, LogbookClipLink(clipID: clip.record.id, sessionID: sessionID))
+            }
+        }
+        addVideos(at: clips.flatMap(\.files), asCamera: false, links: Dictionary(links) { first, _ in first })
+    }
+
+    private func addVideos(at urls: [URL], asCamera: Bool, links: [String: LogbookClipLink]) {
         let plan = InputPlanning.plan(adding: urls, to: project, asCamera: asCamera) { location.resolve($0) }
         var notes: [String] = []
-        addingFiles { addVideos(plan, asCamera: asCamera, notes: &notes) }
+        addingFiles { addVideos(plan, asCamera: asCamera, links: links, notes: &notes) }
         if !notes.isEmpty { statusMessage = notes.joined(separator: " ") }
         videoAddNote = notes.isEmpty ? nil : statusMessage
     }
 
-    private func addVideos(_ plan: [VideoAddition], asCamera: Bool, notes: inout [String]) {
+    private func addVideos(
+        _ plan: [VideoAddition], asCamera: Bool, links: [String: LogbookClipLink], notes: inout [String]
+    ) {
         for action in plan {
             switch action {
             case .alreadyPresent(let url, let owner):
@@ -31,7 +47,8 @@ extension EditorModel {
                         + "\(project.input(inputID)?.label ?? "the clip"): they are later chapters of the same "
                         + "recording.")
             case .newInput(let files):
-                addVideoGroup(files, asCamera: asCamera)
+                addVideoGroup(
+                    files, asCamera: asCamera, link: files.first.flatMap { links[$0.standardizedFileURL.path] })
                 if files.count > 1 {
                     let names = files.dropFirst().map(\.lastPathComponent).joined(separator: ", ")
                     notes.append(
@@ -47,9 +64,11 @@ extension EditorModel {
         addVideos(at: [url] + CameraChapters.following(url))
     }
 
-    private func addVideoGroup(_ group: [URL], asCamera: Bool) {
+    /// `link`: it is a Logbook clip, whose place the Logbook gives it once it has loaded (#930).
+    private func addVideoGroup(_ group: [URL], asCamera: Bool, link: LogbookClipLink?) {
         guard let first = group.first else { return }
         var settings = VideoInputSettings()
+        settings.logbookClip = link
         settings.clips = group.dropFirst().map { VideoClip(source: MediaReference.make(for: $0, relativeTo: fileURL)) }
         let input = Input(
             label: first.deletingPathExtension().lastPathComponent,
@@ -79,7 +98,8 @@ extension EditorModel {
         pendingFill.append(input.id)
         selectedInputID = input.id
         selectedObjectID = nil
-        if let follows, let end = end(of: follows) {
+        noteForLogbook(input.id, isLinked: link != nil)
+        if link == nil, let follows, let end = end(of: follows) {
             setOffset(of: input.id, to: end, name: "Add Clip")
             leaveRecordingPause(before: input.id, after: follows, nextFile: group[0])
         }
@@ -142,7 +162,10 @@ extension EditorModel {
         let last = settings.clips.last.map { location.resolve($0.source) } ?? location.resolve(previous.source)
         guard let end = end(of: previous) else { return }
         Task {
-            guard let pause = await RecordingGaps.pause(between: last, and: nextFile), pause > 0.25 else { return }
+            guard let pause = await RecordingGaps.pause(between: last, and: nextFile), pause > 0.25,
+                // The Logbook has it by now, and has put it where it belongs (#930).
+                project.input(inputID)?.logbookClip == nil
+            else { return }
             asPartOfAdding([inputID]) { setOffset(of: inputID, to: end + pause, name: "Set Gap from Camera Clock") }
             noteStep(
                 "Left a \(Self.clock(pause)) gap before \(nextFile.lastPathComponent): the camera was stopped that "
@@ -196,6 +219,16 @@ extension EditorModel {
     /// session added to this one — so its being in the logbook is no news (#869).
     func addData(at url: URL, fromLogbook: Bool = false) { addDataFiles([url], fromLogbook: fromLogbook) }
 
+    /// The data file of a new video's session (#930): its clips follow the session's line-up, so whose it is
+    /// has to be known before the file is read.
+    func addSessionData(at url: URL, entryID: UUID) {
+        if let refusal = DataFileCheck.refusal(of: url) {
+            statusMessage = refusal
+        } else {
+            addDataInput(at: url, fromLogbook: true, entryID: entryID)
+        }
+    }
+
     /// Adds data files chosen or dropped together. A file no importer knows is refused in words, as
     /// the Logbook refuses it (#668). When the Logbook is filled from projects and the project has
     /// data already — or after the first of several — the files the Logbook does not know are asked
@@ -229,16 +262,23 @@ extension EditorModel {
     /// Adds the data file at `url` as an input, one step of Undo, and enters it in the logbook once
     /// it has loaded — as `owner` says, when the user was asked whose it is. What follows once it
     /// has loaded — its circuit's definition, its sync, its details — is part of that step (#867).
-    func addDataInput(at url: URL, owner: ProjectLogbook.Owner? = nil, fromLogbook: Bool = false) {
+    /// `entryID`: the session it is, when the Logbook handed it over; else it is found once it has loaded.
+    func addDataInput(
+        at url: URL, owner: ProjectLogbook.Owner? = nil, fromLogbook: Bool = false, entryID: UUID? = nil
+    ) {
+        var settings = DataInputSettings()
+        settings.logbookEntryID = entryID
         let input = Input(
             label: url.deletingPathExtension().lastPathComponent,
-            source: MediaReference.make(for: url, relativeTo: fileURL), kind: .data(DataInputSettings()))
+            source: MediaReference.make(for: url, relativeTo: fileURL), kind: .data(settings))
         addingFiles {
             edit("Add Data") { project in
                 project.inputs.append(input)
                 project.bindOrphanObjects()
             }
             noteAdded(input.id, isData: true)
+            following.addedData.insert(input.id)
+            following.byHand.watch(document.project)
         }
         selectedInputID = input.id
         selectedObjectID = nil

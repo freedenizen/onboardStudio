@@ -767,15 +767,35 @@ for Session ▸ Clip Line-Up. `ClipPlacing.match` is the match on request: it sk
 answers a weak match too; the result is saved with `setLineUp`, so as set by hand, because one kept
 as worked out would give way to the camera's clock. The words, the sizes of the steps and the laps
 shown are in `ClipLineUpEditing.swift` and tested there. `LogbookChecklist.sessionToLineUp` is the
-step's clip: the newest session's that is `.notLinedUp`. Videos still take their line-up from their
-own syncs (#930).
+step's clip: the newest session's that is `.notLinedUp`. A video follows the line-up (#930).
 
 In the window the day's header lists the clips with a pop-up of the day's sessions (a choice is
 `matchedBy: .byHand`, and another session clears the clip's `lineUp`), the session detail lists its clips under *Clips*, and **New Video**
 (`LogbookOpenRequest`: the entry, its clips' files with their chapters, a template, and what to
-show next) applies the template, adds the clips (`addVideos(at:)`, chapters joined) and then the
-data file, so the editor's own clock sync lines them up. The template is the one the last New
+show next) applies the template, adds the clips (`addClips(_:ofSession:)`, chapters joined, each with its
+`logbookClip`) and then the data file, and the Logbook's line-up seats them (below). The template is the one the last New
 Video used (`logbook.projectTemplate`), Classic Dash to begin with; a pop-up offers them all.
+
+**A video follows the line-up (#930).** A clip's `logbookClip` names its `ClipRecord` and session. After each
+compile, and when `LogbookFollower` sees a clip of the Logbook change, `EditorModel.followLogbook` reads
+what the Logbook says of the followed clips (`LogbookFollowing`, MediaKit) and `Project.follow` puts the
+session's inputs in step, with no step of Undo; the document is marked edited only when a sync changed. A
+clip the Logbook cannot place, has with another session, or does not have keeps the sync it was saved
+with. When the Logbook has the session from another export, `LogbookFollowing.second` carries the seconds
+over by epoch time or by the laps, else the video keeps its sync. `Project.updateInStep` is the way every
+edit of an input goes in, so that a move, a head trim or a speed takes the session along; `layOut` places
+clips just added. A clip added by hand is asked about once (`askForClips`): the camera's clock, never a
+file's date, or a convincing match enters it in the Logbook (`ProjectLogbook.enter`). It does not follow
+while another clip here may hold the data (`Project.clipsHolding`), nor when the driver lined the data up
+since adding it (`HandLineUps`), and the driver is told so. The link is no step of Undo, so
+`ClipEnrolments` puts it back when a step taken before it is undone. Clips just added are laid out, a
+second camera in a corner, only until the video is saved (`ClipArrivals`).
+
+`Project.questionToFollow` decides whether Follow the Logbook's Line-Up… asks: whenever something that
+plays now would move, each part of a split clip counted, or the Logbook lacks a line-up the video has.
+`Logbook.keepLineUps` takes the video's whole or not at all, and the video follows only when it did.
+A clip of no session that is given to one moves to that session's day (`Logbook.give`). Between
+compiles nothing is read from disk or mounted: `LogbookGlance` holds what the video needs.
 
 ## The window at launch (#395)
 
