@@ -96,28 +96,21 @@ extension EditorModel {
         project.displayObjects.filter { $0.isVisible && offScale($0) != nil }
     }
 
-    /// The likeliest unnamed columns for each attribute in `inputID`'s session (#789), and the
-    /// likeliest accelerometer axes for Lateral G and Longitudinal G (#817), measured once per
-    /// session.
-    func likelyColumns(for inputID: InputID?) -> [ChannelRole: [String]] {
-        measuredLikely(for: inputID)?.columns ?? [:]
-    }
-
-    /// What the column menu says beside each likely column that is no axis, by attribute (#894).
-    func likelyNotes(for inputID: InputID?) -> [ChannelRole: [String: String]] {
-        measuredLikely(for: inputID)?.notes ?? [:]
-    }
-
-    /// The likeliest accelerometer axes for each G attribute in `inputID`'s session, with how each
-    /// follows the car and whether it does so reversed (#817).
-    func likelyAxes(for inputID: InputID?) -> [ChannelRole: [UnnamedChannels.AxisCandidate]] {
-        measuredLikely(for: inputID)?.axes ?? [:]
+    /// What `inputID`'s file offers the Attributes window (#932). What takes a walk over the samples —
+    /// the likeliest unnamed columns for each attribute (#789), the likeliest accelerometer axes for
+    /// the G attributes (#817), the columns' ranges — is measured once per session.
+    func attributeColumns(for inputID: InputID?) -> AttributeColumns {
+        guard let inputID, let session = sessions[inputID] else { return AttributeColumns() }
+        let measured = measuredLikely(for: inputID)
+        return AttributeColumns(
+            of: session, details: columnDetails(for: inputID), likely: measured?.likely ?? .init(),
+            likelyAxes: measured?.axes ?? [:])
     }
 
     /// What tells the columns of `inputID`'s file apart, by column: a range is a walk over every
     /// sample, so it is measured once per session, not on every redraw of the attribute window
     /// (#973). Comparing the channels costs nothing while they are the same ones.
-    func columnDetails(for inputID: InputID?) -> [String: String] {
+    private func columnDetails(for inputID: InputID?) -> [String: String] {
         guard let inputID, let session = sessions[inputID] else { return [:] }
         if let known = measured.columnDetails[inputID], known.channels == session.channels { return known.details }
         let details = SourceColumnList.details(in: session)
@@ -133,9 +126,8 @@ extension EditorModel {
             inputID: inputID,
             channels: session.channels.reduce(into: [:]) { $0[$1.key] = ChannelFingerprint($1.value) })
         if let known = measured.likelyColumns[fingerprint] { return known }
-        let columns = UnnamedChannels.likelyColumns(in: session)
         let likely = LikelyMeasurement(
-            columns: columns.columns, notes: columns.notes, axes: UnnamedChannels.likelyAxes(in: session))
+            likely: UnnamedChannels.likelyColumns(in: session), axes: UnnamedChannels.likelyAxes(in: session))
         measured.likelyColumns[fingerprint] = likely
         return likely
     }
@@ -144,8 +136,7 @@ extension EditorModel {
 /// What the column menu offers first for a session: the likeliest columns for each attribute, and
 /// for the G attributes, how each axis follows the car (#789, #817).
 struct LikelyMeasurement {
-    var columns: [ChannelRole: [String]]
-    /// What the menu says beside each likely column that is no axis (#894), by attribute and column.
-    var notes: [ChannelRole: [String: String]]
+    /// By attribute, with what the menu says beside each that is no axis (#894).
+    var likely: UnnamedChannels.LikelyColumns
     var axes: [ChannelRole: [UnnamedChannels.AxisCandidate]]
 }

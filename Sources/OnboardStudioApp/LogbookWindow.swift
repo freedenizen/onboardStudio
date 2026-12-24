@@ -308,7 +308,7 @@ struct LogbookWindow: View {
                 .frame(minWidth: sessionsColumnMinimum, minHeight: 420)
                 .navigationSplitViewColumnWidth(min: sessionsColumnMinimum, ideal: 660)
                 .background(ToolbarDisplayModeReader { toolbarDisplayMode = $0 })
-                .safeAreaInset(edge: .bottom, spacing: 0) { ImportActivityBar() }
+                .safeAreaInset(edge: .bottom, spacing: 0) { LogbookActivityBars() }
                 .toolbar(id: "logbook") { logbookToolbar }
                 .searchable(text: $search, placement: .toolbar, prompt: "Circuit, car, driver, notes")
                 .searchFocused($searchFocused)

@@ -14,8 +14,9 @@ import TelemetryKit
 struct SourceColumnField: View {
     /// The column pinned at this level, or `nil` for automatic.
     let pinned: String?
-    /// The column the importer matched, shown as what automatic amounts to.
-    let detected: String?
+    /// The column it is read from with none pinned here, shown as what automatic amounts to: a level
+    /// above's, or the one the importer matched.
+    let automatic: String?
     /// Every column the file in view offers.
     let columns: [String]
     /// What tells a column apart, by column: the range of one with no name (#755), and where the
@@ -47,10 +48,14 @@ struct SourceColumnField: View {
     var writeLikely: ((String, Bool) -> Void)?
     /// Read Reversed turned on or off.
     var setReversed: ((Bool) -> Void)?
+    /// Told whether the field holds typing not yet written.
+    var typing: ((Bool) -> Void)?
 
     @State private var text: String = ""
 
     private var focused: Bool { focus.wrappedValue == focusValue }
+    private var trimmed: String { text.trimmingCharacters(in: .whitespaces) }
+    private var isTyping: Bool { focused && trimmed != (pinned ?? "") }
 
     /// Columns the typed text narrows to, the likely ones first, as both the menu and the
     /// suggestions list them (#789). The mapped column's own name in the field narrows nothing.
@@ -116,11 +121,15 @@ struct SourceColumnField: View {
             .labelStyle(.iconOnly)
             .menuStyle(.borderlessButton)
             .fixedSize()
-            .help("Choose from the columns of the open file")
+            .help("Choose from the columns of the file")
             .accessibilityIdentifier("\(identifier).menu")
         }
         .onAppear { text = pinned ?? "" }
-        .onChange(of: pinned) { _, new in if !focused { text = new ?? "" } }
+        // With the keyboard in the field too, unless something is being typed: a mapping taken back by
+        // Undo left its column in the field, which wrote it again when the keyboard left (#932).
+        .onChange(of: pinned) { old, new in if !focused || trimmed == (old ?? "") { text = new ?? "" } }
+        .onChange(of: isTyping) { _, now in typing?(now) }
+        .onDisappear { typing?(false) }
     }
 
     /// The likely columns the typed text leaves, in the order of likelihood.
@@ -160,7 +169,7 @@ struct SourceColumnField: View {
     /// What automatic amounts to, so a field nobody has filled in still says where the numbers
     /// come from (#196).
     private var placeholder: String {
-        detected.map { "Automatic (\($0))" } ?? "Automatic"
+        automatic.map { "Automatic (\($0))" } ?? "Automatic"
     }
 
     /// A column as the menu shows it: its name, and for one the file gave no name, its range —
@@ -178,7 +187,6 @@ struct SourceColumnField: View {
     /// Committed on submit or on losing focus rather than per keystroke, so typing a column name
     /// is one undoable edit instead of twenty.
     private func commit() {
-        let trimmed = text.trimmingCharacters(in: .whitespaces)
         guard trimmed != (pinned ?? "") else { return }
         // A likely column taken from the suggestions is read as the menu would read it: reversed
         // when it follows the car the other way round, as its suggestion says (#817).

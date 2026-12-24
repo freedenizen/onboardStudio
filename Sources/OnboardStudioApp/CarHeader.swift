@@ -17,6 +17,9 @@ struct CarHeader: View {
     var grip: (dry: CarGripLimit?, wet: CarGripLimit?) = (nil, nil)
     var gripAdjustment: Double = 1
     var adjustGrip: (Double) -> Void = { _ in }
+    /// How many attributes are mapped for the car (#932), and the window that maps them.
+    var mapped = 0
+    var mapAttributes: () -> Void = {}
     /// Settings ▸ Units ▸ Speed; with nothing chosen there, the region's (#464).
     @AppStorage(Preferences.speedUnit.key) private var appSpeedUnit = Preferences.speedUnit.unset
     private var metric: Bool { (SpeedUnitSetting(rawValue: appSpeedUnit) ?? .automatic).shown() != .mph }
@@ -31,6 +34,10 @@ struct CarHeader: View {
                         .accessibilityIdentifier("car.header.subtitle")
                 }
                 Spacer()
+                Button("Map Attributes…", systemImage: "tablecells", action: mapAttributes)
+                    .labelStyle(.titleOnly)
+                    .help("Say once what this car's logger is wired to, for all its sessions")
+                    .accessibilityIdentifier("car.header.mapAttributes")
                 Button("Rename…", systemImage: "pencil", action: rename)
                     .help("Rename the car on every day and session; another car's name makes the two one car")
                     .accessibilityIdentifier("car.header.rename")
@@ -52,6 +59,13 @@ struct CarHeader: View {
                         Text(bests)
                             .help("The car's best standing starts and stops, from every session; Trends charts them")
                             .accessibilityIdentifier("car.header.bests")
+                    }
+                }
+                if mapped > 0 {
+                    GridRow(alignment: .firstTextBaseline) {
+                        Text("Attributes").foregroundStyle(.secondary)
+                        Text("\(mapped) mapped for all its sessions")
+                            .accessibilityIdentifier("car.header.mapped")
                     }
                 }
                 if grip.dry != nil || grip.wet != nil {

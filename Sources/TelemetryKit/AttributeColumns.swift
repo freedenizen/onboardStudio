@@ -1,0 +1,50 @@
+import Foundation
+
+/// What a session's file offers the Attributes window (#932): its columns and what tells them apart,
+/// the likeliest for each attribute, and what the importer matched on its own.
+///
+/// Measuring it walks every sample of the channels with no name and correlates some of them (#973), so
+/// it is made once for a session, off the main thread, and read from as often as a view likes. A
+/// session read with no mapping says what the data says, whatever is mapped later.
+public struct AttributeColumns: Sendable {
+    /// The columns to choose from, each name once (#789).
+    public var columns: [String] = []
+    /// What tells a column apart, by column.
+    public var details: [String: String] = [:]
+    /// The columns with no name likeliest to be each attribute (#789), and what is said of each (#894).
+    public var likely = UnnamedChannels.LikelyColumns()
+    /// How the likeliest accelerometer axes follow the car, for the G attributes (#817).
+    public var likelyAxes: [ChannelRole: [UnnamedChannels.AxisCandidate]] = [:]
+    /// The attributes the file supplies, with the column each is read from and the unit it was
+    /// recorded in, by the attribute's identifier.
+    public var supplied: Set<ChannelRole> = []
+    public var sources: [String: String] = [:]
+    public var units: [String: TelemetryUnit] = [:]
+
+    public init() {}
+
+    public init(
+        of session: TelemetrySession, details: [String: String], likely: UnnamedChannels.LikelyColumns,
+        likelyAxes: [ChannelRole: [UnnamedChannels.AxisCandidate]]
+    ) {
+        columns = SourceColumnList.unique(session.sourceColumns)
+        self.details = details
+        self.likely = likely
+        self.likelyAxes = likelyAxes
+        supplied = Set(session.orderedChannels.map(\.role))
+        for (role, channel) in session.channels {
+            sources[role.identifier] = channel.name
+            units[role.identifier] = session.recordedUnit(of: role)
+        }
+    }
+
+    /// Measures `session`. Slow for a long one: call it off the main thread.
+    public init(measuring session: TelemetrySession) {
+        let worthRanking =
+            UnnamedChannels.count(in: session) > 0 || !UnnamedChannels.axisCandidates(in: session).isEmpty
+        self.init(
+            of: session, details: SourceColumnList.details(in: session),
+            likely: worthRanking ? UnnamedChannels.likelyColumns(in: session) : UnnamedChannels.LikelyColumns(),
+            likelyAxes: worthRanking ? UnnamedChannels.likelyAxes(in: session) : [:])
+    }
+}

@@ -318,11 +318,12 @@ struct EditorCommands: Commands {
             }
             .disabled(editor == nil)
             // ⌥⌘A: ⌘A and ⇧⌘A are Select All and Deselect All everywhere; with ⌥ it is free here
-            // and in the Finder's sense unrelated. Opens on the selected data file (#200).
+            // and in the Finder's sense unrelated. Opens on the selected data file (#200). With a session
+            // chosen in the Logbook, in front, the key is Session ▸ Map Attributes…'s (#932).
             Button("Map Attributes…") {
                 AttributeMappingWindow.open(openWindow, scope: AttributeMappingWindow.scope(for: editor))
             }
-            .keyboardShortcut("a", modifiers: [.command, .option])
+            .keyboardShortcut("a", modifiers: [.command, .option], when: logbook?.session == nil)
             Group {
                 Button("Show Import Report…") {
                     AttributeMappingWindow.open(
@@ -420,6 +421,7 @@ struct AttributeWindowCommands: Commands {
     @FocusedValue(\.attributeTab) private var tab
     @FocusedValue(\.attributeShowAll) private var showAll
     @FocusedValue(\.attributeFilterFocus) private var focusFilter
+    @FocusedValue(\.attributeRow) private var row
 
     var body: some Commands {
         CommandGroup(before: .toolbar) {
@@ -437,6 +439,11 @@ struct AttributeWindowCommands: Commands {
             if let focusFilter {
                 Button(tab?.wrappedValue == .report ? "Filter Columns" : "Filter Attributes") { focusFilter() }
                     .keyboardShortcut("f", modifiers: .command)
+                // The menu of the row the keyboard is in, for whoever does not use the mouse (#932).
+                Menu("Attribute Row") {
+                    if let row { AttributeRowMenuItems(actions: row) }
+                }
+                .disabled(row == nil)
             }
         }
     }

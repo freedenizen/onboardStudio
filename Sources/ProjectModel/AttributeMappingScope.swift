@@ -1,26 +1,23 @@
 import Foundation
 
-/// Which level of the attribute mapping chain is being edited, and for which input (#192).
+/// Which level of an attribute mapping the Attributes window is editing (#192, #932).
 ///
-/// The attribute window's sidebar selects one of these. It is a value of its own rather than an
-/// `AttributeMappingLevel` because the input level needs to say *which* input, and because the
-/// window remembers it between launches (#200), which needs a form that survives a relaunch.
+/// The window's sidebar selects one of these. The first three are the Logbook's: the mapping for all
+/// sessions, a car's and a session's own, where which car and which session is the window's
+/// `AttributeSubject`. The other two are the video's in front, which keeps a chain of its own until
+/// #933. It is a value of its own because the window remembers it between launches (#200), which
+/// needs a form that survives a relaunch.
 public enum AttributeMappingScope: Hashable, Sendable {
-    /// The global mapping in Settings — every later import follows it.
+    /// The mapping in Settings: every session and every video that does not set its own.
     case global
-    /// This project's deviations from the global mapping.
+    /// The car the window is about.
+    case car
+    /// The session the window is about.
+    case session
+    /// The deviations of the video in front.
     case project
-    /// One data input's deviations, for when a file is the exception.
+    /// One data file of the video in front, for when a file is the exception.
     case input(InputID)
-
-    /// The level of the chain this scope writes to.
-    public var level: AttributeMappingLevel {
-        switch self {
-        case .global: .global
-        case .project: .project
-        case .input: .input
-        }
-    }
 
     /// The input this scope is about, when it is about one.
     public var inputID: InputID? {
@@ -28,10 +25,21 @@ public enum AttributeMappingScope: Hashable, Sendable {
         return nil
     }
 
-    /// A string form for window state restoration: `global`, `project` or `input:<UUID>`.
+    /// Whether what it writes is the video's, whose Undo takes it back; the others are the Logbook's.
+    public var isVideos: Bool {
+        switch self {
+        case .project, .input: true
+        case .global, .car, .session: false
+        }
+    }
+
+    /// A string form for window state restoration: `global`, `car`, `session`, `project` or
+    /// `input:<UUID>`.
     public var storageValue: String {
         switch self {
         case .global: "global"
+        case .car: "car"
+        case .session: "session"
         case .project: "project"
         case .input(let id): "input:\(id.rawValue.uuidString)"
         }
@@ -42,12 +50,119 @@ public enum AttributeMappingScope: Hashable, Sendable {
     public init?(storageValue: String) {
         switch storageValue {
         case "global": self = .global
+        case "car": self = .car
+        case "session": self = .session
         case "project": self = .project
         default:
             guard storageValue.hasPrefix("input:"),
                 let uuid = UUID(uuidString: String(storageValue.dropFirst("input:".count)))
             else { return nil }
             self = .input(InputID(uuid))
+        }
+    }
+}
+
+/// The session or the car of the Logbook the Attributes window was opened on (#932). It stays that one
+/// until the window is opened on another: following the Logbook's selection would change what a
+/// half-typed column is for.
+public enum AttributeSubject: Hashable, Sendable {
+    /// A session, and the car it named when the window was last on it: where the window goes when the
+    /// session is taken out of the Logbook.
+    case session(UUID, car: String)
+    case car(String)
+
+    public init(_ entry: LogbookEntry) {
+        self = .session(entry.id, car: entry.car.trimmingCharacters(in: .whitespaces))
+    }
+
+    /// The car's name; `nil` for a session that names none.
+    public var car: String? {
+        switch self {
+        case .session(_, let car), .car(let car): car.isEmpty ? nil : car
+        }
+    }
+
+    public var sessionID: UUID? {
+        if case .session(let id, _) = self { return id }
+        return nil
+    }
+
+    /// What the window opens on: the car, since a logger's wiring belongs to it, and the session when
+    /// it names none.
+    public var openingScope: AttributeMappingScope { car == nil ? .session : .car }
+
+    public var storageValue: String {
+        switch self {
+        case .session(let id, let car): "session:\(id.uuidString):\(car)"
+        case .car(let name): "car:\(name)"
+        }
+    }
+
+    public init?(storageValue: String) {
+        let parts = storageValue.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        guard parts.count == 2 else { return nil }
+        switch parts[0] {
+        case "car":
+            guard !parts[1].isEmpty else { return nil }
+            self = .car(String(parts[1]))
+        case "session":
+            let rest = parts[1].split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+            guard rest.count == 2, let id = UUID(uuidString: String(rest[0])) else { return nil }
+            self = .session(id, car: String(rest[1]))
+        default: return nil
+        }
+    }
+
+    /// The sessions whose file can say what the logger writes, the one to try first at the front: the
+    /// session itself and no other, a car's from the newest, or with no subject every session's.
+    public static func sessionsToRead(for subject: AttributeSubject?, in entries: [LogbookEntry]) -> [LogbookEntry] {
+        switch subject {
+        case .session(let id, _): entries.filter { $0.id == id }
+        case .car(let name): newestFirst(entries.filter { Garage.same($0.car, name) })
+        case nil: newestFirst(entries)
+        }
+    }
+
+    private static func newestFirst(_ entries: [LogbookEntry]) -> [LogbookEntry] {
+        entries.sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+    }
+}
+
+/// What the Attributes window shows: what it remembers, less what is not there any more (#200, #932).
+public struct AttributeWindowPlace: Hashable, Sendable {
+    public var subject: AttributeSubject?
+    public var scope: AttributeMappingScope
+
+    /// `carOfSession` gives the car a session of the Logbook names, `nil` when the session is gone;
+    /// `inputs` are the data files of the video in front, `nil` with none open.
+    public init(
+        subject stored: AttributeSubject?, scope storedScope: AttributeMappingScope?,
+        carOfSession: (UUID) -> String?, isKnownCar: (String) -> Bool, inputs: [InputID]?
+    ) {
+        switch stored {
+        case .session(let id, let last):
+            if let car = carOfSession(id) {
+                subject = .session(id, car: car.trimmingCharacters(in: .whitespaces))
+            } else {
+                subject = !last.isEmpty && isKnownCar(last) ? .car(last) : nil
+            }
+        case .car(let name): subject = isKnownCar(name) ? stored : nil
+        case nil: subject = nil
+        }
+        switch storedScope {
+        case .car, .session:
+            let hasSession = subject?.sessionID != nil
+            if storedScope == .session, hasSession {
+                scope = .session
+            } else if subject?.car != nil {
+                scope = .car
+            } else {
+                scope = hasSession ? .session : .global
+            }
+        case .project: scope = inputs == nil ? .global : .project
+        case .input(let id):
+            scope = inputs.map { $0.contains(id) ? .input(id) : .project } ?? .global
+        case .global, nil: scope = .global
         }
     }
 }

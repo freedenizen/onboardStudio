@@ -59,7 +59,9 @@ extension LogbookWindow {
                 rename: { renamingCar = CarRename(name: car) }, remove: { removeCar(car) },
                 grip: model.gripLimits(ofCar: car, temperature: units.temperature),
                 gripAdjustment: Garage.car(named: car, in: model.cars)?.gripAdjustment ?? 1,
-                adjustGrip: { model.setGripAdjustment($0, forCar: car, undo: undoManager) }
+                adjustGrip: { model.setGripAdjustment($0, forCar: car, undo: undoManager) },
+                mapped: model.mappings.ownTable(ofCar: car).rows.count,
+                mapAttributes: { AttributeMappingWindow.open(openWindow, car: car) }
             )
             // Another car is another field, not this one's typing carried over.
             .id(car)

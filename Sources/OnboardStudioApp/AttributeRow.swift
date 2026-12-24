@@ -5,8 +5,8 @@ import TelemetryKit
 /// One attribute: its name, the mapping in force, and the three columns that set it.
 struct AttributeRow: View {
     let role: ChannelRole
-    let level: AttributeMappingLevel
-    let resolver: AttributeMappingResolver
+    /// The levels it is resolved through, from the one the window is editing.
+    let chain: AttributeMappingChain
     let columns: [String]
     /// What tells a column apart, by column: its range when it has no name (#755), and what the
     /// others of a repeated name are (#789).
@@ -27,14 +27,18 @@ struct AttributeRow: View {
     let unitWidth: CGFloat
     /// The header's spacing, so the controls line up under their column titles.
     let columnSpacing: CGFloat
+    let menuWidth: CGFloat
     var focus: FocusState<AttributeFocus?>.Binding
+    /// What the row's menu does: move it up a level, or clear it (#932).
+    let actions: AttributeRowActions
+    var typing: ((AttributeFocus, Bool) -> Void)?
     let write: (AttributeMapping) -> Void
 
     /// This level's own opinions — what the pop-ups edit.
-    private var mine: AttributeMapping { resolver[level][role.identifier] }
+    private var mine: AttributeMapping { chain.own[role.identifier] }
     /// What the levels above already decided, which is what clearing a pop-up back to automatic
     /// leaves in place.
-    private var inherited: AttributeMapping { resolver.inherited(role.identifier, below: level) }
+    private var inherited: AttributeMapping { chain.inherited(role.identifier) }
     private var resolved: AttributeMapping { mine.resolved(under: inherited) }
 
     /// The unit the numbers are read in once the chain has had its say — and, failing that, what
@@ -63,7 +67,8 @@ struct AttributeRow: View {
                     }
                     .font(.caption).foregroundStyle(.secondary)
                 } else {
-                    Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    // Two lines: what is in force, and which level it comes from (#932).
+                    Text(summary).font(.caption).foregroundStyle(.secondary).lineLimit(2).truncationMode(.middle)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -72,7 +77,8 @@ struct AttributeRow: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("attribute.\(role.identifier)")
             SourceColumnField(
-                pinned: mine.source, detected: detectedSource, columns: columns, columnDetails: columnDetails,
+                pinned: mine.source, automatic: inherited.source ?? detectedSource, columns: columns,
+                columnDetails: columnDetails,
                 likely: likely,
                 likelyNotes: likelyAxes.reduce(into: likelyNotes) {
                     $0[$1.name] = UnnamedChannels.note(for: $1, as: role)
@@ -101,7 +107,8 @@ struct AttributeRow: View {
                     // Off says so only where a level above turned it on; otherwise it is automatic.
                     mapping.reversed = reversed ? true : inherited.reversed == true ? false : nil
                     write(mapping)
-                }
+                },
+                typing: typing.map { typing in { typing(.source(role.identifier), $0) } }
             )
             .frame(width: sourceWidth)
             if role.kind == .state {
@@ -112,15 +119,54 @@ struct AttributeRow: View {
                 popUp(.sourceUnit, automatic: "File's unit").frame(width: unitWidth)
                 popUp(.displayUnit, automatic: "As read").frame(width: unitWidth)
             }
+            rowMenu.frame(width: menuWidth)
         }
+        .contextMenu { AttributeRowMenuItems(actions: actions) }
         // One element per row for VoiceOver, named for the attribute, with its controls inside it.
         .accessibilityElement(children: .contain)
         .accessibilityLabel(waiting.map { "\(role.displayName), \($0.reason)" } ?? role.displayName)
     }
 
-    /// A one-line statement of the mapping in force, so a row nobody has touched is still worth
+    /// Moving the row up and clearing it. Named by its label alone: see `appui.md` on icon-only menus.
+    private var rowMenu: some View {
+        Menu {
+            AttributeRowMenuItems(actions: actions)
+        } label: {
+            Label("Mapping of \(role.displayName)", systemImage: "ellipsis.circle")
+        }
+        .labelStyle(.iconOnly)
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .disabled(!actions.canClear)
+        .help(
+            actions.canClear
+                ? "Move what is set here to a wider level, or clear it" : "Nothing is set here for this attribute"
+        )
+        .accessibilityIdentifier("attribute.\(role.identifier).menu")
+    }
+
+    /// The mapping in force and where it comes from, so a row nobody has touched is still worth
     /// reading and a row somebody has is obvious.
     private var summary: String {
+        let provenance = chain.provenance(of: role.identifier, showing: fieldsInForce)
+        return provenance.map { "\(mappingInForce) · \($0)" } ?? mappingInForce
+    }
+
+    /// The parts of the mapping the summary states: what nothing supplies comes from nowhere.
+    private var fieldsInForce: [AttributeMappingField] {
+        var fields: [AttributeMappingField] = []
+        if (resolved.source ?? detectedSource) != nil { fields.append(.source) }
+        if role.kind == .state {
+            if resolved.threshold != nil { fields.append(.threshold) }
+        } else {
+            if sourceUnit?.symbol.isEmpty == false { fields.append(.sourceUnit) }
+            if resolved.displayUnit != nil { fields.append(.displayUnit) }
+        }
+        return fields
+    }
+
+    private var mappingInForce: String {
         var parts: [String] = []
         // The source in force, however it was arrived at. A row that pins nothing is still being
         // fed by something, and saying so is the point (#196).
@@ -213,7 +259,13 @@ struct AttributeRow: View {
             }
         }
         .labelsHidden()
-        .help(field == .sourceUnit ? "The unit the file's numbers are in" : "The unit objects show it in")
+        .help(
+            (field == .sourceUnit ? "The unit the file's numbers are in" : "The unit objects show it in")
+                + (above.map {
+                    ". Automatic is \($0), \(chain.inheritedOrigin(of: field, for: role.identifier).phrase)"
+                }
+                    ?? "")
+        )
         .accessibilityIdentifier("attribute.\(role.identifier).\(field.rawValue)")
     }
 

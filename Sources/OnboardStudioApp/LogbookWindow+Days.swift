@@ -164,6 +164,7 @@ extension LogbookWindow {
     @ViewBuilder private func carMenu(_ group: LogbookFilter.Group) -> some View {
         if case .car(let car) = group.scope, !car.isEmpty {
             Button("Rename…") { renamingCar = CarRename(name: car) }
+            Button("Map Attributes…") { AttributeMappingWindow.open(openWindow, car: car) }
             Button("Remove from Garage") { removeCar(car) }
                 .disabled(!Garage.summary(of: car, entries: model.entries, days: model.days).isUnused)
         }
