@@ -23,6 +23,30 @@ public enum ClipFrameRate: Sendable, Equatable {
     }
 }
 
+extension ClipRecord {
+    /// The recording's length as its files say, every chapter summed as `ClipMatcher` does, for a
+    /// clip added without one; `nil` when a file does not say. Not on the main thread.
+    public func readLength() async -> Double? {
+        guard let first = resolveFile() else { return nil }
+        let chapters = chapterPaths.map { URL(fileURLWithPath: $0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+        var length = 0.0
+        for file in [first] + chapters {
+            guard let time = try? await AVURLAsset(url: file).load(.duration), time.isNumeric else { return nil }
+            length += time.seconds
+        }
+        return length > 0 ? length : nil
+    }
+}
+
+extension AVPlayer {
+    /// Told to play and no longer doing so: the item has run out, or someone paused the player.
+    @MainActor public var hasComeToRest: Bool {
+        guard rate != 0, let item = currentItem else { return true }
+        return item.duration.isNumeric && currentTime() >= item.duration
+    }
+}
+
 extension ClipPlacing.Place {
     /// What a match the driver asked for in the Logbook came to, in the editor's words; a weak one
     /// is applied with a word of warning. `nil` for a place that was not matched.

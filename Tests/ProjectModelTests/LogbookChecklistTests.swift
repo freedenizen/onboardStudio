@@ -14,7 +14,7 @@ struct LogbookChecklistTests {
     }
 
     @Test func anEmptyLogbookHasEverythingAhead() {
-        let empty = LogbookChecklist(entries: [], coached: false, sawProgress: false)
+        let empty = LogbookChecklist(entries: [], days: [], coached: false, sawProgress: false)
         #expect(!empty.hasSessions && !empty.carsNamed && !empty.madeVideo && !empty.coached)
         #expect(!empty.isComplete)
     }
@@ -24,17 +24,17 @@ struct LogbookChecklistTests {
         made.projects = [.init(path: "/p/a.onboardproj", name: "a")]
         var coachedEntry = Self.entry("b", car: "Miata")
         coachedEntry.coaching = CoachingSettings(dataInputID: InputID(coachedEntry.id))
-        let partway = LogbookChecklist(entries: [made, Self.entry("c")], coached: false, sawProgress: false)
+        let partway = LogbookChecklist(entries: [made, Self.entry("c")], days: [], coached: false, sawProgress: false)
         #expect(partway.hasSessions)
         #expect(!partway.carsNamed, "a session with no car")
         #expect(partway.madeVideo)
         #expect(!partway.coached)
 
-        let all = LogbookChecklist(entries: [made, coachedEntry], coached: false, sawProgress: true)
+        let all = LogbookChecklist(entries: [made, coachedEntry], days: [], coached: false, sawProgress: true)
         #expect(all.carsNamed && all.coached)
         #expect(all.isComplete)
         // Coaching opened from the Logbook counts though the session kept no choices.
-        #expect(LogbookChecklist(entries: [made], coached: true, sawProgress: true).isComplete)
+        #expect(LogbookChecklist(entries: [made], days: [], coached: true, sawProgress: true).isComplete)
     }
 
     /// #667: the step stayed open after a video had been exported, because only a project saved
@@ -42,8 +42,8 @@ struct LogbookChecklistTests {
     @Test func anExportedVideoIsAVideoMadeWhetherOrNotItsProjectWasSaved() {
         var exported = Self.entry("a", car: "Miata")
         exported.exports = [.init(path: "/v/a.mp4", name: "a.mp4")]
-        #expect(LogbookChecklist(entries: [exported], coached: false, sawProgress: false).madeVideo)
-        #expect(!LogbookChecklist(entries: [Self.entry("b")], coached: false, sawProgress: false).madeVideo)
+        #expect(LogbookChecklist(entries: [exported], days: [], coached: false, sawProgress: false).madeVideo)
+        #expect(!LogbookChecklist(entries: [Self.entry("b")], days: [], coached: false, sawProgress: false).madeVideo)
     }
 
     /// #864: Coaching walked to its end from a project (Video ▸ Coaching…) left *Be coached
@@ -56,7 +56,7 @@ struct LogbookChecklistTests {
         defer { defaults.removePersistentDomain(forName: suite) }
         func checklist() -> LogbookChecklist {
             let coached = defaults.value(for: Preferences.logbookCoached)
-            return LogbookChecklist(entries: [Self.entry("a")], coached: coached, sawProgress: false)
+            return LogbookChecklist(entries: [Self.entry("a")], days: [], coached: coached, sawProgress: false)
         }
 
         LogbookChecklist.noteCoaching(reading: nil, in: defaults)
@@ -77,15 +77,15 @@ struct LogbookChecklistTests {
     /// that has either keeps the tick.
     @Test func theVideoStepCountsASavedProjectOrAnExportAndNothingElse() {
         let untouched = Self.entry("a", car: "Miata")
-        #expect(!LogbookChecklist(entries: [untouched], coached: true, sawProgress: true).madeVideo)
+        #expect(!LogbookChecklist(entries: [untouched], days: [], coached: true, sawProgress: true).madeVideo)
 
         var saved = untouched
         saved.projects = [.init(path: "/p/Session.onboardproj", name: "Session")]
-        #expect(LogbookChecklist(entries: [untouched, saved], coached: false, sawProgress: false).madeVideo)
+        #expect(LogbookChecklist(entries: [untouched, saved], days: [], coached: false, sawProgress: false).madeVideo)
 
         var exported = untouched
         exported.exports = [.init(path: "/v/Session – Lap 3.mp4", name: "Session – Lap 3.mp4")]
-        #expect(LogbookChecklist(entries: [exported], coached: false, sawProgress: false).madeVideo)
+        #expect(LogbookChecklist(entries: [exported], days: [], coached: false, sawProgress: false).madeVideo)
     }
 
     /// #667: the Circuit column showed the file's name for a session that names no circuit.

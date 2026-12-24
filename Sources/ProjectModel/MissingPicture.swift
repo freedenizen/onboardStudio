@@ -14,6 +14,8 @@ public enum MissingPicture: Sendable, Equatable, CaseIterable {
     case noVideo
     /// Its session has clips, and none of them covers the lap.
     case notCovered
+    /// Its clip has a place, and neither the Logbook nor its file says how long it is (#929).
+    case lengthUnknown
 
     /// How the session's clips stand with being lined up, as the app's line-up queue knows it.
     public enum LineUp: Sendable, Equatable {
@@ -41,6 +43,7 @@ public enum MissingPicture: Sendable, Equatable, CaseIterable {
         case .liningUp: "its clip is being lined up with it from its sound and movement"
         case .couldNotLineUp: "its clip could not be lined up with it from its sound and movement"
         case .notFound: "its clip could not be found where it was"
+        case .lengthUnknown: "its clip's file does not say how long it is"
         case .noVideo: "its session has no clip"
         case .notCovered: "none of its session's clips covers it"
         }

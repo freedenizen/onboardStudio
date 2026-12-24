@@ -21,7 +21,7 @@ public struct LogbookChecklist: Sendable, Equatable {
     /// Trends or the Season has been looked at.
     public let sawProgress: Bool
 
-    public init(entries: [LogbookEntry], days: [TrackDay] = [], coached: Bool, sawProgress: Bool) {
+    public init(entries: [LogbookEntry], days: [TrackDay], coached: Bool, sawProgress: Bool) {
         hasSessions = !entries.isEmpty
         clipsLinedUp = hasSessions && Self.sessionToLineUp(in: entries, days: days) == nil
         carsNamed = hasSessions && !entries.contains { $0.car.trimmingCharacters(in: .whitespaces).isEmpty }

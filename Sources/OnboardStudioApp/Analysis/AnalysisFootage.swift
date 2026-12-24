@@ -36,7 +36,7 @@ extension LapAnalysisModel {
             }
             let group = groups.first { $0.id == pick.groupID }
             if let entry = group?.entry {
-                let only = lineUp?.entryID == entry.id ? lineUp?.clip?.id : nil
+                let only = lineUp?.entryID == entry.id ? lineUp : nil
                 if let footage = await Self.clipFootage(
                     of: entry, session: session, lap: lap, only: only, known: known[index])
                 {
@@ -68,12 +68,14 @@ extension LapAnalysisModel {
     /// The day's clip a logbook lap was filmed in, where its session's clock puts it — by the
     /// camera's clock and the logger's, or by its sound and movement for a clip given by hand (#751).
     private static func clipFootage(
-        of entry: LogbookEntry, session: TelemetrySession, lap: Lap, only: UUID?, known: AnalysisFootage?
+        of entry: LogbookEntry, session: TelemetrySession, lap: Lap, only: ClipLineUpControl?, known: AnalysisFootage?
     ) async -> AnalysisFootage? {
         let placed = LogbookModel.shared.placedClips(of: entry, session: session)
-            .filter { only == nil || $0.clip.id == only }
+            .filter { only == nil || $0.clip.id == only?.clip?.id }
         let records = placed.map(\.clip)
-        let recordings = placed.map { CornerFootage.Recording(start: $0.start, duration: $0.clip.durationSeconds ?? 0) }
+        let recordings = placed.map {
+            CornerFootage.Recording(start: $0.start, duration: $0.clip.durationSeconds ?? only?.fileLength ?? 0)
+        }
         guard let end = lap.end,
             let found = CornerFootage.recordingRange(of: lap.start...end, recordings: recordings)
         else { return nil }
@@ -118,24 +120,39 @@ extension LapAnalysisModel {
     }
 
     /// Plays from the cursor; `advance` is told each session time that passes, until it says stop.
-    /// `exactly` goes by the player's own clock, so the cursor is where the picture is however long
-    /// the player took to begin (#929).
-    func play(
-        _ footage: AnalysisFootage, from sessionTime: Double, exactly: Bool = false,
-        advance: @escaping (Double) -> Bool
-    ) {
+    func play(_ footage: AnalysisFootage, from sessionTime: Double, advance: @escaping (Double) -> Bool) {
         stop()
-        show(footage, at: sessionTime, exactly: exactly)
-        let first = footage.time(sessionTime)
+        show(footage, at: sessionTime)
         isPlaying = true
         player.play()
         let started = Date()
         clock = Task { @MainActor [weak self] in
             while let self, self.isPlaying, !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(33))
-                var passed = Date().timeIntervalSince(started)
-                if exactly, let first { passed = max(0, self.player.currentTime().seconds - first) }
-                if !advance(sessionTime + passed) { self.stop() }
+                if !advance(sessionTime + Date().timeIntervalSince(started)) { self.stop() }
+            }
+        }
+    }
+
+    /// Plays by the player's own clock, so the cursor is where the picture is however long the
+    /// player took to begin, as lining a clip up needs (#929). It does not begin where the clip
+    /// shows nothing, and it ends when the clip does, before the lap or not.
+    func playExactly(_ footage: AnalysisFootage, from sessionTime: Double, advance: @escaping (Double) -> Bool) {
+        stop()
+        guard let first = footage.time(sessionTime) else { return }
+        if player.currentItem !== footage.item { player.replaceCurrentItem(with: footage.item) }
+        isPlaying = true
+        clock = Task { @MainActor [weak self] in
+            // Until the seek has landed the player's clock is where it last was: the clip's end, say.
+            _ = await self?.player.seek(
+                to: CMTime(seconds: first, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
+            guard !Task.isCancelled else { return }
+            self?.player.play()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(33))
+                guard let self, self.isPlaying, !Task.isCancelled else { return }
+                let passed = max(0, self.player.currentTime().seconds - first)
+                if self.player.hasComeToRest || !advance(sessionTime + passed) { self.stop() }
             }
         }
     }

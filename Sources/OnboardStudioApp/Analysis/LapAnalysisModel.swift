@@ -146,7 +146,7 @@ import TelemetryKit
         guard let home = groups.first(where: \.isHome) else { return }
         let quickest = home.choices.sorted { ($0.seconds ?? .infinity) < ($1.seconds ?? .infinity) }.prefix(2)
         // Lining a clip up, laps the clip shows (#929).
-        let wanted = lineUpLaps(keeping: preferredLaps.isEmpty ? quickest.map(\.number) : preferredLaps)
+        let wanted = openLineUp(on: preferredLaps.isEmpty ? quickest.map(\.number) : preferredLaps)
         let asked = (wanted ?? preferredLaps).compactMap { number in home.choices.first { $0.number == number }?.id }
         var ids =
             asked.isEmpty ? quickest.map(\.id) : Array(NSOrderedSet(array: asked).array.compactMap { $0 as? String })
@@ -167,6 +167,12 @@ import TelemetryKit
     }
 
     // MARK: - Choosing laps
+
+    /// These laps, by id, in place of all those chosen.
+    func choose(ids: [String]) {
+        chosen = ids
+        rebuild()
+    }
 
     func isChosen(_ choice: ReplayLapChoice) -> Bool { chosen.contains(choice.id) }
     func isReference(_ choice: ReplayLapChoice) -> Bool { chosen.first == choice.id }
@@ -197,7 +203,7 @@ import TelemetryKit
     // MARK: - The picture
 
     /// The shown lap and its picture, when it has one.
-    private var pictured: (trace: LapAnalysis.Trace, footage: AnalysisFootage)? {
+    var pictured: (trace: LapAnalysis.Trace, footage: AnalysisFootage)? {
         guard let trace = analysis?.traces.first(where: { $0.id == picture.trace }), let footage = footage[trace.id]
         else { return nil }
         return (trace, footage)
@@ -216,11 +222,16 @@ import TelemetryKit
         let trace = pictured.trace
         let window = trace.profile.window
         let start = analysis.sessionTime(trace, at: cursor ?? 0)
-        picture.play(pictured.footage, from: start, exactly: lineUp != nil) { [weak self] time in
+        let advance: (Double) -> Bool = { [weak self] time in
             guard let self, time < window.end else { return false }
             let own = trace.profile.distance(atElapsed: time - window.start)
             self.cursor = own / trace.scale
             return true
+        }
+        if lineUp != nil {
+            picture.playExactly(pictured.footage, from: start, advance: advance)
+        } else {
+            picture.play(pictured.footage, from: start, advance: advance)
         }
     }
 
@@ -287,7 +298,10 @@ import TelemetryKit
             settleLineUp()
         }
     }
+}
 
+// Outside the class's body, which the laps and the picture fill.
+extension LapAnalysisModel {
     /// The analysis, and the picks that made a trace each, in trace order.
     nonisolated static func build(_ picks: [ReplayPick], roles: [ChannelRole]) -> (
         analysis: LapAnalysis, picks: [ReplayPick]
@@ -317,10 +331,7 @@ import TelemetryKit
         else { return nil }
         return (analysis, Array(kept.prefix(LapAnalysis.maximumLaps)))
     }
-}
 
-// Outside the class's body, which the laps and the picture fill.
-extension LapAnalysisModel {
     // MARK: - The cursor and the span
 
     /// Zooms the traces to the corner nearest `distance`, with the cursor on it.
@@ -417,6 +428,7 @@ extension LapAnalysisModel {
             guard footage[trace.id] == nil, builtPicks.indices.contains(trace.id),
                 let entry = groups.first(where: { $0.id == builtPicks[trace.id].groupID })?.entry
             else { return nil }
+            if let said = lineUpMissingPicture(of: entry) { return said.map { $0.line(lap: trace.label) } }
             let lineUp: MissingPicture.LineUp? =
                 switch ClipLineUps.shared.state(ofSession: entry.id) {
                 case .working: .working

@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 
@@ -58,6 +59,37 @@ struct ClipLineUpTests {
         await #expect(throws: CancellationError.self) {
             _ = try await ClipPlacing.match(clip, Self.session, suggest: { _, _, _, _, _ in throw CancellationError() })
         }
+    }
+
+    @Test func theLengthIsEveryChaptersTogether() async throws {
+        let video = try MediaFixtures.video
+        var clip = Self.clip(at: video)
+        let one = try #require(await clip.readLength())
+        #expect(abs(one - 3) < 0.1)
+        clip.chapterPaths = [video.path, "/nowhere/GX020001.MP4"]
+        let two = try #require(await clip.readLength())
+        #expect(abs(two - 2 * one) < 0.001, "a chapter that is gone is not there to play")
+        #expect(await Self.clip(at: URL(fileURLWithPath: "/nowhere/GX010001.MP4")).readLength() == nil)
+        #expect(await Self.clip(at: URL(fileURLWithPath: #filePath)).readLength() == nil)
+    }
+
+    /// Playing by the player's clock has to end with the clip: the clock stands still there (#929).
+    @MainActor @Test func aPlayerComesToRestAtItsClipsEnd() async throws {
+        let player = AVPlayer()
+        #expect(player.hasComeToRest, "nothing to play")
+        let item = AVPlayerItem(url: try MediaFixtures.video)
+        player.replaceCurrentItem(with: item)
+        for _ in 0..<200 where item.status == .unknown { try await Task.sleep(for: .milliseconds(25)) }
+        try #require(item.status == .readyToPlay)
+        _ = await player.seek(to: .zero, toleranceBefore: .zero, toleranceAfter: .zero)
+        player.play()
+        #expect(!player.hasComeToRest)
+        player.pause()
+        #expect(player.hasComeToRest)
+        _ = await player.seek(to: item.duration, toleranceBefore: .zero, toleranceAfter: .zero)
+        player.play()
+        #expect(player.hasComeToRest, "played again at the end")
+        player.pause()
     }
 
     @Test func theFrameRateIsTheFilesOwn() async throws {

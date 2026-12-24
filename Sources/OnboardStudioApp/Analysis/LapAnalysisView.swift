@@ -228,9 +228,7 @@ struct LapAnalysisView: View {
 
     /// Why the chosen laps have no picture, when it is asked for and none has one (#895).
     private func missingPictures(_ analysis: LapAnalysis) -> [String] {
-        // The line-up controls say themselves that nothing places the clip yet.
-        if model.lineUp != nil, model.lineUpSpan == nil { return [] }
-        return wantsPicture && model.footage.isEmpty ? model.missingPictures(in: analysis) : []
+        wantsPicture && model.footage.isEmpty ? model.missingPictures(in: analysis) : []
     }
 
     private func series(_ analysis: LapAnalysis, _ points: (LapAnalysis.Trace) -> [LapAnalysis.Point])

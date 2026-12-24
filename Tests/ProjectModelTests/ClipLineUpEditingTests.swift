@@ -121,9 +121,43 @@ struct ClipLineUpEditingTests {
 
     @Test func theLapsStayWhileTheClipIsMovedAcrossThem() {
         // Lap 2 whole at first; moved, the clip shows only its end, and lap 3 whole.
-        #expect(LineUpLaps.moved(Self.laps, chosen: [2], clip: 88...150) == [2])
+        #expect(LineUpLaps.moved(Self.laps, chosen: [2], from: 49...111, to: 88...150) == [2])
         // Moved off it altogether.
-        #expect(LineUpLaps.moved(Self.laps, chosen: [2], clip: 91...180) == [4])
+        #expect(LineUpLaps.moved(Self.laps, chosen: [2], from: 88...177, to: 91...180) == [4])
+        // From before the session, where it showed no lap, onto one.
+        #expect(LineUpLaps.moved(Self.laps, chosen: [4, 2], from: -60...(-1), to: -5...54) == [1])
+    }
+
+    @Test func lapsTheDriverTicksAreLeftWhenTheClipMoves() {
+        // Lap 4 ticked while the clip shows lap 1, to move it there: a step on the way keeps it.
+        #expect(LineUpLaps.moved(Self.laps, chosen: [4], from: 0...50, to: 1...51) == [4])
+        #expect(LineUpLaps.moved(Self.laps, chosen: [4], from: 81...131, to: 82...132.5) == [4])
+        // None of the session's laps ticked: none is ticked for them.
+        #expect(LineUpLaps.moved(Self.laps, chosen: [], from: 0...50, to: 91...180).isEmpty)
+        #expect(LineUpLaps.moved(Self.laps, chosen: [], from: 300...350, to: 0...50).isEmpty)
+    }
+
+    @Test func anotherSessionsLapsStayWhenTheClipsLapsChange() {
+        let home: Set = ["a#1", "a#2", "a#3"]
+        func laps(_ laps: [String], in chosen: [String]) -> [String] {
+            LineUpLaps.replacing(home, with: laps, in: chosen, limit: 4)
+        }
+        #expect(laps(["a#3"], in: ["a#1", "a#2"]) == ["a#3"])
+        #expect(laps(["a#3"], in: ["a#1", "b#7"]) == ["a#3", "b#7"])
+        #expect(laps(["a#3"], in: ["b#7", "a#1"]) == ["b#7", "a#3"], "the reference stays the reference")
+        #expect(laps(["a#3"], in: ["b#7"]) == ["b#7", "a#3"])
+        #expect(laps(["a#2", "a#3"], in: ["a#1", "b#7", "b#8", "b#9"]) == ["a#2", "a#3", "b#7", "b#8"])
+        #expect(laps([], in: ["a#1", "b#7"]) == ["b#7"])
+    }
+
+    @Test func aClipOfUnknownLengthHasItsFiles() {
+        var clip = Fixture.clip(at: 100)
+        let known = clip.span(in: Fixture.session)
+        #expect(known != nil && clip.span(in: Fixture.session, fileLength: 7) == known, "the Logbook's own comes first")
+        clip.durationSeconds = nil
+        #expect(clip.span(in: Fixture.session) == nil)
+        #expect(clip.span(in: Fixture.session, fileLength: 0) == nil)
+        #expect(clip.span(in: Fixture.session, fileLength: 7) == known.map { $0.lowerBound...($0.lowerBound + 7) })
     }
 
     @Test func thePictureOpensWhereTheClipShowsTheLap() {
@@ -153,6 +187,6 @@ struct ClipLineUpEditingTests {
         // One given to no session waits on the day, not here.
         lost.assign(toSession: nil)
         #expect(checklist([lost]).clipsLinedUp)
-        #expect(!LogbookChecklist(entries: [], coached: false, sawProgress: false).clipsLinedUp)
+        #expect(!LogbookChecklist(entries: [], days: [], coached: false, sawProgress: false).clipsLinedUp)
     }
 }

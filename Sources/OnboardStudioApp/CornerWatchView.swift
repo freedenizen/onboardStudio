@@ -78,7 +78,7 @@ extension CornerWatchView {
                     .accessibilityIdentifier("coaching.walkthrough.notLinedUp")
                 if failure == .noMatch, let entry {
                     Button("Line Up…") {
-                        LogbookModel.shared.lineUp(entry)
+                        LogbookModel.shared.lineUp(entry, clip: lineUps.unmatchedClip(of: entry))
                         LogbookWindow.open(openWindow)
                     }
                     .controlSize(.small)

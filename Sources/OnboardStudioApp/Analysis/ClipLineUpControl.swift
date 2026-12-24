@@ -19,10 +19,15 @@ struct ClipLineUpRequest: Equatable {
     private(set) var chosenClip: UUID?
     /// `nil` while the clip's file is being asked.
     private(set) var frameRate: ClipFrameRate?
+    /// What the file says of its length, for a clip the Logbook has no length of.
+    private(set) var fileLength: Double?
     /// The match under way, with the fraction done when it is known.
     private(set) var matching: (clip: UUID, progress: Double?)?
-    /// The laps shown have been chosen for where the clip is; until then the view shows its own.
-    var hasSettled = false
+    /// Where the clip was when the laps shown were last chosen for it; `nil` until they have been.
+    /// Laps the driver ticks since are theirs: only the clip moving looks at them again.
+    @ObservationIgnored var settledSpan: ClosedRange<Double>?
+    /// The laps were changed for the clip: once they are drawn, the cursor goes where it shows them.
+    @ObservationIgnored var wantsCursor = false
     /// What the last match came to, and the line-up it left: once that has moved on, by a step or
     /// by Undo, the words are not about it any more.
     private struct Note {
@@ -50,15 +55,25 @@ struct ClipLineUpRequest: Equatable {
         guard id != clip?.id else { return }
         stopMatching()
         chosenClip = id
-        hasSettled = false
+        settledSpan = nil
+        frameRate = nil
+        fileLength = nil
     }
 
-    /// Asks the clip's file how many frames a second it has, off the main thread.
-    func readFrameRate() async {
+    /// Asks the clip's file how many frames a second it has, and how long it is when the Logbook
+    /// does not know, off the main thread. Asked again it keeps the last answer until the next: a
+    /// file put back is found.
+    func readFile() async {
         guard let clip else { return }
-        frameRate = nil
-        let read = await Task.detached(priority: .userInitiated) { await ClipFrameRate.read(of: clip) }.value
-        if self.clip?.id == clip.id { frameRate = read }
+        let read = await Task.detached(priority: .userInitiated) {
+            (
+                rate: await ClipFrameRate.read(of: clip),
+                length: clip.durationSeconds == nil ? await clip.readLength() : nil
+            )
+        }.value
+        guard self.clip?.id == clip.id else { return }
+        if frameRate != read.rate { frameRate = read.rate }
+        if fileLength != read.length { fileLength = read.length }
     }
 
     var noteText: String? {

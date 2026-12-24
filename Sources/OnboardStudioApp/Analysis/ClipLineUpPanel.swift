@@ -37,8 +37,11 @@ struct ClipLineUpPanel: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
-        .task(id: control.clip?.id) { await control.readFrameRate() }
-        .onDisappear { control.stopMatching() }
+        .task(id: control.clip?.id) { await model.readLineUpFile() }
+        // Back from the Finder, where a file that was not found may have been put back.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await model.readLineUpFile() }
+        }
     }
 
     @ViewBuilder private var noClip: some View {
@@ -68,17 +71,17 @@ struct ClipLineUpPanel: View {
         .fixedSize(horizontal: false, vertical: true)
         if placement != .ownSession {
             if placement == .notLinedUp {
-                Button("Place at Session Start") { control.placeAtStart(of: session, undo: undoManager) }
-                    .disabled(control.matching != nil)
+                Button("Place at Session Start") { model.lineUp(.placeAtStart, undo: undoManager) }
+                    .disabled(!model.canLineUp(.placeAtStart))
                     .help("Start the clip where the session starts, then move it from there")
                     .accessibilityIdentifier("lineUp.placeAtStart")
             } else {
-                steps(session)
+                steps
             }
-            automatic(clip, session)
+            automatic(clip)
             if clip.lineUp?.origin == .byHand {
-                Button("Clear Line-Up") { control.clear(undo: undoManager) }
-                    .disabled(control.matching != nil)
+                Button("Clear Line-Up") { model.lineUp(.clear, undo: undoManager) }
+                    .disabled(!model.canLineUp(.clear))
                     .help("Take away the line-up set by hand")
                     .accessibilityIdentifier("lineUp.clear")
             }
@@ -106,14 +109,14 @@ struct ClipLineUpPanel: View {
 
     // MARK: - The steps
 
-    private func steps(_ session: TelemetrySession) -> some View {
+    private var steps: some View {
         Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 4) {
             ForEach(LineUpStep.Direction.allCases, id: \.self) { way in
                 GridRow {
                     Text(way.title).foregroundStyle(.secondary).accessibilityHidden(true)
                     ForEach(LineUpStep.allCases, id: \.self) { step in
-                        Button(step.title) { control.move(step, way, in: session, undo: undoManager) }
-                            .disabled(isOff(step))
+                        Button(step.title) { model.lineUp(.move(step, way), undo: undoManager) }
+                            .disabled(!model.canLineUp(.move(step, way)))
                             .help(help(step, way))
                             .accessibilityLabel(step.label(way))
                             .accessibilityIdentifier("lineUp.\(way.rawValue).\(step.rawValue)")
@@ -122,10 +125,6 @@ struct ClipLineUpPanel: View {
             }
         }
         .monospacedDigit()
-    }
-
-    private func isOff(_ step: LineUpStep) -> Bool {
-        control.matching != nil || step.seconds(.later, frameRate: control.frameRate?.framesPerSecond) == nil
     }
 
     private func help(_ step: LineUpStep, _ way: LineUpStep.Direction) -> String {
@@ -144,7 +143,7 @@ struct ClipLineUpPanel: View {
 
     // MARK: - The match
 
-    @ViewBuilder private func automatic(_ clip: ClipRecord, _ session: TelemetrySession) -> some View {
+    @ViewBuilder private func automatic(_ clip: ClipRecord) -> some View {
         if let matching = control.matching {
             progress(matching.progress) {
                 Button("Stop") { control.stopMatching() }
@@ -155,8 +154,8 @@ struct ClipLineUpPanel: View {
             // Asked for by the Logbook itself, for a clip its clock does not place (#751).
             progress(fraction) { EmptyView() }
         } else {
-            Button("Match Sound and Movement") { control.match(in: session, undo: undoManager) }
-                .disabled(control.frameRate == .fileMissing)
+            Button("Match Sound and Movement") { model.lineUp(.match, undo: undoManager) }
+                .disabled(!model.canLineUp(.match))
                 .help(
                     control.frameRate == .fileMissing
                         ? "The clip's file is not where it was"

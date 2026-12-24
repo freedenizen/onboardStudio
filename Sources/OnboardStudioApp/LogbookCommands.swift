@@ -166,6 +166,7 @@ private struct SessionMenuItems: View {
         // Where a session with no clip is told how it gets one.
         Button("Line Up Clip with Data…") { act { logbook?.lineUp($0) } }
             .disabled(session == nil)
+        ClipLineUpMenu()
         Button("Export Telemetry…") { act { logbook?.exportTelemetry($0) } }
             .disabled(session == nil)
         Menu("Compare With") {

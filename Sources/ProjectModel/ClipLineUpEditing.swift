@@ -87,9 +87,10 @@ extension ClipRecord {
     }
 
     /// The stretch of its session's clock the clip shows; `nil` when nothing places it or its
-    /// length is not known.
-    public func span(in session: TelemetrySession) -> ClosedRange<Double>? {
-        guard let sessionID, let start = start(inSession: sessionID, session), let length = durationSeconds, length > 0
+    /// length is not known. `fileLength` is its file's, for a clip added without one.
+    public func span(in session: TelemetrySession, fileLength: Double? = nil) -> ClosedRange<Double>? {
+        guard let sessionID, let start = start(inSession: sessionID, session),
+            let length = durationSeconds ?? fileLength, length.isFinite, length > 0
         else { return nil }
         return start...(start + length)
     }
@@ -117,11 +118,28 @@ public enum LineUpLaps {
         return [most.number]
     }
 
-    /// The laps once the clip has been moved: the same while the clip shows anything of one of
-    /// them, so they do not change under the driver's hand; else as on opening.
-    public static func moved(_ laps: [Lap], chosen: [Int], clip: ClosedRange<Double>) -> [Int] {
-        if laps.contains(where: { chosen.contains($0.number) && shown(of: $0, clip) > 0 }) { return chosen }
-        return opening(laps, chosen: chosen, clip: clip)
+    /// The laps once the clip has been moved from `before` to `clip`: they change only when the move
+    /// took the clip off all of them. Laps the clip did not show before either are ones the driver
+    /// ticked, perhaps to move the clip onto, and none ticked is their choice too. Only from a place
+    /// where the clip showed no lap at all is it as on opening.
+    public static func moved(
+        _ laps: [Lap], chosen: [Int], from before: ClosedRange<Double>, to clip: ClosedRange<Double>
+    ) -> [Int] {
+        let mine = laps.filter { chosen.contains($0.number) }
+        guard !mine.isEmpty else { return chosen }
+        let showedALap = laps.contains { shown(of: $0, before) > 0 }
+        let leftThemAll = mine.contains { shown(of: $0, before) > 0 } && !mine.contains { shown(of: $0, clip) > 0 }
+        return leftThemAll || !showedALap ? opening(laps, chosen: chosen, clip: clip) : chosen
+    }
+
+    /// `chosen` with the session's own laps, those in `home`, changed for `laps`, and every other
+    /// session's kept: beside them, and still the reference when it was. By lap id, `limit` at most.
+    public static func replacing(_ home: Set<String>, with laps: [String], in chosen: [String], limit: Int) -> [String]
+    {
+        let mine = Array(laps.prefix(limit))
+        let others = chosen.filter { !home.contains($0) }.prefix(limit - mine.count)
+        let othersLead = chosen.first.map { !home.contains($0) } ?? false
+        return othersLead ? others + mine : mine + others
     }
 
     /// The session's second to show first: the lap's start line when the clip shows the whole lap,

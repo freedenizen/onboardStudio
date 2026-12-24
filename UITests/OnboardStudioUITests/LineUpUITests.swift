@@ -6,6 +6,77 @@ import XCTest
 final class LineUpUITests: OnboardStudioUITestCase {
     @MainActor
     func testAClipIsLinedUpInTheLogbook() throws {
+        let logbook = try openTheClipsLineUp()
+        let place = logbook.buttons["lineUp.placeAtStart"]
+
+        // The laps are drawn before anything is pressed: until they are, the controls move.
+        for panel in ["analysis.delta", "analysis.map"] {
+            XCTAssertTrue(
+                logbook.descendants(matching: .any).matching(identifier: panel).firstMatch
+                    .waitForExistence(timeout: Self.timeout * 2), "No \(panel)")
+        }
+
+        // Placed at the start, the first lap's picture is there with the traces and the map. It comes
+        // in over the controls, so the steps wait for it.
+        reveal(place)
+        place.click()
+        let start = logbook.staticTexts["lineUp.start"]
+        expect(start, toRead: "Starts 0:00.000 into the session")
+        let play = logbook.buttons["analysis.picture.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: Self.timeout), "No picture")
+        expectEnabled(play, "The picture is not at the cursor")
+
+        // The clip ends long before the lap: playing ends with it. The cursor having moved is what
+        // says it played; its second or two as Pause can be over before a runner looks.
+        let cursor = logbook.staticTexts["analysis.cursor"]
+        let before = words(of: cursor)
+        play.click()
+        let moved = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value != %@ AND label != %@", before, before), object: cursor)
+        XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: Self.timeout), .completed, "Play moved no cursor")
+        let ended = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "title == 'Play' OR label == 'Play'"), object: play)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [ended], timeout: Self.timeout), .completed, "It went on after the clip's end")
+
+        // A second, then one frame of the clip's own 30 a second; each is one step of Undo.
+        let second = logbook.buttons["lineUp.later.second"]
+        reveal(second)
+        second.click()
+        expect(start, toRead: "Starts 0:01.000 into the session")
+        let frame = logbook.buttons["lineUp.later.frame"]
+        expectEnabled(frame, "No step of a frame")
+        reveal(frame)
+        frame.click()
+        expect(start, toRead: "Starts 0:01.033 into the session")
+        XCTAssertTrue(undoRedoTitles().undo.contains("Nudge Clip"), "Undo names no nudge: \(undoRedoTitles().undo)")
+        app.typeKey("z", modifierFlags: .command)
+        expect(start, toRead: "Starts 0:01.000 into the session")
+
+        // The same steps are in the menu bar.
+        menu("Session", "Clip Line-Up", "Move Clip a Tenth of a Second Later")
+        expect(start, toRead: "Starts 0:01.100 into the session")
+        app.typeKey("z", modifierFlags: .command)
+        expect(start, toRead: "Starts 0:01.000 into the session")
+
+        // Cleared, nothing places it; Undo brings the line-up back.
+        let clear = logbook.buttons["lineUp.clear"]
+        reveal(clear)
+        clear.click()
+        XCTAssertTrue(place.waitForExistence(timeout: Self.timeout), "Clear Line-Up left the clip placed")
+        app.typeKey("z", modifierFlags: .command)
+        expect(start, toRead: "Starts 0:01.000 into the session")
+
+        app.typeKey("1", modifierFlags: .command)
+        let clip = logbook.descendants(matching: .any).matching(identifier: "logbook.clip.test-3s.mp4").firstMatch
+        XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
+        expect(clip, toContain: "Lined up by hand")
+    }
+
+    /// A session at a circuit given a clip that nothing lines up with it, as far as the controls: first
+    /// from the menu bar, while it has no clip, then from the clip itself. The Logbook's window.
+    @MainActor
+    private func openTheClipsLineUp() throws -> XCUIElement {
         launch(logbook: true)
         let logbook = app.windows["Logbook"]
         XCTAssertTrue(logbook.waitForExistence(timeout: Self.timeout), "No Logbook at launch")
@@ -40,42 +111,18 @@ final class LineUpUITests: OnboardStudioUITestCase {
         reveal(lineUp)
         lineUp.click()
         XCTAssertTrue(place.waitForExistence(timeout: Self.timeout * 2), "Line Up… did not show the controls")
+        return logbook
+    }
 
-        // Placed at the start, the first lap's picture is there with the traces and the map.
-        place.click()
-        let start = logbook.staticTexts["lineUp.start"]
-        expect(start, toRead: "Starts 0:00.000 into the session")
-        XCTAssertTrue(
-            logbook.buttons["analysis.picture.play"].waitForExistence(timeout: Self.timeout), "No picture")
-        for panel in ["analysis.delta", "analysis.map"] {
-            XCTAssertTrue(
-                logbook.descendants(matching: .any).matching(identifier: panel).firstMatch.exists, "No \(panel)")
-        }
+    @MainActor
+    private func expectEnabled(_ element: XCUIElement, _ message: String) {
+        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: Self.timeout), .completed, message)
+    }
 
-        // A second, then one frame of the clip's own 30 a second; each is one step of Undo.
-        let second = logbook.buttons["lineUp.later.second"]
-        reveal(second)
-        second.click()
-        expect(start, toRead: "Starts 0:01.000 into the session")
-        let frame = logbook.buttons["lineUp.later.frame"]
-        let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: frame)
-        XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: Self.timeout), .completed, "No step of a frame")
-        frame.click()
-        expect(start, toRead: "Starts 0:01.033 into the session")
-        XCTAssertTrue(undoRedoTitles().undo.contains("Nudge Clip"), "Undo names no nudge: \(undoRedoTitles().undo)")
-        app.typeKey("z", modifierFlags: .command)
-        expect(start, toRead: "Starts 0:01.000 into the session")
-
-        // Cleared, nothing places it; Undo brings the line-up back.
-        let clear = logbook.buttons["lineUp.clear"]
-        reveal(clear)
-        clear.click()
-        XCTAssertTrue(place.waitForExistence(timeout: Self.timeout), "Clear Line-Up left the clip placed")
-        app.typeKey("z", modifierFlags: .command)
-        expect(start, toRead: "Starts 0:01.000 into the session")
-
-        app.typeKey("1", modifierFlags: .command)
-        XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
-        expect(clip, toContain: "Lined up by hand")
+    @MainActor
+    private func words(of text: XCUIElement) -> String {
+        if let value = text.value as? String, !value.isEmpty { return value }
+        return text.label
     }
 }

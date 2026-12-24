@@ -72,6 +72,17 @@ struct SyncWizardTests {
         #expect(later.playSpeed == sync.playSpeed)
     }
 
+    /// The panel's presses add up, and each taken back leaves the one before it (#76). The buttons
+    /// themselves are the app's, which has no unit tests.
+    @Test func aSecondThenAFrameAddUpAndComeBackOneAtATime() {
+        let frame = SyncWizard.frameStep(frameRate: 30)
+        let second = SyncWizard.shifted(.identity, byProjectSeconds: 1)
+        #expect(second.offsetInProject == 1)
+        let both = SyncWizard.shifted(second, byProjectSeconds: frame)
+        #expect(abs(both.offsetInProject - 1.0333) < 0.0001)
+        #expect(abs(SyncWizard.shifted(both, byProjectSeconds: -frame).offsetInProject - 1) < 1e-12)
+    }
+
     /// At double speed a project second is two source seconds; the nudge must still be one
     /// project second, or the step would silently change size with the input's speed.
     @Test func nudgingIsTheSameSizeAtAnyPlaySpeed() {

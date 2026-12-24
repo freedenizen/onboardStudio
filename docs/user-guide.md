@@ -464,10 +464,12 @@ picture, the traces and the map in view together and the line-up controls under 
    starts: *Starts 1:40.000 into the session*.
 3. Play it and look at another corner. **Done** puts the controls away.
 
-There is nothing to save: each press is kept as you make it, and each is one step of **Edit ▸ Undo**
-(*Nudge Clip*). A clip the camera's clock had placed is *Lined up by hand* from the first press on, and
-stays where you put it; **Clear Line-Up** takes your line-up away, and the line above the buttons says
-what the clip goes back to, such as the camera's clock.
+There is nothing to save: each press is kept as you make it, and each is one step of **Edit ▸
+Undo**: *Nudge Clip* for the steps, *Line Up Clip* for a match or a clip placed at the session's
+start, *Clear Line-Up* for that. The same buttons are in the menu bar, under **Session ▸ Clip
+Line-Up**. A clip the camera's clock had placed is *Lined up by hand* from the first press on, and
+stays where you put it; **Clear Line-Up** takes your line-up away, and the line above the buttons
+says what the clip goes back to, such as the camera's clock.
 
 - **A clip that nothing has placed** has **Place at Session Start** in place of the steps: it starts the
   clip where the session starts, to move from there.
@@ -476,9 +478,11 @@ what the clip goes back to, such as the camera's clock.
   applied with a warning: look at a braking point, and Undo takes it back. When nothing matches, the
   clip stays where it was. What it finds counts as set by hand, so the clock does not overrule it.
 - **When the place at the cursor is not in the clip**, the picture says *The clip does not show this
-  place.* When you move the clip off the laps on show, the laps change to ones it shows.
+  place.* When a move takes the clip off the laps on show, the laps change to ones it shows. Laps
+  you tick that the clip does not show stay as you ticked them, so you can move the clip onto them.
 - **When the clip's file is not where it was**, **1 Frame** and **Match Sound and Movement** are
-  dimmed, as both are read from the file; the steps of a second and a tenth still work.
+  dimmed, as both are read from the file; the steps of a second and a tenth still work. Put the file
+  back, and they are there again when you return to Onboard Studio.
 - **A session with several clips** has a pop-up of them; each is lined up on its own. A recording of
   several chapters is one clip and moves whole.
 - **A session with no clip** says so, and **Show the Day** goes to where one is given to it.

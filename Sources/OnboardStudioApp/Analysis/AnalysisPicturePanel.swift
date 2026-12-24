@@ -15,7 +15,7 @@ struct AnalysisPicturePanel: View {
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay {
                     // Not the last frame it did show, which would be taken for this place's (#929).
-                    if model.lineUp != nil, !model.clipShowsCursor {
+                    if isElsewhere {
                         Text("The clip does not show this place.")
                             .font(.callout).padding(8)
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -30,6 +30,7 @@ struct AnalysisPicturePanel: View {
                 Button(model.picture.isPlaying ? "Pause" : "Play") {
                     if model.picture.isPlaying { model.pausePicture() } else { model.playPicture() }
                 }
+                .disabled(isElsewhere && !model.picture.isPlaying)
                 .help("Play this lap's picture from the cursor, the cursor following it")
                 .accessibilityIdentifier("analysis.picture.play")
                 if model.footage.count > 1 {
@@ -61,6 +62,9 @@ struct AnalysisPicturePanel: View {
         .onAppear(perform: model.showPicture)
         .onDisappear { model.picture.stop() }
     }
+
+    /// Lining a clip up, the cursor is at a place the picture up does not have.
+    private var isElsewhere: Bool { model.lineUp != nil && !model.pictureShowsCursor }
 
     private var label: String {
         analysis.traces.first { $0.id == model.picture.trace }?.label ?? ""

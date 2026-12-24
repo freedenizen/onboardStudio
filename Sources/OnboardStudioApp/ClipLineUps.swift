@@ -47,6 +47,12 @@ final class ClipLineUps {
         return mine.first { if case .working = $0 { true } else { false } } ?? mine.first
     }
 
+    /// The session's clip that its sound and movement could not line up, the first of several: the one
+    /// Line Up… is offered for (#929).
+    func unmatchedClip(of entry: LogbookEntry) -> ClipRecord? {
+        LogbookModel.shared.clips(of: entry).first { states[$0.id]?.state == .failed(.noMatch) }
+    }
+
     /// Lines up each of `entry`'s clips that needs it and is not under way or known to fail.
     /// `session` is the entry's as read, when the caller has it.
     func lineUpIfNeeded(_ entry: LogbookEntry, session: TelemetrySession? = nil) {
