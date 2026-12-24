@@ -12,6 +12,7 @@ struct CornerWatchView: View {
 
     @State private var playback = WatchPlayback()
     private var lineUps = ClipLineUps.shared
+    @Environment(\.openWindow) private var openWindow
 
     init(entry: LogbookEntry? = nil, load: @escaping () async -> [WatchClip]) {
         self.entry = entry
@@ -75,6 +76,15 @@ extension CornerWatchView {
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("coaching.walkthrough.notLinedUp")
+                if failure == .noMatch, let entry {
+                    Button("Line Up…") {
+                        LogbookModel.shared.lineUp(entry, clip: lineUps.unmatchedClip(of: entry))
+                        LogbookWindow.open(openWindow)
+                    }
+                    .controlSize(.small)
+                    .help("Line the clip up with this session in the Logbook")
+                    .accessibilityIdentifier("coaching.walkthrough.lineUp")
+                }
                 if failure == .fileMissing, let entry {
                     Button("Try Again") { lineUps.retry(entry) }
                         .controlSize(.small)

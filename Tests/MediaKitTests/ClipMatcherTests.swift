@@ -1,8 +1,8 @@
 import Foundation
-import ProjectModel
 import Testing
 
 @testable import MediaKit
+@testable import ProjectModel
 
 @Suite("Clips matched to sessions (#394)")
 struct ClipMatcherTests {
@@ -50,6 +50,35 @@ struct ClipMatcherTests {
         #expect(ClipMatcher.match(clockless, to: []) == nil)
         // A clip with a clock and an undated session: the only one there is.
         #expect(ClipMatcher.match(clip(at: Self.noon), to: [undated])?.by == .onlySessionThatDay)
+    }
+
+    /// #971: a day saved by an earlier build has its clips' times to the second; the files know more.
+    @Test func aTimeCutOffInTheDayFileIsReadAgainFromTheClip() async throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "clip-times-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appending(path: "GX010001.mp4")
+        try FileManager.default.copyItem(at: Self.fixtures.appending(path: "test-3s.mp4"), to: file)
+        // The clip has no clock of its own, so its time is the file's date.
+        let began = Self.noon.addingTimeInterval(0.625)
+        try FileManager.default.setAttributes([.creationDate: began], ofItemAtPath: file.path)
+        let exact = try await ClipMatcher.record(file, chapters: [])
+        #expect(exact.recordedAt.map { abs($0.timeIntervalSince(began)) < 1e-3 } == true)
+        #expect(await ClipMatcher.timesReadAgain(of: [exact]).isEmpty, "nothing was cut off")
+
+        var old = exact
+        old.recordedAt = Self.noon
+        old.recordedAtSeconds = nil
+        var gone = old
+        gone.id = UUID()
+        gone.bookmark = nil
+        gone.path = folder.appending(path: "gone.mp4").path
+        let times = await ClipMatcher.timesReadAgain(of: [old, gone])
+        #expect(Array(times.keys) == [old.id], "a clip whose file is not there is left as it is")
+        let read = try #require(times[old.id])
+        let took = old.keepTimeReadAgain(read.time, clock: read.clock)
+        #expect(took)
+        #expect(old == exact)
     }
 
     @Test func aClipIsRecordedFromWhatTheCameraSays() async throws {

@@ -117,6 +117,19 @@ public enum ClipPlacing {
         {
             return .placed(place)
         }
+        let outcome = try await match(clip, session, suggest: suggest, progress: progress)
+        if case .placed(let place) = outcome, !place.isConvincing { return .noMatch }
+        return outcome
+    }
+
+    /// Places `clip` by its sound and movement alone, whatever its clock says: what the driver asks
+    /// for with **Match Sound and Movement** (#929). A weak match is answered too, as in the
+    /// editor, since the driver is there to see it: see `Place.matchSentence`. Cancellation is
+    /// passed on.
+    public static func match(
+        _ clip: ClipRecord, _ session: TelemetrySession, suggest: Suggest = motionSync,
+        progress: (@Sendable (Double) -> Void)? = nil
+    ) async throws -> Outcome {
         guard let file = clip.resolveFile() else { return .fileMissing }
         let duration = await firstFileDuration(file) ?? clip.durationSeconds ?? 0
         let place: Place?
@@ -130,8 +143,7 @@ public enum ClipPlacing {
             return .noMatch
         }
         try Task.checkCancellation()
-        guard let place, place.isConvincing else { return .noMatch }
-        return .placed(place)
+        return place.map(Outcome.placed) ?? .noMatch
     }
 
     /// The length of the recording's first file, which is the one matched.

@@ -202,6 +202,26 @@ struct ClipPlacingClockTests {
         }
     }
 
+    /// #971: the day's file kept the clip's time to the second, and the editor reads it from the
+    /// clip itself. A day saved and read back gives the place the editor gives.
+    @Test func aClipOfASavedDayIsWhereTheEditorPutsIt() throws {
+        let logbook = Logbook(
+            directory: FileManager.default.temporaryDirectory.appending(path: "placing-\(UUID().uuidString)"))
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        for second in [-12.375, 0.25, 100.734_5, 599.999] {
+            let day = TrackDay(date: Date(timeIntervalSince1970: Self.began), clips: [Self.clip(startingAt: second)])
+            try logbook.saveDay(day)
+            let saved = try #require(logbook.day(id: day.id)?.clips.first)
+            let editor = try #require(
+                ClipPlacing.byClocks(
+                    start: (Self.began + second, "GoPro GPS clock"), runTime: 60, session: Self.session))
+            let start = try #require(saved.start(inSession: Self.sessionID, Self.session))
+            #expect(abs(start - editor.sessionTime) < 1e-6, "\(second)")
+            let synced = try #require(SyncSettings.identity.sessionTimeAtFirstFrame(data: editor.sync))
+            #expect(abs(start - synced) < 1e-6, "\(second)")
+        }
+    }
+
     /// The editor must go on giving the data the sync it did before #928 for the same files. The
     /// sums it did then are written out here, against every fixture that carries a clock.
     @Test func theEditorsSyncFromTheClocksIsUnchangedOnTheFixtures() throws {

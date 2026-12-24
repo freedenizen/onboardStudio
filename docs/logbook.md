@@ -728,6 +728,18 @@ and absent means *worked out from the clip*, which is all a day saved before #92
 report uses (`Placement.phrase`); a recording that is its session's own data (`isRecording(of:)`)
 has nothing to line up.
 
+**The camera's clock to the fraction of a second (#971).** A day's file writes its dates to the whole
+second, so a clip placed by its clock was up to a second early once the day had been saved, and not
+where the editor put it. `ClipRecord.recordedAtSeconds` keeps the exact time beside `recordedAt`, which is
+written as it always was: an earlier build ignores the new key and still opens the file. In a day saved
+before, the key is absent and the time cut off (`hasTimeCutOff`). After the Logbook loads,
+`LogbookModel.readClipTimesAgain` reads those clips' times again off the main thread
+(`ClipMatcher.timesReadAgain`), mounting nothing, and `Logbook.keepClipTimes` keeps one only when it is by
+the same clock and in the same second, so a replaced file never moves a clip. Each day is written once,
+with no step of Undo and its `modified` as it was; a clip whose file is not at hand is tried at the
+next launch. A session's own `date` stays to the second: it says which session a clip is matched to,
+while a clip is placed by the clock of the log as read.
+
 `ClipPlacing` (MediaKit) works a place out, for the Logbook and the editor alike: `byClocks`
 (`TimestampSync`), then `byMotion` (`MotionSync`). `ClipPlacing.place` takes a clip through the
 driver's line-up, the clocks and the picture or sound, and keeps only a convincing match; `ClipLineUps` runs it
@@ -736,8 +748,27 @@ of warning. `SyncSettings.syncOfData(whereFirstFrameIsAt:)` and `sessionTimeAtFi
 convert between the Logbook's session second and the pair of syncs a video keeps.
 
 `LogbookModel.setLineUp`, `nudgeLineUp` and `clearLineUp` are the edits, each a step of the Logbook's
-Undo (*Line Up Clip*, *Nudge Clip*, *Clear Line-Up*). No view calls them yet (#929). Giving the clip to
+Undo (*Line Up Clip*, *Nudge Clip*, *Clear Line-Up*). Giving the clip to
 another session clears its line-up (`ClipRecord.assign(toSession:)`).
+
+**Line Up… (#929).** `LogbookModel.lineUp(_:clip:)` asks for it, from `SessionClips` in the
+session's detail, the Session menu, the checklist, and Coaching's Watch when a clip could not be
+matched; the Logbook window takes it to its Analysis view, and `LogbookAnalysisView` starts
+`LapAnalysisModel.beginLineUp`. `ClipLineUpControl` holds which clip, its frame rate
+(`ClipFrameRate.read`, off the main actor) and the match while it runs; `ClipLineUpPanel` is the
+controls. The place itself is never held there: every press goes through the three edits above, and
+the view reads the clip back from the logbook, so Undo needs nothing of its own.
+`LapAnalysisModel.refreshFootage` compares each lap's picture by its clip and start
+(`AnalysisFootage.source`), so a nudge shows at once. Only while lining up is the picture shown at
+the exact frame, does the cursor hold still under a moving pointer, and are the laps chosen for what
+the clip shows (`LineUpLaps`): on opening, and when a move takes the clip off them all, never
+because the driver ticked others. `LineUpAction` is what a control does, one code for the panel and
+for Session ▸ Clip Line-Up. `ClipPlacing.match` is the match on request: it skips the clocks and
+answers a weak match too; the result is saved with `setLineUp`, so as set by hand, because one kept
+as worked out would give way to the camera's clock. The words, the sizes of the steps and the laps
+shown are in `ClipLineUpEditing.swift` and tested there. `LogbookChecklist.sessionToLineUp` is the
+step's clip: the newest session's that is `.notLinedUp`. Videos still take their line-up from their
+own syncs (#930).
 
 In the window the day's header lists the clips with a pop-up of the day's sessions (a choice is
 `matchedBy: .byHand`, and another session clears the clip's `lineUp`), the session detail lists its clips under *Clips*, and **New Video**

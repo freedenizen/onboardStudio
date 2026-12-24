@@ -177,6 +177,8 @@ struct LogbookDetail: View {
     /// The session's laps raced round the circuit in 3D (#415).
     var replay: () -> Void = {}
     var analyse: () -> Void = {}
+    /// Lining one of its clips up with its data (#929).
+    var lineUp: (ClipRecord) -> Void = { _ in }
     var exportTelemetry: () -> Void = {}
     let addToProject: () -> Void
     let save: (LogbookEntry) -> Void
@@ -294,21 +296,7 @@ struct LogbookDetail: View {
                         entry: entry, speedUnit: speedUnit, readingSplits: readingSplits, markLap: markLap)
                 }
                 SessionPerformanceSection(entry: entry, metric: speedUnit != .mph, measure: measurePerformance)
-                if !clips.isEmpty {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Clips").font(.subheadline.weight(.semibold))
-                        ForEach(clips) { clip in
-                            HStack(spacing: 6) {
-                                Image(systemName: "video").foregroundStyle(.secondary).accessibilityHidden(true)
-                                Text(clip.name)
-                                Text(ClipMatcher.describe(clip)).foregroundStyle(.secondary)
-                            }
-                            .font(.callout)
-                            .accessibilityElement(children: .combine)
-                            .accessibilityIdentifier("logbook.clip.\(clip.name)")
-                        }
-                    }
-                }
+                if !clips.isEmpty { SessionClips(entry: entry, clips: clips, lineUp: lineUp) }
                 ConditionsEditor(entry: entry, save: save)
                 if !entry.projects.isEmpty {
                     VStack(alignment: .leading, spacing: 2) {

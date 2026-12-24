@@ -45,36 +45,9 @@ final class TemplateUITests: OnboardStudioUITestCase {
 }
 
 // ci-shard: 1
-/// J4: the manual sync wizard.
+/// The editor's Sync panel, for a video's own line-up. The journey of lining a clip up is the
+/// Logbook's (J4, `LineUpUITests`, #929).
 final class SyncUITests: OnboardStudioUITestCase {
-    /// #76: manual sync is a panel under the preview, not a sheet over it. Each nudge applies
-    /// straight away, and the rest of the window stays live so the picture can be judged while
-    /// nudging — the loop the modal sheet made impossible.
-    @MainActor
-    func testSyncPanelNudgesLiveAndLeavesTheWindowUsable() throws {
-        launch()
-        addFixtureVideo()
-        addFixtureData()
-        app.buttons["toolbar.sync"].click()
-        XCTAssertTrue(app.buttons["sync.done"].waitForExistence(timeout: Self.timeout), "No sync panel")
-
-        // A whole second, then a single frame: at the project's 30 fps that is 1 + 1/30.
-        app.buttons["sync.data+1s"].click()
-        app.buttons["sync.data+1f"].click()
-
-        // Clicking the sidebar with the panel open is the point: a sheet would have blocked it.
-        sidebarInput("racerender-basic").click()
-        let offset = app.textFields["sync.offset"]
-        XCTAssertTrue(offset.waitForExistence(timeout: Self.timeout), "The panel is still modal")
-        expect(offset, toRead: "1.033")
-
-        // Every nudge is its own undo step, so a wrong move costs one ⌘Z rather than the lot.
-        app.typeKey("z", modifierFlags: .command)
-        expect(offset, toRead: "1")
-        app.typeKey("z", modifierFlags: .command)
-        expect(offset, toRead: "0")
-    }
-
     /// The video moves against the data as well, which is the right way round when the data is
     /// trustworthy and the camera started late.
     @MainActor

@@ -23,6 +23,7 @@ extension LogbookWindow {
             },
             replay: { ReplayWindow.open(openWindow, entry: entry) },
             analyse: { AnalysisWindow.open(openWindow, entry: entry) },
+            lineUp: { model.lineUp(entry, clip: $0) },
             exportTelemetry: { exportingTelemetry = entry },
             addToProject: { addToCurrentProject(entry) },
             save: { changed in

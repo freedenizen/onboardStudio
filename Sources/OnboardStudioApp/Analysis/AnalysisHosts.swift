@@ -67,13 +67,33 @@ extension CoachingContent {
 /// circuit beside them.
 struct LogbookAnalysisView: View {
     let entry: LogbookEntry?
+    /// Goes to a session's day, from the line-up controls (#929).
+    var showDay: (LogbookEntry) -> Void = { _ in }
     @State private var model = LapAnalysisModel()
+    private var logbook = LogbookModel.shared
+    @Environment(\.undoManager) private var undoManager
+
+    init(entry: LogbookEntry?, showDay: @escaping (LogbookEntry) -> Void = { _ in }) {
+        self.entry = entry
+        self.showDay = showDay
+    }
 
     var body: some View {
         if let entry {
-            LapAnalysisView(model: model)
-                .onAppear { model.show(entry: entry) }
-                .onChange(of: entry.id) { model.show(entry: entry) }
+            // One view to SwiftUI whatever it shows, so it goes only when the Analysis view does: the
+            // controls are made anew when a resize puts the laps above the charts, and that is no
+            // reason to stop a match (#929).
+            ZStack {
+                LapAnalysisView(model: model, showDay: { showDay(entry) })
+                    .onAppear { model.show(entry: entry) }
+                    .onChange(of: entry.id) { model.show(entry: entry) }
+                    // Line Up…, once the window has gone to its session (#929).
+                    .onChange(of: logbook.lineUpRequest, initial: true) { beginLineUp(entry) }
+                    .onChange(of: entry.id) { beginLineUp(entry) }
+            }
+            .onDisappear { model.lineUp?.stopMatching() }
+            .focusedSceneValue(
+                \.lineUp, model.lineUp.map { _ in LineUpCommandContext(model: model, undo: undoManager) })
         } else {
             ContentUnavailableView(
                 "Choose a Session", systemImage: "chart.xyaxis.line",
@@ -81,5 +101,11 @@ struct LogbookAnalysisView: View {
                     "Select a session under Sessions, then come back to lay its laps over each other: delta-T, speed, "
                         + "any channel, the map and the friction circle."))
         }
+    }
+
+    private func beginLineUp(_ entry: LogbookEntry) {
+        guard let request = logbook.lineUpRequest, request.entry == entry.id else { return }
+        logbook.lineUpRequest = nil
+        model.beginLineUp(of: entry, clip: request.clip)
     }
 }

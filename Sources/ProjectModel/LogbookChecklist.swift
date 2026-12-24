@@ -9,6 +9,9 @@ public struct LogbookChecklist: Sendable, Equatable {
     public let hasSessions: Bool
     /// Every session names its car.
     public let carsNamed: Bool
+    /// Every clip that goes with a session is lined up with it (#929). True of sessions with no
+    /// clips, which have nothing left to line up, as a logger alone gives.
+    public let clipsLinedUp: Bool
     /// A saved project has been made from a session, or a video exported from one (#667): the
     /// export is the video, whether or not its project was ever saved.
     public let madeVideo: Bool
@@ -18,15 +21,32 @@ public struct LogbookChecklist: Sendable, Equatable {
     /// Trends or the Season has been looked at.
     public let sawProgress: Bool
 
-    public init(entries: [LogbookEntry], coached: Bool, sawProgress: Bool) {
+    public init(entries: [LogbookEntry], days: [TrackDay], coached: Bool, sawProgress: Bool) {
         hasSessions = !entries.isEmpty
+        clipsLinedUp = hasSessions && Self.sessionToLineUp(in: entries, days: days) == nil
         carsNamed = hasSessions && !entries.contains { $0.car.trimmingCharacters(in: .whitespaces).isEmpty }
         madeVideo = entries.contains { !$0.projects.isEmpty || !$0.exports.isEmpty }
         self.coached = coached || entries.contains { $0.coaching != nil }
         self.sawProgress = sawProgress
     }
 
-    public var isComplete: Bool { hasSessions && carsNamed && madeVideo && coached && sawProgress }
+    public var isComplete: Bool {
+        hasSessions && carsNamed && clipsLinedUp && madeVideo && coached && sawProgress
+    }
+
+    /// The newest session with a clip that nothing lines up with it yet, and that clip (#929).
+    public static func sessionToLineUp(in entries: [LogbookEntry], days: [TrackDay]) -> (
+        entry: LogbookEntry, clip: ClipRecord
+    )? {
+        let byID = Dictionary(entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let waiting = days.flatMap(\.clips).compactMap { clip -> (entry: LogbookEntry, clip: ClipRecord)? in
+            guard let entry = clip.sessionID.flatMap({ byID[$0] }), clip.placement(in: entry) == .notLinedUp else {
+                return nil
+            }
+            return (entry, clip)
+        }
+        return waiting.max { $0.entry.when < $1.entry.when }
+    }
 
     /// Coaching has been opened on a session's laps: the Getting Started step it ticks leaves no
     /// trace in the logbook, so the preference remembers it. The Logbook's **Coach…** notes it as
