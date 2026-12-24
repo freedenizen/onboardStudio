@@ -31,21 +31,24 @@ struct AttributeMappingGrid: View {
     @ScaledMetric(relativeTo: .body) private var rowInset: CGFloat = 4
 
     var body: some View {
+        // Worked out once for the whole pass: the rows come from the waiting attributes, and both
+        // are asked for in several places (#973).
+        let listing = listing
         // The notice sits above the table rather than in a safe-area inset of it. An inset whose
         // height settles only once its words wrap moved the scroll view's content under the pinned
         // header after it had been laid out, so the window opened with its first row half hidden
         // (#789). Above the scroll view, it leaves the content where it starts.
-        VStack(spacing: 0) {
+        return VStack(spacing: 0) {
             if let notice = unnamedNotice {
                 unnamedChannels(notice)
                     .background(.bar)
                 Divider()
             }
             Group {
-                if rows.isEmpty {
+                if listing.rows.isEmpty {
                     ContentUnavailableView.search(text: filter)
                 } else {
-                    table
+                    table(listing)
                 }
             }
             .frame(maxHeight: .infinity)
@@ -58,15 +61,17 @@ struct AttributeMappingGrid: View {
             .background(.bar)
         }
         .onChange(of: filterSubmits) {
-            if let first = rows.first { focus.wrappedValue = .source(first.identifier) }
+            if let first = self.listing.rows.first { focus.wrappedValue = .source(first.identifier) }
         }
     }
 
     /// A stack rather than a `List`: a `List` is a table view that keeps Tab to itself, so the
     /// keyboard could not get from one row's field to the next (#200). In a stack the key-view
     /// loop is the reading order — along a row, then down to the next.
-    private var table: some View {
-        let waiting = waiting
+    private func table(_ listing: Listing) -> some View {
+        let resolver = resolver
+        let units = detectedUnits
+        let sources = detectedSources
         let details = columnDetails
         let likely = likelyColumns
         let axes = likelyAxes
@@ -76,14 +81,14 @@ struct AttributeMappingGrid: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                     Section {
-                        ForEach(Array(rows.enumerated()), id: \.element.identifier) { index, role in
+                        ForEach(Array(listing.rows.enumerated()), id: \.element.identifier) { index, role in
                             AttributeRow(
                                 role: role, level: scope.level, resolver: resolver, columns: columns,
                                 columnDetails: details, likely: likely[role] ?? [], likelyNotes: notes[role] ?? [:],
                                 likelyAxes: axes[role] ?? [],
-                                detected: detectedUnits[role.identifier],
-                                detectedSource: detectedSources[role.identifier],
-                                waiting: waiting[role.identifier],
+                                detected: units[role.identifier],
+                                detectedSource: sources[role.identifier],
+                                waiting: listing.waiting[role.identifier],
                                 sourceWidth: sourceWidth, unitWidth: unitWidth, columnSpacing: columnSpacing,
                                 focus: focus,
                                 write: { write(role, $0) }
@@ -99,11 +104,11 @@ struct AttributeMappingGrid: View {
                 }
             }
             // The first attribute gauges wait for, when there is one: it is what needs doing (#755).
-            .defaultFocus(focus, (firstWaiting ?? rows.first).map { .source($0.identifier) })
+            .defaultFocus(focus, (listing.firstWaiting ?? listing.rows.first).map { .source($0.identifier) })
             .onChange(of: focusFirstWaiting, initial: true) { _, asked in
                 guard asked else { return }
                 focusFirstWaiting = false
-                guard let first = firstWaiting else { return }
+                guard let first = self.listing.firstWaiting else { return }
                 proxy.scrollTo(first.identifier, anchor: .center)
                 // A row the lazy stack has only just made has no field to focus yet, and a window
                 // that is still opening takes no focus until it is key: ask until it holds.
@@ -116,10 +121,19 @@ struct AttributeMappingGrid: View {
         }
     }
 
-    /// The first row that gauges wait for, in the table's order.
-    private var firstWaiting: ChannelRole? {
+    /// What the table lists: read it once where several parts of it are needed.
+    private struct Listing {
+        /// The attributes that gauges on show need and have no data for, by identifier (#755).
+        let waiting: [String: WaitingChannel]
+        /// The attributes listed, in the table's order.
+        let rows: [ChannelRole]
+        /// The first row that gauges wait for, in the table's order.
+        var firstWaiting: ChannelRole? { rows.first { waiting[$0.identifier] != nil } }
+    }
+
+    private var listing: Listing {
         let waiting = waiting
-        return rows.first { waiting[$0.identifier] != nil }
+        return Listing(waiting: waiting, rows: rows(waiting: waiting))
     }
 
     /// The notice the data file's inspector has, above the rows (#755): Map Attributes… sends the
@@ -236,7 +250,9 @@ struct AttributeMappingGrid: View {
 
     /// What tells the columns apart, by column, for the column menu: the lowest and highest value
     /// of each the file gave no name (#755), and what the others of a repeated name are (#789).
-    private var columnDetails: [String: String] { session.map { SourceColumnList.details(in: $0) } ?? [:] }
+    private var columnDetails: [String: String] {
+        editor?.columnDetails(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
+    }
 
     /// The columns with no name likeliest to be each attribute, which the menu offers first (#789).
     private var likelyColumns: [ChannelRole: [String]] {
@@ -283,7 +299,7 @@ struct AttributeMappingGrid: View {
     /// Attributes worth showing before every one is asked for: those this file supplies, those
     /// some level has an opinion about, and those gauges on show are waiting for (#755). Always a
     /// subset of the vocabulary (#191).
-    private var interesting: Set<ChannelRole> {
+    private func interesting(waiting: [String: WaitingChannel]) -> Set<ChannelRole> {
         let fromData = Set(session?.orderedChannels.map(\.role) ?? [])
         let mapped = Set(resolver.mappedRoles.compactMap(ChannelRole.init(identifier:)))
         let waited = Set(waiting.keys.compactMap(ChannelRole.init(identifier:)))
@@ -292,15 +308,19 @@ struct AttributeMappingGrid: View {
 
     private var isFiltering: Bool { !filter.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    private var rows: [ChannelRole] {
+    private func rows(waiting: [String: WaitingChannel]) -> [ChannelRole] {
         if isFiltering {
+            let resolver = resolver
+            let detectedSources = detectedSources
             return ChannelRole.mappableAttributes.filter { role in
                 role.matches(
                     filter: filter,
                     source: resolver.resolved(role.identifier).source ?? detectedSources[role.identifier])
             }
         }
-        return showAll || interesting.isEmpty
+        if showAll { return ChannelRole.mappableAttributes }
+        let interesting = interesting(waiting: waiting)
+        return interesting.isEmpty
             ? ChannelRole.mappableAttributes
             : ChannelRole.mappableAttributes.filter(interesting.contains)
     }

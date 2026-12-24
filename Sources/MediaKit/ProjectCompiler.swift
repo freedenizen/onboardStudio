@@ -45,6 +45,9 @@ public enum ProjectCompiler {
         /// against it (#351); and the logbook's text keys for the project's details.
         public var personalBests: [InputID: LapProfile] = [:]
         public var derivedDetails: [String: String] = [:]
+        /// What was measured of each session's channels, once, when it was loaded (#973). Read it
+        /// through `channelSummaries`, which knows whether it is still about the session.
+        var measuredChannels: [InputID: ChannelMeasurement] = [:]
 
         public init(
             project: Project,
@@ -64,6 +67,7 @@ public enum ProjectCompiler {
             self.images = images
             self.problems = problems
             self.mapBackgrounds = mapBackgrounds
+            measureChannels()
         }
     }
 
@@ -135,6 +139,7 @@ public enum ProjectCompiler {
         for id in Array(loaded.sessions.keys) {
             loaded.sessions[id]?.traffic = project.coaching?.traffic(for: id) ?? []
         }
+        loaded.measureChannels(reusing: previous)
         for request in RenderPlanner.mapBackgroundRequests(for: project, sessions: loaded.sessions) {
             if let cached = previous?.mapBackgrounds[request] {
                 loaded.mapBackgrounds[request] = cached
@@ -220,7 +225,10 @@ public enum ProjectCompiler {
             }
         }
     }
+}
 
+// Kept out of the enum's body, which SwiftLint holds to 250 lines.
+extension ProjectCompiler {
     /// Rebuilds only the plan (overlays + layer frames) on an existing compiled composition.
     public static func replan(_ compiled: CompiledComposition, for loaded: LoadedProject) -> CompiledComposition {
         let project = loaded.project
@@ -335,35 +343,6 @@ public enum ProjectCompiler {
                 for: loaded, trackIDs: trackIDs, sourceTransforms: { result.sourceTransforms(at: $0) },
                 orientationChanges: result.orientationChangeTimes, duration: result.duration,
                 comparedTrackID: result.comparedTrackID))
-    }
-}
-
-extension ProjectCompiler.LoadedProject {
-    /// Identifier, name and value range of every channel of every loaded data input.
-    public var channelSummaries: [InputID: [ChannelSummary]] {
-        sessions.mapValues { session in
-            let earlier = Dictionary(grouping: session.earlierRoles.keys) { session.earlierRoles[$0] }
-            // Measuring the turn direction costs a correlation per channel, so only channels that
-            // could plausibly carry a steering angle or a lateral acceleration are measured.
-            return session.orderedChannels.map { channel in
-                var summary = ChannelSummary(
-                    identifier: channel.role.identifier, name: channel.name, unit: channel.unit.symbol,
-                    minValue: channel.minValue, maxValue: channel.maxValue,
-                    rightTurnCorrelation: Self.turnsWith(channel) == true
-                        ? TurnDirection.reading(for: channel, in: session)?.correlation : nil)
-                summary.earlierIdentifiers = (earlier[channel.role] ?? []).map(\.identifier).sorted()
-                return summary
-            }
-        }
-    }
-
-    /// Whether a channel is worth measuring a turn direction for: the lateral acceleration role,
-    /// or anything whose name looks like a steering angle.
-    static func turnsWith(_ channel: Channel) -> Bool {
-        if channel.role == .lateralG { return true }
-        let words = (channel.role.identifier + " " + channel.name).lowercased()
-            .split { !$0.isLetter && !$0.isNumber }.map(String.init)
-        return words.contains { $0.hasPrefix("steer") || $0 == "swa" }
     }
 }
 
