@@ -64,13 +64,65 @@ struct EdgeSessionsTests {
         #expect(try Self.sessions(entries, gps: lenient).reference == entries[2])
     }
 
-    @Test func withPoorGPSInAllTheNewestIsMeasuredAlongAsBefore() throws {
-        let entries = [Self.entry(added: 1, best: 101, hertz: 1), Self.entry(added: 2, best: 103, hertz: 1)]
+    /// The edges are measured by themselves along the lap Track Edges… draws, with poor GPS in every session too.
+    @Test func withPoorGPSInAllTheBestLapIsStillTheOneMeasuredAlongAndDrawn() throws {
+        let entries = [
+            Self.entry(added: 1, best: 104, hertz: 1), Self.entry(added: 2, best: 101, hertz: 1),
+            Self.entry(added: 3, best: 103, hertz: 1),
+        ]
+        let sheet = try Self.sessions(entries)
+        #expect(try Plan.due(entries).map(\.sessions) == [sheet])
+        #expect(sheet.reference == entries[1] && sheet.others.isEmpty && !sheet.areSound)
+        #expect(!sheet.leaveOutTheBest, "it is the best lap here, as the sheet says")
+    }
+
+    /// Whether they are measured by themselves, on the sheet's opening, by Measure Again or on a satellite picture (#963):
+    /// one file is read, that of the lap drawn, and a refusal is noted of the same session.
+    @Test func withPoorGPSInAllEveryWayOfMeasuringReadsTheLapThatIsDrawn() throws {
+        let entries = [
+            Self.entry(added: 1, best: 104, hertz: 1), Self.entry(added: 2, best: 101, hertz: 1),
+            Self.entry(added: 3, best: 103, hertz: 1),
+        ]
         let due = try #require(try Plan.due(entries).first)
-        #expect(due.sessions.reference == entries[1] && due.sessions.others.isEmpty && !due.sessions.areSound)
-        // The sheet goes on drawing the best lap there is.
-        let sessions = try Self.sessions(entries)
-        #expect(sessions.reference == entries[0] && !sessions.areSound && !sessions.leaveOutTheBest)
+        let sheet = try Self.sessions(entries)
+        for sessions in [due.sessions, sheet] {
+            var read: [UUID] = []
+            let reading = EdgeMeasurement.Laps.read(sessions) { entry in
+                read.append(entry.id)
+                return PaintedCircuit().session()
+            }
+            #expect(read == [entries[1].id])
+            #expect(try reading.laps?.get().areSound == false)
+            #expect(due.note(of: .unclear, from: reading)?.session == sessions.newest.id)
+        }
+    }
+
+    /// Only the one measured along has a say then, so a slower one added since would be the same measuring again.
+    @Test func withPoorGPSInAllOnlyAnotherBestLapIsSomethingNew() throws {
+        let tried = [Self.entry(added: 1, best: 101, hertz: 1), Self.entry(added: 2, best: 103, hertz: 1)]
+        let due = try #require(try Plan.due(tried).first)
+        let whole = EdgeMeasurement.Reading(laps: .failure(.noLap), isWhole: true)
+        let note = try #require(due.note(of: .unclear, from: whole))
+        #expect(note.session == tried[0].id, "the one that was measured along")
+        let notes = [Plan.sonoma: note]
+        #expect(try Plan.due(tried, notes: notes).isEmpty)
+
+        let slower = tried + [Self.entry(added: 3, best: 109, hertz: 1)]
+        #expect(try Plan.due(slower, notes: notes).isEmpty)
+        #expect(EdgeMeasurementPlan.isWanted(due, now: try Plan.due(slower)), "nor is what is being measured dropped")
+
+        let quicker = tried + [Self.entry(added: 3, best: 99, hertz: 1)]
+        #expect(try Plan.due(quicker, notes: notes).map(\.sessions.reference) == [quicker[2]])
+        #expect(!EdgeMeasurementPlan.isWanted(due, now: try Plan.due(quicker)))
+
+        // However slow: it is then the only one that counts.
+        let sound = tried + [Self.entry(added: 3, best: 109, hertz: 20)]
+        #expect(try Plan.due(sound, notes: notes).map(\.sessions.reference) == [sound[2]])
+        #expect(!EdgeMeasurementPlan.isWanted(due, now: try Plan.due(sound)))
+        // The same session, its GPS found good after all, bears out what its laps say.
+        var rated = tried
+        rated[0].gps = GPSQuality(rateHertz: 20, precisionMeters: 1)
+        #expect(!EdgeMeasurementPlan.isWanted(due, now: try Plan.due(rated)))
     }
 
     /// Slower and added later: not the one measured along, and still something new to try a refused photo with.

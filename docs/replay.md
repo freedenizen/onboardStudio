@@ -114,9 +114,10 @@ where the road is whether or not they are shown:
     that somewhere goes 100 m (`pitStretch`) at under half the pace of its session's best (`pitPace`) is not one
     either. With fewer than two flying laps in all, which say nothing together, the complete laps of one session count:
     the one measured along, unless only another has two. A session whose GPS the Logbook
-    rates poor (`gpsCarriesCornerAdvice`) is left out of all this while another is not. With all of them poor the
-    newest is measured along by itself, its laps contradict nothing, and an edge that stands where it does only
-    because of them is never sure.
+    rates poor (`gpsCarriesCornerAdvice`) is left out of all this while another is not. With all of them poor the one
+    with the best lap is measured along by itself (#963), its laps contradict nothing, and an edge that stands where it
+    does only because of them is never sure. `sessions` is the only place that chooses, for the measuring that happens
+    by itself, for the sheet and for **Measure Again**.
   - *A file that cannot be read*, on a drive that is not there or not down from iCloud yet. Without the one with the
     best lap nothing is measured by itself, since edges once kept stay, and the next reload tries again; Track Edges…
     says that it cannot be read. Without another the edges are measured from the rest. What was read
