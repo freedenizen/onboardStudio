@@ -3032,10 +3032,9 @@ is on a drive that is not connected, the app waits with measuring them by itself
 **A session whose GPS is rated [Poor](#how-good-a-sessions-gps-is) does not count** while there is another at
 the circuit, as its laps can be metres off the track. If your best lap there is in such a session, Track Edges…
 shows your best lap of the others, measures along that one, and says so: *with your best lap here on 3 May 2026,
-not counting sessions whose GPS is poor.* If the GPS was poor in every session, an edge the photo
-shows clearly stays where it is, even inside the laps. Measuring by itself, the app then goes along the best lap
-of the session you added last; Track Edges… shows your best lap of them all, and **Measure Again** goes along
-that one. Either way the edges are worth a closer look.
+not counting sessions whose GPS is poor.* If the GPS was poor in every session, the edges are measured along your
+best lap of them all, the one Track Edges… shows, and the other sessions do not count. An edge the photo
+shows clearly then stays where it is, even inside the laps, so the edges are worth a closer look.
 
 - **Drag an edge** to where the tarmac ends. The edge follows for about 24 m either way, so one drag puts a
   stretch right, and a stretch you have moved is no longer one to check. Where the app had no edge, only the
