@@ -34,14 +34,16 @@ card sits where the list will be — and leaves the Getting Started list and the
 buttons in view; **Skip** ends the tour on any card but the last, which has **Done** alone. The tour ends by itself
 when you drop files on the window or begin a day. While no session is
 chosen, the detail column holds the Logbook's **Getting Started**: add a track day's files, say
-what was driven, make a video of a session, be coached through a lap, see how you are getting on —
-each ticked as you do it, with a button that does or shows it. **Choose the Newest Session with
+what was driven, line the clips up with the data, make a video of a session, be coached through a
+lap, see how you are getting on — each ticked as you do it, with a button that does or shows it. **Choose the Newest Session with
 Laps** and **Coach the Newest Session with Laps** act on the newest session that has a complete lap,
 passing over a camera's own recording made with no logger running, and, of those, on the newest
 whose GPS is good enough for advice corner by corner — any not rated **Poor**
 ([How good a session's GPS is](#how-good-a-sessions-gps-is), by your thresholds) — or on the newest
 with a complete lap when none is; each button's help tag says so. They are dimmed until there is
-one. Making a video is ticked once one made from a session has been saved or
+one. Lining the clips up is ticked once every clip that goes with a session has a place in it, which
+the clocks of the camera and the logger usually see to; **Line Up a Clip…** opens the newest that has
+none ([Line a clip up with its data](#line-a-clip-up-with-its-data)). Making a video is ticked once one made from a session has been saved or
 exported. Coaching is ticked once it has been opened on a session with a complete lap, with
 **Coach…** in the Logbook or **Video ▸ Coaching…** on a video with a data file; opened on a
 session with none, it says *No Complete Laps* and the step stays. With every step done the list
@@ -424,8 +426,8 @@ each recording is lined up ([What the import says](#what-the-import-says)). That
 runs, **Watch** says it is lining the clip up with the session; once it is done, the corner plays.
 The camera's own clock is left as it was. When the clip cannot be lined up with confidence —
 a clip with little engine sound or movement, or one that is not of that session — **Watch** says so
-rather than show it at the wrong moment: make a video from the session (**New Video**) and line
-the clip up there, with **Sync**. When the clip's file cannot be found, put it back and choose
+rather than show it at the wrong moment: choose **Line Up…** there and move the clip into place
+([Line a clip up with its data](#line-a-clip-up-with-its-data)). When the clip's file cannot be found, put it back and choose
 **Try Again**. Giving the clip to another session, or to **Not assigned**, forgets where it was
 lined up.
 
@@ -443,6 +445,47 @@ filmed has no clip. To give it to its session:
 
 Each step is one ⌘Z, and the day you moved it from stays, empty, until you remove it with the trash
 button in its header.
+
+### Line a clip up with its data
+
+Under **Clips** in a session's detail, each clip says how it was lined up with the session: *Lined up
+by the camera's clock (GoPro GPS clock)*, *Lined up by the file's date, as the camera kept no clock*,
+*Lined up by the clip's sound and movement*, *Lined up by hand*, or *Not lined up with it yet*. To see
+whether it is right, or to correct it, choose **Line Up…** beside the clip, or **Session ▸ Line Up Clip
+with Data…**. The session's laps open under **Analysis**, on laps the clip shows, with the clip's
+picture, the traces and the map in view together and the line-up controls under the picture.
+
+1. Put the cursor on something you can see in both: a click on a trace, on the spot where the speed
+   starts to fall for a braking point. While you line a clip up the cursor stays where you click
+   rather than following the pointer, so the picture stands still while you reach for the buttons.
+2. If the car in the picture has not got there yet, the picture is behind the data: press **Earlier**.
+   If it is past it, press **Later**. Each row has **1 s**, **0.1 s** and **1 Frame**, a frame of that clip's
+   own frame rate. The picture moves with each press, and so does the line that says where the clip
+   starts: *Starts 1:40.000 into the session*.
+3. Play it and look at another corner. **Done** puts the controls away.
+
+There is nothing to save: each press is kept as you make it, and each is one step of **Edit ▸ Undo**
+(*Nudge Clip*). A clip the camera's clock had placed is *Lined up by hand* from the first press on, and
+stays where you put it; **Clear Line-Up** takes your line-up away, and the line above the buttons says
+what the clip goes back to, such as the camera's clock.
+
+- **A clip that nothing has placed** has **Place at Session Start** in place of the steps: it starts the
+  clip where the session starts, to move from there.
+- **Match Sound and Movement** lines the clip up from its sound, or the movement in its picture, and the
+  car's speed, whatever the camera's clock says, and says how good the match is. A weak match is
+  applied with a warning: look at a braking point, and Undo takes it back. When nothing matches, the
+  clip stays where it was. What it finds counts as set by hand, so the clock does not overrule it.
+- **When the place at the cursor is not in the clip**, the picture says *The clip does not show this
+  place.* When you move the clip off the laps on show, the laps change to ones it shows.
+- **When the clip's file is not where it was**, **1 Frame** and **Match Sound and Movement** are
+  dimmed, as both are read from the file; the steps of a second and a tenth still work.
+- **A session with several clips** has a pop-up of them; each is lined up on its own. A recording of
+  several chapters is one clip and moves whole.
+- **A session with no clip** says so, and **Show the Day** goes to where one is given to it.
+
+**Coaching**'s **Watch**, the **Data** view's picture and **Find Traffic in Clips** use the same line-up. A
+video keeps a line-up of its own, set in the video with **Sync**: one already made does not move when
+you move the clip here, and a new one lines its clips up itself.
 
 ### Conditions and notes
 
@@ -1199,7 +1242,8 @@ window can be made wider or taller. The
 buttons at the foot of the detail do: **New Video from Session** (⇧⌘N, with the template the last
 New Video used) or **New Video from Session with Template**, **Add to Current Video**,
 **Line Up with *the first file*** (for the data file selected in the video in front: a session's
-second logger, see [Clips](#clips)), **Coach…** (⌃⌘C), **Replay…**, **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
+second logger, see [Clips](#clips)), **Coach…** (⌃⌘C), **Replay…**, **Analyse Laps…**, **Line Up Clip with
+Data…** ([Line a clip up with its data](#line-a-clip-up-with-its-data)), **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
 (⇧⌘R), **Move to Day** and **Remove from Logbook** (⌘⌫ while the table of sessions has the keyboard;
 in a text field ⌘⌫ deletes to the start of the line, as it does everywhere). With several sessions
 selected, Move to Day and Remove act on all of them.
@@ -2465,8 +2509,8 @@ plays the corner in the window, from a moment before the brakes go on to a momen
 this lap's, then the same corner on the lap it is compared with, when that lap was filmed too (not
 the spliced optimal lap, nor a lap from another session in the Logbook). From a video it plays
 the video's own picture, overlays and all; from the Logbook, the clips of the session's day,
-lined up by the camera's clock and the logger's, or, for a clip you gave the session yourself, by
-its sound and movement (see [The day's clips](#the-days-clips)). When no clip covers the corner it says so. Last, the **Plan for Next Time**:
+lined up as the session's detail says, by the clocks, by the clip's sound and movement or by hand
+(see [Line a clip up with its data](#line-a-clip-up-with-its-data)). When no clip covers the corner it says so. Last, the **Plan for Next Time**:
 the corners you chose, as things to try in the analysis's own words, which you can
 edit before **Save Plan**. Once it is saved the page says the walk is over and where the plan now
 is, and **Start Over** (Return) takes the place of **Save Plan**, back to the lap; change a note and
@@ -2798,7 +2842,8 @@ logger counts.
 
 When a lap has a clip, **Picture** above the map shows it at the cursor: in a video, the video's
 own picture with its overlays, from where the data's sync puts it; for a Logbook session, the day's
-clip that the camera's clock puts the lap in. **Play** runs it from the cursor and the cursor follows
+clip that shows the lap, where it is
+[lined up](#line-a-clip-up-with-its-data). **Play** runs it from the cursor and the cursor follows
 round every trace; **Pause** stops it. With more than one chosen lap filmed, the pop-up beside Play
 chooses whose picture; **Panels ▸ Picture** hides it. A chosen lap of a Logbook session with no
 picture says why under it, or where the picture would be when no chosen lap has one: its clip is
@@ -3243,8 +3288,10 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
   the other's name: they become one car, with both cars' notes.
 - **A clip is on no session.** Its row under **Clips** in the day's header says it overlaps none;
   the pop-up beside it says whose it is. Coaching then lines it up with that session from its sound
-  and movement; if it says the clip could not be lined up, make a video from the session and line
-  it up there.
+  and movement; if it says the clip could not be lined up, choose **Line Up…** and move it into place.
+- **In Coaching or Analysis a clip is ahead of the data, or behind it.** In the Logbook, choose
+  **Line Up…** beside the clip in the session's detail:
+  [Line a clip up with its data](#line-a-clip-up-with-its-data).
 - **A session has no personal best or Trends.** It names no circuit and is listed under **No
   circuit** in the sidebar: name its day's circuit in the day's header.
 - **A line above the sessions offers Read Them Again.** Those sessions were added before a

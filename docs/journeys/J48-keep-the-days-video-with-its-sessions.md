@@ -20,7 +20,7 @@ sent the driver back to the camera's card every time a video was made.*
    the table's **Session** column (#773). Once every clip has its session the list folds into its heading;
    a click on the word **Clips** opens it as the arrow does, and past a handful of clips it scrolls
    within itself, so the sessions stay in view (#758). A session's detail lists its clips under
-   **Clips**.
+   **Clips**, each with how it was lined up and **Line Up…** to correct it (J4, #929).
 4. **New Video** on a session starts a video with its clips and its data file, laid out with
    the template the last New Video used (Classic Dash to begin with); the arrow on the button
    offers every template, or a blank video. The toolbar's **New Video** menu makes the same

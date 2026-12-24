@@ -748,8 +748,24 @@ of warning. `SyncSettings.syncOfData(whereFirstFrameIsAt:)` and `sessionTimeAtFi
 convert between the Logbook's session second and the pair of syncs a video keeps.
 
 `LogbookModel.setLineUp`, `nudgeLineUp` and `clearLineUp` are the edits, each a step of the Logbook's
-Undo (*Line Up Clip*, *Nudge Clip*, *Clear Line-Up*). No view calls them yet (#929). Giving the clip to
+Undo (*Line Up Clip*, *Nudge Clip*, *Clear Line-Up*). Giving the clip to
 another session clears its line-up (`ClipRecord.assign(toSession:)`).
+
+**Line Up… (#929).** `LogbookModel.lineUp(_:clip:)` asks for it, from `SessionClips` in the session's
+detail, the Session menu, the checklist, and Coaching's Watch when a clip could not be matched; the
+Logbook window takes it to its Analysis view, and `LogbookAnalysisView` starts `LapAnalysisModel.beginLineUp`.
+`ClipLineUpControl` holds which clip, its frame rate (`ClipFrameRate.read`, off the main actor) and the
+match while it runs; `ClipLineUpPanel` is the controls. The place itself is never held there: every
+press goes through the three edits above, and the view reads the clip back from the logbook, so Undo
+needs nothing of its own. `LapAnalysisModel.refreshFootage` compares each lap's picture by its clip and
+start (`AnalysisFootage.source`), so a nudge shows at once. Only while lining up is the picture shown
+at the exact frame, does the cursor hold still under a moving pointer, and are the laps chosen for what
+the clip shows (`LineUpLaps`). `ClipPlacing.match` is the match on request: it skips the clocks and
+answers a weak match too; the result is saved with `setLineUp`, so as set by hand, because one kept as
+worked out would give way to the camera's clock. The words, the sizes of the steps and the laps shown
+are in `ClipLineUpEditing.swift` and tested there. `LogbookChecklist.sessionToLineUp` is the step's
+clip: the newest session's that is `.notLinedUp`. Videos still take their line-up from their own syncs
+(#930).
 
 In the window the day's header lists the clips with a pop-up of the day's sessions (a choice is
 `matchedBy: .byHand`, and another session clears the clip's `lineUp`), the session detail lists its clips under *Clips*, and **New Video**

@@ -8,13 +8,26 @@ struct AnalysisFootage {
     let item: AVPlayerItem
     /// Seconds into `item` for a session time; `nil` outside the picture.
     let time: (Double) -> Double?
+    /// What is played and where it is, to know a clip moved from one that was not (#929).
+    var source = Source()
+
+    struct Source: Equatable {
+        /// The Logbook's clip; `nil` for a video's own picture.
+        var clip: UUID?
+        /// Its place on the session's clock.
+        var start = 0.0
+    }
 }
 
 extension LapAnalysisModel {
     /// The picture of every chosen lap that has one: in a project, its own composition, overlays
     /// and all, from where the data's sync and any retimes put it; for a logbook session, the day's
-    /// clip that the session's clock puts the lap in, as Coaching's Watch finds it.
-    func loadFootage(for picks: [ReplayPick]) async -> [Int: AnalysisFootage] {
+    /// clip that the session's clock puts the lap in, as Coaching's Watch finds it. While a clip is
+    /// being lined up its session's laps show that clip and no other (#929). `known` is what the
+    /// laps have already: a clip only moved keeps its player item, so a nudge does not open it again.
+    func loadFootage(for picks: [ReplayPick], reusing known: [Int: AnalysisFootage] = [:]) async
+        -> [Int: AnalysisFootage]
+    {
         var found: [Int: AnalysisFootage] = [:]
         var projectItem: AVPlayerItem?
         for (index, pick) in picks.enumerated() {
@@ -23,7 +36,10 @@ extension LapAnalysisModel {
             }
             let group = groups.first { $0.id == pick.groupID }
             if let entry = group?.entry {
-                if let footage = await Self.clipFootage(of: entry, session: session, lap: lap) {
+                let only = lineUp?.entryID == entry.id ? lineUp?.clip?.id : nil
+                if let footage = await Self.clipFootage(
+                    of: entry, session: session, lap: lap, only: only, known: known[index])
+                {
                     found[index] = footage
                 }
             } else if let editor, let compiled = editor.preview.compiled,
@@ -51,25 +67,33 @@ extension LapAnalysisModel {
 
     /// The day's clip a logbook lap was filmed in, where its session's clock puts it — by the
     /// camera's clock and the logger's, or by its sound and movement for a clip given by hand (#751).
-    private static func clipFootage(of entry: LogbookEntry, session: TelemetrySession, lap: Lap) async
-        -> AnalysisFootage?
-    {
+    private static func clipFootage(
+        of entry: LogbookEntry, session: TelemetrySession, lap: Lap, only: UUID?, known: AnalysisFootage?
+    ) async -> AnalysisFootage? {
         let placed = LogbookModel.shared.placedClips(of: entry, session: session)
+            .filter { only == nil || $0.clip.id == only }
         let records = placed.map(\.clip)
         let recordings = placed.map { CornerFootage.Recording(start: $0.start, duration: $0.clip.durationSeconds ?? 0) }
         guard let end = lap.end,
-            let found = CornerFootage.recordingRange(of: lap.start...end, recordings: recordings),
-            let first = records[found.recording].resolveFile()
+            let found = CornerFootage.recordingRange(of: lap.start...end, recordings: recordings)
         else { return nil }
         let record = records[found.recording]
+        let recording = recordings[found.recording]
+        let source = AnalysisFootage.Source(clip: record.id, start: recording.start)
+        func footage(_ item: AVPlayerItem) -> AnalysisFootage {
+            AnalysisFootage(
+                item: item,
+                time: { t in
+                    let seconds = t - recording.start
+                    return (0...recording.duration).contains(seconds) ? seconds : nil
+                }, source: source)
+        }
+        if let known, known.source.clip == record.id { return footage(known.item) }
+        guard let first = record.resolveFile() else { return nil }
         let chapters = record.chapterPaths.map { URL(fileURLWithPath: $0) }
             .filter { FileManager.default.fileExists(atPath: $0.path) }
         guard let asset = try? await RecordingAsset.joined([first] + chapters) else { return nil }
-        let recording = recordings[found.recording]
-        return AnalysisFootage(item: AVPlayerItem(asset: asset)) { t in
-            let seconds = t - recording.start
-            return (0...recording.duration).contains(seconds) ? seconds : nil
-        }
+        return footage(AVPlayerItem(asset: asset))
     }
 }
 
@@ -82,27 +106,36 @@ extension LapAnalysisModel {
     private(set) var isPlaying = false
     private var clock: Task<Void, Never>?
 
-    /// The frame of `trace`'s lap at the cursor, when not playing.
-    func show(_ footage: AnalysisFootage, at sessionTime: Double) {
+    /// The frame of `trace`'s lap at the cursor, when not playing. `exactly` shows that very frame,
+    /// which lining a clip up a frame at a time needs (#929); otherwise one near enough, sooner.
+    func show(_ footage: AnalysisFootage, at sessionTime: Double, exactly: Bool = false) {
         guard !isPlaying, let seconds = footage.time(sessionTime) else { return }
         if player.currentItem !== footage.item { player.replaceCurrentItem(with: footage.item) }
-        let tolerance = CMTime(seconds: 0.05, preferredTimescale: 600)
+        let tolerance = exactly ? .zero : CMTime(seconds: 0.05, preferredTimescale: 600)
         player.seek(
             to: CMTime(seconds: seconds, preferredTimescale: 600), toleranceBefore: tolerance, toleranceAfter: tolerance
         )
     }
 
     /// Plays from the cursor; `advance` is told each session time that passes, until it says stop.
-    func play(_ footage: AnalysisFootage, from sessionTime: Double, advance: @escaping (Double) -> Bool) {
+    /// `exactly` goes by the player's own clock, so the cursor is where the picture is however long
+    /// the player took to begin (#929).
+    func play(
+        _ footage: AnalysisFootage, from sessionTime: Double, exactly: Bool = false,
+        advance: @escaping (Double) -> Bool
+    ) {
         stop()
-        show(footage, at: sessionTime)
+        show(footage, at: sessionTime, exactly: exactly)
+        let first = footage.time(sessionTime)
         isPlaying = true
         player.play()
         let started = Date()
         clock = Task { @MainActor [weak self] in
             while let self, self.isPlaying, !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(33))
-                if !advance(sessionTime + Date().timeIntervalSince(started)) { self.stop() }
+                var passed = Date().timeIntervalSince(started)
+                if exactly, let first { passed = max(0, self.player.currentTime().seconds - first) }
+                if !advance(sessionTime + passed) { self.stop() }
             }
         }
     }

@@ -28,7 +28,7 @@ final class ClipLineUps {
             switch self {
             case .noMatch:
                 "The clip given to this session could not be lined up with it from its sound and movement, so "
-                    + "it is not shown here. To watch it, make a video from the session and line the clip up there."
+                    + "it is not shown here. To see it, choose Line Up… and move it into place."
             case .fileMissing:
                 "The clip given to this session could not be found where it was. Put the file back, then try again."
             }

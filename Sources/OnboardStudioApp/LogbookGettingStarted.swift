@@ -4,7 +4,7 @@ import TelemetryKit
 
 /// One step of the Logbook's Getting Started (#452).
 struct LogbookStep: Identifiable {
-    enum Action { case addFiles, showCarlessDay, chooseSession, coach, showTrends }
+    enum Action { case addFiles, showCarlessDay, lineUpClip, chooseSession, coach, showTrends }
 
     let title: String
     let detail: String
@@ -18,6 +18,7 @@ struct LogbookStep: Identifiable {
         switch action {
         case .addFiles: "Add Files…"
         case .showCarlessDay: "Show the Day"
+        case .lineUpClip: "Line Up a Clip…"
         case .chooseSession: "Choose the Newest Session with Laps"
         case .coach: "Coach the Newest Session with Laps"
         case .showTrends: "Show Trends"
@@ -41,7 +42,7 @@ extension LogbookModel {
     /// from it has had its video started. Coaching and Trends leave no trace in it, so the window
     /// remembers them (`Preferences.logbookCoached`, `logbookSawProgress`).
     func gettingStartedSteps(coached: Bool, sawProgress: Bool) -> [LogbookStep] {
-        let progress = LogbookChecklist(entries: entries, coached: coached, sawProgress: sawProgress)
+        let progress = LogbookChecklist(entries: entries, days: days, coached: coached, sawProgress: sawProgress)
         let empty = !progress.hasSessions
         let noLaps = newestSessionWithLaps == nil
         return [
@@ -55,6 +56,11 @@ extension LogbookModel {
                 detail: "Type the car on the day; its sessions take it, and the car "
                     + "joins the garage under Cars in the sidebar.",
                 done: progress.carsNamed, action: .showCarlessDay, unavailable: empty),
+            LogbookStep(
+                title: "Line the clips up with the data",
+                detail: "The clocks of the camera and the logger do it when they agree. Where they do "
+                    + "not, Line Up… beside a session's clip moves it until the picture and the data agree.",
+                done: progress.clipsLinedUp, action: .lineUpClip, unavailable: empty),
             LogbookStep(
                 title: "Make a video of a session",
                 detail: "Choose a session; New Video at the foot of its "
@@ -159,6 +165,10 @@ extension LogbookWindow {
             if let day = carless?.trackDayID.flatMap({ id in model.days.first { $0.id == id } }) {
                 scope = .day(id: day.id, title: day.label)
                 view = .sessions
+            }
+        case .lineUpClip:
+            if let waiting = LogbookChecklist.sessionToLineUp(in: model.entries, days: model.days) {
+                model.lineUp(waiting.entry, clip: waiting.clip)
             }
         case .chooseSession:
             if let entry = model.newestSessionWithLaps {

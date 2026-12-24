@@ -39,7 +39,13 @@ import TelemetryKit
     }
     private var generation = 0
     /// The picks the analysis was last built from, for their picture to be looked for again.
-    @ObservationIgnored private var builtPicks: [ReplayPick] = []
+    @ObservationIgnored private(set) var builtPicks: [ReplayPick] = []
+    /// A clip was moved while the laps were being built: their picture is looked for once more after.
+    @ObservationIgnored private var footageIsStale = false
+    /// Counts the looks for the picture, so of two under way the later one's answer stands.
+    @ObservationIgnored private var footageRequest = 0
+    /// Lining one of the session's clips up, in the Logbook's Analysis view (#929); `nil` otherwise.
+    var lineUp: ClipLineUpControl?
     /// The home session's laps to begin with, in order, when they are known: Coaching's reference
     /// and lap. Empty is the quickest two.
     private var preferredLaps: [Int] = []
@@ -87,7 +93,8 @@ import TelemetryKit
 
     /// A logbook session, read in on demand, the logbook's other sessions at its circuit beside it.
     func show(entry: LogbookEntry, laps: [Int] = [], other: AnalysisOtherLap? = nil) {
-        if case .logbook(let id) = kind, id == entry.id, !groups.isEmpty {
+        // Or on its way: asked for again while it is read, it is the same session (#929).
+        if case .logbook(let id) = kind, id == entry.id, !groups.isEmpty || isLoading {
             if !laps.isEmpty, laps != preferredLaps || other != preferredOther { choose(laps, other: other) }
             return
         }
@@ -125,6 +132,8 @@ import TelemetryKit
         analysis = nil
         footage = [:]
         gripTarget = nil
+        lineUp?.stopMatching()
+        lineUp = nil
         picture.stop()
         cursor = nil
         visible = nil
@@ -135,8 +144,10 @@ import TelemetryKit
     /// against it.
     private func chooseDefaults() {
         guard let home = groups.first(where: \.isHome) else { return }
-        let asked = preferredLaps.compactMap { number in home.choices.first { $0.number == number }?.id }
         let quickest = home.choices.sorted { ($0.seconds ?? .infinity) < ($1.seconds ?? .infinity) }.prefix(2)
+        // Lining a clip up, laps the clip shows (#929).
+        let wanted = lineUpLaps(keeping: preferredLaps.isEmpty ? quickest.map(\.number) : preferredLaps)
+        let asked = (wanted ?? preferredLaps).compactMap { number in home.choices.first { $0.number == number }?.id }
         var ids =
             asked.isEmpty ? quickest.map(\.id) : Array(NSOrderedSet(array: asked).array.compactMap { $0 as? String })
         // Another session's lap, when that is what was asked for, is the reference: first.
@@ -183,23 +194,6 @@ import TelemetryKit
 
     static func color(_ index: Int) -> Color { [Color.blue, .orange, .green, .pink][index % 4] }
 
-    // MARK: - The cursor and the span
-
-    /// Zooms the traces to the corner nearest `distance`, with the cursor on it.
-    func zoom(toCornerAt distance: Double) {
-        cursor = distance
-        guard let analysis, let corner = analysis.corner(at: distance) else { return }
-        visible = analysis.zoom(to: corner)
-    }
-
-    func zoom(to corner: LapAnalysis.CornerSpan) {
-        guard let analysis else { return }
-        cursor = corner.apex
-        visible = analysis.zoom(to: corner)
-    }
-
-    func showWholeLap() { visible = nil }
-
     // MARK: - The picture
 
     /// The shown lap and its picture, when it has one.
@@ -212,7 +206,8 @@ import TelemetryKit
     /// The shown lap's frame at the cursor.
     func showPicture() {
         guard let analysis, let pictured else { return }
-        picture.show(pictured.footage, at: analysis.sessionTime(pictured.trace, at: cursor ?? 0))
+        picture.show(
+            pictured.footage, at: analysis.sessionTime(pictured.trace, at: cursor ?? 0), exactly: lineUp != nil)
     }
 
     /// Plays the shown lap's picture from the cursor, the cursor following it round the lap.
@@ -220,7 +215,8 @@ import TelemetryKit
         guard let analysis, let pictured else { return }
         let trace = pictured.trace
         let window = trace.profile.window
-        picture.play(pictured.footage, from: analysis.sessionTime(trace, at: cursor ?? 0)) { [weak self] time in
+        let start = analysis.sessionTime(trace, at: cursor ?? 0)
+        picture.play(pictured.footage, from: start, exactly: lineUp != nil) { [weak self] time in
             guard let self, time < window.end else { return false }
             let own = trace.profile.distance(atElapsed: time - window.start)
             self.cursor = own / trace.scale
@@ -284,6 +280,11 @@ import TelemetryKit
                 visible = nil
                 cursor = nil
             }
+            if footageIsStale {
+                footageIsStale = false
+                refreshFootage()
+            }
+            settleLineUp()
         }
     }
 
@@ -320,6 +321,25 @@ import TelemetryKit
 
 // Outside the class's body, which the laps and the picture fill.
 extension LapAnalysisModel {
+    // MARK: - The cursor and the span
+
+    /// Zooms the traces to the corner nearest `distance`, with the cursor on it.
+    func zoom(toCornerAt distance: Double) {
+        cursor = distance
+        guard let analysis, let corner = analysis.corner(at: distance) else { return }
+        visible = analysis.zoom(to: corner)
+    }
+
+    func zoom(to corner: LapAnalysis.CornerSpan) {
+        guard let analysis else { return }
+        cursor = corner.apex
+        visible = analysis.zoom(to: corner)
+    }
+
+    func showWholeLap() { visible = nil }
+
+    // MARK: - The channels
+
     /// The channels the chosen laps' sessions recorded that can be traced, beside speed.
     var traceableChannels: [ChannelRole] {
         let excluded: Set<ChannelRole> = [.latitude, .longitude, .distance, .speed]
@@ -363,17 +383,27 @@ extension LapAnalysisModel {
 
 extension LapAnalysisModel {
     /// Looks for the chosen laps' picture again: a clip given to a session by hand has been lined
-    /// up with it since (#751).
+    /// up with it since (#751), or one was moved against it (#929). Each lap's picture is compared by
+    /// where it is, not by how many there are: a clip nudged is the same clip in another place.
     func refreshFootage() {
-        guard !isBuilding, !builtPicks.isEmpty else { return }
+        guard !builtPicks.isEmpty else { return }
+        guard !isBuilding else {
+            footageIsStale = true
+            return
+        }
+        footageRequest += 1
         let mine = generation
+        let request = footageRequest
         Task { @MainActor in
-            let found = await loadFootage(for: builtPicks)
-            guard generation == mine, !isBuilding, found.count != footage.count else { return }
-            picture.stop()
-            footage = found
-            if footage[picture.trace] == nil { picture.trace = footage.keys.min() ?? 0 }
-            showPicture()
+            let found = await loadFootage(for: builtPicks, reusing: footage)
+            guard generation == mine, footageRequest == request, !isBuilding else { return }
+            if found.mapValues(\.source) != footage.mapValues(\.source) {
+                picture.stop()
+                footage = found
+                if footage[picture.trace] == nil { picture.trace = footage.keys.min() ?? 0 }
+                showPicture()
+            }
+            settleLineUp()
         }
     }
 }

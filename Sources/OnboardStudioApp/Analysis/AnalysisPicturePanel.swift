@@ -13,12 +13,22 @@ struct AnalysisPicturePanel: View {
         VStack(alignment: .leading, spacing: 6) {
             VideoPlayer(player: model.picture.player)
                 .aspectRatio(16 / 9, contentMode: .fit)
+                .overlay {
+                    // Not the last frame it did show, which would be taken for this place's (#929).
+                    if model.lineUp != nil, !model.clipShowsCursor {
+                        Text("The clip does not show this place.")
+                            .font(.callout).padding(8)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .background(.regularMaterial)
+                            .accessibilityIdentifier("lineUp.outside")
+                    }
+                }
                 .clipShape(RoundedRectangle(cornerRadius: 6))
                 .accessibilityLabel("Picture of \(label)")
                 .accessibilityIdentifier("analysis.picture")
             HStack(spacing: 8) {
                 Button(model.picture.isPlaying ? "Pause" : "Play") {
-                    if model.picture.isPlaying { model.picture.stop() } else { model.playPicture() }
+                    if model.picture.isPlaying { model.pausePicture() } else { model.playPicture() }
                 }
                 .help("Play this lap's picture from the cursor, the cursor following it")
                 .accessibilityIdentifier("analysis.picture.play")

@@ -70,6 +70,8 @@ import UniformTypeIdentifiers
     var sidebarEdge: CGFloat?
     /// Show Trends or Show Season in an import's report (#459), for the window to go to.
     var requestedView: ImportProgress.Destination?
+    /// Line Up… was chosen (#929): the window goes to the session's laps, which take it from there.
+    var lineUpRequest: ClipLineUpRequest?
     /// The day chosen in the sidebar, for the Testing menu and the ways in.
     private(set) var selectedDay: TrackDay?
     /// The years of the sidebar's Track Days that are folded open, once there is more than one.
@@ -289,11 +291,12 @@ struct LogbookWindow: View {
                 }
             }
             .onChange(of: undoManager, initial: true) { model.windowUndo = undoManager }
-            .onChange(of: view) { if view != .sessions { sawProgress = true } }
+            .onChange(of: view) { if view == .trends || view == .season { sawProgress = true } }
             .onChange(of: scope, initial: true) { model.choose(selectedDay) }
             .onChange(of: model.days) { followTheChosenDay() }
             .onChange(of: carRows) { followTheChosenCar() }
             .onChange(of: model.requestedView, initial: true) { showRequestedView() }
+            .onChange(of: model.lineUpRequest, initial: true) { showRequestedLineUp() }
             .onDrop(of: [.fileURL], isTargeted: $isDropTarget) { providers in
                 let day = selectedDay
                 Task { @MainActor in
@@ -374,7 +377,7 @@ struct LogbookWindow: View {
 
     /// A session opened from Trends or the Season: selected among the sessions, with whatever
     /// would keep it out of the table — the sidebar's choice, a search — put aside.
-    private func show(_ id: UUID) {
+    func show(_ id: UUID) {
         if let entry = model.entries.first(where: { $0.id == id }) {
             if !LogbookFilter.matches(entry, scope: scope) { scope = .all }
             if !LogbookFilter.matches(entry, search: search) { search = "" }
@@ -405,7 +408,7 @@ struct LogbookWindow: View {
                 entries: model.entries, plans: (active.editor?.trackLibrary ?? TrackLibrary.app).all(),
                 goals: model.goals, scope: $scope, days: model.days, sidebarCars: carRows, onOpen: show)
         } else if view == .analysis {
-            LogbookAnalysisView(entry: selectedEntries.count == 1 ? selectedEntries.first : nil)
+            LogbookAnalysisView(entry: selectedEntries.count == 1 ? selectedEntries.first : nil, showDay: showDay(of:))
         } else if view == .trends {
             LogbookTrendsView(
                 entries: model.entries, circuitKey: trendsCircuit?.id, circuitTitle: trendsCircuit?.title ?? "",
