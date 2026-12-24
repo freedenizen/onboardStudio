@@ -107,9 +107,9 @@ extension EditorModel {
     }
 
     func updateInput(_ id: InputID, name: String = "Edit Input", _ change: (inout Input) -> Void) {
-        edit(name) { project in
-            guard let index = project.inputs.firstIndex(where: { $0.id == id }) else { return }
-            change(&project.inputs[index])
+        edit(name) { [lengths = clipLengths] project in
+            // A clip that follows the Logbook takes the rest of its session with it (#930).
+            project.updateInStep(id, lengths: lengths, change)
         }
     }
 }

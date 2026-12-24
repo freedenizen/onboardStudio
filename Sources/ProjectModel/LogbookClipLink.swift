@@ -55,13 +55,43 @@ extension Project {
         return dataInputs.filter { $0.dataSettings?.logbookEntryID == sessionID }
     }
 
-    /// Whether a clip added now may follow the session. Not when the project has the session's data
-    /// beside clips that keep a sync of their own, as one saved before schema 19 does: following would
-    /// move that data away from them.
-    public func mayFollow(_ sessionID: UUID) -> Bool {
-        guard clips(following: sessionID).isEmpty else { return true }
-        return !dataInputs.contains { $0.dataSettings?.logbookEntryID == sessionID }
-            || !videoInputs.contains { $0.logbookClip == nil }
+    /// The clips that keep the session's data where it is by a sync of their own, so that no other clip can
+    /// take it to the Logbook's line-up: following would move the data away from them, and nobody can tell
+    /// from the file whether one was lined up with it, as in a project saved before schema 19. None once a
+    /// clip of the session follows, and none when nothing has lined the data up with anything.
+    ///
+    /// - Parameters:
+    ///   - sessionID: the session the data is of.
+    ///   - joining: the clips about to follow, which hold nothing against themselves.
+    ///   - neverPlaced: data added since the project was opened. While it is still where it was added, a
+    ///     title or an intro that was there first is not in step with it, and does not keep it (#930). For
+    ///     data that came with the file the same place says nothing: a camera's own GPS belongs there.
+    /// - Returns: those clips, in the video's order.
+    public func clipsHolding(
+        _ sessionID: UUID, against joining: Set<InputID> = [], neverPlaced: Set<InputID> = []
+    ) -> [Input] {
+        guard clips(following: sessionID).isEmpty else { return [] }
+        let data = dataInputs.filter { $0.dataSettings?.logbookEntryID == sessionID }
+        guard data.contains(where: { !neverPlaced.contains($0.id) || $0.sync != .identity }) else { return [] }
+        return videoInputs.filter { $0.logbookClip == nil && !joining.contains($0.id) }
+    }
+
+    /// Whether where this data sits is the Logbook's line-up and nothing else: the session's own file, once
+    /// a clip of the session follows.
+    public func takesSyncFromLogbook(_ dataID: InputID) -> Bool {
+        guard let entry = input(dataID)?.dataSettings?.logbookEntryID else { return false }
+        return followedSessions.contains(entry)
+    }
+
+    /// Whether where this data sits is the Logbook's to say, or goes with what is: the data of a session
+    /// that a clip here follows, another logger kept beside it, or a camera's own telemetry beside a clip
+    /// that follows. The last two have a sync to look at still, but none to work out against a clip.
+    public func followsLogbook(_ dataID: InputID) -> Bool {
+        guard let input = input(dataID), let settings = input.dataSettings else { return false }
+        let followed = Set(followedSessions)
+        if let own = settings.logbookEntryID, followed.contains(own) { return true }
+        if let joined = settings.joinedLogbookEntryID, followed.contains(joined) { return true }
+        return videoInputs.contains { $0.logbookClip != nil && input.isTelemetry(of: $0) }
     }
 
     /// Lets go of the Logbook's line-up: every sync stays as it is and is the project's own.

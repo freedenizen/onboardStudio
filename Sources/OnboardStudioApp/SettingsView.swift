@@ -117,7 +117,7 @@ struct SettingsView: View {
             }
             Section("Logbook") {
                 Toggle("Open the Logbook at launch", isOn: $openLogbookAtLaunch)
-                Toggle("Enter data files in the logbook when they are added to a video", isOn: $logbookAutoAdd)
+                Toggle("Enter files and clips in the logbook when they are added to a video", isOn: $logbookAutoAdd)
                 Text(
                     "The logbook keeps every session the app reads: where and when, the car, every lap. "
                         + "Window ▸ Logbook."

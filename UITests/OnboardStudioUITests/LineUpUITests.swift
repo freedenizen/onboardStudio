@@ -2,7 +2,7 @@ import XCTest
 
 // ci-shard: 1
 /// J4: see how a clip is lined up with its session in the Logbook, and correct it beside the picture,
-/// the traces and the map (#929).
+/// the traces and the map (#929). A video made from the session follows it (#930).
 final class LineUpUITests: OnboardStudioUITestCase {
     @MainActor
     func testAClipIsLinedUpInTheLogbook() throws {
@@ -71,6 +71,56 @@ final class LineUpUITests: OnboardStudioUITestCase {
         let clip = logbook.descendants(matching: .any).matching(identifier: "logbook.clip.test-3s.mp4").firstMatch
         XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
         expect(clip, toContain: "Lined up by hand")
+    }
+
+    /// A new video follows the Logbook's line-up (#930): a clip moved there moves here, and the video can stop
+    /// following and be asked to follow again.
+    @MainActor
+    func testANewVideoFollowsTheLogbooksLineUp() throws {
+        let logbook = try openTheClipsLineUp()
+        let place = logbook.buttons["lineUp.placeAtStart"]
+        reveal(place)
+        place.click()
+        expect(logbook.staticTexts["lineUp.start"], toRead: "Starts 0:00.000 into the session")
+        app.typeKey("1", modifierFlags: .command)
+        XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "No New Video on the session")
+        pressSplitButton(sessionNewProject)
+        XCTAssertTrue(projectWindows.firstMatch.waitForExistence(timeout: Self.timeout), "No new video")
+        let clip = sidebarInput("test-3s")
+        XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout * 2), "The clip is not in the video")
+        let video = projectWindows.firstMatch.title
+
+        // The inspector says who lines the clip up, and its button goes there.
+        clip.click()
+        let follows = app.descendants(matching: .any).matching(identifier: "sync.followsLogbook").firstMatch
+        XCTAssertTrue(follows.waitForExistence(timeout: Self.timeout), "The clip does not follow the Logbook")
+        expect(follows, toContain: "lined up by hand")
+        let lineUp = app.buttons["sync.lineUpInLogbook"]
+        reveal(lineUp)
+        lineUp.click()
+        let later = logbook.buttons["lineUp.later.second"]
+        XCTAssertTrue(later.waitForExistence(timeout: Self.timeout * 2), "The Logbook did not show the controls")
+        reveal(later)
+        later.click()
+        expect(logbook.staticTexts["lineUp.start"], toRead: "Starts 0:01.000 into the session")
+
+        // The video has moved with it, and says so.
+        menu("Window", video)
+        expectStatus(containing: "starts 1 s later in its session")
+
+        // On its own again: the Logbook's line-up is offered, not taken.
+        let stop = app.buttons["sync.stopFollowing"]
+        reveal(stop)
+        stop.click()
+        let follow = app.buttons["sync.followLogbook"]
+        XCTAssertTrue(follow.waitForExistence(timeout: Self.timeout), "Following again is not offered")
+        XCTAssertFalse(follows.exists, "The clip still follows the Logbook")
+        // The two agree, so there is nothing to ask.
+        reveal(follow)
+        follow.click()
+        XCTAssertTrue(follows.waitForExistence(timeout: Self.timeout), "The clip does not follow again")
+        menu("Edit", "Undo Follow the Logbook's Line-Up")
+        XCTAssertTrue(follow.waitForExistence(timeout: Self.timeout), "Undo did not stop following")
     }
 
     /// A session at a circuit given a clip that nothing lines up with it, as far as the controls: first

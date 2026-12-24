@@ -177,6 +177,8 @@ final class EditorModel {
     /// always was; and whether the file came from the Logbook, a session's own (#869).
     var pendingLogbook: [PendingLogbookEntry] = []
     var relinkedThroughLogbook = false
+    /// Following the Logbook's line-up (#930): EditorModel+Following.swift.
+    var following = FollowingState()
 
     // MARK: - Circuits
 
@@ -364,10 +366,8 @@ final class EditorModel {
                     }
                     // This pass first reads a file just added: what binds to it is part of adding it (#867).
                     let readsAddedFile = addedDataIsPending
-                    applyPendingAutoSync()
-                    applyPendingTrackDefinition()
-                    applyPendingDetails()
-                    enterPendingInLogbook()
+                    followLogbook()
+                    finishAddingFiles()
                     recordProjectInLogbook()
                     syncRunsToLogbook()
                     relinkThroughLogbook()
@@ -401,6 +401,7 @@ extension EditorModel {
         guard let id = pendingAutoSync, sessions[id] != nil else { return }
         pendingAutoSync = nil
         guard project.input(id)?.sync == SyncSettings() else { return }  // the user already changed it
+        guard !project.followsLogbook(id) else { return }  // the Logbook says where it is (#930)
         guard let suggestion = suggestedSync(for: id) else { return motionSyncIfClocksDisagree(id) }
         asPartOfAdding([id]) { updateInput(id, name: "Auto-Sync from Timestamps") { $0.sync = suggestion.sync } }
         statusMessage =

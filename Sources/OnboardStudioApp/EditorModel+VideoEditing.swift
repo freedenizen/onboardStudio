@@ -66,6 +66,8 @@ extension EditorModel {
                 let first = settings.clips.removeFirst()
                 settings.clips.insert(VideoClip(source: input.source), at: 0)
                 input.source = first.source
+                // Begun by another file, it is not the recording the Logbook lined up (#930).
+                settings.logbookClip = nil
             } else if settings.clips.indices.contains(index), settings.clips.indices.contains(target) {
                 settings.clips.swapAt(index, target)
             } else {
@@ -100,11 +102,18 @@ extension EditorModel {
             statusMessage = "There is no earlier clip to follow."
             return
         }
+        guard !inputsMoving(with: inputID).contains(previous.id) else {
+            statusMessage =
+                "Both clips follow the Logbook, which says how far apart they are. Stop Following the Logbook, in the "
+                + "inspector, to close the gap."
+            return
+        }
         setOffset(of: inputID, to: end, name: "Chain After Previous Clip")
     }
 
     func setOffset(of inputID: InputID, to seconds: Double, name: String = "Move Clip") {
-        let value = (max(0, seconds) * 1000).rounded() / 1000
+        // A clip that follows the Logbook takes its session with it, none of it to before the start (#930).
+        let value = (max(leastOffset(of: inputID), seconds) * 1000).rounded() / 1000
         updateInput(inputID, name: name) { $0.sync.offsetInProject = value }
     }
 
@@ -148,10 +157,7 @@ extension EditorModel {
                     ? "This GoPro clip has GPS inside it; use it, or add a RaceChrono/GPX/CSV log."
                     : "A RaceChrono export, GPX, FIT, CSV or the camera's own log.",
                 action: gopro?.hasGPMF == true && !hasData ? .useEmbedded : .addData),
-            GettingStartedStep(
-                title: "Line the data up with the clip", done: project.isDataLinedUpWithVideo,
-                detail: "Timestamps do it automatically for most files; otherwise Auto-Sync by Motion or the wizard.",
-                action: .sync),
+            lineUpStep,
             GettingStartedStep(
                 title: "Add gauges", done: hasOverlays,
                 detail: "Start from a template, then drag objects around the preview and tune them in the inspector.",
@@ -240,8 +246,8 @@ extension EditorModel {
 
 struct GettingStartedStep: Identifiable {
     enum Action {
-        case addVideo, addData, useEmbedded, sync, applyTemplate, mapAttributes, completeAttributes, checkScales
-        case export
+        case addVideo, addData, useEmbedded, sync, lineUpInLogbook, applyTemplate
+        case mapAttributes, completeAttributes, checkScales, export
     }
 
     let title: String
@@ -262,7 +268,8 @@ extension EditorModel {
     /// Targets the magnet snaps to: zero, the playhead and every other video's start and end.
     func snapTargets(excluding inputID: InputID? = nil) -> [Double] {
         var targets: [Double] = [0, currentTime]
-        for video in project.videoInputs where video.id != inputID {
+        let moving = inputID.map(inputsMoving(with:)) ?? []
+        for video in project.videoInputs where !moving.contains(video.id) {
             targets.append(video.sync.offsetInProject)
             if let end = end(of: video) { targets.append(end) }
         }
@@ -285,7 +292,9 @@ extension EditorModel {
     /// Moves the head of a video to project time `time`, keeping the picture where it was.
     func trimHead(of inputID: InputID, toProjectTime time: Double) {
         guard let video = project.input(inputID), case .video = video.kind else { return }
-        let sync = VideoTrimming.headTrimmed(video.sync, toProjectTime: time)
+        let sync =
+            video.logbookClip == nil
+            ? VideoTrimming.headTrimmed(video.sync, toProjectTime: time) : video.headTrimmedInStep(toProjectTime: time)
         updateInput(inputID, name: "Trim Clip Start") { $0.sync = sync }
     }
 

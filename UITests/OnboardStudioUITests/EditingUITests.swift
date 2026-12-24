@@ -48,23 +48,6 @@ final class TemplateUITests: OnboardStudioUITestCase {
 /// The editor's Sync panel, for a video's own line-up. The journey of lining a clip up is the
 /// Logbook's (J4, `LineUpUITests`, #929).
 final class SyncUITests: OnboardStudioUITestCase {
-    /// The video moves against the data as well, which is the right way round when the data is
-    /// trustworthy and the camera started late.
-    @MainActor
-    func testSyncPanelAlsoMovesTheVideo() throws {
-        launch()
-        addFixtureVideo()
-        addFixtureData()
-        app.buttons["toolbar.sync"].click()
-        XCTAssertTrue(app.buttons["sync.done"].waitForExistence(timeout: Self.timeout))
-        app.buttons["sync.video+1s"].click()
-
-        sidebarInput("test-3s").click()
-        let offset = app.textFields["sync.offset"]
-        XCTAssertTrue(offset.waitForExistence(timeout: Self.timeout))
-        expect(offset, toRead: "1")
-    }
-
     /// #131: nudging the video earlier than the project's start used to fail the whole compile
     /// with an AVFoundation `-11800`, because nothing can be inserted at a negative time. The part
     /// before the start is dropped instead, and the panel says how much.
@@ -83,7 +66,8 @@ final class SyncUITests: OnboardStudioUITestCase {
         expect(readout, toContain: "unused")
 
         // The project is still usable: the compile that used to fail now succeeds, so the sidebar
-        // and the timeline still respond.
+        // and the timeline still respond. The click with the panel open is also what holds #76: the
+        // panel once took the sidebar's clicks.
         sidebarInput("test-3s").click()
         let offset = app.textFields["sync.offset"]
         XCTAssertTrue(offset.waitForExistence(timeout: Self.timeout), "The window stopped responding")

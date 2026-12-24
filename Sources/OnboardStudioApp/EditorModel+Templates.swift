@@ -90,6 +90,8 @@ extension EditorModel {
                 motionSyncTask = nil
                 // A video's crop waits for the line-up of the data added with it (#867).
                 applyPendingFill()
+                // The Logbook is asked for the clip's session with the match just made (#930).
+                askForClips()
             }
             do {
                 let place = try await Task.detached(priority: .userInitiated) {
@@ -100,6 +102,9 @@ extension EditorModel {
                         })
                 }.value
                 motionSyncProgress = nil
+                following.matched = FollowingState.Matched(data: dataID, clip: video.id, place: place)
+                // The Logbook has it by now (#930).
+                guard !project.takesSyncFromLogbook(dataID) else { return }
                 guard let place, let suggestion = place.match else {
                     errorMessage = "No motion pattern in the clip matched the data."
                     return
@@ -226,6 +231,11 @@ extension EditorModel {
             case .data: OpenPanels.chooseData()
             }
         guard let url else { return }
-        updateInput(id, name: "Relink Input") { $0.source = MediaReference.make(for: url, relativeTo: fileURL) }
+        // Another recording than the Logbook's clip has no line-up there (#930).
+        let follows = isSameRecording(input, at: url)
+        updateInput(id, name: "Relink Input") {
+            $0.source = MediaReference.make(for: url, relativeTo: fileURL)
+            if !follows { $0.logbookClip = nil }
+        }
     }
 }

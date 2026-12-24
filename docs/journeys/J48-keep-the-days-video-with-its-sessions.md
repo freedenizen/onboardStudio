@@ -24,8 +24,8 @@ sent the driver back to the camera's card every time a video was made.*
 4. **New Video** on a session starts a video with its clips and its data file, laid out with
    the template the last New Video used (Classic Dash to begin with); the arrow on the button
    offers every template, or a blank video. The toolbar's **New Video** menu makes the same
-   video while the session is selected, and names the session. The data lines up with the
-   picture by the clocks, as it does when the files are added by hand.
+   video while the session is selected, and names the session. The clips and the data are lined up
+   as the Logbook has them, and follow it from then on (J4, #930).
 5. A logbook exported as files lists the clips by path; the clips are not copied.
 
 Tests: `LogbookClipsUITests.testAClipIsAssignedAndANewProjectHasVideoAndData`,

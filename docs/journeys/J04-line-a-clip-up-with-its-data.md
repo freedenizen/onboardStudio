@@ -19,10 +19,17 @@ the analysis and the day; before that it was done in a video.*
 5. **Clear Line-Up** goes back to what placed the clip before, such as the camera's clock.
 6. A session with no clip says so and offers **Show the Day**, where one is given to it.
 
-A video still has a line-up of its own in its **Sync** panel, whose nudges move the data or the clip.
+7. A video made from the session follows this line-up (#930). In the video, **Sync** (⌘Y) or **Line Up in
+   Logbook…** in the clip's inspector comes here; the nudge moves the video too, and its status line says
+   by how much. **Stop Following the Logbook** gives the video a line-up of its own, and **Follow the
+   Logbook's Line-Up…** takes it back, asking which is right when they differ.
 
-Tests: `LineUpUITests.testAClipIsLinedUpInTheLogbook`; the video's panel:
-`SyncUITests.testSyncPanelAlsoMovesTheVideo`,
+A video whose clip is not in the Logbook, or that stopped following, has the **Sync** panel, whose nudges
+move the data or the clip.
+
+Tests: `LineUpUITests.testAClipIsLinedUpInTheLogbook`,
+`LineUpUITests.testANewVideoFollowsTheLogbooksLineUp`; the video's panel:
 `SyncUITests.testNudgingTheVideoBeforeTheStartIsAllowedAndExplained`. Model: `ClipLineUpEditingTests`,
 `ClipLineUpTests`, `ClipPlacementTests`, `ClipLineUpRecordTests`, `ClipPlacingTests`,
-`TimestampSyncTests`, `MotionSyncTests`.
+`TimestampSyncTests`, `MotionSyncTests`, `SeatingTests`, `SessionLayoutTests`, `LogbookFollowingTests`,
+`LogbookClipLinkTests`.

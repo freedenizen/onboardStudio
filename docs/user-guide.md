@@ -82,10 +82,11 @@ about them before the app quits.
    speeds, the best of each marked, its clips, and at its foot what can be done with it.
 5. **New Video** — the button at the foot of the detail, or the toolbar's menu, which names the
    session it will use — opens a video with the session's data, its clips and gauges already
-   laid out, the data lined up with the clip by the clocks in the files when they have them.
+   laid out, lined up as the Logbook has them.
    ([Making a video](#3-making-a-video))
 6. **Play** (Space) and scrub the timeline to check that the gauges follow the picture; if they
-   lead or lag, open **Sync** and nudge.
+   lead or lag, press **Sync**: it opens the clip in the Logbook, where you move it into place and
+   the video follows ([A video follows the Logbook](#a-video-follows-the-logbook)).
 7. **Export Video…** (**Video ▸ Export Video…**, **⌘E**, or **Export** in the toolbar). Pick a
    range — your best lap is one choice — and a preset (1080p, 4K, vertical…), and press Export. **Upload to YouTube…** appears when it is done.
 
@@ -487,9 +488,10 @@ says what the clip goes back to, such as the camera's clock.
   several chapters is one clip and moves whole.
 - **A session with no clip** says so, and **Show the Day** goes to where one is given to it.
 
-**Coaching**'s **Watch**, the **Data** view's picture and **Find Traffic in Clips** use the same line-up. A
-video keeps a line-up of its own, set in the video with **Sync**: one already made does not move when
-you move the clip here, and a new one lines its clips up itself.
+**Coaching**'s **Watch**, the **Data** view's picture and **Find Traffic in Clips** use the same line-up,
+and so does a video made from the session: move the clip here and the video moves with it
+([A video follows the Logbook](#a-video-follows-the-logbook)). A video made before this version keeps the
+line-up it was saved with until you ask it to follow.
 
 ### Conditions and notes
 
@@ -1194,7 +1196,8 @@ all; when only one corner was held up, mark the corner instead and the rest of t
 ### Videos and the Logbook
 
 A video's first data file goes into the logbook as well (Settings ▸ Logbook turns this off):
-the status bar says so, the same file is never entered twice, nor the same session from another
+the status bar says so, a clip beside it is entered with it when it is known to belong there
+([A video follows the Logbook](#a-video-follows-the-logbook)), the same file is never entered twice, nor the same session from another
 export of it, and the video's blank car and driver are filled from what the logbook knows. A
 saved video is listed on its sessions under **Videos**, every file exported from it under
 **Exports**, both as links. A data file you have moved is found again through whichever side still
@@ -1380,6 +1383,39 @@ inspector says what it is: **Time range** shows when the log ran ("Mar 14, 2026,
 10:34:05 AM") with its **Duration** beneath, and under the start position a line gives the time of
 day it stands for and how far that is from the file's first sample — or, before anything is
 synchronized, the first sample's own number, which is the one to start from.
+
+#### A video follows the Logbook
+
+A video made with **New Video** takes the line-up of its clips from the Logbook, so you line a clip up once
+and Coaching, Analysis and every video of the session agree. Select the clip or the data file: its
+*Synchronization* section says how the Logbook lined it up.
+
+- **Line Up in Logbook…** opens the clip in the Logbook with the controls that move it
+  ([Line a clip up with its data](#line-a-clip-up-with-its-data)). The video follows at once. The **Sync**
+  button and **⌘Y** do the same in a video whose clips all follow.
+- **When the line-up changed while the video was closed**, the video takes the new one as it opens, and the
+  status line says which clip moved and by how much. That is not a step of Undo; nothing is written to the
+  file until you save. When nothing changed, the video is not marked as edited.
+- **On the timeline** the clips of one session move together, with their data: drag one and the others go
+  with it. Trimming the start of a clip, or changing its speed, keeps the data in step too. To close the gap
+  between two clips of a session, or between the halves of a clip you split, choose **Stop Following the
+  Logbook** first.
+- **Two clips that ran at the same time** start as picture in picture, the second in a corner. Clips that ran
+  one after the other each fill the frame, as far apart as they were filmed.
+- **A clip the Logbook has not lined up yet** is in the video where it was put, and says so. Line it up in
+  the Logbook and it moves into place.
+- **Stop Following the Logbook** keeps everything where it is and gives the video a line-up of its own, set
+  with **Sync** as described under [Starting from files instead](#starting-from-files-instead).
+- **Follow the Logbook's Line-Up…** is there for a clip the Logbook has with the session of the video's
+  data, such as in a video from an earlier version. When the two line-ups differ you are asked which is
+  right. **Keep This Video's Line-Up** gives it to the Logbook, so Coaching, the Analysis picture and every
+  other video that follows the session show it too. **Use the Logbook's** moves the clips and the data here.
+- **A clip you add by hand** beside a session's data joins the session in the Logbook, and follows it, when
+  the camera's own clock or a convincing match of its sound and movement puts it there. Otherwise it stays
+  with this video and is lined up with **Sync**. If another clip was lined up with the data before it, the
+  new one keeps a line-up of its own, and the status line says so. **Settings ▸ Logbook** has the switch
+  that keeps sessions and clips out of the Logbook.
+- **On a Mac without that Logbook** the video plays and exports with the line-up it was saved with.
 
 **A second logger.** An ECU or CAN logger's file has RPM, throttle and pressures but often no GPS,
 and its clock seldom agrees with the GPS logger's. Added to the video, it is asked about: answer
@@ -3295,7 +3331,7 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
   and movement; if it says the clip could not be lined up, choose **Line Up…** and move it into place.
 - **In Coaching or Analysis a clip is ahead of the data, or behind it.** In the Logbook, choose
   **Line Up…** beside the clip in the session's detail:
-  [Line a clip up with its data](#line-a-clip-up-with-its-data).
+  [Line a clip up with its data](#line-a-clip-up-with-its-data). A video made from the session follows.
 - **A session has no personal best or Trends.** It names no circuit and is listed under **No
   circuit** in the sidebar: name its day's circuit in the day's header.
 - **A line above the sessions offers Read Them Again.** Those sessions were added before a

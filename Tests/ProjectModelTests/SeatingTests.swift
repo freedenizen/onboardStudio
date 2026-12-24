@@ -142,7 +142,7 @@ struct SeatingTests {
     @Test func aHeadTrimMovesNothingElse() {
         var project = Self.seated()
         let before = project
-        let trimmed = VideoTrimming.headTrimmedInStep(project.inputs[0].sync, toProjectTime: 4)
+        let trimmed = project.inputs[0].headTrimmedInStep(toProjectTime: 4)
         #expect(trimmed == SyncSettings(startPositionInInput: 4, offsetInProject: 4))
         #expect(trimmed == VideoTrimming.headTrimmed(project.inputs[0].sync, toProjectTime: 4))
         project.seat(around: project.inputs[0].id, at: trimmed, lineUps: Self.lineUps)
@@ -153,14 +153,22 @@ struct SeatingTests {
     /// Pulled out past the first frame, the bar stops at it: `headTrimmed` moves the clip on without it.
     @Test func aHeadPulledPastTheFirstFrameStopsThere() {
         let sync = SyncSettings(startPositionInInput: 2, offsetInProject: 10, playSpeed: 2)
-        let pulled = VideoTrimming.headTrimmedInStep(sync, toProjectTime: 3)
-        #expect(pulled == SyncSettings(startPositionInInput: 0, offsetInProject: 9, playSpeed: 2))
-        #expect(VideoTrimming.headTrimmedInStep(sync, toProjectTime: 9.5).startPositionInInput == 1)
-        // One whose head is before the project begins is cut at the beginning.
-        let early = SyncSettings(offsetInProject: -3)
+        let clip = Self.clip(Self.front, "front", sync)
         #expect(
-            VideoTrimming.headTrimmedInStep(early, toProjectTime: -1)
-                == SyncSettings(startPositionInInput: 3, offsetInProject: 0))
+            clip.headTrimmedInStep(toProjectTime: 3)
+                == SyncSettings(startPositionInInput: 0, offsetInProject: 9, playSpeed: 2))
+        #expect(clip.headTrimmedInStep(toProjectTime: 9.5).startPositionInInput == 1)
+        // One whose head is before the project begins is cut at the beginning.
+        let early = Self.clip(Self.front, "front", SyncSettings(offsetInProject: -3))
+        #expect(
+            early.headTrimmedInStep(toProjectTime: -1) == SyncSettings(startPositionInInput: 3, offsetInProject: 0))
+        // And one with a trim of its own at the first frame the trim leaves.
+        let trimmed = Self.clip(
+            Self.front, "front", SyncSettings(offsetInProject: 10), trim: TrimRange(start: 4, end: nil))
+        #expect(
+            trimmed.headTrimmedInStep(toProjectTime: 2) == SyncSettings(startPositionInInput: 4, offsetInProject: 10))
+        #expect(
+            trimmed.headTrimmedInStep(toProjectTime: 12) == SyncSettings(startPositionInInput: 6, offsetInProject: 12))
     }
 
     @Test func aClipWhoseTrimHidesItsHeadIsSeatedByWhatPlays() {

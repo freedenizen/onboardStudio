@@ -259,8 +259,9 @@ struct VideoLaneView: View {
                 // `startInProject`, not the raw offset: a clip nudged before the project's start
                 // renders from zero with its head dropped, and the bar has to show that rather
                 // than hanging off the left edge claiming length it will not have.
-                let offset = live?.offset ?? video.sync.startInProject
-                let length = live?.length ?? max(0, (editor.end(of: video) ?? offset) - offset)
+                let offset = live?.offset ?? carriedStart(of: video) ?? video.sync.startInProject
+                let start = video.sync.startInProject
+                let length = live?.length ?? max(0, (editor.end(of: video) ?? start) - start)
                 let selected = editor.selectedInputID == video.id && editor.selectedObjectID == nil
                 bar(
                     video, selected: selected, width: max(length * pixelsPerSecond - 2, 6),
@@ -273,6 +274,15 @@ struct VideoLaneView: View {
             PlayheadLine(editor: editor, height: height) { min($0, duration) * pixelsPerSecond }
         }
         .frame(width: width, height: height)
+    }
+
+    /// Where a clip is while another of its session is dragged: they follow the Logbook, and move together
+    /// (#930).
+    private func carriedStart(of video: Input) -> Double? {
+        guard let drag, drag.edge == .body, drag.id != video.id, let dragged = editor.project.input(drag.id),
+            editor.inputsMoving(with: drag.id).contains(video.id)
+        else { return nil }
+        return max(0, video.sync.offsetInProject + drag.offset - dragged.sync.offsetInProject)
     }
 
     private func bar(_ video: Input, selected: Bool, width: CGFloat, pixelsPerSecond: CGFloat) -> some View {
@@ -338,7 +348,7 @@ struct VideoLaneView: View {
                 let delta = value.translation.width / pixelsPerSecond
                 switch edge {
                 case .body:
-                    let raw = max(0, start + delta)
+                    let raw = max(editor.leastOffset(of: video.id), start + delta)
                     drag = Drag(
                         id: video.id, edge: .body,
                         offset: editor.snappedSpan(start: raw, length: length, excluding: video.id), length: length)

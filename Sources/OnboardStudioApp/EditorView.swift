@@ -86,6 +86,7 @@ struct EditorView: View {
         }
         .focusedSceneValue(\.editor, editor)
         .background(EditorWindowLink(editor: editor))
+        .background(LogbookFollower(editor: editor))
         .sheet(isPresented: $editor.showExport) { ExportSheet(editor: editor) }
         .sheet(item: $editor.clipRequest) { request in VerticalClipSheet(editor: editor, request: request) }
         .sheet(isPresented: $editor.showDebrief) { DebriefSheet(editor: editor) }
@@ -165,8 +166,8 @@ struct EditorView: View {
     }
 
     /// A session opened from the logbook (#347, #394, #396): the template, its clips, then its
-    /// data file into the fresh project, so the clock sync lines them up as it would; then what
-    /// the request asked to see.
+    /// data file into the fresh project, lined up as the Logbook has them; then what the
+    /// request asked to see.
     @MainActor
     static func openFromLogbook(into editor: EditorModel, openWindow: OpenWindowAction) {
         guard let request = PendingLogbookOpen.shared.request, editor.project.inputs.isEmpty else { return }
@@ -176,8 +177,9 @@ struct EditorView: View {
         if let template = request.template, editor.project.displayObjects.isEmpty { editor.apply(template) }
         // The clips and the file are one addition: what follows from the file is part of it (#867).
         editor.addingFiles {
-            if !request.clips.isEmpty { editor.addVideos(at: request.clips) }
-            if let url = request.entry.resolveFile() { editor.addData(at: url, fromLogbook: true) }
+            // They follow the Logbook's line-up from the start (#930).
+            if !request.clips.isEmpty { editor.addClips(request.clips, ofSession: request.entry.id) }
+            if let url = request.entry.resolveFile() { editor.addSessionData(at: url, entryID: request.entry.id) }
         }
         // Adding a data file selects it, for whoever added it by hand. Here nobody did: a first
         // project opened on Start position in file, Offset in project and Play speed (#668). With
@@ -197,6 +199,7 @@ struct EditorView: View {
 
 struct EditorToolbar: ToolbarContent {
     let editor: EditorModel
+    @Environment(\.openWindow) private var openWindow
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .primaryAction) {
@@ -240,11 +243,14 @@ struct EditorToolbar: ToolbarContent {
             .accessibilityIdentifier("toolbar.layout")
             .disabled(editor.project.videoInputs.isEmpty)
             Button {
-                editor.showSyncWizard = true
+                LineUpInLogbookButton.synchronize(editor, openWindow)
             } label: {
                 Label("Sync", systemImage: "arrow.left.arrow.right")
             }
-            .help("Line the data up with the clip (⌘Y)")
+            .help(
+                editor.isLinedUpInLogbook
+                    ? "Line the clip up with its session in the Logbook (⌘Y)" : "Line the data up with the clip (⌘Y)"
+            )
             .accessibilityIdentifier("toolbar.sync")
             .disabled(editor.project.dataInputs.isEmpty || editor.project.videoInputs.isEmpty)
             Button {
