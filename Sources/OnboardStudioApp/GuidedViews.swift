@@ -280,7 +280,7 @@ struct ShortcutsView: View {
                 ("⌘I", "Add clip"), ("⇧⌘I", "Add camera (new lane)"), ("⇧⌘D", "Add data file"),
                 ("⌘Y", "Synchronize with clip"), ("⌥⌘A", "Map attributes, for the selected data file"),
                 ("⌃⌘I", "Show the video's details in the inspector"), ("⌥⌘I", "Show / hide the inspector"),
-                ("⌘E", "Export video"), ("⇧⌘E", "Export a lap as a vertical clip"),
+                ("⌘E", "Export video"), ("⇧⌘E", "Export a lap as a vertical video"),
                 ("⌥⌘L", "Show activity: everything the status line has said"), ("⌘Z / ⇧⌘Z", "Undo / redo"),
             ])),
         KeyGroup(

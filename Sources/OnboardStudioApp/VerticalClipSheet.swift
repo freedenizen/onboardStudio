@@ -4,7 +4,7 @@ import ProjectModel
 import SwiftUI
 import TelemetryKit
 
-/// One stretch of the project to export as a phone clip (#151).
+/// One stretch of the project to export as a video for a phone (#151).
 struct ClipRequest: Identifiable {
     let id = UUID()
     /// "Lap 7" or a marker's name: what the clip is of, and what its file is called after.
@@ -14,11 +14,11 @@ struct ClipRequest: Identifiable {
 }
 
 extension EditorModel {
-    /// Video ▸ Export Lap as Vertical Clip…: the lap at the playhead.
+    /// Video ▸ Export Lap as Vertical Video…: the lap at the playhead.
     func requestLapClip() {
         guard canExport else { return }
         guard let loaded, let lap = ProjectCompiler.lap(at: currentTime, in: loaded, duration: duration) else {
-            statusMessage = "Put the playhead in a lap to export it as a clip."
+            statusMessage = "Put the playhead in a lap to export it as a video."
             return
         }
         clipRequest = ClipRequest(title: lap.title, start: lap.range.lowerBound, end: lap.range.upperBound)
@@ -38,7 +38,7 @@ extension EditorModel {
     }
 }
 
-/// Exports one lap or range as a 9:16 clip laid out by the Social template, in one step: the
+/// Exports one lap or range as a 9:16 video laid out by the Social template, in one step: the
 /// project itself is not touched (#151).
 struct VerticalClipSheet: View {
     @Bindable var editor: EditorModel
@@ -53,7 +53,7 @@ struct VerticalClipSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Export \(request.title) as a Vertical Clip").font(.title2)
+            Text("Export \(request.title) as a Vertical Video").font(.title2)
             HStack(alignment: .top, spacing: 16) {
                 TemplatePicture(template: ProjectTemplate.social, width: 90)
                     .frame(width: 90, height: 160)
@@ -132,7 +132,7 @@ struct VerticalClipSheet: View {
                 try Task.checkCancellation()
                 finishedURL = url
                 editor.recordExportInLogbook(url)
-                editor.statusMessage = "Exported \(request.title) as a vertical clip."
+                editor.statusMessage = "Exported \(request.title) as a vertical video."
             } catch is CancellationError {
                 cancelled = true
                 progress = nil

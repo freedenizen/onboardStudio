@@ -346,7 +346,7 @@ struct DataReadingLine: View {
     }
 }
 
-/// The lines of Add Object, in the toolbar's menu and in the Project menu's: every template, the
+/// The lines of Add Object, in the toolbar's menu and in the Video menu's: every template, the
 /// delta bars on one line and the lights on another (`DisplayObject.templateMenu`).
 struct AddObjectMenuItems: View {
     let editor: EditorModel?

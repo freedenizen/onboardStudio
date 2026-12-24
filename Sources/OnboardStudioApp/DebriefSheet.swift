@@ -40,14 +40,14 @@ struct DebriefSheet: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(
                         "One video: a title card with the session's numbers, the corners that cost the most "
-                            + "against the coaching reference as clips in this video's layout, and a closing "
+                            + "against the coaching reference, each in this video's layout, and a closing "
                             + "card with what to try next session."
                     )
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     if !hasCallout {
                         Text(
                             "Tip: Video ▸ Apply Template ▸ Coaching Debrief puts the Corner Callout and the "
-                                + "following track map on the clips."
+                                + "following track map on the corners."
                         )
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }

@@ -48,7 +48,7 @@ struct CoachingWindow: View {
                 CoachingContent(source: ProjectCoachingSource(editor: editor))
                     .id(ObjectIdentifier(editor))
                     // The menu bar reaches this document from here too: Edit ▸ Undo names and takes
-                    // back the last edit, and the Project menu's items apply to it.
+                    // back the last edit, and the Video menu's items apply to it.
                     .focusedSceneValue(\.editor, editor)
                     .background(DocumentWindowTag())
             } else {

@@ -77,7 +77,7 @@ struct LogbookCommands: Commands {
         CommandGroup(after: .importExport) {
             // A whole day's files into the logbook, from wherever the user is: on the day chosen in
             // the Logbook, else each on the day its date and circuit say (#346, #450). It lives in
-            // File with the other things that bring files in; the Project menu is full (#375).
+            // File with the other things that bring files in; the Video menu is full (#375).
             Button("Add Files to Logbook…", action: addFiles)
         }
         CommandGroup(after: .importExport) {

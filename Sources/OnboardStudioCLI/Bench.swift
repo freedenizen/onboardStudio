@@ -123,7 +123,7 @@ struct Bench: AsyncParsableCommand {
         func number(_ key: String) -> Double { report[key] as? Double ?? 0 }
         let width = report["width"] as? Int ?? 0
         let height = report["height"] as? Int ?? 0
-        print("Project:   \(url.lastPathComponent)  \(width)x\(height), \(overlays) overlays")
+        print("Video:     \(url.lastPathComponent)  \(width)x\(height), \(overlays) overlays")
         let average = number("overlayMsPerFrame")
         print(
             "Overlays:  \(fmt(average)) ms/frame average, \(fmt(number("overlayWorstMs"))) ms worst → "

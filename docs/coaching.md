@@ -503,7 +503,7 @@ window does, and its choices live in `Project.coaching`, so they come back on re
 change is one undo step ("Change Coaching Lap", "Change Coaching Reference"). Edit ▸ Undo works
 from the window: a separate window has its own, empty undo manager, so the window registers itself
 (`DocumentWindowTag`) and `UndoMenuState` names and performs the document's undo while it is key;
-the editor is published to the menu bar from the window too, so the Project menu applies.
+the editor is published to the menu bar from the window too, so the Video menu applies.
 
 Without a choice the lap read is the lap at the playhead when it is complete and not the
 reference, else the quickest lap that is not the reference. Units follow the app's speed unit:
@@ -534,7 +534,7 @@ app gives no corner advice as sure there, and how much road was left is less sur
 
 *Compare in Video*
 calls the existing Compare Laps with the corner's span as the range (one undo step, "Compare
-Laps"), so the export is the corner's clip; it is offered only when the reference is a real lap
+Laps"), so the export is the corner's video; it is offered only when the reference is a real lap
 with a camera, because a rolling or spliced lap has no single picture until #328.
 
 A window rather than an inspector section because a corner table needs width and the inspector is a
@@ -597,7 +597,7 @@ Compare in Video now offers it for those references.
 **Compare Corners** (#326, `MediaKit/CornerExports.swift`): `ExportRange.eachCorner` writes one
 file per corner of the coaching lap, each from two seconds before its brake point to two seconds
 after it, in the project's own layout — so with Compare Laps and a Corner Callout it is the
-side-by-side corner clip with the note on it. The corners come from the coaching track (read at
+side-by-side corner with the note on it. The corners come from the coaching track (read at
 compile when the range asks for it, or on demand for the sheet's preview of the files).
 
 **Slowed braking and a held sight picture** (#360, on the retimes of #442):

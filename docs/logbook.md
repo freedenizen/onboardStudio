@@ -395,7 +395,7 @@ recorded on its entries' `projects` after each compile and when it is saved
 `fileURL` is where the window was opened from, and stays `nil` for a video saved since). Until
 #667 it was recorded only as a data file was entered, so a video made from a session — new, with
 no place yet — was listed on no session however it was saved afterwards. Every finished export
-(the sheet, the vertical clip, the debrief) goes on `exports`. Relinking runs once per load: an input whose file is
+(the sheet, the vertical video, the debrief) goes on `exports`. Relinking runs once per load: an input whose file is
 missing takes the entry's bookmark's place as an undoable *Relink Data File*; an entry whose path
 is stale while the video's is good learns the new one.
 

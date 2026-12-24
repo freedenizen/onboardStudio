@@ -1974,8 +1974,8 @@ until you turn them on, and the inspector says so if the card's data file is not
 above it, and the lap timer, speedometer and track map below.
 
 To share one lap without re-laying your video, put the playhead in it and choose **Video ▸
-Export Lap as Vertical Clip…** (⇧⌘E), or right-click a marker in the sidebar and choose **Export as
-Vertical Clip…** — a range marker exports its own range, a point marker the lap it falls in. The
+Export Lap as Vertical Video…** (⇧⌘E), or right-click a marker in the sidebar and choose **Export as
+Vertical Video…** — a range marker exports its own range, a point marker the lap it falls in. The
 sheet shows the stretch it will export; **Export…** writes `<video> – Lap 7 (vertical).mp4` at
 1080 × 1920, laid out by the Social template, with your video's channels, units, font, frame rate
 and codec. The video itself is left exactly as it was. When it finishes, **Reveal in Finder** or
@@ -2403,14 +2403,14 @@ percentage you set. The sheet says which files it will write before you start, a
 covers them all. From the command line: `onboard render --project X --laps each --out <folder>`,
 with `--include-partial-laps` and `--skip-slower-than 10`.
 
-**Every corner, one file each** writes a clip per corner of the coaching lap (the lap chosen in
+**Every corner, one file each** writes a video per corner of the coaching lap (the lap chosen in
 Video ▸ Coaching…, else the lap being compared), each from two seconds before the brake point to
 two seconds after the corner, named *Video – Turn 4*; **Only corners that lost time** keeps the
 corners where time went against the reference, biggest loss first. With a Compare Laps layout and
 a Corner Callout in the video that is a corner-by-corner debrief, one file per corner, from one
 Export. On the command line: `onboard render --project X --out folder --corners all|opportunities`.
 
-Two options make a corner clip teach more. **Slow the braking zone** plays each corner from its
+Two options make a corner's video teach more. **Slow the braking zone** plays each corner from its
 brake point to its slowest point at 50% (or 25% or 75%), and **Hold where the reference braked**
 freezes the whole frame for a second (or half a second up to three) when your lap reaches the spot
 where the reference lap braked: the sight picture of where to brake. The picture and every gauge,
@@ -2537,7 +2537,7 @@ minimum and exit speed, where the slowest point fell, throttle pick-up, full thr
 peak lateral G, time in corner) with where each reading came from, and the two lines through the
 corner drawn from GPS with the brake points and slowest points marked. **Compare in Video**, beside
 the corner's name, lays the video out as Compare Laps does, with both laps' pictures, over that corner only: the
-playhead goes to the brake point and the export range is the corner, so one export is the clip.
+playhead goes to the brake point and the export range is the corner, so one export is the corner's video.
 It is offered when the reference is a real lap with a camera; the rolling and spliced laps are
 data only.
 
@@ -2706,20 +2706,20 @@ lap you have already driven in pieces, watched as one.
 **Export Coaching Debrief…** (Video menu) writes the session as one short video to watch
 before the next one: a title card with the track, the day, the best lap, the optimal lap and the
 fastest rolling lap; then the corners of the coaching lap that cost the most against the reference
-(three at first; **Corners** sets how many), biggest loss first, each as a clip in your video's
-own layout from two seconds before the brake point to two seconds after the corner; then a closing
+(three at first; **Corners** sets how many), biggest loss first, each in your video's own
+layout from two seconds before the brake point to two seconds after the corner; then a closing
 card, *Next session, try…*, with one thing to try per corner from the Coaching window's notes. The
 sheet lists the pieces and the running time before you start; one progress bar covers them all,
 and the pieces are joined into `<video> – Coaching Debrief.mp4` in the video's size and codec.
-**Video ▸ Apply Template ▸ Coaching Debrief** gives the clips a Corner Callout, a track map that
+**Video ▸ Apply Template ▸ Coaching Debrief** gives the corners a Corner Callout, a track map that
 follows the corner with the reference line and both brake points, the lap timer, the delta and the
 speed; a Compare Laps layout gives them both laps' pictures. **Read the notes aloud** has the
-system voice read the title card, each corner's headline and what to try over its clip, and the
+system voice read the title card, each corner's headline and what to try over its picture, and the
 plan on the closing card; the cards stay up as long as the words take and the clips' own sound
 comes down while the voice speaks. The video itself is not changed. From the command line:
 `onboard render --project X --out debrief.mp4 --debrief` (`--narrate` for the voice).
 
-For a clip of every corner instead, slowed through the braking zone and holding the sight picture
+For a video of every corner instead, slowed through the braking zone and holding the sight picture
 where the reference braked, use **Every corner, one file each** in the export sheet
 ([Exporting and sharing](#exporting-and-sharing)).
 

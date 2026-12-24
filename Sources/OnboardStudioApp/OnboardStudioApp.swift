@@ -329,7 +329,7 @@ struct EditorCommands: Commands {
                 )
                 .disabled(editor?.canExport == false)
                 // One lap, laid out for a phone, in one step (#151).
-                Button("Export Lap as Vertical Clip…") { editor?.requestLapClip() }
+                Button("Export Lap as Vertical Video…") { editor?.requestLapClip() }
                     .keyboardShortcut("e", modifiers: [.command, .shift], when: live)
                     .disabled(
                         editor?.project.videoInputs.isEmpty != false || editor?.project.dataInputs.isEmpty != false

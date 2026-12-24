@@ -25,7 +25,7 @@ final class JourneyUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.staticTexts["Laps"].exists)
         XCTAssertTrue(app.staticTexts["Lap 1"].exists, "Lap list from the file's lap tags")
 
-        // 3. Gauges: the template from the Project menu (the checklist offers the same).
+        // 3. Gauges: the template from the Video menu (the checklist offers the same).
         menu("Video", "Apply Template", "Classic Dash")
         for label in ["Speed", "RPM", "Map", "G", "Lap", "Best", "Gear", "Camera"] {
             XCTAssertTrue(sidebarObject(label).waitForExistence(timeout: Self.timeout), "Template object “\(label)”")

@@ -197,7 +197,7 @@ summary; a next-session plan carried to the circuit. These remain Onboard Studio
 | Niche | Theoretical / optimal lap | Yes — *Optimal* on the Sector Times panel, and in the data inspector |
 | Emerging | Video stabilisation of helmet or chest footage | Yes — from GoPro's motion data, from the picture's own movement, or with a user-installed Gyroflow, keeping telemetry and sync (#140) |
 | Emerging | After-session coaching: corners ranked by time lost, with what to change | Yes — the Coaching window and `onboard coach` (#321, #320): phases, brake point, minimum speed, throttle, consistency, against the best lap, the fastest rolling lap, the spliced optimal lap or another driver's lap; see `docs/coaching.md` |
-| Emerging | Vertical / social export with stat cards | Yes — a Stat Card object, a Social (9:16) template, and one lap or marker exported as a vertical clip in one action (#151) |
+| Emerging | Vertical / social export with stat cards | Yes — a Stat Card object, a Social (9:16) template, and one lap or marker exported as a vertical video in one action (#151) |
 
 ## Candidate work
 
@@ -222,7 +222,7 @@ Originally ranked by breadth of evidence, not by effort. Where each item stands 
 7. **Projected lap time** — the Timer's *Projected lap* and the `projectedLap` channel: the compared
    lap's time plus the position-based delta (#155, v0.26.0).
 8. **Social export: stat cards and clip extraction** — the Stat Card object, the Social (9:16)
-   template, and Export Lap as Vertical Clip (#151, v0.25.0).
+   template, and Export Lap as Vertical Video (#151, v0.25.0).
 9. **Graph X-Y axis against an arbitrary channel** — *Another channel (X-Y)* on the graph, and the
    playhead moved off the right edge of time and distance graphs so the future shows (#156, v0.26.0).
 

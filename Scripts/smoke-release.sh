@@ -36,7 +36,7 @@ cli() {
   [[ "$after" == "$before" ]] || fail "adding the folder again changed $before sessions to $after"
   grep -q 'already in the logbook' <<< "$second" || fail "no session was said to be there already:"$'\n'"$second"
   # The clip's line is the lookup that read freed memory (#653).
-  grep -q 'video already on the day' <<< "$second" || fail "no clip was said to be there already:"$'\n'"$second"
+  grep -q 'clip already on the day' <<< "$second" || fail "no clip was said to be there already:"$'\n'"$second"
   echo "Release onboard: $before sessions added, and all of them known the second time"
 }
 

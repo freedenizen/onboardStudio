@@ -76,7 +76,7 @@ struct Render: AsyncParsableCommand {
         name: .long,
         help: """
             Write the coaching debrief as one video (--project only): a title card, the corners of the coaching lap \
-            that lost the most time as clips in the video's layout, and a closing card with what to try next.
+            that lost the most time, each in the video's layout, and a closing card with what to try next.
             """)
     var debrief = false
 
@@ -174,7 +174,7 @@ struct Render: AsyncParsableCommand {
             let encoding = "\(settings.codec.rawValue) \(settings.videoBitrate / 1000) kbit/s"
             print("Output:   \(outputURL.lastPathComponent)  \(outputSize), \(encoding)")
             let rangeText = exportRange.map { ", exporting \(fmt($0.lowerBound))–\(fmt($0.upperBound)) s" } ?? ""
-            print("Project:  \(fmt(compiled.duration)) s\(rangeText)")
+            print("Video:    \(fmt(compiled.duration)) s\(rangeText)")
         }
 
         if let debriefPlan {
@@ -342,7 +342,7 @@ extension Render {
         if !json {
             let objects = loaded.project.displayObjects.map(\.kind.typeName).joined(separator: ", ")
             let counts = "\(loaded.project.inputs.count) inputs, \(loaded.sessions.count) data sessions"
-            print("Project:  \(counts); objects: \(objects)")
+            print("Video:    \(counts); objects: \(objects)")
         }
         return LoadedForRender(
             compiled: compiled, settings: settings, range: exportRange, batch: batch,

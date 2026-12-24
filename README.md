@@ -68,7 +68,7 @@ from your camera, driven by the data your logger recorded.
   visit or another driver's lap — what happened in which phase, what to try, a plan for next time,
   and the corner played back on video ([coaching](docs/coaching.md)).
 - Replay: your laps and your past sessions raced against each other in 3D on the circuit.
-- Export up to 4K, every lap as its own file, a vertical clip for phones, or the overlays alone on
+- Export up to 4K, every lap as its own file, a vertical video for phones, or the overlays alone on
   a transparent background for Final Cut or Premiere; upload straight to YouTube.
 
 **A Mac app**

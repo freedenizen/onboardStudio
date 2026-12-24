@@ -52,7 +52,7 @@ final class EditorModel {
     var pictureTool: PictureTool? { didSet { if pictureTool != oldValue { scheduleCompile() } } }
     /// What the open tool had when it was opened, which Cancel restores and Done's undo returns to.
     var pictureToolEntry: PictureToolEntry?
-    /// A lap or range to export as a phone clip; the sheet is open while this is set (#151).
+    /// A lap or range to export as a video for a phone; the sheet is open while this is set (#151).
     var clipRequest: ClipRequest?
     /// Files and folders being entered in the logbook; the sheet is open while this is set (#346).
     var trackDayRequest: TrackDayRequest?

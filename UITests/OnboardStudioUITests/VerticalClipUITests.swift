@@ -12,15 +12,15 @@ final class VerticalClipUITests: OnboardStudioUITestCase {
         let folder = Self.exportDirectory
         let before = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
 
-        menu("Video", "Export Lap as Vertical Clip…")
+        menu("Video", "Export Lap as Vertical Video…")
         let range = app.staticTexts["clip.range"]
-        XCTAssertTrue(range.waitForExistence(timeout: Self.timeout), "No vertical clip sheet")
+        XCTAssertTrue(range.waitForExistence(timeout: Self.timeout), "No vertical video sheet")
         app.buttons["clip.export"].click()
         XCTAssertTrue(app.buttons["clip.reveal"].waitForExistence(timeout: 90), "The clip did not finish")
 
         let written = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
             .subtracting(before).filter { $0.hasSuffix("(vertical).mp4") }
-        let name = try XCTUnwrap(written.first, "No vertical clip in \(folder.path)")
+        let name = try XCTUnwrap(written.first, "No vertical video in \(folder.path)")
         let url = folder.appending(path: name)
         defer { try? FileManager.default.removeItem(at: url) }
         XCTAssertTrue(name.contains("Lap"), "The file is not named for its lap: \(name)")

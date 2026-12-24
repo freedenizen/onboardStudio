@@ -16,7 +16,7 @@ the M14 audit. ✅ done, ◐ partial, ❌ not implemented.
 | Clip stabilisation | ✅ | Not in RaceRender. From the camera's motion data (GoPro HERO8+ CORI), from the picture's own movement (any camera), or with a user-installed Gyroflow, whose steadied picture replaces the recording's while telemetry and sync stay with the recording |
 | Audio volume / balance / channel select | ✅ | |
 | Play speed, start position, offset in video | ✅ | `SyncSettings` |
-| Slow motion and freeze frame over part of the video | ✅ | Not in RaceRender, which has one play speed per input. A speed for In to Out and a hold at the playhead (#443), the overlays slowed and held with the picture; corner clips slow their braking zone and hold where the reference braked (#360) |
+| Slow motion and freeze frame over part of the video | ✅ | Not in RaceRender, which has one play speed per input. A speed for In to Out and a hold at the playhead (#443), the overlays slowed and held with the picture; corner exports slow their braking zone and hold where the reference braked (#360) |
 | Containers AVFoundation cannot open (MTS, AVI, MKV) | ✅ | Converted with ffmpeg when installed |
 
 ## Data input
@@ -87,7 +87,7 @@ the M14 audit. ✅ done, ◐ partial, ❌ not implemented.
 | Shifting a segment moves later ones | ✅ | |
 | Camera switching, PIP, split, quad | ✅ | Layout presets |
 | Two laps side by side | ✅ | Not in RaceRender: **Compare Laps** retimes the second lap's clip to stay level by distance, from one session or two, with the delta between them |
-| Coaching | ✅ | Not in RaceRender: **Video ▸ Coaching…** reads a lap against the best lap, the fastest rolling lap, the spliced optimal lap, another lap or another file's lap — corners ranked by time lost, the phase, what happened and what to try; `onboard coach` on the command line; **Export Coaching Debrief…** writes the session as one video of cards and corner clips; **Export Coaching Sheet** writes the debrief as a one-page PDF or Markdown |
+| Coaching | ✅ | Not in RaceRender: **Video ▸ Coaching…** reads a lap against the best lap, the fastest rolling lap, the spliced optimal lap, another lap or another file's lap — corners ranked by time lost, the phase, what happened and what to try; `onboard coach` on the command line; **Export Coaching Debrief…** writes the session as one video of cards and corners; **Export Coaching Sheet** writes the debrief as a one-page PDF or Markdown |
 | Laps that don't count | ➕ | Not in RaceRender: a lap left out in the Logbook or the Coaching window for traffic, a flag or an off is never the best, optimal or rolling lap, nor in the consistency, personal bests or Trends; the Logbook names the laps the optimal lap is spliced from. The video still counts every lap |
 
 ## Output
