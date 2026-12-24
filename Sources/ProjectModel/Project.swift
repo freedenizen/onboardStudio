@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 18
+    public static let currentSchemaVersion = 19
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -392,6 +392,12 @@ public struct Project: Hashable, Codable, Sendable {
             for index in displayObjects.indices { displayObjects[index].kind.pinTrackMapWithoutRoad() }
             onEveryDataInput { $0.trackEdges = nil }
             schemaVersion = 18
+        }
+        if schemaVersion < 19 {
+            // 18 → 19 (#930): every clip and data file had a sync of the project's own, whatever the
+            // Logbook said of the same clip.
+            for index in inputs.indices { inputs[index].logbookClip = nil }
+            schemaVersion = 19
         }
     }
 

@@ -73,6 +73,9 @@ public struct VideoInputSettings: Hashable, Codable, Sendable {
     public var clips: [VideoClip]
     /// Steadying the picture (#262). Absent in files saved before it, which is off: as recorded.
     public var stabilisation: StabilisationSettings
+    /// The Logbook clip this is, when its line-up with its session is the Logbook's (#930); `nil` for one
+    /// that keeps its own `sync`, as every clip did before schema 19.
+    public var logbookClip: LogbookClipLink?
 
     public init(
         trim: TrimRange = .none,
@@ -103,6 +106,7 @@ public struct VideoInputSettings: Hashable, Codable, Sendable {
     // Older documents lack the picture/audio fields; decode them as neutral.
     private enum CodingKeys: String, CodingKey {
         case trim, includeAudio, rotation, mirror, crop, color, chromaKey, audio, lens, clips, stabilisation
+        case logbookClip
     }
 
     public init(from decoder: any Decoder) throws {
@@ -118,6 +122,8 @@ public struct VideoInputSettings: Hashable, Codable, Sendable {
         lens = try c.decodeIfPresent(LensSettings.self, forKey: .lens) ?? .none
         clips = try c.decodeIfPresent([VideoClip].self, forKey: .clips) ?? []
         stabilisation = try c.decodeIfPresent(StabilisationSettings.self, forKey: .stabilisation) ?? .off
+        // Absent for a clip with a sync of its own. A damaged one is none: the clip plays where the file says.
+        logbookClip = try? c.decodeIfPresent(LogbookClipLink.self, forKey: .logbookClip)
     }
 }
 

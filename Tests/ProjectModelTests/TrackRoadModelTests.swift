@@ -34,7 +34,7 @@ struct TrackRoadModelTests {
 
     @Test func theRoadAndTheEdgesAreKept() throws {
         let opened = try Project.decode(try Self.project().encoded())
-        #expect(opened.schemaVersion == 18 && Project.currentSchemaVersion == 18)
+        #expect(opened.schemaVersion == Project.currentSchemaVersion && Project.currentSchemaVersion >= 18)
         let params = try #require(Self.map(opened.displayObjects.first?.kind))
         #expect(params == Self.map(Self.project().displayObjects.first?.kind))
         #expect(params.showRoad && params.roadLeastWidth == 9)
@@ -53,7 +53,7 @@ struct TrackRoadModelTests {
             try JSONSerialization.jsonObject(with: try Self.project().encoded()) as? [String: Any])
         root["schemaVersion"] = 17
         let opened = try Project.decode(try JSONSerialization.data(withJSONObject: root))
-        #expect(opened.schemaVersion == 18)
+        #expect(opened.schemaVersion == Project.currentSchemaVersion)
         #expect(Self.map(opened.displayObjects.first?.kind)?.showRoad == false)
         #expect(opened.dataInputs.first?.dataSettings?.trackEdges == nil)
         #expect(opened.dataInputs.first?.dataSettings?.circuitID == "Q1", "nothing else is changed")
