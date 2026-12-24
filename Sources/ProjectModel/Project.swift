@@ -413,9 +413,9 @@ public enum ProjectError: Error, Equatable, CustomStringConvertible {
     public var description: String {
         switch self {
         case .unsupportedSchemaVersion(let version):
-            "This project was saved by a newer version of Onboard Studio (schema \(version))."
-        case .notAProject(let path): "\(path) is not an Onboard Studio project."
-        case .missingInput(let id): "The project references an input that does not exist (\(id))."
+            "This video was saved by a newer version of Onboard Studio (schema \(version))."
+        case .notAProject(let path): "\(path) is not an Onboard Studio video."
+        case .missingInput(let id): "The video uses an input that does not exist (\(id))."
         }
     }
 }

@@ -2,10 +2,10 @@
 *Source: #111, #89, #191, #192 — attributes are the app's words for what a value means, and every
 logger names its channels differently.*
 
-1. Add a data file, select it and choose **Project ▸ Map Attributes…** (⌥⌘A) or **Map
+1. Add a data file, select it and choose **Video ▸ Map Attributes…** (⌥⌘A) or **Map
    Attributes…** in its inspector. The window opens on that file and lists one row per
    attribute, not per column, so nothing in it depends on which logger wrote the file.
-2. The sidebar chooses the level: all projects, this project, or this input.
+2. The sidebar chooses the level: all videos, this video, or this input.
 3. A row nobody has touched still says which column feeds it — the placeholder reads
    `Automatic (speed)` — so it is clear what the importer matched.
 4. Point **Brake pressure (front)** at the `brake_pressure_front` column by typing into *From*,

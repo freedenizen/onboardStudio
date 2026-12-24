@@ -5,7 +5,7 @@ import TelemetryKit
 
 /// Where a recording sits on the clock of the session it filmed (#928): the one routine behind the
 /// Logbook's line-up and the editor's, which used to be two and could give two answers for one
-/// clip. The clocks are asked first; when they disagree, or one side has none, the video's sound or
+/// clip. The clocks are asked first; when they disagree, or one side has none, the clip's sound or
 /// picture motion is matched against the log's speed (`MotionSync`).
 ///
 /// The editor takes the two steps one at a time — a driver can ask for either — and applies a weak
@@ -14,9 +14,9 @@ import TelemetryKit
 public enum ClipPlacing {
     /// How a place was reached.
     public enum How: Sendable, Equatable {
-        /// By the clocks, with where the video's came from.
+        /// By the clocks, with where the clip's came from.
         case clock(String)
-        /// By the video's sound or picture motion.
+        /// By the clip's sound or picture motion.
         case motion(MotionSync.Suggestion)
         /// The driver had set it already.
         case byHand
@@ -25,18 +25,18 @@ public enum ClipPlacing {
     public struct Place: Sendable, Equatable {
         /// The session's own seconds at the recording's first frame.
         public let sessionTime: Double
-        /// The same as the editor keeps it: the data's sync, following the video's own.
+        /// The same as the editor keeps it: the data's sync, following the clip's own.
         public let sync: SyncSettings
         public let how: How
 
-        /// The video's clock, when the clocks placed it.
+        /// The clip's clock, when the clocks placed it.
         public var clock: String? { if case .clock(let name) = how { name } else { nil } }
-        /// The match, when the video's sound or movement placed it.
+        /// The match, when the clip's sound or movement placed it.
         public var match: MotionSync.Suggestion? { if case .motion(let match) = how { match } else { nil } }
         /// Sure enough to keep without the driver looking: anything but a weak match.
         public var isConvincing: Bool { match?.isConvincing ?? true }
 
-        /// What the Logbook keeps with the clip: a line-up worked out from the video, and only that.
+        /// What the Logbook keeps with the clip: a line-up worked out from the clip, and only that.
         /// `nil` for a place the clocks or the driver gave: the clip has those itself, and kept here
         /// it would be reported as lined up by its sound and movement.
         public func lineUpToKeep(withSession id: UUID) -> ClipRecord.LineUp? {
@@ -48,13 +48,13 @@ public enum ClipPlacing {
     /// How placing a clip of the Logbook went.
     public enum Outcome: Sendable, Equatable {
         case placed(Place)
-        /// Neither the clocks nor anything in the video places it well enough to trust.
+        /// Neither the clocks nor anything in the clip places it well enough to trust.
         case noMatch
         /// The clip's file is not where it was.
         case fileMissing
     }
 
-    /// A motion match of the video at `url`, `duration` seconds long, against `session`; what
+    /// A motion match of the clip at `url`, `duration` seconds long, against `session`; what
     /// `MotionSync.suggest` answers. A stand-in in tests.
     public typealias Suggest =
         @Sendable (
@@ -70,7 +70,7 @@ public enum ClipPlacing {
     // MARK: - The two steps
 
     /// By the clocks: the recording began at `start`, by the clock named there, and ran for
-    /// `runTime` seconds, every chapter. `video` is the sync of the video in a project. `nil` when
+    /// `runTime` seconds, every chapter. `video` is the sync of the clip in a project. `nil` when
     /// the clocks put the recording outside the session, or the session has none.
     public static func byClocks(
         start: (epoch: Double, source: String), runTime: Double, session: TelemetrySession,
@@ -92,14 +92,14 @@ public enum ClipPlacing {
         suggest: Suggest = motionSync, progress: (@Sendable (Double) -> Void)? = nil
     ) async throws -> Place? {
         guard let match = try await suggest(file, video, duration, session, progress) else { return nil }
-        // The video's second 0 is session second `offset` (data seconds minus video seconds).
+        // The clip's second 0 is session second `offset` (data seconds minus video seconds).
         return Place(sessionTime: match.offset, sync: match.sync, how: .motion(match))
     }
 
     // MARK: - A clip of the Logbook
 
     /// Places `clip` against the session `sessionID`, read as `session`: where the driver put it,
-    /// else by the clocks, else by its video, as a project made from the session would.
+    /// else by the clocks, else by its picture, as a video made from the session would.
     /// Cancellation is passed on.
     public static func place(
         _ clip: ClipRecord, inSession sessionID: UUID, _ session: TelemetrySession,

@@ -398,7 +398,7 @@ struct TrackMapInspector: View {
             }
             if params.usesCoaching {
                 Text(
-                    "The lap being driven is read against the reference chosen in Project ▸ Coaching… — your best "
+                    "The lap being driven is read against the reference chosen in Video ▸ Coaching… — your best "
                         + "lap until you choose one. Following frames the corner from its brake point to its exit and "
                         + "shows the whole circuit on the straights."
                 )
@@ -414,7 +414,7 @@ struct TrackMapInspector: View {
             }
             if params.secondInputID != nil {
                 ColorPicker("Second dot", selection: color(\.secondDotColor, "Second Dot Colour"))
-                Text("Positions come from that input's own sync settings, so both cars share project time.")
+                Text("Positions come from that input's own sync settings, so both cars share the video's time.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

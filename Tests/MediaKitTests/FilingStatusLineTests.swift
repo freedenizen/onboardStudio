@@ -40,7 +40,7 @@ struct FilingStatusLineTests {
             #expect(
                 again.statusLine(of: "racechrono-v3.csv", fromLogbook: false, title: Self.title)
                     == "racechrono-v3.csv is already in the logbook: \(Self.title(known.entry)).")
-            // From the Logbook — New Project on the session: nothing to tell.
+            // From the Logbook — New Video on the session: nothing to tell.
             #expect(again.statusLine(of: "racechrono-v3.csv", fromLogbook: true, title: Self.title) == nil)
             // Entered for the first time is news either way.
             guard case .entered(let entered) = first else {

@@ -76,7 +76,7 @@ struct FileAdditionTests {
 
         func addVideo(_ input: Input) {
             addingFiles {
-                edit("Add Video") { $0.inputs.append(input) }
+                edit("Add Clip") { $0.inputs.append(input) }
                 addition.added(input.id, isData: false)
             }
         }
@@ -240,7 +240,7 @@ struct FileAdditionTests {
         #expect(undo.undoActionName == "Fill the Frame")
         undo.undo()
         #expect(editor.project.inputs.map(\.label) == ["with its definition", "clip"])
-        #expect(undo.undoActionName == "Add Video")
+        #expect(undo.undoActionName == "Add Clip")
         undo.undo()
         #expect(editor.project.inputs.isEmpty)
         #expect(!undo.canUndo)
@@ -274,7 +274,7 @@ struct FileAdditionTests {
         let clip = InputID()
         addition.begin(at: .init(step: 0, saves: 0))
         addition.added(clip, isData: false)
-        addition.end(at: .init(step: 1, saves: 0), name: "Add Video")
+        addition.end(at: .init(step: 1, saves: 0), name: "Add Clip")
         #expect(!addition.takesIn([clip], at: .init(step: 1, saves: 0)))
     }
 }

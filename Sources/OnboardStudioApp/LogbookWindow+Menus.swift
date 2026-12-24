@@ -66,7 +66,7 @@ extension LogbookWindow {
         ToolbarItem(id: "newProject", placement: .primaryAction) {
             newProjectMenu
                 .help(newProjectHelp)
-                .accessibilityLabel("New Project")
+                .accessibilityLabel("New Video")
                 .accessibilityIdentifier("logbook.newProject")
         }
     }

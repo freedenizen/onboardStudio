@@ -28,7 +28,7 @@ extension EditorModel {
         let suggested = ProjectDetails.suggested(by: session, circuitName: circuitName)
         let (details, filled) = project.details.fillingBlanks(from: suggested)
         guard !filled.isEmpty else { return [] }
-        edit("Fill In Project Details") { $0.details = details }
+        edit("Fill In Video Details") { $0.details = details }
         return filled
     }
 

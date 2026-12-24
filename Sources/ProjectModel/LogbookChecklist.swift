@@ -30,7 +30,7 @@ public struct LogbookChecklist: Sendable, Equatable {
 
     /// Coaching has been opened on a session's laps: the Getting Started step it ticks leaves no
     /// trace in the logbook, so the preference remembers it. The Logbook's **Coach…** notes it as
-    /// it opens the window; **Project ▸ Coaching…** notes it the same way when the project has a
+    /// it opens the window; **Video ▸ Coaching…** notes it the same way when the project has a
     /// data file for Coaching to read (#864) — its plan is kept in the project, not on a session,
     /// so the step stayed open after a whole walk from a project. `input` is the data file Coaching
     /// reads, `nil` when the project has none. `hasCompleteLap` is false when its session has been

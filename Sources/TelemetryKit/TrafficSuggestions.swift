@@ -49,7 +49,7 @@ public struct TrafficSuggestion: Sendable, Hashable, Codable, Identifiable {
             case .following(let car, let seconds):
                 "you were \(format.seconds(seconds)) behind the \(car)"
             case .inPicture(let share):
-                "the video shows a car close ahead through \(Int((share * 100).rounded())) % of the corner"
+                "the clip shows a car close ahead through \(Int((share * 100).rounded())) % of the corner"
             case .lift(let meters, true):
                 "you lifted for \(format.metres(meters)) where most of your other laps were flat out"
             case .lift(let meters, false):

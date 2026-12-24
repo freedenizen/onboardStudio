@@ -65,11 +65,11 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         addFixtureData()
         openWindowOnTheFixtureInput()
 
-        chooseScope("All projects")
+        chooseScope("All videos")
         // The global mapping is still editable: a column can be typed even for a file that is
         // not open, which is what a mapping meant to apply to every later import needs.
         XCTAssertTrue(app.textFields["attribute.speed.source"].waitForExistence(timeout: Self.timeout))
-        chooseScope("This project")
+        chooseScope("This video")
         XCTAssertTrue(app.popUpButtons["attribute.speed.sourceUnit"].waitForExistence(timeout: Self.timeout))
     }
 
@@ -188,7 +188,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
             text(of: app.staticTexts["attribute.speed"]).contains("nonsense"), "The abandoned column was mapped")
     }
 
-    /// #200: Project ▸ Map Attributes… (⌥⌘A) opens the window on the data file that is selected,
+    /// #200: Video ▸ Map Attributes… (⌥⌘A) opens the window on the data file that is selected,
     /// which is the file the user was looking at when they asked.
     @MainActor
     func testTheShortcutOpensTheWindowOnTheSelectedFile() throws {
@@ -332,7 +332,7 @@ extension AttributeMappingUITests {
         testing("More Fixtures", "Add Fixture Data (RaceChrono Archive)")
         XCTAssertTrue(sidebarInput("session").waitForExistence(timeout: Self.timeout), "Archive not listed")
         let title = app.staticTexts["nextStep.title"]
-        expect(title, toRead: "Next step: Line the data up with the video")
+        expect(title, toRead: "Next step: Line the data up with the clip")
         expectTheWindowToKeep(size, "with the archive added")
         let shortStepMinimum = minimumHeight(of: window, restoringTo: size)
         // Lined up, by a hundredth of a second in the file's inspector, so the next step is past
@@ -345,7 +345,7 @@ extension AttributeMappingUITests {
         app.typeKey("a", modifierFlags: .command)
         offset.typeText("0.01\r")
         expect(offset, toRead: "0.01")
-        menu("Project", "Apply Template", "Classic Dash")
+        menu("Video", "Apply Template", "Classic Dash")
         XCTAssertTrue(title.waitForExistence(timeout: Self.timeout * 2), "No next step above the preview")
         expect(title, toRead: "Next step: Give 3 gauges their data")
         expectTheWindowToKeep(size, "with the gauges waiting")

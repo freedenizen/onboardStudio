@@ -11,7 +11,7 @@ final class CoachingUITests: OnboardStudioUITestCase {
         testing("Add Fixture Data (Coaching Laps)")
         XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "No fixture data")
 
-        menu("Project", "Coaching…")
+        menu("Video", "Coaching…")
         showAllCorners()
         expect(app.buttons["coaching.replay"], isBeside: segment("Data"), "Replay")
         let table = app.descendants(matching: .any).matching(identifier: "coaching.table").firstMatch

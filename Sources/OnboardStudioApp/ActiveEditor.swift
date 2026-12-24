@@ -49,7 +49,7 @@ import SwiftUI
     }
 
     /// The open project whose coaching reads the logbook session `entry` (#462): Coach… in the
-    /// Logbook reads that project rather than the session's numbers alone, and Make a Project
+    /// Logbook reads that project rather than the session's numbers alone, and Make a Video
     /// follows it rather than making a second beside it. The project is asked first and its
     /// window second, so a view that draws from this is drawn again when a project changes.
     func editor(coaching entry: LogbookEntry) -> EditorModel? {

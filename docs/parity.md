@@ -9,21 +9,21 @@ the M14 audit. ✅ done, ◐ partial, ❌ not implemented.
 |---|---|---|
 | Video / audio / image / data files | ✅ | One input feeds many objects |
 | Trim, rotation, mirror H/V, crop per edge | ✅ | Rotation is 0/90/180/270 in the UI; any angle in the file. Crop by dragging on the preview too (⇧C), held to a shape if wanted |
-| Zoom and pan the picture | ✅ ahead | One Frame for every video, set with fields or by dragging the frame over the whole shot on the preview (⇧T) |
+| Zoom and pan the picture | ✅ ahead | One Frame for every clip, set with fields or by dragging the frame over the whole shot on the preview (⇧T) |
 | Brightness / contrast / saturation / hue / sharpness | ✅ | |
 | Chroma key (colour + tolerance) | ✅ | Plus softness |
 | Fisheye / 360 unwrap (FOV, pan) | ✅ | Fisheye and equirectangular, yaw/pitch/roll, runtime Metal kernel |
-| Video stabilisation | ✅ | Not in RaceRender. From the camera's motion data (GoPro HERO8+ CORI), from the picture's own movement (any camera), or with a user-installed Gyroflow, whose steadied picture replaces the recording's while telemetry and sync stay with the recording |
+| Clip stabilisation | ✅ | Not in RaceRender. From the camera's motion data (GoPro HERO8+ CORI), from the picture's own movement (any camera), or with a user-installed Gyroflow, whose steadied picture replaces the recording's while telemetry and sync stay with the recording |
 | Audio volume / balance / channel select | ✅ | |
-| Play speed, start position, offset in project | ✅ | `SyncSettings` |
-| Slow motion and freeze frame over part of the video | ✅ | Not in RaceRender, which has one play speed per input. A speed for In to Out and a hold at the playhead (#443), the overlays slowed and held with the picture; corner clips slow their braking zone and hold where the reference braked (#360) |
+| Play speed, start position, offset in video | ✅ | `SyncSettings` |
+| Slow motion and freeze frame over part of the video | ✅ | Not in RaceRender, which has one play speed per input. A speed for In to Out and a hold at the playhead (#443), the overlays slowed and held with the picture; corner exports slow their braking zone and hold where the reference braked (#360) |
 | Containers AVFoundation cannot open (MTS, AVI, MKV) | ✅ | Converted with ffmpeg when installed |
 
 ## Data input
 
 | RaceRender | Onboard Studio | Notes |
 |---|---|---|
-| Column → channel mapping with fallbacks, unit factors | ✅ | Attribute-first mapping: one row per attribute, set globally / per project / per input |
+| Column → channel mapping with fallbacks, unit factors | ✅ | Attribute-first mapping: one row per attribute, set globally / per video / per input |
 | Unit conversion for display | ✅ | Source unit and display unit per attribute, overridable per object; pressure, temperature, speed, length and angle families |
 | Sample-rate boost with GPS-aware interpolation | ✅ | Resample + GPS-update-aware policy |
 | Smoothing | ✅ | |
@@ -41,20 +41,20 @@ the M14 audit. ✅ done, ◐ partial, ❌ not implemented.
 |---|---|---|
 | Common: label, input, X/Y/W/H %, aspect lock, transparency, mirror, RGB mask, volume/pan | ✅ | |
 | Lock an object; group objects | ✅ | ⌘L lock (skipped by clicks, arrows and delete); ⌥⌘G groups that move, resize and nudge as one |
-| Cut, copy, paste and duplicate objects | ✅ | **Edit ▸ Cut / Copy / Paste** and **Duplicate** (⌘D), within a project or into another, where a copy binds to that project's data as a template's objects do |
+| Cut, copy, paste and duplicate objects | ✅ | **Edit ▸ Cut / Copy / Paste** and **Duplicate** (⌘D), within a video or into another, where a copy binds to that video's data as a template's objects do |
 | Layer order | ✅ | Arrange ▸ Bring Forward / to Front / Send Backward / to Back (Keynote's keys), or drag rows in the front-first sidebar |
-| Project details (track, car, driver, date) in text | ✅ | Beyond RaceRender: `{track}`-style keys in any Text object, filled in from the data file, plus the owner's own details; **Title Card** object |
-| Font per object | ✅ | Font, typeface and text size on every object that draws text, plus a project-wide font objects follow until they choose their own |
+| Video details (track, car, driver, date) in text | ✅ | Beyond RaceRender: `{track}`-style keys in any Text object, filled in from the data file, plus the owner's own details; **Title Card** object |
+| Font per object | ✅ | Font, typeface and text size on every object that draws text, plus a video-wide font objects follow until they choose their own |
 | Video, Audio Only | ◐ | Video ✅; audio-only inputs mix without an object (an `.audio` input) |
 | Shape, Text, Embedded Image (data-driven rotation/opacity/flash) | ✅ | |
 | Track Map (two-vehicle) | ✅ | Second vehicle; the lap being driven coloured by any channel with a legend, which RaceRender cannot do (#561). Ahead too: the track can be drawn as a road at its real width, between the circuit's measured edges, where RaceRender has a line of one width (#918) |
-| Map background behind the Track Map | ❌ | No longer offered: ours came from Apple Maps, whose terms do not expressly allow its pictures in a published video. A project saved with one keeps it (#919) |
+| Map background behind the Track Map | ❌ | No longer offered: ours came from Apple Maps, whose terms do not expressly allow its pictures in a published video. A video saved with one keeps it (#919) |
 | Speedometer, Tachometer, Gauge (Gauge Designer) | ✅ | |
 | Bar / Level, 2D Graph (vs time/distance/channel), G-Force Plot | ✅ | Graph vs time, distance, lap (with a best-lap ghost) or any channel (X-Y, with a fading trail); time and distance graphs can show what is coming as well as what has been |
-| Gear, Lap Counter, Timer (all modes), Text Data (formatting) | ✅ | Timer: current/last/best/session/project/time-of-day/delta-to-best, plus *Projected lap* (not in RaceRender); a delta or projection can compare with the compared lap of a lap comparison; *Best lap* shows the session's best from the first frame or the best so far (#792) |
+| Gear, Lap Counter, Timer (all modes), Text Data (formatting) | ✅ | Timer: current/last/best/session/video/time-of-day/delta-to-best, plus *Projected lap* (not in RaceRender); a delta or projection can compare with the compared lap of a lap comparison; *Best lap* shows the session's best from the first frame or the best so far (#792) |
 | Enhanced (scripted) object | ✅ | JavaScript instead of RaceRender's C-like language; RaceRender-style names shimmed |
 | Warning lights (brake / ABS / DSC "Enhanced Display" styles) | ✅ | Native **Indicator** object: ISO ABS and traction glyphs, warning triangle, round light or text; any channel + condition + threshold (templates bind to the logger's channel by name, with a suggested threshold from its range), hold time, flash, glow |
-| Translucent steering wheel and glass instruments (manufacturer track-app look) | ✅ | Native **Steering Wheel** object, gradient-filled shapes, project-wide overlay opacity, **Glass Cockpit** and **Cockpit with Graph** templates |
+| Translucent steering wheel and glass instruments (manufacturer track-app look) | ✅ | Native **Steering Wheel** object, gradient-filled shapes, video-wide overlay opacity, **Glass Cockpit** and **Cockpit with Graph** templates |
 | Delta columns added by an external script (`speed_delta_vs_best`, `time_delta_vs_best`) | ✅ | Derived natively as `lapDelta` / `speedDelta` channels for every object, against the session's best full lap; ± **Delta Bar** templates; verified sample by sample against the user's Python script |
 | "Timing and deltas" strip (script in the user's project) | ✅ | Native **Timing Panel**: best/previous/current with editable headings and optional lap numbers, speed and time lanes against the best or the previous lap |
 | Threshold colours on readouts (water/oil script) | ✅ | Text Data warning zones |
@@ -83,11 +83,11 @@ the M14 audit. ✅ done, ◐ partial, ❌ not implemented.
 
 | RaceRender | Onboard Studio | Notes |
 |---|---|---|
-| Segments at project times, inherit/override per property | ✅ | Visibility, frame, opacity per object |
+| Segments at video times, inherit/override per property | ✅ | Visibility, frame, opacity per object |
 | Shifting a segment moves later ones | ✅ | |
 | Camera switching, PIP, split, quad | ✅ | Layout presets |
-| Two laps side by side | ✅ | Not in RaceRender: **Compare Laps** retimes the second lap's video to stay level by distance, from one session or two, with the delta between them |
-| Coaching | ✅ | Not in RaceRender: **Project ▸ Coaching…** reads a lap against the best lap, the fastest rolling lap, the spliced optimal lap, another lap or another file's lap — corners ranked by time lost, the phase, what happened and what to try; `onboard coach` on the command line; **Export Coaching Debrief…** writes the session as one video of cards and corner clips; **Export Coaching Sheet** writes the debrief as a one-page PDF or Markdown |
+| Two laps side by side | ✅ | Not in RaceRender: **Compare Laps** retimes the second lap's clip to stay level by distance, from one session or two, with the delta between them |
+| Coaching | ✅ | Not in RaceRender: **Video ▸ Coaching…** reads a lap against the best lap, the fastest rolling lap, the spliced optimal lap, another lap or another file's lap — corners ranked by time lost, the phase, what happened and what to try; `onboard coach` on the command line; **Export Coaching Debrief…** writes the session as one video of cards and corners; **Export Coaching Sheet** writes the debrief as a one-page PDF or Markdown |
 | Laps that don't count | ➕ | Not in RaceRender: a lap left out in the Logbook or the Coaching window for traffic, a flag or an off is never the best, optimal or rolling lap, nor in the consistency, personal bests or Trends; the Logbook names the laps the optimal lap is spliced from. The video still counts every lap |
 
 ## Output

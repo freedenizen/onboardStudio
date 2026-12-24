@@ -4,7 +4,7 @@ every visit, but the Logbook kept personal bests per circuit, so runs on unrelat
 compared with each other, and a session's runs read again as laps.*
 
 1. Add a session recorded in runs to the Logbook — a VBO file with a start and a finish gate, or
-   a file set to Runs in a project.
+   a file set to Runs in a video.
 2. Select it. The detail lists **Runs**, the unfinished one marked **DNF**, its best and optimal
    run and no fastest rolling lap, and the **Course** it was driven on, *Course of 13 Nov 2026*.
 3. Type a name in **Course** and press Return: the course is renamed for every session on it, and

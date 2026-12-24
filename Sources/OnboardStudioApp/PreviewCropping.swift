@@ -209,7 +209,7 @@ nonisolated final class PreviewCropElement: NSAccessibilityElement {
         setAccessibilityRole(.group)
         setAccessibilityLabel("Crop")
         setAccessibilityIdentifier("preview.crop")
-        setAccessibilityHelp("What this video keeps of its picture. The actions cut each edge back or give it back.")
+        setAccessibilityHelp("What this clip keeps of its picture. The actions cut each edge back or give it back.")
         struct EdgeAction {
             let name: String
             let handle: ObjectHandle

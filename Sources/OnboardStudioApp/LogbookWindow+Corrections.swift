@@ -34,7 +34,7 @@ extension LogbookWindow {
     @ViewBuilder func sessionMenu(for ids: Set<UUID>) -> some View {
         let entries = shown.filter { ids.contains($0.id) }
         if entries.count == 1, let entry = entries.first {
-            Button("New Project from Session") { newProject(fromSession: entry, template: LogbookModel.lastTemplate()) }
+            Button("New Video from Session") { newProject(fromSession: entry, template: LogbookModel.lastTemplate()) }
             Button("Coach…") { coach(entry) }
             Button("Replay…") { ReplayWindow.open(openWindow, entry: entry) }
             Button("Analyse Laps…") { AnalysisWindow.open(openWindow, entry: entry) }

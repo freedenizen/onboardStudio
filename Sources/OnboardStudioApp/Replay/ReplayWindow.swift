@@ -33,7 +33,7 @@ struct ReplayWindow: View {
                 ContentUnavailableView(
                     "Nothing to Replay", systemImage: "car.side",
                     description: Text(
-                        "Select a session in the Logbook and choose Replay…, or open a project with laps and choose "
+                        "Select a session in the Logbook and choose Replay…, or open a video with laps and choose "
                             + "Window ▸ Replay, to race its laps round the circuit."))
             } else if let problem = model.problem {
                 ContentUnavailableView(

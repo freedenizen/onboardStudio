@@ -2,7 +2,7 @@ import Foundation
 import TelemetryKit
 
 /// Where a day's clip starts on the clock of the session it belongs to (#751): the one answer
-/// Coaching's Watch, the Analysis picture and Find Traffic in Video all play a clip by.
+/// Coaching's Watch, the Analysis picture and Find Traffic in Clips all play a clip by.
 extension ClipRecord {
     /// A clip lined up with its session other than by the clocks: the session it was lined up with,
     /// the session's own seconds (its log's time axis) at the recording's first frame, and how that
@@ -79,7 +79,7 @@ extension ClipRecord {
 extension ClipRecord.LineUp: Codable {
     /// How a line-up was reached.
     public enum Origin: String, Codable, Sendable {
-        /// Worked out from the sound and movement of the video (#751).
+        /// Worked out from the sound and movement of the clip (#751).
         case soundAndMovement
         /// Set by the driver (#928): it beats the camera's clock.
         case byHand
@@ -87,7 +87,7 @@ extension ClipRecord.LineUp: Codable {
 
     private enum CodingKeys: String, CodingKey { case sessionID, sessionTime, origin }
 
-    /// A day saved before #928 has no origin: every line-up in it was worked out from the video.
+    /// A day saved before #928 has no origin: every line-up in it was worked out from the clip.
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         self.init(

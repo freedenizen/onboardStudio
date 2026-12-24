@@ -4,7 +4,7 @@ import ProjectModel
 import SwiftUI
 import TelemetryKit
 
-/// Project ▸ Export Coaching Debrief… (#327): the session as one short video — a title card,
+/// Video ▸ Export Coaching Debrief… (#327): the session as one short video — a title card,
 /// the corners that cost the most as clips in the project's own layout, and a closing card with
 /// what to try next session. The project itself is not touched.
 struct DebriefSheet: View {
@@ -22,7 +22,7 @@ struct DebriefSheet: View {
     @State private var cancelled = false
 
     private static let narrationHelp =
-        "The system voice reads the title card, each corner's note and the plan over the video; "
+        "The system voice reads the title card, each corner's note and the plan over the picture; "
         + "the clips' own sound comes down while it speaks."
 
     private var hasCallout: Bool {
@@ -40,14 +40,14 @@ struct DebriefSheet: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(
                         "One video: a title card with the session's numbers, the corners that cost the most "
-                            + "against the coaching reference as clips in this project's layout, and a closing "
+                            + "against the coaching reference, each in this video's layout, and a closing "
                             + "card with what to try next session."
                     )
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     if !hasCallout {
                         Text(
-                            "Tip: Project ▸ Apply Template ▸ Coaching Debrief puts the Corner Callout and the "
-                                + "following track map on the clips."
+                            "Tip: Video ▸ Apply Template ▸ Coaching Debrief puts the Corner Callout and the "
+                                + "following track map on the corners."
                         )
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
@@ -87,7 +87,7 @@ struct DebriefSheet: View {
                 Text("\(TimeParsing.lapTimeString(plan.duration)) in all").foregroundStyle(.secondary)
                 if plan.corners.isEmpty {
                     Text(
-                        "No corner of the coaching lap lost time inside this project's video, "
+                        "No corner of the coaching lap lost time inside this video's clips, "
                             + "so the debrief is the two cards."
                     )
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -143,7 +143,7 @@ struct DebriefSheet: View {
 
     func start() {
         guard let loaded = editor.loadedForExport, let plan else {
-            failure = "The project has not finished loading."
+            failure = "The video has not finished loading."
             return
         }
         let base = editor.exportBaseName

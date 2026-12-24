@@ -68,7 +68,7 @@ extension TrackDayImport {
             return "the file is empty; copy it from the camera's card again"
         }
         if (error as NSError).domain == AVFoundationErrorDomain {
-            return "macOS cannot open it as a video. It may be incomplete; copy it from the camera's card again"
+            return "macOS cannot open it as a video file. It may be incomplete; copy it from the camera's card again"
         }
         return reason(error)
     }

@@ -1,5 +1,5 @@
 # J66 Name a circuit's turns
-*Source: #550 — turn names could only be typed in a project's inspector, in a collapsed list of
+*Source: #550 — turn names could only be typed in a video's inspector, in a collapsed list of
 Corner 1, Corner 2… with nothing to show which corner was which, while what reads them — Trends'
 corner table, goals on a corner, plans, Coaching — is in the Logbook. #548 made a name stay on its
 turn; #549 gave each configuration of a circuit its own names.*
@@ -15,7 +15,7 @@ turn; #549 gave each configuration of a circuit its own names.*
    own way, **Number the Following Turns from Here** (also on the field's right-click menu) calls
    the ones after it 4, 5, 6…. Leave a kink blank: it is not one of the circuit's turns.
 4. **Done** keeps the names for the circuit. The sessions there are read again with them, so Trends,
-   goals, plans and Coaching call the turns by their names, and a project's map numbers them so.
+   goals, plans and Coaching call the turns by their names, and a video's map numbers them so.
    The card's line under the last visit says so at once: how many turns, how many named, and
    whether they were set by hand (#819).
 5. **Edit ▸ Undo Name Turns** puts the names back as they were, and the card's line with them.

@@ -148,7 +148,7 @@ struct ProjectDetailsSection: View {
         let taken =
             ProjectDetails.coreKeys.contains(name.lowercased())
             || details.extras.contains { $0.name.caseInsensitiveCompare(name) == .orderedSame }
-        return taken ? "The project already has a detail called \(name)." : nil
+        return taken ? "The video already has a detail called \(name)." : nil
     }
 
     /// Reads the name as it is now rather than as it was when the view last drew: Return can
@@ -182,7 +182,7 @@ struct InsertDetailMenu: View {
             }
         }
         .accessibilityIdentifier("text.insertDetail")
-        .help("Add a project detail to the text; it shows whatever the project's Details say")
+        .help("Add one of the video's details to the text; it shows whatever Details say")
     }
 
     func item(_ key: String, title: String) -> some View {

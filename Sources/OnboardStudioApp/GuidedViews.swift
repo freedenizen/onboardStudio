@@ -11,7 +11,7 @@ struct CameraFramingSection: View {
 
     var body: some View {
         let framing = editor.project.settings.framing
-        Section("Frame (all videos)") {
+        Section("Frame (all clips)") {
             Button("Frame on Preview") { editor.beginFraming() }
                 .disabled(!editor.canFramePicture)
                 .help("Drag the frame over the whole shot on the preview (⇧T)")
@@ -47,8 +47,8 @@ struct CameraFramingSection: View {
                 "Trim right", value: binding(\.crop.right, "Trim Frame"), in: 0...0.45, scale: .percent, unit: "%")
             Button("Reset Frame") { editor.setFraming({ $0 = .none }, name: "Reset Frame") }
                 .disabled(framing.isIdentity)
-                .help("Show the whole shot again, for every video")
-            Text("Trimming cuts the same amount from every video's edges before zooming, on top of its own crop.")
+                .help("Show the whole shot again, for every clip")
+            Text("Trimming cuts the same amount from every clip's edges before zooming, on top of its own crop.")
                 .font(.caption).foregroundStyle(.secondary)
         }
         // While the frame is being dragged on the preview these show it, and wait: a change here
@@ -114,10 +114,10 @@ struct GettingStartedSection: View {
 
     static func label(for action: GettingStartedStep.Action) -> String {
         switch action {
-        case .addVideo: "Add Video…"
+        case .addVideo: "Add Clip…"
         case .addData: "Add Data File…"
         case .useEmbedded: "Use the GoPro's GPS"
-        case .sync: "Synchronize with Video…"
+        case .sync: "Synchronize with Clip…"
         case .applyTemplate: "Apply the Classic Dash Template"
         case .mapAttributes, .completeAttributes, .checkScales: "Map Attributes…"
         case .export: "Export Video…"
@@ -151,24 +151,24 @@ struct WelcomeOverlay: View {
         VStack(spacing: 18) {
             Image(systemName: "gauge.with.dots.needle.67percent").font(.system(size: 56)).foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            Text("Turn a lap video and its data into an overlay video").font(.title2)
+            Text("Turn your clips and data into a video with gauges").font(.title2)
                 .accessibilityIdentifier("welcome.title")
             Text(
-                "Add the video, add the data log (or use the GoPro's own GPS), then place gauges and export."
+                "Add the clip, add the data log (or use the GoPro's own GPS), then place gauges and export."
             )
             .foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 460)
             HStack(spacing: 12) {
                 Button {
                     editor.addVideo()
                 } label: {
-                    Label("Add Video…", systemImage: "video.badge.plus")
+                    Label("Add Clip…", systemImage: "video.badge.plus")
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 .accessibilityIdentifier("welcome.addVideo")
                 Button {
                     SampleProject.open()
                 } label: {
-                    Label("Open the Sample Project", systemImage: "play.rectangle")
+                    Label("Open the Sample Video", systemImage: "play.rectangle")
                 }
                 .controlSize(.large).disabled(!SampleProject.isAvailable)
             }
@@ -274,13 +274,13 @@ struct ShortcutsView: View {
 
     static let groups: [KeyGroup] = [
         KeyGroup(
-            title: "Projects",
+            title: "Videos",
             lines: lines([
-                ("⌘N / ⌘O / ⌘S", "New, open, save project"),
-                ("⌘I", "Add video"), ("⇧⌘I", "Add camera (new lane)"), ("⇧⌘D", "Add data file"),
-                ("⌘Y", "Synchronize with video"), ("⌥⌘A", "Map attributes, for the selected data file"),
-                ("⌃⌘I", "Show the project's details in the inspector"), ("⌥⌘I", "Show / hide the inspector"),
-                ("⌘E", "Export video"), ("⇧⌘E", "Export a lap as a vertical clip"),
+                ("⌘N / ⌘O / ⌘S", "New, open, save video"),
+                ("⌘I", "Add clip"), ("⇧⌘I", "Add camera (new lane)"), ("⇧⌘D", "Add data file"),
+                ("⌘Y", "Synchronize with clip"), ("⌥⌘A", "Map attributes, for the selected data file"),
+                ("⌃⌘I", "Show the video's details in the inspector"), ("⌥⌘I", "Show / hide the inspector"),
+                ("⌘E", "Export video"), ("⇧⌘E", "Export a lap as a vertical video"),
                 ("⌥⌘L", "Show activity: everything the status line has said"), ("⌘Z / ⇧⌘Z", "Undo / redo"),
             ])),
         KeyGroup(
@@ -291,9 +291,9 @@ struct ShortcutsView: View {
                     "With an object selected, nudge it 1 px (or the step set in Settings); ⇧ for ten times that"
                 ),
                 ("⇧ while resizing", "Keep the object's aspect ratio"), ("⌫", "Delete the selected object"),
-                ("⌘X / ⌘C / ⌘V", "Cut / copy / paste the selected objects, into this project or another"),
+                ("⌘X / ⌘C / ⌘V", "Cut / copy / paste the selected objects, into this video or another"),
                 ("⌘D", "Duplicate the selected objects"),
-                ("⇧⌘A", "Deselect all: the inspector shows the project"),
+                ("⇧⌘A", "Deselect all: the inspector shows the video"),
                 ("⌥⌘G / ⇧⌥⌘G", "Group / ungroup"), ("⌘L", "Lock / unlock"),
                 ("⌥⌘C / ⌥⌘V", "Copy / paste an object's style"),
                 ("⇧⌘F / ⇧⌘B", "Bring to front / send to back; with ⌥, one place"),
@@ -309,8 +309,8 @@ struct ShortcutsView: View {
                 ("⌥X", "Clear in and out"), ("⇧H", "Hold the frame at the playhead"),
                 ("M / ⌘M", "Add a marker at the playhead; ⌘M names it too"),
                 ("⇧↑ / ⇧↓", "Previous / next marker"), ("⌥↑ / ⌥↓", "Previous / next lap"),
-                ("⌘K", "Add timeline segment at playhead"), ("⌘\\", "Split the selected video at the playhead"),
-                ("⇧[ / ⇧]", "Trim the selected video's start / end to the playhead"),
+                ("⌘K", "Add timeline segment at playhead"), ("⌘\\", "Split the selected clip at the playhead"),
+                ("⇧[ / ⇧]", "Trim the selected clip's start / end to the playhead"),
                 ("⌘= / ⌘-", "Zoom the timeline in / out"), ("⇧Z", "Zoom the timeline to fit"),
                 ("N", "Snapping on / off"),
             ])),
@@ -325,7 +325,7 @@ struct ShortcutsView: View {
             lines: lines([
                 ("⌃⌘L", "Open the Logbook"), ("⌥⌘N", "New track day"),
                 LogbookWindow.LogbookView.shortcutsLine,
-                ("⇧⌘N", "A new project from the selected session"), ("⌘F", "Find sessions"),
+                ("⇧⌘N", "A new video from the selected session"), ("⌘F", "Find sessions"),
                 ("⇧⌘R / ⌘⌫", "Show the session's file in the Finder / remove it from the logbook"),
             ])),
         KeyGroup(
@@ -437,7 +437,7 @@ struct StepButtons: View {
             editor.removeObjectsWithoutData()
         }
         .fixedSize()
-        .help("Take the gauges with nothing to draw out of the project; Edit ▸ Undo brings them back")
+        .help("Take the gauges with nothing to draw out of the video; Edit ▸ Undo brings them back")
         .accessibilityIdentifier("\(identifier).remove")
     }
 }

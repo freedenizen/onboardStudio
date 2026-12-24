@@ -75,7 +75,7 @@ struct AddFilesSheetTests {
         let line = try #require(reports.first?.line)
         #expect(
             line.contains(
-                ": its clock said another day, so it goes with the one session of this day that had no video: "))
+                ": its clock said another day, so it goes with the one session of this day that had no clip: "))
         #expect(!line.contains("camera's clock"))
         #expect(clip.recordedAt == wrong, "the camera's clock is kept as it said")
     }
@@ -92,7 +92,7 @@ struct AddFilesSheetTests {
         #expect(logbook.entries().count == 2 && reports.first?.madeSession == false, "no session of its own")
         #expect(
             reports.first?.line.hasSuffix(
-                ": its clock said another day, and 2 sessions of this day have no video; assign it under Clips on "
+                ": its clock said another day, and 2 sessions of this day have no clip; assign it under Clips on "
                     + "the day") == true, "\(reports.map(\.line))")
     }
 
@@ -145,7 +145,7 @@ struct AddFilesSheetTests {
         #expect(clips.last?.sessionID == nil && clips.last?.matchedBy == nil)
         #expect(
             reports.last?.line.hasSuffix(
-                ": its clock said another day, and every session of this day has its video already; assign it "
+                ": its clock said another day, and every session of this day has its clip already; assign it "
                     + "under Clips on the day") == true, "\(reports.map(\.line))")
         #expect(logbook.entries().count == 2, "not read as a session of its own")
     }
@@ -173,7 +173,7 @@ struct AddFilesSheetTests {
         #expect(clip.sessionID == nil && session == nil && clip.matchedBy == nil)
         #expect(
             reports.first?.line.hasSuffix(
-                "every session of this day has its video already; assign it under Clips on the day") == true,
+                "every session of this day has its clip already; assign it under Clips on the day") == true,
             "\(reports.map(\.line))")
     }
 

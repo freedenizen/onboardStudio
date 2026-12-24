@@ -103,7 +103,7 @@ struct NextStepBar: View {
             }
             // Whole, beside a step with two buttons of its own: the words give way.
             .fixedSize()
-            .help("The Getting Started checklist, first in the project's inspector")
+            .help("The Getting Started checklist, first in the video's inspector")
             .accessibilityIdentifier("nextStep.showAll")
         }
         .fixedSize()

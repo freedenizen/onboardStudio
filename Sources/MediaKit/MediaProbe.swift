@@ -39,8 +39,8 @@ public enum MediaProbeError: LocalizedError, CustomStringConvertible {
     public var errorDescription: String? {
         switch self {
         case .unreadable:
-            "macOS cannot open it as a video. It may be incomplete; copy it from the camera's card again."
-        case .noVideoTrack: "It has no picture in it: it is not a camera's video."
+            "macOS cannot open it as a video file. It may be incomplete; copy it from the camera's card again."
+        case .noVideoTrack: "It has no picture in it: it is not a camera's clip."
         }
     }
 }

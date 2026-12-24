@@ -263,7 +263,7 @@ struct PictureToolBar: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .fixedSize()
-        .help("Crop cuts this video's own picture; Frame chooses what every video shows")
+        .help("Crop cuts this clip's own picture; Frame chooses what every clip shows")
         .accessibilityIdentifier("pictureTool.switch")
     }
 

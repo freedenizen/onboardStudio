@@ -38,11 +38,11 @@ public enum MissingPicture: Sendable, Equatable, CaseIterable {
 
     var reason: String {
         switch self {
-        case .liningUp: "its video is being lined up with it from its sound and movement"
-        case .couldNotLineUp: "its video could not be lined up with it from its sound and movement"
-        case .notFound: "its video could not be found where it was"
-        case .noVideo: "its session has no video"
-        case .notCovered: "none of its session's videos covers it"
+        case .liningUp: "its clip is being lined up with it from its sound and movement"
+        case .couldNotLineUp: "its clip could not be lined up with it from its sound and movement"
+        case .notFound: "its clip could not be found where it was"
+        case .noVideo: "its session has no clip"
+        case .notCovered: "none of its session's clips covers it"
         }
     }
 }

@@ -221,7 +221,7 @@ struct OverlayOpacitySection: View {
             }
             .accessibilityIdentifier("project.speedUnit")
             Text(
-                "For every object in this project that has not chosen its own. Automatic follows "
+                "For every object in this video that has not chosen its own. Automatic follows "
                     + "Settings, which follows the data file."
             )
             .font(.caption).foregroundStyle(.secondary)

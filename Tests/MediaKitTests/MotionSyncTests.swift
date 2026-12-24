@@ -143,7 +143,7 @@ struct RealMotionSyncTests {
 struct MotionSyncSentenceTests {
     @Test func aGoodMatchSaysWhatWasMatched() {
         let sentence = MotionSync.Suggestion.sentence(source: "audio loudness", channel: "speed", isConvincing: true)
-        #expect(sentence == "Lined up the video and the data by the video's sound and the car's speed: a good match.")
+        #expect(sentence == "Lined up the clip and the data by the clip's sound and the car's speed: a good match.")
         #expect(!sentence.contains("correlation"))
         #expect(sentence.rangeOfCharacter(from: .decimalDigits) == nil)
     }
@@ -152,7 +152,7 @@ struct MotionSyncSentenceTests {
         let sentence = MotionSync.Suggestion.sentence(source: "picture motion", channel: "g-force", isConvincing: false)
         #expect(sentence.contains("the movement in the picture and the car's g-forces"))
         #expect(sentence.contains("weak"))
-        #expect(sentence.contains("Synchronize with Video…"))
+        #expect(sentence.contains("Synchronize with Clip…"))
         #expect(!sentence.contains("correlation"))
     }
 }

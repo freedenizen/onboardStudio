@@ -44,7 +44,7 @@ final class NamedBarsUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         addFixtureData()
-        menu("Project", "Apply Template", "Classic Dash")
+        menu("Video", "Apply Template", "Classic Dash")
         XCTAssertTrue(sidebarObject("RPM").waitForExistence(timeout: Self.timeout), "No Classic Dash")
         toolbarMenu("toolbar.addObject", "Brake Bar")
         try expectClear(["Speed", "RPM", "Map", "G", "Lap", "Best", "Gear", "Brake Bar"])

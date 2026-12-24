@@ -22,13 +22,13 @@ extension EditorModel {
         for action in plan {
             switch action {
             case .alreadyPresent(let url, let owner):
-                let label = project.input(owner)?.label ?? "the project"
+                let label = project.input(owner)?.label ?? "the video"
                 notes.append("\(url.lastPathComponent) is already part of \(label).")
             case .appendClips(let inputID, let files):
                 appendRecording(files, to: inputID)
                 notes.append(
                     "\(files.map(\.lastPathComponent).joined(separator: ", ")) joined "
-                        + "\(project.input(inputID)?.label ?? "the video"): they are later chapters of the same "
+                        + "\(project.input(inputID)?.label ?? "the clip"): they are later chapters of the same "
                         + "recording.")
             case .newInput(let files):
                 addVideoGroup(files, asCamera: asCamera)
@@ -36,7 +36,7 @@ extension EditorModel {
                     let names = files.dropFirst().map(\.lastPathComponent).joined(separator: ", ")
                     notes.append(
                         "Joined \(files.count - 1) chapter\(files.count == 2 ? "" : "s") (\(names)) onto "
-                            + "\(files[0].deletingPathExtension().lastPathComponent); remove any in the Clips section.")
+                            + "\(files[0].deletingPathExtension().lastPathComponent); remove any in the Files section.")
                 }
             }
         }
@@ -59,7 +59,7 @@ extension EditorModel {
         // as picture-in-picture at the same time.
         let previous = project.videoInputs.last
         let follows = !asCamera ? previous : nil
-        edit(asCamera ? "Add Camera" : settings.clips.isEmpty ? "Add Video" : "Add Video with Chapters") { project in
+        edit(asCamera ? "Add Camera" : settings.clips.isEmpty ? "Add Clip" : "Add Clip with Chapters") { project in
             let cameras = project.videoInputs.count
             project.inputs.append(input)
             project.bindOrphanObjects()
@@ -80,7 +80,7 @@ extension EditorModel {
         selectedInputID = input.id
         selectedObjectID = nil
         if let follows, let end = end(of: follows) {
-            setOffset(of: input.id, to: end, name: "Add Video")
+            setOffset(of: input.id, to: end, name: "Add Clip")
             leaveRecordingPause(before: input.id, after: follows, nextFile: group[0])
         }
         fillGaps(in: input.id, files: group, firstClipIndex: 0)
@@ -107,12 +107,12 @@ extension EditorModel {
         var filled: [String] = []
         edit("Fill the Frame") { project in
             for id in ready where project.fillFrame(withNew: id, sizes: sizes) {
-                filled.append(project.input(id)?.label ?? "The video")
+                filled.append(project.input(id)?.label ?? "The clip")
             }
         }
         guard !filled.isEmpty else { return }
         let note =
-            "Cropped \(filled.formatted(.list(type: .and))) to fill the frame: Reset Crop, in the video's "
+            "Cropped \(filled.formatted(.list(type: .and))) to fill the frame: Reset Crop, in the clip's "
             + "inspector, shows the whole picture."
         let added = statusMessage == videoAddNote ? videoAddNote.map { $0 + " " } : nil
         noteStep((added ?? "") + note)
@@ -173,7 +173,7 @@ extension EditorModel {
                 }
                 noteStep(
                     "Left a \(Self.clock(gap)) gap before \(pair.1.lastPathComponent): the camera was stopped that "
-                        + "long (Clips section ▸ Gap before).")
+                        + "long (Files section ▸ Gap before).")
             }
         }
     }
@@ -264,7 +264,7 @@ extension EditorModel {
         addingFiles {
             dropped.images.forEach { addImage(at: $0) }
             if !dropped.data.isEmpty { addDataFiles(dropped.data) }
-            // With the chapters that follow on disk, as Add Video… brings them (#468).
+            // With the chapters that follow on disk, as Add Clip… brings them (#468).
             if !dropped.videos.isEmpty { addVideos(at: CameraChapters.completing(dropped.videos)) }
         }
         // Last, so that it is what the status line is left saying.
@@ -277,11 +277,11 @@ extension EditorModel {
         let packages = [ProjectLocation.packageExtension, ProjectLocation.legacyPackageExtension]
         let projects = folders.filter { packages.contains($0.pathExtension.lowercased()) }
         if projects.count == folders.count {
-            return "“\(first.lastPathComponent)” is a project, not a file to add to this one: open it with "
-                + "File ▸ Open…."
+            return "“\(first.lastPathComponent)” is an Onboard Studio video, not a file to add to this one: open it "
+                + "with File ▸ Open…."
         }
         let name = folders.count == 1 ? "“\(first.lastPathComponent)” is a folder" : "Those are folders"
-        return "\(name), and a project takes files: drop the video and data files inside, or enter the "
+        return "\(name), and a video takes files: drop the clips and data files inside, or enter the "
             + "folder in the Logbook with File ▸ Add Files to Logbook…."
     }
 }

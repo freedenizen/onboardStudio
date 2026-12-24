@@ -8,7 +8,7 @@ extension EditorModel {
         guard preview.shuttle(direction) else {
             // A picture that cannot play backward still steps back, rather than doing nothing.
             step(by: -1)
-            statusMessage = "This video cannot play backward here, so J steps back a frame at a time."
+            statusMessage = "This clip cannot play backward here, so J steps back a frame at a time."
             return
         }
         let rate = preview.rate

@@ -1,7 +1,7 @@
 import ProjectModel
 import SwiftUI
 
-/// Project ▸ Save as Template… (#44): a name, and a picture of the layout that will be saved, so
+/// Video ▸ Save as Template… (#44): a name, and a picture of the layout that will be saved, so
 /// what goes into the template is seen rather than described.
 struct SaveTemplateSheet: View {
     @Bindable var editor: EditorModel
@@ -16,8 +16,8 @@ struct SaveTemplateSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Save as Template").font(.title2)
             Text(
-                "The layout is saved: objects, fonts, segments, output size and export settings. Videos, data "
-                    + "files and the project's details stay with this project."
+                "The layout is saved: objects, fonts, segments, output size and export settings. Clips, data "
+                    + "files and the video's details stay with this video."
             )
             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             TemplatePicture(template: template, width: 340).frame(maxWidth: .infinity)

@@ -4,7 +4,7 @@ import SwiftUI
 import TelemetryKit
 
 extension EditorModel {
-    /// Project ▸ Compare Laps… (#154).
+    /// Video ▸ Compare Laps… (#154).
     /// `range` narrows the export range (and where the playhead goes) to part of the lap — one
     /// corner, from the Coaching window (#322); by default it is the whole lap.
     func compareLaps(_ settings: LapComparisonSettings, range: ClosedRange<Double>? = nil) {
@@ -23,7 +23,7 @@ extension EditorModel {
         }
     }
 
-    /// Project ▸ Stop Comparing Laps.
+    /// Video ▸ Stop Comparing Laps.
     func stopComparingLaps() {
         let before = project
         edit("Stop Comparing Laps") { $0.stopComparingLaps() }
@@ -78,7 +78,7 @@ extension EditorModel {
     func camera(for dataInputID: InputID) -> InputID? { project.camera(for: dataInputID) }
 }
 
-/// Project ▸ Compare Laps… (#154): which lap to play, which to compare it with, and how the two
+/// Video ▸ Compare Laps… (#154): which lap to play, which to compare it with, and how the two
 /// pictures share the frame. The compared lap is kept level with the other by distance.
 struct CompareLapsSheet: View {
     @Bindable var editor: EditorModel
@@ -165,7 +165,7 @@ struct CompareLapsSheet: View {
                 .font(.caption).foregroundStyle(.secondary)
             }
             Text(
-                "Replaces the objects in this project with the comparison layout; Undo puts them back. "
+                "Replaces the objects in this video with the comparison layout; Undo puts them back. "
                     + "Stop Comparing Laps, later, removes the compared lap and keeps this layout: the objects "
                     + "from before come back only with Undo or a template."
             )

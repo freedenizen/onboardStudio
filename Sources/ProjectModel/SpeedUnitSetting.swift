@@ -162,7 +162,7 @@ public enum UnitSource: String, Sendable, Hashable {
     public var describedAsInherited: String? {
         switch self {
         case .object: nil
-        case .project: "from this project"
+        case .project: "from this video"
         case .app: "from Settings"
         case .data: "from the data"
         case .region: "for your region, as the data is in m/s"

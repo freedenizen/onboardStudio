@@ -29,13 +29,13 @@ extension CoachingContent {
         let open = openProject
         return VStack(alignment: .leading, spacing: 6) {
             Text("Plan for Next Time").font(.subheadline.weight(.semibold))
-            Text(Self.projectNeeded(openTitle: open.map { ActiveEditor.shared.window(of: $0)?.title ?? "A project" }))
+            Text(Self.projectNeeded(openTitle: open.map { ActiveEditor.shared.window(of: $0)?.title ?? "A video" }))
                 .font(.callout).foregroundStyle(.secondary)
             if open != nil {
-                Button("Use the Open Project") { followOrMakeProject() }
+                Button("Use the Open Video") { followOrMakeProject() }
                     .accessibilityIdentifier("coaching.useOpenProject")
             } else {
-                Button("Make a Project") { followOrMakeProject() }
+                Button("Make a Video") { followOrMakeProject() }
                     .accessibilityIdentifier("coaching.makeProject")
             }
         }
@@ -43,7 +43,7 @@ extension CoachingContent {
 
     /// Why there is no plan here, and what the button does about it.
     static func projectNeeded(openTitle: String?) -> String {
-        let need = "A plan, Show Me on the picture and Compare in Video need a project. "
+        let need = "A plan, Show Me on the picture and Compare in Video need a video of the session. "
         guard let openTitle else {
             return need
                 + "Make one from this session — its data file, its clips and the last layout used — and the "

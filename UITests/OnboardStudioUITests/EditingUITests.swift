@@ -22,7 +22,7 @@ final class TemplateUITests: OnboardStudioUITestCase {
         // The template's camera object took the video: no second, duplicate camera object was added.
         XCTAssertEqual(app.staticTexts.matching(identifier: "object.Camera").count, 1, "One camera object")
         sidebarObject("Camera").click()
-        XCTAssertTrue(app.staticTexts["Video Layer"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["Clip Layer"].waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(app.staticTexts["test-3s"].exists, "One bar on the timeline")
     }
 
@@ -153,7 +153,7 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.buttons["Hide Speedo"].waitForExistence(timeout: Self.timeout))
         XCTAssertEqual(undoRedoTitles().undo, "Undo Show Speedo")  // which object, as every step says (#759)
         // Delete, undo, redo.
-        menu("Project", "Delete Selected Object")
+        menu("Video", "Delete Selected Object")
         XCTAssertTrue(sidebarObject("Speedo").waitForNonExistence(timeout: Self.timeout))
         XCTAssertEqual(undoRedoTitles().undo, "Undo Delete Speedo")
         app.typeKey("z", modifierFlags: .command)

@@ -13,13 +13,13 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
         XCTAssertFalse(app.sheets.firstMatch.exists || app.dialogs.firstMatch.exists, "No Open panel at launch")
         XCTAssertTrue(app.buttons["logbook.empty.newTrackDay"].exists, "An empty logbook offers New Track Day…")
         let newProject = app.menuButtons["logbook.newProject"]
-        XCTAssertTrue(newProject.waitForExistence(timeout: Self.timeout), "No New Project in the toolbar")
+        XCTAssertTrue(newProject.waitForExistence(timeout: Self.timeout), "No New Video in the toolbar")
         newProject.click()
         let items = newProject.menus.menuItems
-        for title in ["Blank Project", "Classic Dash", "Open Project…", "Templates…", "Open the Sample Project"] {
-            XCTAssertTrue(items[title].waitForExistence(timeout: Self.timeout), "New Project offers \(title)")
+        for title in ["Blank Video", "Classic Dash", "Open Video…", "Templates…", "Open the Sample Video"] {
+            XCTAssertTrue(items[title].waitForExistence(timeout: Self.timeout), "New Video offers \(title)")
         }
-        items["Blank Project"].click()
+        items["Blank Video"].click()
         XCTAssertTrue(app.windows["Untitled"].waitForExistence(timeout: Self.timeout), "Blank project")
         XCTAssertTrue(app.staticTexts["welcome.title"].waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(logbook.exists, "The Logbook stays open behind the project")
@@ -61,7 +61,7 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.buttons["launcher.template.Classic Dash"].waitForExistence(timeout: Self.timeout))
     }
 
-    /// With a session selected, New Project in the toolbar makes the project from that session and
+    /// With a session selected, New Video in the toolbar makes the project from that session and
     /// says so, as the button in the session's detail does; a project with nothing in it is still
     /// one item away (#449: the toolbar's menu ignored the selection).
     @MainActor
@@ -86,14 +86,14 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
         let newProject = app.menuButtons["logbook.newProject"]
         newProject.click()
         let items = newProject.menus.menuItems
-        XCTAssertTrue(items["New Project Without a Session"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(items["New Video Without a Session"].waitForExistence(timeout: Self.timeout))
         let heading = items.matching(NSPredicate(format: "title BEGINSWITH 'From '")).firstMatch
         XCTAssertTrue(heading.exists, "The menu does not say which session the project is from")
         // The project is called what the heading calls the session, not "Untitled" (#481), and the
         // time the session began (#759).
         let name = String(heading.title.dropFirst("From ".count))
         XCTAssertFalse(items["From a Template"].exists, "The templates are the session's while it is selected")
-        items["Blank Project"].click()
+        items["Blank Video"].click()
         let project = app.windows.matching(NSPredicate(format: "title BEGINSWITH %@", "\(name), ")).firstMatch
         XCTAssertTrue(project.waitForExistence(timeout: Self.timeout), "No project called “\(name), <time>”")
         let inputs = project.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'input.'"))
@@ -101,7 +101,7 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
 
         // And without the session: a project with nothing in it, and so Untitled.
         menu("Window", "Logbook")
-        toolbarMenu("logbook.newProject", "New Project Without a Session")
+        toolbarMenu("logbook.newProject", "New Video Without a Session")
         let empty = app.windows["Untitled"]
         XCTAssertTrue(empty.waitForExistence(timeout: Self.timeout), "No second project")
         XCTAssertTrue(empty.staticTexts["welcome.title"].waitForExistence(timeout: Self.timeout), "It is not empty")

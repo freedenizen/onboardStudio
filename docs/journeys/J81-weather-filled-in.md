@@ -3,7 +3,7 @@
 drivers never did, so Trends could not explain a slow session and a goal set in the cold could not
 be told from one set in the heat, although each session knows where and when it was driven.*
 
-1. Add a session to the Logbook: a track day's files, or a data file added to a project.
+1. Add a session to the Logbook: a track day's files, or a data file added to a video.
 2. Select it. Under **Conditions**, **Weather**, **Surface** and **Air** are filled in from the
    weather where and when it was driven, and a line under them says which were looked up, with
    *Weather data by Open-Meteo.com*. Anything already noted is kept.

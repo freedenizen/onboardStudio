@@ -25,8 +25,8 @@ final class JourneyUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.staticTexts["Laps"].exists)
         XCTAssertTrue(app.staticTexts["Lap 1"].exists, "Lap list from the file's lap tags")
 
-        // 3. Gauges: the template from the Project menu (the checklist offers the same).
-        menu("Project", "Apply Template", "Classic Dash")
+        // 3. Gauges: the template from the Video menu (the checklist offers the same).
+        menu("Video", "Apply Template", "Classic Dash")
         for label in ["Speed", "RPM", "Map", "G", "Lap", "Best", "Gear", "Camera"] {
             XCTAssertTrue(sidebarObject(label).waitForExistence(timeout: Self.timeout), "Template object “\(label)”")
         }
@@ -68,7 +68,7 @@ final class JourneyUITests: OnboardStudioUITestCase {
         let before = Date()
         app.buttons["toolbar.export"].click()
         XCTAssertTrue(app.staticTexts["Export Video"].waitForExistence(timeout: Self.timeout))
-        XCTAssertTrue(app.popUpButtons.matching(NSPredicate(format: "value == 'Whole project'")).firstMatch.exists)
+        XCTAssertTrue(app.popUpButtons.matching(NSPredicate(format: "value == 'Whole video'")).firstMatch.exists)
         app.buttons["export.start"].click()
         XCTAssertTrue(app.buttons["export.reveal"].waitForExistence(timeout: 120), "Export did not finish")
         XCTAssertTrue(app.buttons["Upload to YouTube…"].exists, "Sharing is offered once the file exists")
@@ -85,13 +85,13 @@ final class JourneyUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         addFixtureData()
-        menu("Project", "Apply Template", "Minimal")
+        menu("Video", "Apply Template", "Minimal")
         XCTAssertTrue(sidebarObject("Lap").waitForExistence(timeout: Self.timeout))
         let before = Date()
         app.buttons["toolbar.export"].click()
         XCTAssertTrue(app.staticTexts["Export Video"].waitForExistence(timeout: Self.timeout))
         // Behind the overlays → Transparent; this needs an alpha codec, which the sheet offers.
-        choose("Transparent", inPopUpShowing: "Video")
+        choose("Transparent", inPopUpShowing: "Clips")
         if app.popUpButtons.matching(NSPredicate(format: "value == 'H.264'")).firstMatch.exists {
             choose("HEVC with alpha", inPopUpShowing: "H.264")
         }

@@ -7,7 +7,7 @@ extension ClipRecord {
     public enum Placement: Hashable, Sendable {
         /// By the camera's clock, with where that clock came from (`ClipRecord.clock`).
         case byClock(String?)
-        /// From the sound and movement of the video, matched against the log.
+        /// From the sound and movement of the clip, matched against the log.
         case bySoundAndMovement
         /// The driver lined it up.
         case byHand
@@ -26,7 +26,7 @@ extension ClipRecord {
             case .byClock(Self.fileDate): "lined up by the file's date, as the camera kept no clock"
             case .byClock(let clock?): "lined up by the camera's clock (\(clock))"
             case .byClock(nil): "lined up by the camera's clock"
-            case .bySoundAndMovement: "lined up by the video's sound and movement"
+            case .bySoundAndMovement: "lined up by the clip's sound and movement"
             case .byHand: "lined up by hand"
             case .notLinedUp: "not lined up with it yet"
             case .ownSession: "its own GPS is the session's data, so there is nothing to line up"
@@ -86,7 +86,7 @@ extension ClipRecord {
         return true
     }
 
-    /// Takes the driver's line-up away: the clip is placed by its clock again, or by its video.
+    /// Takes the driver's line-up away: the clip is placed by its clock again, or by its picture.
     @discardableResult
     public mutating func clearLineUpByHand() -> Bool {
         guard lineUp?.origin == .byHand else { return false }
@@ -121,7 +121,7 @@ extension Logbook {
     }
 
     /// Moves the clip `seconds` later on its session's clock, or earlier when negative, from
-    /// wherever it is now — by the clock, its video or the driver — and keeps that as set by hand.
+    /// wherever it is now — by the clock, its picture or the driver — and keeps that as set by hand.
     /// `session` is its session as read. `false` when nothing places the clip yet.
     @discardableResult
     public func nudgeLineUp(ofClip id: UUID, by seconds: Double, in session: TelemetrySession) throws -> Bool {
@@ -143,7 +143,7 @@ extension Logbook {
         try updateClip(id) { $0.clearLineUpByHand() }
     }
 
-    /// Keeps a line-up worked out from the clip's video (#751), unless the clip has gone to another
+    /// Keeps a line-up worked out from the clip's picture or sound (#751), unless the clip has gone to another
     /// session since, or the driver has lined it up themselves.
     @discardableResult
     public func keepLineUp(_ lineUp: ClipRecord.LineUp, ofClip id: UUID) throws -> Bool {

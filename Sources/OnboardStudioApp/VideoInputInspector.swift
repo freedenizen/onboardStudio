@@ -8,7 +8,7 @@ struct VideoInputInspector: View {
     let settings: VideoInputSettings
 
     var body: some View {
-        Section("Clips") {
+        Section("Files") {
             ClipRow(name: input.source.path, index: nil, editor: editor, inputID: input.id, count: settings.clips.count)
             ForEach(Array(settings.clips.enumerated()), id: \.offset) { index, clip in
                 ClipRow(
@@ -24,8 +24,8 @@ struct VideoInputInspector: View {
             }
             Text(
                 settings.clips.isEmpty
-                    ? "Files listed here play back to back as one continuous video (camera chapters)."
-                    : "\(settings.clips.count + 1) files play as one video; trim, sync and picture cover them all."
+                    ? "Files listed here play back to back as one continuous clip (camera chapters)."
+                    : "\(settings.clips.count + 1) files play as one clip; trim, sync and picture cover them all."
             )
             .font(.caption).foregroundStyle(.secondary)
         }
@@ -64,8 +64,8 @@ struct VideoInputInspector: View {
             }
             ResetCropButton(editor: editor, inputID: input.id, settings: settings)
             Text(
-                "This video's own picture: cut off what should never show, such as a visor edge or the bonnet. "
-                    + "To choose which part of the shot every video shows, use Frame in the project inspector."
+                "This clip's own picture: cut off what should never show, such as a visor edge or the bonnet. "
+                    + "To choose which part of the shot every clip shows, use Frame in the video's inspector."
             )
             .font(.caption).foregroundStyle(.secondary)
         }
@@ -165,7 +165,7 @@ struct VideoInputInspector: View {
     }
 
     @ViewBuilder var addButtons: some View {
-        Button("Add Clips…") { editor.addClips(to: input.id) }.fixedSize()
+        Button("Add Files…") { editor.addClips(to: input.id) }.fixedSize()
         Button("Add Following Chapters") { editor.addFollowingChapters(to: input.id) }.fixedSize()
     }
 
@@ -201,7 +201,7 @@ struct ClipRow: View {
                     Image(systemName: "arrow.up")
                 }
                 .help("Play this file earlier in the sequence")
-                .accessibilityLabel("Move clip up")
+                .accessibilityLabel("Move File Up")
                 Button {
                     editor.moveClip(index, by: 1, in: inputID)
                 } label: {
@@ -209,14 +209,14 @@ struct ClipRow: View {
                 }
                 .disabled(index == count - 1)
                 .help("Play this file later in the sequence")
-                .accessibilityLabel("Move clip down")
+                .accessibilityLabel("Move File Down")
                 Button(role: .destructive) {
                     editor.removeClip(index, from: inputID)
                 } label: {
                     Image(systemName: "minus.circle")
                 }
                 .help("Remove this file from the sequence")
-                .accessibilityLabel("Remove clip")
+                .accessibilityLabel("Remove File")
             } else {
                 Text("first").font(.caption).foregroundStyle(.secondary)
             }
@@ -269,26 +269,26 @@ struct ClipTrimRow: View {
     var trimStart: Binding<Double> {
         Binding(
             get: { clip.trim.start ?? 0 },
-            set: { v in editor.updateClip(index, in: inputID, name: "Trim Clip") { $0.trim.start = v > 0 ? v : nil } })
+            set: { v in editor.updateClip(index, in: inputID, name: "Trim File") { $0.trim.start = v > 0 ? v : nil } })
     }
 
     var trimEnd: Binding<Double> {
         Binding(
             get: { clip.trim.end ?? 0 },
-            set: { v in editor.updateClip(index, in: inputID, name: "Trim Clip") { $0.trim.end = v > 0 ? v : nil } })
+            set: { v in editor.updateClip(index, in: inputID, name: "Trim File") { $0.trim.end = v > 0 ? v : nil } })
     }
 
     var gapBefore: Binding<Double> {
         Binding(
             get: { clip.gapBefore },
-            set: { v in editor.updateClip(index, in: inputID, name: "Change Clip Gap") { $0.gapBefore = max(0, v) } })
+            set: { v in editor.updateClip(index, in: inputID, name: "Change File Gap") { $0.gapBefore = max(0, v) } })
     }
 
     var speed: Binding<Double> {
         Binding(
             get: { clip.speed },
             set: { v in
-                editor.updateClip(index, in: inputID, name: "Change Clip Speed") { $0.speed = min(max(v, 0.1), 16) }
+                editor.updateClip(index, in: inputID, name: "Change File Speed") { $0.speed = min(max(v, 0.1), 16) }
             })
     }
 }
@@ -304,7 +304,7 @@ struct ResetCropButton: View {
     var body: some View {
         Button("Reset Crop") { editor.resetCrop(inputID) }
             .disabled(!settings.hasPictureChanges || editor.pictureTool != nil)
-            .help("Show this video's whole picture again, upright and unflipped")
+            .help("Show this clip's whole picture again, upright and unflipped")
             .accessibilityIdentifier(identifier)
     }
 }

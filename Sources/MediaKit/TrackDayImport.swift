@@ -119,7 +119,7 @@ public enum TrackDayImport {
             case .failed(let reason): return "\(name) — could not be read: \(reason)"
             case .clip(let clip, let session):
                 let span = ClipMatcher.describe(clip)
-                let what = span.isEmpty ? "video" : "video, \(span)"
+                let what = span.isEmpty ? "clip" : "clip, \(span)"
                 // With the time it began: two sessions of a day differed only in their laps (#665).
                 if let session, madeSession {
                     let own = Self.describe(session, time: true)
@@ -130,7 +130,7 @@ public enum TrackDayImport {
                     // Its clock was said to be wrong (#757): not matched by it.
                     let only = Self.describe(session, time: true)
                     return "\(name) — \(what): its clock said another day, so it goes with the one session of "
-                        + "this day that had no video: \(only)\(linedUp)"
+                        + "this day that had no clip: \(only)\(linedUp)"
                 }
                 if let session {
                     return "\(name) — \(what): goes with the session \(Self.describe(session, time: true))\(linedUp)"
@@ -139,7 +139,7 @@ public enum TrackDayImport {
                     return "\(name) — \(what): \(notes.joined(separator: "; ")); assign it under Clips on the day"
                 }
                 return "\(name) — \(what): no session at that time; assign it under Clips on the day"
-            case .clipAlreadyThere: return "\(name) — video already on the day\(linedUp)"
+            case .clipAlreadyThere: return "\(name) — clip already on the day\(linedUp)"
             case .ownExport(let entry):
                 return "\(name) — not added: a video exported from \(Self.describe(entry)), not a recording"
             case .waiting(let stray): return "\(name) — not added yet: \(stray.reason)"

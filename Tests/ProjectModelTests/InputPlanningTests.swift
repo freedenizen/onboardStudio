@@ -268,9 +268,9 @@ struct DataInputPlanningTests {
     @Test func theStatusLineSaysTheProjectHasIt() {
         let url = InputPlanningTests.url("session.csv")
         #expect(
-            InputPlanning.alreadyHas(url, as: "session") == "The project already has session.csv; nothing was added.")
+            InputPlanning.alreadyHas(url, as: "session") == "The video already has session.csv; nothing was added.")
         #expect(
             InputPlanning.alreadyHas(url, as: "Morning")
-                == "The project already has session.csv, as “Morning”; nothing was added.")
+                == "The video already has session.csv, as “Morning”; nothing was added.")
     }
 }

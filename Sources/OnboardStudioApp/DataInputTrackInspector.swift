@@ -57,9 +57,9 @@ extension DataInputInspector {
                 Button("Forget Saved Settings") { editor.forgetTrackDefinition(for: input.id) }
                 Text(
                     editor.trackLibrary.shipsDefinition(id: key)
-                        ? "A file added at this circuit starts with these — a project already saved is untouched. "
+                        ? "A file added at this circuit starts with these — a video already saved is untouched. "
                             + "Forgetting them brings back the ones that come with the app."
-                        : "A file added at this circuit starts with these — a project already saved is untouched."
+                        : "A file added at this circuit starts with these — a video already saved is untouched."
                 )
                 .font(.caption).foregroundStyle(.secondary)
             case .builtIn:

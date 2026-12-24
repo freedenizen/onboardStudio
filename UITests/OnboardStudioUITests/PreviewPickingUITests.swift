@@ -5,7 +5,7 @@ import XCTest
 /// first (#278).
 final class PreviewPickingUITests: OnboardStudioUITestCase {
     var projectInspector: XCUIElement { app.popUpButtons["project.outputSize"] }
-    var videoInspector: XCUIElement { app.staticTexts["Video Layer"] }
+    var videoInspector: XCUIElement { app.staticTexts["Clip Layer"] }
 
     @MainActor
     func testAClickOnThePictureLeavesTheVideoAloneUntilItIsChosen() throws {

@@ -162,7 +162,7 @@ struct LogbookDetail: View {
     /// The clips of its day that are its picture (#394).
     var clips: [ClipRecord] = []
     let hasProject: Bool
-    /// What New Project from Template offers, read when the menu opens.
+    /// What New Video from Template offers, read when the menu opens.
     var templates: () -> [ProjectTemplate] = { ProjectTemplate.builtIn }
     /// A new project from the session, laid out with the template (`nil`: blank).
     let newProject: (ProjectTemplate?) -> Void
@@ -208,7 +208,7 @@ struct LogbookDetail: View {
     /// Leaves a lap out for a reason, or counts it again when the reason is `nil` (#554), and reads
     /// the figures again without it; `false` when the file could not be read.
     var markLap: (Int, LapMark.Reason?) async -> Bool = { _, _ in false }
-    /// The template the last New Project used; the next one uses it too.
+    /// The template the last New Video used; the next one uses it too.
     @AppStorage("logbook.projectTemplate") private var templateName = "Classic Dash"
     /// Settings ▸ Units, observed, so every figure here follows a change at once (#464, #758).
     /// Not `private`: the views are built from other files, and the older Swift of the CodeQL scan
@@ -296,7 +296,7 @@ struct LogbookDetail: View {
                 SessionPerformanceSection(entry: entry, metric: speedUnit != .mph, measure: measurePerformance)
                 if !clips.isEmpty {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Video").font(.subheadline.weight(.semibold))
+                        Text("Clips").font(.subheadline.weight(.semibold))
                         ForEach(clips) { clip in
                             HStack(spacing: 6) {
                                 Image(systemName: "video").foregroundStyle(.secondary).accessibilityHidden(true)
@@ -312,7 +312,7 @@ struct LogbookDetail: View {
                 ConditionsEditor(entry: entry, save: save)
                 if !entry.projects.isEmpty {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Projects").font(.subheadline.weight(.semibold))
+                        Text("Videos").font(.subheadline.weight(.semibold))
                         ForEach(entry.projects, id: \.path) { link in
                             Button(link.name) {
                                 let url = URL(fileURLWithPath: link.path)
@@ -355,8 +355,8 @@ struct LogbookDetail: View {
     private var actions: some View {
         VStack(alignment: .leading) {
             FlowLayout {
-                Menu("New Project") {
-                    Button("Blank Project") {
+                Menu("New Video") {
+                    Button("Blank Video") {
                         templateName = ""
                         newProject(nil)
                     }
@@ -373,10 +373,10 @@ struct LogbookDetail: View {
                 }
                 .fixedSize()
                 .help(newProjectHelp)
-                .background(SplitButtonName("New Project"))  // the whole had no name for VoiceOver (#791)
+                .background(SplitButtonName("New Video"))  // the whole had no name for VoiceOver (#791)
                 .accessibilityIdentifier("logbook.open")
                 Button("Coach…", action: coach)
-                    .help("Where this session's laps lost time, with no project needed")
+                    .help("Where this session's laps lost time, without making a video")
                     .accessibilityIdentifier("logbook.coach")
                 Menu("Compare With") {
                     ForEach(comparisons, id: \.entry.id) { choice in
@@ -401,12 +401,12 @@ struct LogbookDetail: View {
     /// file, and where its file is.
     private var moreMenu: some View {
         Menu("More") {
-            Button("Add to Current Project", action: addToProject)
+            Button("Add to Current Video", action: addToProject)
                 .disabled(!hasProject)
                 .help(
                     hasProject
-                        ? "Add this session's data file to the project in front"
-                        : "Adds this session to the project in front: open or make one first")
+                        ? "Add this session's data file to the video in front"
+                        : "Adds this session to the video in front: open or make one first")
             Divider()
             Button("Replay…", action: replay)
                 .help("Race this session's laps round the circuit in 3D, with the logbook's other laps here")
@@ -421,7 +421,7 @@ struct LogbookDetail: View {
                 .help(
                     clips.isEmpty
                         ? "A debrief video needs the session's clip: assign one on its day first"
-                        : "A project laid out for a debrief from this session, with the export sheet up")
+                        : "A video laid out for a debrief from this session, with the export sheet up")
             Divider()
             Button("Show in Finder") {
                 if let url = entry.resolveFile() { NSWorkspace.shared.activateFileViewerSelecting([url]) }
@@ -430,20 +430,20 @@ struct LogbookDetail: View {
         }
         .fixedSize()
         .help(
-            "Add the session to the project in front, replay or analyse its laps, export it, or show its file "
+            "Add the session to the video in front, replay or analyse its laps, export it, or show its file "
                 + "in the Finder"
         )
         .accessibilityIdentifier("logbook.more")
     }
 
-    /// "A new project with this session's data file, 2 clips and the Classic Dash layout; the
-    /// arrow offers the other templates, or a blank project".
+    /// "A new video with this session's data file, 2 clips and the Classic Dash layout; the
+    /// arrow offers the other templates, or a blank video".
     private var newProjectHelp: String {
         var parts = ["this session's data file"]
         if !clips.isEmpty { parts.append("\(clips.count) clip\(clips.count == 1 ? "" : "s")") }
         let layout = templateName.isEmpty ? "no layout" : "the \(templateName) layout"
-        return "A new project with \(parts.joined(separator: ", ")) and \(layout); "
-            + "the arrow offers the other templates, or a blank project"
+        return "A new video with \(parts.joined(separator: ", ")) and \(layout); "
+            + "the arrow offers the other templates, or a blank video"
     }
 }
 

@@ -175,14 +175,14 @@ extension LogbookWindow {
         NSDocumentController.shared.newDocument(nil)
     }
 
-    /// A new project from the session (#394), laid out with `template`; the next New Project on a
+    /// A new project from the session (#394), laid out with `template`; the next New Video on a
     /// session uses the same layout, as it does after a choice in the session's own menu.
     func newProject(fromSession entry: LogbookEntry, template: ProjectTemplate?) {
         UserDefaults.standard.set(template?.name ?? "", forKey: "logbook.projectTemplate")
         openAsProject(entry, template: template)
     }
 
-    /// The toolbar's New Project (#395): a blank project, the templates, an existing project, the
+    /// The toolbar's New Video (#395): a blank project, the templates, an existing project, the
     /// Templates window and the sample. With a session selected the project is made from that
     /// session, as the button in its detail makes it, and the menu names the session (#449): the
     /// same two words did two different things a few hundred points apart.
@@ -191,16 +191,16 @@ extension LogbookWindow {
         Menu {
             if let entry = shownEntry {
                 Section("From \(sessionName(entry))") {
-                    Button("Blank Project") { newProject(fromSession: entry, template: nil) }
+                    Button("Blank Video") { newProject(fromSession: entry, template: nil) }
                     ForEach(LogbookModel.templates(), id: \.name) { template in
                         Button(template.name) { newProject(fromSession: entry, template: template) }
                     }
                 }
                 Section {
-                    Button("New Project Without a Session") { NSDocumentController.shared.newDocument(nil) }
+                    Button("New Video Without a Session") { NSDocumentController.shared.newDocument(nil) }
                 }
             } else {
-                Button("Blank Project") { NSDocumentController.shared.newDocument(nil) }
+                Button("Blank Video") { NSDocumentController.shared.newDocument(nil) }
                 Section("From a Template") {
                     ForEach(LogbookModel.templates(), id: \.name) { template in
                         Button(template.name) { newProject(from: template) }
@@ -208,21 +208,21 @@ extension LogbookWindow {
                 }
             }
             Divider()
-            Button("Open Project…") { NSDocumentController.shared.openDocument(nil) }
+            Button("Open Video…") { NSDocumentController.shared.openDocument(nil) }
             Button("Templates…") { openWindow(id: TemplatesWindow.windowID) }
-            Button("Open the Sample Project") { SampleProject.open() }.disabled(
+            Button("Open the Sample Video") { SampleProject.open() }.disabled(
                 !SampleProject.isAvailable)
         } label: {
-            Label(toolbarMenu: "New Project", systemImage: "doc.badge.plus")
+            Label(toolbarMenu: "New Video", systemImage: "doc.badge.plus")
         }
     }
 
-    /// What the toolbar's New Project will make, for its help tag.
+    /// What the toolbar's New Video will make, for its help tag.
     var newProjectHelp: String {
         shownEntry == nil
-            ? "A blank project; the menu offers the templates, an existing project and the sample"
-            : "A new project from the selected session, or one without it; the menu also offers an "
-                + "existing project and the sample"
+            ? "A blank video; the menu offers the templates, an existing video and the sample"
+            : "A new video from the selected session, or one without it; the menu also offers an "
+                + "existing video and the sample"
     }
 
     /// "Sonoma Raceway, Aug 23, 2026": a session in the few words a menu has room for.

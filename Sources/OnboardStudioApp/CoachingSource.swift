@@ -11,7 +11,7 @@ enum CoachingSourceKind: Hashable {
     case logbook(UUID)
 }
 
-/// Which of the two the window shows, the pattern `ActiveEditor` set: Project ▸ Coaching… asks
+/// Which of the two the window shows, the pattern `ActiveEditor` set: Video ▸ Coaching… asks
 /// for the front project, the Logbook's Coach… for a session.
 @MainActor @Observable final class CoachingTarget {
     static let shared = CoachingTarget()
@@ -19,7 +19,7 @@ enum CoachingSourceKind: Hashable {
     private(set) var kind: CoachingSourceKind = .frontProject
     /// The session being read, kept while the window shows it so its file is read once.
     private(set) var logbookSource: LogbookCoachingSource?
-    /// Steps each time Coach…, Compare With or Project ▸ Coaching… asks for a reading, so the
+    /// Steps each time Coach…, Compare With or Video ▸ Coaching… asks for a reading, so the
     /// Walkthrough starts again at The Lap even when the lap and the reference are the ones it
     /// was left on, a corner page further in (#760).
     private(set) var requests = 0

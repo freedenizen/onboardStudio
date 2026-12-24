@@ -6,7 +6,7 @@ they were slow, lap after lap.
 
 ## Steps
 
-1. In a project with a data input, add a **Track Map** (Add Object ▸ Track Map) and select it.
+1. In a video with a data input, add a **Track Map** (Add Object ▸ Track Map) and select it.
 2. In the inspector, **Lap Colour ▸ Colour by** ▸ a channel: *Speed*, a brake pressure, the
    throttle, *Lateral G*, anything the file has.
 3. Play the video. The lap being driven is painted from blue (the session's lowest) to red (its

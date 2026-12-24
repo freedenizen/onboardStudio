@@ -33,7 +33,7 @@ final class DocumentationScreenshots: OnboardStudioUITestCase {
         let window = app.windows[name]
         XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "No window for \(name)")
         testing("Size Window for Screenshots")
-        menu("Project", "Apply Template", "Cockpit with Graph")
+        menu("Video", "Apply Template", "Cockpit with Graph")
         app.typeKey("a", modifierFlags: [.command, .shift])
         testing("Seek to Screenshot Time")
         app.typeKey("a", modifierFlags: [.command, .shift])  // Deselect All: no handles on the picture
@@ -45,7 +45,7 @@ final class DocumentationScreenshots: OnboardStudioUITestCase {
         shoot(window, "inspector-gauge")
         app.typeKey("a", modifierFlags: [.command, .shift])
 
-        menu("Project", "Export Video…")
+        menu("Video", "Export Video…")
         XCTAssertTrue(window.sheets.firstMatch.waitForExistence(timeout: Self.timeout), "No export sheet")
         settle()
         shoot(window, "export")
@@ -57,14 +57,14 @@ final class DocumentationScreenshots: OnboardStudioUITestCase {
         shoot(window, "frame-picture")
         app.typeKey(.escape, modifierFlags: [])
 
-        menu("Project", "Map Attributes…")
+        menu("Video", "Map Attributes…")
         let attributes = app.windows["Attributes"]
         XCTAssertTrue(attributes.waitForExistence(timeout: Self.timeout), "No Attributes window")
         settle()
         shoot(attributes, "attributes")
         app.typeKey("w", modifierFlags: .command)
 
-        menu("Project", "Compare Laps…")
+        menu("Video", "Compare Laps…")
         let compare = app.buttons["compare.ok"]
         XCTAssertTrue(compare.waitForExistence(timeout: Self.timeout), "No Compare Laps sheet")
         compare.click()

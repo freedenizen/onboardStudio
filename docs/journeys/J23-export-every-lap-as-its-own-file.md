@@ -5,7 +5,7 @@
    *Writes 3 files: Lap 1, Lap 2, Lap 3.*
 2. *Complete laps only* (on) leaves out the out-lap and in-lap; *Skip slow laps* leaves out laps
    slower than the best by more than a set percentage. The list updates as they change.
-3. **Export…**, choose a folder: each lap is written as `<project> – Lap N.mp4`, under one progress
+3. **Export…**, choose a folder: each lap is written as `<video> – Lap N.mp4`, under one progress
    bar. **Reveal in Finder** opens the folder.
 4. The same from the command line: `onboard render --project X --laps each --out <folder>`.
 

@@ -52,17 +52,17 @@ final class EditorModel {
     var pictureTool: PictureTool? { didSet { if pictureTool != oldValue { scheduleCompile() } } }
     /// What the open tool had when it was opened, which Cancel restores and Done's undo returns to.
     var pictureToolEntry: PictureToolEntry?
-    /// A lap or range to export as a phone clip; the sheet is open while this is set (#151).
+    /// A lap or range to export as a video for a phone; the sheet is open while this is set (#151).
     var clipRequest: ClipRequest?
     /// Files and folders being entered in the logbook; the sheet is open while this is set (#346).
     var trackDayRequest: TrackDayRequest?
     /// Data files waiting for the user to say whose they are; the sheet is open while this is set
     /// (#841).
     var whoseFileRequest: WhoseFileRequest?
-    /// Project ▸ Export Coaching Debrief… is open (#327).
+    /// Video ▸ Export Coaching Debrief… is open (#327).
     var showDebrief = false
     var showSaveTemplate = false
-    /// Project ▸ Compare Laps… is open (#154).
+    /// Video ▸ Compare Laps… is open (#154).
     var showCompareLaps = false
     /// A scratch range marked with I and O (#230): shown on the ruler and offered by the export
     /// sheet. Not saved with the project, as a selection is not.
@@ -420,7 +420,7 @@ extension EditorModel {
 
     func addVideo() {
         let urls = OpenPanels.chooseVideos(
-            title: "Add Video", message: "Chapters of one recording are joined into one video.")
+            title: "Add Clip", message: "Chapters of one recording are joined into one clip.")
         guard !urls.isEmpty else { return }
         addVideos(at: CameraChapters.completing(urls))
     }

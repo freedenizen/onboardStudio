@@ -208,11 +208,11 @@ struct MotionSyncDoubtTests {
         #expect(doubt == .cameraClock(gap: 7_200))
         #expect(
             Self.sentence(doubt)
-                == "Lined up the video and the data by the video's sound and the car's speed: a good match, though the "
-                + "camera's clock puts the video 2 hours after the log ends.")
+                == "Lined up the clip and the data by the clip's sound and the car's speed: a good match, though the "
+                + "camera's clock puts the clip 2 hours after the log ends.")
         let weak = Self.sentence(.cameraClock(gap: -90_000), isConvincing: false)
-        #expect(weak.contains("the match is weak and the camera's clock puts the video 1 day, 1 hour before the log"))
-        #expect(weak.hasSuffix("check it with Synchronize with Video…"))
+        #expect(weak.contains("the match is weak and the camera's clock puts the clip 1 day, 1 hour before the log"))
+        #expect(weak.hasSuffix("check it with Synchronize with Clip…"))
         #expect(MotionSync.undoName(for: doubt) == "Auto-Sync by Motion")
     }
 
@@ -227,8 +227,8 @@ struct MotionSyncDoubtTests {
         #expect(doubt == .askWhose(gap: 7_200, byGPSClock: false, clipOf: Self.videoSession.title))
         for isConvincing in [true, false] {
             let sentence = Self.sentence(doubt, isConvincing: isConvincing)
-            #expect(sentence.hasPrefix("This file was recorded 2 hours before the video"))
-            #expect(sentence.contains("a clip of Stadium, 3 May 2026, Test Car: is it this video's data?"))
+            #expect(sentence.hasPrefix("This file was recorded 2 hours before the clip"))
+            #expect(sentence.contains("a clip of Stadium, 3 May 2026, Test Car: is it this clip's data?"))
             #expect(sentence.contains("Undo takes it back."))
             #expect(!sentence.contains("good match"))
             #expect(sentence.contains("the match is weak") == !isConvincing)
@@ -236,15 +236,15 @@ struct MotionSyncDoubtTests {
         #expect(MotionSync.undoName(for: doubt) == "Line Up Data from Another Session")
     }
 
-    /// Two sessions of one car at one circuit can sound alike; a GPS clock that puts the video an
+    /// Two sessions of one car at one circuit can sound alike; a GPS clock that puts the clip an
     /// hour from the log is not a camera's clock someone forgot to set, so the file is in doubt.
     @Test func aGPSClockFarApartAlwaysAsksWhetherTheLogbookKnowsTheVideoOrNot() {
         let alone = MotionSync.doubt(gap: 3_600, gpsClock: true, videoSession: nil, fileSession: nil)
         #expect(alone == .askWhose(gap: 3_600, byGPSClock: true, clipOf: nil))
         #expect(
             Self.sentence(alone)
-                == "By the video's GPS clock this file was recorded 1 hour before the video: is it this video's data? "
-                + "Lined up by the video's sound and the car's speed for now; Undo takes it back.")
+                == "By the clip's GPS clock this file was recorded 1 hour before the clip: is it this clip's data? "
+                + "Lined up by the clip's sound and the car's speed for now; Undo takes it back.")
         #expect(MotionSync.undoName(for: alone) == "Line Up Data from Another Session")
 
         let known = MotionSync.doubt(
@@ -253,9 +253,9 @@ struct MotionSyncDoubtTests {
         let weak = Self.sentence(known, isConvincing: false)
         #expect(
             weak
-                == "By the video's GPS clock this file was recorded 1 hour, 30 minutes after the video, which the "
-                + "Logbook has as a clip of Stadium, 3 May 2026, Test Car: is it this video's data? Lined up by the "
-                + "video's sound and the car's speed for now, and the match is weak; Undo takes it back.")
+                == "By the clip's GPS clock this file was recorded 1 hour, 30 minutes after the clip, which the "
+                + "Logbook has as a clip of Stadium, 3 May 2026, Test Car: is it this clip's data? Lined up by the "
+                + "clip's sound and the car's speed for now, and the match is weak; Undo takes it back.")
 
         // Even when the Logbook keeps the video with the file's own session, the GPS clock is asked
         // about; the session is not named, as it is the file's.

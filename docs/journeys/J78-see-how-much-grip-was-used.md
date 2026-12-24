@@ -22,7 +22,7 @@ still learning.*
    did not, the note says so and suggests keeping a little brake on as you turn in.
 6. In **Trends** at the circuit, **Grip** charts each session's grip used and share of the lap near
    the limit across visits.
-7. In a project whose logger recorded G, add a gauge, bar or graph and choose **Grip used**.
+7. In a video whose logger recorded G, add a gauge, bar or graph and choose **Grip used**.
 
 Tests: `GripUITests.testASessionsGripIsReadAgainstTheCars`. Model: `GripTests`, `CarGripTests`,
 `GripWordingTests`, `GripTrendsTests`, `NoGripNotesMigrationTests`, `GripTurnNamesTests`.

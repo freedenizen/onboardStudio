@@ -29,7 +29,7 @@ final class FramingUITests: OnboardStudioUITestCase {
         app.buttons["framing.cancel"].click()
         XCTAssertTrue(done.waitForNonExistence(timeout: Self.timeout), "The bar stayed after Cancel")
         expect(zoomBox, toRead: "1")
-        XCTAssertNotEqual(undoRedoTitles().undo, "Undo Reframe Videos")
+        XCTAssertNotEqual(undoRedoTitles().undo, "Undo Reframe Clips")
     }
 
     /// A corner dragged in zooms the frame; Done keeps it as one step that ⌘Z takes back.
@@ -41,7 +41,7 @@ final class FramingUITests: OnboardStudioUITestCase {
         XCTAssertEqual(Double(zoomBox.value as? String ?? "") ?? 0, 2, accuracy: 0.15, "The corner did not zoom it")
         done.click()
         XCTAssertTrue(done.waitForNonExistence(timeout: Self.timeout))
-        XCTAssertEqual(undoRedoTitles().undo, "Undo Reframe Videos")
+        XCTAssertEqual(undoRedoTitles().undo, "Undo Reframe Clips")
         app.typeKey("z", modifierFlags: .command)
         expect(zoomBox, toRead: "1")
     }

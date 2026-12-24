@@ -193,7 +193,7 @@ public enum DisplayObjectKind: Hashable, Codable, Sendable {
 
     public var typeName: String {
         switch self {
-        case .video: "Video"
+        case .video: "Clip"
         case .speedometer: "Speedometer"
         case .tachometer: "Tachometer"
         case .gauge: "Gauge"

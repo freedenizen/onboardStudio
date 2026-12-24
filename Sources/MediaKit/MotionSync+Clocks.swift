@@ -68,12 +68,12 @@ extension MotionSync.Suggestion {
     }
 
     /// The sentence for each doubt:
-    /// - none: "Lined up the video and the data by the video's sound and the car's speed: a good match."
+    /// - none: "Lined up the clip and the data by the clip's sound and the car's speed: a good match."
     /// - a clock someone sets: the same, "though the camera's clock puts the video 2 hours after
     ///   the log ends."
-    /// - recorded at another time: it asks — "By the video's GPS clock this file was recorded
-    ///   2 hours before the video: is it this video's data?", or "This file was recorded 2 hours
-    ///   before the video, which the Logbook has as a clip of …: is it this video's data?" — and
+    /// - recorded at another time: it asks — "By the clip's GPS clock this file was recorded
+    ///   2 hours before the video: is it this clip's data?", or "This file was recorded 2 hours
+    ///   before the video, which the Logbook has as a clip of …: is it this clip's data?" — and
     ///   never calls the match good.
     public static func sentence(
         source: String, channel: String, isConvincing: Bool, doubt: MotionSync.Doubt
@@ -82,27 +82,27 @@ extension MotionSync.Suggestion {
         case .none:
             return sentence(source: source, channel: channel, isConvincing: isConvincing)
         case .cameraClock(let gap):
-            let by = "Lined up the video and the data by \(words(source: source, channel: channel))"
-            let clock = "the camera's clock puts the video \(MotionSync.distance(gap)) \(side(of: gap))"
+            let by = "Lined up the clip and the data by \(words(source: source, channel: channel))"
+            let clock = "the camera's clock puts the clip \(MotionSync.distance(gap)) \(side(of: gap))"
             return isConvincing
                 ? "\(by): a good match, though \(clock)."
-                : "\(by), but the match is weak and \(clock): check it with Synchronize with Video…"
+                : "\(by), but the match is weak and \(clock): check it with Synchronize with Clip…"
         case .askWhose(let gap, let byGPSClock, let session):
-            let when = "\(MotionSync.distance(gap)) \(gap > 0 ? "before" : "after") the video"
+            let when = "\(MotionSync.distance(gap)) \(gap > 0 ? "before" : "after") the clip"
             let recorded =
                 byGPSClock
-                ? "By the video's GPS clock this file was recorded \(when)" : "This file was recorded \(when)"
+                ? "By the clip's GPS clock this file was recorded \(when)" : "This file was recorded \(when)"
             let clip = session.map { ", which the Logbook has as a clip of \($0)" } ?? ""
             let match = isConvincing ? "" : ", and the match is weak"
             return
-                "\(recorded)\(clip): is it this video's data? Lined up by \(words(source: source, channel: channel)) "
+                "\(recorded)\(clip): is it this clip's data? Lined up by \(words(source: source, channel: channel)) "
                 + "for now\(match); Undo takes it back."
         }
     }
 
-    /// "the video's sound and the car's speed": what was matched on each side.
+    /// "the clip's sound and the car's speed": what was matched on each side.
     static func words(source: String, channel: String) -> String {
-        let video = source == "audio loudness" ? "the video's sound" : "the movement in the picture"
+        let video = source == "audio loudness" ? "the clip's sound" : "the movement in the picture"
         let data =
             switch channel {
             case "speed": "the car's speed"

@@ -50,7 +50,7 @@ extension DataInputInspector {
         let stretches =
             "\(count) stretch\(count == 1 ? "" : "es") where the GPS had no proper fix or a position jumped"
         if settings.legacyUnsoundSpeedShown {
-            return "Speed shows every reading, as when this project was saved, \(stretches) included."
+            return "Speed shows every reading, as when this video was saved, \(stretches) included."
         }
         let seconds = max(settings.unsoundBridgeSeconds, 0).formatted(.number.precision(.fractionLength(0...1)))
         return "\(stretches). Up to \(seconds) s, speed runs straight "

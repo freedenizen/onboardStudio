@@ -48,7 +48,7 @@ class OnboardStudioUITestCase: XCTestCase {
             "-skipLogbook", logbook ? "NO" : "YES", "-openLogbookAtLaunch", "YES",
             // A test that hid the inspector (#280) must not leave it hidden for the next one.
             "-showInspector", "YES",
-            // Nor one that made a blank project from a session leave the next one's New Project
+            // Nor one that made a blank project from a session leave the next one's New Video
             // without its layout: the Logbook remembers the last template chosen (#394, #449).
             "-logbook.projectTemplate", "Classic Dash",
             // GPS is rated against the default thresholds, whatever this Mac's Settings say (#555).
@@ -119,7 +119,7 @@ class OnboardStudioUITestCase: XCTestCase {
 
     // MARK: - Menus
 
-    /// Clicks `item` in the top-level `menu` (e.g. `menu("Project", "Delete Selected Object")`).
+    /// Clicks `item` in the top-level `menu` (e.g. `menu("Video", "Delete Selected Object")`).
     func menu(_ menu: String, _ item: String) {
         let bar = app.menuBars.menuBarItems[menu]
         XCTAssertTrue(bar.waitForExistence(timeout: Self.timeout), "No \(menu) menu")
@@ -185,8 +185,8 @@ class OnboardStudioUITestCase: XCTestCase {
     func chooseScope(_ label: String) {
         let identifier =
             switch label {
-            case "All projects": "attributes.scope.global"
-            case "This project": "attributes.scope.project"
+            case "All videos": "attributes.scope.global"
+            case "This video": "attributes.scope.project"
             default: "attributes.scope.input.\(label)"
             }
         let row = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
@@ -292,7 +292,7 @@ class OnboardStudioUITestCase: XCTestCase {
     var projectWindows: XCUIElementQuery { app.windows.containing(.button, identifier: "toolbar.addVideo") }
     func sidebarObject(_ label: String) -> XCUIElement { app.staticTexts["object.\(label)"] }
 
-    /// New Project in a session's detail in the Logbook. It is a split button (#448), which the
+    /// New Video in a session's detail in the Logbook. It is a split button (#448), which the
     /// tests see as a pop-up button holding the button that makes the project and the arrow that
     /// offers the templates.
     var sessionNewProject: XCUIElement { app.popUpButtons["logbook.open"] }

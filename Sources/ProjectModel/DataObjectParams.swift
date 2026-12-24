@@ -75,7 +75,7 @@ public struct TrackMapParams: Hashable, Codable, Sendable {
     /// Label size as a fraction of the map's shorter side.
     public var labelScale: Double
     /// The coaching reference's line beside the outline (#324): the best lap, the rolling lap, the
-    /// optimal lap or another driver's lap, whatever Project ▸ Coaching… chose.
+    /// optimal lap or another driver's lap, whatever Video ▸ Coaching… chose.
     public var showReferenceLine: Bool
     public var referenceLineColor: RGBAColor
     /// Paints the lap being driven by where it gained and lost against the reference.

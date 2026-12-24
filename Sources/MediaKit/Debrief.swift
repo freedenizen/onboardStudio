@@ -49,7 +49,7 @@ public struct DebriefPlan: Sendable, Equatable {
     public static let closingSecondsPerLine = 2.5
     public static let closingSecondsMinimum = 5.0
 
-    /// The debrief of the coaching lap — the lap chosen in Project ▸ Coaching…, else the lap being
+    /// The debrief of the coaching lap — the lap chosen in Video ▸ Coaching…, else the lap being
     /// compared, else the first lap read — against the project's reference: the top `cornerCount`
     /// corners that lost time, biggest loss first, with the clip each has inside the project
     /// (`duration`); `nil` without a data input that reads. A lap that lost nothing has no corner

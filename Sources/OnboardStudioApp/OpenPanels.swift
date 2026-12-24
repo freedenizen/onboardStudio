@@ -3,9 +3,9 @@ import ProjectModel
 import UniformTypeIdentifiers
 
 enum OpenPanels {
-    static func chooseVideo() -> URL? {
+    static func chooseVideo(title: String) -> URL? {
         let panel = NSOpenPanel()
-        panel.title = "Add Video"
+        panel.title = title
         panel.allowedContentTypes = [.movie, .mpeg4Movie, .quickTimeMovie, .avi, .mpeg2TransportStream, .data]
         panel.allowsMultipleSelection = false
         return panel.runModal() == .OK ? panel.url : nil
@@ -13,7 +13,7 @@ enum OpenPanels {
 
     /// Several video files at once.
     static func chooseVideos(
-        title: String = "Add Clips", message: String = "Choose the files to play after the current video, in order."
+        title: String = "Add Files", message: String = "Choose the files to play after the clip's own, in order."
     ) -> [URL] {
         let panel = NSOpenPanel()
         panel.title = title

@@ -57,16 +57,16 @@ final class LogbookMenuUITests: OnboardStudioUITestCase {
         let titles = app.menuBars.menuBarItems.allElementsBoundByIndex.map(\.title)
         let session = try XCTUnwrap(titles.firstIndex(of: "Session"), "No Session menu: \(titles)")
         let view = try XCTUnwrap(titles.firstIndex(of: "View"))
-        let project = try XCTUnwrap(titles.firstIndex(of: "Project"))
-        XCTAssertTrue(view < session && session < project, "Session is not between View and Project: \(titles)")
-        XCTAssertTrue(menuItem("Session", "New Project from Session").isEnabled)
+        let project = try XCTUnwrap(titles.firstIndex(of: "Video"))
+        XCTAssertTrue(view < session && session < project, "Session is not between View and Video: \(titles)")
+        XCTAssertTrue(menuItem("Session", "New Video from Session").isEnabled)
         app.typeKey(.escape, modifierFlags: [])
 
         // With no project in front, the project's commands are dimmed; the attribute window, which
         // works without a project, is not.
-        XCTAssertFalse(menuItem("Project", "Add Video…").isEnabled, "Add Video… is live with no project")
+        XCTAssertFalse(menuItem("Video", "Add Clip…").isEnabled, "Add Clip… is live with no project")
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(menuItem("Project", "Map Attributes…").isEnabled)
+        XCTAssertTrue(menuItem("Video", "Map Attributes…").isEnabled)
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertFalse(menuItem("Playback", "Play").isEnabled, "Play is live with no project")
         app.typeKey(.escape, modifierFlags: [])
@@ -78,7 +78,7 @@ final class LogbookMenuUITests: OnboardStudioUITestCase {
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(coaching.waitForNonExistence(timeout: Self.timeout))
 
-        // ⌃⌘C from the Logbook does the same: Project ▸ Coaching…, dimmed, does not take the key.
+        // ⌃⌘C from the Logbook does the same: Video ▸ Coaching…, dimmed, does not take the key.
         menu("Window", "Logbook")
         XCTAssertTrue(detail.waitForExistence(timeout: Self.timeout))
         app.typeKey("c", modifierFlags: [.command, .control])

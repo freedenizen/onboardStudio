@@ -35,7 +35,7 @@ extension EditorModel {
 
     private func goToLap(_ pick: ([Lap], Double) -> Lap?) -> Bool {
         guard let input = lapInput, let session = sessions[input.id], !session.laps.isEmpty else {
-            statusMessage = "No laps in this project's data."
+            statusMessage = "No laps in this video's data."
             return false
         }
         // Ask in the data's own time, then come back through the sync, so a re-synced input

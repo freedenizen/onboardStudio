@@ -1,6 +1,6 @@
 # J27 Stabilise with Gyroflow
 *Source: #263 (from #140) — Gyroflow steadies GoPro footage best, but its copies lose the GPS and
-timing a project's sync reads, and nothing said how to install it.*
+timing a video's sync reads, and nothing said how to install it.*
 
 1. Without Gyroflow: **Stabilisation ▸ Steady ▸ With Gyroflow** says it is not installed and how to
    install it (`brew install --cask gyroflow`, or gyroflow.xyz); **How to Install Gyroflow** opens the

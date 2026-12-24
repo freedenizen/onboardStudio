@@ -51,7 +51,7 @@ machine is free:
 - Out-of-process open/save panels ignore synthetic Return/Escape — never script a flow that needs
   one to close. Click the Save button on an NSAlert rather than pressing Return.
 - AppleScript can drive menus:
-  `click menu item "X" of menu "Sub" of menu item "Sub" of menu "Project" of menu bar 1`.
+  `click menu item "X" of menu "Sub" of menu item "Sub" of menu "Video" of menu bar 1`.
 - DragGesture bars only react when the window is frontmost (AXRaise first) and with `-w 60` waits.
 
 ## Finish

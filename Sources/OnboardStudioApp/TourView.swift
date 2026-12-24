@@ -126,19 +126,19 @@ struct TourOverlay: View {
         return [
             TourStep(
                 title: "Inputs and objects",
-                text: "The sidebar lists your videos, data files and the gauges drawn on top. Add a video with the "
+                text: "The sidebar lists your clips, data files and the gauges drawn on top. Add a clip with the "
                     + "toolbar or drop files anywhere in the window.",
                 subjects: subjects[0], keepsClear: keepsClear),
             TourStep(
                 title: "Preview and timeline",
                 text: "The preview is the exact exported frame; drag objects to move them. Below it, the timeline "
-                    + "shows each video as a bar you can drag, trim at its edges and zoom (⌘= / ⌘−); segments "
+                    + "shows each clip as a bar you can drag, trim at its edges and zoom (⌘= / ⌘−); segments "
                     + "switch layouts over time.",
                 subjects: subjects[1], keepsClear: keepsClear),
             TourStep(
                 title: "Inspector",
-                text: "Everything about the selected input or object lives here: sync, picture, clips, gauge "
-                    + "design. With nothing selected it shows the project settings, Getting Started first.",
+                text: "Everything about the selected input or object lives here: sync, picture, files, gauge "
+                    + "design. With nothing selected it shows the video's settings, Getting Started first.",
                 subjects: subjects[2], keepsClear: keepsClear),
         ]
     }
@@ -166,7 +166,7 @@ struct LogbookTourOverlay: View {
             TourStep(
                 title: "Days, circuits and cars",
                 text: "The sidebar narrows the sessions to a track day, a circuit, a car or a year. Begin a day "
-                    + "with New Track Day…, or drop a day's files and videos on the window.",
+                    + "with New Track Day…, or drop a day's data files and clips on the window.",
                 // The sidebar, and the middle too: its buttons are what this says to press. Beside
                 // the sidebar, at the top of the middle, over neither (#761); in the far third, as
                 // before, while the sidebar is hidden.
@@ -187,7 +187,7 @@ struct LogbookTourOverlay: View {
                 subjects: [.center], besideLeadingColumn: isEmpty, keepsClear: [.trailing]),
             TourStep(
                 title: "The session",
-                text: "The chosen session's laps and conditions, and what to do with it: New Project makes an "
+                text: "The chosen session's laps and conditions, and what to do with it: New Video makes an "
                     + "overlay video, Coach… walks you through the lap. With nothing chosen, Getting Started is "
                     + "here.",
                 subjects: [.trailing]),

@@ -9,7 +9,7 @@ final class CompareLapsUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         addFixtureData()
 
-        menu("Project", "Compare Laps…")
+        menu("Video", "Compare Laps…")
         let compare = app.buttons["compare.ok"]
         XCTAssertTrue(compare.waitForExistence(timeout: Self.timeout), "No Compare Laps sheet")
         // The sheet offers two different laps to start with, so Compare is ready to press.
@@ -26,7 +26,7 @@ final class CompareLapsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarObject("Compared Lap Picture").waitForExistence(timeout: Self.timeout))
 
         // Stopping takes the compared lap away and leaves the lap playing.
-        menu("Project", "Stop Comparing Laps")
+        menu("Video", "Stop Comparing Laps")
         XCTAssertTrue(waitForNonExistence(sidebarObject("Compared Lap Picture")), "The compared lap stayed")
         XCTAssertTrue(sidebarObject("Lap Picture").exists, "Stopping also took the lap playing")
         // And says where the objects from before are (#843).

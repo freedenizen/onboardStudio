@@ -198,7 +198,7 @@ struct CoachingWalkthroughView<Change: View>: View {
             }
             if let savedFor {
                 Label(
-                    savedFor.isEmpty ? "Saved in the project." : "Saved for \(savedFor).",
+                    savedFor.isEmpty ? "Saved with the video." : "Saved for \(savedFor).",
                     systemImage: "checkmark.circle"
                 )
                 .foregroundStyle(.secondary)
@@ -215,7 +215,7 @@ struct CoachingWalkthroughView<Change: View>: View {
         if let circuit = source.planCircuitName {
             return "Kept for \(circuit): it is there when you prepare to go back, and on the Season page."
         }
-        if source.editor != nil { return "Kept in the project. Name the circuit to have it kept for the circuit too." }
+        if source.editor != nil { return "Kept with the video. Name the circuit to have it kept for the circuit too." }
         return "The Logbook does not know this session's circuit, so the plan cannot be kept for it. "
             + "Choose the circuit for its track day in the Logbook."
     }
@@ -350,7 +350,7 @@ extension CoachingWalkthroughView {
     static func walkIsOver(savedFor circuit: String) -> String {
         let kept =
             circuit.isEmpty
-            ? "the plan is in the project"
+            ? "the plan is kept with the video"
             : "the plan is on \(circuit)'s card in the Logbook when you prepare to go back"
         return "That is the end of the walk: \(kept). To look closer at the laps, choose Data in the toolbar."
     }

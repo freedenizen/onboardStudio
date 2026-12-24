@@ -8,9 +8,9 @@ import MediaKit
 struct TrafficCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "traffic",
-        abstract: "Read onboard videos for a car close ahead, one keyframe a second.")
+        abstract: "Read onboard clips for a car close ahead, one keyframe a second.")
 
-    @Argument(help: "Video files, read in turn.")
+    @Argument(help: "Clip files, read in turn.")
     var paths: [String]
 
     @Flag(name: .long, help: "Read the files again even when they have been read before.")

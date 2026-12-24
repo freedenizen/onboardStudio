@@ -18,7 +18,7 @@ final class DetailsUITests: OnboardStudioUITestCase {
         XCTAssertFalse(raw.exists, "The time range is a count of seconds since 1970")
 
         // The file named its track and driver; adding it filled them in.
-        menu("Project", "Show Project Details")
+        menu("Video", "Show Video Details")
         let track = app.textFields["details.track"]
         XCTAssertTrue(track.waitForExistence(timeout: Self.timeout), "No Details section")
         expect(track, toRead: "Test Circuit")

@@ -21,7 +21,7 @@ final class CroppingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(crop.waitForExistence(timeout: Self.timeout), "No crop on the preview")
     }
 
-    /// An edge dragged in cuts the picture; Rotate Right turns it; Done is one step, Crop Video,
+    /// An edge dragged in cuts the picture; Rotate Right turns it; Done is one step, Crop Clip,
     /// that ⌘Z takes back whole.
     @MainActor
     func testDraggingAnEdgeAndTurningIsOneUndoStep() throws {
@@ -33,7 +33,7 @@ final class CroppingUITests: OnboardStudioUITestCase {
         XCTAssertEqual(rotation.value as? String, "90°")
         app.buttons["framing.done"].click()
         XCTAssertTrue(app.buttons["framing.done"].waitForNonExistence(timeout: Self.timeout))
-        XCTAssertEqual(undoRedoTitles().undo, "Undo Crop Video")
+        XCTAssertEqual(undoRedoTitles().undo, "Undo Crop Clip")
         app.typeKey("z", modifierFlags: .command)
         expect(top, toRead: "0")
         XCTAssertEqual(rotation.value as? String, "0°")
@@ -122,6 +122,6 @@ final class CroppingUITests: OnboardStudioUITestCase {
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(app.buttons["framing.done"].waitForNonExistence(timeout: Self.timeout))
         expect(left, toRead: "0")
-        XCTAssertNotEqual(undoRedoTitles().undo, "Undo Crop Video")
+        XCTAssertNotEqual(undoRedoTitles().undo, "Undo Crop Clip")
     }
 }

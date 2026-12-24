@@ -1,10 +1,10 @@
 # J52 Slow down every corner, with a sight picture
-*Source: #360 — a corner clip at normal speed goes by too fast to learn from; instructors and
+*Source: #360 — a corner at normal speed goes by too fast to learn from; instructors and
 Garmin's Catalyst both teach braking from the frame at the better lap's brake point.*
 
-1. With a lap chosen in **Project ▸ Coaching…** (or the session best as the reference), **Export** ▸
+1. With a lap chosen in **Video ▸ Coaching…** (or the session best as the reference), **Export** ▸
    *Range* ▸ **Every corner, one file each**.
-2. **Slow the braking zone** is on: each clip plays from its brake point to its slowest point at
+2. **Slow the braking zone** is on: each corner plays from its brake point to its slowest point at
    *Speed* 50% (25% and 75% too). **Hold where the reference braked** is on: the whole frame stands
    still for *Hold* 1 second (½ to 3) when your lap reaches the spot where the reference lap braked.
    The picture and every gauge, graph and map slow and hold together; the sound is muted meanwhile.

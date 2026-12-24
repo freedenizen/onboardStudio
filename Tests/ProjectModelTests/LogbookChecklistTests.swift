@@ -46,7 +46,7 @@ struct LogbookChecklistTests {
         #expect(!LogbookChecklist(entries: [Self.entry("b")], coached: false, sawProgress: false).madeVideo)
     }
 
-    /// #864: Coaching walked to its end from a project (Project ▸ Coaching…) left *Be coached
+    /// #864: Coaching walked to its end from a project (Video ▸ Coaching…) left *Be coached
     /// through a lap* open — only the Logbook's Coach… set the step's flag, and a project keeps its
     /// plan in the project rather than on the session. Opened on a project's data file it notes the
     /// same flag; a project with no data file for Coaching to read notes nothing.

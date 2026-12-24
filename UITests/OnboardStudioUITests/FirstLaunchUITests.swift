@@ -8,9 +8,9 @@ final class FirstLaunchUITests: OnboardStudioUITestCase {
         launch()
         XCTAssertTrue(app.staticTexts["welcome.title"].waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(app.buttons["welcome.addVideo"].exists)
-        XCTAssertTrue(app.buttons["Open the Sample Project"].exists)
+        XCTAssertTrue(app.buttons["Open the Sample Video"].exists)
         XCTAssertTrue(app.staticTexts["Getting Started"].exists)
-        for step in ["Add a video", "Add the data", "Add gauges", "Export"] {
+        for step in ["Add a clip", "Add the data", "Add gauges", "Export"] {
             XCTAssertTrue(app.staticTexts[step].exists, "Getting Started lists “\(step)”")
         }
         // Nothing to lay out, sync or export yet.
@@ -59,7 +59,7 @@ final class FirstLaunchUITests: OnboardStudioUITestCase {
         menu("Help", "Keyboard Shortcuts")
         let shortcuts = app.windows["Keyboard Shortcuts"]
         XCTAssertTrue(shortcuts.waitForExistence(timeout: Self.timeout))
-        XCTAssertTrue(app.staticTexts["Add video"].exists)
+        XCTAssertTrue(app.staticTexts["Add clip"].exists)
         // The Logbook's four views, as its picker has them; the line named three (#866).
         XCTAssertTrue(shortcuts.staticTexts["⌘1 / ⌘2 / ⌘3 / ⌘4"].exists, "The Logbook's views are not ⌘1 to ⌘4")
         XCTAssertTrue(shortcuts.staticTexts["In the Logbook: sessions, trends, season, analysis"].exists)
@@ -74,7 +74,7 @@ final class FirstLaunchUITests: OnboardStudioUITestCase {
     func testADroppedFolderIsNotAddedAndSaysWhy() throws {
         launch()
         testing("Drop Fixture Folder")
-        expectStatus(containing: "is a folder, and a project takes files")
+        expectStatus(containing: "is a folder, and a video takes files")
         let inputs = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'input.'"))
         XCTAssertEqual(inputs.count, 0, "The folder was added as an input")
     }
@@ -127,12 +127,12 @@ final class TrimUITests: OnboardStudioUITestCase {
 
         // At the very start there is nothing before the playhead to drop, and saying so beats
         // silently doing nothing or trimming the clip away.
-        menu("Project", "Trim Start to Playhead")
+        menu("Video", "Trim Start to Playhead")
         expectStatus(containing: "Put the playhead inside")
 
         // Step a few frames in, then trim; the start position follows the playhead.
         for _ in 0..<10 { app.typeKey(".", modifierFlags: []) }
-        menu("Project", "Trim Start to Playhead")
+        menu("Video", "Trim Start to Playhead")
         expectStatus(containing: "Trimmed the start")
 
         let start = app.textFields["sync.startPosition"]
@@ -250,11 +250,11 @@ final class SplitUITests: OnboardStudioUITestCase {
         sidebarInput("test-3s").click()
 
         // On the very edge there is no second half to make, and it says so.
-        menu("Project", "Split at Playhead")
+        menu("Video", "Split at Playhead")
         expectStatus(containing: "Put the playhead inside")
 
         for _ in 0..<20 { app.typeKey(".", modifierFlags: []) }
-        menu("Project", "Split at Playhead")
+        menu("Video", "Split at Playhead")
         expectStatus(containing: "Split test-3s")
 
         // A second input, a second video object to show it, and a segment to swap them over —
@@ -280,7 +280,7 @@ final class DataEditingUITests: OnboardStudioUITestCase {
 
         // Trim the start to the playhead; the data's own trim field picks it up.
         for _ in 0..<15 { app.typeKey(".", modifierFlags: []) }
-        menu("Project", "Trim Start to Playhead")
+        menu("Video", "Trim Start to Playhead")
         expectStatus(containing: "Trimmed the start of racerender-basic")
 
         let trimStart = app.textFields["data.trimStart"]
@@ -292,7 +292,7 @@ final class DataEditingUITests: OnboardStudioUITestCase {
 
         // Splitting a data file works the same way a video does, gauges and all.
         for _ in 0..<5 { app.typeKey(".", modifierFlags: []) }
-        menu("Project", "Split at Playhead")
+        menu("Video", "Split at Playhead")
         expectStatus(containing: "Split racerender-basic")
         XCTAssertTrue(
             sidebarInput("racerender-basic 2").waitForExistence(timeout: Self.timeout), "No second data input")

@@ -104,24 +104,24 @@ struct SyncPanelView: View {
         HStack(spacing: 10) {
             nudgeRow("Data", input: dataInput, identifier: "data")
             Divider().frame(height: 16)
-            nudgeRow("Video", input: videoInput, identifier: "video")
+            nudgeRow("Clip", input: videoInput, identifier: "video")
             Spacer(minLength: 0)
             // Both offsets, because either row can be the one being nudged and a nudge with no
             // number attached to it is a guess.
             VStack(alignment: .trailing, spacing: 1) {
-                if let data = dataInput { offsetReadout("data", data.sync) }
-                if let video = videoInput { offsetReadout("video", video.sync) }
+                if let data = dataInput { offsetReadout("data", data.sync, identifier: "data") }
+                if let video = videoInput { offsetReadout("clip", video.sync, identifier: "video") }
             }
         }
     }
 
-    private func offsetReadout(_ identifier: String, _ sync: SyncSettings) -> some View {
+    private func offsetReadout(_ name: String, _ sync: SyncSettings, identifier: String) -> some View {
         let dropped = sync.inputSecondsBeforeProjectStart
         return Text(
             dropped > 0
-                ? "\(identifier) \(String(format: "%+.3f s", sync.offsetInProject))  "
+                ? "\(name) \(String(format: "%+.3f s", sync.offsetInProject))  "
                     + String(format: "(first %.3f s unused)", dropped)
-                : "\(identifier) \(String(format: "%+.3f s", sync.offsetInProject))"
+                : "\(name) \(String(format: "%+.3f s", sync.offsetInProject))"
         )
         .font(.caption).monospacedDigit()
         // Said plainly rather than prevented: moving an input earlier than the project's start is

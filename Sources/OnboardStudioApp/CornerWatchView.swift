@@ -63,8 +63,8 @@ extension CornerWatchView {
                         ProgressView().controlSize(.small)
                     }
                 }
-                .accessibilityLabel("Lining Up the Video")
-                Text("Lining the video up with this session from its sound and movement…")
+                .accessibilityLabel("Lining Up the Clip")
+                Text("Lining the clip up with this session from its sound and movement…")
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -78,12 +78,12 @@ extension CornerWatchView {
                 if failure == .fileMissing, let entry {
                     Button("Try Again") { lineUps.retry(entry) }
                         .controlSize(.small)
-                        .help("Look for the video again and line it up with this session")
+                        .help("Look for the clip again and line it up with this session")
                         .accessibilityIdentifier("coaching.walkthrough.lineUpAgain")
                 }
             }
         case nil:
-            Text("No video covers this corner.")
+            Text("No clip covers this corner.")
                 .font(.caption).foregroundStyle(.secondary)
                 .accessibilityIdentifier("coaching.walkthrough.noVideo")
         }

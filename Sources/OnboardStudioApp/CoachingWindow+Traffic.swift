@@ -186,7 +186,7 @@ struct TrafficSuggestionNote: View {
                     Text("Traffic?").font(.headline)
                     Text(
                         suggestion.sentence(units: units)
-                            + ". If the video shows a car in the way, mark it and the coaching leaves this corner out."
+                            + ". If the clip shows a car in the way, mark it and the coaching leaves this corner out."
                     )
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -240,7 +240,7 @@ struct SuggestedCorners: View {
                 Text(
                     (suggested.count == 1 ? "Possibly traffic: " : "Possibly traffic in ")
                         + suggested.map { "Turn \($0.label)" }.formatted(.list(type: .and))
-                        + ". Check the video before you trust "
+                        + ". Check the clip before you trust "
                         + (suggested.count == 1 ? "its note." : "their notes.")
                 )
                 .fixedSize(horizontal: false, vertical: true)

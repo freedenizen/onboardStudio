@@ -1,6 +1,6 @@
-# J85 Copy an object into another place or another project
+# J85 Copy an object into another place or another video
 *Source: #893 — Edit ▸ Cut, Copy, Paste and Duplicate stood dimmed with an object selected, so an
-object finished in one project had to be built again in the next, or carried over as a style and
+object finished in one video had to be built again in the next, or carried over as a style and
 placed by hand. Keynote and Pages are the reference for what a copy keeps.*
 
 1. Select an object (or several) in the sidebar or on the picture, and choose **Edit ▸ Copy**
@@ -13,9 +13,9 @@ placed by hand. Keynote and Pages are the reference for what a copy keeps.*
    pasteboard as it was.
 4. **Edit ▸ Cut** (⌘X) copies and removes what Delete would; a locked object stays. Pasted back,
    the object returns to where it was.
-5. Open another project and **Edit ▸ Paste**. The copy draws as it did and reads this project's
+5. Open another video and **Edit ▸ Paste**. The copy draws as it did and reads this video's
    data: a channel this file has not got is replaced by the one it has for the same thing, as a
-   template's objects are; an image comes with its file; the old project's segments do not follow.
+   template's objects are; an image comes with its file; the old video's segments do not follow.
 6. While a field of the inspector is being typed in, **Edit ▸ Copy** copies its text, not the
    object.
 

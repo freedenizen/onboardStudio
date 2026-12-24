@@ -11,7 +11,7 @@ struct FontSection: View {
     static let families = Typefaces.families()
 
     let typeface: Typeface?
-    /// What choosing nothing means here, as the pop-up says it: `Project Font (Futura Medium)`.
+    /// What choosing nothing means here, as the pop-up says it: `Video Font (Futura Medium)`.
     let inherited: String
     /// The face a newly picked family starts in when there is no face of this level's own to keep.
     let inheritedFace: String?
@@ -115,7 +115,7 @@ struct ObjectFontSection: View {
         let project = editor.project.settings.typeface
         return FontSection(
             typeface: object.typeface,
-            inherited: project.map { "Project Font (\($0.displayName))" } ?? builtIn,
+            inherited: project.map { "Video Font (\($0.displayName))" } ?? builtIn,
             inheritedFace: project?.face,
             missingNote: "This object draws in its built-in fonts until it is.",
             identifier: "object.font",
@@ -152,8 +152,8 @@ struct ProjectFontSection: View {
             inheritedFace: nil,
             missingNote: "Objects draw in their built-in fonts until it is.",
             identifier: "project.font",
-            set: { typeface, name in editor.edit("Change Project \(name)") { $0.settings.typeface = typeface } },
-            caption: "For every object in this project that has not chosen its own. Built-In draws labels in "
+            set: { typeface, name in editor.edit("Change Video \(name)") { $0.settings.typeface = typeface } },
+            caption: "For every object in this video that has not chosen its own. Built-In draws labels in "
                 + "Helvetica Neue and numbers in Menlo.")
     }
 }

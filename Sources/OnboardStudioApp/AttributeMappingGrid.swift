@@ -191,7 +191,7 @@ struct AttributeMappingGrid: View {
         let what =
             switch scope {
             case .global: "Set once here and every later import follows."
-            case .project: "This project only; inputs and objects can still differ."
+            case .project: "This video only; inputs and objects can still differ."
             case .input: "This file only, when it is the exception."
             }
         // With no file to read, there are no columns to offer — but a column's name can still be

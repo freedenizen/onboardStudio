@@ -175,12 +175,12 @@ import UniformTypeIdentifiers
         }
     }
 
-    /// The built-in templates and the user's own, as New Project from Template offers them.
+    /// The built-in templates and the user's own, as New Video from Template offers them.
     static func templates() -> [ProjectTemplate] {
         ProjectTemplate.builtIn + TemplateLibrary.app.entries().compactMap { try? TemplateLibrary.app.load($0) }
     }
 
-    /// The template the last New Project used (Classic Dash to begin with), `nil` for blank.
+    /// The template the last New Video used (Classic Dash to begin with), `nil` for blank.
     static func lastTemplate() -> ProjectTemplate? {
         let name = UserDefaults.standard.string(forKey: "logbook.projectTemplate") ?? "Classic Dash"
         return templates().first { $0.name == name }
@@ -303,7 +303,7 @@ struct LogbookWindow: View {
 
     /// Three columns, as Mail has (#503): the sidebar and what it narrows, the sessions — or their
     /// trends, or the season — and the session chosen. The toolbar follows the columns, so the
-    /// list's buttons stay over the list and New Project over the session, however wide the
+    /// list's buttons stay over the list and New Video over the session, however wide the
     /// session is dragged. The session was a pane of an `HSplitView` beside a two-column split
     /// view (#448), and the toolbar, laid out across the window, ran under its edge. The split view
     /// does not keep the session's width; the keeper in the column puts it back (#483).
@@ -359,7 +359,7 @@ struct LogbookWindow: View {
     /// The session whose detail is on screen: the one selected, while it is one of the sessions
     /// the sidebar and the search let through, on Trends and the Season too (#503). A session the
     /// sidebar or the search has taken out of the table has no detail and no buttons to press
-    /// (#457). What New Project in the toolbar is about, too (#449).
+    /// (#457). What New Video in the toolbar is about, too (#449).
     var shownEntry: LogbookEntry? {
         guard selection.count == 1, let entry = model.entries.first(where: { selection.contains($0.id) }),
             LogbookFilter.matches(entry, scope: scope), LogbookFilter.matches(entry, search: search)
@@ -394,7 +394,7 @@ struct LogbookWindow: View {
                 Button("New Track Day…") { model.newDayRequested = true }
                     .accessibilityIdentifier("logbook.empty.newTrackDay")
                 Button("Add Files…", action: addFiles).accessibilityIdentifier("logbook.empty.addFiles")
-                Button("New Project") { NSDocumentController.shared.newDocument(nil) }
+                Button("New Video") { NSDocumentController.shared.newDocument(nil) }
                     .accessibilityIdentifier("logbook.empty.newProject")
             }
         } else if view == .season {

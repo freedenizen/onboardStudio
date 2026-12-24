@@ -7,18 +7,18 @@ import TelemetryKit
 
 struct Sync: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
-        abstract: "Find the offset between a video and a data file from motion (no clocks needed).")
+        abstract: "Find the offset between a clip and a data file from motion (no clocks needed).")
 
-    @Option(name: .long, help: "Video file.")
+    @Option(name: .long, help: "Clip file.")
     var video: String
 
     @Option(name: .long, help: "Telemetry file (any supported format).")
     var data: String
 
-    @Option(name: .long, help: "Seconds of video to analyse from --start-position.")
+    @Option(name: .long, help: "Seconds of the clip to analyse from --start-position.")
     var window: Double = 180
 
-    @Option(name: .long, help: "Seconds into the video where analysis starts.")
+    @Option(name: .long, help: "Seconds into the clip where analysis starts.")
     var startPosition: Double = 0
 
     @Option(name: .long, help: "Motion samples per second.")
@@ -30,7 +30,7 @@ struct Sync: AsyncParsableCommand {
     @Flag(name: .long, help: "Print the result as JSON.")
     var json = false
 
-    @Option(name: .long, help: "Write the two motion signals (video energy, log speed) to this CSV for inspection.")
+    @Option(name: .long, help: "Write the two motion signals (picture energy, log speed) to this CSV for inspection.")
     var dump: String?
 
     func run() async throws {
@@ -76,7 +76,7 @@ struct Sync: AsyncParsableCommand {
 
     func report(_ suggestion: MotionSync.Suggestion?) {
         guard let suggestion else {
-            print("No motion pattern in the video matched the data.")
+            print("No motion pattern in the clip matched the data.")
             return
         }
         if json {

@@ -25,7 +25,7 @@ struct CircuitTurnsOffer: View {
         let count = definition.turnNames.isEmpty ? definition.cornerLabels.count : definition.turnNames.count
         let turns = count == 1 ? "1 turn" : "\(count) turns"
         return definition.turnsSetByHand
-            ? "\(definition.title) has \(turns) set in the Logbook, which this project does not use yet."
-            : "\(definition.title)'s turns are named differently in the Logbook from this project."
+            ? "\(definition.title) has \(turns) set in the Logbook, which this video does not use yet."
+            : "\(definition.title)'s turns are named differently in the Logbook from this video."
     }
 }

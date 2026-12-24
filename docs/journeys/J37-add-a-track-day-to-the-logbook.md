@@ -1,6 +1,6 @@
 # J37 Add a track day to the logbook
 *Source: #345, #346 — a track day is five to eight files and a season twenty of those; nobody adds a
-hundred files one project at a time, so a logbook that only filled that way would stay empty.*
+hundred files one video at a time, so a logbook that only filled that way would stay empty.*
 
 1. **File ▸ Add Files to Logbook…**, choose the day's telemetry files and camera clips, or
    the folders they are in.
@@ -18,7 +18,7 @@ hundred files one project at a time, so a logbook that only filled that way woul
    of its own unasked (#655): the sheet stops and asks, naming the file and listing it first,
    **Add to That Day** (Return), **Put on Its Own Day** or **Leave It Out** (Escape). A recording
    added to that day whose clock matches none of its sessions goes with the day's one session that
-   has no video (#757).
+   has no clip (#757).
    A damaged file says so in words, and to export it again from the logger (#757).
 3. **Done**. The status bar says how many sessions were added. The same files added again are
    skipped, whatever they are called now — and so is a session in a second export format (a

@@ -1,6 +1,6 @@
 # Onboard Studio User Guide
 
-Onboard Studio keeps a logbook of your track days, turns a lap video and the data recorded with it
+Onboard Studio keeps a logbook of your track days, turns the clip of a lap and the data recorded with it
 into a video with gauges, a track map, lap timing and anything else you want drawn on top, and
 then says where the time went and whether you are getting quicker. This guide follows a track day
 round, from the files to the next visit:
@@ -8,7 +8,7 @@ round, from the files to the next visit:
 | | What you do | Chapter |
 | --- | --- | --- |
 | 1 | Open the app and find your way | [Getting started](#1-getting-started) |
-| 2 | Put a day's sessions, videos and car in the Logbook, in any order, and put mistakes right | [Your track days: the Logbook](#2-your-track-days-the-logbook) |
+| 2 | Put a day's sessions, clips and car in the Logbook, in any order, and put mistakes right | [Your track days: the Logbook](#2-your-track-days-the-logbook) |
 | 3 | Make a video with overlays | [Making a video](#3-making-a-video) |
 | 4 | Find out where the time went, and what to try next time | [Being coached](#4-being-coached) |
 | 5 | See whether you are getting quicker | [Your progress](#5-your-progress) |
@@ -16,11 +16,11 @@ round, from the files to the next visit:
 | 7 | The next day: bring it in, see how it went, make the new videos | [Coming back](#7-coming-back) |
 
 [Command line](#8-command-line) and [Troubleshooting](#9-troubleshooting) close the guide. It
-assumes nothing beyond having a video and, ideally, a data log.
+assumes nothing beyond having a clip from your camera and, ideally, a data log.
 
 ## 1. Getting started
 
-![The Logbook at launch: track days, circuits, cars and years in the sidebar, a day's sessions in the table with its header above, the selected session's laps and sector times with what can be done with it underneath, and the New Project menu in the toolbar](images/logbook.png)
+![The Logbook at launch: track days, circuits, cars and years in the sidebar, a day's sessions in the table with its header above, the selected session's laps and sector times with what can be done with it underneath, and the New Video menu in the toolbar](images/logbook.png)
 
 **Launch Onboard Studio** and the **Logbook** opens: every track day you have driven, with its
 sessions and clips, and the way into everything else. It is three columns, as Mail is — track
@@ -41,17 +41,17 @@ passing over a camera's own recording made with no logger running, and, of those
 whose GPS is good enough for advice corner by corner — any not rated **Poor**
 ([How good a session's GPS is](#how-good-a-sessions-gps-is), by your thresholds) — or on the newest
 with a complete lap when none is; each button's help tag says so. They are dimmed until there is
-one. The video is ticked once a project made from a session has been saved, or a video exported
-from one. Coaching is ticked once it has been opened on a session with a complete lap, with
-**Coach…** in the Logbook or **Project ▸ Coaching…** on a project with a data file; opened on a
+one. Making a video is ticked once one made from a session has been saved or
+exported. Coaching is ticked once it has been opened on a session with a complete lap, with
+**Coach…** in the Logbook or **Video ▸ Coaching…** on a video with a data file; opened on a
 session with none, it says *No Complete Laps* and the step stays. With every step done the list
 says so in a last line and stays until you **Hide** it; **Help ▸ Show Getting Started** brings it
 back, finished or not.
 
-Untick *Open the Logbook at launch* in **Settings ▸ Logbook** to start on a blank project instead;
+Untick *Open the Logbook at launch* in **Settings ▸ Logbook** to start on a blank video instead;
 **Window ▸ Logbook** (⌃⌘L) brings it back. While it is open it is also listed by name at the foot
-of the **Window** menu with the other open windows, so a project in front of it never hides it;
-Coaching, Replay, Analysis and the app's other windows are listed there too while they are open. **Help ▸ Open the Sample Project** opens a short clip
+of the **Window** menu with the other open windows, so a video in front of it never hides it;
+Coaching, Replay, Analysis and the app's other windows are listed there too while they are open. **Help ▸ Open the Sample Video** opens a short clip
 with a synthetic log if you just want to poke around, and **Help ▸ Keyboard Shortcuts** lists every
 key the app has ([The menu bar and the keyboard](#the-menu-bar-and-the-keyboard)).
 
@@ -60,10 +60,10 @@ chosen in the sidebar, in the view it was showing (Sessions, Trends, Season or A
 session that was selected selected again. That holds at every launch and when the window is closed
 and opened again. Something that has since been removed gives way to All Sessions.
 
-Projects follow the Mac's own setting, as documents do in Pages: with **System Settings ▸ Desktop &
-Dock ▸ Close windows when quitting an application** turned off, the projects that were open when
+Videos follow the Mac's own setting, as documents do in Pages: with **System Settings ▸ Desktop &
+Dock ▸ Close windows when quitting an application** turned off, the videos that were open when
 you quit reopen at the next launch; with it on, which is how a Mac is set to begin with, they do
-not, and are in **File ▸ Open Recent**. Either way a project with changes you have not saved asks
+not, and are in **File ▸ Open Recent**. Either way a video with changes you have not saved asks
 about them before the app quits.
 
 ### From a track day to a video
@@ -78,71 +78,71 @@ about them before the app quits.
 3. **Say what was driven** if the sheet asks: on a first import there is no car to take it from.
 4. **Choose a session** in the table. Its detail lists its laps with their sector times and
    speeds, the best of each marked, its clips, and at its foot what can be done with it.
-5. **New Project** — the button at the foot of the detail, or the toolbar's menu, which names the
-   session it will use — opens a project with the session's data, its clips and gauges already
-   laid out, the data lined up with the video by the clocks in the files when they have them.
+5. **New Video** — the button at the foot of the detail, or the toolbar's menu, which names the
+   session it will use — opens a video with the session's data, its clips and gauges already
+   laid out, the data lined up with the clip by the clocks in the files when they have them.
    ([Making a video](#3-making-a-video))
 6. **Play** (Space) and scrub the timeline to check that the gauges follow the picture; if they
    lead or lag, open **Sync** and nudge.
-7. **Export Video…** (**Project ▸ Export Video…**, **⌘E**, or **Export** in the toolbar). Pick a
+7. **Export Video…** (**Video ▸ Export Video…**, **⌘E**, or **Export** in the toolbar). Pick a
    range — your best lap is one choice — and a preset (1080p, 4K, vertical…), and press Export. **Upload to YouTube…** appears when it is done.
 
 Then **Coach…** on the same session says where the time went ([Being coached](#4-being-coached)).
 
 ### Starting from files instead
 
-The Logbook toolbar's **New Project** menu offers a **Blank Project**, a project **from a
-template** (gauges already laid out, which attach themselves to the video and data files you add
-next), **Open Project…** and the sample project. While a session is selected that menu's projects
-are made from the session, and **New Project Without a Session** is the empty one. **File ▸ Open
-Recent** has your recent projects. A new project opens with a welcome panel and, the first time, a
+The Logbook toolbar's **New Video** menu offers a **Blank Video**, a video **from a
+template** (gauges already laid out, which attach themselves to the clip and data files you add
+next), **Open Video…** and the sample video. While a session is selected that menu's videos
+are made from the session, and **New Video Without a Session** is the empty one. **File ▸ Open
+Recent** has your recent videos. A new video opens with a welcome panel and, the first time, a
 three-step tour (**Help ▸ Take the Tour** repeats it). Files can be dropped anywhere in the window.
 A folder is not taken apart there — the status line says so: drop the files inside it, or enter
-the folder in the Logbook, which is what takes a day's folder whole. A data file added to a project
+the folder in the Logbook, which is what takes a day's folder whole. A data file added to a video
 goes into the Logbook as well, and a second one is asked about: another logger of the same session,
 or a session of its own ([A second logger's file](#a-second-loggers-file)). Then, in the
-project:
+video:
 
-1. **Add the video** (the big button, **⌘I**, or drop it in). If the file is the first chapter of
+1. **Add the clip** (the big button, **⌘I**, or drop it in). If the file is the first chapter of
    a GoPro recording (`GX010037.MP4`, `GX020037.MP4`, …) Onboard Studio joins the following chapters
-   so they play as one continuous video. Add a second recording the same way and it gets its own
-   lane, starting where the previous video ends, with the pause between the two recordings kept
+   so they play as one continuous clip. Add a second recording the same way and it gets its own
+   lane, starting where the previous clip ends, with the pause between the two recordings kept
    (read from the camera's clock) so one data log stays lined up across both. Each recording has
    its own bar and its own row in the sidebar, so you can move, trim and rename it on its own. A
-   file that is already in the project is not added twice. For a second camera to show picture-in-picture use **Project ▸ Add
+   file that is already in the video is not added twice. For a second camera to show picture-in-picture use **Video ▸ Add
    Camera…** (**⇧⌘I**), which opens a new lane.
 2. **Add the data.** Either **Add Data File…** (**⇧⌘D**) with a RaceChrono export, GPX, FIT, CSV
-   or similar, or, for a GoPro clip, select the video and press **Use Embedded GPS** to use the
+   or similar, or, for a GoPro clip, select the clip and press **Use Embedded GPS** to use the
    GPS, accelerometer and gyro the camera recorded. A DJI or Garmin log next to the clip appears as
    **Use Sidecar Data**. A long log takes some seconds to read: while it does, a line across the
    foot of the timeline says *Reading* and the file's name, and the gauges fill in when it is done.
-   A data file the project already has is not added twice either: the status line says *The
-   project already has* and the file's name, and its input is chosen in the sidebar.
-3. **Line the data up with the video.** Onboard Studio does this by itself the moment a data file
-   is added to a project that has a video, and the status line says how. When the log has a clock
-   (RaceChrono, GPX, FIT, DJI…) and the camera's clock puts the video inside the log, the two
+   A data file the video already has is not added twice either: the status line says *The
+   video already has* and the file's name, and its input is chosen in the sidebar.
+3. **Line the data up with the clip.** Onboard Studio does this by itself the moment a data file
+   is added to a video that has a clip, and the status line says how. When the log has a clock
+   (RaceChrono, GPX, FIT, DJI…) and the camera's clock puts the clip inside the log, the two
    clocks line them up, and the status line says which clock was used. If the camera's clock is
    wrong — a GoPro with no GPS fix whose clock was never set reads days off — the clocks put the
-   video outside the log, so Onboard Studio says how far apart they are and matches the video's
+   clip outside the log, so Onboard Studio says how far apart they are and matches the clip's
    sound (or the movement in the picture) against the log's speed instead. You can run that match
    yourself: select the data input and press **Auto-Sync by Motion**, or use **Synchronize with
-   Video…** for the manual panel. Once the match is made the status line says one of these:
-   - *Lined up the video and the data by the video's sound and the car's speed: a good match.* The
+   Clip…** for the manual panel. Once the match is made the status line says one of these:
+   - *Lined up the clip and the data by the clip's sound and the car's speed: a good match.* The
      match stands clear of every other place the log could go.
-   - *…, but the match is weak: check it with Synchronize with Video…* Another place along the log
-     fits almost as well — the next lap, or a session that is not this video's. Play a braking
+   - *…, but the match is weak: check it with Synchronize with Clip…* Another place along the log
+     fits almost as well — the next lap, or a session that is not this clip's. Play a braking
      point and look.
-   - *…: a good match, though the camera's clock puts the video 2 hours after the log ends.* The
+   - *…: a good match, though the camera's clock puts the clip 2 hours after the log ends.* The
      match is good, and a clock someone sets — the file's creation time, a camera's own clock —
      disagrees with it: usually that clock is wrong.
-   - *By the video's GPS clock this file was recorded 2 hours before the video: is it this video's
-     data?* A GoPro's GPS clock is right to the second, so when it puts the video ten minutes or
+   - *By the clip's GPS clock this file was recorded 2 hours before the clip: is it this clip's
+     data?* A GoPro's GPS clock is right to the second, so when it puts the clip ten minutes or
      more from the log, the file is the one in doubt. Sound and movement alone cannot always tell
      two sessions of the same car at the same circuit apart — they can sound alike lap for lap —
      which is why the clock is asked. The sentence adds *which the Logbook has as a clip of …*
-     when the Logbook keeps the video with another session.
-   - *This file was recorded 2 hours before the video, which the Logbook has as a clip of …: is it
-     this video's data?* The clocks are far apart and the Logbook keeps the video with another
+     when the Logbook keeps the clip with another session.
+   - *This file was recorded 2 hours before the clip, which the Logbook has as a clip of …: is it
+     this clip's data?* The clocks are far apart and the Logbook keeps the clip with another
      session, so the file is probably another session's.
 
    After either question the file is lined up for now, but never called a good match: **Edit ▸
@@ -153,30 +153,30 @@ project:
    Studio does to it by itself once it has read it: the line-up, the start/finish and sectors from
    your saved definition of the circuit, the details it fills in, the gauges that take its
    channels. One Undo takes the file out with all of it, and **Edit ▸ Redo** puts it all back. A
-   video dropped with the file is part of the same step, except its crop to fill the frame, which
-   comes after it as **Undo Fill the Frame**. The line-up that asks whether the file is the video's
+   clip dropped with the file is part of the same step, except its crop to fill the frame, which
+   comes after it as **Undo Fill the Frame**. The line-up that asks whether the file is the clip's
    stays a step of its own too, so that Undo can take back just that. If you change something else
    or save before the file has been read, what follows is a step of its own after all, named for
    what it did. **Auto-Sync by Motion** pressed later, or a definition applied by hand,
    is always a step of its own.
-4. **Add gauges.** **Project ▸ Apply Template ▸ Classic Dash** gives a speedometer, tachometer,
+4. **Add gauges.** **Video ▸ Apply Template ▸ Classic Dash** gives a speedometer, tachometer,
    track map, g-force plot and lap timer at once; **Add Object** adds them one by one. Drag objects
    on the preview to move them, drag the handles to resize, and tune them in the inspector on the
    right.
 5. **Play** (space) and scrub the timeline to check that the gauges follow the picture. If they
    lead or lag, open **Sync** and nudge — the panel sits under the preview, so the picture stays
    visible and scrubbable while you work.
-6. **Export Video…** (**⌘E**, or **Export** in the toolbar). Pick a range first (whole project, a time span, your best lap or any run
+6. **Export Video…** (**⌘E**, or **Export** in the toolbar). Pick a range first (whole video, a time span, your best lap or any run
    of laps), then a preset (1080p, 4K, vertical…), and press Export. **Upload to YouTube…** appears
    when it is done.
 
-As soon as a project has a file in it, a bar above the preview says the next of these steps —
+As soon as a video has a file in it, a bar above the preview says the next of these steps —
 *Next step: Add gauges* — with the button that does it (*Apply the Classic Dash Template*), and
-**Show All Steps** brings up the whole **Getting Started** checklist, first in the project's
-inspector. Export is ticked once a video has been exported from the project, and stays ticked: the
-project remembers the export once it is saved, so opening it again does not ask for the export as
+**Show All Steps** brings up the whole **Getting Started** checklist, first in the video's
+inspector. Export is ticked once the video has been exported, and stays ticked: the
+video remembers the export once it is saved, so opening it again does not ask for the export as
 the next step. The bar's ✕ hides it
-and the checklist, in projects and in the Logbook; **Help ▸ Show Getting Started** brings them
+and the checklist, in videos and in the Logbook; **Help ▸ Show Getting Started** brings them
 back.
 
 **Gauges with nothing to draw.** A template lays out its gauges whole, whatever the data file has.
@@ -184,7 +184,7 @@ When the file has no channel for some of them — no RPM, gear or G from a camer
 or a file whose engine channels are known only by numbers — the step before Export says so: *Give 3
 gauges their data*, naming them. **Map Attributes…** opens the window where one of the file's
 columns is said to be what a gauge reads ([Data](#data)); **Remove Them** takes those gauges out of
-the project, and **Edit ▸ Undo** brings them back. A gauge you have hidden is not counted. Until one
+the video, and **Edit ▸ Undo** brings them back. A gauge you have hidden is not counted. Until one
 or the other is done, the step stays ahead of Export, in the bar and in the checklist. When the gauge
 waiting is a G plot and the file has the logger's own accelerometer axes, the step says to map those
 axes rather than to name numbered channels.
@@ -200,14 +200,14 @@ no network needed, and a button that offers help with one thing — *How to Inst
 opens it at that topic. Type in the Help menu's search field and the guide's topics are listed
 under the menu commands it finds. **Supported Data Formats** and **YouTube Upload Setup** open
 their pages on the web; **Developer Reference** holds the two that are for someone writing a
-script or reading a project file, not for making a video.
+script or reading the file a video is kept in, not for making a video.
 
 ## 2. Your track days: the Logbook
 
 The app keeps a **logbook** of your track days and the sessions driven on them — which file, where
 and when it was driven, the car, every lap's time, the best, optimal and fastest rolling lap —
-separately from any project, in one small file per day and per session beside the saved tracks,
-and never uploaded. The car, the sessions and the videos can go in in whatever order suits you,
+separately from any video, in one small file per day and per session beside the saved tracks,
+and never uploaded. The car, the sessions and the clips can go in in whatever order suits you,
 and everything in it can be put right afterwards.
 
 ### The window
@@ -219,7 +219,7 @@ some sessions name none), cars and years with how many sessions each; a table of
 personal-best star, the date and time it was driven, its number on the day, its best lap, then
 circuit, car, laps, optimal and fastest rolling lap, so the window at its first size shows the best
 lap without scrolling) sortable by any column and narrowed by the search field; and,
-for the selected session, its numbers, every lap with the best marked, the notes, the projects made
+for the selected session, its numbers, every lap with the best marked, the notes, the videos made
 from it and where the file is.
 
 In the **PB** column a filled star marks a session that holds the personal best at its circuit now,
@@ -244,7 +244,7 @@ The session stays beside **Trends** and the **Season** too, and the column says 
 Selected** when none is. A search that finds nothing says so, and the detail is of a session the
 sidebar and the search let through: choose another day, or search it away, and the detail goes with
 it. The toolbar follows the columns: the view, **New Track Day**, **Add Files** and **Export or
-Import** over the sessions, **New Project** and the search field over the session, however wide you
+Import** over the sessions, **New Video** and the search field over the session, however wide you
 drag it.
 
 ### Starting a day
@@ -314,13 +314,13 @@ logbook already has. `onboard logbook add` cannot ask, and files each by its own
 A recording added to a day although its clock says another — **Add to That Day** or **Add to This
 Day** — still goes with a session of the day that its clock overlaps: a folder from another day put
 on this one keeps each recording with its own session. One whose clock overlaps no session of the
-day is taken to have been wrong, as you have said. If one session of the day has no video yet, that
+day is taken to have been wrong, as you have said. If one session of the day has no clip yet, that
 recording goes with that session, and its line says so: *its clock said another day,
-so it goes with the one session of this day that had no video*. If more than one session has none,
-or every session has its video already, it is kept on the day without a session — its line says how
+so it goes with the one session of this day that had no clip*. If more than one session has none,
+or every session has its clip already, it is kept on the day without a session — its line says how
 many have none — and you assign it under **Clips** on the day. Either way it is not read as a session
 of its own. A day with no session from a logger, filmed by a camera alone, still gets its sessions
-from the recordings. Coaching, the **Data** view's picture and **Find Traffic in Video** line such a
+from the recordings. Coaching, the **Data** view's picture and **Find Traffic in Clips** line such a
 recording up with its session by its sound and movement, as they do a clip you give a session
 yourself (see [the day's clips](#the-days-clips)).
 
@@ -361,21 +361,21 @@ sessions counted are the rows the Logbook then shows, so a recording that was re
 its own (see [the day's clips](#the-days-clips)) is one of them, and its line in the list says so.
 Clips added are counted apart from clips that were on their day already. A folder added a second
 time says so in a sentence of its own: *Nothing new was added: 9 sessions and 7 clips were already in
-the logbook.*, and the project window's status line says nothing new was added. A recording's line
+the logbook.*, and the video window's status line says nothing new was added. A recording's line
 names the session it goes with, with the time that session began, which is what tells two sessions
 of one day apart, and ends with how the two are lined up:
 
 - *lined up by the camera's clock (GoPro GPS clock)* — the clock is named, because they are not equally
   good: a GPS clock is right to the second, and a file's creation time is only as good as the time set
   on the camera. *By the file's date, as the camera kept no clock* is the least sure of them.
-- *lined up by the video's sound and movement* — for a recording already in the logbook whose clock did
+- *lined up by the clip's sound and movement* — for a recording already in the logbook whose clock did
   not place it (see [the day's clips](#the-days-clips)).
 - *not lined up with it yet: its sound and movement are matched when you first watch it* — the camera's
   clock does not put the recording in the session. Nothing is matched while the files are added.
 - *its own GPS is the session's data, so there is nothing to line up* — the recording was read as a
   session of its own.
 
-A file that could not be read says why, in words: an empty video file is said to
+A file that could not be read says why, in words: an empty clip file is said to
 be empty, and to copy it from the camera's card again; a logger's file that is damaged or cut short
 is said to be, and to export it again from the logger.
 
@@ -383,7 +383,7 @@ The sheet then says how the day went at each circuit: the day's best lap against
 your last visit there (*1:42.31, 0.84 s quicker than your last visit (12 Oct) — a personal best*),
 or that this was your first visit. An older day added after newer ones is compared with the visit
 before it. Files that bring a day already in the logbook no complete lap — the rest of a stopped
-reading that held only videos, or a damaged file read as a session with no laps — say nothing of
+reading that held only clips, or a damaged file read as a session with no laps — say nothing of
 the day: its line was said when its laps went in. It says too which of your [goals](#goals) the new sessions reached, or how much closer
 they came. **Show Trends** beside **Done** opens that circuit's Trends in the Logbook, the circuit
 chosen in the sidebar. After a first session somewhere, or files from several circuits at once, it
@@ -413,32 +413,32 @@ handful of clips the list scrolls within itself, so the sessions under it stay i
 too short to hold a lap: a recording of under 30 seconds that times no lap, such as a moment on
 the grid or in the pit lane, stays a clip on the day, waiting for you to give it to a session, and
 is not counted among the day's sessions. Its line in the report says so. A
-session's detail lists its clips under **Video**, and they go into a New Project with it.
+session's detail lists its clips under **Clips**, and they go into a New Video with it.
 
 A clip you give to a session yourself whose camera clock was wrong, or one that went with the day's
-one session without video when you added it to a day its clock did not say, is lined up with that
-session from the sound and the movement of its video, matched against the log's speed — as a
-project's **Auto-Sync by Motion** does — so **Coaching**'s **Watch**, the **Data** view's picture and **Find
-Traffic in Video** show it at the right moment. When you add its files again, their report says how
+one session without a clip when you added it to a day its clock did not say, is lined up with that
+session from the sound and the movement of its clip, matched against the log's speed — as a
+video's **Auto-Sync by Motion** does — so **Coaching**'s **Watch**, the **Data** view's picture and **Find
+Traffic in Clips** show it at the right moment. When you add its files again, their report says how
 each recording is lined up ([What the import says](#what-the-import-says)). That happens in the background, once: while it
-runs, **Watch** says it is lining the video up with the session; once it is done, the corner plays.
-The camera's own clock is left as it was. When the video cannot be lined up with confidence —
+runs, **Watch** says it is lining the clip up with the session; once it is done, the corner plays.
+The camera's own clock is left as it was. When the clip cannot be lined up with confidence —
 a clip with little engine sound or movement, or one that is not of that session — **Watch** says so
-rather than show it at the wrong moment: make a project from the session (**New Project**) and line
-the video up there, with **Sync**. When the clip's file cannot be found, put it back and choose
+rather than show it at the wrong moment: make a video from the session (**New Video**) and line
+the clip up there, with **Sync**. When the clip's file cannot be found, put it back and choose
 **Try Again**. Giving the clip to another session, or to **Not assigned**, forgets where it was
 lined up.
 
 **A recording that became a session of its own.** A camera recording whose clock was wrong and
 that was filed by its own date (**Put on Its Own Day**, or an earlier version's **Add to That
 Day**) is a session of its own: a row in the table read from the camera's GPS, while the session it
-filmed has no video. To give it to its session:
+filmed has no clip. To give it to its session:
 
 1. If it is on another day, select its session and choose **Session ▸ Move to Day** with the day it
    was filmed on, or drag it onto that day in the sidebar. Its clip goes with it.
 2. Under **Clips** in that day's header, choose the session it filmed in the clip's pop-up. The
-   recording is then that session's video, and is lined up with it as above.
-3. The recording's own session is left behind with no video. Select it and choose **Remove from
+   recording is then that session's clip, and is lined up with it as above.
+3. The recording's own session is left behind with no clip. Select it and choose **Remove from
    Logbook** (⌘⌫): the clip stays on the day with the session you gave it.
 
 Each step is one ⌘Z, and the day you moved it from stays, empty, until you remove it with the trash
@@ -633,7 +633,7 @@ What is sent is the box around the circuit, as for the other countries, **and yo
 publishers can tie the two to your account with them, so to you; New Zealand's can tie your requests to one another,
 and to you if the key is in your name. A key goes to its own publisher and to nobody else.
 
-The key is kept in your Mac's keychain, and not in the app's settings, a project, a track file or a diagnostics
+The key is kept in your Mac's keychain, and not in the app's settings, a video, a track file or a diagnostics
 file. It is not shown again once it is entered: the field says *A key is entered*. Type another over it to replace it. **Remove Key** takes it
 out of the keychain; Undo does not bring it back, though the publisher can give you another. Photos you have stay.
 
@@ -722,7 +722,7 @@ want to see them on it. The app never asks for one by itself, whatever the setti
 **Credit.** The company's logo and its credits are in two corners of the picture for as long as it is on screen, as its
 terms ask. Each is a link.
 
-**The edges are for you.** They stay in your own track library and your projects, with the company's credit.
+**The edges are for you.** They stay in your own track library and your videos, with the company's credit.
 **Export Track Definition…** leaves them out and says so, and they cannot be [contributed](tracks-and-sectors.md#contributing-a-circuit-584)
 to the app.
 Edges from an open photo that you put right over such a picture count as measured on it from then on.
@@ -751,7 +751,7 @@ Setups are kept with the car. Name one and click **Save to Car**; **Saved Setups
 another session, and **Delete Setup** in the same menu takes one away. Saving under a name the car
 already has updates that setup. Tick **Start new sessions in the *car* with this setup** and it is
 the car's *starting setup*: a session added in the car later, with no tyres or setup of its own,
-starts with it, whether it comes from a file added to the Logbook, a project, or a car set in the
+starts with it, whether it comes from a file added to the Logbook, a video, or a car set in the
 import report. A track day has a sheet too, and a session added to the day starts with the day's.
 A setup written on the day after its sessions were brought in can go onto them as well: when the
 day has sessions with no tyres or setup noted, its sheet offers **Also note it on the *N* sessions
@@ -808,7 +808,7 @@ a right turn positive, so a car's sessions from different loggers, or from the G
 one limit with each side where it belongs. Sessions the Logbook read before it checked, or before
 it left out readings no car makes, are read again from their files by themselves, a moment after
 the Logbook opens; one whose file has moved
-is left out of the car's grip until the file is found and it can be read again. A project saved by
+is left out of the car's grip until the file is found and it can be read again. A video saved by
 an earlier build keeps the grip notes its Corner Callouts had.
 
 Coaching reads the same grip corner by corner: a corner's detail shows **Grip used** (on average
@@ -827,7 +827,7 @@ acceleration, would put cornering where braking should be and read more than all
 logger's own G can be off too, while it calibrates or after it is moved in the car. So when they do
 not follow the car the lap's grip and braking are read from the GPS, both laps alike, and the window
 says so ([What the analysis reads](#what-the-analysis-reads)). A logger that counts a left turn as
-positive, as RaceChrono does, follows the car. A project saved by an earlier build reads its G
+positive, as RaceChrono does, follows the car. A video saved by an earlier build reads its G
 unchecked, as it did.
 
 ### The garage: your cars
@@ -843,7 +843,7 @@ name and the two become one car, with both cars' notes — how a misspelling is 
 added to the garage the first time its name is typed anywhere, and a name put right on the day or
 the session leaves it again. A car with notes stays when nothing names it any more: it is listed
 with no sessions, says so, and **Remove from Garage** takes it out. A car still named on a day or a
-session cannot be removed. A project's **Details ▸ Car** offers the garage's cars from the menu
+session cannot be removed. A video's **Details ▸ Car** offers the garage's cars from the menu
 beside the field.
 
 ### Runs and courses
@@ -851,7 +851,7 @@ beside the field.
 An autocross, a hill climb or a stage is a session of **runs**, from a start line to a finish
 line, rather than laps ([Runs](#runs-autocross-hill-climbs-and-stages)). A Racelogic VBO file that
 recorded a start and a finish gate goes into the Logbook in runs as it is; any other file is timed
-in runs by setting it to Runs in a project, and its session in the Logbook follows. Such a session
+in runs by setting it to Runs in a video, and its session in the Logbook follows. Such a session
 lists **Runs**, with **DNF** beside one that never reached the finish, and its best and optimal
 *run*; it has no fastest rolling lap.
 
@@ -912,7 +912,7 @@ A note beside a start says when its numbers should be read with care, rather tha
 of more than 1 % shows as *1.8 % downhill: quicker than on the level*. A log under 10 samples a
 second shows as *5 Hz: times ±0.1 s*.
 
-The same switch is in a project, under **Laps** in the data file's inspector, for a
+The same switch is in a video, under **Laps** in the data file's inspector, for a
 [Stat Card](#stat-card-and-the-social-template)'s 0–60, quarter mile and braking rows. Set to
 neither, it says what it does by itself.
 
@@ -1030,7 +1030,7 @@ taken quicker. An unfinished lap's speeds are never the best, and a lap you left
 best time or the best sector.
 
 The sectors are the ones the session's **Optimal lap** is made of. If the session was added from a
-project, they are that project's. Otherwise the lap is divided into three equal distances. A
+video, they are that video's. Otherwise the lap is divided into three equal distances. A
 session added before the Logbook kept sector times has them read from its file the first time you
 choose it, with a line under the laps while that happens. If the file has moved, the session's laps
 are listed without them. Runs on a point-to-point course keep their list of cones and DNFs
@@ -1066,7 +1066,7 @@ straight line across each, rather than counting every leap. A straight line the 
 covered at its top speed counts nothing: the receiver came back somewhere else, and nobody can say
 how far the car went in between. A distance the logger recorded itself is used as it is. When anything was left out, the session's GPS line says so: *Top speed and
 distance are read without the stretches where the GPS had no proper fix or a position jumped.*
-The rating is not changed by it and the channels keep every reading. A project made since leaves
+The rating is not changed by it and the channels keep every reading. A video made since leaves
 the same stretches out of the speed it shows
 ([Speed where the GPS was unsound](#speed-where-the-gps-was-unsound)). Sessions added before this was done are read again from
 their files in the background when the Logbook opens, so the Season's distance comes right
@@ -1089,27 +1089,27 @@ logger's: it sits inside the car, behind glass. What you can do about such a ses
 ### What you can do with a session
 
 What can be done with the session stays at the foot of its detail, in view however many laps are
-listed above: three buttons for what a session is mostly for — **New Project**, **Coach…** and
+listed above: three buttons for what a session is mostly for — **New Video**, **Coach…** and
 **Compare With** — and **More** for the rest. The buttons move onto another row rather than shorten
 when the detail is narrow
 (drag its left edge to widen it; it stays as wide as you left it, whichever session you choose next
 and the next time the app opens).
 
-- **New Project** starts a project with that session's data file and its clips, laid out with the
-  template the last New Project used (Classic Dash to begin with); the arrow on the button offers
-  every template, or a blank project. The project is called after the session, as the Logbook lists
+- **New Video** starts a video with that session's data file and its clips, laid out with the
+  template the last New Video used (Classic Dash to begin with); the arrow on the button offers
+  every template, or a blank video. The video is called after the session, as the Logbook lists
   it, and the time the session began, in your Mac's short time format — *Sonoma Raceway, Sep 22,
   2026, 3.15 PM*, not *Untitled* — in its window, the Window menu and the name Save suggests, so two
   sessions of one day make two names. The time's colon is a full stop, because a colon cannot stand
-  in a file's name on a Mac. A second project from the same session is numbered; once saved, it is
-  called by its file, and a project made before keeps its name. It opens with nothing selected, so the inspector shows the project's own page — what to
-  do next, the output and its details — and not the data file's settings. A project not made from a
-  session takes its name from its Details when they give the track or the day. The toolbar's **New Project** menu does the same while a session is selected,
-  under a heading that names the session, so the two never disagree; its **New Project Without a
-  Session** starts an empty project instead.
+  in a file's name on a Mac. A second video from the same session is numbered; once saved, it is
+  called by its file, and a video made before keeps its name. It opens with nothing selected, so the inspector shows the video's own page — what to
+  do next, the output and its details — and not the data file's settings. A video not made from a
+  session takes its name from its Details when they give the track or the day. The toolbar's **New Video** menu does the same while a session is selected,
+  under a heading that names the session, so the two never disagree; its **New Video Without a
+  Session** starts an empty video instead.
 - **Coach…** and **Compare With ▸** read the session's laps and say where the time went
   ([Being coached](#4-being-coached)).
-- **More ▸** holds the rest: **Add to Current Project** adds the session to the project in front;
+- **More ▸** holds the rest: **Add to Current Video** adds the session to the video in front;
   **Replay…** races its laps in 3D ([Replay](#replay-your-laps-in-3d)) and **Analyse Laps…** lays
   them over each other; **Export Telemetry…** and **Export Coaching Debrief…** write it out; **Show
   in Finder** shows its file.
@@ -1137,69 +1137,69 @@ where the Logbook has it. Each change is one step of **Edit ▸ Undo** ("Undo Le
 The **Optimal lap** row says which laps it is spliced from ("laps 4, 6 and 7"); a session added
 before this shows that once a lap of it has been left out or its laps are read again.
 
-The mark is kept with the session in the Logbook, so a project made from the session and the
+The mark is kept with the session in the Logbook, so a video made from the session and the
 Coaching window read the same laps as left out. A video counts every lap as it was driven: the
 overlays' best lap, deltas, Timing Panel, Stat Card and Sector Times are unchanged by a lap left out.
 Telemetry and another car's log only *suggest* traffic ([Traffic and flags](#traffic-and-flags));
 a suggested lap counts until you leave it out. A whole lap is for a lap that should not count at
 all; when only one corner was held up, mark the corner instead and the rest of the lap still counts.
 
-### Projects and the Logbook
+### Videos and the Logbook
 
-A project's first data file goes into the logbook as well (Settings ▸ Logbook turns this off):
+A video's first data file goes into the logbook as well (Settings ▸ Logbook turns this off):
 the status bar says so, the same file is never entered twice, nor the same session from another
-export of it, and the project's blank car and driver are filled from what the logbook knows. A
-saved project is listed on its sessions under **Projects**, every video exported from it under
+export of it, and the video's blank car and driver are filled from what the logbook knows. A
+saved video is listed on its sessions under **Videos**, every file exported from it under
 **Exports**, both as links. A data file you have moved is found again through whichever side still
-knows where it is, once, when the project opens.
+knows where it is, once, when the video opens.
 
 <!-- help-topic -->
 #### A second logger's file
 
-A data file added to a project that has one already — or after
+A data file added to a video that has one already — or after
 the first of several added at once — may be a second logger of the same drive, or another session
 altogether, and the app does not guess. When the logbook does not know the file, a sheet asks what
 it **Belongs to**, a row for each file:
 
-- **This Session**: another logger of the drive already in the project — an ECU's or a CAN
-  logger's file beside the GPS logger's. It joins the project and is kept with that session in the
+- **This Session**: another logger of the drive already in the video — an ECU's or a CAN
+  logger's file beside the GPS logger's. It joins the video and is kept with that session in the
   logbook, where it adds nothing: the session's laps, best, distance, grip range and every count
   are its first file's, and the logbook lists one session.
 - **New Session**: a session of its own — another car, another circuit, another run — entered as
-  the first file was. The row shows the **Car** it will be filed under (the project's car, else
+  the first file was. The row shows the **Car** it will be filed under (the video's car, else
   the session's) and lets you type another or choose one the logbook knows; left blank, it is
   filed under no car.
 - **Another Session in the Logbook**: kept with a session the logbook already has, chosen from a
   second pop-up that lists that day's sessions first.
 - **Don’t Add**: that file is not added. **Cancel** adds none of them.
 
-Files added together with them that need no question — the project's first, one the logbook
-knows — wait for the sheet and go into the project with the answers, as one step of **Edit ▸
+Files added together with them that need no question — the video's first, one the logbook
+knows — wait for the sheet and go into the video with the answers, as one step of **Edit ▸
 Undo**; **Cancel** adds those alone.
 
-The sheet proposes *This Session* when the file's clock ran while the project's first file was
+The sheet proposes *This Session* when the file's clock ran while the video's first file was
 recording, and *New Session* when it did not, and says so under the file's name; a second logger's
-clock is often wrong, so check it. *This Session* is offered only when the project's first data
+clock is often wrong, so check it. *This Session* is offered only when the video's first data
 file is in the logbook, or is about to be. A file the logbook already has is found again without a
 question, as what it is there — a session's file, or another logger of a session, never the other
 way round — and the status line says it is already in the logbook, unless it came from the Logbook
-itself: a project made from a session, or **Add to Current Project**, says nothing of it. A session's other loggers are listed in its
+itself: a video made from a session, or **Add to Current Video**, says nothing of it. A session's other loggers are listed in its
 detail in the Logbook under **Other Loggers**, each with **Show in Finder** and **Remove from
-Session**, which **Edit ▸ Undo** takes back. Keeping a file with a session from the project's
+Session**, which **Edit ▸ Undo** takes back. Keeping a file with a session from the video's
 window is a step of the Logbook window's Undo too, once that window has been open.
 
 ### The menu bar and the keyboard
 
 Everything the Logbook does is in the menu bar too, with keys for the common things.
 **Help ▸ Keyboard Shortcuts** opens a window listing every key the app has, the Logbook's and the
-editor's, grouped by what they act on: projects, objects and the picture, playback and the
+editor's, grouped by what they act on: videos, objects and the picture, playback and the
 timeline, Coaching, the Logbook, and the other windows. Its lines wrap rather than cut, and the
 window can be made wider or taller. The
-**Session** menu, between View and Project, acts on the session whose detail is on show, as the
-buttons at the foot of the detail do: **New Project from Session** (⇧⌘N, with the template the last
-New Project used) or **New Project from Session with Template**, **Add to Current Project**,
-**Line Up with *the first file*** (for the data file selected in the project in front: a session's
-second logger, see [Videos](#videos)), **Coach…** (⌃⌘C), **Replay…**, **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
+**Session** menu, between View and Video, acts on the session whose detail is on show, as the
+buttons at the foot of the detail do: **New Video from Session** (⇧⌘N, with the template the last
+New Video used) or **New Video from Session with Template**, **Add to Current Video**,
+**Line Up with *the first file*** (for the data file selected in the video in front: a session's
+second logger, see [Clips](#clips)), **Coach…** (⌃⌘C), **Replay…**, **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
 (⇧⌘R), **Move to Day** and **Remove from Logbook** (⌘⌫ while the table of sessions has the keyboard;
 in a text field ⌘⌫ deletes to the start of the line, as it does everywhere). With several sessions
 selected, Move to Day and Remove act on all of them.
@@ -1211,7 +1211,7 @@ toolbar for **Icon and Text** or **Icon Only** too.) The names need more room ov
 shown the window widens to keep every button over the list it acts on. **Edit ▸ Find Sessions**
 (⌘F) puts the keyboard in the search field. **File ▸ Add Files to Logbook…** does what **Add
 Files…** does, from any window: on the day chosen in the sidebar, else each file on its own day.
-With no project in front, the project's own menus — Project, Arrange, Marker, Playback — are dimmed
+With no video in front, the video's own menus — Video, Arrange, Marker, Playback — are dimmed
 and their keys are left alone, so Space, Delete and the letters do nothing unexpected in the
 Logbook.
 
@@ -1240,26 +1240,28 @@ same commands are in the File menu while the Logbook is in front. The command li
 
 ## 3. Making a video
 
-A project is one video in the making: its videos, its data files, the overlays drawn over them and
-how it exports. The quickest way to one is **New Project** on a session in the Logbook, which
-brings the session's data and clips and lays them out with the template the last New Project used
-([What you can do with a session](#what-you-can-do-with-a-session)); [Starting from files
+A *video* here is one video in the making: its clips, its data files, the overlays drawn over them
+and how it exports. A *clip* is what a camera recorded. (Earlier versions called a video a
+*project*; the files are the same, still ending in `.onboardproj`, and open as before.) The quickest
+way to one is **New Video** on a session in the Logbook, which brings the session's data and clips
+and lays them out with the template the last New Video used ([What you can do with a
+session](#what-you-can-do-with-a-session)); [Starting from files
 instead](#starting-from-files-instead) covers the rest. This chapter is the editor that opens.
 
 ### The editor window
 
-![The editor: inputs and display objects on the left, the preview in the middle with the transport and timeline below it, and the project inspector on the right](images/editor.jpg)
+![The editor: inputs and display objects on the left, the preview in the middle with the transport and timeline below it, and the video inspector on the right](images/editor.jpg)
 
-- **Sidebar (left)**: inputs (videos, data files, images) and display objects, bottom of the list
+- **Sidebar (left)**: inputs (clips, data files, images) and display objects, bottom of the list
   is drawn first. Click to select and edit; the eye toggles an object; right-click to remove.
   ⌘-click or ⇧-click adds objects to the selection, and ↑ and ↓ move through the list when it has
   the focus. Click empty space below the list, or choose **Edit ▸ Deselect All** (⇧⌘A), to select
   nothing.
-  Removing a video or data file keeps the objects that use it: they move to another file of the
+  Removing a clip or data file keeps the objects that use it: they move to another file of the
   same kind, or wait for the next one you add, so replacing a log does not mean rebuilding the
   overlay.
 - **Preview (centre)**: the composed frame at the playhead, exactly as it will export. Click an
-  object to select it. A video is not picked up by a click on the picture, since it lies under
+  object to select it. A clip is not picked up by a click on the picture, since it lies under
   everything else: choose it in the sidebar first, and then it can be dragged on the preview like
   any other object. Selected objects show handles; the arrow keys nudge them one pixel of the exported frame, or ten with ⇧
   held (the step is set in **Settings ▸ Editing**). With nothing selected, ← and → step a frame
@@ -1275,17 +1277,17 @@ instead](#starting-from-files-instead) covers the rest. This chapter is the edit
   plays them too, and is longer by what they add. In the inspector, ↑ and ↓ raise
   and lower the number field you are in (⇧↑ and ⇧↓ select text there, as they do in any field).
 - **Transport and timeline (below the preview)**: play, step, scrub. The timeline has a time
-  ruler (click or drag it to scrub), a marker lane ([Markers](#markers)), a lane with one bar per video, a lane
+  ruler (click or drag it to scrub), a marker lane ([Markers](#markers)), a lane with one bar per clip, a lane
   for each data file showing where its laps fall ([Laps](#laps)), and the segment strip ([The timeline](#the-timeline)).
-  Drag a video bar to move it, drag its left or right edge to trim it (the head trim keeps the
-  picture where it was), click it to select the video. A click anywhere in the video or data lanes
+  Drag a clip bar to move it, drag its left or right edge to trim it (the head trim keeps the
+  picture where it was), click it to select the clip. A click anywhere in the clip or data lanes
 also puts the playhead where you clicked, as in any editor. The magnet button (N) snaps drags to other
-  videos' edges and the playhead; zoom with ⌘= / ⌘− / ⇧Z, the slider next to the transport, or
-  scroll sideways. The thin strip above the ruler shows the whole project with a window for the
+  clips' edges and the playhead; zoom with ⌘= / ⌘− / ⇧Z, the slider next to the transport, or
+  scroll sideways. The thin strip above the ruler shows the whole video with a window for the
   visible part; drag it to scroll.
 - **Inspector (right)**: settings for the selected input or object; drag its left edge to widen it.
-  With nothing selected it shows the Getting Started checklist first, then the project's output
-  size and frame rate, its details, font and camera framing; **Project ▸ Show Project Details** (⌃⌘I)
+  With nothing selected it shows the Getting Started checklist first, then the video's output
+  size and frame rate, its details, font and camera framing; **Video ▸ Show Video Details** (⌃⌘I)
   clears the selection to get there from anywhere. **View ▸ Hide Inspector** (⌥⌘I), or the
   inspector button, the last in the toolbar, puts it away for a bigger preview and
   timeline, and brings it back; the app remembers which you chose. The window fits displays 1024 points wide. What you type in a
@@ -1296,32 +1298,32 @@ also puts the playhead where you clicked, as in any editor. The magnet button (N
 - **Status line (bottom)**: what the app last did for you — chapters joined, data synced, a file
   refused — in up to four lines; rest the pointer on it for the whole of a longer one. What it
   says of a step the app took for you — a data file lined up, a gap left between recordings, a
-  video cropped to fill the frame — goes when **Edit ▸ Undo** takes that step back, and returns
+  clip cropped to fill the frame — goes when **Edit ▸ Undo** takes that step back, and returns
   with Redo, unless you closed it; anything else it says, such as a file refused, stays through any
   Undo. Nothing it
   says is lost when the next message replaces it: the clock button at its right, or **View ▸ Show
-  Activity** (⌥⌘L), lists everything the app has told you in this project, newest first, with
+  Activity** (⌥⌘L), lists everything the app has told you in this video, newest first, with
   **Copy All** for a bug report. Errors shown in an alert are listed there too.
-- **Toolbar**, under the project's name: Add Video, Add Data, Add Object, Layout, Sync, Export
+- **Toolbar**, under the video's name: Add Clip, Add Data, Add Object, Layout, Sync, Export
   and Inspector (show or hide it). Rest the pointer on any button without a caption, here or
   under the preview, for its name and shortcut.
-- **Saving**: a project changes on disk only when you save it (**File ▸ Save**, ⌘S). Until then
+- **Saving**: a video changes on disk only when you save it (**File ▸ Save**, ⌘S). Until then
   the title bar shows *Edited*, and closing the window asks whether to save — **Don't Save** leaves
   the file as you last saved it, so you can try something and walk away from it. Your changes are
-  still kept aside every few seconds in a copy beside the project (*Name (Autosaved)*): if the app
-  quits unexpectedly, the project reopens with them, unsaved, in one window, with its title as it
+  still kept aside every few seconds in a copy beside the video (*Name (Autosaved)*): if the app
+  quits unexpectedly, the video reopens with them, unsaved, in one window, with its title as it
   was and the status line saying it was brought back, and the copy goes away once you save or
-  discard them. A project reopens with its playhead where you left it; moving the playhead is
-  not an edit, so it never marks the project *Edited*, and the place is kept on this Mac, not in
-  the project file.
+  discard them. A video reopens with its playhead where you left it; moving the playhead is
+  not an edit, so it never marks the video *Edited*, and the place is kept on this Mac, not in
+  the video file.
 - **VoiceOver**: every control is named, and each object on the preview is an element of its own
   that VoiceOver can select and move with its actions (Move Left, Right, Up, Down).
 
-### Videos
+### Clips
 
 **Trim, sync and speed** live in the input's *Synchronization* section: *start position in file*
-skips into the recording, *offset in project* delays the video on the project timeline, and *play
-speed* slows or speeds it up. **Start After Previous Video** chains a clip onto the one above it in
+skips into the recording, *offset in video* delays the clip on the video timeline, and *play
+speed* slows or speeds it up. **Start After Previous Clip** chains a clip onto the one above it in
 the list; **Start at 0** resets its offset; the arrow buttons reorder inputs.
 
 A data file has the same section. Some loggers — RaceChrono among them — time every sample by
@@ -1332,14 +1334,14 @@ day it stands for and how far that is from the file's first sample — or, befor
 synchronized, the first sample's own number, which is the one to start from.
 
 **A second logger.** An ECU or CAN logger's file has RPM, throttle and pressures but often no GPS,
-and its clock seldom agrees with the GPS logger's. Added to the project, it is asked about: answer
+and its clock seldom agrees with the GPS logger's. Added to the video, it is asked about: answer
 **This Session**, and the logbook keeps it with the session rather than counting the drive twice
 ([A second logger's file](#a-second-loggers-file)). **Line Up with *the first file*** is a
 menu of the channels both files recorded, RPM first, then speed, throttle and G, then any your
 logger named itself, each named as everywhere else in the app (*front_brake (CAN bus)*). It is in
 three places: the second file's *Synchronization* section in the inspector, the file's right-click
 menu in the sidebar (beside **Remove**), and the **Session** menu for the data file selected. For the
-project's first file, or with no second file to line up, the Session menu's item is dimmed and its
+video's first file, or with no second file to line up, the Session menu's item is dimmed and its
 help tag says why. Only channels that can place one file against the other are offered. One that
 barely changes, only counts up (a fragment number, an elapsed time) or steps between a few states
 (a GPS fix type, a satellite count) reads alike wherever the file is slid to, so it is left out; so
@@ -1356,43 +1358,43 @@ short overlap is never trusted however good it looks. When the match is not trus
 and the status line says why — too little data in common, or no clear match — try another channel,
 or set the offset by hand.
 
-**Clip sequences.** The *Clips* section lists the files that make up one continuous video: the
+**A clip of several files.** The *Files* section lists the files that make up one continuous clip: the
 recording's chapters, or any files you want played back to back. You can see the join without
 opening the inspector: the sidebar row says how many files the input is (`3840×2160, 1428 s ·
 2 files`) and lists them when the input is selected, and the timeline bar draws a line at each
 seam, with a break where the camera was stopped between files. Chapters are joined silently
-when you add or drop the first one, and further recordings added with **Add Video** join the
-sequence too (the status line says so; undo or remove a clip to split it),
-**Add Clips…** appends files, **Add Following Chapters** finds the camera's numbered
-continuations, and the arrows reorder. Under each clip after the first are its own *In* and *Out*
+when you add or drop the first one, and further recordings added with **Add Clip** join the
+sequence too (the status line says so; undo or remove a file to split it),
+**Add Files…** appends files, **Add Following Chapters** finds the camera's numbered
+continuations, and the arrows reorder. Under each file after the first are its own *In* and *Out*
 trim (seconds inside that file; 0 = whole file), and below them a *Gap before* it (black) and a
 *Speed* (2 = twice as fast, on top of the input's own play speed). Trim, sync, picture settings and the
-data alignment all treat the sequence as a single video, and clips may have different orientations.
+data alignment all treat the sequence as a single clip, and its files may have different orientations.
 
-**A camera that is not the frame's shape fills it.** A 4:3 recording in a 16:9 project would
-play with a black bar either side, the gauges half on the picture and half on a bar. So a video
+**A camera that is not the frame's shape fills it.** A 4:3 recording in a 16:9 video would
+play with a black bar either side, the gauges half on the picture and half on a bar. So a clip
 added to play across the whole frame is cropped to the frame's shape as it comes in — an eighth
 off the top and the bottom of a 4:3 picture — and the status line says so. It is an ordinary
 crop: **Edit ▸ Undo Fill the Frame** puts the bars back at once, **Reset Crop** does it later
-(select the video in the sidebar: it is in the inspector's **Crop** section), and
-**Crop on Preview** moves the crop up or down to choose what is kept. A video is left whole when
+(select the clip in the sidebar: it is in the inspector's **Crop** section), and
+**Crop on Preview** moves the crop up or down to choose what is kept. A clip is left whole when
 filling would cut away more than half of it (a phone held upright), when it plays in a part of the
-frame (picture-in-picture, the band of **Social (9:16)**), and when a video already in the project
-plays with bars, so one project's recordings stay framed alike. Opening a project you saved
+frame (picture-in-picture, the band of **Social (9:16)**), and when a clip already in the video
+plays with bars, so one video's recordings stay framed alike. Opening a video you saved
 before changes nothing: it keeps the framing it has.
 
 Two settings shape the picture, and they answer different questions:
 
-- **Crop** (this video: select it in the sidebar, and it is the inspector's **Crop** section) is
+- **Crop** (this clip: select it in the sidebar, and it is the inspector's **Crop** section) is
   for what should never show: a visor edge, the bonnet, the mount. Cut any edge back with **Top**,
   **Bottom**, **Left** and **Right**, turn the picture with **Rotation** and flip it; **Reset Crop**
   shows the whole picture again, upright.
-  **Reset Crop** is also in the inspector of the **Camera** object that shows the video — whose
+  **Reset Crop** is also in the inspector of the **Camera** object that shows the clip — whose
   **Crop** section says what the crop is now, has **Crop on Preview**, and **Show Crop Settings**
   for every edge — and in the bar above the preview while you crop on it. All three are the same
-  button: they reset this one video's own picture, and each is one step of Undo, *Undo Reset Crop*.
-  The bar's other tool, **Frame**, is the project's and not the video's: there the button reads
-  **Reset Frame** and shows the whole shot of every video again, leaving each video's crop as it
+  button: they reset this one clip's own picture, and each is one step of Undo, *Undo Reset Crop*.
+  The bar's other tool, **Frame**, is the video's and not the clip's: there the button reads
+  **Reset Frame** and shows the whole shot of every clip again, leaving each clip's crop as it
   is.
   To crop by eye, choose **Crop on Preview** (or **View ▸ Crop Picture**, ⇧C): the preview shows
   the whole picture with the crop over it, the cut-away parts dimmed. Drag an edge or a corner in,
@@ -1400,9 +1402,9 @@ Two settings shape the picture, and they answer different questions:
   the bar also turns and flips it. **Done** keeps it as one step of Undo, **Cancel** puts it back.
   Then colour, sharpness, chroma key, and **Lens** for fisheye or 360° footage (unwrap into a flat,
   pannable view). **Audio**: include, mute, volume, balance, channel selection.
-- **Frame (all videos)**, in the project inspector, chooses which part of the shot the finished
+- **Frame (all clips)**, in the video inspector, chooses which part of the shot the finished
   video shows: **Zoom** in, then move the window with **Horizontal** and **Vertical** (an offset
-  from the centre, as a percentage of the frame). It applies to every video at once, so every
+  from the centre, as a percentage of the frame). It applies to every clip at once, so every
   chapter and every camera stays framed alike without touching each one. When zoomed in, drag
   the picture itself in the preview to move the frame (the cursor becomes a hand).
 
@@ -1412,42 +1414,42 @@ Two settings shape the picture, and they answer different questions:
   pinch, ⌥-scroll, or press **+** and **−**), drag inside it or press the arrow keys to move it.
   **Done** (Return) keeps it as one step of Undo; **Cancel** (Escape) puts it back as it was;
   **Reset Frame** shows the whole shot. **Trim** cuts
-  the same amount from every video's edges before zooming, on top of each video's own crop.
+  the same amount from every clip's edges before zooming, on top of each clip's own crop.
   **Reset Frame** shows the whole shot again.
 
 ![Frame Picture: the whole camera shot with the frame drawn over it, handles at its corners, and Crop, Frame, Reset Frame, Cancel and Done above the preview](images/frame-picture.jpg)
 
-**Multiple cameras.** Add each camera as its own video input, line them up in the video lane (or
+**Multiple cameras.** Add each camera as its own clip, line them up in the clip lanes (or
 with the sync fields), then arrange them with **Layout** (picture-in-picture, split, quad) and
 switch between them over time with timeline segments ([The timeline](#the-timeline)).
 
 ### Stabilisation
 
-**Stabilisation** (in the video's inspector) steadies a shaky picture, such as from a helmet mount.
+**Stabilisation** (in the clip's inspector) steadies a shaky picture, such as from a helmet mount.
 There are three ways, under **Steady**; each leaves the recording, its sync and its telemetry as they
 were, and each can be undone.
 
 #### From camera motion data
 
-This uses the orientation the camera recorded with the video — GoPro HERO8 and later record it
+This uses the orientation the camera recorded with the clip — GoPro HERO8 and later record it
 with every clip. Set **Steady** to
 **From camera motion data**: each frame is moved so the camera seems to follow a smooth path, so
 the shake goes but turning your head or the car still comes through. **Smoothing** sets how long
 the steadied view takes to follow (towards *Follow* keeps more movement, towards *Float* smooths
 more); **Zoom** enlarges the picture just enough to hide the edges the moves bring into view, and
 also limits how far a frame can move. Everything else — sync, the embedded GPS and telemetry, the
-chapters — is unaffected, because the video file itself is not changed.
+chapters — is unaffected, because the clip file itself is not changed.
 
-A video recorded with HyperSmooth is already steadied by the camera and cannot yet be steadied
-further here; a video with no motion record (most cameras other than GoPro) says so in the
+A clip recorded with HyperSmooth is already steadied by the camera and cannot yet be steadied
+further here; a clip with no motion record (most cameras other than GoPro) says so in the
 inspector.
 
 #### From the picture
 
 For a camera that records no motion data — most action cameras other than GoPro, phones, a dash cam
 — choose **Steady ▸ From the picture ▸ Measure Motion**. Onboard Studio follows how the picture moves
-from frame to frame (about thirty times a second), once per video, and steadies it from that with the
-same **Smoothing** and **Zoom**. It keeps the measurement, so the video is not measured again unless
+from frame to frame (about thirty times a second), once per clip, and steadies it from that with the
+same **Smoothing** and **Zoom**. It keeps the measurement, so the clip is not measured again unless
 the file changes. It works best on a picture with plenty in it; blur, darkness or a plain sky make it
 weaker, and it cannot tell turning from moving sideways, so prefer motion data when the camera
 records it.
@@ -1455,7 +1457,7 @@ records it.
 <!-- help-topic -->
 #### With Gyroflow
 
-[Gyroflow](https://gyroflow.xyz) is a free app that steadies video from the camera's gyroscope,
+[Gyroflow](https://gyroflow.xyz) is a free app that steadies clips from the camera's gyroscope,
 corrects the lens and the rolling shutter, and handles footage recorded with HyperSmooth. Onboard
 Studio can run it for you and show its steadied copy in place of the recording.
 
@@ -1467,10 +1469,10 @@ Studio can run it for you and show its steadied copy in place of the recording.
 2. Open Gyroflow once from Applications so macOS lets it run, then quit it. Onboard Studio finds it
    in Applications (or your own Applications folder) by itself; there is nothing to set up.
 
-**Using it:** select the video, then **Stabilisation ▸ Steady ▸ With Gyroflow ▸ Stabilise with
+**Using it:** select the clip, then **Stabilisation ▸ Steady ▸ With Gyroflow ▸ Stabilise with
 Gyroflow**. A progress bar follows the render — it takes a while, several times the length of the
-video for 2.7K or larger — and **Cancel** stops it. Gyroflow writes a steadied copy of each file of
-the video beside the recording (`GX010037-gyroflow.mp4`), at the recording's own size; when the
+clip for 2.7K or larger — and **Cancel** stops it. Gyroflow writes a steadied copy of each file of
+the clip beside the recording (`GX010037-gyroflow.mp4`), at the recording's own size; when the
 folder cannot be written to, the copies go into Onboard Studio's Application Support folder. The
 recording itself is never changed.
 
@@ -1494,7 +1496,7 @@ resampling, smoothing, speed/heading from GPS and calculated fields (`kph = spee
 A camera that has lost the sky goes on reporting speeds, often twice the car's, and a position
 that jumps throws the speed with it. *Unsound GPS* in a data input's inspector decides what the
 video shows there. With **Leave out speed where the GPS was unsound** on, as it is in every
-project made since this version, those readings are not drawn — the stretches are the ones
+video made since this version, those readings are not drawn — the stretches are the ones
 [the Logbook's figures leave out](#how-good-a-sessions-gps-is). A stretch no longer than
 **Bridge up to** (3 s at first) runs straight from the speed just before it to the speed just
 after. A longer one shows no reading:
@@ -1509,30 +1511,30 @@ after. A longer one shows no reading:
 The same goes for the speed against the best lap and for a calculated field worked out from
 speed. A **Stat Card**'s top speed, of the session or of a lap, is the highest sound reading, as
 in the Logbook. The data file itself keeps every reading: exporting telemetry, **Line Up with…**,
-coaching and the import report read it as the file has it. A project saved by an earlier
+coaching and the import report read it as the file has it. A video saved by an earlier
 version shows every reading, as it did, with the switch off; turn it on to leave them out.
 The section says how many such stretches the file has. Each change is undoable.
 
-A file that is not a logger's — a note, a picture, a video with no GPS in it — is not added: the
+A file that is not a logger's — a note, a picture, a clip with no GPS in it — is not added: the
 status line says it is not a data file the app reads, names the first of the ones it does and
 how many more there are, and **Help ▸ Supported Data Formats** lists them all (the supported files
 are also below). The report of **Add Files to Logbook…** says the same of each file it did not
 read.
 
 A data file is read from disk once. A large log takes a few seconds to read the first time — when
-it is added to the logbook, say; making a project from that session, opening **Coach…** or
-**Replay…** on it, or adding the same file to a second project then starts without that wait,
+it is added to the logbook, say; making a video from that session, opening **Coach…** or
+**Replay…** on it, or adding the same file to a second video then starts without that wait,
 each with its own settings. Change the file on disk and it is read afresh the next time it is
 opened. What was read is let go after ten minutes unused, or sooner when the Mac is short of
 memory.
 
 Supported files: RaceChrono (CSV v2/v3 and `.rcz` archives), RaceRender CSV, GPX, TCX, Garmin FIT,
-NMEA, Racelogic VBO, DJI SRT, GoPro GPMF (inside the video) and generic CSV/TSV from most logging
+NMEA, Racelogic VBO, DJI SRT, GoPro GPMF (inside the clip) and generic CSV/TSV from most logging
 apps. Details and column names are in [formats.md](formats.md).
 
 #### Attributes: what your channels mean
 
-![The Attributes window: each attribute with the column it is read from, the unit it is read in and the unit it shows, for all projects, this project or one data file](images/attributes.png)
+![The Attributes window: each attribute with the column it is read from, the unit it is read in and the unit it shows, for all videos, this video or one data file](images/attributes.png)
 
 Your logger names its channels its own way. One car's ABS light is `canbus:analog_1`; the
 front brake pressure is `brake_pressure_front` in a RaceChrono file and may be anything in another
@@ -1542,7 +1544,7 @@ logger's. **Attributes** are the app's names for what those numbers *mean* — S
 Some files name their channels only by numbers, which nothing can draw from until you say what
 each is: see [Channels with no names](#channels-with-no-names).
 
-**Project ▸ Map Attributes…** (⌥⌘A), or **Map Attributes…** in the data inspector or in Settings,
+**Video ▸ Map Attributes…** (⌥⌘A), or **Map Attributes…** in the data inspector or in Settings,
 opens the attribute window, pointed at the data file you have selected. One row per attribute,
 three columns:
 
@@ -1558,15 +1560,15 @@ these as a raw analog channel rather than a yes or no.
 
 The sidebar chooses who the mapping is for:
 
-- **All projects** — set once, and every file you import afterwards follows it. This is the one to
+- **All videos** — set once, and every file you import afterwards follows it. This is the one to
   use for your own car: tell the app once that Brake pressure comes from `brake_pressure_front` in
   kPa and should be shown in bar.
-- **This project** — where one project differs.
+- **This video** — where one video differs.
 - **A data input** — where one file is the exception.
 
 Each level follows the one above unless you set it, so changing the global mapping moves
 everything that has not been pinned and leaves what you did pin alone. A change takes effect at
-once, in projects that are already open too. A column you point an attribute at is still listed
+once, in videos that are already open too. A column you point an attribute at is still listed
 under its own name as well, so an object's channel picker offers both *Brake pressure (front)*
 and `brake_pressure_front (CAN bus)`, and objects already using the raw channel keep drawing. A single object can differ
 again — see [Units on an object](#units-on-an-object).
@@ -1582,7 +1584,7 @@ report. Hover over a column title, a truncated summary or a sidebar level for a 
 explanation.
 
 The window remembers which level it was showing, which view, and whether every attribute was
-listed, between launches. Without a project open it still edits *All projects*: there are no
+listed, between launches. Without a video open it still edits *All videos*: there are no
 columns to choose from then, but you can type a column's name.
 
 <!-- help-topic -->
@@ -1600,8 +1602,8 @@ A channel whose number the app does not know stays a number, `canbus:29001` or `
 than be given a name that may be wrong. Nothing can draw from a number, so a gauge that waits for
 that channel shows nothing until you say which one it is.
 
-A project saved before the app knew these names keeps the numbers it was made with, and its video
-draws as it did. Add the data file again to have it read with the names.
+A video saved before the app knew these names keeps the numbers it was made with, and draws as
+it did. Add the data file again to have it read with the names.
 
 The app says so where you will look. The next step above the preview says the gauges draw nothing
 because the file's channels have only the logger's numbers, and its **Map Attributes…** opens the
@@ -1690,7 +1692,7 @@ it until both are mapped.
 
 #### What the import read
 
-The attribute window's **Import** tab (⌘2, or **Project ▸ Show Import Report…**) says what became
+The attribute window's **Import** tab (⌘2, or **Video ▸ Show Import Report…**) says what became
 of every column of the file, in the attribute table's own words: which ones
 became channels, which of three columns called `speed` kept the role, which sensor read the same
 number all session (usually one that is not connected), and which units the app did not recognise.
@@ -1729,12 +1731,12 @@ When the logger records lateral and longitudinal G, **Grip used** is a channel t
 moment, the share of the grip the car showed in that session that it is using, 0–100%, for a bar,
 gauge or graph. It is read against the session's own grip, not the car's across the logbook, so a
 video renders the same however many sessions the logbook gains. On a lap whose recorded G does not
-follow the car it reads the G the GPS says, as Coaching does; a project saved by an earlier build
+follow the car it reads the G the GPS says, as Coaching does; a video saved by an earlier build
 draws what it drew.
 
 **A file that knows where the line is.** Racelogic VBO files record the start/finish line, and
 any sector gates, as actual geometry — the only format that does. Add one and the line and sectors
-come with it, and the app says so rather than guessing from the trace. Opening a project you saved
+come with it, and the app says so rather than guessing from the trace. Opening a video you saved
 earlier never changes its line, whatever the file says.
 
 **The circuit.** Onboard Studio recognises where you were driving from the GPS trace, against a
@@ -1756,7 +1758,7 @@ Each number is written beside the line, on the outside of its bend where there i
 over another number: two turns close together — a turn you added between two others — have their
 numbers set apart, and a sector's number is kept clear too. Where a map is too small to fit a number
 clear of the line, it goes where it at least clears the other numbers; no number is ever left off.
-Make the map, or its **Label size**, bigger to give them room. A project saved before this keeps
+Make the map, or its **Label size**, bigger to give them room. A video saved before this keeps
 its numbers centred on each corner, on the line, as it drew them.
 
 Each name stays on its own turn. A lap does not always find the same corners — a kink near the line
@@ -1766,7 +1768,7 @@ session's laps find is not a corner at all: the corners are the ones most of you
 so your best lap having one kink more than the rest does not give the map, the sectors or Coaching
 a corner the circuit does not have — and your best lap smoothing a gentle bend that the rest turn
 through does not take one away. (With fewer than three laps there is nothing to agree, and
-every corner counts. A project made before this keeps the corners it had.) A corner you leave
+every corner counts. A video made before this keeps the corners it had.) A corner you leave
 blank among named ones is not numbered on the map, and Coaching and Trends call it by the turns
 either side of it, such as *3a–4*. Clear a name to take it off a turn.
 
@@ -1776,8 +1778,8 @@ turn names saved for it ([Configuration](#configurations-a-circuits-layouts) in 
 
 **Save Start/Finish, Sectors and Corner Names for This Track** files them all against that
 circuit and configuration. The next data file you *add* from the same place starts with them already
-filled in, so you set a venue up once rather than once a session. Opening a project you saved
-earlier never applies them: a project renders the way you left it, whatever the app has learned
+filled in, so you set a venue up once rather than once a session. Opening a video you saved
+earlier never applies them: a video renders the way you left it, whatever the app has learned
 since.
 
 **Some circuits come set up.** Onboard Studio ships with the start/finish line — and at a few, the
@@ -1797,7 +1799,7 @@ no turns; name those on the circuit's card. To share a circuit you have set up, 
 Speedometer, tachometer, custom gauge (the *Gauge Designer*: needle styles, sweep, ticks, colour
 zones, face images), bar/level, 2D graph (against time, distance, the lap with a best-lap ghost, or another channel — see below),
 g-force plot, track map (with a second vehicle and the lap coloured by any channel — see below), steering wheel, gear, lap counter, timers
-(current/last/best lap, session, project time, time of day, delta to best), a **timing panel** (best,
+(current/last/best lap, session, video time, time of day, delta to best), a **timing panel** (best,
 previous and current lap with lap numbers plus speed-vs-best and time-vs-best lanes), a **stat card**
 (the headline numbers — see below), **indicator
 lights** (ABS, traction/stability, brake, warning triangle or text, lit when a channel crosses a
@@ -1810,8 +1812,8 @@ Bar** added after a **Throttle Bar** sits under it with a gap; then a small move
 place, no further than its own size; then the standard places along the edges of the frame — the
 foot, the top, the sides — so a **Brake Bar** added to the **Classic Dash** goes to the foot of the
 frame rather than over the tachometer. When the frame is full it takes its usual place, a step on
-from the last one added. A video is not in the way: the overlays are drawn over it. Objects
-already in the project never move.
+from the last one added. A clip is not in the way: the overlays are drawn over it. Objects
+already in the video never move.
 
 Wherever the inspector asks for a channel it lists the file's channels by the attribute they are —
 *Lateral G*, *Brake pressure (front)* — and a channel the file named itself by that name, with
@@ -1837,7 +1839,7 @@ single line: switch on **Road at its real width** in the **Road** section of its
 do, on every map.
 
 The road is the tarmac between the circuit's [measured edges](#the-tracks-edges), which the Logbook reads off
-the circuit's aerial photo. No photo is drawn: only where the edges are. A project takes a copy of them when
+the circuit's aerial photo. No photo is drawn: only where the edges are. A video takes a copy of them when
 you add a data file driven at the circuit or choose the file's circuit, so its video looks the same on another
 Mac, with no network and with nothing in that Mac's Logbook. A camera's own telemetry (**Use Embedded GPS**)
 takes nothing of its circuit when it is added, so its edges are offered instead: click **Use the Circuit's
@@ -1869,11 +1871,11 @@ The map's other settings work on the road:
   to see how much of it was used.
 - **Sector boundary ticks** go from edge to edge, and **Corner numbers** stand clear of the road.
 
-When the circuit's edges change in the Logbook — measured again, put right by hand or removed — a project keeps
+When the circuit's edges change in the Logbook — measured again, put right by hand or removed — a video keeps
 the ones it has, so a video you have made does not change by itself. The **Road** section, and the data file's
-**Track** section, say so and offer **Use the Circuit's Edges**, or **Remove This Project's Edges** where the
+**Track** section, say so and offer **Use the Circuit's Edges**, or **Remove This Video's Edges** where the
 Logbook has none. Either is one step, and **Edit ▸ Undo** takes it back. **Import Track Definition…** changes
-a project's edges when the file you choose has some, and otherwise leaves them. A project saved by an earlier
+a video's edges when the file you choose has some, and otherwise leaves them. A video saved by an earlier
 version has no edges and draws what it always drew, until you take the circuit's the same way.
 
 #### A track map saved with an Apple Maps picture
@@ -1883,15 +1885,15 @@ a picture from Apple Maps behind it: a street map or a satellite picture. New Tr
 offer one, because Apple's terms for Maps pictures do not expressly allow them in a published video.
 That is our reading of the terms, not legal advice.
 
-A project saved with a picture still opens, plays and exports as it was saved. Select its Track Map,
+A video saved with a picture still opens, plays and exports as it was saved. Select its Track Map,
 and **Map Background** in the inspector says which picture it has. **Remove Background** takes it
 away; **Edit ▸ Undo Remove Map Background** brings it back. The section is not there on a map without
 a picture. A template you saved with such a map, or a copy of the map, brings the picture along, and
 it can be removed there in the same way. An object style does not: a map given another's style keeps
 the picture it has, or stays without one.
 
-The picture is kept on this Mac while it is in use. One that no project has used for 30 days is
-deleted, and fetched from Apple Maps again if you open a project that needs it. Fetching needs a
+The picture is kept on this Mac while it is in use. One that no video has used for 30 days is
+deleted, and fetched from Apple Maps again if you open a video that needs it. Fetching needs a
 network connection; without one the map draws without its picture until it can be fetched.
 
 #### A track map coloured by a channel
@@ -1924,7 +1926,7 @@ marked by a line, so the braking point you are about to reach is on the right wh
 have just left is on the left — the data is all loaded, so the future is known. **Now at** slides it
 anywhere from the left edge (all of the window still to come) to the right edge (all of it past, as
 a strip-chart recorder draws); type a percentage in its box to place it exactly, or click **Middle**
-to put it back in the centre. **Line at now** turns the line off. Graphs in projects saved before
+to put it back in the centre. **Line at now** turns the line off. Graphs in videos saved before
 this keep drawing at the right edge, as they did.
 
 **Horizontal axis ▸ Another channel (X-Y)** plots each series against a channel you choose instead
@@ -1952,7 +1954,7 @@ already shaped for the new direction is left as it is.
 #### Stat card and the Social template
 
 A **Stat Card** (Add Object ▸ Stat Card) puts the session's headline numbers on one card, for a clip
-you share: a title — `{track} · {date}` at first, filled from the project's details — then the best
+you share: a title — `{track} · {date}` at first, filled from the video's details — then the best
 lap and its number, top speed, the optimal lap (best sectors spliced together, when the data has
 sectors) and how many laps were completed. Switch *Counts* to **The lap at the playhead** and the
 card follows whichever lap is playing instead: its time, how far off the best it is (or *Best lap*),
@@ -1967,21 +1969,21 @@ km/h when the card reads km/h. Counting the whole session, they are its best. Co
 the playhead, they are the start or the stop playing, and the best between them. They are off
 until you turn them on, and the inspector says so if the card's data file is not measured.
 
-**New from Template ▸ Social (9:16)** lays a project out for a phone: 1080 × 1920, the whole
+**New from Template ▸ Social (9:16)** lays a video out for a phone: 1080 × 1920, the whole
 16:9 picture as a band across the middle rather than cropped to a sliver, a lap-following stat card
 above it, and the lap timer, speedometer and track map below.
 
-To share one lap without re-laying your project, put the playhead in it and choose **Project ▸
-Export Lap as Vertical Clip…** (⇧⌘E), or right-click a marker in the sidebar and choose **Export as
-Vertical Clip…** — a range marker exports its own range, a point marker the lap it falls in. The
-sheet shows the stretch it will export; **Export…** writes `<project> – Lap 7 (vertical).mp4` at
-1080 × 1920, laid out by the Social template, with your project's channels, units, font, frame rate
-and codec. The project itself is left exactly as it was. When it finishes, **Reveal in Finder** or
+To share one lap without re-laying your video, put the playhead in it and choose **Video ▸
+Export Lap as Vertical Video…** (⇧⌘E), or right-click a marker in the sidebar and choose **Export as
+Vertical Video…** — a range marker exports its own range, a point marker the lap it falls in. The
+sheet shows the stretch it will export; **Export…** writes `<video> – Lap 7 (vertical).mp4` at
+1080 × 1920, laid out by the Social template, with your video's channels, units, font, frame rate
+and codec. The video itself is left exactly as it was. When it finishes, **Reveal in Finder** or
 **Upload to YouTube…** from the same sheet.
 
 #### Deleting an object
 
-Select it and press ⌫, or choose **Edit ▸ Delete** or **Project ▸ Delete Selected Object**; with
+Select it and press ⌫, or choose **Edit ▸ Delete** or **Video ▸ Delete Selected Object**; with
 several selected, all of them go. It is one step of **Edit ▸ Undo** (*Undo Delete Speedometer*). A
 locked object is not deleted until it is unlocked, and while a picture tool is on (Crop, Frame)
 nothing is. While you are typing in a field of the inspector, **Edit ▸ Delete** deletes the text
@@ -1990,7 +1992,7 @@ selected in it, not the object.
 #### Copying, pasting and duplicating objects
 
 Select one or more objects, in the sidebar or on the picture, and choose **Edit ▸ Copy** (⌘C) or
-**Edit ▸ Cut** (⌘X); **Edit ▸ Paste** (⌘V) adds them to the project in front, on top of the others
+**Edit ▸ Cut** (⌘X); **Edit ▸ Paste** (⌘V) adds them to the video in front, on top of the others
 and selected. **Edit ▸ Duplicate** (⌘D) copies and pastes in one step and leaves what you had
 copied where it was. Each is one step of **Edit ▸ Undo** (*Undo Paste RPM*, *Undo Duplicate 3
 Objects*).
@@ -2000,17 +2002,17 @@ and units. It comes unlocked, so it can be moved straight away. It goes where th
 or a little down and to the right when something is already there, so pasting twice leaves a
 cascade rather than a stack; several objects keep their arrangement, and objects grouped together
 come as a group of their own. Cut takes what Delete would: a locked object stays, and is not cut.
-The video picture is not copied — it is the camera's place in the frame — and while a picture
+The clip's picture is not copied — it is the camera's place in the frame — and while a picture
 tool is on (Crop, Frame) none of these is.
 
-In the same project, a copy reads the same data as its original and shows in the same segments.
-Pasted into **another project**, it reads that project's data instead, as a template's objects do:
+In the same video, a copy reads the same data as its original and shows in the same segments.
+Pasted into **another video**, it reads that video's data instead, as a template's objects do:
 a light, a steering wheel, a G plot or a bar whose channel the other file has not got takes the
 one that file has for the same thing, with its scale fitted to it; an image comes with its file.
-Segments belong to their project, so a copy shows wherever the other project shows it. While you
+Segments belong to their video, so a copy shows wherever the other video shows it. While you
 are typing in a field of the inspector, Cut, Copy and Paste are the field's, for its text.
 
-To give one object another's look without copying it, use **Project ▸ Copy Object Style**
+To give one object another's look without copying it, use **Video ▸ Copy Object Style**
 ([Locking and grouping](#locking-and-grouping) ends with how).
 
 #### In front and behind
@@ -2023,13 +2025,13 @@ group moves as one, and each change is one step of Undo.
 
 #### Locking and grouping
 
-A finished object can be **locked** (**Project ▸ Lock**, ⌘L, the padlock beside it in the
+A finished object can be **locked** (**Video ▸ Lock**, ⌘L, the padlock beside it in the
 sidebar, or *Locked* in its inspector): it still draws and still edits in the inspector, but a
-click on the preview goes straight through it to whatever is behind — the video, usually — and
+click on the preview goes straight through it to whatever is behind — the clip, usually — and
 the arrow keys and the delete key leave it alone. It is outlined in dashes. ⌘L again unlocks it.
 
 ⌘-click or ⇧-click objects in the sidebar (or ⇧-click them on the preview) to select several;
-dragging or nudging any of them moves them all. **Project ▸ Group** (⌥⌘G) keeps them together:
+dragging or nudging any of them moves them all. **Video ▸ Group** (⌥⌘G) keeps them together:
 a click on any member on the preview selects the whole group, which moves, resizes from one box
 and nudges as one, and locks as one. Clicking a member in the sidebar selects just that object,
 to edit it on its own. **Ungroup** (⇧⌥⌘G) separates them again. As in Keynote, locked objects
@@ -2037,31 +2039,31 @@ are unlocked before they are grouped, and a group that deleting leaves with one 
 a group.
 
 Every object has a position and size in percent of the frame, opacity, mirror and an RGB mask.
-Copy/paste a style between objects (**Project ▸ Copy Object Style**, ⌥⌘C and ⌥⌘V) or save it as
+Copy/paste a style between objects (**Video ▸ Copy Object Style**, ⌥⌘C and ⌥⌘V) or save it as
 an `.onboardstyle` file; **Edit ▸ Copy** copies the object itself (see
 [Copying, pasting and duplicating objects](#copying-pasting-and-duplicating-objects)). Save a whole layout as a template to reuse it on the next session (see
 *Your own templates* below).
 
 #### Your own templates
 
-**Project ▸ Save as Template…** saves the layout — objects, fonts, segments, output size and
-export settings, but not the videos, data files or the project's details — under a name, with a
+**Video ▸ Save as Template…** saves the layout — objects, fonts, segments, output size and
+export settings, but not the clips, data files or the video's details — under a name, with a
 picture of what is being saved. Saving under a name you already use says so and offers **Replace**.
 
 Your templates sit beside the built-in ones in the **Templates** window (**Window ▸ Templates**,
-or **Templates…** in the Logbook's New Project menu), in **File ▸ New from Template** and in the
-Logbook's New Project menus, each card with a picture of its layout — a map in it drawn on a
-made-up circuit, since a template has no data; click a card to start a project with that layout. Right-click
+or **Templates…** in the Logbook's New Video menu), in **File ▸ New from Template** and in the
+Logbook's New Video menus, each card with a picture of its layout — a map in it drawn on a
+made-up circuit, since a template has no data; click a card to start a video with that layout. Right-click
 one of yours to **Rename…**, **Duplicate**, **Show in Finder**, **Export…** it to share, or
 **Delete…** it (it goes to the Trash). **File ▸ Import Template…** adds a template someone sent
 you, and so does double-clicking an `.onboardtemplate` file in the Finder; it keeps the file's
-name. **Project ▸ Apply Template** puts any template's layout onto the project you are in.
+name. **Video ▸ Apply Template** puts any template's layout onto the video you are in.
 
 #### See-through overlays
 
 Every colour in the inspectors has an opacity, every object has its own **Opacity**, and the
-project inspector's **Overlay opacity** fades all gauges, maps and readouts together. For the look
-of manufacturer track apps start from **Project ▸ Apply Template ▸ Glass Cockpit**: a band that
+video inspector's **Overlay opacity** fades all gauges, maps and readouts together. For the look
+of manufacturer track apps start from **Video ▸ Apply Template ▸ Glass Cockpit**: a band that
 fades from clear to dark behind the instruments (any **Shape** can take a *Gradient fill*), ring
 gauges with glass faces, a g-force trail, plain lap text without boxes, and a **Steering Wheel**:
 a translucent rim whose yellow top-centre marker turns with the steering angle. The wheel is meant
@@ -2097,7 +2099,7 @@ timer shows) or the *previous lap*.
 A Timer set to **Best lap** shows the **Session best lap** from the first frame, with its number,
 so a video of your best lap reads that lap's own time throughout. Choose **Best lap so far** under
 it for what a live timing screen shows: the quickest lap finished before each moment, which on the
-best lap itself is still an earlier lap until that lap ends. A timer in a project saved by an
+best lap itself is still an earlier lap until that lap ends. A timer in a video saved by an
 earlier build keeps showing the best lap so far.
 
 A Timer set to **Projected lap** shows what the lap in progress will come to if the rest of it goes
@@ -2121,22 +2123,22 @@ condition can be ≥, ≤, = or ≠.
 
 The timing panel's headings, lap numbers and comparison lap (best or previous) are settings too.
 
-#### Project details and title cards
+#### Video details and title cards
 
-The project inspector's **Details** say what the project is of: **Track**, **Car**, **Driver**,
+The video inspector's **Details** say what the video is of: **Track**, **Car**, **Driver**,
 **Event**, **Session** and **Date**, plus any detail of your own — *Add Detail…* and call it
 *Tyres*, *Class* or *Setup*. Adding a data file fills in whatever it knows and nothing you have
 typed: a RaceChrono export names its track and driver, and most loggers say which day they
 recorded; a file that does not name its track takes the circuit it was recognised as.
-**Fill In from Data** does the same later, for a project started before details existed.
+**Fill In from Data** does the same later, for a video started before details existed.
 
 Any **Text** object shows a detail by naming it in braces — `{track} · {date}`, `{car} on
 {tyres}` — and **Insert Detail** in its inspector adds one without typing, each item saying what
 it stands for now. **Add Object ▸ Title Card** starts with `{track} · {date}`. A detail with
 nothing entered stays in its braces, so a title card asks for what is missing rather than
 quietly leaving a gap. `{pb}`, `{pbDate}`, `{pbCar}`, `{trackDays}` and `{visits}` come from the logbook ([Personal bests](#personal-bests)), and
-Insert Detail lists them under **From the Logbook**. Details belong to the project, not to templates: a template with a title
-card picks up each project's own track and day.
+Insert Detail lists them under **From the Logbook**. Details belong to the video, not to templates: a template with a title
+card picks up each video's own track and day.
 
 #### Fonts
 
@@ -2146,71 +2148,71 @@ Every object that draws text has a **Font** section in its inspector: a font, a 
 readout, a timer's caption and time, a map's corner labels. Numbers stay one width in any font, so
 a changing readout does not shuffle sideways.
 
-To set one font for the whole project, choose **Project ▸ Show Project Details** and use the project
+To set one font for the whole video, choose **Video ▸ Show Video Details** and use the video
 inspector's **Font** section. Objects follow it until they choose their own: their pop-up reads
-*Project Font (Futura Bold)*, and choosing it again goes back to following. *Built-In* is how the
+*Video Font (Futura Bold)*, and choosing it again goes back to following. *Built-In* is how the
 app drew before fonts could be chosen — labels in Helvetica Neue, numbers in Menlo — and is what a
-project saved before this keeps.
+video saved before this keeps.
 
-A project opened on a Mac without its font says so under the pop-up and draws that text in the
+A video opened on a Mac without its font says so under the pop-up and draws that text in the
 built-in fonts rather than a substitute, until the font is installed. Copy and paste a style
-(**Project ▸ Copy Object Style**) and the font goes with it.
+(**Video ▸ Copy Object Style**) and the font goes with it.
 
 #### Units on an object
 
 An object shows its channel in whatever the attribute's *Shows* unit says, and a **Unit** picker
 on the object overrides it for that one object — a second brake bar in psi beside one in bar, an
-altitude readout in feet in a project working in metres. *Automatic* follows the attribute, and
+altitude readout in feet in a video working in metres. *Automatic* follows the attribute, and
 the caption says what that currently amounts to. Only units the channel can actually be converted
 into are offered, so a temperature gauge is never asked whether it would like to be in bar.
 
-Speed keeps its own picker (mph, km/h, m/s), which is what projects saved before attributes existed
-already use. Speed is labelled km/h on the gauges and readouts of a new project, as everywhere else
-in the app; a project saved by an earlier build goes on labelling it kph, as it did.
+Speed keeps its own picker (mph, km/h, m/s), which is what videos saved before attributes existed
+already use. Speed is labelled km/h on the gauges and readouts of a new video, as everywhere else
+in the app; a video saved by an earlier build goes on labelling it kph, as it did.
 
-With nothing chosen anywhere — the object, the project and **Settings ▸ Units ▸ Speed** all on
+With nothing chosen anywhere — the object, the video and **Settings ▸ Units ▸ Speed** all on
 *Automatic* — speed is shown in the unit the data file recorded it in when that is mph or km/h. A
 file that records metres per second, as RaceChrono's CSV does, is shown in your region's road unit
 instead: mph in the United States and the United Kingdom, km/h everywhere else. The caption under
 the picker says which it is and why. The Logbook, Trends, Coaching and Replay have no one file to
 ask, so they show the unit chosen in Settings, and your region's when that is *Automatic*. Choose
-m/s at any level and you still get it. A project saved before this keeps what it showed: its
+m/s at any level and you still get it. A video saved before this keeps what it showed: its
 speedometer goes on reading m/s, and its coaching notes km/h and metres, until you choose a unit.
 
 A gauge or bar **added** while a data file is loaded takes its scale and unit label from what that
 channel actually reads, rather than the template's 0–100 %. A brake pressure running to 1900 kPa
-gets a 0–1900 kPa scale instead of a bar pinned at full all lap. Opening a saved project never
+gets a 0–1900 kPa scale instead of a bar pinned at full all lap. Opening a saved video never
 rescales anything: it renders the way you left it.
 
 A speedometer's dial is fitted to the unit it shows as well as to the car: for a session that
 reaches 130 mph it runs 0–160 in steps of 20 in miles per hour and 0–240 in kilometres per hour,
 with a little room above the top speed either way. That happens when you add the speedometer, and
-for a template's speedometer when its project first gets a data file, since a template is laid out
+for a template's speedometer when its video first gets a data file, since a template is laid out
 before any file is known. A dial whose scale you have set yourself is left as you set it, and so
-is one in a project saved earlier: there the scale is still the 0–160 it was saved with, and
+is one in a video saved earlier: there the scale is still the 0–160 it was saved with, and
 **Maximum** and the ticks in the inspector are where to change it.
 
 The scale follows the unit when you change it, too — **Speed unit** on the object, or **Speed** in
-the project's units — in the same step, so one Undo takes both back. A dial or a speed bar still
+the video's units — in the same step, so one Undo takes both back. A dial or a speed bar still
 as its file fitted it becomes the one the new unit would have had from the start, and changing
 back restores it exactly. One whose scale you set keeps the speeds it ran between, rounded outwards
 to round labels (0–200 mph becomes 0–350 km/h), and its coloured zones move with it.
 
-A dial also keeps up with a unit that changes without your touching the project: **Speed** in
+A dial also keeps up with a unit that changes without your touching the video: **Speed** in
 **Settings ▸ Units**, for the dials left on *Automatic*, or a data file recorded in another unit.
 Its scale knows which unit its numbers are in, so it is drawn with the same speeds at its ends and
 round labels in whatever unit is shown, and the inspector's **Minimum**, **Maximum** and ticks
-show the dial as it is drawn. Nothing in the project changes until you edit it; put the unit back
+show the dial as it is drawn. Nothing in the video changes until you edit it; put the unit back
 and the dial is exactly as it was. Type a number there and the scale is from then on in the unit
 you typed it in.
 
-A project saved by 0.37 or earlier is the exception, because opening a project never changes how
+A video saved by 0.37 or earlier is the exception, because opening a video never changes how
 it renders: its dials keep the numbers they were saved with whatever the unit, as they always did,
 until you change the unit or the scale of one in the inspector. From then on that dial follows too.
 
 ### The timeline
 
-A segment starts at a project time and changes any object's visibility, position, size or opacity
+A segment starts at a video time and changes any object's visibility, position, size or opacity
 from then on; anything not changed is inherited from the previous segment. Use them for camera
 switches, hiding gauges during a pit stop, or moving a map when the picture-in-picture appears.
 **Add Segment at Playhead** (**⌘K**) creates one; drag its left edge to move it (later segments
@@ -2223,7 +2225,7 @@ incident, the start of a sector.
 
 - **M** drops one at the playhead; **⌘M** drops one and asks for its name straight away, pausing
   playback so you can type. **⇧↑** and **⇧↓** walk to the previous and next marker.
-- Markers appear in the lane above the video bars and in a **Markers** list in the sidebar; click
+- Markers appear in the lane above the clip bars and in a **Markers** list in the sidebar; click
   either to jump to one. Select one and the inspector gives it a name, a colour, a note and a
   *Length* — leave the length at 0 for a flag, or set it to draw a bar across a stretch.
 - **Where a marker belongs matters.** With an input selected when you press M, the marker belongs
@@ -2233,7 +2235,7 @@ incident, the start of a sector.
 
 #### Splitting and trimming
 
-Select a video on the timeline and **⌘\** cuts it at the playhead (**Project ▸ Split at
+Select a clip on the timeline and **⌘\** cuts it at the playhead (**Video ▸ Split at
 Playhead**). You get two independent halves that can be trimmed, moved and re-synced separately,
 and the picture runs on unbroken across the join.
 
@@ -2242,20 +2244,20 @@ over at the cut. That is because a segment can show and hide objects but cannot 
 input an object plays — so without the extra object the second half would sit on the timeline and
 never appear. Both show up in the sidebar named after the original (`Camera 2`, and so on).
 
-**⇧[** drops everything before the playhead (**Project ▸ Trim Start to Playhead**) and **⇧]**
-everything after it (**Project ▸ Trim End to Playhead**). Everything here is non-destructive — the files are untouched and
+**⇧[** drops everything before the playhead (**Video ▸ Trim Start to Playhead**) and **⇧]**
+everything after it (**Video ▸ Trim End to Playhead**). Everything here is non-destructive — the files are untouched and
 **⌘Z** puts it all back.
 
-**Data files split and trim the same way.** Select the data bar instead of a video and the same
+**Data files split and trim the same way.** Select the data bar instead of a clip and the same
 commands apply, with the trim shown in seconds of the file in the inspector's *Trim* section.
 Trimming data is applied *before* laps are worked out, so trimming an out-lap away stops it being
 counted and stops it competing for the best lap — rather than leaving it in place renumbered.
-Splitting data duplicates the gauges reading it, for the same reason splitting a video duplicates
+Splitting data duplicates the gauges reading it, for the same reason splitting a clip duplicates
 the camera.
 
 **A RaceChrono session's laps are the ones RaceChrono timed.** Lap 1 begins the first time the car
 crosses the line and is a whole lap; the drive out of the pits before it is not a lap. The
-session reads the same whether you add its `.rcz` archive or its CSV export. Projects saved
+session reads the same whether you add its `.rcz` archive or its CSV export. Videos saved
 before this was put right keep the laps they had — the archive's lap 1 with the out-lap in it, the
 CSV's lap 1 marked partial — so nothing in a finished video moves; add the data file again to
 have it read afresh.
@@ -2271,10 +2273,10 @@ room. The laps come from the file's own timing, so re-syncing the data slides it
 it rather than leaving them behind.
 
 Every data file has a lane of its own, in the order the files are listed on the left, with its name
-at the right-hand end of its bar. With a second logger in the project — an ECU or CAN log of the same
-drive (*A second logger* under [Videos](#videos)) — the two bars sit one above the other, each placed by
+at the right-hand end of its bar. With a second logger in the video — an ECU or CAN log of the same
+drive (*A second logger* under [Clips](#clips)) — the two bars sit one above the other, each placed by
 its own sync, so you can see where each begins and where their laps fall against the other's and
-against the video. Click a bar to select that file and see it in the inspector. The timeline grows by
+against the clip. Click a bar to select that file and see it in the inspector. The timeline grows by
 a lane for each file up to three. With four or more, or in a window too short to leave the preview a
 usable size, the lanes keep their height and scroll up and down.
 
@@ -2345,15 +2347,15 @@ is why sectors are derived from your driving or drawn by you.
 
 ![Two laps side by side, each with its lap timer and speed, and the delta between them in red](images/compare-laps.jpg)
 
-**Project ▸ Compare Laps…** plays two laps side by side, kept level by distance, so the same corner
+**Video ▸ Compare Laps…** plays two laps side by side, kept level by distance, so the same corner
 arrives in both pictures at the same moment and you can see where one lap gained on the other. Pick
 the **lap** to play and the lap to **compare with** — any complete lap of any data file in the
-project, with the camera that filmed it: two laps of one session, or today's best against last
+video, with the camera that filmed it: two laps of one session, or today's best against last
 month's, or against another driver's. The sheet starts on the session's best lap against its next
 best, as the Logbook reads them: never the out lap or in lap, nor a lap you left out. Choose **Side
 by side** or **Stacked**, then **Compare**.
 
-The project is laid out for the comparison: each lap's picture with its lap timer and speed, and
+The video is laid out for the comparison: each lap's picture with its lap timer and speed, and
 between them a **delta** — how far ahead (−, green) or behind (+, red) the lap playing is at that
 point round the track. The compared lap is slowed down or sped up moment by moment to stay level,
 matched by how much of the lap each has covered, so two sessions whose GPS disagree about the lap's
@@ -2363,7 +2365,7 @@ the preview opens on the lap's first frame, both timers at the start of the two 
 Everything in the layout is an ordinary object you can move, restyle or add to. An object's
 **Shows the compared lap** (in its inspector, while comparing) switches it to the other lap; a
 Timer's *Compare with* ▸ **Compared lap** measures against it. **Undo** restores the layout you
-had. **Project ▸ Stop Comparing Laps** removes the compared lap and keeps this layout, and the
+had. **Video ▸ Stop Comparing Laps** removes the compared lap and keeps this layout, and the
 status line says so: the objects you had before come back by undoing past Compare Laps, or with a
 template. **Edit ▸ Undo Stop Comparing Laps** takes that line away with the step.
 
@@ -2374,41 +2376,41 @@ template. **Edit ▸ Undo Stop Comparing Laps** takes that line away with the st
 *Export* renders through the same pipeline as the preview, so what you see is what you get.
 Presets cover 720p to 4K and vertical video; codecs are H.264, HEVC, HEVC with alpha and ProRes
 4444 (the last two for transparent overlay-only output to composite elsewhere). *Background* can be
-the video, a key colour or transparent. *360°* tags a full equirectangular frame as spherical video.
+the clips, a key colour or transparent. *360°* tags a full equirectangular frame as spherical video.
 
 While it writes, the sheet says how far it has got: *Exporting… 210 of 600 frames*, beside the bar.
 When the file is written the buttons change: **Done** closes the sheet and is what Return presses,
 **Reveal in Finder** shows the file, **Upload to YouTube…** sends it, and **Export Again…** writes
 another with the settings as they now are.
 
-*Range*, the first thing in the sheet, exports the whole project, a time span, the range marked
+*Range*, the first thing in the sheet, exports the whole video, a time span, the range marked
 with I and O, or a run of laps. **Laps** starts on your best lap: the **From** and **To** menus list
 every lap with its time, the best one marked, so one lap is a single choice. Moving one end past the
-other brings the other with it. The file is named after the project: its file once it is saved,
-otherwise the name its window shows — for a project made from a Logbook session, the session and
+other brings the other with it. The file is named after the video: its file once it is saved,
+otherwise the name its window shows — for a video made from a Logbook session, the session and
 the time it began, as in `Sonoma Raceway, Sep 22, 2026, 3.15 PM.mp4`. One lap says which,
 `… – Lap 7.mp4` (the best lap by its number too), and a run of laps says which,
-`… – Laps 3–5.mp4`; the whole project, a time span and in to out are the project's name alone.
-Closed and opened again while the project's window is open, the sheet shows the range you chose
+`… – Laps 3–5.mp4`; the whole video, a time span and in to out are the video's name alone.
+Closed and opened again while the video's window is open, the sheet shows the range you chose
 last, where it still exists; a range marked with I and O since then comes first. **Cancel** stops an
 export and says *Export cancelled.*
 
 **Every lap, one file each** (in *Range*) writes each lap as its own video, into a folder you
-choose, named for the project and the lap: `Sonoma – Lap 7.mp4`. *Complete laps only* (on at first)
+choose, named for the video and the lap: `Sonoma – Lap 7.mp4`. *Complete laps only* (on at first)
 leaves out the out-lap and the in-lap, which begin or end in the pits rather than at the line;
 *Skip slow laps* leaves out cool-down and traffic laps, those slower than your best by more than the
 percentage you set. The sheet says which files it will write before you start, and one progress bar
 covers them all. From the command line: `onboard render --project X --laps each --out <folder>`,
 with `--include-partial-laps` and `--skip-slower-than 10`.
 
-**Every corner, one file each** writes a clip per corner of the coaching lap (the lap chosen in
-Project ▸ Coaching…, else the lap being compared), each from two seconds before the brake point to
-two seconds after the corner, named *Project – Turn 4*; **Only corners that lost time** keeps the
+**Every corner, one file each** writes a video per corner of the coaching lap (the lap chosen in
+Video ▸ Coaching…, else the lap being compared), each from two seconds before the brake point to
+two seconds after the corner, named *Video – Turn 4*; **Only corners that lost time** keeps the
 corners where time went against the reference, biggest loss first. With a Compare Laps layout and
-a Corner Callout in the project that is a corner-by-corner debrief, one file per corner, from one
+a Corner Callout in the video that is a corner-by-corner debrief, one file per corner, from one
 Export. On the command line: `onboard render --project X --out folder --corners all|opportunities`.
 
-Two options make a corner clip teach more. **Slow the braking zone** plays each corner from its
+Two options make a corner's video teach more. **Slow the braking zone** plays each corner from its
 brake point to its slowest point at 50% (or 25% or 75%), and **Hold where the reference braked**
 freezes the whole frame for a second (or half a second up to three) when your lap reaches the spot
 where the reference lap braked: the sight picture of where to brake. The picture and every gauge,
@@ -2427,26 +2429,26 @@ one-time Google API setup described in [youtube.md](youtube.md).
 
 The **Coaching** window reads one lap against a reference and says where the time went: the corners
 that cost the most, what happened in which phase, and what to try next time. Open it on a session
-in the Logbook with **Coach…** (⌃⌘C), with no project needed, or beside a project with **Project ▸
+in the Logbook with **Coach…** (⌃⌘C), with no video needed, or beside a video with **Video ▸
 Coaching…** (⌃⌘C).
 
 ### From the Logbook
 
-A session in the **Logbook** is coached without a project: select it and **Coach…**. The window
+A session in the **Logbook** is coached without a video: select it and **Coach…**. The window
 reads its file and offers the same lap and reference choices (the logbook's other sessions at the
 circuit among them), keeps the choices with the session, and writes the coaching sheet from
 **File ▸ Export Coaching Sheet**; what needs a picture or a plan is replaced by **Make a
-Project**, which opens a project from the session and brings the window to it. With a project on
-the session already open, **Coach…** reads that project instead — the plan, **Show Me** on the
-picture and **Compare in Video** are there, and the project comes forward behind the window — and
-a Coaching window that was already reading the session offers **Use the Open Project** in place of
-Make a Project; neither makes a second project of the same session. Beside **Coach…**,
+Video**, which opens a video from the session and brings the window to it. With a video on
+the session already open, **Coach…** reads that video instead — the plan, **Show Me** on the
+picture and **Compare in Video** are there, and the video comes forward behind the window — and
+a Coaching window that was already reading the session offers **Use the Open Video** in place of
+Make a Video; neither makes a second video of the same session. Beside **Coach…**,
 **Compare With ▸** lists the logbook's other sessions at the circuit and opens the window with the
 one you choose as the reference. Two come first: **Personal Best Here** — or **Next Best Here**,
 when the session you are on holds the personal best itself — and **Last Visit**, the quickest
 session of the day you were there before this one, never another session of the same day. Sessions
 of one day carry their time of day, so they can be told apart. **Export Coaching
-Debrief…** (once the session has a clip) opens a project laid out for a debrief with the sheet up.
+Debrief…** (once the session has a clip) opens a video laid out for a debrief with the sheet up.
 
 ### The walkthrough
 
@@ -2461,16 +2463,16 @@ slowest points as squares as on the map — where the time went phase by phase,
 and **Add to the plan for next time**, on to begin with. **Watch**
 plays the corner in the window, from a moment before the brakes go on to a moment after the exit:
 this lap's, then the same corner on the lap it is compared with, when that lap was filmed too (not
-the spliced optimal lap, nor a lap from another session in the Logbook). From a project it plays
-the project's own picture, overlays and all; from the Logbook, the clips of the session's day,
+the spliced optimal lap, nor a lap from another session in the Logbook). From a video it plays
+the video's own picture, overlays and all; from the Logbook, the clips of the session's day,
 lined up by the camera's clock and the logger's, or, for a clip you gave the session yourself, by
-its sound and movement (see [The day's clips](#the-days-clips)). When no video covers the corner it says so. Last, the **Plan for Next Time**:
+its sound and movement (see [The day's clips](#the-days-clips)). When no clip covers the corner it says so. Last, the **Plan for Next Time**:
 the corners you chose, as things to try in the analysis's own words, which you can
 edit before **Save Plan**. Once it is saved the page says the walk is over and where the plan now
 is, and **Start Over** (Return) takes the place of **Save Plan**, back to the lap; change a note and
 **Save Plan** is back. **Next** (Return) and **Back** (⌘[) move between the steps. The plan is
 kept for the circuit, so it is there when you prepare to go back and on the Season page, and in the
-project when there is one, undoably; from the Logbook it needs no project, only a circuit the
+video when there is one, undoably; from the Logbook it needs no video, only a circuit the
 Logbook knows, and it is a step of the Logbook window's Edit ▸ Undo. **All Corners**, beside **Walkthrough** in the toolbar, shows the whole analysis at
 once, as described below, and the window opens next time on whichever you used last. **Coach…** and **Compare With** in the
 Logbook start the walkthrough again at the lap, even with the window open on a corner. The sentence
@@ -2488,18 +2490,18 @@ than any timed lap; the **optimal lap (spliced)**, the best sector of each lap j
 three are explained under
 [Best lap, optimal lap and fastest rolling lap](#best-lap-optimal-lap-and-fastest-rolling-lap), and
 each has that sentence as its help tag in the menu); **another lap**; or a lap of
-**another data file** in the project, which is how you compare with a friend's or an instructor's
+**another data file** in the video, which is how you compare with a friend's or an instructor's
 session (the two lines are matched by position, so a different line through a corner still meets
 the same corner); or, when the logbook has other sessions at this circuit, a **Logbook** session —
 **Personal best here** (**Next best here** when the session being coached holds the best itself),
 **Last visit** (the visit before this session's day), or any by date and car — read in on demand
-without adding its file to the project. Two laps of one session are matched metre for metre, which is right when they
+without adding its file to the video. Two laps of one session are matched metre for metre, which is right when they
 follow the same line; when you drove a corner two different ways on purpose, turn on **Line up by
-position** and they are matched by where the car was instead (undoable, saved with the project).
+position** and they are matched by where the car was instead (undoable, saved with the video).
 
 The headline says how far behind the lap finished: the difference of the two lap times printed
 beside it, so *Lap 2 (1:56.90) against your session best (Lap 4, 1:56.88): 0.02 s behind* adds up
-however the laps are lined up. A project saved by an earlier build keeps the gap it gave, which was
+however the laps are lined up. A video saved by an earlier build keeps the gap it gave, which was
 read where the reference lap ended on the track and could come out a few hundredths short when your
 lap ran a few metres longer. Below it the **top three opportunities** are
 cards, their advice in full: which turn, how much time and in which phase (braking, entry, apex or exit), what happened
@@ -2515,7 +2517,7 @@ they read "Braked ≈ 25 m earlier than your session best", with a line saying d
 nearest 25 m and why. A brake point, slowest point or throttle pick-up closer to the reference's
 than that is not called earlier or later at all. A corner a GPS dropout runs through, on your lap
 or the reference, gets no brake-point note ("No brake point: the GPS dropped out through this
-corner"); its time lost is still counted. A project saved by an earlier build keeps its notes, and
+corner"); its time lost is still counted. A video saved by an earlier build keeps its notes, and
 its Corner Callouts, to the metre.
 
 **When the GPS is poor.** On a session whose GPS is rated **Poor**
@@ -2534,8 +2536,8 @@ side by side (brake point, peak braking, where the brakes came off, trail brakin
 minimum and exit speed, where the slowest point fell, throttle pick-up, full throttle, coasting,
 peak lateral G, time in corner) with where each reading came from, and the two lines through the
 corner drawn from GPS with the brake points and slowest points marked. **Compare in Video**, beside
-the corner's name, lays the project out as Compare Laps does, with both laps' pictures, over that corner only: the
-playhead goes to the brake point and the export range is the corner, so one export is the clip.
+the corner's name, lays the video out as Compare Laps does, with both laps' pictures, over that corner only: the
+playhead goes to the brake point and the export range is the corner, so one export is the corner's video.
 It is offered when the reference is a real lap with a camera; the rolling and spliced laps are
 data only.
 
@@ -2574,8 +2576,8 @@ Traffic Mark**), or use the mark at the top of the corner's detail. A marked cor
 
 The mark covers the stretch of the session the corner was read over, so it applies whatever the
 lap is compared with; when the compared lap is from the same session and was held up there
-itself, the corner is left out too, and its detail says so. Marks are kept with the project's
-coaching choices (or with the session, from the Logbook), and each one is an undo step. A project
+itself, the corner is left out too, and its detail says so. Marks are kept with the video's
+coaching choices (or with the session, from the Logbook), and each one is an undo step. A video
 with no marks reads exactly as it did. `onboard coach --traffic 312.5-330,1204-1215:flag` does the
 same from the command line, in seconds of the data file.
 
@@ -2590,15 +2592,15 @@ suggestion, and the Lap menu reads "possibly traffic" on every lap it suggests t
 lap is left out, a line across the top of the window says so — *Lap 7 is left out (traffic)* and
 what that means — with **Put Lap 7 Back** beside it; the line stays until you dismiss it or count
 the lap again, there, from the lap's menu or with **Edit ▸ Undo**. For a
-project, the mark is kept with the session in the Logbook when the project's data file was entered
-there, and in the project otherwise.
+video, the mark is kept with the session in the Logbook when the video's data file was entered
+there, and in the video otherwise.
 
 **Suggestions from the telemetry.** The window also points at corners that may have been traffic,
-so you know which ones to check in the video. A corner is suggested on a lap when you lifted for
+so you know which ones to check in the clip. A corner is suggested on a lap when you lifted for
 20 m or more where most of your other laps were flat out (or, without a throttle channel, slowed
 where they did not), or when it took far longer than it does on your quicker laps — from its
 braking to the next corner's, so a slow run out behind another car counts. The walkthrough's
-first step lists them ("Possibly traffic in Turn 3 and Turn 9. Check the video before you trust
+first step lists them ("Possibly traffic in Turn 3 and Turn 9. Check the clip before you trust
 their notes."), and the corner's step and its detail in All Corners say what the telemetry saw,
 with **Mark as Traffic** and **Not Traffic**; in the table a suggested corner has a small car
 beside its number, and right-clicking it offers **Dismiss Traffic Suggestion**. A suggestion is
@@ -2617,14 +2619,14 @@ session needs a position and a time of day, which every GPS logger records. Read
 sessions for this takes a moment each: while it does, *Reading the laps…* says how many of them have
 been read.
 
-**From the video.** When the session has onboard video — a project's camera, or the clips the
-Logbook matched to the session — a bar under the coaching says the video has not been read for
-traffic, with **Find Traffic in Video**. It reads one picture a second, on your Mac, for a car close
-ahead on the road (about a second and a half for each minute of video on Apple silicon), shows its
-progress while you go on reading, and keeps what it found, so a video is only read once. A corner
+**From the clips.** When the session has onboard clips — a video's camera, or the clips the
+Logbook matched to the session — a bar under the coaching says the clips have not been read for
+traffic, with **Find Traffic in Clips**. It reads one picture a second, on your Mac, for a car close
+ahead on the road (about a second and a half for each minute of a clip on Apple silicon), shows its
+progress while you go on reading, and keeps what it found, so a clip is only read once. A corner
 with a car ahead in at least half of its pictures, and in two of them in a row, is suggested:
-"The video shows a car close ahead through 80 % of the corner". Like the others it is a question
-to check in the video, not a mark: the pit lane, the paddock and the queue before a session are
+"The clip shows a car close ahead through 80 % of the corner". Like the others it is a question
+to check in the clip, not a mark: the pit lane, the paddock and the queue before a session are
 left out because they are not on a lap, but a car you are happily following looks the same as one
 in your way. It is made for a camera looking forward through the windscreen; one on the roof or
 facing backwards finds little.
@@ -2635,8 +2637,8 @@ facing backwards finds little.
 time, one per corner that cost the most, in the window's own words; edit any line to say it your
 way (Return or leaving the field keeps it), **Add to Plan** adds a line for the lap as a whole,
 the minus removes one, **Start Over** rewrites the plan from the current opportunities. The plan is
-saved with the project and, when the circuit is recognised, remembered for the circuit in its
-track definition — so the next project at the same circuit opens the Coaching window with **Last
+saved with the video and, when the circuit is recognised, remembered for the circuit in its
+track definition — so the next video at the same circuit opens the Coaching window with **Last
 time at Sonoma you planned to try…** and **Use It Again**. Every step is one undo (*Undo Make
 Plan*, *Undo Edit Plan*, *Undo Remove from Plan*). The circuit's card in the Logbook shows the
 plan again before you go back, and changes it too.
@@ -2664,7 +2666,7 @@ each other — by distance travelled, or by where the car was on the track — a
 rough, that small gaps may not be real. Notes are in mph and feet when the
 app's speed unit is mph — chosen in Settings, or your region's when Settings say *Automatic* — and
 in km/h and metres otherwise. The lap and reference you chose are saved with the
-project; changing them is undoable. The method, its thresholds and the research behind it are in
+video; changing them is undoable. The method, its thresholds and the research behind it are in
 [coaching.md](coaching.md); `onboard coach` does the same from the command line ([Command line](#8-command-line)).
 
 ### In the video
@@ -2673,7 +2675,7 @@ project; changing them is undoable. The method, its thresholds and the research 
 rendered lap carries its own debrief: as the car approaches each corner the card appears with that
 corner's headline ("Turn 4: 0.31 s lost on entry"), the evidence and what to try, stays through
 the corner and a moment after, and is blank on the straights. It reads the lap being driven
-against the reference chosen in Project ▸ Coaching… (the session's best lap until you choose one), so a
+against the reference chosen in Video ▸ Coaching… (the session's best lap until you choose one), so a
 rendered session comments on every lap, not only the one the window shows. The inspector sets how
 early it appears and how long it stays, whether to show the evidence and the suggestion, whether to
 keep quiet on corners where no time was lost, and the colours. Notes follow the object's speed unit.
@@ -2701,23 +2703,23 @@ lap you have already driven in pieces, watched as one.
 
 ### A debrief to watch
 
-**Export Coaching Debrief…** (Project menu) writes the session as one short video to watch
+**Export Coaching Debrief…** (Video menu) writes the session as one short video to watch
 before the next one: a title card with the track, the day, the best lap, the optimal lap and the
 fastest rolling lap; then the corners of the coaching lap that cost the most against the reference
-(three at first; **Corners** sets how many), biggest loss first, each as a clip in your project's
-own layout from two seconds before the brake point to two seconds after the corner; then a closing
+(three at first; **Corners** sets how many), biggest loss first, each in your video's own
+layout from two seconds before the brake point to two seconds after the corner; then a closing
 card, *Next session, try…*, with one thing to try per corner from the Coaching window's notes. The
 sheet lists the pieces and the running time before you start; one progress bar covers them all,
-and the pieces are joined into `<project> – Coaching Debrief.mp4` in the project's size and codec.
-**Project ▸ Apply Template ▸ Coaching Debrief** gives the clips a Corner Callout, a track map that
+and the pieces are joined into `<video> – Coaching Debrief.mp4` in the video's size and codec.
+**Video ▸ Apply Template ▸ Coaching Debrief** gives the corners a Corner Callout, a track map that
 follows the corner with the reference line and both brake points, the lap timer, the delta and the
 speed; a Compare Laps layout gives them both laps' pictures. **Read the notes aloud** has the
-system voice read the title card, each corner's headline and what to try over its clip, and the
+system voice read the title card, each corner's headline and what to try over its picture, and the
 plan on the closing card; the cards stay up as long as the words take and the clips' own sound
-comes down while the voice speaks. The project itself is not changed. From the command line:
+comes down while the voice speaks. The video itself is not changed. From the command line:
 `onboard render --project X --out debrief.mp4 --debrief` (`--narrate` for the voice).
 
-For a clip of every corner instead, slowed through the braking zone and holding the sight picture
+For a video of every corner instead, slowed through the braking zone and holding the sight picture
 where the reference braked, use **Every corner, one file each** in the export sheet
 ([Exporting and sharing](#exporting-and-sharing)).
 
@@ -2726,7 +2728,7 @@ where the reference braked, use **Every corner, one file each** in the export sh
 ![The Replay window: the circuit as a road over its elevation, three laps as coloured lines with a car each, the standings and the scrubber below, the lap list on the left](images/replay.jpg)
 
 Select a session in the **Logbook** and **Replay…** (or **Window ▸ Replay**, ⌃⌘R, for the
-project in front; or **Replay**, beside the view picker in the Coaching window's toolbar). The
+video in front; or **Replay**, beside the view picker in the Coaching window's toolbar). The
 circuit is drawn as a road
 with kerbs over the elevation your logger recorded, from the session's own GPS; a logger without altitude
 gets a flat one. Where the circuit has [track edges](#the-tracks-edges), the road is drawn at them, whether they
@@ -2761,9 +2763,9 @@ it is. Your line and the photo can be a few metres apart, which is your logger's
 ### Laps as data: the Analysis window
 
 Select a session in the **Logbook** and **Analyse Laps…** (also on the row's right-click menu and
-in the session menu), or choose **Window ▸ Analysis** for the project in front. The session's
+in the session menu), or choose **Window ▸ Analysis** for the video in front. The session's
 quickest lap is the **reference** and its next quickest is laid over it; tick up to four laps in the
-list, from this session, the project's other data files or the Logbook's other sessions at the
+list, from this session, the video's other data files or the Logbook's other sessions at the
 circuit, and **Make Reference** on a lap's right-click menu reads the others against it.
 
 Every panel is drawn against distance into the reference lap, a slightly longer or shorter lap
@@ -2794,14 +2796,14 @@ left turn as positive puts right-hand corners on the left; the dashed line is dr
 round as the reference lap, and each lap's share is read the right way round whichever way its
 logger counts.
 
-When a lap has video, **Picture** above the map shows it at the cursor: in a project, the project's
+When a lap has a clip, **Picture** above the map shows it at the cursor: in a video, the video's
 own picture with its overlays, from where the data's sync puts it; for a Logbook session, the day's
 clip that the camera's clock puts the lap in. **Play** runs it from the cursor and the cursor follows
 round every trace; **Pause** stops it. With more than one chosen lap filmed, the pop-up beside Play
 chooses whose picture; **Panels ▸ Picture** hides it. A chosen lap of a Logbook session with no
-picture says why under it, or where the picture would be when no chosen lap has one: its video is
+picture says why under it, or where the picture would be when no chosen lap has one: its clip is
 still being lined up from its sound and movement, could not be lined up, or could not be found
-where it was; its session has no video; or none of its session's videos covers the lap. The picture, the map and the friction circle
+where it was; its session has no clip; or none of its session's clips covers the lap. The picture, the map and the friction circle
 are one column that scrolls when the window is shorter than the three, as the traces beside them
 do.
 
@@ -2832,9 +2834,9 @@ improving sessions reads as progress and one star still says which is the best. 
 session's **Personal best here** says the best at that circuit, when, in what, and how many visits
 you have had — track days, however many sessions each.
 
-In a project, a Text object or Title Card can show `{pb}`, `{pbDate}`, `{pbCar}`, `{trackDays}`
+In a video, a Text object or Title Card can show `{pb}`, `{pbDate}`, `{pbCar}`, `{trackDays}`
 (how many track days) and `{visits}` (how many sessions) for the circuit its data is at — **Insert
-Detail ▸ From the Logbook** offers them — (in the project's car when the logbook has one there), and
+Detail ▸ From the Logbook** offers them — (in the video's car when the logbook has one there), and
 a Timer's *Delta* or *Projected lap* can **Compare with ▸ Personal best (logbook)** — the gap to
 your personal best lap at the same distance, that session read on demand, the session best when the
 logbook has nothing to offer.
@@ -2979,7 +2981,7 @@ number it, and Coaching and Trends call it by the turns either side.
 **Done** keeps the names for the circuit — for that configuration of it, if it has more than one
 ([Configuration](#configurations-a-circuits-layouts)) — and the sessions there are read again with
 them, so Trends, goals, plans, Coaching and each session's **Grip** row call the turns by their
-names, and a project at the circuit starts with them. Each name stays on its turn on every lap and
+names, and a video at the circuit starts with them. Each name stays on its turn on every lap and
 every visit, even one that finds a kink the best lap did not. **Edit ▸ Undo Name Turns** puts them
 back. Names are kept for a circuit the catalogue knows, as a plan is.
 
@@ -3006,14 +3008,14 @@ Once you have added or moved a turn, the list *is* the circuit's turns — the s
 session here is measured at these turns.* Each is measured on every lap like a corner the app
 found: the speed at its apex where you put it, the time through it, the brake point. A kink one lap
 happens to find is no longer a turn, so every session at the circuit has the same turns to compare
-in Coaching, Trends and goals, and on a new project's track map. Until you add or move one, corners
+in Coaching, Trends and goals, and on a new video's track map. Until you add or move one, corners
 are found on each session's laps as before. A turn left blank is not one of the circuit's turns.
 
-A project you saved before keeps the turns it had, so its video draws what it always drew. When the
+A video you saved before keeps the turns it had, so it draws what it always drew. When the
 circuit's turns have changed since — set or renamed in the Logbook — its **Track Map** inspector
 (and the data file's **Corners**) says so and offers **Use the Circuit's Turns**, which gives the
-project the circuit's list in one step; **Edit ▸ Undo Use the Circuit's Turns** puts its own back.
-A project made afterwards starts with the circuit's turns.
+video the circuit's list in one step; **Edit ▸ Undo Use the Circuit's Turns** puts its own back.
+A video made afterwards starts with the circuit's turns.
 
 ### The track's edges
 
@@ -3061,7 +3063,7 @@ shows clearly then stays where it is, even inside the laps, so the edges are wor
 - **Measure Again** reads the edges off the photo once more, with the laps of every session you have there by
   now. It asks first when you have put some right by hand, as those are replaced.
 - **Remove Edges** takes them off the circuit: Replay goes back to its estimate, and Coaching to the lines
-  alone. A project keeps the copy it has until you take that away too. The app does not measure
+  alone. A video keeps the copy it has until you take that away too. The app does not measure
   them again until you ask it to.
 
 **Edit ▸ Undo** takes back each change while the sheet is open. **Done** keeps them all, and is one step in the
@@ -3111,7 +3113,7 @@ Back from the next day, the same steps close the loop:
 4. **Coach…** the new session, or **Compare With ▸** to read it against the last visit or your
    personal best there. The walkthrough's **Plan for Next Time** becomes the plan for the visit after
    ([Being coached](#4-being-coached)).
-5. **New Project** lays the session out with the template you used last time; export the best lap,
+5. **New Video** lays the session out with the template you used last time; export the best lap,
    every lap, every corner or a debrief ([Making a video](#3-making-a-video)).
 
 At the end of the year, the **Season** sums it up ([The season](#the-season)).
@@ -3119,8 +3121,8 @@ At the end of the year, the **Season** sums it up ([The season](#the-season)).
 ## 8. Command line
 
 `onboard` does the same work without the app: `probe` inspects a data file, `coach` reads one
-lap against another and says where the time went, `render` exports a project, `sync` finds the
-data/video offset from motion, `logbook` keeps the logbook of track days, `upload` sends a file to
+lap against another and says where the time went, `render` exports a video, `sync` finds the
+data/clip offset from motion, `logbook` keeps the logbook of track days, `upload` sends a file to
 YouTube and `bench` measures speed. See
 [testing.md](testing.md).
 
@@ -3151,19 +3153,19 @@ consistently across the session. `--lap 5` picks the lap; `--reference rolling` 
 fastest rolling lap (the quickest lap-length stretch starting anywhere, which often beats the best
 timed lap), `--reference optimal` with the best sectors spliced together, `--reference lap:6` with
 another lap; `--units imperial` writes the notes in mph and feet; `--json` prints everything as
-data. A project works too: `onboard coach my.onboardproj` reads its first data input, with the
-sectors, corner names and traffic marks the project has. `--traffic 312.5-330,1204-1215:flag` marks
+data. A video works too: `onboard coach my.onboardproj` reads its first data input, with the
+sectors, corner names and traffic marks the video has. `--traffic 312.5-330,1204-1215:flag` marks
 stretches as held up by traffic (or `:flag`) in seconds of the data file, and the corners they cover
 are left out of the coaching ([Traffic and flags](#traffic-and-flags)); `--suggest-traffic` lists
 every corner of the session the telemetry suggests was traffic, with its stretch of the data file,
-to check against the video. `--other-car friend.csv=GR86` reads another car's log from the same
+to check against the clip. `--other-car friend.csv=GR86` reads another car's log from the same
 session as well, lists the stretches spent within 1.5 s behind it, and suggests the corners they
-cover; repeat it for more cars. `--detect-traffic` reads a project's onboard video for a car close
+cover; repeat it for more cars. `--detect-traffic` reads a video's onboard clips for a car close
 ahead (any file not read before) and suggests the corners with one. `onboard traffic GX010037.MP4`
-reads videos on their own and lists the stretches of each with a car close ahead, in the file's
+reads clips on their own and lists the stretches of each with a car close ahead, in the file's
 seconds; `--again` reads a file afresh. `--leave-out 5,9:flag` leaves laps out of the best, optimal
 and rolling laps and the consistency ([Laps that don't count](#laps-that-dont-count)), with
-`:traffic` (the default), `:flag`, `:offtrack` or `:other`; a project's own marks apply without it.
+`:traffic` (the default), `:flag`, `:offtrack` or `:other`; a video's own marks apply without it.
 The method is in [coaching.md](coaching.md).
 
 **Performance runs.** `onboard probe drag.vbo --performance` lists every standing start: 0–30,
@@ -3187,36 +3189,36 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
 ## 9. Troubleshooting
 
 - **Reporting a problem.** **Help ▸ Export Diagnostics…** saves one zip for a bug report: the
-  app's log since it started, everything it told you, the open project's settings and file paths,
+  app's log since it started, everything it told you, the open video's settings and file paths,
   a description of each data file (channels, units, ranges, laps — not the data itself), which
-  ffmpeg it found, and any crash report from the last two weeks. No videos or data go in, and the
+  ffmpeg it found, and any crash report from the last two weeks. No clips or data go in, and the
   app sends nothing: you choose where it is saved and whom to give it to. After a crash, the app
   offers to make one when it next starts.
 
 - **Something happened and the message is gone.** **View ▸ Show Activity** (⌥⌘L) lists every
-  message and error since the project opened; **Copy All** puts them on the clipboard.
+  message and error since the video opened; **Copy All** puts them on the clipboard.
 
 - **The gauges lead or lag the picture.** Open **Sync** and nudge while watching a braking point.
   The panel stays out of the way under the preview, so you can scrub, look and nudge in a loop; its
   speed is in the unit your speedometer shows, so the two read the same number;
   the **−1f / +1f** buttons move by a single frame, which is finer than a tenth of a second at
-  every normal frame rate. You can move the video against the data as well as the data against
-  the video. Or run Auto-Sync by Motion. GoPro creation times can be tens of
+  every normal frame rate. You can move the clip against the data as well as the data against
+  the clip. Or run Auto-Sync by Motion. GoPro creation times can be tens of
   seconds off, which is why the GPS clock is preferred when the clip has one.
 - **The data was not synced from timestamps when I added it.** The status line (and **View ▸
-  Show Activity**) says why. *The video's file creation time puts it 1 day, 16 hours before the
+  Show Activity**) says why. *The clip's file creation time puts it 1 day, 16 hours before the
   log starts* means the camera's clock is wrong; Onboard Studio has synced by motion instead. When it
-  is the video's *GoPro GPS clock* that disagrees, the status line says the file was probably
-  recorded at another time than the video instead. To
+  is the clip's *GoPro GPS clock* that disagrees, the status line says the file was probably
+  recorded at another time than the clip instead. To
   get timestamp sync back, turn GPS on in the camera or let GoPro Quik set its clock. When the
-  status line asks *is it this video's data?*, the video's GPS clock or the Logbook says the file
-  was recorded at another time than the video: the file is most likely the wrong one ([Starting from files instead](#starting-from-files-instead), step 3).
+  status line asks *is it this clip's data?*, the clip's GPS clock or the Logbook says the file
+  was recorded at another time than the clip: the file is most likely the wrong one ([Starting from files instead](#starting-from-files-instead), step 3).
 - **A GoPro clip appears upside down.** Onboard Studio honours the camera's orientation flag; select
-  the video and set **Rotation** to 180° in the inspector's **Crop** section if the camera was
+  the clip and set **Rotation** to 180° in the inspector's **Crop** section if the camera was
   mounted inverted without setting it. Coaching's **Watch** and the **Data** view's picture play
-  the recording as the camera wrote it, chapters joined, and leave a project's **Rotation** aside:
+  the recording as the camera wrote it, chapters joined, and leave a video's **Rotation** aside:
   a recording the camera marked as upside down plays upright there, and one it did not mark plays
-  upside down there even when the video you make from a project is upright.
+  upside down there even when the video you make is upright.
 - **Stabilisation does little, or nothing.** Choose the method the camera supports: *From camera
   motion data* needs a GoPro HERO8 or later recorded with HyperSmooth off; otherwise use *From the
   picture* or *With Gyroflow*. A shot that is mostly deliberate movement (looking around in the
@@ -3235,13 +3237,13 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
   or drag it onto the day in the Logbook's sidebar; ⌘Z puts it back. A camera or logger with its
   clock wrong is the usual cause: **Add to This Day** in the import sheet puts such files on the day
   you chose; a recording among them whose clock matches no session there goes with the day's one
-  session that has no video. A recording that is a session of its own is put with the session it
+  session that has no clip. A recording that is a session of its own is put with the session it
   filmed in three steps: [A recording that became a session of its own](#the-days-clips).
 - **One car is spelt two ways.** Choose either under **Cars** in the sidebar, **Rename…**, and type
   the other's name: they become one car, with both cars' notes.
 - **A clip is on no session.** Its row under **Clips** in the day's header says it overlaps none;
   the pop-up beside it says whose it is. Coaching then lines it up with that session from its sound
-  and movement; if it says the video could not be lined up, make a project from the session and line
+  and movement; if it says the clip could not be lined up, make a video from the session and line
   it up there.
 - **A session has no personal best or Trends.** It names no circuit and is listed under **No
   circuit** in the sidebar: name its day's circuit in the day's header.

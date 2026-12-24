@@ -166,7 +166,7 @@ struct TrafficSuggestionsTests {
             #expect(suggestion.evidence == [.inPicture(share: 1)])
         }
         let sentence = suggestions.first?.sentence(units: .metric)
-        #expect(sentence == "The video shows a car close ahead through 100 % of the corner")
+        #expect(sentence == "The clip shows a car close ahead through 100 % of the corner")
         // Too few laps to say what is usual does not stop the video.
         var options = CoachingOptions()
         options.trafficSuggestions.minimumLaps = 5

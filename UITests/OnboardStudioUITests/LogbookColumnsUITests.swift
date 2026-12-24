@@ -146,8 +146,8 @@ final class LogbookColumnsUITests: OnboardStudioUITestCase {
                 "\(when): \(name) runs across the session's edge at \(line): \(control.frame)")
         }
         let newProject = app.menuButtons["logbook.newProject"]
-        XCTAssertTrue(newProject.exists, "No New Project in the toolbar")
-        XCTAssertGreaterThan(newProject.frame.minX, line, "\(when): New Project is not over the session")
+        XCTAssertTrue(newProject.exists, "No New Video in the toolbar")
+        XCTAssertGreaterThan(newProject.frame.minX, line, "\(when): New Video is not over the session")
         // On macOS 26.7 a column's toolbar items do not go into the overflow menu when the column is
         // too narrow for them; they run on over its edge, so the column is kept as wide as its
         // toolbar (#803). Whatever of the list's buttons is shown is over the list.

@@ -101,12 +101,12 @@ public enum MotionSync {
         /// the sync panel.
         public var sentence: String { Self.sentence(source: source, channel: channel, isConvincing: isConvincing) }
 
-        /// "Lined up the video and the data by the video's sound and the car's speed: a good match."
+        /// "Lined up the clip and the data by the clip's sound and the car's speed: a good match."
         public static func sentence(source: String, channel: String, isConvincing: Bool) -> String {
-            let by = "Lined up the video and the data by \(words(source: source, channel: channel))"
+            let by = "Lined up the clip and the data by \(words(source: source, channel: channel))"
             return isConvincing
                 ? "\(by): a good match."
-                : "\(by), but the match is weak: check it with Synchronize with Video…"
+                : "\(by), but the match is weak: check it with Synchronize with Clip…"
         }
     }
 
@@ -138,8 +138,8 @@ public enum MotionSync {
 
         public var description: String {
             switch self {
-            case .noVideoTrack: "The video has no video track."
-            case .tooShort: "Not enough of the video could be analysed."
+            case .noVideoTrack: "The clip has no video track."
+            case .tooShort: "Not enough of the clip could be analysed."
             case .noMotionChannel: "The data file has neither speed nor g-force channels."
             }
         }

@@ -47,7 +47,7 @@ extension LogbookModel {
         return [
             LogbookStep(
                 title: "Add a track day's files",
-                detail: "Your logger's files and the camera's videos, or the "
+                detail: "Your logger's files and the camera's clips, or the "
                     + "folder holding them: each goes on the day its date and circuit say.",
                 done: progress.hasSessions, action: .addFiles),
             LogbookStep(
@@ -57,8 +57,8 @@ extension LogbookModel {
                 done: progress.carsNamed, action: .showCarlessDay, unavailable: empty),
             LogbookStep(
                 title: "Make a video of a session",
-                detail: "Choose a session; New Project at the foot of its "
-                    + "detail lays out its data and video with gauges, ready to export.",
+                detail: "Choose a session; New Video at the foot of its "
+                    + "detail lays out its data and clips with gauges, ready to export.",
                 done: progress.madeVideo, action: .chooseSession, unavailable: noLaps),
             LogbookStep(
                 title: "Be coached through a lap",
