@@ -728,6 +728,18 @@ and absent means *worked out from the clip*, which is all a day saved before #92
 report uses (`Placement.phrase`); a recording that is its session's own data (`isRecording(of:)`)
 has nothing to line up.
 
+**The camera's clock to the fraction of a second (#971).** A day's file writes its dates to the whole
+second, so a clip placed by its clock was up to a second early once the day had been saved, and not
+where the editor put it. `ClipRecord.recordedAtSeconds` keeps the exact time beside `recordedAt`, which is
+written as it always was: an earlier build ignores the new key and still opens the file. In a day saved
+before, the key is absent and the time cut off (`hasTimeCutOff`). After the Logbook loads,
+`LogbookModel.readClipTimesAgain` reads those clips' times again off the main thread
+(`ClipMatcher.timesReadAgain`), mounting nothing, and `Logbook.keepClipTimes` keeps one only when it is by
+the same clock and in the same second, so a replaced file never moves a clip. Each day is written once,
+with no step of Undo and its `modified` as it was; a clip whose file is not at hand is tried at the
+next launch. A session's own `date` stays to the second: it says which session a clip is matched to,
+while a clip is placed by the clock of the log as read.
+
 `ClipPlacing` (MediaKit) works a place out, for the Logbook and the editor alike: `byClocks`
 (`TimestampSync`), then `byMotion` (`MotionSync`). `ClipPlacing.place` takes a clip through the
 driver's line-up, the clocks and the picture or sound, and keeps only a convincing match; `ClipLineUps` runs it
