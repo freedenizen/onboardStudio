@@ -87,7 +87,7 @@ struct StabilisationSection: View {
             Button("Cancel") { jobs.cancel(input.id) }
         } else {
             Button("Measure Motion") { jobs.measure(input, in: editor) }
-                .help("Measure how the picture moves, frame by frame, to steady it; done once per video")
+                .help("Measure how the picture moves, frame by frame, to steady it; done once per clip")
                 .accessibilityIdentifier("stabilisation.measure")
         }
         if let failure = jobs.job(for: input.id)?.failure {
@@ -107,7 +107,7 @@ struct StabilisationSection: View {
                 .accessibilityIdentifier("stabilisation.gyroflowHelp")
         } else {
             Button(copiesReady ? "Stabilise Again" : "Stabilise with Gyroflow") { jobs.stabilise(input, in: editor) }
-                .help("Make a steadied copy of this video with Gyroflow; the recording itself is not changed")
+                .help("Make a steadied copy of this clip with Gyroflow; the recording itself is not changed")
                 .accessibilityIdentifier("stabilisation.gyroflowStart")
         }
         if let failure = jobs.job(for: input.id)?.failure {
@@ -135,11 +135,11 @@ struct StabilisationSection: View {
                     + "steadies it from that. Until it is measured, the recording is shown."
         }
         if settings.stabilisation.method == .motionData, !hasMotionData {
-            return "This video has no camera motion record, so it is shown as recorded. GoPro HERO8 and later "
-                + "record one with every video; for others, try With Gyroflow."
+            return "This clip has no camera motion record, so it is shown as recorded. GoPro HERO8 and later "
+                + "record one with every clip; for others, try With Gyroflow."
         }
         if recordedWithHyperSmooth {
-            return "This video was recorded with HyperSmooth, which Onboard Studio cannot yet steady further from "
+            return "This clip was recorded with HyperSmooth, which Onboard Studio cannot yet steady further from "
                 + "motion data. Gyroflow can; see the user guide."
         }
         if !settings.stabilisation.isActive {
@@ -151,7 +151,7 @@ struct StabilisationSection: View {
     var method: Binding<StabilisationSettings.Method> {
         Binding(
             get: { settings.stabilisation.method },
-            set: { value in update(value == .off ? "Turn Off Stabilisation" : "Stabilise Video") { $0.method = value } }
+            set: { value in update(value == .off ? "Turn Off Stabilisation" : "Stabilise Clip") { $0.method = value } }
         )
     }
 

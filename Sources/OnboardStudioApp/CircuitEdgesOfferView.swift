@@ -18,7 +18,7 @@ struct CircuitEdgesOfferView: View {
                     .help(
                         offer.change == .gone
                             ? "The map draws its line again; Edit ▸ Undo puts the edges back"
-                            : "Copies the edges kept for \(offer.circuit) into this project; Edit ▸ Undo puts its "
+                            : "Copies the edges kept for \(offer.circuit) into this video; Edit ▸ Undo puts its "
                                 + "own back"
                     )
                     .accessibilityIdentifier("trackMap.useCircuitEdges")

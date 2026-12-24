@@ -40,7 +40,7 @@ struct ProjectTests {
         #expect(decoded.videoInputs.count == 1 && decoded.dataInputs.count == 1)
         #expect(
             decoded.displayObjects.map(\.kind.typeName) == [
-                "Video", "Speedometer", "Track Map", "G-Force", "Timer", "Text Data",
+                "Clip", "Speedometer", "Track Map", "G-Force", "Timer", "Text Data",
             ])
     }
 

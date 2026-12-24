@@ -50,16 +50,16 @@ struct InputInspector: View {
     let input: Input
 
     @ViewBuilder var videoStartButtons: some View {
-        Button("Start After Previous Video") { editor.chainAfterPreviousVideo(input.id) }
+        Button("Start After Previous Clip") { editor.chainAfterPreviousVideo(input.id) }
             .fixedSize()
             .disabled(editor.previousVideo(before: input.id) == nil)
-        Button("Start at 0") { editor.setOffset(of: input.id, to: 0, name: "Move Video to Start") }
+        Button("Start at 0") { editor.setOffset(of: input.id, to: 0, name: "Move Clip to Start") }
             .fixedSize()
             .disabled(input.sync.offsetInProject == 0)
     }
 
     var body: some View {
-        Section(input.kind.isVideo ? "Video" : "Data") {
+        Section(input.kind.isVideo ? "Clip" : "Data") {
             LabeledContent("File", value: input.source.path).font(.caption)
             if let problem = editor.problems[input.id] {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.yellow).font(.callout)
@@ -89,7 +89,7 @@ struct InputInspector: View {
                         .foregroundStyle(.secondary)
                 } else if let companion = info.companion {
                     Button("Use Sidecar Data (\(companion.displayName))") { editor.useEmbeddedTelemetry(of: input.id) }
-                    Text("\(companion.url.lastPathComponent) was recorded with this video.").font(.caption)
+                    Text("\(companion.url.lastPathComponent) was recorded with this clip.").font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -106,7 +106,7 @@ struct InputInspector: View {
                     .accessibilityIdentifier("sync.startPosition.clock")
             }
             NumberField(
-                "Offset in project (s)", value: binding(\.sync.offsetInProject, name: "Change Offset"), grouped: false
+                "Offset in video (s)", value: binding(\.sync.offsetInProject, name: "Change Offset"), grouped: false
             )
             .accessibilityIdentifier("sync.offset")
             NumberField("Play speed", value: binding(\.sync.playSpeed, name: "Change Speed"))
@@ -119,7 +119,7 @@ struct InputInspector: View {
                     VStack(alignment: .leading) { videoStartButtons }
                 }
                 if let end = editor.end(of: input) {
-                    Text("Plays from \(fmt(input.sync.offsetInProject)) s to \(fmt(end)) s of the project.")
+                    Text("Plays from \(fmt(input.sync.offsetInProject)) s to \(fmt(end)) s of the video.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
                 HStack {
@@ -140,15 +140,15 @@ struct InputInspector: View {
                     .help("Move down the list").accessibilityLabel("Move Down")
                     .disabled(editor.project.inputs.last?.id == input.id)
                 }
-                Text("Drag the video bars in the timeline to move them; videos snap to each other's ends.")
+                Text("Drag the clips in the timeline to move them; they snap to each other's ends.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             if input.kind.isData { DataAlignmentRow(editor: editor, input: input) }
             if !input.kind.isVideo {
-                Button("Synchronize with Video…") { editor.showSyncWizard = true }
+                Button("Synchronize with Clip…") { editor.showSyncWizard = true }
                 if let suggestion = editor.suggestedSync(for: input.id) {
                     Button("Auto-Sync from Timestamps") { editor.autoSync(input.id) }
-                    Text("Aligns the data's clock with the video's \(suggestion.videoClock).").font(.caption)
+                    Text("Aligns the data's clock with the clip's \(suggestion.videoClock).").font(.caption)
                         .foregroundStyle(.secondary)
                 } else if let explanation = editor.clockGapExplanation(for: input.id) {
                     Text(explanation + " Sync by motion or by hand instead.").font(.caption)
@@ -167,7 +167,7 @@ struct InputInspector: View {
                     } else {
                         Button("Auto-Sync by Motion") { editor.motionSync(input.id) }
                             .disabled(editor.motionSyncTask != nil)
-                        Text("Matches the video's sound and motion against the log's speed; needs no clocks.")
+                        Text("Matches the clip's sound and motion against the log's speed; needs no clocks.")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
@@ -181,7 +181,7 @@ struct InputInspector: View {
         }
         Section {
             Button("Remove Input", role: .destructive) { editor.removeInput(input.id) }
-                .help("Take this file out of the project. Objects that use it stay, ready for another file.")
+                .help("Take this file out of the video. Objects that use it stay, ready for another file.")
                 .accessibilityIdentifier("input.remove")
         }
     }

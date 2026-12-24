@@ -3,12 +3,12 @@
 itself (Final Cut Pro's Transform, DaVinci Resolve's onscreen controls, iMovie's Crop to Fill).*
 
 1. **View ▸ Frame Picture** (⇧T), the crop button at the left end of the transport, or **Frame on
-   Preview** in the project inspector's Frame section. A bar opens above the preview; the preview
+   Preview** in the video inspector's Frame section. A bar opens above the preview; the preview
    shows the whole shot, overlays put away, with the frame drawn over it and the rest dimmed.
 2. Drag a corner of the frame in to zoom (or pinch, ⌥-scroll, or press **+** and **−**); drag inside
    it, or press the arrow keys (⇧ for bigger steps), to move it. The bar and the inspector's Frame
    fields follow; the fields, Undo and Export wait until the session ends, which is one step.
-3. **Done** (Return) keeps it, as one step that **Edit ▸ Undo Reframe Videos** takes back;
+3. **Done** (Return) keeps it, as one step that **Edit ▸ Undo Reframe Clips** takes back;
    **Cancel** (Escape) puts it back as it was, leaving nothing to undo; **Reset Frame** shows the
    whole shot again, and a session that ends on it is **Edit ▸ Undo Reset Frame**.
 

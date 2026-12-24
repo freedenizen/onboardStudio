@@ -53,9 +53,9 @@ struct CoachingWindow: View {
                     .background(DocumentWindowTag())
             } else {
                 ContentUnavailableView(
-                    "No Project Open", systemImage: "flag.checkered",
+                    "No Video Open", systemImage: "flag.checkered",
                     description: Text(
-                        "Open a project with a data file and choose Project ▸ Coaching…, or select a session in "
+                        "Open a video with a data file and choose Video ▸ Coaching…, or select a session in "
                             + "the Logbook and choose Coach…, to see where its laps lost time."))
             }
         }

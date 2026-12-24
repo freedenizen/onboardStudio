@@ -91,7 +91,7 @@ All from [NN/g: empty states][nn-empty]; Apple's guidance has no page on them th
 - **D4** Is every toolbar item also a command in the menu bar? [HIG: Toolbars][hig-toolbars]
 - **D5** Can an option that belongs to a task be reached from the task, without opening Settings?
   [HIG: Settings][hig-settings]
-- **D6** Does a new object, project or day arrive with defaults good enough to use untouched?
+- **D6** Does a new object, video or day arrive with defaults good enough to use untouched?
   *(ours)*
 
 ## E. Saying what is going on

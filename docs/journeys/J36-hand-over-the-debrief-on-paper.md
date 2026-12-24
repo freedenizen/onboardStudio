@@ -2,7 +2,7 @@
 *Source: #331 — a debrief in the paddock wants a sheet of paper: the track map with the corners
 numbered, the corner table and the three things to try. The app's only artefact was video.*
 
-1. **Project ▸ Coaching…**, choose the lap and what it is compared with; make a plan if you want
+1. **Video ▸ Coaching…**, choose the lap and what it is compared with; make a plan if you want
    it on the page.
 2. **File ▸ Export Coaching Sheet as PDF…** (there while the Coaching window is in front with a
    lap read): one US Letter page — the track and the day, the headline, the circuit with every

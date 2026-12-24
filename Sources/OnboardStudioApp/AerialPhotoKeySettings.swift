@@ -31,7 +31,7 @@ struct AerialPhotoKeySettings: View {
                     + "first. This is for your own non-commercial use, under the terms of your own account. A picture "
                     + "is asked for when you click Get Satellite Picture in Track Edges… and never by itself, and it "
                     + "is not kept. One circuit takes at most \(most.formatted()) requests each time, and they count "
-                    + "against your account. The edges stay in your own track library and projects: an exported track "
+                    + "against your account. The edges stay in your own track library and videos: an exported track "
                     + "definition leaves them out."
             )
             .font(.caption).foregroundStyle(.secondary)

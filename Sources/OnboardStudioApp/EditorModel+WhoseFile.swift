@@ -179,7 +179,7 @@ extension EditorModel {
             }
         }
         let left = request.rows.filter { $0.answer == .dontAdd }.map(\.name)
-        if !left.isEmpty { statusMessage = "Left \(left.formatted(.list(type: .and))) out of the project." }
+        if !left.isEmpty { statusMessage = "Left \(left.formatted(.list(type: .and))) out of the video." }
     }
 
     /// The sheet's Cancel: none of the files asked about, and the files that needed no question
@@ -190,7 +190,7 @@ extension EditorModel {
         statusMessage =
             request.unasked.isEmpty
             ? "Added no data files."
-            : "Left \(request.rows.map(\.name).formatted(.list(type: .and))) out of the project."
+            : "Left \(request.rows.map(\.name).formatted(.list(type: .and))) out of the video."
     }
 
     /// "Test Circuit, 31 Dec 2025, GR86".

@@ -59,7 +59,7 @@ final class StabilisationJobs {
             } catch {
                 self.jobs[id] = Job(
                     progress: 0, task: nil,
-                    failure: "Gyroflow could not stabilise this video. Try it in the Gyroflow app to see why.")
+                    failure: "Gyroflow could not stabilise this clip. Try it in the Gyroflow app to see why.")
             }
         }
         jobs[input.id]?.task = task
@@ -95,7 +95,7 @@ final class StabilisationJobs {
             } catch {
                 self.jobs[id] = Job(
                     progress: 0, task: nil,
-                    failure: "The picture's movement could not be measured: the video could not be read.")
+                    failure: "The picture's movement could not be measured: the clip could not be read.")
             }
         }
         jobs[input.id]?.task = task

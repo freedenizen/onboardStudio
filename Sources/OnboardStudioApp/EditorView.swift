@@ -203,9 +203,9 @@ struct EditorToolbar: ToolbarContent {
             Button {
                 editor.addVideo()
             } label: {
-                Label("Add Video", systemImage: "video.badge.plus")
+                Label("Add Clip", systemImage: "video.badge.plus")
             }
-            .help("Add a video, or every file of one recording (⌘I)")
+            .help("Add a clip, or every file of one recording (⌘I)")
             .accessibilityIdentifier("toolbar.addVideo")
             Button {
                 editor.addData()
@@ -244,7 +244,7 @@ struct EditorToolbar: ToolbarContent {
             } label: {
                 Label("Sync", systemImage: "arrow.left.arrow.right")
             }
-            .help("Line the data up with the video (⌘Y)")
+            .help("Line the data up with the clip (⌘Y)")
             .accessibilityIdentifier("toolbar.sync")
             .disabled(editor.project.dataInputs.isEmpty || editor.project.videoInputs.isEmpty)
             Button {
@@ -300,7 +300,7 @@ struct StatusLineView: View {
                     Image(systemName: "clock.arrow.circlepath").foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
-                .help("Show everything the app has done in this project (⌥⌘L)")
+                .help("Show everything the app has done in this video (⌥⌘L)")
                 .accessibilityLabel("Show Activity")
                 .accessibilityIdentifier("status.activity")
                 .popover(isPresented: $editor.showActivity, arrowEdge: .top) { ActivityLogView(log: editor.activity) }

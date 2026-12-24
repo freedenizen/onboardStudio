@@ -491,7 +491,7 @@ every later piece is checked against the real sessions before it reaches the win
 ## In the app (#321, #322)
 
 A **Coaching window** beside the document (`Sources/OnboardStudioApp/CoachingWindow.swift`,
-Project ▸ Coaching…, ⌃⌘C), built in #321: a *Lap* picker and a *Compared with* picker (this
+Video ▸ Coaching…, ⌃⌘C), built in #321: a *Lap* picker and a *Compared with* picker (this
 session's best, rolling and optimal laps and its other laps, then each other data file's laps);
 the headline; the top three opportunities as cards with a *Show Me* button that moves the
 playhead to where braking began for that corner on the lap being read; and the corner table,
@@ -671,7 +671,7 @@ start, ducking the clips' sound to 30 % while a voice speaks (`AVMutableAudioMix
 pass through, so a narrated debrief is encoded once more by `AVAssetExportSession`; the silent one
 still passes through untouched. Off by default; the toggle is disabled on a Mac with no voice.
 
-**Coaching Debrief** (#327, `MediaKit/Debrief.swift`, `DebriefExporter.swift`): Project ▸ Export
+**Coaching Debrief** (#327, `MediaKit/Debrief.swift`, `DebriefExporter.swift`): Video ▸ Export
 Coaching Debrief… writes one video from a `DebriefPlan` — a title card (track, day, best, optimal
 and fastest rolling lap, and how far behind the reference the lap read finished), the top
 opportunities of the coaching lap as `CornerExport` clips in the project's own layout, and a
@@ -704,12 +704,12 @@ project through an undoable edit, a playhead to follow and seek, a camera to com
 and `LogbookCoachingSource` is one logbook entry: its file read once through
 `LogbookModel.session(for:)`, a stand-in `Input` whose id is the entry's, the choices kept on the
 entry as `LogbookEntry.coaching` (a `CoachingSettings`; a library file, so not undoable), no
-editor at all. `CoachingTarget.shared` says which the single Coaching window shows — Project ▸
+editor at all. `CoachingTarget.shared` says which the single Coaching window shows — Video ▸
 Coaching… asks for the front project, the Logbook's **Coach…** for the session — the pattern
 `ActiveEditor` set, rather than a value-keyed window group that would change restoration and the
 follow-the-front-document behaviour. What needs a project — Show Me moving the playhead, Compare
 in Video, the next-session plan, "Add Data File…" — is simply not there for a logbook session,
-and **Make a Project** stands in the plan's place: it opens a project from the session (data
+and **Make a Video** stands in the plan's place: it opens a project from the session (data
 file, clips, the last template used; `LogbookOpenRequest.then = .coaching`) and the window turns
 to it. A project already open on the session is found rather than made again (#462):
 `ActiveEditor` keeps every project that has been the active one with its window
@@ -718,7 +718,7 @@ is the session — `LogbookEntry.isSession(of:at:)`: the entry the input remembe
 file, for a project that entered nothing in the logbook or has not finished loading — and whose
 window is on screen or in the Dock. The Logbook's Coach… (`CoachingWindow.open(_:coaching:)`)
 reads that project and brings it forward behind the window; in a window already reading the
-session, Make a Project becomes **Use the Open Project** and follows it. A project that holds the
+session, Make a Video becomes **Use the Open Video** and follows it. A project that holds the
 session among other data files and reads another is not the session's project. The sheet export is `CoachingSheetExporter` now, called by the editor (status line) and
 the logbook source (a line in the window's footer) alike, through a `CoachingSheetAction` focused
 value so File ▸ Export Coaching Sheet needs no editor. The CLI did this from the start:

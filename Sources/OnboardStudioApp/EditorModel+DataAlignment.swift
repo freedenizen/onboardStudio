@@ -29,13 +29,13 @@ extension EditorModel {
 
     func lineUpChoice(for dataID: InputID?) -> LineUpChoice {
         guard let dataID, let input = project.input(dataID), input.kind.isData else {
-            return .unavailable(reason: "Select a data file to line it up with the project's first data file.")
+            return .unavailable(reason: "Select a data file to line it up with the video's first data file.")
         }
         guard let reference = alignmentReference(for: dataID) else {
             return .unavailable(
                 reason: project.dataInputs.count < 2
                     ? "Add a second data file — an ECU log, a CAN logger — to line it up with \(input.label)."
-                    : "\(input.label) is the project's first data file: the others are lined up with it.")
+                    : "\(input.label) is the video's first data file: the others are lined up with it.")
         }
         guard sessions[dataID] != nil, sessions[reference.id] != nil else {
             return .unavailable(reason: "\(input.label) and \(reference.label) are still being read.")

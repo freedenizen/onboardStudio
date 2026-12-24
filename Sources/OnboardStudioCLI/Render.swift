@@ -8,11 +8,11 @@ struct Render: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Render a video through the Onboard Studio pipeline with a burned-in timestamp.",
         discussion: """
-            Re-encodes the input video via the same AVFoundation composition and custom compositor the
+            Re-encodes the input clip via the same AVFoundation composition and custom compositor the
             app uses for preview and export. Useful for verifying the pipeline and for sync checks.
             """)
 
-    @Option(name: .long, help: "Input video file (MP4/MOV). Mutually exclusive with --project.")
+    @Option(name: .long, help: "Input clip (MP4/MOV). Mutually exclusive with --project.")
     var video: String?
 
     @Option(name: .long, help: "An .onboardproj package or project.json to render with all its display objects.")
@@ -21,7 +21,7 @@ struct Render: AsyncParsableCommand {
     @Option(name: .long, help: "Output .mp4 path.")
     var out: String
 
-    @Option(name: .long, help: "Project time range to export as start:end seconds, e.g. 0:3.")
+    @Option(name: .long, help: "Time range of the video to export as start:end seconds, e.g. 0:3.")
     var range: String?
 
     @Option(name: .long, help: "Output preset: 720p, 1080p, 4k. Defaults to the input's size.")
@@ -43,15 +43,15 @@ struct Render: AsyncParsableCommand {
     @Option(
         name: .long,
         help: """
-            Laps of the first data input to export (project only): first:last for one file, or "each" for \
-            one file per lap in the --out folder, named "<project> – Lap N".
+            Laps of the first data input to export (--project only): first:last for one file, or "each" for \
+            one file per lap in the --out folder, named "<video> – Lap N".
             """)
     var laps: String?
 
     @Option(
         name: .long,
         help: """
-            Corners of the coaching lap to export, one file each into the --out folder (project only): "all", or \
+            Corners of the coaching lap to export, one file each into the --out folder (--project only): "all", or \
             "opportunities" for the corners that lost time against the reference, biggest loss first.
             """)
     var corners: String?
@@ -75,15 +75,15 @@ struct Render: AsyncParsableCommand {
     @Flag(
         name: .long,
         help: """
-            Write the coaching debrief as one video (project only): a title card, the corners of the coaching lap \
-            that lost the most time as clips in the project's layout, and a closing card with what to try next.
+            Write the coaching debrief as one video (--project only): a title card, the corners of the coaching lap \
+            that lost the most time as clips in the video's layout, and a closing card with what to try next.
             """)
     var debrief = false
 
     @Option(name: .long, help: "With --debrief: how many corners to include (default 3).")
     var debriefCorners = 3
 
-    @Flag(name: .long, help: "With --debrief: the system voice reads the cards and the notes over the video.")
+    @Flag(name: .long, help: "With --debrief: the system voice reads the cards and the notes over the picture.")
     var narrate = false
 
     @Flag(name: .long, help: "With --laps each: also the out-lap and in-lap, which do not start or end at the line.")
@@ -93,7 +93,7 @@ struct Render: AsyncParsableCommand {
     var skipSlowerThan: Double?
 
     @Option(
-        name: .long, help: "Behind the overlays: video (default), key:#RRGGBB or transparent (both drop the video).")
+        name: .long, help: "Behind the overlays: video (default), key:#RRGGBB or transparent (both drop the clips).")
     var background: String?
 
     @Option(
@@ -105,7 +105,7 @@ struct Render: AsyncParsableCommand {
     @Option(name: .long, help: "Video bitrate in kbit/s.")
     var bitrate: Int?
 
-    @Option(name: .long, help: "Seconds into the input video where project time 0 starts.")
+    @Option(name: .long, help: "Seconds into the input clip where the video's time 0 starts.")
     var startPosition: Double = 0
 
     @Option(name: .long, help: "Playback speed multiplier (1 = normal, 2 = double).")
@@ -320,7 +320,7 @@ extension Render {
         var debriefPlan: DebriefPlan?
         if debrief {
             guard let plan = DebriefPlan.make(in: loaded, duration: compiled.duration, cornerCount: debriefCorners)
-            else { throw ValidationError("No lap could be read for a debrief from the project's data.") }
+            else { throw ValidationError("No lap could be read for a debrief from the video's data.") }
             debriefPlan = plan
         } else if let corners {
             batch = try cornerBatch(corners, in: loaded, duration: compiled.duration)
@@ -328,7 +328,7 @@ extension Render {
             let eachLap = ProjectCompiler.lapExports(
                 .eachLap(completeOnly: !includePartialLaps, slowerThanBest: skipSlowerThan.map { $0 / 100 }),
                 in: loaded, duration: compiled.duration)
-            guard !eachLap.isEmpty else { throw ValidationError("No laps in the project's data match.") }
+            guard !eachLap.isEmpty else { throw ValidationError("No laps in the video's data match.") }
             batch = eachLap.map { BatchFile(title: $0.title, range: $0.range) }
         } else if let laps {
             let parts = laps.split(separator: ":").compactMap { Int($0) }
@@ -336,7 +336,7 @@ extension Render {
             guard
                 let lapRange = ProjectCompiler.exportRange(
                     .laps(first: parts[0], last: parts[1]), in: loaded, duration: compiled.duration)
-            else { throw ValidationError("No laps \(parts[0])–\(parts[1]) in the project's data.") }
+            else { throw ValidationError("No laps \(parts[0])–\(parts[1]) in the video's data.") }
             exportRange = lapRange
         }
         if !json {
@@ -374,7 +374,7 @@ extension Render {
             ? nil : CornerClipRetime(brakingRate: slowBraking, referenceHoldSeconds: holdReference)
         let files = ProjectCompiler.cornerExports(
             .eachCorner(onlyOpportunities: onlyOpportunities, retime: retime), in: loaded, duration: duration)
-        guard !files.isEmpty else { throw ValidationError("No corners could be read from the project's data.") }
+        guard !files.isEmpty else { throw ValidationError("No corners could be read from the video's data.") }
         return files.map { BatchFile(title: $0.title, range: $0.range, retimes: $0.retimes) }
     }
 

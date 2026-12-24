@@ -52,10 +52,10 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
             XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout))
             if video.waitForExistence(timeout: 1) { found = index }
         }
-        let withClip = try XCTUnwrap(found, "No session lists the clip under Video")
+        let withClip = try XCTUnwrap(found, "No session lists the clip under Clips")
         try expectTheSessionsNumberedAsTheClipsPopUpHasThem(rows, withClip: withClip, clip: clip, in: table)
 
-        // New Project: the clip and the data file, laid out.
+        // New Video: the clip and the data file, laid out.
         pressSplitButton(sessionNewProject)
         XCTAssertTrue(projectWindows.firstMatch.waitForExistence(timeout: Self.timeout), "No new project")
         XCTAssertTrue(

@@ -2,7 +2,7 @@
 *Source: #360 — a corner clip at normal speed goes by too fast to learn from; instructors and
 Garmin's Catalyst both teach braking from the frame at the better lap's brake point.*
 
-1. With a lap chosen in **Project ▸ Coaching…** (or the session best as the reference), **Export** ▸
+1. With a lap chosen in **Video ▸ Coaching…** (or the session best as the reference), **Export** ▸
    *Range* ▸ **Every corner, one file each**.
 2. **Slow the braking zone** is on: each clip plays from its brake point to its slowest point at
    *Speed* 50% (25% and 75% too). **Hold where the reference braked** is on: the whole frame stands

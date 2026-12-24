@@ -8,7 +8,7 @@ struct VideoObjectInspector: View {
     let params: VideoObjectParams
 
     var body: some View {
-        Section("Video Layer") {
+        Section("Clip Layer") {
             Toggle(
                 "Mirror horizontally",
                 isOn: Binding(
@@ -80,14 +80,14 @@ struct CameraCropSection: View {
                 .help("Open \(video.input.label)'s inspector, with every edge, the rotation and the flips")
                 .accessibilityIdentifier("cameraCrop.showVideo")
             } else {
-                Text("This camera shows no video yet. Add one, and its crop is set here or in the video's inspector.")
+                Text("This camera shows no clip yet. Add one, and its crop is set here or in the clip's inspector.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         } header: {
             Text("Crop")
         } footer: {
             if let video {
-                Text("The crop is \(video.input.label)'s own: every object showing that video shows it cropped.")
+                Text("The crop is \(video.input.label)'s own: every object showing that clip shows it cropped.")
                     .font(.caption).foregroundStyle(.secondary)
             }
         }

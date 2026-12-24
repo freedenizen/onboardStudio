@@ -12,7 +12,7 @@ final class VerticalClipUITests: OnboardStudioUITestCase {
         let folder = Self.exportDirectory
         let before = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
 
-        menu("Project", "Export Lap as Vertical Clip…")
+        menu("Video", "Export Lap as Vertical Clip…")
         let range = app.staticTexts["clip.range"]
         XCTAssertTrue(range.waitForExistence(timeout: Self.timeout), "No vertical clip sheet")
         app.buttons["clip.export"].click()

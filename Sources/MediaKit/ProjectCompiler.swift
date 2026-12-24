@@ -216,7 +216,7 @@ public enum ProjectCompiler {
             case .missingFile(let url): "File not found: \(url.path)"
             case .folder(let url):
                 "“\(url.lastPathComponent)” is a folder, not a file. Remove it and add the files inside it."
-            case .noPlayableVideo: "The project has no video input that can be opened."
+            case .noPlayableVideo: "The video has no clip that can be opened."
             }
         }
     }

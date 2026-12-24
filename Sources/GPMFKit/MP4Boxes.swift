@@ -20,10 +20,10 @@ public enum MP4Boxes {
 
         public var errorDescription: String? {
             switch self {
-            case .notAnMP4(let url): "\(url.lastPathComponent) is not a camera video this app reads."
+            case .notAnMP4(let url): "\(url.lastPathComponent) is not a camera clip this app reads."
             case .noTrack(_, let url): "\(url.lastPathComponent) has no GPS or motion recorded in it."
             case .malformed:
-                "The video is damaged or cut short. It may be incomplete; copy it from the camera's card again."
+                "The clip is damaged or cut short. It may be incomplete; copy it from the camera's card again."
             }
         }
     }

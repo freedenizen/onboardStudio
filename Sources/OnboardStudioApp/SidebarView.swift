@@ -12,7 +12,7 @@ struct SidebarView: View {
         List(selection: selection) {
             Section("Inputs") {
                 if editor.project.inputs.isEmpty {
-                    Text("Add a video and a data file to begin.").foregroundStyle(.secondary).font(.callout)
+                    Text("Add a clip and a data file to begin.").foregroundStyle(.secondary).font(.callout)
                 }
                 ForEach(editor.project.inputs) { input in
                     HStack {
@@ -20,8 +20,8 @@ struct SidebarView: View {
                             systemName: input.kind.isVideo
                                 ? "video" : input.kind.isImage ? "photo" : "waveform.path.ecg"
                         )
-                        .accessibilityLabel(input.kind.isVideo ? "Video" : input.kind.isImage ? "Image" : "Data")
-                        .help(input.kind.isVideo ? "A video" : input.kind.isImage ? "An image" : "A data file")
+                        .accessibilityLabel(input.kind.isVideo ? "Clip" : input.kind.isImage ? "Image" : "Data")
+                        .help(input.kind.isVideo ? "A clip" : input.kind.isImage ? "An image" : "A data file")
                         VStack(alignment: .leading) {
                             Text(input.label)
                             Text(inputDetail(input)).font(.caption).foregroundStyle(.secondary)
@@ -221,7 +221,7 @@ struct SidebarView: View {
                 // Two files going in and one row coming out is surprising unless the row says so.
                 return chapters > 1 ? "\(size) · \(chapters) files" : size
             }
-            return "video"
+            return "clip"
         case .data:
             if let session = editor.sessions[input.id] {
                 let laps = session.laps.count == 1 ? "1 lap" : "\(session.laps.count) laps"

@@ -35,7 +35,7 @@ struct WhoseFileSheet: View {
                     dismiss()
                 }
                 .keyboardShortcut(.cancelAction)
-                .help("Add none of the files asked about to the project")
+                .help("Add none of the files asked about to the video")
                 .accessibilityIdentifier("whoseFile.cancel")
                 Button(addTitle) {
                     editor.addAnswered(request)
@@ -68,7 +68,7 @@ struct WhoseFileSheet: View {
     private var addHelp: String {
         if request.adding == 0 { return "Every file is set to Don’t Add: Cancel adds none" }
         if !request.isComplete { return "Choose the session each file belongs to first" }
-        return "Add the files to the project and file them in the logbook as answered"
+        return "Add the files to the video and file them in the logbook as answered"
     }
 }
 

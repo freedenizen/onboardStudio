@@ -3,9 +3,9 @@
 label and backing shape took three drags to move.*
 
 1. Select the Speedometer in the sidebar, ⌘-click the Timer: the inspector says *2 Objects*.
-2. **Project ▸ Group** (⌥⌘G): *Group of 2*. On the preview, a click on either selects both, and
+2. **Video ▸ Group** (⌥⌘G): *Group of 2*. On the preview, a click on either selects both, and
    a drag moves both.
-3. **Project ▸ Lock** (⌘L): both padlocks close; Delete says locked objects are not deleted.
+3. **Video ▸ Lock** (⌘L): both padlocks close; Delete says locked objects are not deleted.
 4. Unlock, **Ungroup** (⇧⌥⌘G): still both selected. Delete removes both; ⌘Z brings both back.
 
 Tests: `GroupLockUITests` (`testGroupLockUngroupDeleteUndo`, `testDraggingAGroupMemberMovesTheGroup`).

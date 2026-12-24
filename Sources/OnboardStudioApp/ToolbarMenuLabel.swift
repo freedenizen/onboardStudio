@@ -7,7 +7,7 @@ extension Label where Title == Text, Icon == ModifiedContent<Image, Accessibilit
     /// (#153). That gives the menu its accessibility label, and holds; but once SwiftUI has
     /// updated the menu, the control it rebuilds has an accessibility *title* as well, taken from
     /// the image. So Export or Import was also "Share" once a first import had refreshed the
-    /// Logbook's toolbar, and New Project also "doc.badge.plus" once a session was chosen (#691):
+    /// Logbook's toolbar, and New Video also "doc.badge.plus" once a session was chosen (#691):
     /// two names, and which one is read depends on the tool. Named itself, the image gives the
     /// rebuilt control the same title as its label.
     ///

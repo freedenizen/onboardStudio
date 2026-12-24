@@ -2,7 +2,7 @@
 *Source: #555 — a phone logging once a second and a 25 Hz logger looked the same, and Coaching
 quoted brake points to the metre from either, so a driver could not tell a fact from noise.*
 
-1. Add a data file to a project and choose **Project ▸ Show Import Report…**. Above the columns,
+1. Add a data file to a video and choose **Video ▸ Show Import Report…**. Above the columns,
    the **GPS** line rates the positions **Good**, **Fair** or **Poor** and says what it measured:
    positions a second, the logger's accuracy, HDOP and satellites when the file has them, and how
    close a distance read from them can be (*distances to about 15 m*).

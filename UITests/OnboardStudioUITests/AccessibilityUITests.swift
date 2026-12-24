@@ -33,7 +33,7 @@ final class AccessibilityUITests: OnboardStudioUITestCase {
     }
 
     /// The Logbook with a session chosen passes the same audit (#791). The session detail's
-    /// New Project split button read as a pop-up button with no name, holding a button that had
+    /// New Video split button read as a pop-up button with no name, holding a button that had
     /// one: it is named as a whole now.
     @MainActor
     func testTheLogbooksControlsHaveNames() throws {
@@ -52,11 +52,11 @@ final class AccessibilityUITests: OnboardStudioUITestCase {
         repeatUntil(sessionNewProject, matches: NSPredicate(format: "exists == true"), "No detail for the session") {
             row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         }
-        let named = NSPredicate(format: "label == 'New Project'")
+        let named = NSPredicate(format: "label == 'New Video'")
         let split = XCTNSPredicateExpectation(predicate: named, object: sessionNewProject)
         XCTAssertEqual(
             XCTWaiter().wait(for: [split], timeout: Self.timeout), .completed,
-            "The New Project split button has no name: “\(sessionNewProject.label)”")
+            "The New Video split button has no name: “\(sessionNewProject.label)”")
         // Apple's audit reports the split button whatever it is called, and its arrow, which
         // SwiftUI leaves no way to name; the rest of the Logbook is held to it.
         let splitButton = sessionNewProject.frame

@@ -44,7 +44,7 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
         moveAnEdgeInTheLogbook()
         menu("Window", project)
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout), "The changed edges are not offered")
-        expect(offer, toContain: "have changed in the Logbook since this project copied them")
+        expect(offer, toContain: "have changed in the Logbook since this video copied them")
         let use = app.buttons["trackMap.useCircuitEdges"]
         reveal(use)
         use.click()
@@ -79,7 +79,7 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
         ).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No session at Thunderhill")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
-        XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "No New Project in the detail")
+        XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "No New Video in the detail")
         pressSplitButton(sessionNewProject)
         XCTAssertTrue(projectWindows.firstMatch.waitForExistence(timeout: Self.timeout), "No new project")
         XCTAssertTrue(

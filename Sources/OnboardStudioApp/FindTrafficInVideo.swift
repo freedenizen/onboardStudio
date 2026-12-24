@@ -42,7 +42,7 @@ final class TrafficVideoJobs {
                 self.jobs[key] = nil
             } catch {
                 self.jobs[key] = Job(
-                    failure: "The video could not be read for traffic. Check that its file is still there.")
+                    failure: "The clips could not be read for traffic. Check that their files are still there.")
             }
             self.generation += 1
         }
@@ -76,12 +76,12 @@ struct FindTrafficBar: View {
             if let job, job.task != nil {
                 bar {
                     ProgressView(value: job.progress).frame(maxWidth: 160)
-                        .accessibilityLabel("Reading the Video for Traffic")
+                        .accessibilityLabel("Reading the Clips for Traffic")
                         .accessibilityIdentifier("coaching.findTraffic.progress")
-                    Text("Reading the video for a car close ahead…").foregroundStyle(.secondary)
+                    Text("Reading the clips for a car close ahead…").foregroundStyle(.secondary)
                     Spacer()
                     Button("Stop") { jobs.cancel(source.id) }
-                        .help("Stop reading the video; what has been read is kept")
+                        .help("Stop reading the clips; what has been read is kept")
                         .accessibilityIdentifier("coaching.findTraffic.stop")
                 }
             } else if let failure = job?.failure {
@@ -93,7 +93,7 @@ struct FindTrafficBar: View {
             } else if let unread, !unread.isEmpty {
                 bar {
                     Label(
-                        "The video has not been read for traffic. Reading it points at the corners with a car "
+                        "The clips have not been read for traffic. Reading them points at the corners with a car "
                             + "close ahead.", systemImage: "car.2"
                     )
                     .foregroundStyle(.secondary)
@@ -102,7 +102,7 @@ struct FindTrafficBar: View {
                 }
             } else if job?.finished == true {
                 bar {
-                    Label("The video has been read for traffic.", systemImage: "checkmark.circle")
+                    Label("The clips have been read for traffic.", systemImage: "checkmark.circle")
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("coaching.findTraffic.done")
                     Spacer()
@@ -129,8 +129,8 @@ struct FindTrafficBar: View {
     }
 
     private var findButton: some View {
-        Button("Find Traffic in Video") { jobs.find(in: files, for: source.id) }
-            .help("Read the session's video, one picture a second, for a car close ahead in each corner")
+        Button("Find Traffic in Clips") { jobs.find(in: files, for: source.id) }
+            .help("Read the session's clips, one picture a second, for a car close ahead in each corner")
             .accessibilityIdentifier("coaching.findTraffic")
     }
 

@@ -25,7 +25,7 @@ extension EditorModel {
     /// would leave the second half on the timeline but never on screen.
     func splitVideoAtPlayhead() {
         guard let source = splittableVideo else {
-            statusMessage = "Select a video or data file on the timeline to split it."
+            statusMessage = "Select a clip or data file on the timeline to split it."
             return
         }
         // Floor to the millisecond so the playhead is never a hair before the new segment.
@@ -52,7 +52,7 @@ extension EditorModel {
 
         let newObjects = twinnedObjects(of: source, boundTo: second.id)
 
-        edit(source.kind.isVideo ? "Split Video" : "Split Data") { project in
+        edit(source.kind.isVideo ? "Split Clip" : "Split Data") { project in
             guard let index = project.inputs.firstIndex(where: { $0.id == source.id }) else { return }
             switch project.inputs[index].kind {
             case .video(var first):

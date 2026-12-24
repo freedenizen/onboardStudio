@@ -35,7 +35,7 @@ extension ProjectCompiler {
     public static let cornerClipHoldSeconds = 2.0
 
     /// The files an every-corner export writes: the corners of the coaching lap — the lap chosen
-    /// in Project ▸ Coaching…, else the lap being compared, else the first lap read — each from
+    /// in Video ▸ Coaching…, else the lap being compared, else the first lap read — each from
     /// `cornerClipLeadSeconds` before its brake point to `cornerClipHoldSeconds` after its end,
     /// in project time and clipped to it. With `onlyOpportunities`, the corners that lost time,
     /// biggest loss first. Empty for any other kind of range, or without a data input that reads.
@@ -100,7 +100,7 @@ extension ProjectCompiler {
         public let analysis: CoachingAnalysis
     }
 
-    /// The coaching lap of the first data input that reads: the lap chosen in Project ▸ Coaching…,
+    /// The coaching lap of the first data input that reads: the lap chosen in Video ▸ Coaching…,
     /// else the lap being compared, else the first lap read, against the project's reference.
     /// The track is the compile's when it carried one, else read now.
     public static func coachingLap(in loaded: LoadedProject) -> CoachingLap? {

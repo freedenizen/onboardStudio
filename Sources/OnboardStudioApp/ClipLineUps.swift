@@ -7,7 +7,7 @@ import TelemetryKit
 /// Lining up, in the background, the clips matched to a session other than by the clocks — given
 /// by hand (#751), or added to a day their clock did not say (#757) — whose camera clock does not
 /// put them in it: when the clip is given to the session, and whenever Coaching, the
-/// Analysis picture or Find Traffic in Video meets one that has not been lined up yet. The result
+/// Analysis picture or Find Traffic in Clips meets one that has not been lined up yet. The result
 /// is kept with the clip in the track day, so it is worked out once; what could not be lined up is
 /// remembered until the app quits, so it is not tried again on every corner.
 @MainActor @Observable
@@ -27,10 +27,10 @@ final class ClipLineUps {
         var explanation: String {
             switch self {
             case .noMatch:
-                "The video given to this session could not be lined up with it from its sound and movement, so "
-                    + "it is not shown here. To watch it, make a project from the session and line the video up there."
+                "The clip given to this session could not be lined up with it from its sound and movement, so "
+                    + "it is not shown here. To watch it, make a video from the session and line the clip up there."
             case .fileMissing:
-                "The video given to this session could not be found where it was. Put the file back, then try again."
+                "The clip given to this session could not be found where it was. Put the file back, then try again."
             }
         }
     }
@@ -173,7 +173,7 @@ extension LogbookModel {
         }
     }
 
-    /// Takes a line-up set by hand away: the clock places the clip again, or its video does.
+    /// Takes a line-up set by hand away: the clock places the clip again, or its picture does.
     func clearLineUp(ofClip clipID: UUID, undo: UndoManager?) {
         editLineUp(ofClip: clipID, LogbookEditName.clearingLineUp, undo: undo) { try $0.clearLineUp(ofClip: clipID) }
     }

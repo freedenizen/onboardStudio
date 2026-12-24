@@ -345,7 +345,7 @@ public enum GoProImportError: LocalizedError, CustomStringConvertible {
     /// In the driver's words (#757).
     public var errorDescription: String? {
         switch self {
-        case .noTelemetry: "The camera recorded no GPS or motion in this video; turn GPS on in the camera's settings."
+        case .noTelemetry: "The camera recorded no GPS or motion in this clip; turn GPS on in the camera's settings."
         }
     }
 }

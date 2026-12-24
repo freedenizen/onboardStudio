@@ -117,13 +117,13 @@ extension EditorModel {
             let final = project.settings.framing
             if final != entry {
                 setFramingLive(entry)
-                setFraming({ $0 = final }, name: final == .none ? "Reset Frame" : "Reframe Videos")
+                setFraming({ $0 = final }, name: final == .none ? "Reset Frame" : "Reframe Clips")
             }
         case .picture(let id, let entry):
             if let final = videoPicture(of: id), final != entry {
                 setVideoPictureLive(id, entry)
                 // A session that ended on Reset Crop is the same step as Reset Crop anywhere else (#759).
-                let name = final == .whole ? "Reset Crop" : "Crop Video"
+                let name = final == .whole ? "Reset Crop" : "Crop Clip"
                 updateInput(id, name: name) { input in
                     guard case .video(var settings) = input.kind else { return }
                     settings.crop = final.crop

@@ -10,11 +10,11 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         XCTAssertEqual(projectWindows.count, 0, "Still no project")
         pressCoach()
 
-        // The window reads the session: a headline, the corner table, Make a Project in place of the plan.
+        // The window reads the session: a headline, the corner table, Make a Video in place of the plan.
         let headline = app.staticTexts["coaching.headline"]
         XCTAssertTrue(headline.waitForExistence(timeout: Self.timeout * 2), "No coaching reading")
         expect(headline, toContain: "against your session best")
-        XCTAssertTrue(app.buttons["coaching.makeProject"].exists, "No Make a Project")
+        XCTAssertTrue(app.buttons["coaching.makeProject"].exists, "No Make a Video")
         XCTAssertFalse(app.buttons["coaching.makePlan"].exists, "A plan needs a project")
         XCTAssertEqual(projectWindows.count, 0, "Coaching opened no project")
 
@@ -195,10 +195,10 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         showAllCorners()
     }
 
-    /// New Project in the session's detail, waited for until its data file is in.
+    /// New Video in the session's detail, waited for until its data file is in.
     @MainActor
     private func newProjectFromTheSession() {
-        XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "No New Project in the detail")
+        XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "No New Video in the detail")
         pressSplitButton(sessionNewProject)
         XCTAssertTrue(projectWindows.firstMatch.waitForExistence(timeout: Self.timeout), "No new project")
         XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout * 2), "No data input")

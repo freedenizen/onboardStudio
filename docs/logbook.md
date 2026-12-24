@@ -4,7 +4,7 @@
 
 ## The gap
 
-A project remembers the data files it was made from and nothing else does. The track library
+A video remembers the data files it was made from and nothing else does. The track library
 (`docs/tracks-and-sectors.md`) remembers a circuit's start/finish, sectors and corner names, so the
 app knows *where* a new file was recorded — but not that the driver was there before, in which car,
 what the best lap was or which file holds it. Twenty track days in three cars are twenty folders of
@@ -24,7 +24,7 @@ logbooks first and analysers second.
   *drive* in another file is caught by its numbers instead (#465, below);
 - **its other loggers** — `furtherFiles` (#841), each a `SourceFile` like `file`: an ECU's or a
   CAN logger's file of the same drive, kept with the session because the user said so when it was
-  added to a project. Nothing is read from them: the session's laps, figures, grip and counts are
+  added to a video. Nothing is read from them: the session's laps, figures, grip and counts are
   `file`'s alone. `Logbook.entry(forContentHash:)` finds a session by one of them too, so the file
   is never entered as a session of its own afterwards. The key is absent in an entry written
   before #841 and reads as `[]` — one file, which is what such an entry meant; a build before
@@ -69,7 +69,7 @@ logbooks first and analysers second.
   Undo; one whose file cannot be read keeps its figures and is tried at the next launch;
 - **words** — notes and tags now; weather, track condition, temperature, tyres and setup come with
   #348, as optional keys the decoder already tolerates;
-- **the projects** made from it, by path and name (#349 fills them in);
+- **the videos** made from it, by path and name (#349 fills them in);
 - `added` and `modified`.
 
 Every key but `file` is optional on the way in, so an entry written by any build reads in any
@@ -94,7 +94,7 @@ makes two requests, a session's weather (#560) and a circuit's aerial photo (#91
 
 What is deliberately not here: samples (the file has them; an entry is a card, not a copy), and
 anything a later build might compute differently from the same file — an entry records what the app read
-when it was added, like a project does, and is re-read only when the user asks.
+when it was added, like a video does, and is re-read only when the user asks.
 
 ## Adding a track day (#346)
 
@@ -103,7 +103,7 @@ walked (hidden files and packages left alone) for every importer's extensions pl
 each file is hashed first and skipped when the logbook already has those bytes; `FormatDetector`
 names the importer; the session is built with default options and the circuit identified; a file
 with no laps at a circuit whose start/finish the track library knows is read again with that line,
-as adding it to a project would; the car is the batch's, else the last session's at that circuit;
+as adding it to a video would; the car is the batch's, else the last session's at that circuit;
 the driver is the batch's, else the file's, else the last session's. Every file gets a `Report`
 whose `line` is the sentence the sheet and the CLI print. File ▸ Add Files to Logbook… runs
 it off the main thread behind a sheet (`TrackDayImportSheet`); `onboard logbook add` and `list`
@@ -122,9 +122,9 @@ all number a session by `LogbookEntry.sessionNumbers(in:)` over every entry, not
 by `sessionPlace` (the day's date, the day, then the place on it). `LogbookFilter`
 (`ProjectModel/LogbookFilter.swift`) does the choosing — scope and a case-insensitive any-word
 search over circuit, car, driver, notes, tags and file name — so it is tested without a view.
-`LogbookModel.shared` holds the entries and re-reads them after any write. **Open as Project**
+`LogbookModel.shared` holds the entries and re-reads them after any write. **New Video**
 hands the entry to the next editor through `PendingLogbookOpen`, as New from Template hands a
-template; **Add to Current Project** calls the front editor's `addData(at:)`. The toolbar's Add
+template; **Add to Current Video** calls the front editor's `addData(at:)`. The toolbar's Add
 Track Day… and a drop of files or folders on the window run `TrackDayImport` behind the same
 sheet. Fits 1024×768 (sidebar 170–280, the sessions 460 minimum — 480 before macOS 27, #803 —
 a session's detail 320–420). With the toolbar's labels shown the sessions keep 630 on every macOS
@@ -138,8 +138,8 @@ that exist for two windows hold their key only while their own window is in fron
 (`keyboardShortcut(_:modifiers:when:)`): a dimmed menu item still takes its key and does nothing
 with it, and of two items on one key a dimmed one listed first blocks the other (measured with
 `NSMenu.performKeyEquivalent`). That is why the editor's menus (`EditorCommands`,
-`TimelineCommands`) give up their keys with no project in front, why ⌃⌘C is Coaching… in a
-project and Coach… in the Logbook, and why ⌘⌫ removes a session only while the table has the
+`TimelineCommands`) give up their keys with no video in front, why ⌃⌘C is Coaching… in a
+video and Coach… in the Logbook, and why ⌘⌫ removes a session only while the table has the
 keyboard. The toolbar is customizable (`.toolbar(id: "logbook")` over the list, `"logbook.session"` over the session).
 
 The window comes back where it was (#701). `LogbookPlace` (ProjectModel) is the sidebar's
@@ -150,7 +150,7 @@ whatever is no longer there. It is the preferences rather than `@SceneStorage` b
 storage is thrown away at a clean quit when macOS is set to close windows, which is the setting
 a Mac starts with; the view was scene storage, and came back only after a crash. A place another
 part of the app has already sent the window to — an import report's **Show Trends** — is not
-restored over. Projects are left to AppKit's own state restoration. Under the UI tests the place
+restored over. Videos are left to AppKit's own state restoration. Under the UI tests the place
 is kept in the store the panes' widths use (`UITestSupport.paneDefaults`), emptied at launch
 unless `-keepPaneWidths YES`.
 
@@ -176,7 +176,7 @@ reads nor leaves a width in the real preferences.
 An entry keeps the laps it was read with, so a fix to how a file's laps are read does not reach
 the sessions already in the logbook: after #477 a RaceChrono session added earlier went on showing
 a first lap that had swallowed the out-lap (`.rcz`) or was called partial (CSV), while the same
-file opened in a project gave the corrected laps. Each entry now records which reading its laps
+file opened in a video gave the corrected laps. Each entry now records which reading its laps
 are from — `lapMeasurement`, always written, absent = 1; `LogbookEntry.lapMeasurement` is the
 build's, and 2 is #477 — as `cornerMeasurement` does for corners (#438).
 
@@ -374,56 +374,56 @@ is the same value. A conditions block with no sheet is written without the key, 
 wrote it. `SetupItem` lists every value with its title, text and comparison key — what Trends
 splits sessions by. Saved setups live on the garage's `Car` (`setups`, `startingSetupID`);
 `Logbook.applyStartingSetup` puts the starting one on a new session that notes no tyres and no
-setup, at import (`TrackDayImport`), on entering a project's session (`ProjectLogbook.enter`) and on
+setup, at import (`TrackDayImport`), on entering a video's session (`ProjectLogbook.enter`) and on
 **Set Car** for an import's days. A car with setups is not tidied out of the garage, and a rename
 that makes two cars one keeps both cars' setups. The pressure unit is
 `Preferences.setupPressureUnit` (empty follows the speed: psi with mph, else bar).
 
-## Projects and the logbook (#349)
+## Videos and the logbook (#349)
 
 `ProjectLogbook` (`MediaKit/ProjectLogbook.swift`) and `EditorModel+Logbook.swift`. A data file
 the user has just added is entered after its first compile — the same moment the track definition
 and the details are applied, and under the same rule: only for a file just added, never on
-opening a saved project. The entry is found by the file's bytes or made, the input keeps its
+opening a saved video. The entry is found by the file's bytes or made, the input keeps its
 `logbookEntryID` as bookkeeping written without an undo step of its own (an undo of Add Data
 takes the whole input away anyway), and blank car and driver details are filled from the entry.
-Inputs wait in `pendingLogbook` in the order they were added, so a project's first file is entered
+Inputs wait in `pendingLogbook` in the order they were added, so a video's first file is entered
 before a file kept with its session.
-`Preferences.logbookAutoAdd` (Settings ▸ Logbook) turns it off. A project with a place on disk is
+`Preferences.logbookAutoAdd` (Settings ▸ Logbook) turns it off. A video with a place on disk is
 recorded on its entries' `projects` after each compile and when it is saved
 (`EditorModel.recordProjectInLogbook`, which asks the document where it is now: the editor's own
-`fileURL` is where the window was opened from, and stays `nil` for a project saved since). Until
-#667 it was recorded only as a data file was entered, so a project made from a session — new, with
+`fileURL` is where the window was opened from, and stays `nil` for a video saved since). Until
+#667 it was recorded only as a data file was entered, so a video made from a session — new, with
 no place yet — was listed on no session however it was saved afterwards. Every finished export
 (the sheet, the vertical clip, the debrief) goes on `exports`. Relinking runs once per load: an input whose file is
 missing takes the entry's bookmark's place as an undoable *Relink Data File*; an entry whose path
-is stale while the project's is good learns the new one.
+is stale while the video's is good learns the new one.
 
 ## Whose a data file is (#841)
 
-Entering every data file added to a project counted a second logger's file — the ECU's beside the
+Entering every data file added to a video counted a second logger's file — the ECU's beside the
 GPS logger's — as a second session of the same drive, in the car's totals, laps and grip, and filed
-it under the car of the circuit's last session, unseen. Now only the project's first data file is
+it under the car of the circuit's last session, unseen. Now only the video's first data file is
 entered without a question. A later one (or the second of several added at once) that the Logbook
 does not know — not its bytes as a session's file or another logger's, not the same drive from
 another export — is read first (`ProjectLogbook.read`: hash, lookup, samples with default settings,
 the #465 check) off the main thread, and `WhoseFileSheet` asks about every such file in one sheet:
 *This Session*, *New Session*, *Another Session in the Logbook* or *Don't Add*, with Cancel for
 none. `WhoseFile.proposal` proposes *This Session* when the file's clock (`ProjectLogbook.clock`:
-its first and last samples' epochs, else its recorded start and length) overlaps the project's
+its first and last samples' epochs, else its recorded start and length) overlaps the video's
 first file's, *New Session* when it does not or either has no clock; `WhoseFile.sessions(near:)`
 orders *Another Session*'s list, that day's first. Nothing is added before the answer, so Cancel
 leaves nothing to undo.
 
 `ProjectLogbook.file(_:as:thisSession:into:)` files each answered input after its first compile:
 *New Session* through `enter` with the car the row showed (`Request.carIsChosen`, so a blank car is
-none rather than the circuit's last); *This Session* (the entry of the project's first data file:
+none rather than the circuit's last); *This Session* (the entry of the video's first data file:
 its `logbookEntryID`, else the one with its bytes) or a chosen session through
 `Logbook.addFurtherFile`, the input remembering the session as `joinedLogbookEntryID`, not
 `logbookEntryID` — Coaching, Analysis, Replay and grip read that as "this input is the session's
 laps file". A file the Logbook knows by its bytes is found, whatever the answer, as what it is
 there: a session's own file as that session (`logbookEntryID`), another logger as one again
-(`joinedLogbookEntryID`) — so the ECU file added to another project, or as a project's first file,
+(`joinedLogbookEntryID`) — so the ECU file added to another video, or as a video's first file,
 is never taken for the session's laps file — and the status line says it is already in the
 logbook. *This Session* is decided by one rule, for the sheet and for the filing:
 `ProjectLogbook.sessionOfFirstFile` (the entry the first data input remembers while the Logbook has
@@ -458,7 +458,7 @@ corrected has other lap times and is its own session; an entry with no length re
 taken for another. `Logbook.entry(sameSessionAs:)` is asked after the hash, in
 `TrackDayImport.importOne` — the outcome is `.sameSession`, counted with the files already there,
 and its line names the file the logbook has the session from — and in `ProjectLogbook.enter`, so
-a project given the other export remembers the entry the logbook already has. The check comes
+a video given the other export remembers the entry the logbook already has. The check comes
 before a day is found or made, so a file that is not added leaves no day behind. Duplicates
 entered before this are not merged: nothing in the logbook can be merged yet (#454).
 
@@ -470,7 +470,7 @@ each session's file is copied under `Files/` as `<hash prefix>-<name>` and the w
 path points there, relative, with no bookmark. **Import** reads any folder of entry files: merge
 by content hash — unknown bytes are added, known bytes skipped unless the arriving copy's
 `modified` is newer, in which case it replaces the entry under the id the logbook already uses
-(so projects keep their link); an entry whose path no longer resolves takes the copy under
+(so videos keep their link); an entry whose path no longer resolves takes the copy under
 `Files/` when there is one, or keeps the known entry's file; imported entries keep their own
 `modified` (`Logbook.save(_:keepingModified:)`). **CSV**: one line per session with the numbers,
 conditions and notes, and one per lap, RFC 4180 quoting, seconds and km/h, °C and ISO 8601 dates, so
@@ -484,7 +484,7 @@ exports the whole book. Zip is left to the Finder.
 circuit key, narrowed to a car and a year; the visits; the sessions that set a best when driven
 (a chronological sweep per circuit and per circuit-and-car, which is what the window's star
 means); and the text keys. At compile, `LogbookDerived` (MediaKit) reads the user's logbook —
-`ProjectCompiler.logbookDirectory`, a scratch folder under UI tests — only when the project names
+`ProjectCompiler.logbookDirectory`, a scratch folder under UI tests — only when the video names
 a key (`Project.usesLogbookKeys`) or has a timer against the personal best (`needsPersonalBest`):
 the keys go into `LoadedProject.derivedDetails` and reach text through `ProjectDetails.adding`,
 under any detail the user typed; the personal-best lap's session is read on demand and its
@@ -579,7 +579,7 @@ definitions. `SeasonPage` is the view in the window and, with `forPrint`, the PD
 
 Every tool a season is kept in groups sessions under a day or an event before anything else, and
 the workflow the app is built around from v0.34.0 begins there: a driver *creates a track day*,
-adds its sessions and clips, and gets coaching and projects from them. `TrackDay`
+adds its sessions and clips, and gets coaching and videos from them. `TrackDay`
 (`Sources/ProjectModel/TrackDay.swift`) is that record: the day (midnight, local calendar), the
 circuit (catalogue id, else the name typed), the car and driver, the day's conditions (the default
 for a session added to it), notes and tags, and the camera's clips (`ClipRecord`: the file by path,
@@ -626,7 +626,7 @@ files named alike were two visits to one place. The key is now empty for such a 
 table's Circuit column lists `LogbookEntry.namedCircuit`, empty for them, where `circuitTitle`
 still falls back to the file's name as what to call the session (#667);
 `PersonalBests`, `LogbookTrends.points` and `LogbookReferences.sessions(at:)` answer nothing for
-the empty key. The project side asks the entry first: `LogbookDerived.circuitKey(for:session:entries:)`
+the empty key. The video side asks the entry first: `LogbookDerived.circuitKey(for:session:entries:)`
 takes the key of the entry the input was entered as (`logbookEntryID`), which is where a circuit
 named afterwards is kept.
 
@@ -656,7 +656,7 @@ list, so the New Track Day sheet no longer prefills one name and offers another.
 The toolbar's **Add Files…** (and a drop on the window) runs `TrackDayImport.run(…, day:)` with
 the chosen day, so the sessions take its id, car, driver and conditions; with no day chosen each
 file goes on the day `Logbook.day(for:)` finds or makes, and the report line ends ", in 23 Aug
-2026 · Sonoma". `ProjectLogbook.enter` places a file added to a project the same way. The
+2026 · Sonoma". `ProjectLogbook.enter` places a file added to a video the same way. The
 request and the sheet live on `LogbookModel` (`trackDayRequest`), so the Testing menu's *Add
 Fixture Sessions to Selected Day* can drive them.
 
@@ -689,7 +689,7 @@ end; the sheet draws the run its request names (`TrackDayRequest.runID`). **Cont
 Background** sends the sheet away (`sendToBackground`), `ImportActivityBar` at the foot of the
 Logbook's content column draws `TrackDayImport.Activity` for the oldest run in the background, and
 when a run reaches its question or its report `ImportRuns.surface()` sets the request again on the
-window it came from (`Home`: the Logbook's model or the project's), under a new `id` so the sheet
+window it came from (`Home`: the Logbook's model or the video's), under a new `id` so the sheet
 is made afresh. A window showing another sheet is left alone until that sheet ends
 (`NSWindow.didEndSheetNotification`). A run ends only from its own buttons (`close`); a sheet
 that goes with none pressed, because its window closed, puts a run still reading in the
@@ -715,56 +715,56 @@ lines in the user's words. The clock is tried first, as always. A recording put 
 the day's one logger session without a clip (`matchedBy: .onlySessionWithoutClip`), or is kept
 unassigned when there are several or none — not handed to an undated only session by the fallback —
 and is never read as a session of its own while the day has a logger session. Like a clip given by
-hand, it is lined up by its video on demand (`ClipRecord.isMatchedWithoutClock`).
+hand, it is lined up by its picture on demand (`ClipRecord.isMatchedWithoutClock`).
 
 **Where a clip starts on its session's clock (#928).** The Logbook owns this: the session's own
 seconds at the recording's first frame, one for the whole recording whatever its chapters.
 `ClipRecord.start(inSession:)` answers, in this order: a line-up the driver set by hand for that
 session; the camera's clock, when it puts the recording inside the session; a line-up worked out from
-the video, for a clip matched other than by the clocks; else `nil`. `ClipRecord.lineUp` holds the
+its picture or sound, for a clip matched other than by the clocks; else `nil`. `ClipRecord.lineUp` holds the
 first and the third, told apart by its `origin`. The field is written only for a line-up set by hand,
-and absent means *worked out from the video*, which is all a day saved before #928 can hold.
+and absent means *worked out from the clip*, which is all a day saved before #928 can hold.
 `ClipRecord.placement(in:_:)` says which rule answered, from the same code, in words the import
 report uses (`Placement.phrase`); a recording that is its session's own data (`isRecording(of:)`)
 has nothing to line up.
 
 `ClipPlacing` (MediaKit) works a place out, for the Logbook and the editor alike: `byClocks`
 (`TimestampSync`), then `byMotion` (`MotionSync`). `ClipPlacing.place` takes a clip through the
-driver's line-up, the clocks and the video, and keeps only a convincing match; `ClipLineUps` runs it
+driver's line-up, the clocks and the picture or sound, and keeps only a convincing match; `ClipLineUps` runs it
 in the background. The editor takes the two steps itself, because it applies a weak match with a word
 of warning. `SyncSettings.syncOfData(whereFirstFrameIsAt:)` and `sessionTimeAtFirstFrame(data:)`
-convert between the Logbook's session second and the pair of syncs a project keeps.
+convert between the Logbook's session second and the pair of syncs a video keeps.
 
 `LogbookModel.setLineUp`, `nudgeLineUp` and `clearLineUp` are the edits, each a step of the Logbook's
 Undo (*Line Up Clip*, *Nudge Clip*, *Clear Line-Up*). No view calls them yet (#929). Giving the clip to
 another session clears its line-up (`ClipRecord.assign(toSession:)`).
 
 In the window the day's header lists the clips with a pop-up of the day's sessions (a choice is
-`matchedBy: .byHand`, and another session clears the clip's `lineUp`), the session detail lists its clips under *Video*, and **New Project**
+`matchedBy: .byHand`, and another session clears the clip's `lineUp`), the session detail lists its clips under *Clips*, and **New Video**
 (`LogbookOpenRequest`: the entry, its clips' files with their chapters, a template, and what to
-show next) applies the template, adds the videos (`addVideos(at:)`, chapters joined) and then the
+show next) applies the template, adds the clips (`addVideos(at:)`, chapters joined) and then the
 data file, so the editor's own clock sync lines them up. The template is the one the last New
-Project used (`logbook.projectTemplate`), Classic Dash to begin with; a pop-up offers them all.
+Video used (`logbook.projectTemplate`), Classic Dash to begin with; a pop-up offers them all.
 
 ## The window at launch (#395)
 
 From v0.34.0 the Logbook is what opens when the app does (`.defaultLaunchBehavior` on its
 `Window` scene, `Preferences.openLogbookAtLaunch`, Settings ▸ Logbook; `AppDelegate` opens no
 untitled document while it is on). The welcome window's reasons to exist moved: starting a
-project is the toolbar's **New Project** menu (a blank project, the built-in and user templates,
-Open Project…, Templates… and the sample project; while a session is selected its Blank Project
-and templates make the project from that session, under a heading that names it, and **New
-Project Without a Session** is the empty one — #449, `LogbookWindow.shownEntry`),
+video is the toolbar's **New Video** menu (a blank video, the built-in and user templates,
+Open Video…, Templates… and the sample video; while a session is selected its Blank Video
+and templates make the video from that session, under a heading that names it, and **New
+Video Without a Session** is the empty one — #449, `LogbookWindow.shownEntry`),
 recents are File ▸ Open Recent, and the template cards with their right-click management (#44,
 J17) are the **Templates** window (`TemplatesWindow.swift`, Window ▸ Templates), which is the old
-launcher view without its identity pane and project buttons. An editor no longer dismisses the
-launch window: the Logbook stays behind the project, since the next session comes from it. The
+launcher view without its identity pane and video buttons. An editor no longer dismisses the
+launch window: the Logbook stays behind the video, since the next session comes from it. The
 UI tests launch with `-skipLogbook YES` (was `-skipLauncher`), so every journey that starts on a
-blank project is unchanged; `LogbookLaunchUITests` starts with the Logbook.
+blank video is unchanged; `LogbookLaunchUITests` starts with the Logbook.
 
 ## The ways out of a session (#397)
 
-**Coach…** in a session's detail reads the project open on the session when there is one
+**Coach…** in a session's detail reads the video open on the session when there is one
 (#462, `CoachingWindow.open(_:coaching:)`; see `docs/coaching.md`), else the session alone.
 Beside it: **Compare With ▸** (`LogbookWindow.comparisons(for:)` —
 `LogbookReferences.sessions` at the entry's circuit key; `best(in:besides:)` and
@@ -780,7 +780,7 @@ saying why.
 The window is a three-column `NavigationSplitView`, as Mail is (#503): the sidebar, the content
 (the sessions, Trends or the Season) and the session chosen, with its column widths. The toolbar
 follows the columns — each column's `.toolbar` items sit over that column — so the list's buttons
-stay over the list and **New Project** over the session however wide it is dragged. Before, the
+stay over the list and **New Video** over the session however wide it is dragged. Before, the
 detail was a pane of an `HSplitView` beside a two-column split view (#448), and the toolbar, laid
 out across the whole window, ran under its edge: at 420 points New Track Day sat half over each.
 The system inspector inside the content column was measured too: its toolbar did not follow its
@@ -804,7 +804,7 @@ as wide as its label, which is wider than its button: "Export or Import" is abou
 a 48-point button. The picker and the list's three items then take 617 points from the sidebar's
 edge on macOS 26.7, measured to the end of Export or Import's label. In the narrowest window
 (1,009 points, the list's column at 480) Add Files… ran 648.5–724 across the divider at 688.5,
-Export or Import sat at 752–800.5 over the session, New Project was pushed to 854.5, and the
+Export or Import sat at 752–800.5 over the session, New Video was pushed to 854.5, and the
 search field collapsed to a button. So the column's minimum follows the toolbar's display mode:
 `ToolbarDisplayModeReader` observes the window's `NSToolbar.displayMode` (KVO, on the window's
 toolbar too, which SwiftUI sets after the view joins the window), and
@@ -813,7 +813,7 @@ and for Icon Only 480 before macOS 27 and 460 from it, as before. The narrowest 
 is 1,159 points on macOS 26.7; AppKit widens the
 window by itself when the mode changes in a window narrower than that, and it stays wide when the
 labels are hidden again. With the fix, in that window, Export or Import's label ends at 825
-against the divider at 838.5, New Project and its label sit over the session, and the search field
+against the divider at 838.5, New Video and its label sit over the session, and the search field
 keeps 216 points.
 
 macOS 26.7's toolbar menu offers only Icon and Text and Icon Only. Text Only, which a preference
@@ -842,7 +842,7 @@ column, which gave the table and the detail their minimum widths and left the re
 empty. The table's **PB** column comes first, as Mail's flags do: last, it was the first a narrow
 table scrolled out of view.
 The buttons are in `FlowLayout` rows in a `safeAreaInset` under the scrolling detail: one that does
-not fit starts another row, and none of them scrolls out of view. **New Project** is one `Menu`
+not fit starts another row, and none of them scrolls out of view. **New Video** is one `Menu`
 with a `primaryAction` — a split button — in place of a button and an icon-only menu beside it.
 
 ## Corrections and Undo (#454)
@@ -855,8 +855,8 @@ garage, before and after. Undo writes back the `before` of exactly those (`Logbo
 their own modification dates) and nothing else, so what the Coaching window or an import wrote
 since is left alone; Redo writes the `after`. The names come from what changed
 (`LogbookEditName`: *Change Car*, *Change Circuit*, *Assign Clip*, *Remove 3 Sessions*). The undo
-manager is the Logbook window's: an import from a project's window is not recorded, since on the
-document's undo manager it would mark the project edited.
+manager is the Logbook window's: an import from a video's window is not recorded, since on the
+document's undo manager it would mark the video edited.
 
 `Logbook.move(_:toDay:)` puts sessions on another day with the clips that are their picture; a
 session that had its old day's car, driver or typed circuit takes the new day's, and what it says
@@ -897,7 +897,7 @@ A session timed in runs — an autocross, a hill climb, a stage — keeps on its
 takes, so the file reads the same way whenever it is read again:
 
 - `runLines`: the start and finish it is timed between. `readingSettings` hands them, with the
-  importer, to everything that reads the file again — a reference, the personal best a project's
+  importer, to everything that reads the file again — a reference, the personal best a video's
   Timer compares with, the Coaching window, a re-reading of its laps.
 - `course`: a `CourseTag`, an id and a name, kept on every session of the course rather than in a
   list of its own. Renaming a course, saying a session was on another one or on a new one, is then
@@ -926,9 +926,9 @@ laps. Everything else — personal bests, Trends, goals, the Season, the circuit
 report, the logbook references Coaching offers — reads those stored figures and follows without
 knowing of the marks. `markLap(_:as:in:)` changes a mark and reads the figures again from the
 session as the Logbook loads it; the Logbook window and the Coaching window (for a session, or
-for a project whose data input has a Logbook entry) both go through it, one step of Undo. An
+for a video whose data input has a Logbook entry) both go through it, one step of Undo. An
 entry with no marks reads exactly as before, so no measurement is stepped: `optimalSources` fills
-in the next time the laps are read. The project compile never applies marks, so a rendered video
+in the next time the laps are read. The video compile never applies marks, so a rendered video
 counts every lap.
 
 A run's `LapRecord` carries the driver's `cones` and `offCourse`. `isDNF` is a run that never
@@ -943,7 +943,7 @@ session joins a day — an import, `assignDay`, Move to Day — and when the day
 car reaches its sessions. The laps CSV ends with `cones` and `official`.
 
 Entries come into runs three ways. A file whose own gates hold a start and a finish is read again
-between them when it is added to the logbook or entered from a project. A project whose data file
+between them when it is added to the logbook or entered from a video. A video whose data file
 is set to Runs, or whose lines move, brings its entry along after the next compile
 (`EditorModel.syncRunsToLogbook`), and back to laps when it is set back. Entries written before
 runs have none of these keys and are laps, as they were.
@@ -957,7 +957,7 @@ newest first with their car, session and clip counts (`--json` for the records);
 for the circuit or the id); `list` prefixes each session with its day's label. `ensureDays` runs
 before `days`, so a logbook written by an older build lists correctly.
 
-`onboard` adds no data file to a project, so it never asks whose a file is (#841): `logbook add`
+`onboard` adds no data file to a video, so it never asks whose a file is (#841): `logbook add`
 enters each file as its own session, as it always has, except that a file the Logbook keeps as
 another logger of a session is found as that session and not entered again.
 

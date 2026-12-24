@@ -11,7 +11,7 @@ final class TemplateLibraryUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarObject("Text").waitForExistence(timeout: Self.timeout))
 
         // Save it from a sheet that shows what goes in.
-        menu("Project", "Save as Template…")
+        menu("Video", "Save as Template…")
         let name = app.textFields["saveTemplate.name"]
         XCTAssertTrue(name.waitForExistence(timeout: Self.timeout), "No Save as Template sheet")
         name.click()

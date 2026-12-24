@@ -9,7 +9,7 @@ final class ExportLapsUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         addFixtureData()
         app.buttons["toolbar.export"].click()
-        choose("Every lap, one file each", inPopUpShowing: "Whole project")
+        choose("Every lap, one file each", inPopUpShowing: "Whole video")
         // The sheet says which files it will write before it writes them.
         let files = app.staticTexts["export.lapFiles"]
         XCTAssertTrue(files.waitForExistence(timeout: Self.timeout), "No list of the files to be written")

@@ -28,9 +28,9 @@ final class SessionProjectNameUITests: OnboardStudioUITestCase {
         // session have each made SwiftUI rebuild one of them, and a rebuilt menu used to be read
         // by its symbol: "Share" and "doc.badge.plus" (#691).
         expectMenu("logbook.transfer", isNamed: "Export or Import")
-        expectMenu("logbook.newProject", isNamed: "New Project")
+        expectMenu("logbook.newProject", isNamed: "New Video")
 
-        // The name the Logbook gives the session, from the heading of the toolbar's New Project.
+        // The name the Logbook gives the session, from the heading of the toolbar's New Video.
         let newProject = app.menuButtons["logbook.newProject"]
         newProject.click()
         let heading = newProject.menus.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'From '")).firstMatch

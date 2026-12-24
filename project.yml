@@ -66,7 +66,7 @@ targets:
         SUPublicEDKey: F/7BM7lVhYVQxvRAW7G4ugBaJZ4UkOyjUf0YTCVLLcc=
         SUEnableInstallerLauncherService: true
         CFBundleDocumentTypes:
-          - CFBundleTypeName: Onboard Studio Project
+          - CFBundleTypeName: Onboard Studio Video
             CFBundleTypeRole: Editor
             CFBundleTypeIconFile: DocumentIcon
             LSHandlerRank: Owner
@@ -83,7 +83,7 @@ targets:
               - com.freedenizen.overlaygen.template
         UTExportedTypeDeclarations:
           - UTTypeIdentifier: com.freedenizen.onboardstudio.project
-            UTTypeDescription: Onboard Studio Project
+            UTTypeDescription: Onboard Studio Video
             UTTypeConformsTo: [com.apple.package, public.composite-content]
             UTTypeTagSpecification:
               public.filename-extension: [onboardproj]
@@ -115,7 +115,7 @@ targets:
         # with the exported types above.
         UTImportedTypeDeclarations:
           - UTTypeIdentifier: com.freedenizen.overlaygen.project
-            UTTypeDescription: OverlayGen Project
+            UTTypeDescription: OverlayGen Video
             UTTypeConformsTo: [com.apple.package, public.composite-content]
             UTTypeTagSpecification:
               public.filename-extension: [overlayproj]

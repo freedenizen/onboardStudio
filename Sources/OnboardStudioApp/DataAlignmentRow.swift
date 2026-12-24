@@ -61,6 +61,6 @@ struct LineUpMenu: View {
 
     private var choice: EditorModel.LineUpChoice {
         editor?.lineUpChoice(for: dataID)
-            ?? .unavailable(reason: "Select a second data file in a project to line it up with the project's first.")
+            ?? .unavailable(reason: "Select a second data file in a video to line it up with the video's first.")
     }
 }

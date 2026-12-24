@@ -41,7 +41,7 @@ struct ExportSheet: View {
                 // is the same from one export to the next (#467).
                 Section("Range") {
                     Picker("Export", selection: $rangeMode) {
-                        Text("Whole project").tag("whole")
+                        Text("Whole video").tag("whole")
                         Text("Time span").tag("span")
                         if let range = editor.inOutRange {
                             Text(
@@ -85,7 +85,7 @@ struct ExportSheet: View {
                 Section("Format") {
                     Picker("Preset", selection: $preset) {
                         let size = "\(editor.project.settings.outputWidth) × \(editor.project.settings.outputHeight)"
-                        Text("Project size (\(size))").tag("project")
+                        Text("Video size (\(size))").tag("project")
                         ForEach(ExportSettings.namedPresets, id: \.key) { Text($0.name).tag($0.key) }
                         Text("Custom").tag("custom")
                     }
@@ -133,9 +133,9 @@ struct ExportSheet: View {
                 }
                 Section("Background") {
                     Picker("Behind the overlays", selection: backgroundMode) {
-                        Text("Video").tag("video")
-                        Text("Key colour (no video)").tag("key")
-                        Text("Transparent (no video, alpha codec)").tag("transparent")
+                        Text("Clips").tag("video")
+                        Text("Key colour (no clips)").tag("key")
+                        Text("Transparent (no clips, alpha codec)").tag("transparent")
                     }
                     if case .keyColor = settings.background {
                         ColorPicker("Key colour", selection: $keyColor, supportsOpacity: false)
@@ -335,7 +335,7 @@ extension ExportSheet {
                 suggestedName: base + "." + settings.fileExtension, fileExtension: settings.fileExtension)
         else { return }
         guard let loaded = editor.loadedForExport else {
-            failure = "The project has not finished loading."
+            failure = "The video has not finished loading."
             return
         }
         if rangeMode != "whole", resolvedRange == nil {
@@ -418,7 +418,7 @@ extension ExportSheet {
         let settings = finalSettings
         let laps = files
         guard let loaded = editor.loadedForExport else {
-            failure = "The project has not finished loading."
+            failure = "The video has not finished loading."
             return
         }
         guard !laps.isEmpty else {

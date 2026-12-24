@@ -20,7 +20,7 @@ struct WhoseFileFoundAgainTests {
     func request(for name: String) throws -> ProjectLogbook.Request { try base.request(for: name) }
 
     /// A file kept with a session as another logger, added again — to another project, to this one,
-    /// through Add to Current Project, or as a project's first data file (no answer) — is found as
+    /// through Add to Current Video, or as a project's first data file (no answer) — is found as
     /// that session's other logger, never as its laps file, whatever the answer.
     @Test(arguments: [nil, ProjectLogbook.Owner.newSession(car: "Miata"), .thisSession])
     func aKeptLoggerAddedAgainIsJoinedNotEntered(_ owner: ProjectLogbook.Owner?) throws {

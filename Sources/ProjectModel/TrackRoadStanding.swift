@@ -62,7 +62,7 @@ public enum TrackRoadStanding: Equatable, Sendable {
             "The road is laid along a complete lap, and this file has none yet. Set its start/finish on the data "
                 + "file."
         case .elsewhere:
-            "The track edges in this project are not beside this file's laps, so the map draws its line. Check the "
+            "The track edges in this video are not beside this file's laps, so the map draws its line. Check the "
                 + "circuit and its configuration on the data file."
         case .road(let share, let isPartUncertain):
             Self.text(share: share, isPartUncertain: isPartUncertain)
@@ -109,15 +109,15 @@ public struct CircuitEdgesOffer: Equatable, Sendable {
 
     public var text: String {
         switch change {
-        case .new: "The Logbook has track edges for \(circuit) that this project does not use yet."
-        case .changed: "The track edges for \(circuit) have changed in the Logbook since this project copied them."
+        case .new: "The Logbook has track edges for \(circuit) that this video does not use yet."
+        case .changed: "The track edges for \(circuit) have changed in the Logbook since this video copied them."
         case .gone:
-            "The Logbook has no track edges for \(circuit). This project draws its road from a copy of its own."
+            "The Logbook has no track edges for \(circuit). This video draws its road from a copy of its own."
         }
     }
 
     /// The button's title, and the name of its step of Undo.
     public var action: String {
-        change == .gone ? "Remove This Project's Edges" : "Use the Circuit's Edges"
+        change == .gone ? "Remove This Video's Edges" : "Use the Circuit's Edges"
     }
 }

@@ -12,7 +12,7 @@ log had to work them out by hand to tell whether a change made the car quicker i
 3. Turn off **Performance runs**: the numbers go. **Edit ▸ Undo Turn Off Performance Runs** brings
    them back. On a circuit's session the switch starts off, and turning it on measures the
    session's standing starts.
-4. In a project, the same switch is under **Laps** in the data file's inspector. A Stat Card's
+4. In a video, the same switch is under **Laps** in the data file's inspector. A Stat Card's
    **0–60 time**, **Quarter mile** and **60–0 braking distance** rows show the best, or the start
    at the playhead.
 5. Switch to **Trends**. With no circuit chosen, its **Performance** section is still there:

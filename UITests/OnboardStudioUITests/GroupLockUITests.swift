@@ -4,7 +4,7 @@ import XCTest
 // ci-shard: 5
 /// J20: lock a finished object, and group objects that belong together (#90).
 final class GroupLockUITests: OnboardStudioUITestCase {
-    /// #893: Edit ▸ Delete, where a Mac user looks first, deletes the object selected, as Project ▸
+    /// #893: Edit ▸ Delete, where a Mac user looks first, deletes the object selected, as Video ▸
     /// Delete Selected Object does. It stood dimmed with an object selected.
     @MainActor
     func testEditDeleteDeletesTheSelectedObject() throws {
@@ -70,7 +70,7 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         app.typeKey(.escape, modifierFlags: [])
 
         // A locked object is copied; its paste is not locked, and is what is selected.
-        menu("Project", "Lock")
+        menu("Video", "Lock")
         menu("Edit", "Copy")
         menu("Edit", "Paste")
         XCTAssertTrue(waitFor(rows, count: 2), "Edit ▸ Paste added no object")
@@ -81,7 +81,7 @@ final class GroupLockUITests: OnboardStudioUITestCase {
 
         // From the picture: Cut takes it, and Paste puts it back.
         sidebarObject("Speedometer").click()
-        menu("Project", "Unlock")
+        menu("Video", "Unlock")
         let picture = app.buttons["preview.object.Speedometer"]
         XCTAssertTrue(picture.waitForExistence(timeout: Self.timeout))
         picture.click()
@@ -160,27 +160,27 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         XCUIElement.perform(withKeyModifiers: .command) { sidebarObject("Timer").click() }
         XCTAssertTrue(app.staticTexts["2 Objects"].waitForExistence(timeout: Self.timeout), "No multiple selection")
 
-        menu("Project", "Group")
+        menu("Video", "Group")
         XCTAssertTrue(app.staticTexts["Group of 2"].waitForExistence(timeout: Self.timeout), "Not grouped")
 
         // A group locks as a whole, and a lock keeps the delete key off it too.
-        menu("Project", "Lock")
+        menu("Video", "Lock")
         XCTAssertTrue(app.buttons["object.Speedometer.lock"].waitForExistence(timeout: Self.timeout))
         expect(app.buttons["object.Speedometer.lock"], toRead: "Unlock Speedometer")
         expect(app.buttons["object.Timer.lock"], toRead: "Unlock Timer")
-        menu("Project", "Delete Selected Object")
+        menu("Video", "Delete Selected Object")
         expectStatus(containing: "Locked objects are not deleted")
         XCTAssertTrue(sidebarObject("Speedometer").exists)
 
         // Unlock and ungroup: still both selected, now as separate objects.
-        menu("Project", "Unlock")
+        menu("Video", "Unlock")
         expect(app.buttons["object.Speedometer.lock"], toRead: "Lock Speedometer")
-        menu("Project", "Ungroup")
+        menu("Video", "Ungroup")
         XCTAssertTrue(
             app.staticTexts["2 Objects"].waitForExistence(timeout: Self.timeout), "Ungroup lost the selection")
 
         // One delete for both, and one undo brings both back.
-        menu("Project", "Delete Selected Object")
+        menu("Video", "Delete Selected Object")
         XCTAssertTrue(sidebarObject("Speedometer").waitForNonExistence(timeout: Self.timeout))
         XCTAssertFalse(sidebarObject("Timer").exists)
         app.typeKey("z", modifierFlags: .command)
@@ -220,7 +220,7 @@ final class GroupLockUITests: OnboardStudioUITestCase {
 
         sidebarObject("Speedometer").click()
         XCUIElement.perform(withKeyModifiers: .command) { sidebarObject("Timer").click() }
-        menu("Project", "Group")
+        menu("Video", "Group")
         XCTAssertTrue(app.staticTexts["Group of 2"].waitForExistence(timeout: Self.timeout))
 
         // Grab the speedometer in the middle and drag it left.

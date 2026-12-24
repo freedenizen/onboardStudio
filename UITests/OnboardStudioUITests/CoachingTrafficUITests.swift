@@ -12,7 +12,7 @@ final class CoachingTrafficUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Data (Coaching Laps)")
         XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "No fixture data")
-        menu("Project", "Coaching…")
+        menu("Video", "Coaching…")
 
         // The slow lap, in the walkthrough the window opens on.
         let change = app.buttons["coaching.walkthrough.change"]
@@ -81,7 +81,7 @@ final class CoachingTrafficUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Data (Coaching Laps)")
         XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "No fixture data")
-        menu("Project", "Coaching…")
+        menu("Video", "Coaching…")
         let change = app.buttons["coaching.walkthrough.change"]
         XCTAssertTrue(change.waitForExistence(timeout: Self.timeout * 2), "The window did not open on the walkthrough")
         change.click()

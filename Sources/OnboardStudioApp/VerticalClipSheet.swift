@@ -14,7 +14,7 @@ struct ClipRequest: Identifiable {
 }
 
 extension EditorModel {
-    /// Project ▸ Export Lap as Vertical Clip…: the lap at the playhead.
+    /// Video ▸ Export Lap as Vertical Clip…: the lap at the playhead.
     func requestLapClip() {
         guard canExport else { return }
         guard let loaded, let lap = ProjectCompiler.lap(at: currentTime, in: loaded, duration: duration) else {
@@ -65,7 +65,7 @@ struct VerticalClipSheet: View {
                     .accessibilityIdentifier("clip.range")
                     Text(
                         "1080 × 1920, laid out by the Social template: the whole picture across the middle, "
-                            + "the stat card above, lap timer, speed and map below. Your project stays as it is."
+                            + "the stat card above, lap timer, speed and map below. Your video stays as it is."
                     )
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -102,7 +102,7 @@ struct VerticalClipSheet: View {
 
     func start() {
         guard var loaded = editor.loadedForExport else {
-            failure = "The project has not finished loading."
+            failure = "The video has not finished loading."
             return
         }
         let base = editor.exportBaseName

@@ -363,7 +363,7 @@ extension TrackDayHeader {
         case .clock: "Matched by the camera's clock and the log's"
         case .onlySessionThatDay: "The day's only session; the camera's clock did not place it"
         case .onlySessionWithoutClip:
-            "Its clock said another day, so it went with the one session of this day that had no video"
+            "Its clock said another day, so it went with the one session of this day that had no clip"
         case .byHand: "The session you gave this clip"
         case nil: "The session this clip goes with"
         }

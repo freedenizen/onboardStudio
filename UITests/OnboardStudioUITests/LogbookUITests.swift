@@ -66,7 +66,7 @@ final class LogbookUITests: OnboardStudioUITestCase {
         assertASessionOutOfTheTableHasNoDetail(search: search, action: more)
         let inputs = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'input.'"))
         let inputsBefore = inputs.count
-        toolbarMenu("logbook.more", "Add to Current Project")
+        toolbarMenu("logbook.more", "Add to Current Video")
         let added = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "count > %d", inputsBefore), object: inputs)
         XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: Self.timeout), .completed, "Nothing added")
@@ -143,7 +143,7 @@ final class LogbookUITests: OnboardStudioUITestCase {
         let font = NSFont.systemFont(ofSize: NSFont.systemFontSize(for: .small))
         // Three buttons and a menu (#681); the rest are in More.
         let actions = [
-            ("logbook.open", "New Project"), ("logbook.coach", "Coach…"), ("logbook.compareWith", "Compare With"),
+            ("logbook.open", "New Video"), ("logbook.coach", "Coach…"), ("logbook.compareWith", "Compare With"),
             ("logbook.more", "More"),
         ]
         for (identifier, title) in actions {

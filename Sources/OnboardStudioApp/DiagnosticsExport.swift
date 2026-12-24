@@ -110,8 +110,8 @@ enum DiagnosticsExport {
         let alert = NSAlert()
         alert.messageText = "Onboard Studio Quit Unexpectedly"
         alert.informativeText =
-            "A diagnostics file holds the crash report, the app's log and your project's settings — no "
-            + "videos or data. Nothing is sent: you choose where to save it and whom to send it to."
+            "A diagnostics file holds the crash report, the app's log and your video's settings — no "
+            + "clips or data. Nothing is sent: you choose where to save it and whom to send it to."
         alert.addButton(withTitle: "Export Diagnostics…")
         alert.addButton(withTitle: "Not Now")
         if alert.runModal() == .alertFirstButtonReturn { run(editor: nil) }

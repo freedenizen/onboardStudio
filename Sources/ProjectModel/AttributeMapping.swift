@@ -146,7 +146,7 @@ public enum AttributeMappingLevel: String, Hashable, Sendable, CaseIterable {
     public var describedAsInherited: String? {
         switch self {
         case .input: nil
-        case .project: "from this project"
+        case .project: "from this video"
         case .global: "from Settings"
         case .automatic: "from the data"
         }

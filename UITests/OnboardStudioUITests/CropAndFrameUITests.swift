@@ -84,7 +84,7 @@ final class CropAndFrameUITests: OnboardStudioUITestCase {
         let gap = app.textFields["clip.0.gap"]
         XCTAssertGreaterThan(gap.frame.minY, reference.frame.maxY, "Gap before is not under In")
         XCTAssertEqual(app.textFields["clip.0.out"].frame.minY, reference.frame.minY, accuracy: 2)
-        for (title, width) in [("Add Clips…", 60.0), ("Add Following Chapters", 130.0)] {
+        for (title, width) in [("Add Files…", 60.0), ("Add Following Chapters", 130.0)] {
             let button = app.buttons[title]
             reveal(button)
             XCTAssertTrue(button.exists, "No \(title)")

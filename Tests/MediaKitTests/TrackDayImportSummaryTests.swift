@@ -91,7 +91,7 @@ struct TrackDayImportSummaryTests {
         // A folder chosen, and nothing in it to read, is said to be the folder's (#895).
         #expect(
             TrackDayImport.summary(of: [], chosenDay: nil, folders: 1)
-                == "That folder holds no file this app reads: no logger's data and no camera video.")
+                == "That folder holds no file this app reads: no logger's data and no camera clip.")
         #expect(TrackDayImport.summary(of: [], chosenDay: nil, folders: 2).hasPrefix("Those folders hold no file"))
         let reports = [
             added("a.csv"), clip("a.MP4"),
@@ -158,10 +158,10 @@ struct TrackDayImportSummaryTests {
         let url = URL(fileURLWithPath: known.path)
         #expect(
             TrackDayImport.Report(url: url, outcome: .clipAlreadyThere(known), clipSession: session).line
-                == "GX010001.MP4 — video already on the day; lined up by hand")
+                == "GX010001.MP4 — clip already on the day; lined up by hand")
         #expect(
             TrackDayImport.Report(url: url, outcome: .clipAlreadyThere(known)).line
-                == "GX010001.MP4 — video already on the day")
+                == "GX010001.MP4 — clip already on the day")
     }
 
     @Test func anEmptyVideoIsSaidToBeEmptyAndWhatToDo() async throws {

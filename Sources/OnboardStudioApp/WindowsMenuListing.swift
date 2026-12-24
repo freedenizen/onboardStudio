@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// SwiftUI marks the window of a `Window` scene `isExcludedFromWindowsMenu`, as the scene's own
 /// command — Window ▸ Logbook (⌃⌘L) — stands for it in the menu. So an open Logbook was never in
-/// the list at the menu's foot: after New Project it was behind the editor, and only someone who
+/// the list at the menu's foot: after New Video it was behind the editor, and only someone who
 /// remembered the command or its key could bring it back. A Mac app lists every open window there,
 /// as Xcode lists its Organizer under the command that opens it. Measured on macOS 26.7: the
 /// Logbook's window has the title "Logbook" (the toolbar does not show it) and is excluded.

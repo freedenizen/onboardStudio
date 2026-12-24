@@ -16,7 +16,7 @@ struct TemplatesWindow: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Click a template to start a project with its layout. Right-click one of yours to manage it.")
+                Text("Click a template to start a video with its layout. Right-click one of yours to manage it.")
                     .font(.callout).foregroundStyle(.secondary)
                 Text("Built In").font(.headline)
                 grid(
@@ -31,7 +31,7 @@ struct TemplatesWindow: View {
                         ForEach(userTemplates) { entry in userCard(entry) }
                     }
                 }
-                Text("File ▸ Import Template… adds one someone sent you; Project ▸ Save as Template… keeps your own.")
+                Text("File ▸ Import Template… adds one someone sent you; Video ▸ Save as Template… keeps your own.")
                     .font(.caption).foregroundStyle(.secondary).padding(.top, 4)
             }
             .padding(20)

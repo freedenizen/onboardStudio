@@ -33,7 +33,7 @@ Coordinates are pixels inside the object's rectangle, origin top-left; `canvas.w
 | `text(string, x, y, { size, align: "left"/"center"/"right", bold, mono, font, color, baseline: "middle" })` | Text with its top-left (or centre line) at x, y |
 | `textWidth(string, options)` | Width of the text in pixels |
 | `opacity(alpha)` | Alpha for everything drawn afterwards |
-| `time` | Project time in seconds |
+| `time` | Video time in seconds |
 
 Colours: `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `rgb(r,g,b)`, `rgba(r,g,b,a)`, or `white`, `black`, `red`,
 `orange`, `green`, `yellow`, `blue`, `transparent`.
@@ -49,8 +49,8 @@ Colours: `#RGB`, `#RRGGBB`, `#RRGGBBAA`, `rgb(r,g,b)`, `rgba(r,g,b,a)`, or `whit
 | `has(id)`, `channels` | Availability |
 | `lap` | `{ number, elapsed, last, best, bestNumber, delta }` (`delta` = seconds behind (+) / ahead (−) the best lap at the same distance; needs a distance channel) |
 | `laps` | `[{ number, start, duration }]` |
-| `time`, `inputTime`, `duration` | Project time, time inside the data file, session length |
-| `reference` | The coaching reference (Project ▸ Coaching…, else the session's best lap, whose `phrase` is *your session best*, or *your best lap* in a project saved before #792): `{ label, phrase, length, duration }`; `{}` without one |
+| `time`, `inputTime`, `duration` | Video time, time inside the data file, session length |
+| `reference` | The coaching reference (Video ▸ Coaching…, else the session's best lap, whose `phrase` is *your session best*, or *your best lap* in a video saved before #792): `{ label, phrase, length, duration }`; `{}` without one |
 | `corners` | The reference lap's corners: `[{ index, label, start, end, apex }]`, metres into the lap |
 | `coaching` | The corner in play — the one being driven, the next one from three seconds before its brake point, or the last one for two seconds after it — compared with the reference, or `null` on a straight: `{ index, label, lapNumber, phase, secondsToBrake, held, timeLost, worstPhase, phaseLoss: { braking, entry, apex, exit }, headline, evidence: [...], suggestion, lap: {…}, reference: {…} }` |
 

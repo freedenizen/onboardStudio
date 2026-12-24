@@ -81,7 +81,7 @@ extension TrackDayImport {
     /// held files (#895).
     private static func nothingRead(stopped: Bool, folders: Int) -> String {
         if stopped { return "Stopped before any file was read. Nothing was added." }
-        let what = "no file this app reads: no logger's data and no camera video."
+        let what = "no file this app reads: no logger's data and no camera clip."
         if folders == 1 { return "That folder holds " + what }
         if folders > 1 { return "Those folders hold " + what }
         return "Nothing in those files that this app reads."

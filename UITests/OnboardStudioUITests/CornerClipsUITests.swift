@@ -10,7 +10,7 @@ final class CornerClipsUITests: OnboardStudioUITestCase {
         testing("Add Fixture Data (Coaching Laps)")
         XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout))
         app.buttons["toolbar.export"].click()
-        choose("Every corner, one file each", inPopUpShowing: "Whole project")
+        choose("Every corner, one file each", inPopUpShowing: "Whole video")
         // A fresh choice slows the braking zone to half speed and holds a second.
         // A grouped form draws a toggle as a switch, so it is found by identifier, whatever its type.
         let slow = app.descendants(matching: .any).matching(identifier: "export.slowBraking").firstMatch

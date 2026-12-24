@@ -19,7 +19,7 @@ was put right everywhere else.*
    with notes stays when nothing names it any more — one that was sold, or borrowed for a day — and
    is listed with no sessions, saying so; **Remove from Garage** takes it out, and **Edit ▸ Undo**
    brings it back. A car that is driven cannot be removed.
-6. In a project, **Details ▸ Car** offers the same cars from the menu beside the field.
+6. In a video, **Details ▸ Car** offers the same cars from the menu beside the field.
 
 Tests: `GarageUITests.testAFirstImportAsksForTheCarAndTheGarageShowsIt`,
 `GarageUITests.testACarNothingNamesIsTidiedOrRemoved`. Model: `GarageTests`, `TrackDayCarTests`.

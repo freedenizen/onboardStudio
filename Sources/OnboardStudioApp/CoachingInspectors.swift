@@ -4,7 +4,7 @@ import SwiftUI
 import TelemetryKit
 
 /// The Corner Callout's inspector (#323): when the card appears and leaves, what it says, and its
-/// colours. What it compares with is the project's coaching reference, set in Project ▸ Coaching….
+/// colours. What it compares with is the project's coaching reference, set in Video ▸ Coaching….
 struct CornerCalloutInspector: View {
     @Bindable var editor: EditorModel
     let object: DisplayObject
@@ -38,7 +38,7 @@ struct CornerCalloutInspector: View {
             Toggle("Evidence lines", isOn: field(\.showEvidence, "Evidence"))
             Toggle("What to try", isOn: field(\.showSuggestion, "Suggestion"))
             Toggle("Only corners that lost time", isOn: field(\.onlyOpportunities, "Only Opportunities"))
-            Text("Each corner is read against \(reference). Choose the lap and the reference in Project ▸ Coaching….")
+            Text("Each corner is read against \(reference). Choose the lap and the reference in Video ▸ Coaching….")
                 .font(.caption).foregroundStyle(.secondary)
         }
         Section("Look") {

@@ -179,7 +179,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         expectTheEmptyLogbookButtons(clearOf: card, when)
     }
 
-    /// The empty Logbook's three buttons, New Track Day…, Add Files… and New Project, all in view
+    /// The empty Logbook's three buttons, New Track Day…, Add Files… and New Video, all in view
     /// beside the card.
     @MainActor
     private func expectTheEmptyLogbookButtons(clearOf card: XCUIElement, _ when: String) {

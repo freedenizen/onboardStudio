@@ -272,7 +272,7 @@ extension TrackRoadModelTests {
         #expect(offer(nil, nil) == nil && offer(Self.edges, Self.edges) == nil)
         #expect(offer(nil, Self.edges)?.change == .new && offer(Self.edges, other)?.change == .changed)
         let gone = try #require(offer(Self.edges, nil))
-        #expect(gone.change == .gone && gone.action == "Remove This Project's Edges")
+        #expect(gone.change == .gone && gone.action == "Remove This Video's Edges")
         #expect(offer(nil, Self.edges)?.action == "Use the Circuit's Edges")
         // Only the circuit's, never a course laid out on it.
         var runs = Self.settings(edges: nil)

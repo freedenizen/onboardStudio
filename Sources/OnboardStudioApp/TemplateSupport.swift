@@ -66,7 +66,7 @@ enum TemplateImport {
         }
         NotificationCenter.default.post(name: .templatesChanged, object: nil)
         let alert = NSAlert()
-        let whereToFind = "Start a project from it in the Templates window or with File ▸ New from Template."
+        let whereToFind = "Start a video from it in the Templates window or with File ▸ New from Template."
         let unreadable = failed.map { "“\($0)”" }.joined(separator: ", ")
         switch (added.count, failed.count) {
         case (_, 0):

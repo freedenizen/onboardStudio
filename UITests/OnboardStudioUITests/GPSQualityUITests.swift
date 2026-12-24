@@ -10,7 +10,7 @@ final class GPSQualityUITests: OnboardStudioUITestCase {
         // Two positions a second: fine for a lap time, too coarse for a brake point.
         addFixtureData()
         sidebarInput("racerender-basic").click()
-        menu("Project", "Show Import Report…")
+        menu("Video", "Show Import Report…")
         expectAttributeWindow()
         chooseScope("racerender-basic")
         let tab = app.radioButtons["Import"].exists ? app.radioButtons["Import"] : app.buttons["Import"]
@@ -63,7 +63,7 @@ final class GPSQualityUITests: OnboardStudioUITestCase {
         launch(extraArguments: ["-gpsThresholds", #""{\"goodRateHertz\":2,\"poorRateHertz\":1}""#])
         addFixtureData()
         sidebarInput("racerender-basic").click()
-        menu("Project", "Show Import Report…")
+        menu("Video", "Show Import Report…")
         expectAttributeWindow()
         chooseScope("racerender-basic")
         let tab = app.radioButtons["Import"].exists ? app.radioButtons["Import"] : app.buttons["Import"]

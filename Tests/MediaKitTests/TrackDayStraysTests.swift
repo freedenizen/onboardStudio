@@ -206,7 +206,7 @@ struct TrackDayStraysTests {
         #expect(made.clips.map(\.name) == ["test-3s.mp4"])
         // …and once it is on a day, it is not put on another.
         let again = TrackDayImport.place([stray], onto: day, into: logbook)
-        #expect(again.first?.line.hasSuffix("video already on the day") == true, "\(again.map(\.line))")
+        #expect(again.first?.line.hasSuffix("clip already on the day") == true, "\(again.map(\.line))")
 
         // Onto the chosen day, when that is the answer.
         let other = temporaryLogbook()

@@ -182,7 +182,7 @@ struct EditorCommands: Commands {
             // they stood beside the guide as if they were for the same reader.
             Menu("Developer Reference") {
                 Button("Scripting Reference") { HelpLinks.open(.scripting) }
-                Button("Project File Format") { HelpLinks.open(.projectFormat) }
+                Button("Onboard Studio Video File Format") { HelpLinks.open(.projectFormat) }
             }
             Divider()
             Button("Keyboard Shortcuts") { openWindow(id: "shortcuts") }
@@ -197,7 +197,7 @@ struct EditorCommands: Commands {
                 logbook?.showGettingStarted()
             }
             Divider()
-            Button("Open the Sample Project") { SampleProject.open() }.disabled(!SampleProject.isAvailable)
+            Button("Open the Sample Video") { SampleProject.open() }.disabled(!SampleProject.isAvailable)
             Divider()
             // Everything a bug report needs, in one file the user sends themselves (#152).
             Button("Export Diagnostics…") { DiagnosticsExport.run(editor: editor) }
@@ -220,9 +220,9 @@ struct EditorCommands: Commands {
                 .keyboardShortcut("a", modifiers: [.command, .shift], when: live)
                 .disabled(editor?.hasSelection != true)
         }
-        CommandMenu("Project") {
+        CommandMenu("Video") {
             Group {
-                Button("Add Video…") { editor?.addVideo() }.keyboardShortcut("i", modifiers: [.command], when: live)
+                Button("Add Clip…") { editor?.addVideo() }.keyboardShortcut("i", modifiers: [.command], when: live)
                 Button("Add Camera…") { editor?.addCamera() }.keyboardShortcut(
                     "i", modifiers: [.command, .shift], when: live)
                 Button("Add Data File…") { editor?.addData() }.keyboardShortcut(
@@ -230,7 +230,7 @@ struct EditorCommands: Commands {
                 Divider()
                 // The project's own inspector is what shows with nothing selected, which nothing
                 // else in the app says; this is the way to it from anywhere (#74, #118).
-                Button("Show Project Details") { editor?.showProjectInspector() }
+                Button("Show Video Details") { editor?.showProjectInspector() }
                     .keyboardShortcut("i", modifiers: [.command, .control], when: live)
                 Divider()
                 // The toolbar's name for the same menu (#668).
@@ -308,7 +308,7 @@ struct EditorCommands: Commands {
                 .disabled(editor?.selectedSegmentID == nil)
                 Divider()
                 // The panel's own name, as the inspector's button and the guide call it (#894).
-                Button("Synchronize with Video…") { editor?.showSyncWizard = true }.keyboardShortcut(
+                Button("Synchronize with Clip…") { editor?.showSyncWizard = true }.keyboardShortcut(
                     "y", modifiers: [.command], when: live)
             }
             .disabled(editor == nil)
@@ -347,12 +347,12 @@ struct EditorCommands: Commands {
                 Button("Stop Comparing Laps") { editor?.stopComparingLaps() }
                     .disabled(editor?.project.lapComparison == nil)
                 // ⌃⌘C: where the time went, in a window beside the document (#321). ⌘C copies, ⌥⌘C
-                // copies an object's style; ⌃⌘ is the pattern Show Project Details (⌃⌘I) set.
+                // copies an object's style; ⌃⌘ is the pattern Show Video Details (⌃⌘I) set.
                 Button("Coaching…") { CoachingWindow.open(openWindow) }
                     .keyboardShortcut("c", modifiers: [.command, .control], when: live)
                 Divider()
                 Button("Upload Video to YouTube…") {
-                    if let url = OpenPanels.chooseVideo() { editor?.uploadURL = url }
+                    if let url = OpenPanels.chooseVideo(title: "Upload Video to YouTube") { editor?.uploadURL = url }
                 }
             }
             .disabled(editor == nil)

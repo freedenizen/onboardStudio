@@ -4,7 +4,7 @@
 
 # Onboard Studio
 
-**Turn your onboard video and lap data into a finished track-day film.**
+**Turn your onboard clips and lap data into a finished track-day film.**
 
 A native Mac app that lays speedometers, track maps, g-force plots and lap timers over footage
 from your camera, driven by the data your logger recorded.
@@ -16,8 +16,8 @@ from your camera, driven by the data your logger recorded.
 </div>
 
 > [!NOTE]
-> **Beta.** Onboard Studio is not yet at 1.0, and some edges are still rough. A project saved by one
-> version opens in later ones and renders as it did, and the app never modifies your video or data
+> **Beta.** Onboard Studio is not yet at 1.0, and some edges are still rough. A video saved by one
+> version opens in later ones and renders as it did, and the app never modifies your clips or data
 > files. Found a bug? [Open an issue](https://github.com/freedenizen/onboardStudio/issues/new) and attach
 > what **Help ▸ Export Diagnostics…** saves (settings and a description of your files, no media).
 
@@ -38,12 +38,12 @@ from your camera, driven by the data your logger recorded.
   in **Track Edges…**. Replay, Coaching and the Track Map can draw the road at them.
 
 **Sync and data**
-- Syncs data to video automatically, from the clocks in the files or, when there are none, by
+- Syncs data to clips automatically, from the clocks in the files or, when there are none, by
   matching the picture's motion to the speed in the log; a manual panel nudges by frames.
-- Reads GoPro telemetry straight from the video, and logs from RaceChrono, RaceRender, Harry's
+- Reads GoPro telemetry straight from the clip, and logs from RaceChrono, RaceRender, Harry's
   LapTimer, TrackAddict, VBO, FIT, GPX, TCX, NMEA, DJI and plain CSV ([formats](docs/formats.md)).
 - Says what your channels mean once: pick the column behind Brake pressure, its unit and the unit
-  to show, for all projects or just this one. Nothing assumes how your logger names things.
+  to show, for all videos or just this one. Nothing assumes how your logger names things.
 - Knows 1,290 circuits: start/finish, sectors and corner names are found or placed once per track.
 
 **Overlays**
@@ -73,7 +73,7 @@ from your camera, driven by the data your logger recorded.
 
 **A Mac app**
 - Everything undoable, full keyboard control (J/K/L, I/O, nudging), VoiceOver labels.
-- Your project changes only when you save; unsaved edits survive a crash.
+- Your video changes only when you save; unsaved edits survive a crash.
 - Signed, notarized, and it keeps itself up to date.
 
 ## Screenshots
@@ -95,14 +95,14 @@ through **Onboard Studio ▸ Check for Updates…**
 - Optional: [ffmpeg](https://ffmpeg.org) (`brew install ffmpeg`) for video formats macOS cannot
   open itself (MTS, MKV, AVI).
 - Upgrading from **OverlayGen**, the app's former name: install the new DMG once. Your
-  `.overlayproj` projects, templates and settings carry over.
+  `.overlayproj` videos, templates and settings carry over.
 
 ## Getting started
 
 Onboard Studio opens on the **Logbook**. **New Track Day…**, add the day's logger files and camera
-clips, then choose a session: **New Project** makes a video of it, **Coach…** says where the time
+clips, then choose a session: **New Video** makes a video of it, **Coach…** says where the time
 went. The Logbook's **Getting Started** ticks these off as you go, and **Help ▸ Open the Sample
-Project** opens a project with video, data and overlays already set up.
+Video** opens a video with a clip, data and overlays already set up.
 
 The [User Guide](docs/user-guide.md) follows a track day round: bringing it in, making the video,
 being coached, seeing your progress and preparing for the next visit. Its
@@ -121,7 +121,7 @@ xcodegen generate && open OnboardStudio.xcodeproj
 ```
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), then [architecture](docs/architecture.md),
-[testing](docs/testing.md), the [project format](docs/project-format.md) and how it compares with
+[testing](docs/testing.md), the [video file format](docs/project-format.md) and how it compares with
 other tools in [landscape](docs/landscape.md). The app is at **v0.42.1**.
 
 ## License

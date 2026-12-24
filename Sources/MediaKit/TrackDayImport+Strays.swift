@@ -268,8 +268,8 @@ extension TrackDayImport {
                 notes.append(
                     "its clock said another day, and "
                         + (bare.isEmpty
-                            ? "every session of this day has its video already"
-                            : "\(bare.count) sessions of this day have no video"))
+                            ? "every session of this day has its clip already"
+                            : "\(bare.count) sessions of this day have no clip"))
             }
         } else if matched == nil, clip.hasGPS {
             // The day is settled by now, so the clip's own session is not asked about again.

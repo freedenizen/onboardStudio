@@ -21,12 +21,12 @@ extension EditorModel {
         let urls = OpenPanels.chooseVideos()
         guard !urls.isEmpty else { return }
         let references = urls.map { VideoClip(source: MediaReference.make(for: $0, relativeTo: fileURL)) }
-        updateInput(inputID, name: "Add Clips") { input in
+        updateInput(inputID, name: "Add Files to Clip") { input in
             guard case .video(var settings) = input.kind else { return }
             settings.clips.append(contentsOf: references)
             input.kind = .video(settings)
         }
-        statusMessage = "Added \(urls.count) clip\(urls.count == 1 ? "" : "s") to the sequence."
+        statusMessage = "Added \(urls.count) file\(urls.count == 1 ? "" : "s") to the clip."
     }
 
     /// Appends the camera's following chapter files, if any exist next to the first file.
@@ -48,7 +48,7 @@ extension EditorModel {
     }
 
     func removeClip(_ index: Int, from inputID: InputID) {
-        updateInput(inputID, name: "Remove Clip") { input in
+        updateInput(inputID, name: "Remove File from Clip") { input in
             guard case .video(var settings) = input.kind, settings.clips.indices.contains(index) else { return }
             settings.clips.remove(at: index)
             input.kind = .video(settings)
@@ -58,7 +58,7 @@ extension EditorModel {
     /// Moves a clip up (−1) or down (+1) in the sequence. Index 0 is the first clip after the
     /// input's own file; moving it up swaps it with that file.
     func moveClip(_ index: Int, by delta: Int, in inputID: InputID) {
-        updateInput(inputID, name: "Reorder Clips") { input in
+        updateInput(inputID, name: "Reorder Files") { input in
             guard case .video(var settings) = input.kind else { return }
             let target = index + delta
             if index == 0, target < 0 {
@@ -97,13 +97,13 @@ extension EditorModel {
     /// Places a video input so it starts exactly when the previous video input ends.
     func chainAfterPreviousVideo(_ inputID: InputID) {
         guard let previous = previousVideo(before: inputID), let end = end(of: previous) else {
-            statusMessage = "There is no earlier video to follow."
+            statusMessage = "There is no earlier clip to follow."
             return
         }
-        setOffset(of: inputID, to: end, name: "Chain After Previous Video")
+        setOffset(of: inputID, to: end, name: "Chain After Previous Clip")
     }
 
-    func setOffset(of inputID: InputID, to seconds: Double, name: String = "Move Video") {
+    func setOffset(of inputID: InputID, to seconds: Double, name: String = "Move Clip") {
         let value = (max(0, seconds) * 1000).rounded() / 1000
         updateInput(inputID, name: name) { $0.sync.offsetInProject = value }
     }
@@ -139,8 +139,8 @@ extension EditorModel {
         let withoutData = objectsWithoutData
         var steps = [
             GettingStartedStep(
-                title: "Add a video", done: hasVideo,
-                detail: "A GoPro, dash cam or phone clip. Chapters of one recording are joined automatically.",
+                title: "Add a clip", done: hasVideo,
+                detail: "From a GoPro, dash cam or phone. Chapters of one recording are joined automatically.",
                 action: .addVideo),
             GettingStartedStep(
                 title: "Add the data", done: hasData,
@@ -149,7 +149,7 @@ extension EditorModel {
                     : "A RaceChrono export, GPX, FIT, CSV or the camera's own log.",
                 action: gopro?.hasGPMF == true && !hasData ? .useEmbedded : .addData),
             GettingStartedStep(
-                title: "Line the data up with the video", done: project.isDataLinedUpWithVideo,
+                title: "Line the data up with the clip", done: project.isDataLinedUpWithVideo,
                 detail: "Timestamps do it automatically for most files; otherwise Auto-Sync by Motion or the wizard.",
                 action: .sync),
             GettingStartedStep(
@@ -286,7 +286,7 @@ extension EditorModel {
     func trimHead(of inputID: InputID, toProjectTime time: Double) {
         guard let video = project.input(inputID), case .video = video.kind else { return }
         let sync = VideoTrimming.headTrimmed(video.sync, toProjectTime: time)
-        updateInput(inputID, name: "Trim Video Start") { $0.sync = sync }
+        updateInput(inputID, name: "Trim Clip Start") { $0.sync = sync }
     }
 
     /// Ends a video at project time `time` by setting its trim end (in file seconds).
@@ -294,7 +294,7 @@ extension EditorModel {
         guard let video = project.input(inputID), case .video(let settings) = video.kind else { return }
         let end = VideoTrimming.tailTrimmed(
             video.sync, trim: settings.trim, toProjectTime: time, fullDuration: loaded?.mediaInfo[inputID]?.duration)
-        updateInput(inputID, name: "Trim Video End") { input in
+        updateInput(inputID, name: "Trim Clip End") { input in
             guard case .video(var s) = input.kind else { return }
             s.trim.end = end
             input.kind = .video(s)
@@ -400,7 +400,7 @@ extension EditorModel {
     /// two that can disagree.
     func trimStartToPlayhead() {
         guard let input = selectedTrimmableVideo else {
-            statusMessage = "Select a video or data file on the timeline to trim it."
+            statusMessage = "Select a clip or data file on the timeline to trim it."
             return
         }
         let time = currentTime
@@ -419,7 +419,7 @@ extension EditorModel {
     /// Drops everything after the playhead, as Resolve's Trim End does.
     func trimEndToPlayhead() {
         guard let input = selectedTrimmableVideo else {
-            statusMessage = "Select a video or data file on the timeline to trim it."
+            statusMessage = "Select a clip or data file on the timeline to trim it."
             return
         }
         let time = currentTime

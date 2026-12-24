@@ -229,7 +229,7 @@ The video, read on request and kept per file.
   `TelemetrySession.pictureSamples`, and a corner with a car ahead in half its pictures and two in
   a row gets `.inPicture` evidence on the same per-corner suggestions as the telemetry and another
   car's log. They wait for the driver.
-- The Coaching window offers **Find Traffic in Video** in a bar under the coaching while any of the
+- The Coaching window offers **Find Traffic in Clips** in a bar under the coaching while any of the
   session's video is unread, with progress and Stop; the reading runs in `TrafficVideoJobs`, apart
   from the window. `onboard traffic` reads clips on their own; `onboard coach --detect-traffic`
   reads a project's.

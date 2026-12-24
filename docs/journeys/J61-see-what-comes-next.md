@@ -1,16 +1,16 @@
-# J61 See what comes next in a new project
-*Source: #451 — a new project with a video and a data file in it showed the picture with nothing
+# J61 See what comes next in a new video
+*Source: #451 — a new video with a clip and a data file in it showed the picture with nothing
 drawn on it, and nothing on screen said gauges came next. The checklist that did was the last
-section of the project's inspector, below the fold, and gave way to the new file's inspector as
+section of the video's inspector, below the fold, and gave way to the new file's inspector as
 soon as the file was added.*
 
-1. **File ▸ New**, and add a video: a bar above the preview says *Next step: Add the data*, what
+1. **File ▸ New**, and add a clip: a bar above the preview says *Next step: Add the data*, what
    that means, and **Add Data File…**.
-2. Each step done moves it on — the data lined up with the video, gauges (**Apply the Classic Dash
-   Template**), then Export, ticked once a video has been exported. The project remembers the
+2. Each step done moves it on — the data lined up with the clip, gauges (**Apply the Classic Dash
+   Template**), then Export, ticked once the video has been exported. The video remembers the
    export, with no step in Undo: saved and opened again, it does not ask for the export (#793).
 3. **Show All Steps** clears the selection and shows the whole **Getting Started** checklist, now
-   first in the project's inspector.
+   first in the video's inspector.
 4. The bar's ✕ hides it and the checklist; **Help ▸ Show Getting Started** brings them back.
 5. **Gauges with nothing to draw** (#658, #755): a template's tachometer, gear and G plot on a data
    file that has no such channel make the next step *Give 3 gauges their data*. When the file has

@@ -11,7 +11,7 @@ struct LogbookOpenRequest {
     var then: Then?
 }
 
-/// Hands a session to the next editor that appears (New Project).
+/// Hands a session to the next editor that appears (New Video).
 @MainActor
 final class PendingLogbookOpen {
     static let shared = PendingLogbookOpen()

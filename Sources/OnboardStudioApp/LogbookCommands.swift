@@ -135,24 +135,24 @@ private struct SessionMenuItems: View {
 
     var body: some View {
         // ⇧⌘N, as Music makes a playlist from the songs selected.
-        Button("New Project from Session") { act { logbook?.newProject($0, LogbookModel.lastTemplate()) } }
+        Button("New Video from Session") { act { logbook?.newProject($0, LogbookModel.lastTemplate()) } }
             .keyboardShortcut("n", modifiers: [.command, .shift])
             .disabled(session == nil)
-        Menu("New Project from Session with Template") {
-            Button("Blank Project") { act { logbook?.newProject($0, nil) } }
+        Menu("New Video from Session with Template") {
+            Button("Blank Video") { act { logbook?.newProject($0, nil) } }
             Divider()
             ForEach(LogbookModel.templates(), id: \.name) { template in
                 Button(template.name) { act { logbook?.newProject($0, template) } }
             }
         }
         .disabled(session == nil)
-        Button("Add to Current Project") { act { logbook?.addToProject($0) } }
+        Button("Add to Current Video") { act { logbook?.addToProject($0) } }
             .disabled(session == nil || logbook?.hasProject != true)
         // A session's second logger in the project in front, lined up with its first (#865): where
         // the new-user review looked for it before the file's inspector.
         LineUpMenu(editor: editor, dataID: editor?.selectedInputID)
         Divider()
-        // ⌃⌘C, the key of Project ▸ Coaching…: each window's own item holds it while it is in front.
+        // ⌃⌘C, the key of Video ▸ Coaching…: each window's own item holds it while it is in front.
         Button("Coach…") { act { logbook?.coach($0) } }
             .keyboardShortcut("c", modifiers: [.command, .control], when: logbook != nil)
             .disabled(session == nil)

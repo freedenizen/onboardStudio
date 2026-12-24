@@ -247,14 +247,14 @@ struct TrackDayImportTests {
         #expect(owner?.id == session.id && clip.sessionID == session.id && clip.matchedBy == .onlySessionWithoutClip)
         #expect(
             report.line.contains(
-                "its clock said another day, so it goes with the one session of this day that had no video"),
+                "its clock said another day, so it goes with the one session of this day that had no clip"),
             Comment(rawValue: report.line))
         let kept = try #require(logbook.day(id: day.id))
         #expect(kept.clips.count == 1 && kept.clips[0].name == "test-3s.mp4")
         #expect(logbook.entries().count == 1, "a clip without GPS is not a session")
         // Again: already on the day.
         let again = await TrackDayImport.run([Self.fixtures.appending(path: "test-3s.mp4")], into: logbook, day: day)
-        #expect(again.first?.line.contains("video already on the day; not lined up with it yet") == true)
+        #expect(again.first?.line.contains("clip already on the day; not lined up with it yet") == true)
         #expect(logbook.day(id: day.id)?.clips.count == 1)
         // A second recording: the session has its video, so this one is left to assign.
         let second = await TrackDayImport.run(
@@ -262,12 +262,12 @@ struct TrackDayImportTests {
         #expect(logbook.day(id: day.id)?.clips.last.map { $0.sessionID == nil && $0.matchedBy == nil } == true)
         #expect(
             second.first?.line.hasSuffix(
-                "its clock said another day, and every session of this day has its video already; assign it under "
+                "its clock said another day, and every session of this day has its clip already; assign it under "
                     + "Clips on the day") == true, "\(second.map(\.line))")
         #expect(logbook.entries().count == 1)
     }
 
-    /// The lookup behind "video already on the day" (#653). In the release build it handed back a
+    /// The lookup behind "clip already on the day" (#653). In the release build it handed back a
     /// record copied from memory already freed, and the app crashed whenever a folder that was in
     /// the logbook was added again. A debug build never did, so this states what it must return —
     /// the stored record, whole — for a build that is run optimised to be held to.

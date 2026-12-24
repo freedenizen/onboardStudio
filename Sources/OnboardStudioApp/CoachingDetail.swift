@@ -33,7 +33,7 @@ struct CornerDetailView: View {
                     Spacer()
                     if let compareInVideo {
                         Button("Compare in Video", action: compareInVideo)
-                            .help("Lay the project out with both laps' pictures over this corner")
+                            .help("Lay the video out with both laps' pictures over this corner")
                             .accessibilityIdentifier("coaching.compareInVideo")
                     }
                 }

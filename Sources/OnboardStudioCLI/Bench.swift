@@ -9,22 +9,22 @@ struct Bench: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Measure the render pipeline: overlay drawing per frame, export throughput, memory.")
 
-    @Option(name: .long, help: "Project package to benchmark (default: the test fixture slice).")
+    @Option(name: .long, help: "The .onboardproj package to benchmark (default: the test fixture slice).")
     var project: String?
 
     @Option(name: .long, help: "Frames to draw for the overlay timing.")
     var frames: Int = 300
 
-    @Option(name: .long, help: "Output size for the overlay timing as WxH (default: the project's).")
+    @Option(name: .long, help: "Output size for the overlay timing as WxH (default: the video's).")
     var size: String?
 
-    @Flag(name: .long, help: "Also run a real export of the project and report its speed relative to real time.")
+    @Flag(name: .long, help: "Also run a real export of the video and report its speed relative to real time.")
     var export = false
 
     @Option(name: .long, help: "Export codec (h264 or hevc) with --export.")
     var codec: ExportSettings.VideoCodec = .hevc
 
-    @Option(name: .long, help: "Seconds of the project to export with --export (default: everything).")
+    @Option(name: .long, help: "Seconds of the video to export with --export (default: everything).")
     var seconds: Double?
 
     @Flag(name: .long, help: "Print the results as JSON.")

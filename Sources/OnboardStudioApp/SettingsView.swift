@@ -33,7 +33,7 @@ struct SettingsView: View {
         Form {
             Section("Export") {
                 Picker("Default preset", selection: $defaultExportPreset) {
-                    Text("Project size").tag("project")
+                    Text("Video size").tag("project")
                     ForEach(ExportSettings.namedPresets, id: \.key) { Text($0.name).tag($0.key) }
                 }
             }
@@ -45,7 +45,7 @@ struct SettingsView: View {
                 Text(
                     "Automatic shows speed in the unit the data file recorded it in, or in your region's "
                         + "when the file records metres per second, as RaceChrono's do. The Logbook, "
-                        + "Coaching and Replay use your region's. A project, and any single object, can "
+                        + "Coaching and Replay use your region's. A video, and any single object, can "
                         + "still choose its own."
                 )
                 .font(.caption).foregroundStyle(.secondary)
@@ -75,7 +75,7 @@ struct SettingsView: View {
                 Text(
                     "Set once and every later import follows: which column of your files supplies "
                         + "each attribute, the unit its numbers are in, and the unit every object "
-                        + "shows it in. A project, an input or a single object can still differ."
+                        + "shows it in. A video, an input or a single object can still differ."
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }
@@ -88,7 +88,7 @@ struct SettingsView: View {
                 }
                 Text(
                     "Pixels of the exported frame, so the step is the same in a 1080p and a 4K "
-                        + "project. Hold ⇧ for ten times the step. With nothing selected, the "
+                        + "video. Hold ⇧ for ten times the step. With nothing selected, the "
                         + "arrows step the playhead; , and . always do."
                 )
                 .font(.caption).foregroundStyle(.secondary)
@@ -117,7 +117,7 @@ struct SettingsView: View {
             }
             Section("Logbook") {
                 Toggle("Open the Logbook at launch", isOn: $openLogbookAtLaunch)
-                Toggle("Enter data files in the logbook when they are added to a project", isOn: $logbookAutoAdd)
+                Toggle("Enter data files in the logbook when they are added to a video", isOn: $logbookAutoAdd)
                 Text(
                     "The logbook keeps every session the app reads: where and when, the car, every lap. "
                         + "Window ▸ Logbook."

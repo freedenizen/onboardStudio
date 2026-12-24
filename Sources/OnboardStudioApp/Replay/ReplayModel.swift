@@ -134,7 +134,7 @@ struct ReplayHUD: Equatable {
         kind = .frontProject
         reset()
         guard let editor, let input = editor.lapInput, let session = editor.sessions[input.id] else {
-            problem = editor == nil ? nil : "The project has no data file with laps."
+            problem = editor == nil ? nil : "The video has no data file with laps."
             return
         }
         var groups = [

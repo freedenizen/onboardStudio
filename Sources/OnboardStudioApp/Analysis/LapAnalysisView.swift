@@ -24,7 +24,7 @@ struct LapAnalysisView: View {
             ContentUnavailableView(
                 "No Laps to Analyse", systemImage: "chart.xyaxis.line",
                 description: Text(
-                    "Select a session in the Logbook and choose Analyse Laps…, or open a project with laps and choose "
+                    "Select a session in the Logbook and choose Analyse Laps…, or open a video with laps and choose "
                         + "Window ▸ Analysis, to lay its laps over each other."))
         } else if let problem = model.problem {
             ContentUnavailableView(

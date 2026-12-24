@@ -18,10 +18,10 @@ circuit has it. The driver wanted a circuit's turns to match its published map.*
    with it selected. **Edit ▸ Undo** takes back each add, move and removal while the sheet is open.
 5. **Done**. From now on the list is the circuit's turns: every session there is measured at them —
    apex speed, time through it, brake point — and nowhere else, so a kink one lap happens to find
-   is not a turn. Coaching, Trends, goals and a new project's track map use them.
+   is not a turn. Coaching, Trends, goals and a new video's track map use them.
 6. **Edit ▸ Undo Name Turns** puts the turns back as they were, found on the laps again.
 
-7. On a project's track map the turns' numbers stand beside the line, apart from each other, even
+7. On a video's track map the turns' numbers stand beside the line, apart from each other, even
    for two turns close together (#819).
 
 Tests: `TurnSettingUITests.testATurnAddedAndMovedOnTheMapIsKeptUntilUndone`. Model:

@@ -25,7 +25,7 @@ final class StabilisationUITests: OnboardStudioUITestCase {
             "Neither a way to run Gyroflow nor how to install it")
 
         // One undo step per choice.
-        menu("Edit", "Undo Stabilise Video")
+        menu("Edit", "Undo Stabilise Clip")
         XCTAssertTrue(text(containing: "no camera motion record").waitForExistence(timeout: Self.timeout))
     }
 

@@ -12,7 +12,7 @@
 			<key>CFBundleTypeIconFile</key>
 			<string>DocumentIcon</string>
 			<key>CFBundleTypeName</key>
-			<string>Onboard Studio Project</string>
+			<string>Onboard Studio Video</string>
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>LSHandlerRank</key>
@@ -78,7 +78,7 @@
 				<string>public.composite-content</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Onboard Studio Project</string>
+			<string>Onboard Studio Video</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.freedenizen.onboardstudio.project</string>
 			<key>UTTypeTagSpecification</key>
@@ -170,7 +170,7 @@
 				<string>public.composite-content</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>OverlayGen Project</string>
+			<string>OverlayGen Video</string>
 			<key>UTTypeIdentifier</key>
 			<string>com.freedenizen.overlaygen.project</string>
 			<key>UTTypeTagSpecification</key>

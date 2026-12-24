@@ -79,9 +79,9 @@ extension InputPlanning {
     public static func alreadyHas(_ url: URL, as label: String?) -> String {
         let name = url.lastPathComponent
         guard let label, !label.isEmpty, label != url.deletingPathExtension().lastPathComponent else {
-            return "The project already has \(name); nothing was added."
+            return "The video already has \(name); nothing was added."
         }
-        return "The project already has \(name), as “\(label)”; nothing was added."
+        return "The video already has \(name), as “\(label)”; nothing was added."
     }
 }
 

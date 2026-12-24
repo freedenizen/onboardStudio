@@ -1,9 +1,9 @@
 # J80 Line up a second logger by what both recorded
 *Source: #562 — an ECU or CAN logger's CSV has RPM, throttle, pressures and temperatures but no
-GPS, and its clock seldom agrees with the GPS logger's; video lines up by motion, but a second data
+GPS, and its clock seldom agrees with the GPS logger's; clips line up by motion, but a second data
 file only by its timestamps or by hand, so its channels drifted against the lap.*
 
-1. Add the GPS logger's file to a project, then the second logger's. The project asks whose the
+1. Add the GPS logger's file to a video, then the second logger's. The video asks whose the
    second file is: answer **This Session**, and the logbook keeps it with the drive it shares
    (J84, #841).
 2. Select the second file. Its **Synchronization** gains **Line Up with *first file***, a menu of the

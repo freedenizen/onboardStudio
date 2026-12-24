@@ -76,14 +76,14 @@ struct AttributeMappingWindow: View {
     private var sidebar: some View {
         List(selection: scopeSelection) {
             Section("Applies to") {
-                Label("All projects", systemImage: "globe")
+                Label("All videos", systemImage: "globe")
                     .tag(AttributeMappingScope.global)
                     .help("The mapping every later import follows, kept in Settings")
                     .accessibilityIdentifier("attributes.scope.global")
                 if active.editor != nil {
-                    Label("This project", systemImage: "doc")
+                    Label("This video", systemImage: "doc")
                         .tag(AttributeMappingScope.project)
-                        .help("Where this project differs from all projects")
+                        .help("Where this video differs from all videos")
                         .accessibilityIdentifier("attributes.scope.project")
                 }
             }
@@ -92,7 +92,7 @@ struct AttributeMappingWindow: View {
                     ForEach(dataInputs, id: \.id) { input in
                         Label(input.label, systemImage: "waveform.path.ecg")
                             .tag(AttributeMappingScope.input(input.id))
-                            .help("Where this file differs from the project, when it is the exception")
+                            .help("Where this file differs from the video, when it is the exception")
                             .accessibilityIdentifier("attributes.scope.input.\(input.label)")
                     }
                 }
@@ -114,7 +114,7 @@ struct AttributeMappingWindow: View {
             } else {
                 noDataFile(
                     "The import report says what became of each column of a data file. Add one to this "
-                        + "project to see it.")
+                        + "video to see it.")
             }
         case .attributes:
             AttributeMappingGrid(

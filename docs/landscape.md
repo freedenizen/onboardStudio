@@ -216,7 +216,7 @@ Originally ranked by breadth of evidence, not by effort. Where each item stands 
    places is saved as a track definition for next time (v0.21.0).
 5. **Batch export, one file per lap** — *Every lap, one file each* in the Export sheet and
    `onboard render --laps each` (#150, v0.25.0).
-6. **Lap-vs-lap video comparison** — Project ▸ Compare Laps: two laps' pictures side by side, the
+6. **Lap-vs-lap video comparison** — Video ▸ Compare Laps: two laps' pictures side by side, the
    compared one retimed by the fraction of the lap so corners arrive together, across sessions too
    (#154, v0.26.0).
 7. **Projected lap time** — the Timer's *Projected lap* and the `projectedLap` channel: the compared

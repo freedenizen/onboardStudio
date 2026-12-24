@@ -15,7 +15,7 @@ not be measured, though Mapbox and MapTiler let a driver measure on their satell
 5. The card says *Track edges measured from the aerial photo* and how many stretches there are to check. Replay draws
    its road at them, over the plain ground: the toolbar's **Aerial Photo** is dimmed, and its help tag says why.
 6. Open **Track Edges…** again: the picture has gone, and is asked for once more if you want it.
-7. **Export Track Definition…** on a project driven there leaves the edges out, and says so.
+7. **Export Track Definition…** on a video driven there leaves the edges out, and says so.
 
 Tests: `SatellitePictureUITests.testEdgesAreMeasuredOnAPictureThatIsNotKept`. Model: `MeasuringSourceTests`,
 `MeasuringPictureTests`, `MeasuringPictureOnDiskTests`, `AerialPhotoPlanMeasuringTests`, `MeasuringLapsTests`, `TrackLibraryBundleTests`.

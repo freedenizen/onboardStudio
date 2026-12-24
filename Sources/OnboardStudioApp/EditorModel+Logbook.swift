@@ -137,7 +137,7 @@ extension EditorModel {
         suggested.driver = entry.driver
         let (details, filled) = project.details.fillingBlanks(from: suggested)
         guard !filled.isEmpty else { return }
-        edit("Fill In Project Details") { $0.details = details }
+        edit("Fill In Video Details") { $0.details = details }
     }
 
     /// Where a data input's file is: the compiler's answer when it has one, else the reference

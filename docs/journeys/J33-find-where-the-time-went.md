@@ -2,7 +2,7 @@
 *Source: #321, #322 — every coaching product surveyed ranks the corners by time lost and says what to
 change; the app showed sector deltas and left the rest to the driver.*
 
-1. **Project ▸ Coaching…** (⌃⌘C), then **All Corners** in the toolbar (the window opens on the
+1. **Video ▸ Coaching…** (⌃⌘C), then **All Corners** in the toolbar (the window opens on the
    walkthrough, J57, until All Corners was used last). It reads the lap at the playhead against
    the session's best lap. The headline says how far behind it finished and how the two were
    lined up.
@@ -19,9 +19,9 @@ change; the app showed sector deltas and left the rest to the driver.*
    the two lines through the corner with brake points and slowest points marked. At a circuit whose
    edges are known the lines lie on the road between them, dashed where an edge is still to be checked,
    and the line below says how far they can be trusted (#918).
-5. **Compare in Video** lays the project out with both laps' pictures over that corner, the
+5. **Compare in Video** lays the video out with both laps' pictures over that corner, the
    export range set to it; **Undo Compare Laps** puts the layout back.
-6. **Undo** steps back through the lap and reference choices; both are saved with the project.
+6. **Undo** steps back through the lap and reference choices; both are saved with the video.
 
 Tests: `CoachingUITests.testTheCoachingWindowRanksCornersAndShowsThem`,
 `TrackEdgesUITests.testCoachingDrawsACornerOnTheRoadUntilTheEdgesAreRemoved`. Model: `CornerPictureTests`,

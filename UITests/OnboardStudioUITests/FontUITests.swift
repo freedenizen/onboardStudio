@@ -16,7 +16,7 @@ final class FontUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarObject("Timer").waitForExistence(timeout: Self.timeout))
         // A new object follows the project, and says which font that is.
         let family = app.popUpButtons["object.font.family"]
-        expect(family, toRead: "Project Font (Futura Bold)")
+        expect(family, toRead: "Video Font (Futura Bold)")
         XCTAssertTrue(app.sliders["object.font.size"].exists, "No text size for a timer")
 
         // Its own font keeps the face it had where the family has it; then a lighter face.
@@ -30,7 +30,7 @@ final class FontUITests: OnboardStudioUITestCase {
         app.typeKey("z", modifierFlags: .command)
         expect(face, toRead: "Bold")
         app.typeKey("z", modifierFlags: .command)
-        expect(family, toRead: "Project Font (Futura Bold)")
+        expect(family, toRead: "Video Font (Futura Bold)")
         XCTAssertFalse(face.exists, "The typeface belongs to a chosen font")
     }
 

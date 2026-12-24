@@ -12,7 +12,7 @@ could now be read, or where.*
    a damaged file — say nothing of the day again (#793).
 3. **Show Trends** opens the Logbook on that circuit's Trends, the circuit chosen in the sidebar.
    After a first single session somewhere, or files from more than one circuit, the button is
-   **Show Season**. From a project, the button opens the Logbook window too.
+   **Show Season**. From a video, the button opens the Logbook window too.
 
 Tests: `ImportProgressUITests.testASecondSessionLeadsToTheCircuitsTrends`,
 `ImportProgressUITests.testAFirstVisitLeadsToTheSeason`. Model: `ImportProgressTests`.

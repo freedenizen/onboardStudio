@@ -22,7 +22,7 @@ extension EditorModel {
         applyTemplate(at: url)
     }
 
-    /// Project ▸ Save as Template… — a sheet with the name and a picture of what is saved (#44).
+    /// Video ▸ Save as Template… — a sheet with the name and a picture of what is saved (#44).
     func saveAsTemplate() { showSaveTemplate = true }
 
     /// Saves this project's layout to the library as `name`, replacing a template of that name.
@@ -31,7 +31,7 @@ extension EditorModel {
             let entry = try TemplateLibrary.app.save(ProjectTemplate(name: name, project: project), name: name)
             NotificationCenter.default.post(name: .templatesChanged, object: nil)
             statusMessage =
-                "Saved the template “\(entry.name)”. Start a project from it in the Templates window or with "
+                "Saved the template “\(entry.name)”. Start a video from it in the Templates window or with "
                 + "File ▸ New from Template."
         } catch let error as TemplateLibraryError {
             errorMessage = error.description
@@ -83,7 +83,7 @@ extension EditorModel {
         let url = loaded?.mediaURLs[video.id] ?? location.resolve(video.source)
         let videoSync = video.sync
         let duration = info.duration
-        statusMessage = "Analysing video motion…"
+        statusMessage = "Analysing the clip's motion…"
         motionSyncProgress = 0
         motionSyncTask = Task {
             defer {
@@ -101,7 +101,7 @@ extension EditorModel {
                 }.value
                 motionSyncProgress = nil
                 guard let place, let suggestion = place.match else {
-                    errorMessage = "No motion pattern in the video matched the data."
+                    errorMessage = "No motion pattern in the clip matched the data."
                     return
                 }
                 // What the clocks and the Logbook say decides how sure the sentence is (#860).
@@ -191,9 +191,9 @@ extension EditorModel {
         // doubt, not the clock (#860).
         let conclusion =
             gap.videoClock == TimestampSync.goProGPSClock
-            ? "so this file was probably recorded at another time than the video"
+            ? "so this file was probably recorded at another time than the clip"
             : "so the camera's clock is probably wrong"
-        return "The video's \(gap.videoClock) puts it \(distance) \(side), \(conclusion)."
+        return "The clip's \(gap.videoClock) puts it \(distance) \(side), \(conclusion)."
     }
 
     /// When the clocks would put `dataID` where the video never reaches, says so and matches the
@@ -203,13 +203,13 @@ extension EditorModel {
         motionSync(dataID, partOfAdding: true)
         statusMessage =
             explanation
-            + (motionSyncTask == nil ? " Use Synchronize with Video… to line it up." : " Syncing by motion instead…")
+            + (motionSyncTask == nil ? " Use Synchronize with Clip… to line it up." : " Syncing by motion instead…")
     }
 
     /// Applies the timestamp-based sync to a data input.
     func autoSync(_ dataID: InputID) {
         guard let suggestion = suggestedSync(for: dataID) else {
-            errorMessage = "Timestamps are missing: the data file or the video has no usable clock."
+            errorMessage = "Timestamps are missing: the data file or the clip has no usable clock."
             return
         }
         updateInput(dataID, name: "Auto-Sync from Timestamps") { $0.sync = suggestion.sync }
@@ -221,7 +221,7 @@ extension EditorModel {
         guard let input = project.input(id) else { return }
         let url: URL? =
             switch input.kind {
-            case .video, .audio: OpenPanels.chooseVideo()
+            case .video, .audio: OpenPanels.chooseVideo(title: "Relink")
             case .image: OpenPanels.chooseImage()
             case .data: OpenPanels.chooseData()
             }

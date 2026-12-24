@@ -10,14 +10,14 @@ circuit, car or year, with the numbers a driver asks about, and a way from any r
 2. Type in the search field to narrow by circuit, car, driver, notes, tags or file name; pick a
    circuit, car or year in the sidebar to narrow to it.
 3. Select a session: the third column shows its numbers, every lap with the best marked, the
-   notes, the projects made from it and where the file is. Drag its edge to widen it: the toolbar
-   follows, the list's buttons over the list and **New Project** and the search over the session
+   notes, the videos made from it and where the file is. Drag its edge to widen it: the toolbar
+   follows, the list's buttons over the list and **New Video** and the search over the session
    (#503). It stays beside **Trends** and the **Season**, and says **No Session Selected** when
    there is none.
-4. **Open as Project** starts a new project with the session's data file, called after the
+4. **New Video** starts a new video with the session's data file, called after the
    session and the time it began — *Sonoma Raceway, Sep 22, 2026, 3.15 PM*, so two sessions of a
    day are told apart (#759) — until it is saved (#481); **Add to Current
-   Project** adds it to the project in front. **Show in Finder** and **Remove from Logbook…**
+   Video** adds it to the video in front. **Show in Finder** and **Remove from Logbook…**
    (the file is not touched).
 5. **Add Track Day…** in the toolbar, or files and folders dropped on the window, enter more.
 

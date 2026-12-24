@@ -59,10 +59,10 @@ final class EditorModel {
     /// Data files waiting for the user to say whose they are; the sheet is open while this is set
     /// (#841).
     var whoseFileRequest: WhoseFileRequest?
-    /// Project ▸ Export Coaching Debrief… is open (#327).
+    /// Video ▸ Export Coaching Debrief… is open (#327).
     var showDebrief = false
     var showSaveTemplate = false
-    /// Project ▸ Compare Laps… is open (#154).
+    /// Video ▸ Compare Laps… is open (#154).
     var showCompareLaps = false
     /// A scratch range marked with I and O (#230): shown on the ruler and offered by the export
     /// sheet. Not saved with the project, as a selection is not.
@@ -420,7 +420,7 @@ extension EditorModel {
 
     func addVideo() {
         let urls = OpenPanels.chooseVideos(
-            title: "Add Video", message: "Chapters of one recording are joined into one video.")
+            title: "Add Clip", message: "Chapters of one recording are joined into one clip.")
         guard !urls.isEmpty else { return }
         addVideos(at: CameraChapters.completing(urls))
     }

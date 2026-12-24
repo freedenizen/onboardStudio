@@ -3,7 +3,7 @@ import SwiftUI
 import TelemetryKit
 
 extension EditorModel {
-    /// Project ▸ Coaching… ▸ Make a Plan: the top opportunities as experiments (#330).
+    /// Video ▸ Coaching… ▸ Make a Plan: the top opportunities as experiments (#330).
     func makePlan(from analysis: CoachingAnalysis, lapNumber: Int, for input: Input) {
         let plan = NextSessionPlan.suggested(from: analysis, lapNumber: lapNumber)
         edit("Make Plan") { $0.plan = plan }
@@ -83,7 +83,7 @@ struct NextSessionPlanView: View {
                 experiments(plan)
             } else {
                 Text(
-                    "Three things to try next time, written from the opportunities, kept with the project and "
+                    "Three things to try next time, written from the opportunities, kept with the video and "
                         + "remembered for the circuit."
                 )
                 .foregroundStyle(.secondary)
@@ -146,7 +146,7 @@ struct NextSessionPlanView: View {
         if let name = editor.planCircuitName(for: input) {
             parts.append("remembered for \(name)")
         } else {
-            parts.append("kept with the project; no circuit recognised to remember it for")
+            parts.append("kept with the video; no circuit recognised to remember it for")
         }
         return parts.joined(separator: " · ")
     }

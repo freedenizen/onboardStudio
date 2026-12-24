@@ -14,7 +14,7 @@ final class DebriefUITests: OnboardStudioUITestCase {
         let folder = Self.exportDirectory
         let before = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
 
-        menu("Project", "Export Coaching Debrief…")
+        menu("Video", "Export Coaching Debrief…")
         let export = app.buttons["debrief.export"]
         XCTAssertTrue(export.waitForExistence(timeout: Self.timeout), "No debrief sheet")
         // The sheet lists what it will write once the laps are read: the cards at least.

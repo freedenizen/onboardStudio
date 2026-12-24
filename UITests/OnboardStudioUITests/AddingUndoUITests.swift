@@ -10,7 +10,7 @@ extension TemplateUITests {
         launch()
         testing("Add Fixture Data (RaceChrono)")
         XCTAssertTrue(sidebarInput("racechrono-v3").waitForExistence(timeout: Self.timeout), "Data not listed")
-        menu("Project", "Show Project Details")
+        menu("Video", "Show Video Details")
         let track = app.textFields["details.track"]
         XCTAssertTrue(track.waitForExistence(timeout: Self.timeout), "No Details section")
         // Filled in once the file had loaded: a follow-up of adding it.
@@ -25,7 +25,7 @@ extension TemplateUITests {
 
         menu("Edit", "Redo Add Data")
         XCTAssertTrue(sidebarInput("racechrono-v3").waitForExistence(timeout: Self.timeout), "Redo left the file out")
-        menu("Project", "Show Project Details")
+        menu("Video", "Show Video Details")
         expect(app.textFields["details.track"], toRead: "Test Circuit")
         let titles = undoRedoTitles()
         XCTAssertEqual(titles.undo, "Undo Add Data")
@@ -41,7 +41,7 @@ extension TemplateUITests {
         testing("More Fixtures", "Drop Fixture Video and Data")
         XCTAssertTrue(sidebarInput("racechrono-v3").waitForExistence(timeout: Self.timeout), "Data not listed")
         XCTAssertTrue(sidebarInput("test-4x3-1s").exists, "Video not listed")
-        menu("Project", "Show Project Details")
+        menu("Video", "Show Video Details")
         expect(app.textFields["details.track"], toRead: "Test Circuit")
         // Out of the details' fields, whose own typing would otherwise be what Undo is about.
         sidebarInput("test-4x3-1s").click()

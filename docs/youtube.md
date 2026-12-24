@@ -1,6 +1,6 @@
 # Uploading to YouTube
 
-Onboard Studio can upload an export straight to YouTube (**Export ▸ Upload to YouTube…**, **Project ▸
+Onboard Studio can upload an export straight to YouTube (**Export ▸ Upload to YouTube…**, **Video ▸
 Upload Video to YouTube…**, or `onboard upload`). Google requires every app to identify itself
 with its own OAuth client, and an open-source app cannot ship a shared one, so a one-time setup is
 needed:

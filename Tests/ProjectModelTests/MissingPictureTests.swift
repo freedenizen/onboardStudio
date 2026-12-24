@@ -24,11 +24,11 @@ struct MissingPictureTests {
     func lines() {
         #expect(
             MissingPicture.liningUp.line(lap: "Lap 4")
-                == "No picture of Lap 4: its video is being lined up with it from its sound and movement.")
-        #expect(MissingPicture.noVideo.line(lap: "Lap 4") == "No picture of Lap 4: its session has no video.")
+                == "No picture of Lap 4: its clip is being lined up with it from its sound and movement.")
+        #expect(MissingPicture.noVideo.line(lap: "Lap 4") == "No picture of Lap 4: its session has no clip.")
         #expect(
             MissingPicture.notFound.line(lap: "Lap 2")
-                == "No picture of Lap 2: its video could not be found where it was.")
+                == "No picture of Lap 2: its clip could not be found where it was.")
         #expect(Set(MissingPicture.allCases.map { $0.line(lap: "L") }).count == MissingPicture.allCases.count)
     }
 }

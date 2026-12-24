@@ -54,7 +54,7 @@ unix time,,,s,m,m,deg,…,m/s,…,rpm,…
 - Column names repeat across sources (`speed` from GPS, calc and the vehicle). The first
   occurrence keeps the role; later ones become `aux:<name> (<source>)`, except vehicle columns,
   which become `canbus:<name>` for a `200: canbus` source and `obd:<name>` for `200: obd`. The
-  two are kept apart because a CAN log carries far more than OBD-II exposes. Projects saved
+  two are kept apart because a CAN log carries far more than OBD-II exposes. Videos saved
   before CAN had its own role name those channels `obd:`; that name still resolves.
 - `lap_number` transitions define laps. The column is blank until the car first crosses the line,
   so the lap that starts there — lap 1 — is a whole lap, and what was driven before it (the
@@ -227,7 +227,7 @@ that RaceChrono's CSV export of the same session carries the names (#657; `Unnam
 column whose values are the numbered channel's at the same times; check that it is the only one, and
 on more than one session when the channel barely moves. Add it to `RaceChronoChannelTypes` and to
 this table; `RCZReferenceTests` then holds the name to the CSV's values. Never add one from its range
-alone. A project saved before a type was known would find its channel renamed, so a type added after
+alone. A video saved before a type was known would find its channel renamed, so a type added after
 #921 needs a schema step as that one did (`legacyNumberedChannels`, `docs/project-format.md`).
 
 The accelerometer's three channels come in as `x_acc`, `y_acc` and `z_acc`, the
@@ -248,7 +248,7 @@ time-like column; a units row after it is skipped. Time may be unix seconds, rel
 LapTimer, AIM, MoTeC i2) and otherwise fuzzily (`lat`, `lon`, `speed`/`mph`/`kph`, `heading`/
 `course`, `alt`, `lap`, `rpm`, `gear`, `throttle`, `brake`, `lateral g`, `long g`, `dist`), with a
 trailing `(unit)` respected. Everything unmatched becomes an aux channel. Fix mistakes with the
-channel mapping in the inspector (`roleOverrides` / `unitOverrides` in the project file).
+channel mapping in the inspector (`roleOverrides` / `unitOverrides` in the video's file).
 
 ## Processing options
 
@@ -273,7 +273,7 @@ speed, UTC days and seconds, DOP, fix) at 10 Hz; samples without a fix keep thei
 position. Rows without a full fix — a 2D fix, no fix, or a DOP above `maximumDOP` (10) — are
 reported beside the table as stretches (`RawTable.withoutFix`, #753): a 2D fix's speed and position
 stay in the channels as they always were; the Logbook's top speed, lap speeds and a distance
-worked out from the positions leave them out, and so does the speed a project made since #780
+worked out from the positions leave them out, and so does the speed a video made since #780
 shows (bridged across a short stretch, no reading across a long one). `GPS5` (HERO10 and before) has no fix per
 row, so a recording that writes it reports none. The accelerometer and gyro (`ACCL`, `GYRO`, 200 Hz) become `aux:accel_x/y/z` in G and
 `aux:gyro_x/y/z` in rad/s, axes re-ordered by the stream's `ORIN` string.
@@ -291,8 +291,8 @@ sample per frame, and sample *k* is taken as frame *k*'s: their `STMP` times cou
 the recording (a second chapter's begin at 768.8 s although its frames begin at 0), and measured
 against the frames themselves the samples fall within a third of a frame of their own.
 
-Times are seconds from the start of the video, so a data input made from the video itself needs
-no sync (the app's **Use Embedded GPS** button creates one with the video's sync). The first GPS
+Times are seconds from the start of the clip, so a data input made from the clip itself needs
+no sync (the app's **Use Embedded GPS** button creates one with the clip's sync). The first GPS
 fix gives the recording's wall-clock start (`createdAt`), which other loggers can be synced to.
 CLI: `onboard probe GX010037.MP4`; importer id `gopro-gpmf`.
 
@@ -307,10 +307,10 @@ Importer id `fit`.
 ## Timestamp auto-sync
 
 When a data file has a clock (epoch timestamps such as RaceChrono's, or a recorded start date such
-as GPX, TCX, FIT, VBO and NMEA files) and the video has one too (the GoPro GPS clock when the file
+as GPX, TCX, FIT, VBO and NMEA files) and the clip has one too (the GoPro GPS clock when the file
 has GPMF, otherwise the container's creation time), the app aligns them automatically when the
 data file is added, and **Auto-Sync from Timestamps** in the data inspector re-applies it. The
-video's own trim, offset and speed are honoured. Cameras whose clocks drift can still be nudged
+clip's own trim, offset and speed are honoured. Cameras whose clocks drift can still be nudged
 with the sync wizard afterwards.
 
 The GPS clock is preferred because container creation times are unreliable: on a HERO13 the
@@ -320,38 +320,38 @@ disagreement about 6 m, versus hundreds of metres with the creation time).
 
 ## DJI SRT (`dji-srt`)
 
-DJI drones, the Osmo Action and Avata write a `.SRT` subtitle file next to each video with one cue
+DJI drones, the Osmo Action and Avata write a `.SRT` subtitle file next to each clip with one cue
 per frame. Both layouts are read: `[latitude: …] [longitude: …] [rel_alt: … abs_alt: …]` blocks
 (with `iso`, `shutter`, `fnum`) and the one-line `GPS (lon, lat, alt), D 12.3m, H 20.0m, H.S
 5.2m/s` form. Times are the cue times (seconds from the first frame); the date stamped in the
 first cue anchors the log to the clock, so timestamp auto-sync works and, because the log starts
-with the video, the video's own recording start is taken from it ("DJI SRT clock"). Channels:
+with the clip, the clip's own recording start is taken from it ("DJI SRT clock"). Channels:
 latitude, longitude, altitude, speed (horizontal, or derived from position), and `Height`,
 `Home distance`, `ISO`, `Shutter`, `Aperture` as aux channels.
 
 ## Sidecar telemetry
 
-When a video is added, Onboard Studio looks for a telemetry file with the same name next to it
-(`.srt`, `.fit`, `.gpx`, `.csv`, either case) and offers **Use Sidecar Data** in the video
-input's inspector; the new data input shares the video's sync since such logs start with the
+When a clip is added, Onboard Studio looks for a telemetry file with the same name next to it
+(`.srt`, `.fit`, `.gpx`, `.csv`, either case) and offers **Use Sidecar Data** in the clip
+input's inspector; the new data input shares the clip's sync since such logs start with the
 recording. Garmin VIRB cameras write a FIT file this way; DJI cameras an SRT. Sony cameras write a
-`C0001M01.XML` sidecar whose `CreationDate` is used as the video's clock for timestamp auto-sync.
+`C0001M01.XML` sidecar whose `CreationDate` is used as the clip's clock for timestamp auto-sync.
 
 ## Motion auto-sync
 
 **Auto-Sync by Motion** (data input inspector) and `onboard sync --video a.mp4 --data b.csv`
-need no clocks at all. The video's audio loudness (engine and wind noise, sampled at 10 Hz over
+need no clocks at all. The clip's audio loudness (engine and wind noise, sampled at 10 Hz over
 the whole clip; it decodes in seconds) is correlated against the log's speed, or its g-force
 magnitude when there is no speed channel. When the clip is silent or the match is weak, the change
-between video frames (the fraction of a 64-pixel-wide thumbnail that moved, over the first three
-minutes after the video's start position) is tried as well and the better match wins. The best
+between clip frames (the fraction of a 64-pixel-wide thumbnail that moved, over the first three
+minutes after the clip's start position) is tried as well and the better match wins. The best
 correlation gives the data start position; the status line says, in a driver's words, which
 signals matched and whether the match stands out clearly ("a good match") or should be checked
-with Synchronize with Video… (#759). A strong correlation is not enough to call a match good
-(#860): the loudness of a video is mostly the car parked or on track, and another session of the
-same car at the same circuit lays that shape over it somewhere about as well as the video's own
+with Synchronize with Clip… (#759). A strong correlation is not enough to call a match good
+(#860): the loudness of a clip is mostly the car parked or on track, and another session of the
+same car at the same circuit lays that shape over it somewhere about as well as the clip's own
 log. So the match takes a second look: both signals with their slow rise and fall taken out (20 s),
-matched again, placements weighed as **Line Up with…** weighs them (#850). Only the video's own
+matched again, placements weighed as **Line Up with…** weighs them (#850). Only the clip's own
 log lines up corner by corner at the same placement (within 2 s), clear of its best rival — the
 best placement more than 20 s away — by a quarter of its rank; another session's best detail lies
 elsewhere. A match is good when its correlation is strong (0.8), or moderate (0.5) and a quarter
@@ -361,13 +361,13 @@ are enough, as there is nothing else to mistake it for.
 
 Sound and movement alone cannot always tell two sessions of the same car at the same circuit apart:
 they can sound alike lap for lap, and then the second look agrees with the wrong one too. So the
-clocks are asked as well. When a file added to a project is matched this way because the clocks put
-the video outside the log, ten minutes or more apart (`MotionSync.defaultFarApart`):
+clocks are asked as well. When a file added to a video is matched this way because the clocks put
+the clip outside the log, ten minutes or more apart (`MotionSync.defaultFarApart`):
 
-- the video's **GPS clock** (`TimestampSync.goProGPSClock`), which nobody sets, makes the status
-  line ask whether the file is the video's, and never call the match good;
+- the clip's **GPS clock** (`TimestampSync.goProGPSClock`), which nobody sets, makes the status
+  line ask whether the file is the clip's, and never call the match good;
 - a clock someone sets (a file's creation time, a camera's own clock) is said to disagree beside the
-  match's verdict, as it may simply be wrong — unless the Logbook keeps the video as a clip of
+  match's verdict, as it may simply be wrong — unless the Logbook keeps the clip as a clip of
   another session than the file's, when the status line asks too.
 
 Each of these is a parameter (`MotionSync.Options`: `detailWindow`, `agreement`, `margin`;
@@ -497,6 +497,6 @@ say, and overlapping none of its sessions, it went with that day's one session t
 matched). `lineUp` (optional, #751) is `{ sessionID, sessionTime }` for a clip matched other than by
 the clocks — given by hand, or by either of the two `only…` rules — whose camera clock does not put
 it in its session: the session's own seconds at the recording's first frame, found from the
-video's sound or picture motion against the log's speed; `recordedAt` stays as the camera said. A
+clip's sound or picture motion against the log's speed; `recordedAt` stays as the camera said. A
 file without it reads as before, and it means nothing once `sessionID` names another session. An exported
 logbook includes the days its sessions belong to; clips are written by path alone, never copied.

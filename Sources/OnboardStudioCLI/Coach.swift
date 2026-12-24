@@ -9,7 +9,7 @@ struct Coach: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         abstract: "Where a lap lost time against a reference, corner by corner, and what to try next.",
         discussion: """
-            Reads one lap of a telemetry file or a project's data input against the session's best lap, \
+            Reads one lap of a telemetry file or a video's data input against the session's best lap, \
             the fastest rolling lap, the optimal lap spliced from the best sectors, or another lap; ranks \
             the corners by time lost, says which phase it went in and what to try. See docs/coaching.md.
             """)
@@ -28,7 +28,7 @@ struct Coach: AsyncParsableCommand {
     @Option(name: .long, help: "What to compare it with: best, rolling, optimal, or lap:N.")
     var reference: String = "best"
 
-    @Option(name: .long, help: "The data input to read, by name, when the project has several.")
+    @Option(name: .long, help: "The data input to read, by name, when the video has several.")
     var input: String?
 
     @Option(
@@ -52,7 +52,7 @@ struct Coach: AsyncParsableCommand {
         name: .long,
         help: """
             Stretches held up by traffic or a flag, in seconds of the data file: start-end[:flag], comma-separated \
-            (312.5-330,1204-1215:flag). Corners they cover are not coached. A project's own marks apply without it.
+            (312.5-330,1204-1215:flag). Corners they cover are not coached. A video's own marks apply without it.
             """)
     var traffic: String?
 
@@ -60,7 +60,7 @@ struct Coach: AsyncParsableCommand {
         name: .long,
         help: """
             Laps that do not count, by number: lap[:traffic|flag|offtrack|other], comma-separated (5,9:flag). \
-            They are never the best, the optimal or the rolling lap, nor in the consistency. A project's own \
+            They are never the best, the optimal or the rolling lap, nor in the consistency. A video's own \
             marks apply without it.
             """)
     var leaveOut: String?
@@ -84,7 +84,7 @@ struct Coach: AsyncParsableCommand {
     @Flag(
         name: .long,
         help: """
-            Read a project's onboard video for a car close ahead, one keyframe a second, and suggest the corners \
+            Read a video's onboard clips for a car close ahead, one keyframe a second, and suggest the corners \
             where there was one (implies --suggest-traffic). A file already read is not read again.
             """)
     var detectTraffic = false
@@ -179,7 +179,7 @@ struct Coach: AsyncParsableCommand {
         if url.pathExtension == "onboardproj" || url.lastPathComponent == "project.json" {
             let loaded = try await ProjectCompiler.load(url)
             let inputs = loaded.project.dataInputs
-            guard !inputs.isEmpty else { throw ValidationError("The project has no data input.") }
+            guard !inputs.isEmpty else { throw ValidationError("The video has no data input.") }
             let picked: Input
             if let input {
                 guard let found = inputs.first(where: { $0.label == input }) else {
@@ -339,7 +339,7 @@ extension Coach {
         var session = read.session
         if detectTraffic {
             guard let loaded = read.project, let input = read.input else {
-                throw ValidationError("--detect-traffic reads a project's video.")
+                throw ValidationError("--detect-traffic reads an .onboardproj video's clips.")
             }
             session.pictureSamples = try await Self.pictureSamples(for: input, in: loaded)
         }
@@ -407,7 +407,7 @@ extension Coach {
             "Lateral G and Longitudinal G did not follow the car's motion from the GPS on these laps, so grip and "
                 + "braking are read from the GPS. "
                 + (mapped
-                    ? "You mapped them, so check them in Project ▸ Map Attributes… in the app; a logger's own G "
+                    ? "You mapped them, so check them in Video ▸ Map Attributes… in the app; a logger's own G "
                         + "can also be off while it calibrates or after it is moved."
                     : "A logger's own G can be off while it calibrates or after it is moved.")
         }
@@ -437,7 +437,7 @@ extension Coach {
         for input: Input, in loaded: ProjectCompiler.LoadedProject
     ) async throws -> [PictureSample] {
         guard let id = loaded.project.camera(for: input.id), let camera = loaded.project.input(id) else {
-            throw ValidationError("--detect-traffic: the project has no video.")
+            throw ValidationError("--detect-traffic: the video has no clip.")
         }
         for file in VideoTraffic.files(of: camera, in: loaded) where VideoTraffic.saved(for: file) == nil {
             FileHandle.standardError.write(Data("Reading \(file.lastPathComponent) for traffic…\n".utf8))

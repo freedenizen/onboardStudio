@@ -11,7 +11,7 @@ final class ImportReportUITests: OnboardStudioUITestCase {
             sidebarInput("racechrono-v3-noisy").waitForExistence(timeout: Self.timeout), "Data not listed")
         sidebarInput("racechrono-v3-noisy").click()
         // One way in from the inspector (#215); the report itself is the menu command's to open.
-        menu("Project", "Show Import Report…")
+        menu("Video", "Show Import Report…")
         expectAttributeWindow()
         chooseScope("racechrono-v3-noisy")
     }
@@ -109,7 +109,7 @@ final class ImportReportUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.textFields["attribute.speed.source"].waitForExistence(timeout: Self.timeout))
     }
 
-    /// #200: Project ▸ Show Import Report… opens the window on the report, not on whatever it last
+    /// #200: Video ▸ Show Import Report… opens the window on the report, not on whatever it last
     /// showed.
     @MainActor
     func testShowImportReportOpensOnTheReport() throws {

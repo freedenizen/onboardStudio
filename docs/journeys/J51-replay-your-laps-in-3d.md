@@ -3,7 +3,7 @@
 the laps, the circuit's shape and the logbook's other sessions, and only numbers to show for them.*
 
 1. Select a session in the **Logbook** and **Replay…** (or **Window ▸ Replay**, ⌃⌘R, for the
-   project in front; or **Replay**, beside the view picker in the Coaching window's toolbar). The
+   video in front; or **Replay**, beside the view picker in the Coaching window's toolbar). The
    Replay window opens
    with the session's three quickest laps ticked in the list on the left and racing from the
    line: the circuit as a road with kerbs over its real elevation, each lap's line painted on
