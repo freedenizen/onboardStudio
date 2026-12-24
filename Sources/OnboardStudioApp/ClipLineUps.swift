@@ -28,7 +28,7 @@ final class ClipLineUps {
             switch self {
             case .noMatch:
                 "The clip given to this session could not be lined up with it from its sound and movement, so "
-                    + "it is not shown here. To watch it, make a video from the session and line the clip up there."
+                    + "it is not shown here. To see it, choose Line Up… and move it into place."
             case .fileMissing:
                 "The clip given to this session could not be found where it was. Put the file back, then try again."
             }
@@ -45,6 +45,12 @@ final class ClipLineUps {
     func state(ofSession id: UUID) -> State? {
         let mine = states.values.filter { $0.session == id }.map(\.state)
         return mine.first { if case .working = $0 { true } else { false } } ?? mine.first
+    }
+
+    /// The session's clip that its sound and movement could not line up, the first of several: the one
+    /// Line Up… is offered for (#929).
+    func unmatchedClip(of entry: LogbookEntry) -> ClipRecord? {
+        LogbookModel.shared.clips(of: entry).first { states[$0.id]?.state == .failed(.noMatch) }
     }
 
     /// Lines up each of `entry`'s clips that needs it and is not under way or known to fail.

@@ -8,6 +8,8 @@ import TelemetryKit
 /// and the Logbook.
 struct LapAnalysisView: View {
     @Bindable var model: LapAnalysisModel
+    /// To the session's day, from the line-up controls when it has no clip (#929); the Logbook's.
+    var showDay: () -> Void = {}
     @AppStorage(Preferences.speedUnit.key) private var appSpeedUnit = Preferences.speedUnit.unset
 
     private var speedUnit: SpeedDisplayUnit {
@@ -82,10 +84,11 @@ struct LapAnalysisView: View {
                 controls(analysis)
                 AnalysisReadout(
                     analysis: analysis, cursor: model.cursor, colors: colors, speedUnit: speedUnit,
-                    metresPerUnit: metresPerUnit, distanceSymbol: distanceSymbol)
+                    metresPerUnit: metresPerUnit, distanceSymbol: distanceSymbol,
+                    followsPointer: model.lineUp == nil)
                 HStack(alignment: .top, spacing: 12) {
                     ScrollView { traces(analysis) }
-                    if model.layout.showsMap || model.layout.showsFrictionCircle || showsPicture
+                    if model.lineUp != nil || model.layout.showsMap || model.layout.showsFrictionCircle || showsPicture
                         || !missingPictures(analysis).isEmpty
                     {
                         // The panels scroll, as the traces beside them do. Their heights are fixed,
@@ -103,6 +106,17 @@ struct LapAnalysisView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         } else if model.isBuilding {
             ProgressView("Laying the laps over each other…").frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let lineUp = model.lineUp {
+            // A session with no lap to draw still has a clock to put its clip on (#929).
+            ScrollView {
+                VStack(spacing: 12) {
+                    ClipLineUpPanel(model: model, control: lineUp, showDay: showDay)
+                    Text("No complete lap to show the clip against. The match by sound and movement needs none.")
+                        .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(12)
+            }
         } else {
             ContentUnavailableView(
                 "Choose Laps", systemImage: "checklist",
@@ -140,7 +154,8 @@ struct LapAnalysisView: View {
                     title: "Delta-T to \(analysis.reference.label) (s)",
                     series: series(analysis) { analysis.delta($0, at: grid) }, span: model.span,
                     height: layout.traceHeight, metresPerUnit: metresPerUnit, unitSymbol: "s",
-                    distanceTitle: distanceTitle, cursor: $model.cursor, zeroLine: true,
+                    distanceTitle: distanceTitle, cursor: $model.cursor, followsPointer: model.lineUp == nil,
+                    zeroLine: true,
                     format: { String(format: "%+.2f", $0) }
                 )
                 .accessibilityIdentifier("analysis.delta")
@@ -156,6 +171,7 @@ struct LapAnalysisView: View {
                     title: "Speed (\(speedUnit.symbol))", series: speeds, span: model.span, height: layout.traceHeight,
                     metresPerUnit: metresPerUnit,
                     unitSymbol: speedUnit.symbol, distanceTitle: distanceTitle, cursor: $model.cursor,
+                    followsPointer: model.lineUp == nil,
                     format: { String(format: "%.0f", $0) }
                 )
                 .accessibilityIdentifier("analysis.speed")
@@ -166,7 +182,7 @@ struct LapAnalysisView: View {
                     title: unit.isEmpty ? role.displayName : "\(role.displayName) (\(unit))",
                     series: series(analysis) { analysis.values(of: role, $0, at: grid) }, span: model.span,
                     height: layout.traceHeight, metresPerUnit: metresPerUnit, unitSymbol: unit,
-                    distanceTitle: distanceTitle, cursor: $model.cursor,
+                    distanceTitle: distanceTitle, cursor: $model.cursor, followsPointer: model.lineUp == nil,
                     emptyNote: "None of the laps shown recorded \(role.displayName.lowercased()). "
                         + "It is drawn for laps whose data file has that channel."
                 )
@@ -184,6 +200,7 @@ struct LapAnalysisView: View {
                 // No chosen lap has a picture: the panel is not drawn, and why still is (#895).
                 MissingPicturesNote(lines: missingPictures(analysis))
             }
+            if let lineUp = model.lineUp { ClipLineUpPanel(model: model, control: lineUp, showDay: showDay) }
             if model.layout.showsMap {
                 AnalysisMapPanel(analysis: analysis, colors: colors, cursor: model.cursor) {
                     model.zoom(toCornerAt: $0)
@@ -205,12 +222,13 @@ struct LapAnalysisView: View {
 
     private static var sidePanelWidth: CGFloat { 260 }
 
-    /// The picture shows when asked for and a chosen lap has one.
-    private var showsPicture: Bool { model.layout.showsPicture && !model.footage.isEmpty }
+    /// The picture shows when asked for, or needed to line its clip up, and a chosen lap has one.
+    private var showsPicture: Bool { wantsPicture && !model.footage.isEmpty }
+    private var wantsPicture: Bool { model.layout.showsPicture || model.lineUp != nil }
 
     /// Why the chosen laps have no picture, when it is asked for and none has one (#895).
     private func missingPictures(_ analysis: LapAnalysis) -> [String] {
-        model.layout.showsPicture && model.footage.isEmpty ? model.missingPictures(in: analysis) : []
+        wantsPicture && model.footage.isEmpty ? model.missingPictures(in: analysis) : []
     }
 
     private func series(_ analysis: LapAnalysis, _ points: (LapAnalysis.Trace) -> [LapAnalysis.Point])
@@ -267,6 +285,7 @@ struct AnalysisReadout: View {
     let speedUnit: SpeedDisplayUnit
     let metresPerUnit: Double
     let distanceSymbol: String
+    var followsPointer = true
 
     var body: some View {
         let readings = cursor.map { analysis.readings(at: $0, roles: [.speed]) } ?? []
@@ -275,7 +294,7 @@ struct AnalysisReadout: View {
                 cursor.map { place in
                     let corner = analysis.corner(at: place, margin: 0).map { " · \($0.title)" } ?? ""
                     return "\(Int((place / metresPerUnit).rounded())) \(distanceSymbol)\(corner)"
-                } ?? "Move over a trace to read every lap at one place"
+                } ?? (followsPointer ? "Move over" : "Click") + " a trace to read every lap at one place"
             )
             .foregroundStyle(.secondary)
             .accessibilityIdentifier("analysis.cursor")

@@ -24,6 +24,9 @@ struct AnalysisTracePanel: View {
     /// The distance axis's title, with its unit: "Distance into the lap (ft)" (#760).
     let distanceTitle: String
     @Binding var cursor: Double?
+    /// The cursor goes with the pointer. Off while a clip is lined up (#929): on its way to the
+    /// controls the pointer crosses the traces, and would take the cursor off the place compared.
+    var followsPointer = true
     var zeroLine = false
     /// Said in place of the lines when no lap shown has anything to draw: an empty Throttle or
     /// Brake panel did not say why it was empty (#669).
@@ -84,7 +87,7 @@ struct AnalysisTracePanel: View {
                 GeometryReader { geometry in
                     Rectangle().fill(.clear).contentShape(Rectangle())
                         .onContinuousHover { phase in
-                            if case .active(let location) = phase {
+                            if followsPointer, case .active(let location) = phase {
                                 move(to: location, proxy: proxy, geometry: geometry)
                             }
                         }

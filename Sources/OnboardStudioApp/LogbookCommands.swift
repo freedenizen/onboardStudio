@@ -28,6 +28,8 @@ struct LogbookCommandContext {
     var coach: (LogbookEntry) -> Void
     var replay: (LogbookEntry) -> Void
     var analyse: (LogbookEntry) -> Void
+    /// Line Up Clip with Data… (#929).
+    var lineUp: (LogbookEntry) -> Void
     var exportTelemetry: (LogbookEntry) -> Void
     var compare: (LogbookEntry, LogbookEntry) -> Void
     var debrief: (LogbookEntry) -> Void
@@ -161,6 +163,10 @@ private struct SessionMenuItems: View {
             .disabled(session == nil)
         Button("Analyse Laps…") { act { logbook?.analyse($0) } }
             .disabled(session == nil)
+        // Where a session with no clip is told how it gets one.
+        Button("Line Up Clip with Data…") { act { logbook?.lineUp($0) } }
+            .disabled(session == nil)
+        ClipLineUpMenu()
         Button("Export Telemetry…") { act { logbook?.exportTelemetry($0) } }
             .disabled(session == nil)
         Menu("Compare With") {

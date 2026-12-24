@@ -165,7 +165,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         let card = app.descendants(matching: .any).matching(identifier: "tour.card").firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: Self.timeout), "\(when): no tour card")
         var checklist = [app.staticTexts["logbook.gettingStarted.title"], app.buttons["logbook.gettingStarted.hide"]]
-        for number in 1...5 {
+        for number in 1...6 {
             checklist.append(
                 app.descendants(matching: .any).matching(identifier: "logbook.gettingStarted.check.\(number)")
                     .firstMatch)
