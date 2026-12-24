@@ -40,7 +40,7 @@ struct ClipLineUpPanel: View {
         .task(id: control.clip?.id) { await model.readLineUpFile() }
         // Back from the Finder, where a file that was not found may have been put back.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            Task { await model.readLineUpFile() }
+            Task { await model.readLineUpFile(again: true) }
         }
     }
 

@@ -13,9 +13,9 @@ public enum ClipFrameRate: Sendable, Equatable {
     public var framesPerSecond: Double? { if case .known(let rate) = self { rate } else { nil } }
 
     /// The rate of the recording's first file. It finds and opens the file, so not on the main
-    /// thread.
-    public static func read(of clip: ClipRecord) async -> ClipFrameRate {
-        guard let file = clip.resolveFile() else { return .fileMissing }
+    /// thread. `mounting` as in `ClipRecord.resolveFile(mounting:)`.
+    public static func read(of clip: ClipRecord, mounting: Bool = true) async -> ClipFrameRate {
+        guard let file = clip.resolveFile(mounting: mounting) else { return .fileMissing }
         guard let track = try? await AVURLAsset(url: file).loadTracks(withMediaType: .video).first,
             let rate = try? await track.load(.nominalFrameRate), rate > 0
         else { return .unknown }
@@ -26,8 +26,8 @@ public enum ClipFrameRate: Sendable, Equatable {
 extension ClipRecord {
     /// The recording's length as its files say, every chapter summed as `ClipMatcher` does, for a
     /// clip added without one; `nil` when a file does not say. Not on the main thread.
-    public func readLength() async -> Double? {
-        guard let first = resolveFile() else { return nil }
+    public func readLength(mounting: Bool = true) async -> Double? {
+        guard let first = resolveFile(mounting: mounting) else { return nil }
         let chapters = chapterPaths.map { URL(fileURLWithPath: $0) }
             .filter { FileManager.default.fileExists(atPath: $0.path) }
         var length = 0.0

@@ -63,12 +63,12 @@ struct ClipLineUpRequest: Equatable {
     /// Asks the clip's file how many frames a second it has, and how long it is when the Logbook
     /// does not know, off the main thread. Asked again it keeps the last answer until the next: a
     /// file put back is found.
-    func readFile() async {
+    func readFile(mounting: Bool) async {
         guard let clip else { return }
         let read = await Task.detached(priority: .userInitiated) {
             (
-                rate: await ClipFrameRate.read(of: clip),
-                length: clip.durationSeconds == nil ? await clip.readLength() : nil
+                rate: await ClipFrameRate.read(of: clip, mounting: mounting),
+                length: clip.durationSeconds == nil ? await clip.readLength(mounting: mounting) : nil
             )
         }.value
         guard self.clip?.id == clip.id else { return }

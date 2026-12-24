@@ -96,6 +96,7 @@ struct ClipLineUpTests {
         let rate = await ClipFrameRate.read(of: Self.clip(at: try MediaFixtures.video))
         let known = try #require(rate.framesPerSecond)
         #expect(abs(known - 30) < 0.01)
+        #expect(await ClipFrameRate.read(of: Self.clip(at: try MediaFixtures.video), mounting: false) == rate)
         let gone = await ClipFrameRate.read(of: Self.clip(at: URL(fileURLWithPath: "/nowhere/GX010001.MP4")))
         #expect(gone == .fileMissing && gone.framesPerSecond == nil)
         let log = await ClipFrameRate.read(of: Self.clip(at: URL(fileURLWithPath: #filePath)))

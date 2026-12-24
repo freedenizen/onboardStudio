@@ -35,9 +35,12 @@ extension LapAnalysisModel {
         settleLineUp()
     }
 
-    /// The clip's file asked, and its picture looked for with what it says.
-    func readLineUpFile() async {
-        await lineUp?.readFile()
+    /// The clip's file asked, and its picture looked for with what it says. Looked for `again` on the
+    /// way back to the app, which nobody asked for, it mounts no disk and asks for no password (#971).
+    func readLineUpFile(again: Bool = false) async {
+        await lineUp?.readFile(mounting: !again)
+        // Looking for the picture of a file still not there would mount what it is on.
+        if again, lineUp?.frameRate == .fileMissing { return }
         refreshFootage()
     }
 
