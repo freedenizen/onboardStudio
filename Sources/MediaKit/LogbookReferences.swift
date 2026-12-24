@@ -112,8 +112,18 @@ public enum LogbookReferences {
             .compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// The entry's session, read with the importer that read it first; `nil` when its file is
+    /// The entry's session as everything in the Logbook reads it (#931): through the attribute mapping
+    /// in force for it, its own, then its car's, then the one for all sessions. `nil` when its file is
     /// gone or unreadable.
+    public static func load(
+        _ entry: LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
+    ) -> TelemetrySession? {
+        load(entry, mapping: mappings.inForce(for: entry), tracks: tracks)
+    }
+
+    /// The entry's session, read with the importer that read it first and with `mapping`, whatever is
+    /// in force for it: an empty one gives the file as the data says it is. `nil` when its file is gone
+    /// or unreadable.
     ///
     /// With `tracks`, the session has the turn names its configuration keeps (#549), so its
     /// corners are read and coached by their names as they were when it was entered.
@@ -121,10 +131,11 @@ public enum LogbookReferences {
     /// `numberedChannels` reads an archive's channels as a project saved before #921 does
     /// (`DataInputSettings.legacyNumberedChannels`), for what such a project draws.
     public static func load(
-        _ entry: LogbookEntry, tracks: TrackLibrary? = nil, numberedChannels: Bool = false
+        _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary? = nil,
+        numberedChannels: Bool = false
     ) -> TelemetrySession? {
         guard let url = entry.resolveFile() else { return nil }
-        var settings = entry.readingSettings
+        var settings = entry.readingSettings(mapping: mapping)
         settings.legacyNumberedChannels = numberedChannels
         if let tracks, let definition = definition(for: entry, in: tracks) {
             settings.turnNames = definition.turnNames
@@ -160,11 +171,16 @@ public enum LogbookReferences {
     /// (#498), and writes what the laps come to now — the laps, the best, optimal and fastest
     /// rolling lap, the best lap's corners — leaving everything the driver wrote. Returns the ids
     /// of those whose file could not be found or read; they are left as they were.
-    public static func readLapsAgain(of ids: [UUID], in logbook: Logbook) -> [UUID] {
+    ///
+    /// `mappings` is the Logbook's as it is now unless a test hands its own.
+    public static func readLapsAgain(
+        of ids: [UUID], in logbook: Logbook, through mappings: LogbookMappings? = nil
+    ) -> [UUID] {
+        let mappings = mappings ?? logbook.mappings()
         var unread: [UUID] = []
         for id in ids {
             guard var entry = logbook.entry(id: id), entry.needsLapReading else { continue }
-            guard let session = load(entry) else {
+            guard let session = load(entry, through: mappings) else {
                 unread.append(id)
                 continue
             }
@@ -184,7 +200,12 @@ public enum LogbookReferences {
     ///
     /// With `tracks`, each is read with its configuration's turns, as at import, and one whose
     /// Grip row names its corners by other turns than those (#907) has its grip read again too.
-    public static func readFiguresAgain(of ids: [UUID], in logbook: Logbook, tracks: TrackLibrary? = nil) -> [UUID] {
+    ///
+    /// `mappings` is the Logbook's as it is now unless a test hands its own.
+    public static func readFiguresAgain(
+        of ids: [UUID], in logbook: Logbook, tracks: TrackLibrary? = nil, through mappings: LogbookMappings? = nil
+    ) -> [UUID] {
+        let mappings = mappings ?? logbook.mappings()
         var unread: [UUID] = []
         for id in ids {
             guard let entry = logbook.entry(id: id) else { continue }
@@ -193,7 +214,7 @@ public enum LogbookReferences {
                 entry.needsReadingAgain || (tracks != nil && entry.gripNamesOtherTurns(than: definition))
             }
             guard due(entry) else { continue }
-            guard let session = load(entry, tracks: tracks) else {
+            guard let session = load(entry, through: mappings, tracks: tracks) else {
                 unread.append(id)
                 continue
             }

@@ -190,6 +190,25 @@ struct ReplayHUD: Equatable {
         }
     }
 
+    /// Another mapping is in force for these Logbook sessions (#931): the ones on show are read again,
+    /// the laps chosen staying chosen and drawn as they were until then.
+    func mappingChanged(of ids: Set<UUID>) {
+        let shown = groups.filter { group in
+            group.session != nil && group.entry.map { ids.contains($0.id) } ?? false
+        }
+        guard !shown.isEmpty else { return }
+        Task { @MainActor in
+            for group in shown {
+                guard let entry = group.entry, let read = await LogbookModel.shared.session(for: entry),
+                    let index = groups.firstIndex(where: { $0.id == group.id })
+                else { continue }
+                groups[index].session = read
+            }
+            track = nil
+            rebuild()
+        }
+    }
+
     private func reset() {
         groups = []
         definitionKey = ""

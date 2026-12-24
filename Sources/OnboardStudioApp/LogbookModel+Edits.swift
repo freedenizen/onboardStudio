@@ -29,7 +29,7 @@ extension LogbookModel {
         register(change, name: name, undo: undo)
     }
 
-    private func register(_ change: LogbookChange, name: String, undo: UndoManager?) {
+    func register(_ change: LogbookChange, name: String, undo: UndoManager?) {
         guard let undo, !change.isEmpty else { return }
         undo.registerUndo(withTarget: self) { model in
             MainActor.assumeIsolated {

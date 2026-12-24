@@ -16,6 +16,7 @@ import UniformTypeIdentifiers
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.trackDefinitionsChanged() }
         }
+        watchMappingForAllSessions()
     }
 
     private(set) var entries: [LogbookEntry] = []
@@ -34,6 +35,14 @@ import UniformTypeIdentifiers
     @ObservationIgnored var figuresAttempted: Set<UUID> = []
     /// Clips whose cut-off time this run has read again from the file (#971), and could not keep.
     @ObservationIgnored var clipTimesAttempted: Set<UUID> = []
+    /// The attribute mapping for all sessions, as Settings has it now (#931), for the views to read.
+    var allSessionsMapping = AttributeMappingTable.inSettings()
+    /// Sessions waiting to be read again for the mapping in force for them now (#931).
+    var mappingReading = MappingReadingQueue()
+    @ObservationIgnored var isReadingMappings = false
+    /// Counts the times sessions read in were forgotten for another mapping (#931).
+    var readingsDropped = 0
+    @ObservationIgnored var settingsObserver: (any NSObjectProtocol)?
     /// The turns each session's grip was last read again for this run (#907), by `TurnsKey`.
     @ObservationIgnored var turnsAttempted: [UUID: String] = [:]
     /// Hears a track definition saved or removed, wherever it was (#907).
@@ -85,7 +94,7 @@ import UniformTypeIdentifiers
         if let year = day?.year { openYears.insert(year) }
     }
 
-    private var carComparisons: [String: CarVersusCar] = [:]
+    var carComparisons: [String: CarVersusCar] = [:]
 
     /// Two cars' best laps compared (#354), read once per pair of sessions.
     func carComparison(first: LogbookEntry, firstCar: String, second: LogbookEntry, secondCar: String) async
@@ -96,21 +105,13 @@ import UniformTypeIdentifiers
         let units = CoachingUnits.following(setting ?? .automatic)
         let key = "\(first.id)|\(second.id)|\(units.speed.symbol)"
         if let cached = carComparisons[key] { return cached }
+        let mappings = mappings
         let made = await Task.detached(priority: .userInitiated) {
-            CarVersusCar.make(first: first, firstCar: firstCar, second: second, secondCar: secondCar, units: units)
+            CarVersusCar.make(
+                first: first, firstCar: firstCar, second: second, secondCar: secondCar, through: mappings, units: units)
         }.value
-        if let made { carComparisons[key] = made }
+        if let made, mappings == self.mappings { carComparisons[key] = made }
         return made
-    }
-
-    /// The entry's session, read once off the main thread.
-    func session(for entry: LogbookEntry) async -> TelemetrySession? {
-        if let cached = sessions[entry.id] { return cached }
-        let tracks = TrackLibrary.app
-        let loaded = await Task.detached(priority: .userInitiated) { LogbookReferences.load(entry, tracks: tracks) }
-            .value
-        if let loaded { sessions[entry.id] = loaded }
-        return loaded
     }
 
     func reload() {
@@ -128,6 +129,8 @@ import UniformTypeIdentifiers
         lookUpNewWeather()
         fetchNewAerialPhotos()
         measureNewEdges()
+        // First, as it tells the next what it will read.
+        readForMappings()
         readFiguresAgain()
         readClipTimesAgain()
     }

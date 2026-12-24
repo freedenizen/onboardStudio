@@ -128,7 +128,7 @@ struct LogbookReferencesTests {
         // Scoped to this test's task (#431): repointing the process-wide logbook raced the suites
         // that run alongside.
         try await ProjectCompiler.$scopedLogbookDirectory.withValue(folder) {
-            #expect(LogbookReferences.load(entry)?.laps.count == 4)
+            #expect(LogbookReferences.load(entry, mapping: AttributeMappingTable())?.laps.count == 4)
             #expect(LogbookReferences.profile(of: entry, lap: nil, session: session)?.label == "Lap 4")
 
             let data = Input(label: "d", source: MediaReference(path: fixture.path), kind: .data(DataInputSettings()))

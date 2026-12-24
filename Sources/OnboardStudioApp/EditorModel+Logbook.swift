@@ -63,7 +63,7 @@ extension EditorModel {
         do {
             let request = ProjectLogbook.Request(
                 url: url, session: session, importerID: settings.importerID, circuitID: circuit(for: id)?.circuit.id,
-                car: project.details.car, driver: project.details.driver, runLines: RunLines(settings))
+                car: project.details.car, driver: project.details.driver, runLines: RunLines(settings), tracks: .app)
             let filing = try ProjectLogbook.file(
                 request, as: owner, thisSession: owner == .thisSession ? thisSessionEntryID(excluding: id) : nil,
                 into: logbook)

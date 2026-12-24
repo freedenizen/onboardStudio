@@ -23,8 +23,16 @@ extension ProjectCompiler {
             input: settings.attributeMappings)
     }
 
+    /// Reads a file by its settings alone, the attribute mapping in them included: a session of the
+    /// Logbook, whose settings hold the whole chain in force for it (`LogbookMappings`), or a file on
+    /// its own. A video's input has levels of its own above and below, and passes them.
+    static func importData(at url: URL, settings: DataInputSettings) throws -> TelemetrySession {
+        try importData(
+            at: url, settings: settings, mappings: AttributeMappingResolver(input: settings.attributeMappings))
+    }
+
     static func importData(
-        at url: URL, settings: DataInputSettings, mappings: AttributeMappingResolver = AttributeMappingResolver()
+        at url: URL, settings: DataInputSettings, mappings: AttributeMappingResolver
     ) throws -> TelemetrySession {
         var overrides: [String: ChannelRole] = [:]
         for (column, identifier) in settings.roleOverrides {
@@ -82,6 +90,9 @@ extension ProjectCompiler {
         showSoundSpeed(of: &session, settings: settings)
         // What the user sent where, for Coaching to say whether Map Attributes can help (#818).
         session.mappedByUser = Set(sourceColumns.keys).union(overrides.values)
+        // And with which mapping it was read, for the figures the Logbook keeps of it (#931).
+        session.mappingKey = mappings.input.filled(from: mappings.project).filled(from: mappings.global)
+            .readingKey(roles: settings.roleOverrides, units: settings.unitOverrides)
         return session
     }
 

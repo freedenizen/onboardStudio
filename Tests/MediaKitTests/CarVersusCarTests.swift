@@ -38,7 +38,8 @@ struct CarVersusCarTests {
         let (first, second) = (cars.first, cars.second)
         defer { try? FileManager.default.removeItem(at: cars.folder) }
         let comparison = try #require(
-            CarVersusCar.make(first: first, firstCar: "Miata", second: second, secondCar: "GR86"))
+            CarVersusCar.make(
+                first: first, firstCar: "Miata", second: second, secondCar: "GR86", through: LogbookMappings()))
         #expect(comparison.first.car == "Miata" && comparison.second.car == "GR86")
         #expect(comparison.analysis.referencePhrase == "the GR86's best lap")
         #expect(comparison.analysis.corners.count == 2)
@@ -56,6 +57,8 @@ struct CarVersusCarTests {
         var gone = second
         gone.file.path = "/nowhere/coaching-laps.csv"
         gone.file.bookmark = nil
-        #expect(CarVersusCar.make(first: first, firstCar: "Miata", second: gone, secondCar: "GR86") == nil)
+        #expect(
+            CarVersusCar.make(
+                first: first, firstCar: "Miata", second: gone, secondCar: "GR86", through: LogbookMappings()) == nil)
     }
 }

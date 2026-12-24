@@ -48,7 +48,7 @@ struct GripTurnNamesTests {
 
         // As a build before #859 kept it, read with no circuit's turns: the corners numbered.
         var old = entry
-        let plain = try #require(LogbookReferences.load(entry))
+        let plain = try #require(LogbookReferences.load(entry, mapping: AttributeMappingTable()))
         old.grip = GripRecord(session: plain).map { GripRecord(envelope: $0.envelope, bestLap: $0.bestLap) }
         old.gripMeasurement = 3
         try logbook.save(old)

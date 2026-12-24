@@ -118,6 +118,9 @@ extension Logbook {
             // Both cars' setups (#559); the one it is merged into keeps its starting setup.
             cars[target].setups += cars[source].setups
             if cars[target].startingSetup == nil { cars[target].startingSetupID = cars[source].startingSetupID }
+            // And both mappings (#931): the surviving car's, its gaps filled from the other's.
+            cars[target].attributeMappings = cars[target].attributeMappings.filled(
+                from: cars[source].attributeMappings)
             cars.remove(at: source)
         case (let source?, nil): cars[source].name = to
         case (nil, nil): cars.append(Car(name: to))
@@ -142,8 +145,8 @@ extension Logbook {
         return true
     }
 
-    /// Takes out of the garage the names that say nothing: no notes or setups, and no day or session names
-    /// them in any spelling — what a typo leaves once it is put right on the day or the session
+    /// Takes out of the garage the names that say nothing: no notes, setups or attribute mapping, and no day or
+    /// session names them in any spelling — what a typo leaves once it is put right on the day or the session
     /// (#490), and what a Car field would otherwise go on offering. A car with notes stays, listed
     /// with no sessions, until it is removed. `entries` and `days` are the logbook's, when the
     /// caller has just read them. Returns whether any was taken out.
@@ -153,7 +156,7 @@ extension Logbook {
         let names = (entries ?? self.entries()).map(\.car) + (days ?? self.days()).map(\.car)
         let kept = cars.filter { car in
             !car.notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !car.setups.isEmpty
-                || car.gripAdjustment != 1
+                || car.gripAdjustment != 1 || !car.attributeMappings.isEmpty
                 || names.contains { Garage.same($0, car.name) }
         }
         guard kept.count < cars.count else { return false }

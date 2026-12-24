@@ -27,9 +27,11 @@ public struct CarVersusCar: Sendable {
     /// The two cars' best laps at a circuit, read in and compared; `nil` when either file is gone
     /// or has no complete lap. Slow: a file read each; call it off the main thread and keep it.
     public static func make(
-        first: LogbookEntry, firstCar: String, second: LogbookEntry, secondCar: String, units: CoachingUnits = .metric
+        first: LogbookEntry, firstCar: String, second: LogbookEntry, secondCar: String,
+        through mappings: LogbookMappings, units: CoachingUnits = .metric
     ) -> CarVersusCar? {
-        guard let sessionA = LogbookReferences.load(first), let sessionB = LogbookReferences.load(second),
+        guard let sessionA = LogbookReferences.load(first, through: mappings),
+            let sessionB = LogbookReferences.load(second, through: mappings),
             let lapA = LogbookReferences.profile(of: first, lap: first.bestLapNumber, session: sessionA),
             let lapB = LogbookReferences.profile(of: second, lap: second.bestLapNumber, session: sessionB),
             let analysis = CoachingAnalysis.analyse(

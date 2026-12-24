@@ -51,7 +51,10 @@ extension ProjectLogbook {
             return Reading(
                 url: url, contentHash: hash, byteCount: bytes, importerID: importer, session: nil, known: known)
         }
-        let session = try? ProjectCompiler.importData(at: url, settings: DataInputSettings())
+        // Whose session it is, and so whose car, is what is being asked: only the mapping for all
+        // sessions can be in force for it yet (#931).
+        let settings = DataInputSettings(attributeMappings: .inSettings())
+        let session = try? ProjectCompiler.importData(at: url, settings: settings)
         let twin = session.flatMap { session in
             (try? LogbookEntry.make(
                 session: session, file: url, importerID: importer, circuitID: nil, hashed: (hash, bytes)))

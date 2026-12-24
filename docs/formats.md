@@ -469,11 +469,15 @@ in from the weather record, #560, absent when none were), `weatherLookedUp` (whe
 looked up, #560; absent = not yet), `projects` and `exports` (`[{ path, name }]`, #349), `corners`
 (`[{ index, label, brakePointMeters, minimumSpeed, exitSpeed, timeInCorner }]`, the best lap's, #353),
 `cornerMeasurement` (which corner measurement read them, #438; absent = 1), `lapMeasurement`
-(which reading the laps are from, #498; absent = 1), `added`, `modified`.
+(which reading the laps are from, #498; absent = 1), `attributeMappings` (what this session's
+attributes are read from, #931, the table a video keeps in [project-format.md](project-format.md);
+absent = nothing of its own), `figuresMappingKey` (the mapping the figures were read with, a short
+hash; absent = none), `unreadMappingKey` (the mapping its file could not be read for; absent = it
+could), `added`, `modified`.
 An exported logbook (#350) is a folder of these files plus `garage.json` and, when asked, `Files/`
 with each session's data file as `<hash prefix>-<original name>`; the written entries' `file.path`
 is then relative to the folder. Only `file` is required to read one. `garage.json` in the
-same folder is `[{ id, name, notes }]`, and `goals.json` (#461) is `[{ id, circuitKey (`Q…|Club Course` for a configuration, #549), target, car,
+same folder is `[{ id, name, notes, attributeMappings }]`, the last absent when the car has none (#931), and `goals.json` (#461) is `[{ id, circuitKey (`Q…|Club Course` for a configuration, #549), target, car,
 by, set }]`, `target` being one of `lapTime { seconds }`, `consistency { seconds }`,
 `cornerTime { label, seconds }` or `cornerSpeed { label, metersPerSecond }`; an import adds the
 goals the logbook does not have, by id. Design in [logbook.md](logbook.md).

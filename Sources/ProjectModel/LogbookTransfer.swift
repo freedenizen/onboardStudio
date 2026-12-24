@@ -72,7 +72,8 @@ public enum LogbookTransfer {
     /// Reads a folder written by `export` (or any folder of entry files) into `logbook`: an entry
     /// whose bytes the logbook already has is skipped, or updated when the file's is newer; a
     /// data file copied under `Files/` is pointed at when the entry's own path no longer resolves;
-    /// cars not yet in the garage are added. Track days arrive by id — unknown ones are added,
+    /// cars not yet in the garage are added, and one it has takes what its attribute mapping leaves
+    /// open from the arriving one. Track days arrive by id — unknown ones are added,
     /// known ones replaced when the arriving copy is newer — and an entry whose day did not come
     /// along is put on one by its date and circuit (#392).
     @discardableResult
@@ -83,6 +84,8 @@ public enum LogbookTransfer {
         let existing = logbook.entries()
         for url in contents where url.pathExtension == Logbook.fileExtension {
             guard var entry = try? Logbook.read(from: url) else { continue }
+            // Whether the file could be read was said of another Mac's copy of it (#931).
+            entry.unreadMappingKey = nil
             if entry.resolveFile() == nil {
                 let beside = folder.appending(path: entry.file.path)
                 if FileManager.default.fileExists(atPath: beside.path) { entry.file.path = beside.path }
@@ -107,8 +110,13 @@ public enum LogbookTransfer {
         let garage = folder.appending(path: Logbook.garageFileName)
         if let data = try? Data(contentsOf: garage), let cars = try? Logbook.decoder.decode([Car].self, from: data) {
             var mine = logbook.cars()
-            for car in cars where !mine.contains(where: { $0.name.caseInsensitiveCompare(car.name) == .orderedSame }) {
-                mine.append(car)
+            for car in cars {
+                if let known = mine.firstIndex(where: { $0.name.caseInsensitiveCompare(car.name) == .orderedSame }) {
+                    // Its mapping fills what this garage's leaves open (#931), as two spellings made one do.
+                    mine[known].attributeMappings = mine[known].attributeMappings.filled(from: car.attributeMappings)
+                } else {
+                    mine.append(car)
+                }
             }
             try logbook.saveCars(mine)
         }

@@ -56,7 +56,9 @@ public enum LogbookDerived {
         if let own = try? LogbookEntry.hash(of: url).hex, own == entry.file.contentHash { return result }
         // As the project reads its own data: one saved before an archive's channels had names draws
         // the personal best without them, as it did (#921).
-        var settings = entry.readingSettings
+        // And without the Logbook's attribute mapping, as every video has drawn it: one chain for the
+        // video and the session it follows is #933.
+        var settings = entry.readingSettings(mapping: AttributeMappingTable())
         settings.legacyNumberedChannels = input.dataSettings?.legacyNumberedChannels ?? false
         guard let other = try? ProjectCompiler.importData(at: file, settings: settings),
             let lap = other.laps.first(where: { $0.number == best.lapNumber }) ?? LapDeltas.sessionBest(in: other),

@@ -224,7 +224,8 @@ struct Coach: AsyncParsableCommand {
         let text = reference.lowercased()
         guard text.hasPrefix("logbook:") else { return nil }
         let which = String(text.dropFirst("logbook:".count))
-        let entries = Logbook().entries()
+        let logbook = Logbook()
+        let entries = logbook.entries()
         let url = URL(fileURLWithPath: path)
         let input = Input(label: "", source: MediaReference(path: path), kind: .data(DataInputSettings()))
         let own = try? LogbookEntry.hash(of: url).hex
@@ -244,7 +245,7 @@ struct Coach: AsyncParsableCommand {
                 "No logbook session matches '\(which)' at this circuit (\(candidates.count) others there). "
                     + "Use logbook:pb, logbook:last or logbook:<yyyy-mm-dd>.")
         }
-        guard let other = LogbookReferences.load(entry),
+        guard let other = LogbookReferences.load(entry, through: logbook.mappings()),
             let profile = LogbookReferences.profile(of: entry, lap: nil, session: other)
         else { throw ValidationError("The logbook session's file could not be read: \(entry.file.path)") }
         return (profile, LogbookReferences.phrase(for: entry, lap: nil))

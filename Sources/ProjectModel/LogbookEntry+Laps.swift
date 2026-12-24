@@ -2,6 +2,34 @@ import CryptoKit
 import Foundation
 import TelemetryKit
 
+extension LogbookEntry {
+    /// An entry for `session`, read from `url` by `importerID`: the laps and their times, the
+    /// best, optimal and fastest rolling lap, the circuit when `circuit` says so, the date from
+    /// the file, and a hash and bookmark of the file. `car` and `driver` default to what the file
+    /// says about the driver and nothing about the car. `hashed` is the file's `hash(of:)` when the
+    /// caller has it already: a long camera recording read as a session was read through twice for
+    /// it (#820).
+    public static func make(
+        session: TelemetrySession, file url: URL, importerID: String, circuitID: String?, car: String = "",
+        driver: String? = nil, hashed: (hex: String, byteCount: Int)? = nil
+    ) throws -> LogbookEntry {
+        let (hash, bytes) = try hashed ?? Self.hash(of: url)
+        let bookmark =
+            (try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil))
+            ?? (try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil))
+        let source = SourceFile(
+            path: url.path, bookmark: bookmark, contentHash: hash, byteCount: bytes, importerID: importerID)
+        var entry = LogbookEntry(
+            file: source, circuitID: circuitID, trackName: session.info.trackName, date: session.info.createdAt,
+            car: car, driver: driver ?? session.info.driverName ?? "",
+            durationSeconds: session.duration > 0 ? session.duration : nil)
+        // The top speed, the distance and the laps' speeds, read around the stretches its GPS
+        // cannot be trusted in (#753).
+        entry.readLaps(of: session)
+        return entry
+    }
+}
+
 /// How a logbook entry's laps are read from its file: which reading they are from, whether this
 /// build should read them again, the laps the driver leaves out (#554), and each lap's sector
 /// times and speeds (#557).
@@ -52,6 +80,7 @@ extension LogbookEntry {
         readGrip(of: session)
         readCorners(of: session)
         readPerformance(of: session)
+        keepMappingKey(of: session)
     }
 
     /// Lap `number` of `session` — this entry's file as the Logbook reads it — left out for
@@ -136,12 +165,17 @@ extension LogbookEntry {
     /// How to read its file again: with the importer that read it first, and in runs between its
     /// lines when it is timed in runs, so a reference, a personal best or a re-reading of its laps
     /// sees the same laps the logbook lists.
-    public var readingSettings: DataInputSettings {
+    ///
+    /// `mapping` is what each attribute is read from: the one in force for the session
+    /// (`LogbookMappings.inForce(for:)`), unless the caller wants the file as it is and says so with
+    /// an empty table. It has no default, so no reader leaves the chain out by not knowing of it (#931).
+    public func readingSettings(mapping: AttributeMappingTable) -> DataInputSettings {
         var settings = DataInputSettings()
         settings.importerID = file.importerID
         settings.lapLine = runLines?.start
         settings.runFinishLine = runLines?.finish
         settings.measuresPerformance = measuresPerformance
+        settings.attributeMappings = mapping
         return settings
     }
 

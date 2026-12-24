@@ -92,8 +92,8 @@ struct ArchiveChannelNamesTests {
         let entry = try LogbookEntry.make(
             session: session, file: Self.archive, importerID: RCZImporter.id, circuitID: nil)
         try Logbook(directory: folder).save(entry)
-        #expect(LogbookReferences.load(entry)?[.rpm] != nil)
-        #expect(LogbookReferences.load(entry, numberedChannels: true)?[.rpm] == nil)
+        #expect(LogbookReferences.load(entry, mapping: AttributeMappingTable())?[.rpm] != nil)
+        #expect(LogbookReferences.load(entry, mapping: AttributeMappingTable(), numberedChannels: true)?[.rpm] == nil)
 
         let timer = DisplayObject(
             label: "D", inputID: nil, frame: .full,

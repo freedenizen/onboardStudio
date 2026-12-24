@@ -42,7 +42,7 @@ struct ConfigurationImportTests {
         #expect(LogbookFilter.circuitKey(of: entry) == CircuitKey.make(circuit.id, configuration: "Club"))
         #expect(entry.corners.map(\.label) == names.map(\.label))
         // Read again from the file, it keeps them.
-        let again = try #require(LogbookReferences.load(entry, tracks: tracks))
+        let again = try #require(LogbookReferences.load(entry, mapping: AttributeMappingTable(), tracks: tracks))
         #expect(again.turnNames == names)
     }
 
@@ -67,7 +67,7 @@ struct ConfigurationImportTests {
         _ = await TrackDayImport.run([Self.csv], into: logbook, tracks: tracks)
         let entry = try #require(logbook.entries().first)
         #expect(entry.corners.map(\.label) == names.map(\.label))
-        let again = try #require(LogbookReferences.load(entry, tracks: tracks))
+        let again = try #require(LogbookReferences.load(entry, mapping: AttributeMappingTable(), tracks: tracks))
         #expect(again.turnsSetByHand)
         #expect(LogbookEntry.cornerRecords(of: again).map(\.label) == names.map(\.label))
     }

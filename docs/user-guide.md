@@ -1651,7 +1651,9 @@ The sidebar chooses who the mapping is for:
 
 - **All videos** — set once, and every file you import afterwards follows it. This is the one to
   use for your own car: tell the app once that Brake pressure comes from `brake_pressure_front` in
-  kPa and should be shown in bar.
+  kPa and should be shown in bar. The Logbook reads its sessions with it too, for Coaching, Analysis,
+  Trends and each session's figures: change it and they are read again in the background, while you
+  work. Lap times stay as they were.
 - **This video** — where one video differs.
 - **A data input** — where one file is the exception.
 

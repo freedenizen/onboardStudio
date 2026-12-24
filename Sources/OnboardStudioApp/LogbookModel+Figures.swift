@@ -41,15 +41,17 @@ extension LogbookModel {
         let tracks = TrackLibrary.app
         let renamed = LogbookReferences.gripNamingOtherTurns(in: entries, tracks: tracks)
             .filter { id, turns in turnsAttempted[id] != turns }
+        // One waiting to be read for its mapping (#931) comes right with it: not read twice.
+        let waiting = mappings.due(in: entries)
         let stale = entries.filter { $0.needsReadingAgain && !figuresAttempted.contains($0.id) }.map(\.id)
-        let due = Array(Set(stale).union(renamed.keys))
+        let due = Set(stale).union(renamed.keys).filter { waiting[$0] == nil }
         guard !due.isEmpty else { return }
         figuresAttempted.formUnion(due)
-        turnsAttempted.merge(renamed) { _, new in new }
-        let logbook = AppLogbook.shared
+        turnsAttempted.merge(renamed.filter { due.contains($0.key) }) { _, new in new }
+        let (logbook, ids, mappings) = (AppLogbook.shared, Array(due), mappings)
         Task { @MainActor in
             let unread = await Task.detached(priority: .utility) {
-                LogbookReferences.readFiguresAgain(of: due, in: logbook, tracks: tracks)
+                LogbookReferences.readFiguresAgain(of: ids, in: logbook, tracks: tracks, through: mappings)
             }
             .value
             if unread.count < due.count { reload() }

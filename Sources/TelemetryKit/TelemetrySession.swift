@@ -70,6 +70,9 @@ public struct TelemetrySession: Sendable {
     /// sent a column to, rather than the importer choosing (#818). Set by the project's import;
     /// empty for a session read any other way.
     public var mappedByUser: Set<ChannelRole> = []
+    /// The attribute mapping it was read with (#931), as short text that is empty for none, so whoever
+    /// keeps a figure of it can say which mapping the figure is from.
+    public var mappingKey = ""
     /// Coaching's gap is the delta where the reference lap ends, and it reads mapped G without
     /// checking it against the GPS, as builds before #818 did. Set from the data input of a
     /// project saved by one of them, so its debrief and Corner Callouts keep their words.

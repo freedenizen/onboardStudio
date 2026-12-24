@@ -79,8 +79,11 @@ extension LogbookModel {
         if let edgeLaps, edgeLaps.sessions == sessions { return edgeLaps.reading }
         let ids = Set(([sessions.reference] + sessions.others).map(\.id))
         let (tracks, held) = (TrackLibrary.app, self.sessions.filter { ids.contains($0.key) })
+        let mappings = mappings
         let read = await Task.detached(priority: priority) {
-            EdgeMeasurement.Laps.read(sessions) { held[$0.id] ?? LogbookReferences.load($0, tracks: tracks) }
+            EdgeMeasurement.Laps.read(sessions) {
+                held[$0.id] ?? LogbookReferences.load($0, through: mappings, tracks: tracks)
+            }
         }.value
         if read.isWhole { edgeLaps = (sessions, read) }
         return read

@@ -79,7 +79,7 @@ struct RunImportTests {
         #expect(!entry.coursePath.isEmpty)
         #expect(LogbookFilter.circuitKey(of: entry) == RunCourse.key(course.id))
         // Read again — as a reference, a personal best or a re-reading — it is still in runs.
-        let again = try #require(LogbookReferences.load(entry))
+        let again = try #require(LogbookReferences.load(entry, mapping: AttributeMappingTable()))
         #expect(again.laps.listed.map(\.number) == [1, 2, 3])
     }
 }

@@ -28,11 +28,15 @@ public enum ProjectLogbook {
         /// under that car — none, when they left it blank — and not under the car of the last
         /// session at the circuit, which they were never shown.
         public var carIsChosen: Bool
+        /// The circuits' lines, to time a file with no laps of its own by when it is read again (#931).
+        public var tracks: TrackLibrary?
 
         public init(
             url: URL, session: TelemetrySession, importerID: String? = nil, circuitID: String? = nil,
-            car: String = "", driver: String = "", runLines: RunLines? = nil, carIsChosen: Bool = false
+            car: String = "", driver: String = "", runLines: RunLines? = nil, carIsChosen: Bool = false,
+            tracks: TrackLibrary? = nil
         ) {
+            self.tracks = tracks
             self.runLines = runLines
             self.carIsChosen = carIsChosen
             self.url = url
@@ -59,10 +63,17 @@ public enum ProjectLogbook {
             car: request.car.isEmpty && !request.carIsChosen ? previous?.car ?? "" : request.car,
             driver: request.driver.isEmpty ? request.session.info.driverName ?? previous?.driver : request.driver)
         if let twin = logbook.entry(sameSessionAs: entry) { return Enrolment(entry: twin, isNew: false) }
+        // The project read it through a chain of its own: its figures are the Logbook's to read (#931),
+        // and a drive the Logbook has may be known by them only once they are.
+        if LogbookReferences.readFigures(of: &entry, through: logbook.mappings(), tracks: request.tracks) == .read,
+            let twin = logbook.entry(sameSessionAs: entry)
+        {
+            return Enrolment(entry: twin, isNew: false)
+        }
         // A point-to-point course is entered in runs (#552). The project's session may still be the
         // file's first reading, before its gates were applied, so the file is read again.
         if let lines = request.runLines ?? RunLines(request.session.lapGeometry) {
-            var settings = entry.readingSettings
+            var settings = entry.readingSettings(mapping: logbook.mappings().inForce(for: entry))
             settings.lapLine = lines.start
             settings.runFinishLine = lines.finish
             if let session = try? ProjectCompiler.importData(at: url, settings: settings) {
