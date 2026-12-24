@@ -32,6 +32,8 @@ import UniformTypeIdentifiers
     /// Sessions whose figures this run has read again (#753), so one whose file is gone is not
     /// tried on every reload.
     @ObservationIgnored var figuresAttempted: Set<UUID> = []
+    /// Clips whose cut-off time this run has read again from the file (#971), and could not keep.
+    @ObservationIgnored var clipTimesAttempted: Set<UUID> = []
     /// The turns each session's grip was last read again for this run (#907), by `TurnsKey`.
     @ObservationIgnored var turnsAttempted: [UUID: String] = [:]
     /// Hears a track definition saved or removed, wherever it was (#907).
@@ -125,6 +127,7 @@ import UniformTypeIdentifiers
         fetchNewAerialPhotos()
         measureNewEdges()
         readFiguresAgain()
+        readClipTimesAgain()
     }
 
     /// Writes an edited entry — its car and driver (#453), its conditions and notes (#348) — and

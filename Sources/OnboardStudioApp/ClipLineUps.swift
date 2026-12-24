@@ -91,6 +91,12 @@ final class ClipLineUps {
         }
     }
 
+    /// The sessions with a clip whose time was read again to the fraction of a second (#971): what
+    /// shows their picture looks again. A line-up under way is of the video, and goes on.
+    func timesReadAgain(ofSessions sessions: Set<UUID>) {
+        for session in sessions { finished[session, default: 0] += 1 }
+    }
+
     private func start(_ clip: ClipRecord, entry: UUID, session: TelemetrySession) {
         states[clip.id] = (entry, .working(progress: nil))
         tasks[clip.id] = Task {

@@ -115,8 +115,12 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
     public var chapterPaths: [String]
     /// The whole recording, every chapter.
     public var durationSeconds: Double?
-    /// When the camera started recording, by its own clock.
-    public var recordedAt: Date?
+    /// When the camera started recording, by its own clock. The day's file keeps this one to the
+    /// whole second; `recordedAtSeconds` beside it keeps the rest.
+    public internal(set) var recordedAt: Date?
+    /// `recordedAt` as seconds since 1970 with the fraction (#971), always the same moment. `nil`
+    /// with a `recordedAt` is a time that a build before #971 cut off when it saved the day.
+    public internal(set) var recordedAtSeconds: Double?
     /// Where that clock came from: "GoPro GPS clock", "file creation time"…
     public var clock: String?
     public var hasGPS: Bool
@@ -142,6 +146,7 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
         self.chapterPaths = chapterPaths
         self.durationSeconds = durationSeconds
         self.recordedAt = recordedAt
+        self.recordedAtSeconds = recordedAt?.timeIntervalSince1970
         self.clock = clock
         self.hasGPS = hasGPS
         self.sessionID = sessionID
@@ -155,11 +160,14 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
     /// there was — so its clock may not put it in that session (#751, #757).
     public var isMatchedWithoutClock: Bool { matchedBy != nil && matchedBy != .clock }
 
-    /// The file, wherever it is now: the bookmark first, the path when the bookmark fails.
-    public func resolveFile() -> URL? {
+    /// The file, wherever it is now: the bookmark first, the path when the bookmark fails. Without
+    /// `mounting`, a file on a disk or server that is not connected is not there: nothing is mounted
+    /// and nobody is asked for a password, for work the driver did not ask for.
+    public func resolveFile(mounting: Bool = true) -> URL? {
         if let bookmark {
             var stale = false
-            if let url = try? URL(resolvingBookmarkData: bookmark, options: [], bookmarkDataIsStale: &stale),
+            let options: URL.BookmarkResolutionOptions = mounting ? [] : [.withoutMounting, .withoutUI]
+            if let url = try? URL(resolvingBookmarkData: bookmark, options: options, bookmarkDataIsStale: &stale),
                 FileManager.default.fileExists(atPath: url.path)
             {
                 return url
@@ -171,7 +179,7 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case id, path, bookmark, byteCount, fingerprint, chapterPaths, durationSeconds, recordedAt, clock, hasGPS
-        case sessionID, matchedBy, lineUp
+        case sessionID, matchedBy, lineUp, recordedAtSeconds
     }
 
     public init(from decoder: any Decoder) throws {
@@ -189,6 +197,10 @@ public struct ClipRecord: Identifiable, Hashable, Codable, Sendable {
         sessionID = try c.decodeIfPresent(UUID.self, forKey: .sessionID)
         matchedBy = try? c.decodeIfPresent(Match.self, forKey: .matchedBy)
         lineUp = try? c.decodeIfPresent(LineUp.self, forKey: .lineUp)
+        // Only when the two say the same second: a file changed by hand cannot make them disagree.
+        if let seconds = try? c.decodeIfPresent(Double.self, forKey: .recordedAtSeconds) {
+            takeExactTime(seconds)
+        }
     }
 }
 

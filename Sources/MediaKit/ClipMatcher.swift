@@ -48,22 +48,38 @@ public enum ClipMatcher {
             (try? first.bookmarkData(
                 options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil))
             ?? (try? first.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil))
-        var recordedAt: Date?
-        var clock: String?
-        if let start = TimestampSync.recordingStart(of: first, info: info) {
-            recordedAt = Date(timeIntervalSince1970: start.epoch)
-            clock = start.source
-        } else if let values = try? first.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey]),
-            let date = values.creationDate ?? values.contentModificationDate
-        {
-            // A camera with no clock of its own: the file's own date is the last word there is.
-            recordedAt = date
-            clock = "file date"
-        }
+        let began = recordingStart(of: first, info: info)
         return ClipRecord(
             path: first.path, bookmark: bookmark, byteCount: bytes, fingerprint: hex,
-            chapterPaths: chapters.map(\.path), durationSeconds: duration > 0 ? duration : nil, recordedAt: recordedAt,
-            clock: clock, hasGPS: info.hasGPMF)
+            chapterPaths: chapters.map(\.path), durationSeconds: duration > 0 ? duration : nil, recordedAt: began?.time,
+            clock: began?.clock, hasGPS: info.hasGPMF)
+    }
+
+    /// When the recording that begins with `first` began, and by which clock.
+    static func recordingStart(of first: URL, info: MediaInfo) -> Logbook.ClipTime? {
+        if let start = TimestampSync.recordingStart(of: first, info: info) {
+            return Logbook.ClipTime(time: Date(timeIntervalSince1970: start.epoch), clock: start.source)
+        }
+        // A camera with no clock of its own: the file's own date is the last word there is.
+        guard let values = try? first.resourceValues(forKeys: [.creationDateKey, .contentModificationDateKey]),
+            let date = values.creationDate ?? values.contentModificationDate
+        else { return nil }
+        return Logbook.ClipTime(time: date, clock: ClipRecord.Placement.fileDate)
+    }
+
+    /// The times of `clips` read again from their files (#971), by clip: only of those whose time an
+    /// earlier build cut off to the second, and whose file is at hand without mounting anything.
+    /// `Logbook.keepClipTimes` decides which of them to believe.
+    public static func timesReadAgain(of clips: [ClipRecord]) async -> [UUID: Logbook.ClipTime] {
+        var times: [UUID: Logbook.ClipTime] = [:]
+        for clip in clips where clip.hasTimeCutOff {
+            guard !Task.isCancelled else { break }
+            guard let file = clip.resolveFile(mounting: false), let info = try? await MediaProbe.probe(file) else {
+                continue
+            }
+            times[clip.id] = recordingStart(of: file, info: info)
+        }
+        return times
     }
 
     /// SHA-256 of the first mebibyte and the file's length, hex — enough to know the file again

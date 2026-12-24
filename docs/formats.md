@@ -488,9 +488,11 @@ as midnight local time in ISO 8601), `circuitID` (Wikidata id, when the circuit 
 catalogue or was chosen from it), `trackName` (typed when it is not), `car`, `driver`, `notes`,
 `tags`, `conditions` (as an entry's), `clips` and `added`, `modified`. Only `date` is required.
 Each clip is `{ id, path, bookmark, byteCount, fingerprint, chapterPaths, durationSeconds,
-recordedAt, clock, hasGPS, sessionID, matchedBy, lineUp }`: `fingerprint` is the SHA-256 of the file's
-first mebibyte and its length (a 20 GB clip is not read through), `chapterPaths` the GoPro
-chapters that follow the first, `recordedAt` when the camera's clock says it started and `clock`
+recordedAt, recordedAtSeconds, clock, hasGPS, sessionID, matchedBy, lineUp }`: `fingerprint` is the
+SHA-256 of the file's first mebibyte and its length (a 20 GB clip is not read through), `chapterPaths`
+the GoPro chapters that follow the first, `recordedAt` when the camera's clock says it started, to the
+whole second like every date here, `recordedAtSeconds` (optional, #971) the same moment as seconds
+since 1970 with its fraction, which counts only when it is in the second `recordedAt` names, and `clock`
 where that came from, `sessionID` the entry it belongs to and `matchedBy` one of `clock`,
 `onlySessionThatDay`, `byHand`, `onlySessionWithoutClip` (#757: added to a day its clock did not
 say, and overlapping none of its sessions, it went with that day's one session that had no clip; a word a later build adds reads as not
