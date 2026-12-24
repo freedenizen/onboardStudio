@@ -137,6 +137,12 @@ resolves to the old values.
   Neither existed before, so every track map of a project at schema 17 or earlier, and of a template
   or style at format 5 or earlier, is given `showRoad` false, and every data input `trackEdges` none:
   the map draws the line it drew, and the inspector offers the circuit's edges.
+- **Schema 19 (#930).** A clip can follow the Logbook's line-up with its session (`logbookClip`,
+  below). Before, every clip and data file had a sync of the project's own, whatever the Logbook
+  said of the same clip. No clip of a project at schema 18 or earlier follows: each has
+  `logbookClip` taken away, should there be one, and keeps its `sync` to the last digit. A build
+  before this one does not open a project at schema 19, so it cannot change a sync and save it
+  beside a link it knows nothing of.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and
@@ -379,7 +385,29 @@ Video input settings (all optional; older files decode as neutral):
 | `audio` | `volume` (1 = unchanged), `balance` (−1…1), `channels` (`stereo`/`mono`/`left`/`right`), `isMuted` |
 | `clips` | `[{ "source": { "path": "GX020037.MP4" }, "trim": { "start": null, "end": null }, "gapBefore": 0, "speed": 1 }, …]`: files played back to back after `source` as one continuous video, each with its own trim (seconds in that file), a black gap before it and its own speed; the input's trim, sync and picture settings cover the whole sequence and each file keeps its own orientation. The M15 short form `{ "path": … }` still decodes. |
 | `stabilisation` | `{ "method": "off" / "motionData" / "gyroflow" / "picture", "smoothing": 0.5, "zoom": 1.15, "gyroflowFiles": [MediaReference] }` (#262, #263). `picture` steadies from the picture's own measured movement, kept outside the project (Application Support, by file path, size and date) and measured again only when the file changes. `gyroflow` shows Gyroflow's steadied copy of each file of the video (`gyroflowFiles`: the first file, then each clip) in place of the recording's picture while all of them exist; telemetry, clocks and chapters still come from the recording. Absent `gyroflowFiles` is none.: steadies the picture from the camera's recorded orientation (GoPro `CORI`). `smoothing` is the smoothed path's time constant in seconds (0.1–3); `zoom` enlarges the picture to hide the moved edges and caps each frame's move at `(zoom − 1) / (2 · zoom)` of the picture height. Absent in files saved before it, which is `off`. Not applied to footage recorded with HyperSmooth. |
+| `logbookClip` | `{ "clipID": <uuid>, "sessionID": <uuid> }` (optional, #930): the clip in the Logbook this input is, and the session it was lined up with there. See [Following the Logbook](#following-the-logbook). Absent for a clip with a `sync` of its own, which is every clip in a project saved before schema 19 |
 | `lens` | `{ "mode": "none" / "fisheye" / "equirectangular", "fov": 180, "outputFov": 90, "yaw": 0, "pitch": 0, "roll": 0 }`: unwraps a fisheye (equidistant, `fov` across the picture width) or a 360° equirectangular source into a flat view. `outputFov` is the horizontal field of view of the result; `yaw` turns right, `pitch` looks up, `roll` tilts. A 360° source becomes a 16:9 picture half the source width. Applied on the GPU with a Metal kernel compiled at run time (CPU fallback when Core Image renders in software). |
+
+### Following the Logbook
+
+Where a session sits in a clip is the Logbook's (the session's own second at the recording's first
+frame); where the clip sits on the timeline, its head trim and its `playSpeed` are the project's. A
+clip with a `logbookClip` keeps the two apart, and its session's data — the data inputs whose
+`logbookEntryID` is the link's `sessionID` — has no line-up of its own: it goes where its clips put
+it. The data input needs no field for that.
+
+`sync` is written for every input as it always was. For one that follows the Logbook it is the
+file's copy of the line-up, and it is all that a render reads: the command line, and a Mac without
+that Logbook, draw what was saved. The line-up can be read back from it, so a clip can be moved
+without the Logbook too: with *start* the clip's `startPositionInInput`, or its `trim.start` when
+that is later,
+
+`line-up + start − clip.offsetInProject × playSpeed = data.startPositionInInput − data.offsetInProject × playSpeed`
+
+holds for every clip of the session, all at one speed. A clip whose Logbook clip has not been lined
+up yet is the exception: it has the link and stands where it was put.
+
+This version writes no `logbookClip` yet; it keeps and reads one.
 
 Containers macOS cannot open (MTS/M2TS, MKV, some AVI) are converted with `ffmpeg` if it is
 installed (`brew install ffmpeg`, or set `ONBOARD_FFMPEG`); the converted copy lives in

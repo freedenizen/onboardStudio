@@ -1,0 +1,657 @@
+{
+  "details" : {
+    "car" : "",
+    "date" : "",
+    "driver" : "",
+    "event" : "",
+    "extras" : [
+
+    ],
+    "session" : "",
+    "track" : ""
+  },
+  "displayObjects" : [
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 1,
+        "width" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "id" : "AFD19C9D-4CA9-4559-AE10-C3E99CC34946",
+      "inputID" : "FC78E665-C69B-40E2-8446-AD46CE7E342D",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "video" : {
+          "_0" : {
+            "channelMask" : {
+              "blue" : true,
+              "green" : true,
+              "red" : true
+            },
+            "mirror" : {
+              "horizontal" : false,
+              "vertical" : false
+            }
+          }
+        }
+      },
+      "label" : "Camera",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.4,
+        "width" : 0.22,
+        "x" : 0.74,
+        "y" : 0.56
+      },
+      "id" : "2107ADE0-7DBB-4CBA-AD42-7E06C87FF5FE",
+      "inputID" : "DFE7EE42-0ED4-4168-9336-4C34F00D88D4",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "speedometer" : {
+          "_0" : {
+            "arcTrackColor" : "#FFFFFF26",
+            "arcWidth" : 0.14,
+            "channel" : "speed",
+            "counterClockwise" : false,
+            "decimals" : 0,
+            "faceColor" : "#14141ABF",
+            "majorTick" : 20,
+            "maxValue" : 160,
+            "minValue" : 0,
+            "minorTick" : 10,
+            "needle" : {
+              "hubRadius" : 0.08,
+              "length" : 0.86,
+              "smoothingSeconds" : 0,
+              "tailLength" : 0.15,
+              "tapered" : true,
+              "width" : 0.06
+            },
+            "needleColor" : "#FF9E1A",
+            "rotation" : 0,
+            "scaleAwaitsData" : true,
+            "secondChannel" : "",
+            "secondNeedleColor" : "#FFFFFF",
+            "showFace" : true,
+            "showValue" : true,
+            "speedUnit" : "automatic",
+            "style" : "needle",
+            "sweep" : 270,
+            "textColor" : "#FFFFFF",
+            "ticks" : {
+              "declutter" : true,
+              "labelDecimals" : 0,
+              "labelRadius" : 0.58,
+              "labelScale" : 0.13,
+              "majorLength" : 0.16,
+              "minorLength" : 0.08,
+              "outerRadius" : 0.88,
+              "showLabels" : true,
+              "showMajor" : true,
+              "showMinor" : true
+            },
+            "title" : "SPEED",
+            "unitLabel" : "",
+            "valueDivisor" : 1,
+            "zoneTargets" : {
+              "face" : true,
+              "gradient" : false,
+              "marks" : false,
+              "needle" : false
+            },
+            "zones" : [
+
+            ]
+          }
+        }
+      },
+      "label" : "Speed",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.32,
+        "width" : 0.18,
+        "x" : 0.52,
+        "y" : 0.62
+      },
+      "id" : "9837C650-C2E2-4D37-B390-6756D36AA685",
+      "inputID" : "DFE7EE42-0ED4-4168-9336-4C34F00D88D4",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "tachometer" : {
+          "_0" : {
+            "arcTrackColor" : "#FFFFFF26",
+            "arcWidth" : 0.14,
+            "channel" : "rpm",
+            "counterClockwise" : false,
+            "decimals" : 0,
+            "faceColor" : "#14141ABF",
+            "majorTick" : 1000,
+            "maxValue" : 8000,
+            "minValue" : 0,
+            "minorTick" : 500,
+            "needle" : {
+              "hubRadius" : 0.08,
+              "length" : 0.86,
+              "smoothingSeconds" : 0,
+              "tailLength" : 0.15,
+              "tapered" : true,
+              "width" : 0.06
+            },
+            "needleColor" : "#FF9E1A",
+            "rotation" : 0,
+            "scaleAwaitsData" : false,
+            "secondChannel" : "",
+            "secondNeedleColor" : "#FFFFFF",
+            "showFace" : true,
+            "showValue" : true,
+            "speedUnit" : "automatic",
+            "style" : "needle",
+            "sweep" : 270,
+            "textColor" : "#FFFFFF",
+            "ticks" : {
+              "declutter" : true,
+              "labelDecimals" : 0,
+              "labelRadius" : 0.58,
+              "labelScale" : 0.13,
+              "majorLength" : 0.16,
+              "minorLength" : 0.08,
+              "outerRadius" : 0.88,
+              "showLabels" : true,
+              "showMajor" : true,
+              "showMinor" : true
+            },
+            "title" : "RPM",
+            "unitLabel" : "rpm",
+            "valueDivisor" : 1,
+            "zoneTargets" : {
+              "face" : true,
+              "gradient" : false,
+              "marks" : false,
+              "needle" : false
+            },
+            "zones" : [
+              {
+                "color" : "#E62626",
+                "from" : 6500,
+                "id" : "2EAD7D18-33DC-4DBA-B693-5069B47CD08C"
+              }
+            ]
+          }
+        }
+      },
+      "label" : "RPM",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.34,
+        "width" : 0.2,
+        "x" : 0.03,
+        "y" : 0.05
+      },
+      "id" : "7FFDD7A1-30CE-44F3-83CF-5E5EE08195A3",
+      "inputID" : "DFE7EE42-0ED4-4168-9336-4C34F00D88D4",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "trackMap" : {
+          "_0" : {
+            "background" : "none",
+            "backgroundColor" : "#00000000",
+            "colorByDelta" : false,
+            "colorBySector" : false,
+            "dotColor" : "#FF9E1A",
+            "dotRadius" : 7,
+            "followCorner" : false,
+            "gainColor" : "#21BF40",
+            "labelColor" : "#FFFFFF",
+            "labelScale" : 0.09,
+            "legacyCornerLabelsInTurnOrder" : false,
+            "legacyCornerLabelsOnApex" : false,
+            "lineColor" : "#FFFFFF",
+            "lineWidth" : 3,
+            "lossColor" : "#E03030",
+            "referenceLineColor" : "#BFBFC7",
+            "roadColor" : "#33363B",
+            "roadLeastWidth" : 6,
+            "rotation" : 0,
+            "secondDotColor" : "#4099FF",
+            "sectorColors" : [
+              "#59C7FF",
+              "#FFD633",
+              "#F273BF"
+            ],
+            "showBrakeMarks" : false,
+            "showChannelLegend" : true,
+            "showCornerNumbers" : false,
+            "showLineSpread" : false,
+            "showReferenceLine" : false,
+            "showRoad" : false,
+            "showSectorTicks" : false,
+            "spreadColor" : "#FFFFFF59",
+            "trace" : "trackOnly"
+          }
+        }
+      },
+      "label" : "Map",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.28,
+        "width" : 0.16,
+        "x" : 0.03,
+        "y" : 0.62
+      },
+      "id" : "51D857BD-D288-4C45-83E5-401BD0A3D4F3",
+      "inputID" : "DFE7EE42-0ED4-4168-9336-4C34F00D88D4",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "gForce" : {
+          "_0" : {
+            "dotColor" : "#FF9E1A",
+            "faceColor" : "#14141ABF",
+            "gridColor" : "#FFFFFF80",
+            "invertLateral" : false,
+            "invertLongitudinal" : false,
+            "lateralChannel" : "",
+            "longitudinalChannel" : "",
+            "maxG" : 2,
+            "ringStep" : 0.5,
+            "showValues" : true,
+            "trailSeconds" : 1.5
+          }
+        }
+      },
+      "label" : "G",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.08,
+        "width" : 0.4,
+        "x" : 0.3,
+        "y" : 0.04
+      },
+      "id" : "B0499A75-A2ED-4BEF-BA22-3887EDADF5BC",
+      "inputID" : "DFE7EE42-0ED4-4168-9336-4C34F00D88D4",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "timer" : {
+          "_0" : {
+            "aheadColor" : "#40D959",
+            "backgroundColor" : "#0000008C",
+            "behindColor" : "#E62626",
+            "bestLap" : "session",
+            "decimals" : 2,
+            "deltaReference" : "sessionBest",
+            "mode" : "currentLap",
+            "showLapNumber" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Lap",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.06,
+        "width" : 0.4,
+        "x" : 0.3,
+        "y" : 0.13
+      },
+      "id" : "E46DD260-1FD5-4561-8118-7EBE3EB2D288",
+      "inputID" : "DFE7EE42-0ED4-4168-9336-4C34F00D88D4",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "timer" : {
+          "_0" : {
+            "aheadColor" : "#40D959",
+            "backgroundColor" : "#0000008C",
+            "behindColor" : "#E62626",
+            "bestLap" : "session",
+            "decimals" : 2,
+            "deltaReference" : "sessionBest",
+            "mode" : "bestLap",
+            "showLapNumber" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Best",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.12,
+        "width" : 0.07,
+        "x" : 0.71,
+        "y" : 0.05
+      },
+      "id" : "55F34819-9BBE-4EF2-8ED1-638A199D3116",
+      "inputID" : "DFE7EE42-0ED4-4168-9336-4C34F00D88D4",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "gear" : {
+          "_0" : {
+            "backgroundColor" : "#0000008C",
+            "channel" : "gear",
+            "fontScale" : 0.7,
+            "label" : "GEAR",
+            "neutralText" : "N",
+            "parkText" : "P",
+            "reverseText" : "R",
+            "showLabel" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Gear",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 1,
+        "width" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "id" : "372A6E24-4049-43B3-933C-41B08C3135F8",
+      "inputID" : "7137728A-6B6B-4A9D-9203-93D6C23C7230",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "video" : {
+          "_0" : {
+            "channelMask" : {
+              "blue" : true,
+              "green" : true,
+              "red" : true
+            },
+            "mirror" : {
+              "horizontal" : false,
+              "vertical" : false
+            }
+          }
+        }
+      },
+      "label" : "Clip",
+      "opacity" : 1
+    }
+  ],
+  "export" : {
+    "audioBitrate" : 192000,
+    "audioChannels" : 2,
+    "audioSampleRate" : 48000,
+    "background" : {
+      "video" : {
+
+      }
+    },
+    "codec" : "h264",
+    "frameRate" : 30,
+    "height" : 1080,
+    "range" : {
+      "whole" : {
+
+      }
+    },
+    "spherical" : false,
+    "videoBitrate" : 16000000,
+    "width" : 1920
+  },
+  "exported" : false,
+  "inputs" : [
+    {
+      "id" : "FC78E665-C69B-40E2-8446-AD46CE7E342D",
+      "kind" : {
+        "video" : {
+          "_0" : {
+            "audio" : {
+              "balance" : 0,
+              "channels" : "stereo",
+              "isMuted" : false,
+              "volume" : 1
+            },
+            "clips" : [
+
+            ],
+            "color" : {
+              "brightness" : 1,
+              "contrast" : 1,
+              "hue" : 0,
+              "saturation" : 1,
+              "sharpness" : 1
+            },
+            "crop" : {
+              "bottom" : 0,
+              "left" : 0,
+              "right" : 0,
+              "top" : 0
+            },
+            "includeAudio" : true,
+            "lens" : {
+              "fov" : 180,
+              "mode" : "none",
+              "outputFov" : 90,
+              "pitch" : 0,
+              "roll" : 0,
+              "yaw" : 0
+            },
+            "mirror" : {
+              "horizontal" : false,
+              "vertical" : false
+            },
+            "rotation" : 0,
+            "stabilisation" : {
+              "gyroflowFiles" : [
+
+              ],
+              "method" : "off",
+              "smoothing" : 0.5,
+              "zoom" : 1.15
+            },
+            "trim" : {
+
+            }
+          }
+        }
+      },
+      "label" : "Camera",
+      "source" : {
+        "path" : "..\/test-3s.mp4"
+      },
+      "sync" : {
+        "offsetInProject" : 0.25,
+        "playSpeed" : 1,
+        "startPositionInInput" : 0.5
+      }
+    },
+    {
+      "id" : "7137728A-6B6B-4A9D-9203-93D6C23C7230",
+      "kind" : {
+        "video" : {
+          "_0" : {
+            "audio" : {
+              "balance" : 0,
+              "channels" : "stereo",
+              "isMuted" : false,
+              "volume" : 1
+            },
+            "clips" : [
+
+            ],
+            "color" : {
+              "brightness" : 1,
+              "contrast" : 1,
+              "hue" : 0,
+              "saturation" : 1,
+              "sharpness" : 1
+            },
+            "crop" : {
+              "bottom" : 0,
+              "left" : 0,
+              "right" : 0,
+              "top" : 0
+            },
+            "includeAudio" : true,
+            "lens" : {
+              "fov" : 180,
+              "mode" : "none",
+              "outputFov" : 90,
+              "pitch" : 0,
+              "roll" : 0,
+              "yaw" : 0
+            },
+            "mirror" : {
+              "horizontal" : false,
+              "vertical" : false
+            },
+            "rotation" : 0,
+            "stabilisation" : {
+              "gyroflowFiles" : [
+
+              ],
+              "method" : "off",
+              "smoothing" : 0.5,
+              "zoom" : 1.15
+            },
+            "trim" : {
+              "start" : 0.1
+            }
+          }
+        }
+      },
+      "label" : "Rear",
+      "source" : {
+        "path" : "..\/stereo-1s.mp4"
+      },
+      "sync" : {
+        "offsetInProject" : 1,
+        "playSpeed" : 1,
+        "startPositionInInput" : 0.1
+      }
+    },
+    {
+      "id" : "DFE7EE42-0ED4-4168-9336-4C34F00D88D4",
+      "kind" : {
+        "data" : {
+          "_0" : {
+            "attributeMappings" : {
+
+            },
+            "calculatedFields" : [
+
+            ],
+            "cornerLabels" : [
+
+            ],
+            "deriveHeadingFromPosition" : true,
+            "deriveSpeedFromPosition" : true,
+            "legacyCornersOnlyDropped" : false,
+            "legacyCornersPerLap" : false,
+            "legacyExactDistances" : false,
+            "legacyFirstLap" : false,
+            "legacyGapAtReferenceEnd" : false,
+            "legacyGripTurnsAsRecorded" : false,
+            "legacyGripUsedUnchecked" : false,
+            "legacyMappedGUnchecked" : false,
+            "legacyNoGripNotes" : false,
+            "legacyNumberedChannels" : false,
+            "legacyUnsoundSpeedShown" : false,
+            "logbookEntryID" : "6F9619FF-8B86-D011-B42D-00C04FC964FF",
+            "roleOverrides" : {
+
+            },
+            "sectors" : {
+              "count" : 3,
+              "lines" : [
+
+              ],
+              "mode" : "equalDistance"
+            },
+            "smoothingSeconds" : 0,
+            "trim" : {
+
+            },
+            "turnNames" : [
+
+            ],
+            "turnsSetByHand" : false,
+            "unitOverrides" : {
+
+            },
+            "unsoundBridgeSeconds" : 3
+          }
+        }
+      },
+      "label" : "Log",
+      "source" : {
+        "path" : "..\/racechrono-v3.csv"
+      },
+      "sync" : {
+        "offsetInProject" : 0.25,
+        "playSpeed" : 1,
+        "startPositionInInput" : 1767150797.75
+      }
+    }
+  ],
+  "markers" : [
+
+  ],
+  "retimes" : [
+
+  ],
+  "schemaVersion" : 18,
+  "settings" : {
+    "attributeMappings" : {
+
+    },
+    "frameRate" : 30,
+    "framing" : {
+      "centerX" : 0.5,
+      "centerY" : 0.5,
+      "crop" : {
+        "bottom" : 0,
+        "left" : 0,
+        "right" : 0,
+        "top" : 0
+      },
+      "zoom" : 1
+    },
+    "legacyAutomaticUnits" : false,
+    "legacyBestLapPhrase" : false,
+    "legacyKphLabel" : false,
+    "outputHeight" : 1080,
+    "outputWidth" : 1920,
+    "overlayOpacity" : 1,
+    "speedUnit" : "automatic"
+  },
+  "timeline" : {
+    "segments" : [
+
+    ]
+  }
+}

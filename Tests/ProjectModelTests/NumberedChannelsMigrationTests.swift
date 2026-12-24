@@ -24,7 +24,7 @@ struct NumberedChannelsMigrationTests {
         let old = try saved(schema: 16)
         #expect(String(bytes: old, encoding: .utf8)?.contains("legacyNumberedChannels") == false)
         let opened = try Project.decode(old)
-        #expect(opened.schemaVersion == Project.currentSchemaVersion && Project.currentSchemaVersion == 18)
+        #expect(opened.schemaVersion == Project.currentSchemaVersion && Project.currentSchemaVersion >= 17)
         let settings = try #require(opened.dataInputs.first?.dataSettings)
         #expect(settings.legacyNumberedChannels)
         #expect(!settings.legacyGripTurnsAsRecorded, "only the step it missed")
