@@ -16,12 +16,27 @@ extension EditorModel {
         askForClips()
     }
 
+    /// A clip was added: one of a Logbook session's takes its place from there, and the Logbook is asked for
+    /// any other.
+    func noteForLogbook(_ clip: InputID, isLinked: Bool) {
+        following.added.add([clip], saves: document.saves)
+        if isLinked {
+            following.arriving.add([clip], saves: document.saves)
+        } else {
+            // What the driver did with the data before says nothing of this clip.
+            if following.unasked.isEmpty { following.byHand = HandLineUps() }
+            following.unasked.append(clip)
+            following.byHand.watch(document.project)
+        }
+    }
+
     /// Called after every compile: a clip the driver added beside a session's data is entered in the Logbook
     /// with that session, and follows it, when the clocks or a convincing match of its sound and movement put
     /// it there. When neither does, or the Logbook has it with another session, it keeps a sync of its own
     /// and the Synchronize panel. **Only for a clip just added**: opening a project enters nothing.
     func askForClips() {
-        following.unasked.removeAll { project.input($0).map { $0.logbookClip != nil } ?? true }
+        // One whose adding was undone is asked for again when a Redo brings it back.
+        following.unasked.removeAll { project.input($0)?.logbookClip != nil }
         guard !following.unasked.isEmpty, UserDefaults.standard.value(for: Preferences.logbookAutoAdd),
             // Its file's match is this one's, and the data just added is entered first.
             motionSyncTask == nil, pendingLogbook.isEmpty, let loaded
@@ -37,29 +52,29 @@ extension EditorModel {
         }
         guard !read.isEmpty else { return }
         following.asking.formUnion(clips)
-        let syncs = dataSyncs
         let days = logbookDays
         let asked = clips.compactMap { project.input($0) }.map { clip in
-            AskedClip(id: clip.id, files: files(of: clip), match: matches(of: clip.id, in: read.map(\.0)))
+            AskedClip(
+                id: clip.id, source: clip.source, files: files(of: clip), match: matches(of: clip.id, in: read.map(\.0))
+            )
         }
         Task {
             var found: [InputID: ClipRecord] = [:]
             for clip in asked { found[clip.id] = await Self.place(clip, among: read, days: days) }
             following.asking.subtract(clips)
-            following.unasked.removeAll(where: clips.contains)
-            enter(found, syncsBefore: syncs)
+            following.unasked.removeAll { clips.contains($0) && project.input($0) != nil }
+            // One given another file since is not the recording that was looked at.
+            enter(found.filter { id, _ in asked.contains { $0.id == id && $0.source == project.input(id)?.source } })
+            if following.unasked.isEmpty { following.byHand = HandLineUps() }
         }
     }
 
     private struct AskedClip: Sendable {
         let id: InputID
+        let source: MediaReference
         let files: [URL]
         /// Matches against the data of an entry that have been made already.
         let match: [UUID: ClipPlacing.Outcome]
-    }
-
-    private var dataSyncs: [InputID: SyncSettings] {
-        Dictionary(project.dataInputs.map { ($0.id, $0.sync) }) { first, _ in first }
     }
 
     private func files(of clip: Input) -> [URL] {
@@ -97,8 +112,8 @@ extension EditorModel {
     }
 
     /// Enters the clips in the Logbook and lets them follow, but for one whose session's data is kept where
-    /// it is: by another clip's sync, or by the driver's own, made while the Logbook was looking.
-    private func enter(_ found: [InputID: ClipRecord], syncsBefore: [InputID: SyncSettings]) {
+    /// it is: by another clip's sync, or by the driver's own, made since the clip was added.
+    private func enter(_ found: [InputID: ClipRecord]) {
         var joining: [UUID: [(id: InputID, link: LogbookClipLink)]] = [:]
         for (id, record) in found where project.input(id) != nil {
             guard let kept = try? ProjectLogbook.enter(clip: record, into: AppLogbook.shared),
@@ -112,23 +127,18 @@ extension EditorModel {
             let name = clips.compactMap { project.input($0.id)?.label }.first ?? "The clip"
             let holding = project.clipsHolding(
                 session, against: Set(clips.map(\.id)), neverPlaced: following.addedData)
-            let movedByHand = project.dataInputs.contains {
-                $0.dataSettings?.logbookEntryID == session && syncsBefore[$0.id] != nil && syncsBefore[$0.id] != $0.sync
-            }
             if !holding.isEmpty {
                 statusMessage = FollowingWording.keepsItsOwn(name, besides: holding.map(\.label))
-            } else if movedByHand, !project.followedSessions.contains(session) {
+            } else if following.byHand.moved(session, in: project), !project.followedSessions.contains(session) {
                 statusMessage = FollowingWording.keepsYours(name)
             } else {
-                // Part of adding them (#867): its Undo takes the clip and all of this away.
-                document.apply(nil, name: "Enter in Logbook") { project in
-                    for clip in clips {
-                        guard let index = project.inputs.firstIndex(where: { $0.id == clip.id }) else { continue }
-                        project.inputs[index].logbookClip = clip.link
-                    }
-                }
-                following.arriving.formUnion(clips.map(\.id))
+                // Part of adding them (#867): the Undo of that takes the clip and all of this away, and the Undo
+                // of anything done meanwhile leaves it.
+                document.enrol(Dictionary(clips.map { ($0.id, $0.link) }) { first, _ in first })
+                following.arriving.add(clips.map(\.id), saves: document.saves)
                 syncFromDocument()
+                // Saved since it was added, the file does not have the link.
+                if !following.added.clips(saves: document.saves).isSuperset(of: clips.map(\.id)) { markEdited() }
             }
         }
         // Those that keep their own sync are offered the Logbook's.

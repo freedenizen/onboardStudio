@@ -1392,7 +1392,9 @@ and Coaching, Analysis and every video of the session agree. Select the clip or 
 
 - **Line Up in Logbook…** opens the clip in the Logbook with the controls that move it
   ([Line a clip up with its data](#line-a-clip-up-with-its-data)). The video follows at once. The **Sync**
-  button and **⌘Y** do the same in a video whose clips all follow.
+  button and **⌘Y** do the same when the video's data follows the Logbook, whatever other clips it has: a
+  title, or a camera the Logbook does not have, is moved on the timeline or in its own *Synchronization*
+  section.
 - **When the line-up changed while the video was closed**, the video takes the new one as it opens, and the
   status line says which clip moved and by how much. That is not a step of Undo; nothing is written to the
   file until you save. When nothing changed, the video is not marked as edited.
@@ -1407,12 +1409,15 @@ and Coaching, Analysis and every video of the session agree. Select the clip or 
 - **Stop Following the Logbook** keeps everything where it is and gives the video a line-up of its own, set
   with **Sync** as described under [Starting from files instead](#starting-from-files-instead).
 - **Follow the Logbook's Line-Up…** is there for a clip the Logbook has with the session of the video's
-  data, such as in a video from an earlier version. When the two line-ups differ you are asked which is
-  right. **Keep This Video's Line-Up** gives it to the Logbook, so Coaching, the Analysis picture and every
-  other video that follows the session show it too. **Use the Logbook's** moves the clips and the data here.
+  data, such as in a video from an earlier version. When following would move anything you
+  see now, you are asked first which line-up is right. **Keep This Video's Line-Up** gives it to the Logbook, so Coaching, the Analysis picture and every
+  other video that follows the session show it too. **Use the Logbook's** moves the clips and the data here. **Cancel** leaves everything as it is. A video
+  that has one recording in two places, such as a split clip with a part moved, has no single line-up to
+  give, so only the Logbook's is offered.
 - **A clip you add by hand** beside a session's data joins the session in the Logbook, and follows it, when
   the camera's own clock or a convincing match of its sound and movement puts it there. Otherwise it stays
-  with this video and is lined up with **Sync**. If another clip was lined up with the data before it, the
+  with this video and is lined up with **Sync**. If you line the data up yourself while the Logbook is
+  looking, the video keeps what you did. If another clip was lined up with the data before it, the
   new one keeps a line-up of its own, and the status line says so. **Settings ▸ Logbook** has the switch
   that keeps sessions and clips out of the Logbook.
 - **On a Mac without that Logbook** the video plays and exports with the line-up it was saved with.

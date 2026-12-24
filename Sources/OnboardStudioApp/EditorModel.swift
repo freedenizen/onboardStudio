@@ -404,6 +404,7 @@ extension EditorModel {
         guard !project.followsLogbook(id) else { return }  // the Logbook says where it is (#930)
         guard let suggestion = suggestedSync(for: id) else { return motionSyncIfClocksDisagree(id) }
         asPartOfAdding([id]) { updateInput(id, name: "Auto-Sync from Timestamps") { $0.sync = suggestion.sync } }
+        following.byHand.appPlaced(id, at: suggestion.sync)
         statusMessage =
             "Synced \(project.input(id)?.label ?? "data") from timestamps using the \(suggestion.videoClock)."
     }

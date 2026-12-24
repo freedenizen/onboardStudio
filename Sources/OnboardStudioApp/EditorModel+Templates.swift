@@ -115,6 +115,7 @@ extension EditorModel {
                     self.updateInput(dataID, name: MotionSync.undoName(for: doubt)) { $0.sync = place.sync }
                 }
                 if partOfAdding, !Self.asksWhose(doubt) { asPartOfAdding([dataID], lineUp) } else { lineUp() }
+                if partOfAdding { following.byHand.appPlaced(dataID, at: place.sync) }
                 noteStep(suggestion.sentence(doubt))
             } catch is CancellationError {
                 motionSyncProgress = nil

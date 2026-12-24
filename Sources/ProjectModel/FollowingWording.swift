@@ -26,6 +26,19 @@ public enum FollowingWording {
 
     private static func way(_ seconds: Double) -> String { "\(amount(seconds)) \(seconds > 0 ? "later" : "earlier")" }
 
+    /// What to say of `changes`: a clip that was split is one recording, so parts that moved alike are said
+    /// once, and a part that moved by another amount is said too.
+    public static func moves(_ changes: [LineUpChange], in project: Project) -> [Move] {
+        var told: [UUID: [Double]] = [:]
+        return changes.compactMap { change in
+            guard let clip = project.input(change.input), let id = clip.logbookClip?.clipID else { return nil }
+            guard !told[id, default: []].contains(where: { abs($0 - change.seconds) <= SyncSettings.seatTolerance })
+            else { return nil }
+            told[id, default: []].append(change.seconds)
+            return Move(clip: clip.label, seconds: change.seconds)
+        }
+    }
+
     /// The Logbook's line-up is not what the video had, and the video has taken it.
     public static func moved(_ moves: [Move]) -> String {
         guard let first = moves.first else { return "" }
@@ -74,30 +87,42 @@ public enum FollowingWording {
 
     // MARK: - The question
 
-    /// What a video's own line-up and the Logbook's differ by, and what each answer changes. `staying` are
-    /// the video's clips that are not of the session. With nothing in `moves`, the Logbook has no line-up yet.
-    public static func question(_ moves: [Move], staying: [String], canKeep: Bool) -> String {
+    /// What a video's own line-up and the Logbook's differ by, and what each answer changes. `isOwnRecording`:
+    /// the session's data came from one of the clips themselves.
+    public static func words(_ question: FollowQuestion, canKeep: Bool, isOwnRecording: Bool = false) -> String {
         var parts: [String] = []
-        if moves.isEmpty {
-            parts.append("The Logbook has not lined this session's clips up yet.")
-        } else {
-            let each = moves.map { "“\($0.clip)” starts \(way($0.seconds))" }.formatted(.list(type: .and))
+        if !question.moves.isEmpty {
+            let each = question.moves.map { "“\($0.clip)” starts \(way($0.seconds))" }.formatted(.list(type: .and))
             parts.append("In this video, \(each) in the session than in the Logbook.")
+        } else if question.notLinedUp.isEmpty {
+            parts.append("Following the Logbook's line-up moves this session's clips or data in this video.")
+        }
+        if !question.notLinedUp.isEmpty {
+            parts.append("The Logbook has not lined \(names(question.notLinedUp)) up with the session yet.")
         }
         if canKeep {
             parts.append(
                 "Keeping this video's line-up makes it the Logbook's: Coaching, the Analysis picture and every other "
                     + "video that follows this session will show it.")
-        } else {
+        } else if isOwnRecording {
             parts.append("The session's data came from the clip itself, so its place in the Logbook cannot change.")
-        }
-        if !moves.isEmpty { parts.append("Using the Logbook's changes this video alone: its data moves to match.") }
-        if !staying.isEmpty {
-            let names = staying.map { "“\($0)”" }.formatted(.list(type: .and))
+        } else {
             parts.append(
-                "\(names) \(staying.count == 1 ? "is" : "are") not in the Logbook with this session, and will not move "
-                    + "with it.")
+                "The Logbook has one line-up for a session and this video has more than one, so the Logbook cannot "
+                    + "take this video's.")
+        }
+        if !question.moves.isEmpty || question.notLinedUp.isEmpty {
+            parts.append("Using the Logbook's changes this video alone: its clips and data move to match.")
+        }
+        if !question.staying.isEmpty {
+            parts.append(
+                "\(names(question.staying)) \(question.staying.count == 1 ? "is" : "are") not in the Logbook with "
+                    + "this session, and will not move with it.")
         }
         return parts.joined(separator: " ")
+    }
+
+    private static func names(_ clips: [String]) -> String {
+        clips.map { "“\($0)”" }.formatted(.list(type: .and))
     }
 }

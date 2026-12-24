@@ -55,14 +55,22 @@ extension Project {
     /// nowhere and is left out. With no data of the session in the project they are true only against
     /// each other, which is all that seating needs.
     public func lineUps(ofSession sessionID: UUID) -> [UUID: Double] {
+        let byInput = lineUpsByInput(ofSession: sessionID)
+        var found: [UUID: Double] = [:]
+        for clip in clips(following: sessionID) {
+            guard let link = clip.logbookClip, found[link.clipID] == nil else { continue }
+            found[link.clipID] = byInput[clip.id]
+        }
+        return found
+    }
+
+    /// The same of each input: the parts of a split clip are one recording, and agree only once they follow.
+    func lineUpsByInput(ofSession sessionID: UUID) -> [InputID: Double] {
         let clips = clips(following: sessionID)
         guard let first = clips.first else { return [:] }
         let data = data(following: sessionID).first?.sync ?? SyncSettings(playSpeed: first.sync.playSpeed)
-        var found: [UUID: Double] = [:]
-        for clip in clips {
-            guard let link = clip.logbookClip, found[link.clipID] == nil else { continue }
-            found[link.clipID] = clip.playedSync.sessionTimeAtFirstFrame(data: data)
-        }
+        var found: [InputID: Double] = [:]
+        for clip in clips { found[clip.id] = clip.playedSync.sessionTimeAtFirstFrame(data: data) }
         return found
     }
 
@@ -107,11 +115,11 @@ extension Project {
     ) -> [LineUpChange] {
         let known = clips(following: sessionID).filter { $0.logbookClip.map { lineUps[$0.clipID] != nil } ?? false }
         guard let first = known.first else { return [] }
-        let old = self.lineUps(ofSession: sessionID)
+        let old = lineUpsByInput(ofSession: sessionID)
         seat(around: first.id, lineUps: lineUps, lengths: lengths)
-        let new = self.lineUps(ofSession: sessionID)
+        let new = lineUpsByInput(ofSession: sessionID)
         return known.compactMap { clip in
-            guard let id = clip.logbookClip?.clipID, let was = old[id], let now = new[id],
+            guard let was = old[clip.id], let now = new[clip.id],
                 abs(now - was) > SyncSettings.seatTolerance
             else { return nil }
             return LineUpChange(input: clip.id, seconds: now - was)
@@ -281,7 +289,7 @@ extension Project {
     }
 
     /// Where a clip plays on the timeline; `nil` while its length is not known.
-    private func playedSpan(of id: InputID, _ lengths: [InputID: Double]) -> Range<Double>? {
+    func playedSpan(of id: InputID, _ lengths: [InputID: Double]) -> Range<Double>? {
         guard let clip = input(id), let length = lengths[id] else { return nil }
         let start = clip.sync.startInProject
         return start..<max(start, clip.sync.offsetInProject + clip.playedSeconds(ofLength: length))

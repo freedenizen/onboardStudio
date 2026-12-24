@@ -98,7 +98,7 @@ extension EditorModel {
         pendingFill.append(input.id)
         selectedInputID = input.id
         selectedObjectID = nil
-        if link != nil { following.arriving.insert(input.id) } else { following.unasked.append(input.id) }
+        noteForLogbook(input.id, isLinked: link != nil)
         if link == nil, let follows, let end = end(of: follows) {
             setOffset(of: input.id, to: end, name: "Add Clip")
             leaveRecordingPause(before: input.id, after: follows, nextFile: group[0])
@@ -278,6 +278,7 @@ extension EditorModel {
             }
             noteAdded(input.id, isData: true)
             following.addedData.insert(input.id)
+            following.byHand.watch(document.project)
         }
         selectedInputID = input.id
         selectedObjectID = nil

@@ -28,8 +28,8 @@ extension EditorModel {
         return following.offered.values.contains { $0.sessionID == entry } ? entry : nil
     }
 
-    /// Follow the Logbook's Line-Up…: at once when the video's line-up is the Logbook's to within half a
-    /// frame, or when there is nothing here of the session to disagree with; else the question which to keep.
+    /// Follow the Logbook's Line-Up…: at once when nothing that plays now would move, else the question which
+    /// line-up to keep (`Project.questionToFollow`).
     func offerToFollow(_ sessionID: UUID) {
         let links = following.offered.filter { $0.value.sessionID == sessionID }
         guard !links.isEmpty, let entry = logbookEntry(sessionID) else { return }
@@ -56,18 +56,13 @@ extension EditorModel {
                 + "seconds, so this video cannot follow its line-up."
             return
         }
-        let hasData = project.dataInputs.contains { $0.dataSettings?.logbookEntryID == sessionID }
-        let logbook = read.lineUps
-        let half = 0.5 / max(project.settings.frameRate, 1)
-        let apart = ids.compactMap { id -> (id: UUID, seconds: Double)? in
-            guard let mine = here[id], let theirs = logbook[id], abs(mine - theirs) > half else { return nil }
-            return (id, mine - theirs)
-        }
-        let own = here.filter { ids.contains($0.key) }.compactMapValues(secondsInLogbook(of: entry))
-        // Data still where it was added is lined up with nothing: there is no line-up here to keep.
-        guard hasData, isLineUp(own, links: links, in: entry), !(apart.isEmpty && ids.isSubset(of: logbook.keys))
+        let data = project.dataInputs.first { $0.dataSettings?.logbookEntryID == sessionID }
+        guard
+            let question = project.questionToFollow(
+                sessionID, links: links, lineUps: read.lineUps, range: data.flatMap { sessions[$0.id]?.timeRange },
+                lengths: clipLengths)
         else { return follow(links) }
-        following.offer = offer(sessionID, links: links, own: own, apart: apart, read: read)
+        following.offer = offer(question, sessionID, links: links, read: read, entry: entry)
     }
 
     private func followedClips(of sessionID: UUID) -> [UUID] {
@@ -75,32 +70,18 @@ extension EditorModel {
     }
 
     private func offer(
-        _ sessionID: UUID, links: [InputID: LogbookClipLink], own: [UUID: Double],
-        apart: [(id: UUID, seconds: Double)], read: LogbookFollowing
+        _ question: FollowQuestion, _ sessionID: UUID, links: [InputID: LogbookClipLink], read: LogbookFollowing,
+        entry: LogbookEntry
     ) -> FollowOffer {
-        let ids = Set(links.values.map(\.clipID))
-        let isOwnRecording = ids.contains { id in
-            if case .linedUp(_, .ownSession)? = read.standings[id] { true } else { false }
+        let isOwnRecording = read.standings.values.contains { standing in
+            if case .linedUp(_, .ownSession) = standing { true } else { false }
         }
-        let canKeep = !isOwnRecording && own.count == ids.count
-        let moves = apart.compactMap { clip -> FollowingWording.Move? in
-            guard let input = links.first(where: { $0.value.clipID == clip.id })?.key else { return nil }
-            return FollowingWording.Move(clip: project.input(input)?.label ?? "The clip", seconds: clip.seconds)
-        }.sorted { $0.clip < $1.clip }
-        let staying = project.videoInputs.filter { $0.logbookClip == nil && links[$0.id] == nil }.map(\.label)
+        let own = question.own.compactMapValues(secondsInLogbook(of: entry))
+        let canKeep = !isOwnRecording && !own.isEmpty && own.count == question.own.count
         return FollowOffer(
             sessionID: sessionID, links: links, own: own,
-            words: FollowingWording.question(moves, staying: staying, canKeep: canKeep), canKeep: canKeep,
-            canTake: !read.lineUps.isEmpty)
-    }
-
-    /// Whether every clip runs while the session does, by the video's own line-up.
-    private func isLineUp(_ own: [UUID: Double], links: [InputID: LogbookClipLink], in entry: LogbookEntry) -> Bool {
-        guard let range = countedSession(of: entry)?.timeRange else { return false }
-        return links.allSatisfy { input, link in
-            guard let start = own[link.clipID] else { return true }
-            return LogbookFollowing.runs(from: start, for: clipLengths[input] ?? 0, during: range)
-        }
+            words: FollowingWording.words(question, canKeep: canKeep, isOwnRecording: isOwnRecording),
+            canKeep: canKeep, canTake: !read.lineUps.isEmpty || !canKeep)
     }
 
     /// From the seconds the project's data file counts to those of the Logbook's.
@@ -112,11 +93,19 @@ extension EditorModel {
         return { LogbookFollowing.second($0, of: own, in: session) }
     }
 
-    /// Keep This Video's Line-Up: the Logbook takes it, as one step of its Undo, and the video follows.
+    /// Keep This Video's Line-Up: the Logbook takes it, as one step of its Undo, and the video follows. When
+    /// the Logbook could not take it the video does not follow: it would be moved to the Logbook's.
     func keepOwnLineUp(_ offer: FollowOffer) {
         let model = LogbookModel.shared
+        var isTaken = false
         model.edit(LogbookEditName.settingLineUp, undo: model.windowUndo) { logbook in
-            for (clip, second) in offer.own { try logbook.setLineUp(ofClip: clip, to: second) }
+            isTaken = try logbook.keepLineUps(offer.own, ofSession: offer.sessionID)
+        }
+        guard isTaken else {
+            statusMessage =
+                "The Logbook could not take this video's line-up, so nothing was changed and the video does not "
+                + "follow the Logbook."
+            return
         }
         ClipLineUps.shared.placedAnew(
             Dictionary(offer.own.keys.map { ($0, [offer.sessionID]) }) { first, _ in first })
@@ -140,13 +129,5 @@ extension EditorModel {
             "This video keeps the line-up it has and no longer follows the Logbook's. Move a clip or its data to "
             + "line them up here."
         if compileReads == nil { followLogbook() }
-    }
-}
-
-extension Project {
-    fileprivate mutating func link(_ links: [InputID: LogbookClipLink]) {
-        for index in inputs.indices {
-            if let link = links[inputs[index].id] { inputs[index].logbookClip = link }
-        }
     }
 }

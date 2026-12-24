@@ -143,22 +143,14 @@ extension ProjectLogbook {
 
     /// Enters a clip that `placing` gave to a session on that session's day, and answers the clip as the
     /// Logbook has it. One the Logbook has already is taken as it is there when it belongs to the session,
-    /// and given to it when it belongs to none. `nil`, and nothing written, when it is another session's: what
+    /// and given to it, on its day, when it belongs to none. `nil`, and nothing written, when it is another session's: what
     /// the driver or the clocks said there stands.
     public static func enter(clip: ClipRecord, into logbook: Logbook) throws -> ClipRecord? {
         guard let sessionID = clip.sessionID, let entry = logbook.entry(id: sessionID) else { return nil }
         let days = logbook.days()
         if let kept = self.clip(at: URL(fileURLWithPath: clip.path), in: days) {
             guard kept.sessionID == nil else { return kept.sessionID == sessionID ? kept : nil }
-            var given = kept
-            try logbook.updateClip(kept.id) {
-                $0.assign(toSession: sessionID)
-                $0.matchedBy = clip.matchedBy
-                $0.lineUp = clip.lineUp
-                given = $0
-                return true
-            }
-            return given
+            return try logbook.give(clip: kept.id, toSessionAs: clip)
         }
         guard var day = entry.trackDayID.flatMap({ logbook.day(id: $0) }) else { return nil }
         day.clips.append(clip)

@@ -10,8 +10,12 @@ struct FollowingState {
     var sessions: [UUID: LogbookFollowing] = [:]
     /// The Logbook's clip and session of each clip that does not follow, for the offer to.
     var offered: [InputID: LogbookClipLink] = [:]
-    /// Clips added since the window opened whose place is still to be taken from the Logbook.
-    var arriving: Set<InputID> = []
+    /// Clips whose place is still to be taken from the Logbook as part of adding them.
+    var arriving = ClipArrivals()
+    /// Every clip added since the window opened, by how often the document had been saved then.
+    var added = ClipArrivals()
+    /// Whether the driver lines the data up while the Logbook is asked for a clip's place.
+    var byHand = HandLineUps()
     /// Data files added since the window opened (`Project.clipsHolding`).
     var addedData: Set<InputID> = []
     /// Clips the driver added by hand, whose session the Logbook is still to be asked for.
@@ -23,6 +27,8 @@ struct FollowingState {
     /// Sessions whose file is being read, and those whose file could not be.
     var reading: Set<UUID> = []
     var unreadable: Set<UUID> = []
+    /// Whether a data file is the one the Logbook has the session from, by both their paths.
+    var sameFiles: [[String]: Bool] = [:]
     /// Fingerprints of the clips' files by path; a file that cannot be read has an empty one.
     var fingerprints: [String: String] = [:]
     /// Clips the status line has said are not lined up yet.
@@ -67,6 +73,8 @@ extension EditorModel {
     /// added it is part of adding them.
     func followLogbook() {
         guard loaded != nil else { return }
+        following.arriving.add(document.relinked, saves: document.saves)
+        document.relinked = []
         lookForClipsInLogbook()
         let followed = project.followedSessions
         following.sessions = following.sessions.filter { followed.contains($0.key) }
@@ -76,6 +84,7 @@ extension EditorModel {
     /// The Logbook changed: a clip was lined up, given to another session, taken out, or read again.
     func logbookChanged() {
         following.unreadable = []
+        following.sameFiles = [:]
         // A compile under way follows when it is done, with every file's length known.
         guard compileReads == nil else { return }
         followLogbook()
@@ -90,17 +99,20 @@ extension EditorModel {
             return
         }
         guard let read = reading(links, of: entry) else { return }
+        let before = following.sessions[sessionID]
         following.sessions[sessionID] = read
-        take(read, ofSession: sessionID, clips: clips)
+        take(read, ofSession: sessionID, clips: clips, previously: before)
         guard read.standings.values.contains(.notLinedUp), LogbookModel.shared.hasLoaded else { return }
         ClipLineUps.shared.lineUpIfNeeded(entry, session: LogbookModel.shared.sessions[sessionID])
         sayNotLinedUp(read, clips: clips)
     }
 
-    private func take(_ read: LogbookFollowing, ofSession sessionID: UUID, clips: [Input]) {
+    private func take(
+        _ read: LogbookFollowing, ofSession sessionID: UUID, clips: [Input], previously: LogbookFollowing?
+    ) {
         let lineUps = read.lineUps
         let lengths = clipLengths
-        let arriving = following.arriving.intersection(clips.map(\.id))
+        let arriving = following.arriving.clips(saves: document.saves).intersection(clips.map(\.id))
         var changes: [LineUpChange] = []
         let before = project
         document.apply(nil, name: "Follow the Logbook's Line-Up") { project in
@@ -112,34 +124,29 @@ extension EditorModel {
         let placed = clips.filter {
             arriving.contains($0.id) && $0.logbookClip.map { lineUps[$0.clipID] != nil } == true
         }
-        following.arriving.subtract(placed.map(\.id))
+        following.arriving.remove(placed.map(\.id))
         if document.project != before {
             syncFromDocument()
-            // Clips just added are a step of Undo already, and its Undo is back to the saved file.
+            // Clips added since the last save have marked it already, and Undo of that is back to the file.
             if arriving.isEmpty { markEdited() }
         }
         if !placed.isEmpty {
             noteStep(arrived(placed, read))
         } else if !changes.isEmpty {
-            // Data that was lined up with nothing has not moved by the hours to its place: it has arrived.
+            // A clip that was lined up with nothing has not moved, by hours, to its place: it has arrived.
             let range = logbookEntry(sessionID).flatMap(countedSession)?.timeRange
-            changes.removeAll { change in
-                guard let range,
-                    let new = clips.first(where: { $0.id == change.input })?.logbookClip
-                        .flatMap({ lineUps[$0.clipID] })
-                else { return false }
+            let come = changes.filter { change in
+                guard let link = clips.first(where: { $0.id == change.input })?.logbookClip else { return false }
+                if previously?.standings[link.clipID] == .notLinedUp { return true }
+                guard let range, let new = lineUps[link.clipID] else { return false }
                 return !LogbookFollowing.runs(
                     from: new - change.seconds, for: lengths[change.input] ?? 0, during: range)
             }
-            // Both halves of a split clip are one recording, which moved once.
-            var told: Set<UUID> = []
-            let moves = changes.compactMap { change -> FollowingWording.Move? in
-                guard let clip = project.input(change.input), let id = clip.logbookClip?.clipID,
-                    told.insert(id).inserted
-                else { return nil }
-                return FollowingWording.Move(clip: clip.label, seconds: change.seconds)
-            }
-            statusMessage = moves.isEmpty ? arrived(clips, read) : FollowingWording.moved(moves)
+            let moved = FollowingWording.moves(changes.filter { !come.contains($0) }, in: project)
+            statusMessage =
+                moved.isEmpty
+                ? arrived(clips.filter { clip in come.contains { $0.input == clip.id } }, read)
+                : FollowingWording.moved(moved)
         }
     }
 
@@ -159,7 +166,9 @@ extension EditorModel {
                 !following.saidNotLinedUp.contains(id)
             else { continue }
             if case .working? = ClipLineUps.shared.states[id]?.state {
-                if following.arriving.contains(clip.id) { statusMessage = FollowingWording.liningUp(clip.label) }
+                if following.arriving.clips(saves: document.saves).contains(clip.id) {
+                    statusMessage = FollowingWording.liningUp(clip.label)
+                }
                 continue
             }
             following.saidNotLinedUp.insert(id)
@@ -177,14 +186,8 @@ extension EditorModel {
 // MARK: - What the Logbook has
 
 extension EditorModel {
-    /// The Logbook's track days, read from disk only while no window has read them.
-    var logbookDays: [TrackDay] {
-        LogbookModel.shared.hasLoaded ? LogbookModel.shared.days : AppLogbook.shared.days()
-    }
-
-    func logbookEntry(_ id: UUID) -> LogbookEntry? {
-        LogbookModel.shared.entries.first { $0.id == id } ?? AppLogbook.shared.entry(id: id)
-    }
+    var logbookDays: [TrackDay] { LogbookGlance.shared.days }
+    func logbookEntry(_ id: UUID) -> LogbookEntry? { LogbookGlance.shared.entry(id) }
 
     /// Where the Logbook has the session at each of the clips `links`. `nil` when the session's file is
     /// still being read — it follows when it is — or cannot be, and the video keeps what it has.
@@ -200,9 +203,15 @@ extension EditorModel {
             projectData: data.map { isFile(of: entry, $0) } == false ? own : nil)
     }
 
-    /// Whether the data input is the very file the Logbook has the session from.
+    /// Whether the data input is the very file the Logbook has the session from. Asked after every compile, so
+    /// a file that is not where the Logbook last had it is looked for once, and nothing is mounted for it.
     func isFile(of entry: LogbookEntry, _ data: Input) -> Bool {
-        entry.resolveFile()?.standardizedFileURL.path == dataFileURL(of: data).standardizedFileURL.path
+        let own = dataFileURL(of: data).standardizedFileURL.path
+        if URL(fileURLWithPath: entry.file.path).standardizedFileURL.path == own { return true }
+        if let known = following.sameFiles[[entry.file.path, own]] { return known }
+        let isSame = entry.resolveFile(mounting: false)?.standardizedFileURL.path == own
+        following.sameFiles[[entry.file.path, own]] = isSame
+        return isSame
     }
 
     /// The entry's session in the seconds its line-ups are in: as the project has read it already, when it
@@ -220,7 +229,13 @@ extension EditorModel {
     /// follows, and when it cannot be.
     func logbookSession(of entry: LogbookEntry) -> TelemetrySession? {
         if let read = LogbookModel.shared.sessions[entry.id] { return read }
-        guard !following.unreadable.contains(entry.id), following.reading.insert(entry.id).inserted else { return nil }
+        guard !following.unreadable.contains(entry.id), !following.reading.contains(entry.id) else { return nil }
+        // On a disk or server that is not connected: the driver opened a video, and did not ask for that.
+        guard entry.resolveFile(mounting: false) != nil else {
+            following.unreadable.insert(entry.id)
+            return nil
+        }
+        following.reading.insert(entry.id)
         Task {
             let read = await LogbookModel.shared.session(for: entry)
             following.reading.remove(entry.id)

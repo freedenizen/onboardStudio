@@ -253,7 +253,8 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
     }
 
     /// The file, wherever it is now: the bookmark first, the path when the bookmark fails.
-    public func resolveFile() -> URL? { file.resolve() }
+    /// `mounting` as in `ClipRecord.resolveFile(mounting:)`.
+    public func resolveFile(mounting: Bool = true) -> URL? { file.resolve(mounting: mounting) }
 
     /// Whether a project's data input, whose file is at `url`, is this session (#462). The input
     /// remembers the entry it came from (`DataInputSettings.logbookEntryID`); one that remembers

@@ -188,11 +188,64 @@ struct ClipEnrolmentTests {
     @Test func theFilesOwnDateIsNotBelieved() async throws {
         let source = try MediaFixtures.video
         let read = try await ClipMatcher.record(source, chapters: [])
-        guard read.clock == ClipRecord.Placement.fileDate, let written = read.recordedAt else { return }
+        // The fixture keeps no camera's clock; one that did would show nothing here.
+        try #require(read.clock == ClipRecord.Placement.fileDate)
+        let written = try #require(read.recordedAt)
         let session = LogbookFollowingTests.session(date: written.timeIntervalSince1970 - 100)
+        var dated = read
+        dated.sessionID = Self.entry.id
+        dated.matchedBy = .clock
+        #expect(dated.start(inSession: Self.entry.id, session) != nil, "believed, it would put the clip there")
         #expect(
             try await ProjectLogbook.placing(
                 source, chapters: [], inSession: Self.entry, session, suggest: Self.suggest(0.3)) == nil)
+    }
+
+    /// A camera whose clock was wrong had it filed on another day, where its session would not show it.
+    @Test func aClipOfNoSessionIsMovedToItsSessionsDay() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let logbook = Logbook(directory: folder)
+        let (entry, day) = try Self.entered(in: logbook)
+        var elsewhere = TrackDay(date: day.date.addingTimeInterval(-40 * 86_400))
+        var kept = LogbookFollowingTests.clip(session: nil)
+        kept.matchedBy = nil
+        elsewhere.clips = [LogbookFollowingTests.clip(session: nil), kept]
+        try logbook.saveDay(elsewhere)
+        var placed = kept
+        placed.id = UUID()
+        placed.assign(toSession: entry.id)
+        placed.lineUp = ClipRecord.LineUp(sessionID: entry.id, sessionTime: 33, origin: .soundAndMovement)
+        let given = try #require(try ProjectLogbook.enter(clip: placed, into: logbook))
+        #expect(given.id == kept.id && given.lineUp?.sessionTime == 33)
+        #expect(logbook.day(id: day.id)?.clips == [given])
+        #expect(logbook.day(id: elsewhere.id)?.clips.map(\.id) == [elsewhere.clips[0].id])
+    }
+
+    @Test func theLogbookTakesAVideosLineUpWholeOrNotAtAll() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let logbook = Logbook(directory: folder)
+        var (entry, day) = try Self.entered(in: logbook)
+        day.clips = [LogbookFollowingTests.clip(lineUp: 1), LogbookFollowingTests.clip()]
+        try logbook.saveDay(day)
+        let ids = day.clips.map(\.id)
+        func times() -> [Double?] { logbook.day(id: day.id)?.clips.map { $0.lineUp?.sessionTime } ?? [] }
+        #expect(try !logbook.keepLineUps([ids[0]: 5, UUID(): 6], ofSession: entry.id), "one was removed")
+        #expect(try !logbook.keepLineUps([ids[0]: 5], ofSession: UUID()))
+        #expect(times() == [1, nil])
+        #expect(try logbook.keepLineUps([ids[0]: 5, ids[1]: 6], ofSession: entry.id))
+        #expect(times() == [5, 6])
+        #expect(logbook.day(id: day.id)?.clips.allSatisfy { $0.lineUp?.origin == .byHand } == true)
+    }
+
+    private static func entered(in logbook: Logbook) throws -> (LogbookEntry, TrackDay) {
+        var entry = entry
+        let day = TrackDay(date: TrackDay.startOfDay(Date(timeIntervalSince1970: LogbookFollowingTests.began)))
+        entry.trackDayID = day.id
+        try logbook.saveDay(day)
+        try logbook.save(entry)
+        return (entry, day)
     }
 
     @Test func itIsEnteredOnTheSessionsDayOnce() throws {

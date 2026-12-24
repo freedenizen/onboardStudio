@@ -410,7 +410,7 @@ up yet is the exception: it has the link and stands where it was put.
 The editor writes a `logbookClip` for a clip that New Video brings from a session, for one added by hand
 that the Logbook can place in the session, and when the driver chooses **Follow the Logbook's Line-Up…**.
 On opening, and when the Logbook's line-up changes, it writes the new `sync` of the session's inputs, and
-marks the document edited only when one of them changed. **Stop Following the Logbook** takes the
+marks the document edited only when one of them, or a link, changed since it was saved. **Stop Following the Logbook** takes the
 session's links away and leaves every `sync` as it is.
 
 Containers macOS cannot open (MTS/M2TS, MKV, some AVI) are converted with `ffmpeg` if it is

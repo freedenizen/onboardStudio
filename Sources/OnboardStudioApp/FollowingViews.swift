@@ -31,7 +31,9 @@ struct LogbookFollower: View {
                         .keyboardShortcut(.defaultAction)
                 }
                 if offer.canTake { Button("Use the Logbook's") { editor.takeLogbookLineUp(offer) } }
+                // Return never changes the video: it keeps its line-up, or nothing happens.
                 Button("Cancel", role: .cancel) {}
+                    .keyboardShortcut(offer.canKeep ? .cancelAction : .defaultAction)
             } message: { offer in
                 Text(offer.words)
             }

@@ -28,8 +28,9 @@ A video whose clip is not in the Logbook, or that stopped following, has the **S
 move the data or the clip.
 
 Tests: `LineUpUITests.testAClipIsLinedUpInTheLogbook`,
-`LineUpUITests.testANewVideoFollowsTheLogbooksLineUp`; the video's panel:
+`LineUpUITests.testANewVideoFollowsTheLogbooksLineUp`,
+`LineUpUITests.testFollowingAgainAsksWhichLineUpIsRight`; the video's panel:
 `SyncUITests.testNudgingTheVideoBeforeTheStartIsAllowedAndExplained`. Model: `ClipLineUpEditingTests`,
 `ClipLineUpTests`, `ClipPlacementTests`, `ClipLineUpRecordTests`, `ClipPlacingTests`,
 `TimestampSyncTests`, `MotionSyncTests`, `SeatingTests`, `SessionLayoutTests`, `LogbookFollowingTests`,
-`LogbookClipLinkTests`.
+`LogbookClipLinkTests`, `FollowQuestionTests`, `FollowingRecordsTests`.

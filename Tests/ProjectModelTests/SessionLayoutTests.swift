@@ -154,11 +154,13 @@ struct SessionLayoutTests {
     }
 
     @Test func theQuestionSaysWhatKeepingChanges() {
-        let move = [FollowingWording.Move(clip: "front", seconds: 0.5)]
-        let words = FollowingWording.question(move, staying: ["title"], canKeep: true)
+        let question = FollowQuestion(
+            moves: [FollowingWording.Move(clip: "front", seconds: 0.5)], notLinedUp: [], staying: ["title"], own: [:])
+        let words = FollowingWording.words(question, canKeep: true)
         #expect(words.contains("“front” starts 0.5 s later"))
         for shown in ["Coaching", "the Analysis picture", "every other video"] { #expect(words.contains(shown)) }
         #expect(words.contains("“title” is not in the Logbook"))
-        #expect(!FollowingWording.question(move, staying: [], canKeep: false).contains("Coaching"))
+        #expect(!FollowingWording.words(question, canKeep: false).contains("Coaching"))
+        #expect(FollowingWording.words(question, canKeep: false, isOwnRecording: true).contains("the clip itself"))
     }
 }

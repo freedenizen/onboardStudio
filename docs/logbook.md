@@ -786,7 +786,16 @@ over by epoch time or by the laps, else the video keeps its sync. `Project.updat
 edit of an input goes in, so that a move, a head trim or a speed takes the session along; `layOut` places
 clips just added. A clip added by hand is asked about once (`askForClips`): the camera's clock, never a
 file's date, or a convincing match enters it in the Logbook (`ProjectLogbook.enter`). It does not follow
-while another clip here may hold the data (`Project.clipsHolding`), and the driver is told so.
+while another clip here may hold the data (`Project.clipsHolding`), nor when the driver lined the data up
+since adding it (`HandLineUps`), and the driver is told so. The link is no step of Undo, so
+`ClipEnrolments` puts it back when a step taken before it is undone. Clips just added are laid out, a
+second camera in a corner, only until the video is saved (`ClipArrivals`).
+
+`Project.questionToFollow` decides whether Follow the Logbook's Line-Up… asks: whenever something that
+plays now would move, each part of a split clip counted, or the Logbook lacks a line-up the video has.
+`Logbook.keepLineUps` takes the video's whole or not at all, and the video follows only when it did.
+A clip of no session that is given to one moves to that session's day (`Logbook.give`). Between
+compiles nothing is read from disk or mounted: `LogbookGlance` holds what the video needs.
 
 ## The window at launch (#395)
 

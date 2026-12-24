@@ -91,11 +91,12 @@ extension LogbookEditName {
 
 extension LogbookEntry.SourceFile {
     /// Where the file is now: the bookmark first, the path when the bookmark fails; `nil` when
-    /// neither leads to a file.
-    public func resolve() -> URL? {
+    /// neither leads to a file. `mounting` as in `ClipRecord.resolveFile(mounting:)`.
+    public func resolve(mounting: Bool = true) -> URL? {
         if let bookmark {
             var stale = false
-            if let url = try? URL(resolvingBookmarkData: bookmark, options: [], bookmarkDataIsStale: &stale),
+            let options: URL.BookmarkResolutionOptions = mounting ? [] : [.withoutMounting, .withoutUI]
+            if let url = try? URL(resolvingBookmarkData: bookmark, options: options, bookmarkDataIsStale: &stale),
                 FileManager.default.fileExists(atPath: url.path)
             {
                 return url
