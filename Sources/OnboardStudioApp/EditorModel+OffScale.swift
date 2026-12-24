@@ -43,6 +43,9 @@ struct MeasuredChannels {
     var scaleExcursions: [ScaleExcursionKey: ScaleExcursion] = [:]
     /// The likeliest unnamed columns and axes for each attribute, by session.
     var likelyColumns: [SessionFingerprint: LikelyMeasurement] = [:]
+    /// What the column menu says beside each column, by data input, with the channels it was read
+    /// from: it holds as long as the input's session still has them (#973).
+    var columnDetails: [InputID: (channels: [ChannelRole: Channel], details: [String: String])] = [:]
 }
 
 /// A dial or a bar whose value spends much of its session past its scale (#789).
@@ -109,6 +112,17 @@ extension EditorModel {
     /// follows the car and whether it does so reversed (#817).
     func likelyAxes(for inputID: InputID?) -> [ChannelRole: [UnnamedChannels.AxisCandidate]] {
         measuredLikely(for: inputID)?.axes ?? [:]
+    }
+
+    /// What tells the columns of `inputID`'s file apart, by column: a range is a walk over every
+    /// sample, so it is measured once per session, not on every redraw of the attribute window
+    /// (#973). Comparing the channels costs nothing while they are the same ones.
+    func columnDetails(for inputID: InputID?) -> [String: String] {
+        guard let inputID, let session = sessions[inputID] else { return [:] }
+        if let known = measured.columnDetails[inputID], known.channels == session.channels { return known.details }
+        let details = SourceColumnList.details(in: session)
+        measured.columnDetails[inputID] = (session.channels, details)
+        return details
     }
 
     private func measuredLikely(for inputID: InputID?) -> LikelyMeasurement? {
