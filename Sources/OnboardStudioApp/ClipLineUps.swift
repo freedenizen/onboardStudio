@@ -104,9 +104,14 @@ final class ClipLineUps {
                 guard tasks[clip.id] != nil else { return }
                 switch outcome {
                 case .placed(let place):
-                    LogbookModel.shared.keepLineUp(
-                        ClipRecord.LineUp(sessionID: entry, sessionTime: place.sessionTime), ofClip: clip.id)
-                    states[clip.id] = nil
+                    if let lineUp = place.lineUpToKeep(withSession: entry) {
+                        LogbookModel.shared.keepLineUp(lineUp, ofClip: clip.id)
+                        states[clip.id] = nil
+                    } else {
+                        // Not expected: a clip the clocks or the driver place is not lined up here.
+                        // Remembered as not lined up, or what shows it would ask again without end.
+                        states[clip.id] = (entry, .failed(.noMatch))
+                    }
                 case .noMatch: states[clip.id] = (entry, .failed(.noMatch))
                 case .fileMissing: states[clip.id] = (entry, .failed(.fileMissing))
                 }

@@ -35,6 +35,14 @@ public enum ClipPlacing {
         public var match: MotionSync.Suggestion? { if case .motion(let match) = how { match } else { nil } }
         /// Sure enough to keep without the driver looking: anything but a weak match.
         public var isConvincing: Bool { match?.isConvincing ?? true }
+
+        /// What the Logbook keeps with the clip: a line-up worked out from the video, and only that.
+        /// `nil` for a place the clocks or the driver gave: the clip has those itself, and kept here
+        /// it would be reported as lined up by its sound and movement.
+        public func lineUpToKeep(withSession id: UUID) -> ClipRecord.LineUp? {
+            guard case .motion = how else { return nil }
+            return ClipRecord.LineUp(sessionID: id, sessionTime: sessionTime, origin: .soundAndMovement)
+        }
     }
 
     /// How placing a clip of the Logbook went.

@@ -56,6 +56,9 @@ struct ClipPlacingTests {
             return
         }
         #expect(place.sessionTime == 1_234.5 && place.match == sync.answer && place.clock == nil)
+        #expect(
+            place.lineUpToKeep(withSession: Self.sessionID)
+                == ClipRecord.LineUp(sessionID: Self.sessionID, sessionTime: 1_234.5, origin: .soundAndMovement))
         // The recording's first file, for as long as that file runs, as a project matches it.
         #expect(sync.calls.map(\.url) == [video])
         #expect(abs((sync.calls.first?.duration ?? 0) - 3) < 0.1, "\(sync.calls)")
@@ -177,6 +180,7 @@ struct ClipPlacingClockTests {
             return
         }
         #expect(place.sessionTime == 100 && place.clock == "GoPro GPS clock" && place.isConvincing)
+        #expect(place.lineUpToKeep(withSession: Self.sessionID) == nil, "the clip has its clock already")
         clip.lineUpByHand(at: 97.5)
         let byHand = try await ClipPlacing.place(clip, inSession: Self.sessionID, Self.session, suggest: Self.unasked)
         guard case .placed(let hand) = byHand else {
@@ -184,6 +188,7 @@ struct ClipPlacingClockTests {
             return
         }
         #expect(hand.sessionTime == 97.5 && hand.how == .byHand && hand.sync.startPositionInInput == 97.5)
+        #expect(hand.lineUpToKeep(withSession: Self.sessionID) == nil, "nor is the driver's made the video's")
     }
 
     /// What the clocks say here and what `ClipRecord.start` plays the clip by are the same, up to
