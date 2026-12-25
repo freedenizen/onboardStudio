@@ -57,12 +57,17 @@ extension LogbookModel {
                 }
                 if written.outcome == .read { wasRead = true }
                 // Still due, whether or not anything was read: its laps were not there to read them from.
-                let due = await Task.detached(priority: .utility) {
-                    written.entry.flatMap { LogbookReferences.linesOfFiguresDue(of: $0, in: tracks) }
+                let isStillDue = await Task.detached(priority: .utility) {
+                    written.entry.map { LogbookReferences.figuresAreDue(of: $0, in: tracks) } ?? false
                 }.value
-                figureLines.note(due, for: id)
+                figureLines.note(isStillDue ? written.lines : nil, for: id)
             }
-            if wasRead { reload() }
+            if wasRead {
+                reload()
+            } else if !figureLines.sessions.isDisjoint(with: due) {
+                // A line saved since one was read has been heard of already, before it was noted.
+                readFiguresAgain()
+            }
         }
     }
 

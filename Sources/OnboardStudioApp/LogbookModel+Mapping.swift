@@ -196,8 +196,7 @@ extension LogbookModel {
             let written = await figureWriter.write(id, keepingModified: false) { entry, mappings, tracks in
                 LogbookReferences.readCorners(of: &entry, through: mappings, tracks: tracks)
             }
-            let refused = written.outcome == .unreadable ? written.entry : nil
-            cornerLines.note(refused.map { LogbookReferences.lapLines(for: $0, in: .app) }, for: id)
+            cornerLines.note(written.outcome == .unreadable ? written.lines : nil, for: id)
         }
         reload()
     }

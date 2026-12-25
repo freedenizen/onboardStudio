@@ -409,14 +409,33 @@ extension LineTimedSessionTests {
         #expect(due.note(of: .noLap, from: without) == nil)
     }
 
-    @Test func figuresAreDueWithTheLinesTheyWereLookedForWith() async throws {
+    /// What is noted as tried is what the file was read with: not a line saved since, which may time the laps
+    /// and would then never be tried.
+    @MainActor @Test func figuresNotReadSayWithWhichLinesTheyWereLookedFor() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var entry = try await added()
-        #expect(LogbookReferences.linesOfFiguresDue(of: entry, in: tracks) == nil)
+        #expect(!LogbookReferences.figuresAreDue(of: entry, in: tracks))
         entry.gripMeasurement = 0
-        #expect(
-            LogbookReferences.linesOfFiguresDue(of: entry, in: tracks)
-                == LogbookReferences.lapLines(for: entry, in: tracks))
+        try logbook.save(entry)
+        try change(.removed)
+        let (logbook, mappings, tracks) = (logbook, mappings, tracks)
+        let writer = LogbookFigureWriter(logbook: { logbook }, mappings: { mappings }, tracks: { tracks })
+        let once = LogbookFigureWriterTests.Once()
+        let written = await writer.write(entry.id, keepingModified: false) { entry, mappings, tracks in
+            // While it is read: read again, and the lines are those of the second reading.
+            once { try? change(.moved) }
+            return LogbookReferences.readFiguresAgain(of: &entry, through: mappings, tracks: tracks)
+        }
+        let left = try #require(written.entry)
+        #expect(once.runs == 2 && LogbookReferences.figuresAreDue(of: left, in: tracks))
+        let moved = LogbookReferences.lapLines(for: left, in: tracks)
+        #expect(written.lines == moved && moved.own != nil)
+        // And before the caller has looked.
+        try change(.kept)
+        var tried = LapLinesTried()
+        tried.note(written.lines, for: left.id)
+        let now = LogbookReferences.lapLines(for: [left], in: tracks)
+        #expect(tried.takeChanged(now: now) == [left.id])
     }
 
     @Test func whyThereAreNoLapsIsSaid() async throws {

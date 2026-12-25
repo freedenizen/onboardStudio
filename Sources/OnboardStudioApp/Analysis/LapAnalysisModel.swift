@@ -110,12 +110,13 @@ import TelemetryKit
         let key = LogbookFilter.circuitKey(of: entry)
         Task { @MainActor in
             let read = await LogbookModel.shared.sessionWithLaps(for: entry)
+            // Another source may have been chosen meanwhile, and what came of this one is not said of that.
+            guard case .logbook(let current) = kind, current == entry.id else { return }
             guard let session = read.session else {
                 isLoading = false
                 problem = read.problem?.words
                 return
             }
-            guard case .logbook(let current) = kind, current == entry.id else { return }
             groups =
                 [
                     ReplayModel.group(

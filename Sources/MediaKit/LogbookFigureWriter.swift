@@ -42,8 +42,18 @@ import TelemetryKit
             lines: tracks().map { LogbookReferences.lapLines(for: entry, in: $0) })
     }
 
-    /// Reads the session `id` with `read` and writes what it says. Returns how it went, and the entry as
-    /// the Logbook has it now; `nil` when it has none. `keepingModified` leaves the date of its last edit.
+    /// What came of a reading.
+    public struct Written: Sendable {
+        public var outcome: MappingReadingQueue.Outcome
+        /// The entry as the Logbook has it now; `nil` when it has none.
+        public var entry: LogbookEntry?
+        /// The lines its laps could be timed by when the file was read (#981), which may be others by the time
+        /// the caller looks; `nil` without a track library.
+        public var lines: LapLines?
+    }
+
+    /// Reads the session `id` with `read` and writes what it says. `keepingModified` leaves the date of its
+    /// last edit.
     ///
     /// One that keeps being overtaken, or that cannot be written, is answered as `.missing`: it is tried
     /// again at the next launch and not over and over in this one.
@@ -51,28 +61,30 @@ import TelemetryKit
     /// Only figures are written, the laps staying the entry's, unless `withLaps`: for the driver who asked
     /// for the laps to be read again (`readLapsAgain`).
     @discardableResult
-    public func write(_ id: UUID, keepingModified: Bool, withLaps: Bool = false, _ read: @escaping Read) async
-        -> (outcome: MappingReadingQueue.Outcome, entry: LogbookEntry?)
-    {
+    public func write(
+        _ id: UUID, keepingModified: Bool, withLaps: Bool = false, _ read: @escaping Read
+    ) async -> Written {
+        var lines: LapLines?
         for _ in 0..<5 {
-            guard let base = logbook().entry(id: id) else { return (.nothingToDo, nil) }
+            guard let base = logbook().entry(id: id) else { return Written(outcome: .nothingToDo) }
             let (basis, mappings, tracks) = (basis(of: base), mappings(), tracks())
+            lines = basis.lines
             let (figures, outcome) = await Task.detached(priority: .utility) {
                 var figures = base
                 let outcome = read(&figures, mappings, tracks)
                 return (figures, outcome)
             }.value
-            guard let latest = logbook().entry(id: id) else { return (.nothingToDo, nil) }
+            guard let latest = logbook().entry(id: id) else { return Written(outcome: .nothingToDo) }
             guard basis == self.basis(of: latest), latest.isRead(as: base) else { continue }
             let entry = withLaps ? latest.takingLaps(from: figures) : latest.takingFigures(from: figures)
             // Nothing read, or read and the same: its file is left as it is.
-            guard entry != latest else { return (outcome, latest) }
+            guard entry != latest else { return Written(outcome: outcome, entry: latest, lines: lines) }
             guard (try? logbook().save(entry, keepingModified: keepingModified)) != nil else {
-                return (.missing, latest)
+                return Written(outcome: .missing, entry: latest, lines: lines)
             }
-            return (outcome, logbook().entry(id: id))
+            return Written(outcome: outcome, entry: logbook().entry(id: id), lines: lines)
         }
-        return (.missing, logbook().entry(id: id))
+        return Written(outcome: .missing, entry: logbook().entry(id: id), lines: lines)
     }
 }
 
@@ -116,11 +128,11 @@ import TelemetryKit
         guard task == nil, queue.isReading else { return }
         task = Task {
             while let id = queue.next() {
-                let (outcome, entry) = await writer.write(id, keepingModified: true) { entry, mappings, tracks in
+                let written = await writer.write(id, keepingModified: true) { entry, mappings, tracks in
                     LogbookReferences.readFigures(of: &entry, through: mappings, tracks: tracks)
                 }
-                if let entry { kept(entry) }
-                queue.finish(outcome)
+                if let entry = written.entry { kept(entry) }
+                queue.finish(written.outcome)
             }
             task = nil
             rested()

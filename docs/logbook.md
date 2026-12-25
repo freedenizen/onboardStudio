@@ -304,7 +304,8 @@ laps and the file has none (`LogbookEntry.listsLaps(missingFrom:)`), the file is
 - **When the lines are others**, one saved or the session given another configuration, what was given up is taken up
   again: a session held in memory without its laps and the windows that show it, the corners and figures not read,
   the laps edges are measured from. `LapLinesTried` remembers the lines each was looked for with, so nothing is
-  read again while they are the same, and no definition is looked up for a session that has its laps. A line saved
+  read again while they are the same; and whoever asks for a session held in memory with its laps is given it
+  without a definition being looked up. A line saved
   while the file is being read has it read again before anybody is given it (`readCurrent`). Edges that could not
   be measured for want of laps leave no `EdgeNote`, which would keep them from being tried again.
 - **Videos are left as they were.** One read against a lap of such a session, or against it as the personal best,

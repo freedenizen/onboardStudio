@@ -170,12 +170,13 @@ struct ReplayHUD: Equatable {
         definitionKey = key
         Task { @MainActor in
             let read = await LogbookModel.shared.sessionWithLaps(for: entry)
+            // Another source may have been chosen meanwhile, and what came of this one is not said of that.
+            guard case .logbook(let current) = kind, current == entry.id else { return }
             guard let session = read.session else {
                 isLoading = false
                 problem = read.problem?.words
                 return
             }
-            guard case .logbook(let current) = kind, current == entry.id else { return }
             var groups = [
                 Self.group(
                     id: entry.id.uuidString, title: entry.title, subtitle: Self.subtitle(of: entry), session: session,
@@ -185,7 +186,7 @@ struct ReplayHUD: Equatable {
             self.groups = groups
             isLoading = false
             chooseDefaults()
-            getAerialPhoto(for: session)
+            if !isWindowClosed { getAerialPhoto(for: session) }
         }
     }
 

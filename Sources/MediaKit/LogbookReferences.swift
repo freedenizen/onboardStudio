@@ -196,13 +196,9 @@ public enum LogbookReferences {
             }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// The lines the entry's figures were looked for with and not found, when some are still to be read
-    /// again (`readFiguresAgain`); `nil` when none are.
-    public static func linesOfFiguresDue(of entry: LogbookEntry, in tracks: TrackLibrary) -> LapLines? {
-        guard entry.needsReadingAgain || entry.gripNamesOtherTurns(than: definition(for: entry, in: tracks)) else {
-            return nil
-        }
-        return lapLines(for: entry, in: tracks)
+    /// Whether some of the entry's figures are to be read again (`readFiguresAgain`).
+    public static func figuresAreDue(of entry: LogbookEntry, in tracks: TrackLibrary) -> Bool {
+        entry.needsReadingAgain || entry.gripNamesOtherTurns(than: definition(for: entry, in: tracks))
     }
 
     /// The definition of the entry's configuration, whose turns `load` reads it with; `nil` for a
