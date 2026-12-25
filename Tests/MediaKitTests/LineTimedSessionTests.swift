@@ -265,11 +265,16 @@ struct LineTimedSessionTests {
 
     /// A video read against a lap of such a session, or against it as the personal best, has drawn without
     /// it, and goes on doing so: opening a saved video never changes how it renders (#933 decides for new ones).
-    @Test func aVideoDrawsWithoutTheLineAsItDid() async throws {
+    /// One whose data follows the Logbook's mapping has that of the session, and no more.
+    @Test(arguments: [nil, AttributeMappingTable(), LogbookMappingReadingTests.metres])
+    func aVideoDrawsWithoutTheLineAsItDid(following copy: AttributeMappingTable?) async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let best = try await added()
-        #expect(LogbookReferences.loadForVideo(best, numberedChannels: false)?.laps.isEmpty == true)
+        if let copy { try logbook.changeMappings([.init(at: .session(best.id), rows: copy.rows)]) }
+        let read = LogbookReferences.loadForVideo(best, mapping: copy ?? .init(), numberedChannels: false)
+        #expect(read?.laps.isEmpty == true)
         var settings = DataInputSettings()
+        settings.logbookMapping = copy
         settings.circuitID = best.circuitID
         let data = Input(
             label: "d", source: MediaReference(path: ConfigurationImportTests.csv.path), kind: .data(settings))
@@ -282,7 +287,7 @@ struct LineTimedSessionTests {
         try await ProjectCompiler.$scopedLogbookDirectory.withValue(logbook.directory) {
             let loaded = try await ProjectCompiler.load(
                 project, location: location, globalAttributeMappings: AttributeMappingTable())
-            #expect(loaded.personalBests.isEmpty)
+            #expect(loaded.problems.isEmpty && loaded.personalBests.isEmpty)
             let drawn = CoachingTracks.make(for: project, sessions: loaded.sessions, previous: nil)[data.id]
             project.coaching = CoachingSettings(dataInputID: data.id, reference: .sessionBest)
             let own = CoachingTracks.make(for: project, sessions: loaded.sessions, previous: nil)[data.id]

@@ -10,6 +10,8 @@ public enum LogbookDerived {
     struct Result: Sendable {
         var details: [String: String] = [:]
         var personalBests: [InputID: LapProfile] = [:]
+        /// How each of them was read, for an input that follows the Logbook's mapping (#933).
+        var readings: [InputID: LogbookLapReading] = [:]
     }
 
     /// The key the logbook files a session under, for a data input: the one of the logbook entry
@@ -27,44 +29,51 @@ public enum LogbookDerived {
     }
 
     static func make(
-        for project: Project, sessions: [InputID: TelemetrySession], location: ProjectLocation, logbook: Logbook,
-        previous: ProjectCompiler.LoadedProject?
+        for loaded: ProjectCompiler.LoadedProject, logbook: Logbook, previous: ProjectCompiler.LoadedProject?
     ) -> Result {
+        let (project, sessions) = (loaded.project, loaded.sessions)
         var result = Result()
         let entries = logbook.entries()
         guard let input = project.dataInputs.first(where: { sessions[$0.id] != nil }), let session = sessions[input.id]
         else { return result }
-        let url = location.resolve(input.source)
+        let url = loaded.location.resolve(input.source)
         let key = circuitKey(for: input, session: session, entries: entries)
         let car = project.details.car
         if project.usesLogbookKeys {
             result.details = PersonalBests.detailKeys(in: entries, circuitKey: key, car: car)
         }
         guard project.needsPersonalBest else { return result }
+        let best =
+            PersonalBests.best(in: entries, circuitKey: key, car: car.isEmpty ? nil : car)
+            ?? PersonalBests.best(in: entries, circuitKey: key)
+        let holder = best.flatMap { best in entries.first { $0.id == best.entryID } }
+        let reading = holder.flatMap {
+            LogbookLapReading(of: $0, for: input, in: logbook, allSessions: loaded.globalAttributeMappings)
+        }
         if let previous, previous.project.details.car == car, previous.project.input(input.id) == input,
-            let cached = previous.personalBests[input.id]
+            previous.personalBestReadings[input.id] == reading, let cached = previous.personalBests[input.id]
         {
             result.personalBests[input.id] = cached
+            result.readings[input.id] = reading
             return result
         }
-        guard
-            let best = PersonalBests.best(in: entries, circuitKey: key, car: car.isEmpty ? nil : car)
-                ?? PersonalBests.best(in: entries, circuitKey: key),
-            let entry = logbook.entry(id: best.entryID), let file = entry.resolveFile()
-        else { return result }
+        guard let best, let entry = holder else { return result }
         // The personal best is this very session: the session best already measures it.
         if let own = try? LogbookEntry.hash(of: url).hex, own == entry.file.contentHash { return result }
         // As the project reads its own data: one saved before an archive's channels had names draws
         // the personal best without them, as it did (#921).
-        // And without the Logbook's attribute mapping, as every video has drawn it: one chain for the
-        // video and the session it follows is #933.
-        var settings = entry.readingSettings(mapping: AttributeMappingTable())
-        settings.legacyNumberedChannels = input.dataSettings?.legacyNumberedChannels ?? false
-        guard let other = try? ProjectCompiler.importData(at: file, settings: settings),
+        // And without the Logbook's attribute mapping, as every video drew it, unless the input follows
+        // that: then the best lap is read through its own session's chain, as the Logbook reads it (#933).
+        // Never with its circuit's line, which no video had (#981).
+        guard
+            let other = LogbookReferences.loadForVideo(
+                entry, mapping: reading?.mapping ?? AttributeMappingTable(),
+                numberedChannels: input.dataSettings?.legacyNumberedChannels ?? false),
             let lap = other.laps.first(where: { $0.number == best.lapNumber }) ?? LapDeltas.sessionBest(in: other),
             let profile = LapProfile(lap: lap, in: other)
         else { return result }
         result.personalBests[input.id] = profile
+        result.readings[input.id] = reading
         return result
     }
 }

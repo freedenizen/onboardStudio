@@ -6,8 +6,9 @@ import TelemetryKit
 /// Turning a data input's settings into a `TelemetrySession`: the attribute mapping in force for
 /// it, the options that mapping becomes, and the lap/sector geometry that goes with them.
 extension ProjectCompiler {
-    /// #111's chain for one data input: the global mapping from preferences, the project's
-    /// deviations from it, and this input's deviations from those.
+    /// #111's chain for one data input (`Project.mappingResolver(for:allSessions:)`): the global mapping
+    /// from preferences, the project's deviations from it, and this input's deviations from those — or
+    /// its copy of the Logbook's, when it follows that (#933).
     ///
     /// The global level is read here rather than deeper down for the same reason `appSpeedUnit` is:
     /// it keeps everything below a pure function of what it is handed, which is what lets a test
@@ -17,10 +18,7 @@ extension ProjectCompiler {
         global: AttributeMappingTable = AttributeMappingTable(
             json: UserDefaults.standard.value(for: Preferences.attributeMappings))
     ) -> AttributeMappingResolver {
-        AttributeMappingResolver(
-            global: global,
-            project: project.settings.attributeMappings,
-            input: settings.attributeMappings)
+        project.mappingResolver(for: settings, allSessions: global)
     }
 
     /// Reads a file by its settings alone, the attribute mapping in them included: a session of the
@@ -76,7 +74,7 @@ extension ProjectCompiler {
         // What the user sent where, for Coaching to say whether Map Attributes can help (#818).
         session.mappedByUser = Set(options.sourceColumns.keys).union(overrides.values)
         // And with which mapping it was read, for the figures the Logbook keeps of it (#931).
-        session.mappingKey = mappings.input.filled(from: mappings.project).filled(from: mappings.global)
+        session.mappingKey = mappings.folded
             .readingKey(roles: settings.roleOverrides, units: settings.unitOverrides)
         return session
     }

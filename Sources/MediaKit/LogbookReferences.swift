@@ -153,15 +153,18 @@ public enum LogbookReferences {
         } ?? session
     }
 
-    /// The entry's session as a video that is read against one of its laps has always read it: as the
-    /// file is, without the Logbook's attribute mapping (#931) and without the circuit's line (#981), so
-    /// that a saved video draws what it drew. One reading for both is #933.
+    /// The entry's session as a video that is read against one of its laps reads it: without the circuit's
+    /// line (#981), as it always has been, so that a saved video draws what it drew; whether new ones are to
+    /// have it is #933's. `mapping` is the one in force for the session in a video whose data follows the
+    /// Logbook's (#933, `LogbookLapReading`), and empty in every other.
     ///
     /// `numberedChannels` reads an archive's channels as a project saved before #921 does
     /// (`DataInputSettings.legacyNumberedChannels`), for what such a project draws.
-    static func loadForVideo(_ entry: LogbookEntry, numberedChannels: Bool) -> TelemetrySession? {
+    static func loadForVideo(
+        _ entry: LogbookEntry, mapping: AttributeMappingTable, numberedChannels: Bool
+    ) -> TelemetrySession? {
         guard let url = entry.resolveFile() else { return nil }
-        var settings = entry.readingSettings(mapping: AttributeMappingTable())
+        var settings = entry.readingSettings(mapping: mapping)
         settings.legacyNumberedChannels = numberedChannels
         return try? ProjectCompiler.importData(at: url, settings: settings)
     }

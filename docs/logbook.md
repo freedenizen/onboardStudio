@@ -218,9 +218,12 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
 
 **What the chain does not reach**
 
-- **A video.** It has a chain of its own — file, video, all videos, the data (`AttributeMappingResolver`) — and what it
-  draws of a Logbook session, a personal-best timer (`LogbookDerived`) and a coaching reference (`CoachingTracks`),
-  is read with no mapping, as it always was, so no saved video renders differently. One chain for both is #933.
+- **A video whose data does not follow it.** That is every one for now: a data input can hold a copy of the chain
+  (`logbookMapping`, #933, `docs/project-format.md`), and nothing in the app gives it one yet. It has a chain of its
+  own — file, video, all videos, the data (`Project.mappingResolver(for:allSessions:)`) — and what it draws of a
+  Logbook session, a personal-best timer (`LogbookDerived`) and a coaching reference (`CoachingTracks`), is read with
+  no mapping, as it always was, so no saved video renders differently. An input with a copy reads both through the
+  session's chain, and again when that changes (`LogbookLapReading`).
   Until then Coaching and a video may differ on the same reference lap. **The two laps of one comparison may
   differ as well**: the Coaching window of a *video* reads the video's lap through the video's chain and a reference
   lap from the Logbook through the Logbook's, so with a mapping in only one of the two, a speed may be off by a unit
@@ -306,7 +309,8 @@ laps and the file has none (`LogbookEntry.listsLaps(missingFrom:)`), the file is
   be measured for want of laps leave no `EdgeNote`, which would keep them from being tried again.
 - **Videos are left as they were.** One read against a lap of such a session, or against it as the personal best,
   has never had its laps and draws without them (`loadForVideo`, `LogbookDerived.make`): with them, a saved video
-  would change. Whether new videos have them is #933's.
+  would change. That goes for one whose data follows the Logbook's mapping too: it has the session's mapping and
+  not the line. Whether new videos have the laps is #933's.
 
 ## Conditions and notes (#348)
 

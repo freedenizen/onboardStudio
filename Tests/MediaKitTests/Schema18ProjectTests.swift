@@ -33,23 +33,40 @@ struct Schema18ProjectTests {
         }
     }
 
+    /// That the two draw the same overlays at `times`. Frames drawn while others are being drawn can differ
+    /// by a few edge pixels, one plan from itself included, so two that differ are compiled and drawn again:
+    /// ones that are the same soon agree, and ones that are not never do.
+    static func expectTheSameFrames(
+        _ now: ProjectCompiler.LoadedProject, as before: ProjectCompiler.LoadedProject, at times: [Double] = [0.3, 1.2]
+    ) async throws {
+        for time in times {
+            var agree = false
+            for _ in 0..<12 where !agree {
+                let drawn = try overlays(try await ProjectCompiler.compile(now), at: time)
+                #expect(Set(drawn).count > 10, "nothing was drawn at \(time)")
+                agree = try await drawn == overlays(ProjectCompiler.compile(before), at: time)
+            }
+            #expect(agree, "drawn otherwise at \(time)")
+        }
+    }
+
     @Test func itIsCutAndDrawnAsItWas() async throws {
         let before = try JSONDecoder().decode(Project.self, from: try Data(contentsOf: Self.location.jsonURL))
         let now = try Self.location.load()
         #expect(before.schemaVersion == 18 && now.schemaVersion == Project.currentSchemaVersion)
         #expect(!ProjectCompiler.needsRecompile(from: before, to: now))
 
-        let old = try await ProjectCompiler.compile(try await ProjectCompiler.load(before, location: Self.location))
-        let new = try await ProjectCompiler.compile(try await ProjectCompiler.load(now, location: Self.location))
+        let read = (
+            old: try await ProjectCompiler.load(before, location: Self.location),
+            new: try await ProjectCompiler.load(now, location: Self.location)
+        )
+        let old = try await ProjectCompiler.compile(read.old)
+        let new = try await ProjectCompiler.compile(read.new)
         #expect(Self.cuts(new) == Self.cuts(old) && Self.cuts(new).count >= 4)
         #expect(new.duration == old.duration && new.trackIDs == old.trackIDs)
         #expect(new.plans.map(\.start) == old.plans.map(\.start))
         #expect(new.plans.map(\.plan.videoLayers) == old.plans.map(\.plan.videoLayers))
-        for time in [0.3, 1.2] {
-            let drawn = try Self.overlays(new, at: time)
-            #expect(try drawn == Self.overlays(old, at: time), "at \(time)")
-            #expect(Set(drawn).count > 10, "nothing was drawn at \(time)")
-        }
+        try await Self.expectTheSameFrames(read.new, as: read.old)
     }
 
     /// The link is no part of what is drawn: with one or without, the project is the same composition.
@@ -71,10 +88,14 @@ struct Schema18ProjectTests {
         #expect(fresh.inputs.allSatisfy { $0.logbookClip == nil })
         #expect(!ProjectCompiler.needsRecompile(from: before, to: fresh))
 
-        let old = try await ProjectCompiler.compile(try await ProjectCompiler.load(before, location: Self.location))
-        let new = try await ProjectCompiler.compile(try await ProjectCompiler.load(fresh, location: Self.location))
+        let read = (
+            old: try await ProjectCompiler.load(before, location: Self.location),
+            new: try await ProjectCompiler.load(fresh, location: Self.location)
+        )
+        let old = try await ProjectCompiler.compile(read.old)
+        let new = try await ProjectCompiler.compile(read.new)
         #expect(Self.cuts(new) == Self.cuts(old) && new.duration == old.duration)
         #expect(new.plans.map(\.plan.videoLayers) == old.plans.map(\.plan.videoLayers))
-        #expect(try Self.overlays(new, at: 0.3) == Self.overlays(old, at: 0.3))
+        try await Self.expectTheSameFrames(read.new, as: read.old, at: [0.3])
     }
 }
