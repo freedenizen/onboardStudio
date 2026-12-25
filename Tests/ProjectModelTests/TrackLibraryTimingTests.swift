@@ -54,7 +54,9 @@ struct TrackLibraryTimingTests {
         let folders = try Folders()
         let library = folders.library
         try folders.ship(Self.shipped)
-        try library.setTiming(line: Self.moved, sectors: SectorSpec(), id: "Q1")
+        try library.setTiming(line: Self.moved, id: "Q1")
+        #expect(Self.hasFile(library) && library.source(of: "Q1") == .yours)
+        #expect(library.definition(id: "Q1")?.startFinish == Self.moved)
         try library.setTiming(line: Self.shipped.startFinish, sectors: Self.shipped.sectors, id: "Q1")
         #expect(!Self.hasFile(library) && library.source(of: "Q1") == .builtIn)
     }
@@ -67,6 +69,7 @@ struct TrackLibraryTimingTests {
         try library.setTiming(line: Self.moved, sectors: Self.gates, id: "Q1")
         // Since then: turns named, edges measured, a plan made.
         var since = try #require(library.definition(id: "Q1"))
+        #expect(since.startFinish == Self.moved && since.sectors == Self.gates)
         since.turnNames = [TurnName(label: "4", latitude: 47.001, longitude: 11.002)]
         since.edges = Self.edges
         since.plan = Self.plan
@@ -98,9 +101,56 @@ struct TrackLibraryTimingTests {
         try folders.ship(Self.shipped)
         try library.setTiming(line: Self.shipped.startFinish, sectors: Self.shipped.sectors, id: "Q1")
         #expect(!Self.hasFile(library))
-        try library.setTiming(line: nil, sectors: SectorSpec(), id: "Q2") { Self.fresh }
-        try library.setTiming(line: Self.moved, sectors: SectorSpec(), id: "Q2")
-        #expect(!Self.hasFile(library, "Q2"), "there is no definition to put it on")
+        // The driver's own, which is stamped each time it is written.
+        try library.setTiming(line: Self.moved, sectors: Self.gates, id: "Q1")
+        var own = try #require(library.definition(id: "Q1"))
+        own.modified = Date(timeIntervalSince1970: 1_000_000)
+        try TrackLibrary.write(own, to: library.url(for: "Q1"))
+        try library.setTiming(line: Self.moved, sectors: Self.gates, id: "Q1")
+        try library.setTiming(id: "Q1")
+        #expect(library.definition(id: "Q1")?.modified == own.modified)
+        try library.setTiming(line: Self.moved, id: "Q2")
+        #expect(library.definition(id: "Q2") == nil, "there is no definition to put it on")
+    }
+
+    /// A definition made for the circuit may come with its line. It is written, as nothing is kept yet;
+    /// one with neither a line nor sectors would say nothing.
+    @Test func aNewDefinitionIsWrittenWhenItSaysSomething() throws {
+        let folders = try Folders()
+        let library = folders.library
+        try library.setTiming(sectors: SectorSpec(), id: "Q1") { Self.fresh }
+        #expect(!Self.hasFile(library))
+        var withLine = Self.fresh
+        withLine.startFinish = Self.moved
+        try library.setTiming(line: Self.moved, sectors: SectorSpec(), id: "Q1") { withLine }
+        #expect(library.definition(id: "Q1")?.startFinish == Self.moved)
+        try library.remove(id: "Q1")
+        try library.setTiming(sectors: Self.gates, id: "Q1") { Self.fresh }
+        #expect(library.definition(id: "Q1")?.sectors == Self.gates, "sectors alone, for files with their own laps")
+    }
+
+    /// Most circuits ship with a line and nothing else. Each part is set alone, and neither takes the other
+    /// off: a copy with no line would read as the shipped definition again.
+    @Test func atACircuitShippedWithOnlyALineTheOtherPartStays() throws {
+        let folders = try Folders()
+        let library = folders.library
+        var shipped = Self.shipped
+        shipped.turnNames = []
+        try folders.ship(shipped)
+        try library.setTiming(sectors: Self.gates, id: "Q1")
+        var now = try #require(library.definition(id: "Q1"))
+        #expect(now.startFinish == shipped.startFinish && now.sectors == Self.gates)
+        #expect(library.source(of: "Q1") == .yours)
+        try library.setTiming(line: Self.moved, id: "Q1")
+        now = try #require(library.definition(id: "Q1"))
+        #expect(now.startFinish == Self.moved && now.sectors == Self.gates)
+        // Equal sectors again, on the driver's line: still theirs.
+        try library.setTiming(sectors: SectorSpec(), id: "Q1")
+        now = try #require(library.definition(id: "Q1"))
+        #expect(now.startFinish == Self.moved && now.sectors == SectorSpec())
+        #expect(library.source(of: "Q1") == .yours)
+        try library.restoreTiming(of: shipped, id: "Q1")
+        #expect(!Self.hasFile(library) && library.definition(id: "Q1")?.startFinish == shipped.startFinish)
     }
 
     @Test func aConfigurationsLineIsItsOwn() throws {

@@ -3,9 +3,9 @@ import Foundation
 /// What a session's kept laps were timed with (#934): the laps its file gives, its circuit's start/finish
 /// line or a line of its own, and how the laps were split into sectors.
 ///
-/// It is a copy and not a reference. The circuit's line can be moved or taken away in the track library
-/// afterwards; the laps the entry lists were still timed by this one, and it is what reads them back. Where
-/// this and the circuit differ, the session is behind its circuit.
+/// It is a copy and not a reference. The circuit's line can be moved in the track library afterwards, or go
+/// with the settings saved there; the laps the entry lists were still timed by this one. Where this and the
+/// circuit differ, the session is behind its circuit. Nothing in the app notes it or reads by it yet.
 ///
 /// Runs have a start and a finish of their own (`LogbookEntry.runLines`) and no timing of this kind.
 public struct SessionTiming: Hashable, Codable, Sendable {

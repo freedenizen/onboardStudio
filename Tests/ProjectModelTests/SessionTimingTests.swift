@@ -1,4 +1,5 @@
 import Foundation
+import TelemetryKit
 import Testing
 
 @testable import ProjectModel
@@ -130,6 +131,31 @@ struct SessionTimingTests {
         #expect(name(.own(Self.line), .file()) == "Change Lap Timing")
         #expect(name(.own(Self.line), nil) == "Change Lap Timing")
         #expect(name(.circuit(Self.line), .circuit(Self.line, configuration: "Club")) == "Change Lap Timing")
+    }
+
+    /// Timed by another line there are other laps, and other marks on them: still named for the timing.
+    @Test func moreLapsOrFewerDoNotNameIt() {
+        let old = Self.entry(.own(Self.line))
+        func retimed(_ laps: [LogbookEntry.LapRecord], _ timing: SessionTiming? = .own(Self.moved)) -> LogbookEntry {
+            var new = old
+            new.lapTiming = timing
+            new.laps = laps
+            return new
+        }
+        let two: [LogbookEntry.LapRecord] = [
+            .init(number: 1, seconds: 61, isComplete: true), .init(number: 2, seconds: 62, isComplete: true),
+        ]
+        #expect(LogbookEditName.of(old, retimed(two)) == "Change Start/Finish")
+        #expect(LogbookEditName.of(old, retimed([])) == "Change Start/Finish")
+        #expect(LogbookEditName.of(old, retimed(two, .file())) == "Change Lap Timing")
+        var marked = retimed(two)
+        marked.lapMarks = [LapMark(time: 30, reason: .traffic)]
+        #expect(LogbookEditName.of(old, marked) == "Change Start/Finish")
+        var elsewhere = retimed(two, .circuit(Self.moved, configuration: "Club Course"))
+        elsewhere.configuration = "Club Course"
+        #expect(LogbookEditName.of(old, elsewhere) == "Change Configuration")
+        elsewhere.notes = "Wet"
+        #expect(LogbookEditName.of(old, elsewhere) == "Change Session")
     }
 
     /// Another configuration brings another line with it, and is what the driver changed.

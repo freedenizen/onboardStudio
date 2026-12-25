@@ -271,7 +271,7 @@ public struct TrackLibrary: Sendable {
         definition.turnNames = earlier?.turnNames ?? []
         definition.turnsSetByHand = earlier?.turnsSetByHand ?? false
         definition.cornerLabels = earlier?.cornerLabels ?? []
-        try putBack(definition, existed: earlier != nil)
+        try putBack(definition, id: id, existed: earlier != nil)
     }
 
     // MARK: - A project's settings, and a file from someone else

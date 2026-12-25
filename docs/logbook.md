@@ -70,10 +70,10 @@ logbooks first and analysers second.
 - **what timed the laps** (#934, `SessionTiming`) — `lapTiming`: the file's own laps, the circuit's
   start/finish line, or a line of the session's own, with a copy of that line, the configuration it
   belongs to and the sectors the laps were split into. A copy, because the circuit's line can be
-  moved or removed in the track library afterwards, and the laps listed were still timed by this
-  one. The key is absent when nothing was noted, as in every entry from before; one a build
-  cannot read counts as absent. Runs have `runLines` instead. Nothing in the app writes it yet:
-  the reading that does comes next in #934;
+  moved in the track library afterwards, or go with the settings saved there, and the laps listed
+  were still timed by this one. The key is absent when nothing was noted, as in every entry from before; one a build
+  cannot read counts as absent. Runs have `runLines` instead. Nothing in the app writes or
+  reads it yet: the reading that does comes next in #934;
 - **words** — notes and tags now; weather, track condition, temperature, tyres and setup come with
   #348, as optional keys the decoder already tolerates;
 - **the videos** made from it, by path and name (#349 fills them in);

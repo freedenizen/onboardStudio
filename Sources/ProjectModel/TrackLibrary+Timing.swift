@@ -4,18 +4,27 @@ import Foundation
 /// themselves, so that the turns, the edges and the plan kept for the circuit stay as they are.
 extension TrackLibrary {
     /// Keeps `line` and `sectors` on the definition filed under `id`, or on `fresh()` when there is none.
-    /// Nothing is written that is as it was.
+    /// Either left out stays as it is. Nothing is written that is as it was, nor a new definition that
+    /// would have neither a line nor sectors of its own.
+    ///
+    /// A line can be placed and moved this way and not taken off. A session that the line should not time
+    /// says so itself, by its file's laps or a line of its own; and a copy of a shipped definition with
+    /// nothing left on it reads as the shipped one, line and all (`composed(_:over:)`).
     ///
     /// A line or sectors other than the shipped definition's make a definition of the driver's own, as naming
     /// its turns does. Ones that are the shipped definition's again leave no copy of it behind.
     public func setTiming(
-        line: LapLineSpec?, sectors: SectorSpec, id: String, fresh: () -> TrackDefinition? = { nil }
+        line: LapLineSpec? = nil, sectors: SectorSpec? = nil, id: String, fresh: () -> TrackDefinition? = { nil }
     ) throws {
         let kept = definition(id: id)
         guard var definition = kept ?? fresh() else { return }
-        guard definition.startFinish != line || definition.sectors != sectors else { return }
-        definition.startFinish = line
-        definition.sectors = sectors
+        if let line { definition.startFinish = line }
+        if let sectors { definition.sectors = sectors }
+        if let kept {
+            guard definition != kept else { return }
+        } else {
+            guard definition.startFinish != nil || definition.sectors != SectorSpec() else { return }
+        }
         try keepWhole(definition)
     }
 
@@ -26,14 +35,14 @@ extension TrackLibrary {
         guard var definition = definition(id: id) ?? earlier else { return }
         definition.startFinish = earlier?.startFinish
         definition.sectors = earlier?.sectors ?? SectorSpec()
-        try putBack(definition, existed: earlier != nil)
+        try putBack(definition, id: id, existed: earlier != nil)
     }
 
-    /// Writes a definition part of which has been put back to what it was. One that did not exist then goes
-    /// when nothing is left on it.
-    func putBack(_ definition: TrackDefinition, existed: Bool) throws {
+    /// Writes the definition filed under `id`, part of which has been put back to what it was. One that did
+    /// not exist then goes when nothing is left on it.
+    func putBack(_ definition: TrackDefinition, id: String, existed: Bool) throws {
         if !existed, !definition.hasGeometry, definition.plan == nil, definition.edges == nil {
-            try remove(id: definition.id)
+            try remove(id: id)
         } else {
             try keepWhole(definition)
         }
