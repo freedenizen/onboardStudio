@@ -55,41 +55,36 @@ extension LogbookModel {
             let entry = self.entry(id: entry.id) ?? entry
             return (entry, mappings.inForce(for: entry))
         } read: { entry, mapping in
-            if let cached = sessions[entry.id], cached.mappingKey == mapping.readingKey { return cached }
+            if let cached = sessions[entry.id], cached.mappingKey == mapping.readingKey,
+                !sessionLines.changed(now: { lapLines(of: $0) }).contains(entry.id)
+            {
+                return cached
+            }
             readings.note(entry, mappings: mappings)
-            let loaded = await Task.detached(priority: .userInitiated) {
-                LogbookReferences.load(entry, mapping: mapping, tracks: tracks)
+            let (lines, loaded) = await Task.detached(priority: .userInitiated) {
+                // Before the file, so a line saved meanwhile is another than these.
+                let lines = LogbookReferences.lapLines(for: entry, in: tracks)
+                return (lines, LogbookReferences.load(entry, mapping: mapping, tracks: tracks))
             }.value
             // Not over one of the mapping in force now, when this is no longer it.
             if let loaded, readingKeys(of: [entry.id]).values.allSatisfy({ $0 == loaded.mappingKey }) {
                 sessions[entry.id] = loaded
+                sessionLines.note(entry.listsLaps(missingFrom: loaded) ? lines : nil, for: entry.id)
             }
             return loaded
         }
     }
 
-    /// What Coaching, Analysis and Replay have of a session: it, or why there is nothing of it to show.
-    struct Shown {
-        var session: TelemetrySession?
-        var problem: String?
-        /// Its file was read, and the laps the Logbook lists are not in it (#981).
-        var isWithoutItsLaps = false
+    /// The entry's session for a window that shows its laps, or why there are none to show.
+    func sessionWithLaps(for entry: LogbookEntry) async -> (session: TelemetrySession?, problem: LapsUnavailable?) {
+        let read = await session(for: entry)
+        let problem = LapsUnavailable(self.entry(id: entry.id) ?? entry, readAs: read)
+        return (problem == nil ? read : nil, problem)
     }
 
-    /// The entry's session for a window that shows its laps.
-    func sessionWithLaps(for entry: LogbookEntry) async -> Shown {
-        guard let session = await session(for: entry) else {
-            return Shown(
-                problem: "The session's file could not be read. It may have moved: Show in Finder in the Logbook says "
-                    + "where it was.")
-        }
-        guard (self.entry(id: entry.id) ?? entry).listsLaps(missingFrom: session) else {
-            return Shown(session: session)
-        }
-        return Shown(
-            problem: "The file has no laps of its own, and the start/finish line saved for the circuit now does not "
-                + "time the laps the Logbook has for it. The Logbook keeps their times and figures.",
-            isWithoutItsLaps: true)
+    /// The lines that may time the laps of session `id` now (#981).
+    func lapLines(of id: UUID) -> LapLines {
+        entry(id: id).map { LogbookReferences.lapLines(for: $0, in: .app) } ?? LapLines()
     }
 
     /// The mapping in force now for each of these sessions, by its key.
@@ -123,23 +118,14 @@ extension LogbookModel {
         }
     }
 
-    /// Forgets everything made from the sessions another mapping has come into force for, and has the
-    /// windows that show one read it again.
-    private func dropReadings() {
+    /// Forgets everything made from the sessions another mapping has come into force for, and from those held
+    /// without their laps that have other lines to be timed by now (#981), and has the windows that show one
+    /// read it again.
+    func dropReadings() {
         // Before the Logbook has been read, a video's window reads single sessions of it.
         let known = hasLoaded ? entries : readings.sessions.compactMap { AppLogbook.shared.entry(id: $0) }
-        drop(readings.reached(in: known, by: mappings))
-    }
-
-    /// The sessions held without the laps the Logbook lists, their circuit's line having moved (#981): a
-    /// line saved since may time them, so they are read again when next asked for, and at once by the
-    /// windows that show one.
-    func dropSessionsWithoutTheirLaps() {
-        drop(
-            Set(sessions.filter { id, session in entry(id: id)?.listsLaps(missingFrom: session) ?? false }.keys))
-    }
-
-    private func drop(_ reached: Set<UUID>) {
+        let reached = readings.reached(in: known, by: mappings).union(
+            sessionLines.takeChanged(now: { lapLines(of: $0) }))
         guard !reached.isEmpty else { return }
         for id in reached { sessions[id] = nil }
         carComparisons.forget(from: reached)
@@ -155,8 +141,8 @@ extension LogbookModel {
     // MARK: - Reading the figures again
 
     /// After every reload, and when the mapping for all sessions or a circuit's line changes: what was
-    /// read with another mapping than the one in force is dropped, and the sessions whose kept figures
-    /// were are read again in the background (`LogbookMappingReader`).
+    /// read with another mapping, or without its laps by other lines, than now is dropped, and the sessions
+    /// whose kept figures were are read again in the background (`LogbookMappingReader`).
     func readForMappings() {
         dropReadings()
         mappingReader.read(entries, through: mappings, tracks: .app)
@@ -200,9 +186,10 @@ extension LogbookModel {
     /// Reads the best lap's corners of these sessions again, by their circuit's turns and names now.
     func readCorners(of ids: [UUID]) async {
         for id in ids {
-            await figureWriter.write(id, keepingModified: false) { entry, mappings, tracks in
+            let written = await figureWriter.write(id, keepingModified: false) { entry, mappings, tracks in
                 LogbookReferences.readCorners(of: &entry, through: mappings, tracks: tracks)
             }
+            cornerLines.note(written.outcome == .unreadable ? lapLines(of: id) : nil, for: id)
         }
         reload()
     }

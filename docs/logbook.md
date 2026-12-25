@@ -284,19 +284,23 @@ again. Whoever is waiting for a session when its mapping changes is given it by 
 A phone's log or a clip with no laps of its own is timed by the circuit's start/finish line when it is added
 (above). The entry keeps the laps and not the line, so **every reading of the file for the Logbook is given the
 track library**: `LogbookReferences.load(_:mapping:tracks:)` has no default for `tracks`, and only what needs no
-laps passes `nil` (the space a session drove for an aerial photo, its performance runs). When the entry lists
+laps passes `nil` (a session's performance runs). When the entry lists
 laps and the file has none (`LogbookEntry.listsLaps(missingFrom:)`), the file is read a second time with the line.
 
-- **Which line**: `lapLines(for:in:)`, the configuration's and then the circuit's, the first that times the laps as
-  the entry has them (`timesLapsAlike`). It is the circuit's that times a file as it is added, before its
-  configuration is known, and a configuration kept for its turns or its edges alone has none.
+- **Which line**: `lapLines(for:in:)`, the circuit's and then the configuration's, the first that times the laps as
+  the entry has them, the same ones complete (`timesLapsAlike`). It is the circuit's that times a file as it is
+  added, before its configuration is known. Two lines close together can both pass, and the one that timed the
+  laps gives the corners and sectors they came with. The entry does not say which it was; that is #934's.
 - **When neither does**, the line having moved or gone: the session comes without laps, never with others than the
   Logbook shows. Nothing that belongs to laps is then written, nor marked as read: the corners after Name Turns…,
   the grip, the laps' sectors and speeds stay as they were (`readCorners`, `readFiguresAgain`, `readWhatIsMissing`,
   `readLapsAgain`). The top speed, the distance and the GPS, which belong to none, are read. Coaching, Analysis and
-  Replay say why there are no laps where they say a file could not be read (`LogbookModel.sessionWithLaps(for:)`).
-- **When a line is saved**, the sessions held in memory without their laps are forgotten and read again
-  (`dropSessionsWithoutTheirLaps`).
+  Replay say why there are no laps where they say a file could not be read, and so does the lap table when a lap
+  cannot be left out (`LapsUnavailable`).
+- **When the lines are others**, one saved or the session given another configuration, what was given up is taken up
+  again: a session held in memory without its laps and the windows that show it, the corners and figures not read,
+  the laps edges are measured from. `LapLinesTried` remembers the lines each was looked for with, so nothing is
+  read again while they are the same.
 - **Videos are left as they were.** One read against a lap of such a session, or against it as the personal best,
   has never had its laps and draws without them (`loadForVideo`, `LogbookDerived.make`): with them, a saved video
   would change. Whether new videos have them is #933's.

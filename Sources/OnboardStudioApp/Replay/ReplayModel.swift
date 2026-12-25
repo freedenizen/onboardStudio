@@ -172,7 +172,7 @@ struct ReplayHUD: Equatable {
             let read = await LogbookModel.shared.sessionWithLaps(for: entry)
             guard let session = read.session else {
                 isLoading = false
-                problem = read.problem
+                problem = read.problem?.words
                 return
             }
             guard case .logbook(let current) = kind, current == entry.id else { return }
@@ -190,8 +190,14 @@ struct ReplayHUD: Equatable {
     }
 
     /// Another mapping is in force for these Logbook sessions (#931): the ones on show are read again,
-    /// the laps chosen staying chosen and drawn as they were until then.
+    /// the laps chosen staying chosen and drawn as they were until then. Or they may have their laps now, or
+    /// their file (#981): one that could not be shown is asked for again.
     func mappingChanged(of ids: Set<UUID>) {
+        if problem != nil, groups.isEmpty, case .logbook(let id) = kind, ids.contains(id),
+            let entry = LogbookModel.shared.entry(id: id)
+        {
+            return show(entry: entry)
+        }
         let shown = groups.filter { group in
             group.session != nil && group.entry.map { ids.contains($0.id) } ?? false
         }

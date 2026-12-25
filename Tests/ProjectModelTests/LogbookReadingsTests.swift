@@ -31,6 +31,31 @@ struct LogbookReadingsTests {
         #expect(readings.reached(in: [moved, own, blue], by: shown) == [red.id])
     }
 
+    /// #981: what was given up for want of a line is taken up with another, once, and not before.
+    @Test func whatNoLineTimedIsTriedAgainWithAnother() {
+        let (a, b) = (LapLineSpec(latitude: 1, longitude: 2), LapLineSpec(latitude: 3, longitude: 4))
+        let (session, other) = (UUID(), UUID())
+        var tried = LapLinesTried()
+        tried.note(LapLines(own: nil, circuit: a), for: session)
+        tried.note(LapLines(own: a), for: other)
+        #expect(tried.takeChanged { $0 == session ? LapLines(circuit: a) : LapLines(own: a) }.isEmpty)
+        // The configuration has been given a line.
+        let now: (UUID) -> LapLines = { $0 == session ? LapLines(own: b, circuit: a) : LapLines(own: a) }
+        #expect(tried.changed(now: now) == [session])
+        #expect(tried.takeChanged(now: now) == [session])
+        #expect(tried.takeChanged(now: now).isEmpty, "once")
+        // Its laps found, it is not looked for again.
+        tried.note(nil, for: other)
+        #expect(tried.takeChanged { _ in LapLines(own: b) }.isEmpty)
+    }
+
+    @Test func theCircuitsLineIsTriedBeforeItsConfigurations() {
+        let (a, b) = (LapLineSpec(latitude: 1, longitude: 2), LapLineSpec(latitude: 3, longitude: 4))
+        #expect(LapLines(own: a, circuit: b).inOrder == [b, a])
+        #expect(LapLines(own: a).inOrder == [a] && LapLines(own: a, circuit: a).inOrder == [a])
+        #expect(LapLines().inOrder.isEmpty)
+    }
+
     @Test func aSessionPutBackByUndoIsComparedWithWhatItWasLastReadWith() {
         let entry = LogbookMappingsTests.entry("a", car: "Red")
         var readings = LogbookReadings()

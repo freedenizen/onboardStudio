@@ -63,7 +63,12 @@ import UniformTypeIdentifiers
     @ObservationIgnored var isMeasuringEdges = false
     @ObservationIgnored var edgesAttempted: Set<String> = []
     /// The laps edges were last measured from (#956), so that measuring again does not read their files again.
-    @ObservationIgnored var edgeLaps = MadeFromSessions<EdgeMeasurementPlan.Sessions, EdgeMeasurement.Reading>()
+    @ObservationIgnored var edgeLaps = MadeFromSessions<EdgeLapsKey, EdgeMeasurement.Reading>()
+    /// The lines that did not time the laps of a session held without them, and of those whose figures
+    /// and whose corners were for that not read again this run (#981).
+    @ObservationIgnored var sessionLines = LapLinesTried()
+    @ObservationIgnored var figureLines = LapLinesTried()
+    @ObservationIgnored var cornerLines = LapLinesTried()
     /// What the driver is aiming for at each circuit (#461).
     var goals: [Goal] = []
     /// The Logbook window's Undo, for a Logbook edit made in another window: a plan saved for the

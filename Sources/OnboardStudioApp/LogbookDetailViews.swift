@@ -208,8 +208,8 @@ struct LogbookDetail: View {
     var readSplits: () async -> Void = {}
     @State private var readingSplits = false
     /// Leaves a lap out for a reason, or counts it again when the reason is `nil` (#554), and reads
-    /// the figures again without it; `false` when the file could not be read.
-    var markLap: (Int, LapMark.Reason?) async -> Bool = { _, _ in false }
+    /// the figures again without it; why not, when the session's laps could not be read.
+    var markLap: (Int, LapMark.Reason?) async -> LapsUnavailable? = { _, _ in nil }
     /// The template the last New Video used; the next one uses it too.
     @AppStorage("logbook.projectTemplate") private var templateName = "Classic Dash"
     /// Settings ▸ Units, observed, so every figure here follows a change at once (#464, #758).

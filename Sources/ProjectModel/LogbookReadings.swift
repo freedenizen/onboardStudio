@@ -1,4 +1,5 @@
 import Foundation
+import TelemetryKit
 
 /// The mapping each session of the Logbook was last known to be read with (#931), and so which sessions
 /// a change of mapping reaches. Worked out from the mappings before and after, for every session, and
@@ -84,7 +85,7 @@ public struct LapFiguresBehind: Codable, Hashable, Sendable {
 public struct LapLines: Hashable, Sendable {
     /// The line of its configuration, or of its circuit when it has none.
     public var own: LapLineSpec?
-    /// For a session of a configuration, its circuit's.
+    /// For a session of a configuration, its circuit's: the one that times a file as it is added.
     public var circuit: LapLineSpec?
 
     public init(own: LapLineSpec? = nil, circuit: LapLineSpec? = nil) {
@@ -92,8 +93,61 @@ public struct LapLines: Hashable, Sendable {
         self.circuit = circuit
     }
 
-    /// Those there are, the first to try first, none twice.
+    /// Those there are, none twice, the first to try first: the circuit's, which timed the laps when the
+    /// file was added. Two lines a step apart can both time them alike, and only the one that did gives
+    /// the corners and sectors they came with.
     public var inOrder: [LapLineSpec] {
-        [own, circuit == own ? nil : circuit].compactMap(\.self)
+        [circuit, own == circuit ? nil : own].compactMap(\.self)
+    }
+}
+
+/// The lines each session's laps were last looked for with and not found (#981), so that what was given
+/// up is taken up again once there is another line, and not before.
+public struct LapLinesTried: Sendable, Equatable {
+    private var lines: [UUID: LapLines] = [:]
+
+    public init() {}
+
+    /// The laps of session `id` were not found with `tried`; `nil` when they were.
+    public mutating func note(_ tried: LapLines?, for id: UUID) { lines[id] = tried }
+
+    /// The sessions with other lines `now` than those tried.
+    public func changed(now: (UUID) -> LapLines) -> Set<UUID> {
+        Set(lines.filter { $0.value != now($0.key) }.keys)
+    }
+
+    /// Those, which are then no longer known: they are about to be tried again.
+    public mutating func takeChanged(now: (UUID) -> LapLines) -> Set<UUID> {
+        let changed = changed(now: now)
+        for id in changed { lines[id] = nil }
+        return changed
+    }
+}
+
+/// Why there are no laps of a session to show or to work figures out from (#981).
+public enum LapsUnavailable: Sendable, Equatable {
+    /// Its file is not where the Logbook has it, or could not be read.
+    case fileNotRead
+    /// Its file was read, and no line kept for its circuit times the laps the Logbook has.
+    case notTimed
+
+    /// `nil` when `session`, what came of reading the entry's file, has its laps.
+    public init?(_ entry: LogbookEntry, readAs session: TelemetrySession?) {
+        guard let session else {
+            self = .fileNotRead
+            return
+        }
+        guard entry.listsLaps(missingFrom: session) else { return nil }
+        self = .notTimed
+    }
+
+    public var words: String {
+        switch self {
+        case .fileNotRead:
+            "The session's file could not be read. It may have moved: Show in Finder in the Logbook says where it was."
+        case .notTimed:
+            "The file has no laps of its own, and the start/finish line saved for the circuit now does not time the "
+                + "laps the Logbook has for it. The Logbook keeps their times and figures."
+        }
     }
 }

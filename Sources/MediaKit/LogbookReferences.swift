@@ -169,9 +169,9 @@ public enum LogbookReferences {
         return try? ProjectCompiler.importData(at: url, settings: settings)
     }
 
-    /// The start/finish lines that may have timed the entry's laps (#981): its configuration's, then the
-    /// circuit's. A file is timed by the circuit's when it is added, before its configuration is known,
-    /// and a configuration kept for its turns or its edges alone has no line of its own.
+    /// The start/finish lines that may have timed the entry's laps (#981): the circuit's, by which a file is
+    /// timed when it is added, before its configuration is known, and its configuration's. The entry does
+    /// not say which it was (#934).
     public static func lapLines(for entry: LogbookEntry, in tracks: TrackLibrary) -> LapLines {
         let own = definition(for: entry, in: tracks)?.startFinish
         guard entry.configuration != nil, let circuitID = entry.circuitID else { return LapLines(own: own) }

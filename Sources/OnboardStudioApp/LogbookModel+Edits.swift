@@ -101,21 +101,22 @@ extension LogbookModel {
 
     /// Leaves lap `number` of the session out for `reason`, or counts it again when `reason` is
     /// `nil`, and reads its best, optimal and rolling laps and its corners again without it: one
-    /// step of Undo, "Leave Lap 7 Out" or "Count Lap 7". `false` when the session's file could not
-    /// be read, which the figures need.
+    /// step of Undo, "Leave Lap 7 Out" or "Count Lap 7". Says why when the session's laps could not
+    /// be read, which the figures need; the lap is then as it was.
     @discardableResult
-    func markLap(_ number: Int, of entryID: UUID, as reason: LapMark.Reason?, undo: UndoManager?) async -> Bool {
+    func markLap(_ number: Int, of entryID: UUID, as reason: LapMark.Reason?, undo: UndoManager?) async
+        -> LapsUnavailable?
+    {
         guard let entry = entry(id: entryID), let session = await session(for: entry) else {
-            return false
+            return .fileNotRead
         }
         // The entry as it is now: reading the file may have taken long enough for another edit.
-        guard var changed = AppLogbook.shared.entry(id: entryID) else { return false }
-        // Read without its laps (#981), there is nothing to work the figures out from.
-        guard !changed.listsLaps(missingFrom: session) else { return false }
-        guard changed.markLap(number, as: reason, in: session) else { return true }
+        guard var changed = AppLogbook.shared.entry(id: entryID) else { return .fileNotRead }
+        if let why = LapsUnavailable(changed, readAs: session) { return why }
+        guard changed.markLap(number, as: reason, in: session) else { return nil }
         let name = reason == nil ? "Count Lap \(number)" : "Leave Lap \(number) Out"
         edit(name, undo: undo) { try $0.save(changed) }
-        return true
+        return nil
     }
 
     /// The entry with `id`, from the logbook as last shown, or from its file when the Logbook has

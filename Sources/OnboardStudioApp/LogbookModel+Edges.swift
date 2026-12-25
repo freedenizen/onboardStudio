@@ -5,6 +5,12 @@ import TelemetryKit
 
 // MARK: - Circuits' edges, measured from their aerial photos (#918)
 
+/// The laps edges are measured from are those of these sessions, timed by these lines (#981).
+struct EdgeLapsKey: Equatable {
+    let sessions: EdgeMeasurementPlan.Sessions
+    let lines: [LapLines]
+}
+
 extension LogbookModel {
     /// After every reload, and whenever a circuit's photo has come: the edges of each configuration that has a
     /// photo, a timed session and no edges yet are measured, one after another and off the main thread.
@@ -76,9 +82,12 @@ extension LogbookModel {
     func edgeLaps(of sessions: EdgeMeasurementPlan.Sessions, priority: TaskPriority = .userInitiated) async
         -> EdgeMeasurement.Reading
     {
-        let ids = Set(([sessions.reference] + sessions.others).map(\.id))
+        let measured = [sessions.reference] + sessions.others
+        let ids = Set(measured.map(\.id))
         while true {
-            if let reading = edgeLaps[sessions] { return reading }
+            let key = EdgeLapsKey(
+                sessions: sessions, lines: measured.map { LogbookReferences.lapLines(for: $0, in: .app) })
+            if let reading = edgeLaps[key] { return reading }
             let asked = readingKeys(of: ids)
             let (tracks, held) = (TrackLibrary.app, self.sessions.filter { ids.contains($0.key) })
             let mappings = mappings
@@ -89,8 +98,7 @@ extension LogbookModel {
             }.value
             // Another mapping came into force while the files were read (#931): read again.
             guard asked == readingKeys(of: ids) else { continue }
-            // Nor is one that found no lap: a line saved since may time them (#981).
-            if read.isWhole, case .success? = read.laps { edgeLaps.keepOnly(read, for: sessions, from: ids) }
+            if read.isWhole { edgeLaps.keepOnly(read, for: key, from: ids) }
             return read
         }
     }

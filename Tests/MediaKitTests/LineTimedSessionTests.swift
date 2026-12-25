@@ -92,8 +92,8 @@ struct LineTimedSessionTests {
         #expect(LogbookReferences.profile(of: entry, lap: nil, session: session) != nil || line != .kept)
     }
 
-    /// Its configuration's line is tried first, then the circuit's: told apart by which of the two is
-    /// where the laps were timed.
+    /// The circuit's line is tried, and its configuration's: told apart by which of the two is where the
+    /// laps were timed.
     @Test func theLineOfTheConfigurationOrOfTheCircuitTimesIt() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var entry = try await added()
@@ -115,7 +115,7 @@ struct LineTimedSessionTests {
         try save(lineAt: Self.there, configuration: "Club")
         #expect(timed())
         let lines = LogbookReferences.lapLines(for: entry, in: tracks)
-        #expect(lines.inOrder == [lines.own, lines.circuit].compactMap(\.self) && lines.inOrder.count == 2)
+        #expect(lines.inOrder == [lines.circuit, lines.own].compactMap(\.self) && lines.inOrder.count == 2)
     }
 
     @Test func aFileThatCountsItsOwnLapsIsNotTimedByTheLine() async throws {
@@ -289,5 +289,68 @@ struct LineTimedSessionTests {
             #expect(drawn != nil && drawn?.referencePhrase == own?.referencePhrase)
             #expect(drawn?.reference.elapsed == own?.reference.elapsed)
         }
+    }
+}
+
+// MARK: - Which line, and why none
+
+extension LineTimedSessionTests {
+    /// Two lines a hand apart time the laps alike. The circuit's is the one that timed them when the file was
+    /// added, so its laps begin where they did, and their corners and sectors are the same.
+    @Test func ofTwoLinesThatTimeItAlikeTheCircuitsIsUsed() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var entry = try await added()
+        let asAdded = try #require(LogbookReferences.load(entry, through: mappings, tracks: tracks))
+        let session = try file()
+        let (latitude, longitude) = try (#require(session[.latitude]), #require(session[.longitude]))
+        // Five thousandths of a second further on.
+        let step = 0.005 / (latitude.times[Self.there + 1] - latitude.times[Self.there])
+        func along(_ values: [Double]) -> Double {
+            values[Self.there] + (values[Self.there + 1] - values[Self.there]) * step
+        }
+        let circuit = try #require(CircuitCatalog.identify(session)).circuit
+        try tracks.save(
+            TrackDefinition(
+                circuitID: circuit.id, configuration: "Club", name: circuit.name, latitude: circuit.latitude,
+                longitude: circuit.longitude,
+                startFinish: LapLineSpec(latitude: along(latitude.values), longitude: along(longitude.values))))
+        entry.configuration = "Club"
+        let read = try #require(LogbookReferences.load(entry, through: mappings, tracks: tracks))
+        #expect(read.laps == asAdded.laps)
+        // With the circuit's gone, the configuration's does, a little later.
+        try change(.removed)
+        let other = try #require(LogbookReferences.load(entry, through: mappings, tracks: tracks))
+        #expect(entry.timesLapsAlike(other) && other.laps != asAdded.laps)
+    }
+
+    /// As the app and `onboard coach` read it: a circuit nobody has saved has the line that ships.
+    @Test func aLineThatShipsWithTheAppTimesIt() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entry = try await added()
+        let nobodys = directory.appending(path: "Nobodys")
+        let alone = LogbookReferences.load(entry, through: mappings, tracks: TrackLibrary(directory: nobodys))
+        #expect(LapsUnavailable(entry, readAs: alone) == .notTimed)
+        let shipped = TrackLibrary(directory: nobodys, builtIn: tracks.directory)
+        let read = try #require(LogbookReferences.load(entry, through: mappings, tracks: shipped))
+        #expect(entry.timesLapsAlike(read) && LapsUnavailable(entry, readAs: read) == nil)
+    }
+
+    @Test func aLapThatIsNotCompleteInBothIsNotTheSame() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var entry = try await added()
+        let session = try #require(LogbookReferences.load(entry, through: mappings, tracks: tracks))
+        #expect(entry.timesLapsAlike(session))
+        entry.laps[1].isComplete.toggle()
+        #expect(!entry.timesLapsAlike(session))
+    }
+
+    @Test func whyThereAreNoLapsIsSaid() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entry = try await added()
+        try change(.moved)
+        let read = LogbookReferences.load(entry, through: mappings, tracks: tracks)
+        #expect(LapsUnavailable(entry, readAs: read) == .notTimed)
+        #expect(LapsUnavailable(entry, readAs: nil) == .fileNotRead)
+        #expect(!LapsUnavailable.notTimed.words.contains("moved"), "its file is where it was")
     }
 }

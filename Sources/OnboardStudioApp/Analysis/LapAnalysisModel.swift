@@ -112,7 +112,7 @@ import TelemetryKit
             let read = await LogbookModel.shared.sessionWithLaps(for: entry)
             guard let session = read.session else {
                 isLoading = false
-                problem = read.problem
+                problem = read.problem?.words
                 return
             }
             guard case .logbook(let current) = kind, current == entry.id else { return }
@@ -124,24 +124,6 @@ import TelemetryKit
                 ] + ReplayModel.logbookGroups(at: key, excluding: entry.file.contentHash)
             isLoading = false
             chooseDefaults()
-        }
-    }
-
-    /// Another mapping is in force for these Logbook sessions (#931): the ones on show are read again,
-    /// the laps chosen staying chosen and drawn as they were until then.
-    func mappingChanged(of ids: Set<UUID>) {
-        let shown = groups.filter { group in
-            group.session != nil && group.entry.map { ids.contains($0.id) } ?? false
-        }
-        guard !shown.isEmpty else { return }
-        Task { @MainActor in
-            for group in shown {
-                guard let entry = group.entry, let read = await LogbookModel.shared.session(for: entry),
-                    let index = groups.firstIndex(where: { $0.id == group.id })
-                else { continue }
-                groups[index].session = read
-            }
-            rebuild()
         }
     }
 
@@ -470,6 +452,32 @@ extension LapAnalysisModel {
                 }
             let sessionHasClips = !LogbookModel.shared.clips(of: entry).isEmpty
             return MissingPicture(lineUp: lineUp, sessionHasClips: sessionHasClips).line(lap: trace.label)
+        }
+    }
+}
+
+extension LapAnalysisModel {
+    /// Another mapping is in force for these Logbook sessions (#931): the ones on show are read again,
+    /// the laps chosen staying chosen and drawn as they were until then. Or they may have their laps now, or
+    /// their file (#981): one that could not be shown is asked for again.
+    func mappingChanged(of ids: Set<UUID>) {
+        if problem != nil, groups.isEmpty, case .logbook(let id) = kind, ids.contains(id),
+            let entry = LogbookModel.shared.entry(id: id)
+        {
+            return show(entry: entry, laps: preferredLaps, other: preferredOther)
+        }
+        let shown = groups.filter { group in
+            group.session != nil && group.entry.map { ids.contains($0.id) } ?? false
+        }
+        guard !shown.isEmpty else { return }
+        Task { @MainActor in
+            for group in shown {
+                guard let entry = group.entry, let read = await LogbookModel.shared.session(for: entry),
+                    let index = groups.firstIndex(where: { $0.id == group.id })
+                else { continue }
+                groups[index].session = read
+            }
+            rebuild()
         }
     }
 }

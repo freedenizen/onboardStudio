@@ -255,13 +255,13 @@ enum CoachingSourceKind: Hashable {
         let logbook = LogbookModel.shared
         let read = await logbook.sessionWithLaps(for: entry)
         if let changed = logbook.entry(id: entry.id) { entry = changed }
-        problem = read.problem
+        problem = read.problem?.words
         if let session = read.session {
             loaded = session
             mapping = logbook.mappings.inForce(for: entry)
             // A clip given to the session by hand and not lined up yet is, from now (#751).
             ClipLineUps.shared.lineUpIfNeeded(entry, session: session)
-        } else if read.isWithoutItsLaps {
+        } else if read.problem == .notTimed {
             loaded = nil
         }
     }

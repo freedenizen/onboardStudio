@@ -24,12 +24,13 @@ extension LogbookEntry {
         !laps.isEmpty && session.laps.listed.isEmpty
     }
 
-    /// Whether `session` times the entry's laps as the entry does: that the line it was read with is
-    /// the one they were timed by.
+    /// Whether `session` times the entry's laps as the entry does, the same ones complete: that the line it
+    /// was read with is the one they were timed by.
     public func timesLapsAlike(_ session: TelemetrySession) -> Bool {
         hasLaps(of: session)
             && zip(laps, session.laps.listed).allSatisfy { kept, read in
-                switch (kept.seconds, read.duration) {
+                guard kept.isComplete == read.isComplete else { return false }
+                return switch (kept.seconds, read.duration) {
                 case (let a?, let b?): abs(a - b) <= SameSession.lapTolerance
                 case (nil, nil): true
                 default: false
