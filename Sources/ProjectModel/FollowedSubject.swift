@@ -49,7 +49,16 @@ public struct FollowedSubject: Hashable, Sendable {
 
     public init() {}
 
-    /// The driver opened the window on `subject`, or chose a level of it.
+    /// The driver chose another level in the window, where `subject` is what the sidebar names. Going from
+    /// level to level of the same car is no choice of another: Undo of cars made one still goes back.
+    public mutating func chooseLevel(of subject: AttributeSubject) {
+        if let now = self.subject, now.sessionID == subject.sessionID, Garage.same(now.car ?? "", subject.car ?? "") {
+            return
+        }
+        choose(subject)
+    }
+
+    /// The driver opened the window on `subject`.
     public mutating func choose(_ subject: AttributeSubject) {
         self.subject = subject
         choice += 1

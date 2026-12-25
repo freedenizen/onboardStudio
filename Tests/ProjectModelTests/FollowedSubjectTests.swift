@@ -102,6 +102,27 @@ struct FollowedSubjectTests {
         #expect(bench.car == nil)
     }
 
+    /// All Sessions and back to This Car is no choice of the other car.
+    @Test func goingFromLevelToLevelIsNotChoosingTheOtherCar() throws {
+        let bench = try Bench("Red", "Blue")
+        defer { bench.close() }
+        let red = try #require(bench.ids["Red"])
+        for (chosen, named) in [
+            (AttributeSubject.car("Red"), AttributeSubject.car("Blue")),
+            (.session(red, car: "Red"), .session(red, car: "Blue")),
+        ] {
+            bench.followed.choose(chosen)
+            let merge = try bench.rename("Red", to: "Blue")
+            for _ in 0..<2 { bench.followed.chooseLevel(of: named) }
+            #expect(bench.car == "Blue")
+            _ = try bench.takeBack(merge)
+            #expect(bench.car == "Red")
+        }
+        // What the sidebar names is another when the one chosen has gone.
+        bench.followed.chooseLevel(of: .car("Blue"))
+        #expect(bench.followed.subject == .car("Blue"))
+    }
+
     @Test func theSameTwoCarsMadeOneAgainAreFollowedAgain() throws {
         let bench = try Bench("Red", "Blue")
         defer { bench.close() }

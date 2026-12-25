@@ -242,7 +242,7 @@ struct AttributeMappingWindow: View {
     private func choose(_ scope: AttributeMappingScope) {
         typing.settle {
             // The car or the session the sidebar names, which is not the one stored when that has gone.
-            if let subject = place.subject { model.attributeSubject.choose(subject) }
+            if let subject = place.subject { model.attributeSubject.chooseLevel(of: subject) }
             storedScope = scope.storageValue
         }
     }

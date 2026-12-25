@@ -6,30 +6,39 @@ import Testing
 
 /// #932: a day's log takes minutes to measure, so it is measured once, whoever asks and however often.
 ///
-/// Nothing here waits for time to pass: a reading says when it has begun and goes on when it is let go.
+/// Nothing here waits for time to pass, unless it fails: a reading says when it has begun and goes on when
+/// it is let go.
 @Suite("Reading a thing once (#932)")
 @MainActor struct ReadOnceTests {
-    /// Opened once; whoever waits, before or after, goes on.
+    /// Opened once; whoever waits, before or after, goes on. One that is never opened fails the test after a
+    /// while, rather than hold it for ever.
     final class Gate: Sendable {
-        private let state = Mutex((isOpen: false, waiting: [CheckedContinuation<Void, Never>]()))
+        private let state = Mutex((isOpen: false, waiting: [UUID: CheckedContinuation<Bool, Never>]()))
 
         func open() {
             let waiting = state.withLock { state in
                 state.isOpen = true
-                defer { state.waiting = [] }
+                defer { state.waiting = [:] }
                 return state.waiting
             }
-            for one in waiting { one.resume() }
+            for one in waiting.values { one.resume(returning: true) }
         }
 
-        func wait() async {
-            await withCheckedContinuation { continuation in
+        func wait(sourceLocation: SourceLocation = #_sourceLocation) async {
+            let id = UUID()
+            let givingUp = Task.detached { [self] in
+                guard (try? await Task.sleep(for: .seconds(30))) != nil else { return }
+                state.withLock { $0.waiting.removeValue(forKey: id) }?.resume(returning: false)
+            }
+            defer { givingUp.cancel() }
+            let wasOpened = await withCheckedContinuation { continuation in
                 let isOpen = state.withLock { state in
-                    if !state.isOpen { state.waiting.append(continuation) }
+                    if !state.isOpen { state.waiting[id] = continuation }
                     return state.isOpen
                 }
-                if isOpen { continuation.resume() }
+                if isOpen { continuation.resume(returning: true) }
             }
+            if !wasOpened { Issue.record("What was waited for never came", sourceLocation: sourceLocation) }
         }
     }
 
