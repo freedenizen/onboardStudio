@@ -94,7 +94,8 @@ struct AttributeMappingGrid: View {
                                 columnDetails: columns.details, likely: columns.likely.columns[role] ?? [],
                                 likelyNotes: columns.likely.notes[role] ?? [:],
                                 likelyAxes: columns.likelyAxes[role] ?? [],
-                                detected: columns.units[role.identifier],
+                                detected: columns.unit(
+                                    of: role, from: table.chain.resolved(role.identifier).source),
                                 detectedSource: columns.sources[role.identifier],
                                 waiting: listing.waiting[role.identifier],
                                 sourceWidth: sourceWidth, unitWidth: unitWidth, columnSpacing: columnSpacing,

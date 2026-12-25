@@ -71,8 +71,8 @@ final class ImportReportUITests: OnboardStudioUITestCase {
         choosePopUpItem("bar", in: shows)
 
         let row = app.staticTexts["attribute.brakePressureFront"]
-        XCTAssertTrue(
-            text(of: row).contains("kPa → bar"), "The row does not report the conversion: \(text(of: row))")
+        // At the session's level the row is drawn again once the Logbook has it.
+        expect(row, toContain: "kPa → bar")
     }
 
     /// A channel the file names itself is a source to map to, never a row of its own (#191).

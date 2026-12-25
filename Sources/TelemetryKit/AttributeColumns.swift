@@ -20,8 +20,22 @@ public struct AttributeColumns: Sendable {
     public var supplied: Set<ChannelRole> = []
     public var sources: [String: String] = [:]
     public var units: [String: TelemetryUnit] = [:]
+    /// The unit the file gives each column, by its name in lower case, as columns are matched. Of columns
+    /// named alike the first, which is the one read.
+    private var columnUnits: [String: TelemetryUnit] = [:]
 
     public init() {}
+
+    /// The unit `role` is recorded in when it is read from `column`, or from the one the file supplies it with
+    /// when that is `nil`. A session measured without its mapping supplies nothing for a column somebody mapped
+    /// by hand, or something else, so the column itself is asked (#933).
+    public func unit(of role: ChannelRole, from column: String?) -> TelemetryUnit? {
+        let supplied = units[role.identifier]
+        guard let column, sources[role.identifier]?.caseInsensitiveCompare(column) != .orderedSame else {
+            return supplied
+        }
+        return columnUnits[column.lowercased()] ?? supplied
+    }
 
     public init(
         of session: TelemetrySession, details: [String: String], likely: UnnamedChannels.LikelyColumns,
@@ -35,6 +49,9 @@ public struct AttributeColumns: Sendable {
         for (role, channel) in session.channels {
             sources[role.identifier] = channel.name
             units[role.identifier] = session.recordedUnit(of: role)
+        }
+        columnUnits = Dictionary(session.importReport.columns.map { ($0.name.lowercased(), $0.unit) }) { first, _ in
+            first
         }
     }
 

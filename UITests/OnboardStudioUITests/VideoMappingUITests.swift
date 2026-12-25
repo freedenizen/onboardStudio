@@ -67,7 +67,9 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         mapTheThrottleFromTheVideo()
         app.windows["attributes"].buttons[XCUIIdentifierCloseWindow].click()
         testing("More Fixtures", "Reopen as an Earlier Version Saved It")
-        XCTAssertTrue(app.windows["Earlier Track Day"].waitForExistence(timeout: Self.timeout * 2), "Not reopened")
+        // The title has the file's extension on a Mac that shows them.
+        let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
+        XCTAssertTrue(earlier.waitForExistence(timeout: Self.timeout * 2), "Not reopened")
         XCTAssertTrue(sidebarInput("racerender-basic").waitForExistence(timeout: Self.timeout), "Data not listed")
         sidebarInput("racerender-basic").click()
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 2), "No offer to follow the Logbook")

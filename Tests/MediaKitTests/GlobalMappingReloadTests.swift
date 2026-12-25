@@ -31,5 +31,11 @@ struct GlobalMappingReloadTests {
             project, location: location, reusing: first, globalAttributeMappings: global)
         #expect(second.sessions[id]?[.brakePressureFront] != nil, "the open project kept its old channels")
         #expect(second.sessions[id]?[.canbus("brake_pressure_front")] != nil, "the raw form was lost")
+        // The Attributes window offers bar for it by what the file says of the column, whether the file was read
+        // with the mapping, as a video's own level does, or without, as a session's level does (#933).
+        for loaded in [first, second] {
+            let columns = AttributeColumns(measuring: try #require(loaded.sessions[id]))
+            #expect(columns.unit(of: .brakePressureFront, from: "brake_pressure_front") == .kilopascal)
+        }
     }
 }
