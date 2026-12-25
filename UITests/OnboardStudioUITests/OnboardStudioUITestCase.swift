@@ -173,39 +173,6 @@ class OnboardStudioUITestCase: XCTestCase {
         entry.click()
     }
 
-    /// Waits for the attribute window, whose sidebar is how its scope is chosen.
-    func expectAttributeWindow() {
-        let sidebar = app.descendants(matching: .any).matching(identifier: "attributes.scope").firstMatch
-        XCTAssertTrue(sidebar.waitForExistence(timeout: Self.timeout), "The attribute window did not open")
-    }
-
-    /// Points the attribute window at a level or a data file (#200, #932), found by identifier.
-    func chooseScope(_ label: String) {
-        let identifier =
-            switch label {
-            case "All Sessions": "attributes.scope.global"
-            case "This Car": "attributes.scope.car"
-            case "This Session": "attributes.scope.session"
-            case "This Video": "attributes.scope.project"
-            default: "attributes.scope.input.\(label)"
-            }
-        let row = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No scope “\(label)” in the attribute window")
-        row.click()
-    }
-
-    /// Types the column an attribute is read from. A field rather than a pop-up because a list of
-    /// forty columns is not something to hunt through, and because a menu that long scrolls its
-    /// items out of the accessibility tree (#195).
-    func setSource(of attribute: String, to column: String) {
-        let field = app.textFields["attribute.\(attribute).source"]
-        XCTAssertTrue(field.waitForExistence(timeout: Self.timeout), "No source field for \(attribute)")
-        reveal(field)
-        field.click()
-        app.typeKey("a", modifierFlags: .command)
-        field.typeText(column + "\n")
-    }
-
     /// Chooses `item` in the pop-up button whose current value is `value`.
     func choose(_ item: String, inPopUpShowing value: String) {
         let popUp = app.popUpButtons.matching(NSPredicate(format: "value == %@", value)).firstMatch

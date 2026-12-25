@@ -398,7 +398,7 @@ struct StepButtons: View {
             // Map Attributes… alone: a G plot drawing one axis is not one to remove (#817).
             OpenAttributeWindowButton(
                 GettingStartedSection.label(for: step.action), identifier: identifier,
-                scope: AttributeMappingWindow.scope(for: editor), focusesWaiting: true
+                focusesWaiting: true, video: editor
             )
             .fixedSize()
         } else if step.action == .checkScales {
@@ -418,7 +418,7 @@ struct StepButtons: View {
     @ViewBuilder private var scaleButtons: some View {
         OpenAttributeWindowButton(
             GettingStartedSection.label(for: step.action), identifier: identifier,
-            scope: AttributeMappingWindow.scope(for: editor)
+            video: editor
         )
         .fixedSize()
         Button("Select Gauge") {
@@ -435,7 +435,7 @@ struct StepButtons: View {
         // one's column (#755): what the step sent the user to map is where they land.
         OpenAttributeWindowButton(
             GettingStartedSection.label(for: step.action), identifier: identifier,
-            scope: AttributeMappingWindow.scope(for: editor), focusesWaiting: true
+            focusesWaiting: true, video: editor
         )
         .fixedSize()
         Button(ObjectsWithoutDataWording.removeTitle(editor.objectsWithoutData.count)) {

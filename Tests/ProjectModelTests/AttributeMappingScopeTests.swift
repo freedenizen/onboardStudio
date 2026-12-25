@@ -32,13 +32,20 @@ struct AttributeMappingScopeTests {
 struct AttributeWindowPlaceTests {
     static let id = UUID()
 
+    /// A video that maps these files itself.
+    private static func levels(of files: [InputID]) -> VideoMappingLevels {
+        var levels = VideoMappingLevels()
+        (levels.files, levels.hasVideoLevel) = (files, true)
+        return levels
+    }
+
     private func place(
         _ subject: AttributeSubject?, _ scope: AttributeMappingScope?, carOfSession: String? = nil,
         cars: [String] = [], inputs: [InputID]? = nil
     ) -> AttributeWindowPlace {
         AttributeWindowPlace(
             subject: subject, scope: scope, carOfSession: { $0 == Self.id ? carOfSession : nil },
-            isKnownCar: { name in cars.contains { Garage.same($0, name) } }, inputs: inputs)
+            isKnownCar: { name in cars.contains { Garage.same($0, name) } }, video: inputs.map(Self.levels(of:)))
     }
 
     @Test(arguments: [
@@ -139,6 +146,25 @@ struct AttributeWindowPlaceTests {
         #expect(place(nil, nil, inputs: []).scope == .global)
         // The Logbook's subject stays while a video's level is on show.
         #expect(place(.session(Self.id, car: ""), .project, carOfSession: "Red", inputs: []).subject?.car == "Red")
+    }
+
+    /// #933: a file that follows the Logbook has no level in the video, and the window says where it went.
+    @Test func aVideoThatFollowsTheLogbookHasNoLevelsOfItsOwn() {
+        let (follower, own) = (InputID(), InputID())
+        func place(_ scope: AttributeMappingScope, _ video: VideoMappingLevels) -> AttributeWindowPlace {
+            AttributeWindowPlace(
+                subject: nil, scope: scope, carOfSession: { _ in nil }, isKnownCar: { _ in false }, video: video)
+        }
+        var levels = VideoMappingLevels()
+        levels.followers = [follower: Self.id]
+        #expect(place(.input(follower), levels).loss == .followsLogbook)
+        #expect(place(.project, levels).loss == .followsLogbook && place(.project, levels).scope == nil)
+        #expect(place(.input(own), levels).loss == .fileGone)
+        #expect(place(.global, levels).scope == .global)
+        // Beside a file of its own the video has its level, and the follower still has none.
+        (levels.files, levels.hasVideoLevel) = ([own], true)
+        #expect(place(.project, levels).scope == .project && place(.input(own), levels).scope == .input(own))
+        #expect(place(.input(follower), levels).loss == .followsLogbook)
     }
 
     @Test func aSessionGivenAnotherCarIsReadAgain() {

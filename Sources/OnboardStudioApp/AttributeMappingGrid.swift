@@ -48,6 +48,11 @@ struct AttributeMappingGrid: View {
                     .background(.bar)
                 Divider()
             }
+            if let follow = table.followLogbook {
+                offerToFollow(follow)
+                    .background(.bar)
+                Divider()
+            }
             if let notice = table.notice {
                 unnamedChannels(notice)
                     .background(.bar)
@@ -151,6 +156,22 @@ struct AttributeMappingGrid: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("attributes.problem")
+        }
+        .padding(.horizontal)
+        .padding(.vertical, rowInset * 2)
+    }
+
+    /// The file is a session of the Logbook with a mapping of its own here (#933).
+    private func offerToFollow(_ follow: @escaping () -> Void) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: columnSpacing) {
+            Text("The Logbook has this file as a session, and this video maps it by itself.")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Follow the Logbook's Mapping…", action: follow)
+                .fixedSize()
+                .help("Read and show this file as the Logbook does its session, from now on")
+                .accessibilityIdentifier("attributes.window.followLogbook")
         }
         .padding(.horizontal)
         .padding(.vertical, rowInset * 2)

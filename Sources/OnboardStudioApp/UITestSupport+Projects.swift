@@ -42,4 +42,31 @@ extension UITestSupport {
         let name = "Saved Track Day." + suffix
         document.save(to: folder.appending(path: name), ofType: type, for: .saveAsOperation) { _ in }
     }
+
+    /// Saves the project in `editor`'s window as a build of schema 19 did, with no copy of the Logbook's
+    /// attribute mapping, and opens that as "Earlier Track Day" in its place (#933).
+    static func reopenFromEarlierVersion(_ editor: EditorModel?) {
+        guard let editor, let window = editor.window,
+            let document = NSDocumentController.shared.document(for: window)
+        else { return }
+        var project = editor.project
+        for index in project.inputs.indices {
+            guard case .data(var settings) = project.inputs[index].kind else { continue }
+            settings.logbookMapping = nil
+            project.inputs[index].kind = .data(settings)
+        }
+        project.schemaVersion = 19
+        let folder = FileManager.default.temporaryDirectory.appending(
+            path: "onboard-uitests-earlier-\(UUID().uuidString)/Earlier Track Day.onboardproj",
+            directoryHint: .isDirectory)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try project.encoded().write(to: folder.appending(path: "project.json"))
+        } catch { return }
+        NSDocumentController.shared.openDocument(withContentsOf: folder, display: true) { opened, _, _ in
+            guard opened != nil else { return }
+            document.updateChangeCount(.changeCleared)
+            document.close()
+        }
+    }
 }

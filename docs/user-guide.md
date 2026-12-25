@@ -916,12 +916,12 @@ the car, and every session in it is read that way, the ones you have and the one
 Some files name their channels only by numbers, which nothing can draw from until you say what
 each is: see [Channels with no names](#channels-with-no-names).
 
-Choose a session and **Session ▸ Map Attributes…** (⌥⌘A) to open the **Attributes** window on its
-car, or on the session itself when it names no car. The same command is under **More** at the foot of
-the session's detail, on its right-click menu, and as a button beside each file a finished import
-added; a car's card has one too. In a video, **Video ▸ Map Attributes…** has the key, and opens the
-window on the video. It stays on the session or the car you opened it on while you look at others in
-the Logbook, and says which under its title.
+Choose a session and **Session ▸ Map Attributes…** (⌥⌘A) to open the **Attributes** window on its car,
+or on the session itself when it names no car. The same command is under **More** at the foot of the
+session's detail, on its right-click menu, and as a button beside each file a finished import added; a
+car's card has one too. In a video, **Video ▸ Map Attributes…** has the key, and opens the window on the
+car of the session the selected data file is. It stays on the session or the car you opened it on while
+you look at others in the Logbook, and says which under its title.
 
 One row per attribute, three columns:
 
@@ -935,23 +935,44 @@ An attribute that is either on or off — ABS, traction control, pit limiter —
 shown in. Its row asks for the level it counts as on at instead, because a logger usually records
 these as a raw analog channel rather than a yes or no.
 
-The sidebar chooses who the mapping is for. The first three are the Logbook's:
+The sidebar chooses who the mapping is for:
 
-- **All Sessions** — every session, and every video too, unless a car, a session or a video sets its
+- **All Sessions** — every session, and the videos made from them, unless a car or a session sets its
   own. **Settings ▸ Map Attributes…** opens the window here. Use it for what holds whatever you drive,
   such as showing brake pressure in bar.
 - **This Car** — every session in the car. This is the one for what its logger is wired to. A session
   that names no car has none: give it one in its detail first.
 - **This Session** — where one session is the exception: a sensor that was moved that day.
 
-With a video open, the video's name heads a second group, whose levels are the video's own:
+**A video follows its session.** A video made with **New Video** reads and shows its data as the Logbook
+does, and so does a session's file you add to a video by hand. Map a column for the car, in this
+window, and every session *and every video* of that car has it; a video of two sessions in two cars
+reads each as its own car's. A video that is open changes at once. One that was closed takes the change
+when you open it, and the status line names the attributes; nothing is written to its file until you
+save. The video keeps a copy, so it plays and exports the same on a Mac without that Logbook.
 
-- **This Video** — where one video differs from all sessions.
-- **A data file**, by its name — where one of its files is the exception.
+**A video with a mapping of its own.** With such a video in front, its name heads a second group in the
+sidebar:
 
-A video follows **All Sessions**. What you set for a car or for a session does not reach videos yet:
-map it in the video as well, or move it to All Sessions. A second logger's file kept with a session is
-not read with the session's or the car's mapping either.
+- **This Video** — for the files of the video that do not follow the Logbook, where they differ from all
+  sessions.
+- **A data file**, by its name — where one of those files is the exception.
+
+It is there for a video from an earlier version, which goes on drawing as it did; for a file that is no
+session of the Logbook, or another export of one, whose columns have other names; for a second logger's
+file kept with a session; and for a file you add beside one that reads **This Video**. **Follow the
+Logbook's Mapping…**, in the data file's inspector and above the rows here, has a file follow its
+session from then on. When that would change anything, you are asked first which mapping is right.
+**Keep This Video's Mapping** gives it to the session in the Logbook, so Coaching, the session's figures
+and every other video of the session have it too. **Use the Logbook's** changes how this video reads and
+shows the file. **Cancel** leaves everything as it is. Where the car, or all sessions, set something that
+the video leaves to the data, the session cannot take the video's, and only the Logbook's is offered. A
+personal best or a reference lap from another session is read as the Logbook has it from then on, too.
+**Edit ▸ Undo Follow the Logbook's Mapping**, in the video, takes the step back there; what the session
+was given is taken back in this window.
+
+On a Mac without the session, its file is listed under the video's name, and what you change there is
+the video's own copy. Once the Logbook has the session again, the Logbook's mapping is taken.
 
 **Each level follows the one above it** unless you set something there, field by field: a session can
 take its column from the car and show it in a unit of its own. Under each attribute's name the row says
@@ -969,24 +990,26 @@ follows the level above again. **Edit ▸ Attribute Row** has the same for the r
 last mapping you changed for all sessions, a car or a session, then the one before, whether or not the
 Logbook's window is open. It undoes nothing else you did in the Logbook, whose window has its own
 Undo, and leaves alone anything mapped or noted since. A change of which nothing is left, because the
-row was changed again elsewhere or the session or car has gone, is passed over. A change to a video's own
-levels is the video's to undo.
+row was changed again elsewhere or the session or car has gone, is passed over. That holds however you
+opened the window: a column mapped for the car from a video is undone here, and **⌘Z** in the video's
+window goes on undoing the video's own edits. A change to a level under the video's name is a step of the
+video's Undo.
 
 When a mapping changes, the sessions it reaches are read again in the background, for Coaching,
 Analysis, Trends and each session's figures. A line at the foot of the window and of the Logbook's list
 says how far that is. Lap times stay as they were. A session whose file is missing or cannot be read
-keeps the figures it had, and the line says how many there are. Open videos follow a change to **All
-Sessions** at once. A column you point an attribute at is still listed under its own name as well, so an
-object's channel picker offers both *Brake pressure (front)* and `brake_pressure_front (CAN bus)`, and
-objects already using the raw channel keep drawing. A single object can differ again — see [Units on an
-object](#units-on-an-object).
+keeps the figures it had, and the line says how many there are. A column you point an attribute at is
+still listed under its own name as well, so an object's channel picker offers both *Brake pressure
+(front)* and `brake_pressure_front (CAN bus)`, and objects already using the raw channel keep drawing. A
+single object can differ again — see [Units on an object](#units-on-an-object).
 
 **Which file the columns come from.** Opened from a session, it is that session's own file, at all three
 levels. Opened from a car, it is the newest of the car's sessions whose file is there. Opened from
 neither, the window stays with the session or car it was last opened on; with none remembered, it reads
-the video's data file with a video open, and otherwise the newest session's in the Logbook. At **This Car** and **All Sessions** the foot of the window names the file it reads. When
-the file is not where it was, the window says so above the rows; there are no columns to choose from
-then, but you can still type a column's name.
+the newest session's in the Logbook, or the data file of a video in front that has a mapping of its own.
+At **This Car** and **All Sessions** the foot of the window names the file it reads. When the file is
+not where it was, the window says so above the rows; there are no columns to choose from then, but you
+can still type a column's name.
 
 **From the keyboard.** The window is built to be used without the mouse. **⌘F** goes to the filter
 field in the toolbar. Type part of an attribute's name, or of the column it comes from, and only
@@ -1001,8 +1024,8 @@ at the foot opens this page.
 The window remembers what it was opened on, which level and view it was showing, and whether every
 attribute was listed, between launches. A car you rename in the Logbook stays on show under its new
 name. When what you were mapping is not there any more — the session was taken out of the Logbook or
-given another car, the car has gone, the video was closed — the window says so and shows no rows until
-you choose a level in the sidebar.
+given another car, the car has gone, the video was closed, its file has begun to follow the Logbook — the
+window says so and shows no rows until you choose a level in the sidebar.
 
 <!-- help-topic -->
 ### Channels with no names
@@ -1663,6 +1686,8 @@ and Coaching, Analysis and every video of the session agree. Select the clip or 
   looking, the video keeps what you did. If another clip was lined up with the data before it, the
   new one keeps a line-up of its own, and the status line says so. **Settings ▸ Logbook** has the switch
   that keeps sessions and clips out of the Logbook.
+- **What the data's columns mean** comes from the Logbook too, from the session's car
+  ([Attributes](#attributes-what-your-channels-mean)). A video can follow the one and not the other.
 - **On a Mac without that Logbook** the video plays and exports with the line-up it was saved with.
 
 **A second logger.** An ECU or CAN logger's file has RPM, throttle and pressures but often no GPS,
@@ -1817,12 +1842,12 @@ it is licensed under the GPL, and is not part of Onboard Studio.
 
 ### Data
 
-Every data input shows its format, channels and laps. Its *Attributes* section says what is
-mapped and how the import went, in a line, and **Map Attributes…** opens the window where a
-misdetected column is fixed and every column's fate is listed
-([Attributes](#attributes-what-your-channels-mean)). *Processing* offers
-resampling, smoothing, speed/heading from GPS and calculated fields (`kph = speed * 3.6`).
-*Laps* come from the file when it has them, or from a start/finish line you pick on the map.
+Every data input shows its format, channels and laps. Its *Attributes* section says what is mapped,
+which session of the Logbook the mapping comes from, and how the import went, in a line, and **Map
+Attributes…** opens the window where a misdetected column is fixed and every column's fate is listed
+([Attributes](#attributes-what-your-channels-mean)). *Processing* offers resampling, smoothing,
+speed/heading from GPS and calculated fields (`kph = speed * 3.6`). *Laps* come from the file when it
+has them, or from a start/finish line you pick on the map.
 
 #### Speed where the GPS was unsound
 
@@ -3323,6 +3348,10 @@ and rolling laps and the consistency ([Laps that don't count](#laps-that-dont-co
 `:traffic` (the default), `:flag`, `:offtrack` or `:other`; a video's own marks apply without it.
 A data file that is a session in your Logbook is read through that session's attribute mapping, or its
 car's, as the Coaching window reads it. The method is in [coaching.md](coaching.md).
+
+A video that follows the Logbook's mapping renders from the copy in its file, so `onboard` draws its data as
+the app does. A lap of *another* session in it, such as a personal best, is read from the Logbook without what
+you set for **All Sessions**, which is kept in the app's own settings.
 
 **Performance runs.** `onboard probe drag.vbo --performance` lists every standing start: 0–30,
 0–60, 0–100 and 60–130 mph, 0–50, 0–100, 0–200 and 100–200 km/h, then 60 ft, 330 ft, ⅛ mile,

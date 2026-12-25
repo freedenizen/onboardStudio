@@ -8,10 +8,12 @@ import TelemetryKit
 struct AttributeTable {
     var chain: AttributeMappingChain
     var columns = AttributeColumns()
-    /// The attributes gauges on show need and have no data for, by identifier (#755): a video's only.
+    /// The attributes gauges on show need and have no data for, by identifier (#755).
     var waiting: [String: WaitingChannel] = [:]
     /// What the file's channels with no names call for, if anything.
     var notice: String?
+    /// Lets the file on show follow the Logbook's mapping, when it is one that could (#933).
+    var followLogbook: (() -> Void)?
     /// Why there are no columns to choose from, when there should be.
     var problem: Problem?
     /// What this level does, and which file the automatic values are read from.

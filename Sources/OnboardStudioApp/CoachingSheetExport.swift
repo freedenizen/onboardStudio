@@ -241,8 +241,8 @@ extension CoachingContent {
     /// when the user mapped that G themselves (#818).
     func mapAttributes(_ input: Input) -> some View {
         OpenAttributeWindowButton(
-            identifier: "coaching.mapAttributes", scope: source.editor == nil ? .global : .input(input.id),
-            entry: (source as? LogbookCoachingSource)?.entry
+            identifier: "coaching.mapAttributes", scope: .global, entry: (source as? LogbookCoachingSource)?.entry,
+            video: source.editor, input: input.id
         )
         .controlSize(.small)
         .padding(.leading, 20)

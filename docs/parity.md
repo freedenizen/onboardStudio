@@ -23,7 +23,7 @@ the M14 audit. ✅ done, ◐ partial, ❌ not implemented.
 
 | RaceRender | Onboard Studio | Notes |
 |---|---|---|
-| Column → channel mapping with fallbacks, unit factors | ✅ | Attribute-first mapping: one row per attribute, set for all sessions and videos / per car / per session, and per video / per input |
+| Column → channel mapping with fallbacks, unit factors | ✅ | Attribute-first mapping: one row per attribute, set per session / per car / for all sessions, which videos follow, and per video / per input for a file that is no session |
 | Unit conversion for display | ✅ | Source unit and display unit per attribute, overridable per object; pressure, temperature, speed, length and angle families |
 | Sample-rate boost with GPS-aware interpolation | ✅ | Resample + GPS-update-aware policy |
 | Smoothing | ✅ | |
