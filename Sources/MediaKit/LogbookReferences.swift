@@ -247,11 +247,11 @@ public enum LogbookReferences {
             tracks.map { entry.gripNamesOtherTurns(than: definition(for: entry, in: $0)) } ?? false
         guard entry.needsReadingAgain || namesOtherTurns else { return .nothingToDo }
         guard var (session, timing) = loadTimed(entry, through: mappings, tracks: tracks) else { return .missing }
-        entry.note(timing, of: session)
         if entry.listsLaps(missingFrom: session) { return readWithoutLaps(&entry, of: session) }
         session.lapMarks = entry.lapMarks
         if entry.needsFigureReading { entry.readFigures(of: session) }
         if entry.needsGripReading || namesOtherTurns { entry.readGrip(of: session) }
+        entry.note(timing, of: session)
         return .read
     }
 

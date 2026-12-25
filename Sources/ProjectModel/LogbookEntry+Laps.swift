@@ -114,26 +114,31 @@ extension LogbookEntry {
     /// are counted from where its lap began, which was not the line, so its first sector would be
     /// any length and could pass for the best.
     public mutating func readSplits(of session: TelemetrySession) {
-        let sectors = session.sectors
         let listed = session.laps.listed
+        let times = sectorTimes(in: session)
         // Not from the stretches its GPS cannot be trusted in (#753).
         let speeds = SessionStats.speedRanges(of: listed, in: session, leavingOut: session.unsoundStretches)
-        let unseenStarts = Set(
-            listed.filter { lap in
-                !lap.isComplete && session.timeRange.map { lap.start <= $0.lowerBound + 0.5 } ?? false
-            }
-            .map(\.number))
         for index in laps.indices {
             let number = laps[index].number
-            laps[index].sectors =
-                sectors.map {
-                    unseenStarts.contains(number) ? Array(repeating: nil, count: $0.count) : $0.times(ofLap: number)
-                }
-                ?? []
+            laps[index].sectors = times[index]
             laps[index].topSpeed = speeds[number]?.upperBound
             laps[index].minSpeed = speeds[number]?.lowerBound
         }
         splitsMeasurement = Self.splitsMeasurement
+    }
+
+    /// Each of its laps' sector times in `session`, matched by lap number; none for a session without sectors.
+    func sectorTimes(in session: TelemetrySession) -> [[Double?]] {
+        guard let sectors = session.sectors else { return laps.map { _ in [] } }
+        let unseenStarts = Set(
+            session.laps.listed.filter { lap in
+                !lap.isComplete && session.timeRange.map { lap.start <= $0.lowerBound + 0.5 } ?? false
+            }
+            .map(\.number))
+        return laps.map { lap in
+            unseenStarts.contains(lap.number)
+                ? Array(repeating: nil, count: sectors.count) : sectors.times(ofLap: lap.number)
+        }
     }
 
     /// How many sectors its laps are timed in; 0 when it has none.

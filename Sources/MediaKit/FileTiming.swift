@@ -51,7 +51,7 @@ struct FileTiming {
         session.turnNames = definition.turnNames
         session.turnsSetByHand = definition.turnsSetByHand
         session.cornerLabels = definition.cornerLabels
-        guard timing != nil, definition.sectors != SectorSpec(),
+        guard timing != nil, definition.sectors.cut != SectorSpec(),
             let again = reading(timing?.line ?? gate, definition)
         else { return }
         session = again
@@ -89,11 +89,14 @@ struct FileTiming {
             timed.configuration = found.timed.configuration
             return timed
         }
-        // Where the circuit has no turns named, only the lines tell: the configuration whose line is the only
-        // one the car came round to is the one it drove, when the usual layout has a line and it did not.
-        // Named turns are better evidence, and they have just said that it was none of the others.
+        // Turns say nothing of a configuration that names none, only its line does: when that is the only one
+        // the car came round to, and the usual layout has a line it did not, it drove that configuration.
+        // Unless those laps drive the turns the usual layout names: then it is that one's line that is off.
         if let usual, !usual.session.hasACompleteLap, whole.count == 1, var only = whole.first?.timed,
-            let configuration = whole.first?.configuration, kept.allSatisfy(\.turnNames.isEmpty)
+            let configuration = whole.first?.configuration,
+            kept.first(where: { $0.configuration == configuration })?.turnNames.isEmpty == true,
+            kept.first(where: { $0.configuration == nil }).map({ ConfigurationMatch.drives(only.session, $0) })
+                != true
         {
             only.configuration = configuration
             return only

@@ -162,4 +162,31 @@ struct CircuitConfigurationTests {
         // Definitions without named turns cannot be told apart at all.
         #expect(ConfigurationMatch.configuration(of: session, among: [definition("Club", turns: [])]) == nil)
     }
+
+    @Test func aLapIsOfALayoutWhenItDrivesEveryTurnNamedThereAndFewOthers() throws {
+        let session = try RaceRenderCSVImporter().importSession(at: Self.fixture, options: SessionBuilder.Options())
+        let turns = try turns(of: session)
+        try #require(turns.count > 1)
+        #expect(ConfigurationMatch.drives(session, definition(nil, turns: turns)))
+        #expect(!ConfigurationMatch.drives(session, definition(nil, turns: turns + [elsewhere])))
+        #expect(!ConfigurationMatch.drives(session, definition(nil, turns: [turns[0]])), "one of several says little")
+        #expect(!ConfigurationMatch.drives(session, definition(nil, turns: [])))
+    }
+
+    /// Ten corners agree with most of a layout's turns whether or not one of them is left out: a chicane the
+    /// other configuration goes around.
+    @Test func oneTurnLeftOutIsAnotherLayout() {
+        let corners = (0..<10).map { index in
+            Corner(
+                startDistance: Double(index) * 500, endDistance: Double(index) * 500 + 100,
+                apexDistance: Double(index) * 500 + 50, headingChangeDegrees: 90, lapLengthMeters: 5000,
+                apexLatitude: 47 + Double(index) * 0.01, apexLongitude: 11)
+        }
+        let turns = corners.enumerated().compactMap { TurnName(label: "\($0.offset + 1)", corner: $0.element) }
+        #expect(ConfigurationMatch.isLayout(of: corners, withTurns: turns))
+        #expect(ConfigurationMatch.isLayout(of: corners, withTurns: turns.dropLast()), "one corner has no name")
+        #expect(ConfigurationMatch.agreement(of: corners, with: turns + [elsewhere]) > 0.9)
+        #expect(!ConfigurationMatch.isLayout(of: corners, withTurns: turns + [elsewhere]))
+        #expect(!ConfigurationMatch.isLayout(of: corners, withTurns: Array(turns.prefix(5))), "half have none")
+    }
 }

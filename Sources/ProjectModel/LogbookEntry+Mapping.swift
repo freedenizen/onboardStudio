@@ -28,25 +28,37 @@ extension LogbookEntry {
     /// one they were timed by.
     public func timesLapsAlike(_ session: TelemetrySession) -> Bool {
         hasLaps(of: session)
-            && zip(laps, session.laps.listed).allSatisfy { kept, read in
-                switch (kept.seconds, read.duration) {
-                case (let a?, let b?): abs(a - b) <= SameSession.lapTolerance
-                case (nil, nil): true
-                default: false
-                }
-            }
+            && zip(laps, session.laps.listed).allSatisfy { kept, read in Self.isAlike(kept.seconds, read.duration) }
+    }
+
+    /// Whether `session` splits the entry's laps as the times it keeps say, sector by sector; also when it
+    /// keeps none, which nothing speaks against.
+    private func splitsLapsAlike(_ session: TelemetrySession) -> Bool {
+        guard sectorCount > 0 else { return true }
+        return zip(laps, sectorTimes(in: session)).allSatisfy { lap, read in
+            lap.sectors.count == read.count && zip(lap.sectors, read).allSatisfy { Self.isAlike($0, $1) }
+        }
+    }
+
+    private static func isAlike(_ kept: Double?, _ read: Double?) -> Bool {
+        switch (kept, read) {
+        case (let kept?, let read?): abs(kept - read) <= SameSession.lapTolerance
+        case (nil, nil): true
+        default: false
+        }
     }
 
     /// Notes that `timing` is what times its laps, when nothing was noted and `session`, its file read with
     /// that, has the laps the entry lists (#934). Nothing the driver sees changes by it. A line never crossed
     /// times nothing, though every such line gives the same one lap 0.
     ///
-    /// The sectors are noted only where the laps kept have as many: those a session came with from a video are
-    /// not what this reading would give.
+    /// The sectors are noted only where the times kept are those this reading gives: a session from a video came
+    /// with that video's, which may be as many and cut by gates. So it is to be called after the reading's own
+    /// sectors were put on the entry, where they are.
     public mutating func note(_ timing: SessionTiming, of session: TelemetrySession) {
         guard lapTiming == nil, !isRuns, !laps.isEmpty, session.crossedItsLine, timesLapsAlike(session) else { return }
         lapTiming = timing
-        if sectorCount > 0, sectorCount != session.sectors?.count { lapTiming?.sectors = nil }
+        if !splitsLapsAlike(session) { lapTiming?.sectors = nil }
     }
 
     /// Of the lines that may have timed the entry's laps, in the order to try them, the first that times them

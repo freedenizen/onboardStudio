@@ -30,14 +30,15 @@ public struct SessionTiming: Hashable, Codable, Sendable {
     /// Whose line it was, of the circuit's configurations; `nil` for the usual layout, and whenever
     /// `source` is not the circuit.
     public private(set) var configuration: String?
-    /// How the laps were split into sectors; `nil` when that was not noted.
-    public var sectors: SectorSpec?
+    /// How the laps were split into sectors, with only what that goes by (`SectorSpec.cut`), so that two
+    /// sessions split alike say the same; `nil` when it is not known.
+    public var sectors: SectorSpec? { didSet { sectors = sectors?.cut } }
 
     private init(source: Source, line: LapLineSpec?, configuration: String?, sectors: SectorSpec?) {
         self.source = source
         self.line = line
         self.configuration = configuration.map(CircuitKey.cleaned).flatMap { $0.isEmpty ? nil : $0 }
-        self.sectors = sectors
+        self.sectors = sectors?.cut
     }
 
     /// The file's own laps.

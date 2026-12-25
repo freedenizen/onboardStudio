@@ -225,4 +225,27 @@ struct SessionTimingTests {
             #expect(entry.lapTiming == nil && entry.runLines == lines)
         }
     }
+
+    /// Two that cut a lap alike are noted alike, however they came to be noted.
+    @Test func sectorsAreNotedByWhatTheyGoBy() throws {
+        var skipping = Self.gates.lines
+        skipping[0].ignoreFirstCrossings = 1
+        let shapes = [
+            (SectorSpec(count: 4, lines: Self.gates.lines), SectorSpec(count: 4)),
+            (SectorSpec(mode: .cornerAware, lines: Self.gates.lines), SectorSpec(mode: .cornerAware)),
+            (SectorSpec(mode: .manual, count: 9, lines: skipping), Self.gates),
+        ]
+        for (spec, plain) in shapes {
+            #expect(spec != plain && spec.cut == plain.cut)
+            #expect(SessionTiming.file(sectors: spec) == .file(sectors: plain))
+            var timing = SessionTiming.own(Self.line)
+            timing.sectors = spec
+            #expect(timing == .own(Self.line, sectors: plain))
+            let json = try #require(String(data: JSONEncoder().encode(spec), encoding: .utf8))
+            let decoded = try Self.decoded(Self.json(timing: "{ \"source\" : \"file\", \"sectors\" : \(json) }"))
+            #expect(decoded.lapTiming == .file(sectors: plain))
+        }
+        #expect(SectorSpec(count: 4).cut != SectorSpec(count: 3).cut)
+        #expect(Self.gates.cut != SectorSpec(mode: .manual).cut)
+    }
 }

@@ -190,15 +190,33 @@ struct NotedTimingTests {
         #expect(entry.lapTiming?.sectors == SectorSpec())
     }
 
-    /// It came from a video with its laps in four, and only its corners are read again.
-    @Test func theSectorsOfAVideoAreNotNotedAsThreeEqualOnes() async throws {
+    /// It came from a video that cut its laps by two gates, which are three sectors as well. A reading of its
+    /// corners alone leaves those, and says nothing of them; one of its figures puts three equal ones there.
+    @Test(arguments: [Reader.corners, .figures, .mapping])
+    func theSectorsOfAVideoAreNotNotedAsEqualOnes(reader: Reader) throws {
         defer { made.forget() }
-        let added = try await added()
-        var entry = try forgotten(added)
-        for index in entry.laps.indices { entry.laps[index].sectors = [10, 10, 10, 10] }
-        #expect(LogbookReferences.readCorners(of: &entry, through: mappings, tracks: tracks) == .read)
-        #expect(entry.lapTiming?.line == added.lapTiming?.line && entry.lapTiming?.sectors == nil)
-        #expect(entry.sectorCount == 4)
+        let line = try FileTimingTests.line(at: 20)
+        try made.save(line: line)
+        let url = try made.lapless()
+        let gates = SectorSpec(mode: .manual, lines: try [100, 200].map { try FileTimingTests.line(at: $0) })
+        var settings = DataInputSettings(lapLine: line)
+        settings.sectors = gates
+        let session = try ProjectCompiler.importData(at: url, settings: settings)
+        let circuit = try #require(CircuitCatalog.identify(session)).circuit.id
+        var entry = try ProjectLogbook.enter(.init(url: url, session: session, circuitID: circuit), into: logbook).entry
+        let cut = entry.laps.map(\.sectors)
+        try #require(entry.sectorCount == 3 && entry.lapTiming == nil && entry.bestSectors.allSatisfy { $0 != nil })
+        switch reader {
+        case .corners: _ = LogbookReferences.readCorners(of: &entry, through: mappings, tracks: tracks)
+        case .mapping:
+            entry.figuresMappingKey = "another"
+            LogbookReferences.readFigures(of: &entry, through: mappings, tracks: tracks)
+        default:
+            entry.figuresMeasurement = 0
+            _ = LogbookReferences.readFiguresAgain(of: &entry, through: mappings, tracks: tracks)
+        }
+        #expect(entry.sectorCount == 3 && (entry.laps.map(\.sectors) == cut) == (reader == .corners))
+        #expect(entry.lapTiming == .circuit(line, sectors: reader == .corners ? nil : SectorSpec()))
     }
 
     // MARK: - Videos

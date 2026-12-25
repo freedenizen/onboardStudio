@@ -134,5 +134,10 @@ struct SetupComparisonTests {
         #expect(try compared(SectorSpec(count: 2)))
         #expect(try !compared(gates))
         #expect(try compared(gates, before: gates))
+        // What the mode does not go by is no difference: gates left from before, or a count of them.
+        #expect(try compared(SectorSpec(count: 2, lines: gates.lines)))
+        #expect(try compared(SectorSpec(count: 2, lines: gates.lines), before: SectorSpec(count: 2)))
+        #expect(try compared(SectorSpec(mode: .manual, count: 7, lines: gates.lines), before: gates))
+        #expect(try !compared(SectorSpec(mode: .cornerAware, count: 2)))
     }
 }

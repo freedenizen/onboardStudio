@@ -44,8 +44,8 @@ extension LogbookReferences {
             entry.lapFiguresBehind?.lines = lines
             return .unreadable
         }
-        entry.note(timing, of: session)
         entry.readFiguresForMapping(of: session, lines: lines)
+        entry.note(timing, of: session)
         return .read
     }
 
@@ -76,16 +76,16 @@ extension LogbookReferences {
         guard entry.needsAReading else { return .nothingToDo }
         let mapping = mappings.inForce(for: entry)
         let usable = held.flatMap { $0.mappingKey == mapping.readingKey ? $0 : nil }
-        // What timed one already in memory is not known here, and is noted another time.
         let read = usable == nil ? loadTimed(entry, mapping: mapping, tracks: tracks) : nil
         guard var session = usable ?? read?.session else { return .missing }
-        if let read { entry.note(read.timing, of: read.session) }
         if entry.listsLaps(missingFrom: session) { return readWithoutLaps(&entry, of: session) }
         session.lapMarks = entry.lapMarks
         if entry.needsSplitReading { entry.readSplits(of: session) }
         if entry.needsGPSReading { entry.readGPS(of: session) }
         if entry.needsFigureReading { entry.readFigures(of: session) }
         if entry.needsGripReading { entry.readGrip(of: session) }
+        // What timed one already in memory is not known here, and is noted another time.
+        if let read { entry.note(read.timing, of: read.session) }
         return .read
     }
 

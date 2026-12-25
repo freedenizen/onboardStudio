@@ -168,8 +168,9 @@ extension SetupComparison {
         return comparison
     }
 
-    /// How many sectors a session's laps have and how they were cut. A session that does not say was cut
-    /// into equal parts, as every one was before it was noted.
+    /// How many sectors a session's laps have and how they were cut. One that does not say is taken for equal
+    /// parts, as every one was before it was noted. That is not known: a session from a video may have been cut
+    /// by gates.
     private struct SectorCut: Hashable {
         var count: Int
         var sectors: SectorSpec

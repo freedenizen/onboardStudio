@@ -1364,14 +1364,14 @@ taken quicker. An unfinished lap's speeds are never the best, and a lap you left
 best time or the best sector.
 
 The sectors are the ones the session's **Optimal lap** is made of. If the session was added from a
-video, they are that video's. Otherwise they are the ones saved for the circuit's configuration when
-you added the file, or three equal distances where none are. Sessions you added with an earlier
-version stay at three equal distances, so at a circuit with other sectors saved, their sector times
-cannot be compared with those of a new session. A session added before the Logbook kept sector times
-has them read from its file the first time you choose it, with a line under the laps while that
-happens. If the file has moved, the session's laps are listed without them. Runs on a point-to-point
-course keep their list of cones and DNFs ([Runs and courses](#runs-and-courses)) and show no sector
-table.
+video, they are that video's until the Logbook reads its file again for new figures, and three equal
+distances from then on. Otherwise they are the ones saved for the circuit's configuration when you
+added the file, or three equal distances where none are. Files you added with an earlier version
+stay at three equal distances, so at a circuit with other sectors saved, their sector times cannot
+be compared with those of a new file. A session added before the Logbook kept sector times has them
+read from its file the first time you choose it, with a line under the laps while that happens. If
+the file has moved, the session's laps are listed without them. Runs on a point-to-point course keep
+their list of cones and DNFs ([Runs and courses](#runs-and-courses)) and show no sector table.
 
 ### How good a session's GPS is
 

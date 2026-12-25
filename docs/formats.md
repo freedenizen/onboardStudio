@@ -126,12 +126,13 @@ Start        +7339.870600 +2372.308780 +7339.871030 +2372.314290 ¬  Start / Fin
 `Start`, `Split` (a sector boundary) or `Finish` (the end of a point-to-point run), then two gate
 endpoints, then the label after a `¬`. A file with a `Start` and no lap number is timed by that
 gate, in a video and in the Logbook (#934); in the Logbook only when a whole lap was driven from it,
-else by the circuit's line. A video takes its sectors from the `Split` gates; the Logbook does not,
-as a session's sectors there are the circuit's. **Longitude comes first, then latitude** — the
-opposite order to `[data]`, whose `[column names]` reads `lat long`. Settled against two real
-VBVDHD2 logs: the session sits at 39.537 N, 122.332 W, and 7339.87 minutes is 122.331°, which can
-only be the longitude. Descriptions of the format elsewhere say "lat/long pairs" and are wrong. Both
-are in minutes with west positive, as the data section is.
+else by the circuit's line. A video takes its sectors from the `Split` gates. A file added to the
+Logbook does not: its sectors are the circuit's. A session that came to the Logbook from a video has
+the sectors of that video, and so may have those of the gates. **Longitude comes first, then
+latitude** — the opposite order to `[data]`, whose `[column names]` reads `lat long`. Settled
+against two real VBVDHD2 logs: the session sits at 39.537 N, 122.332 W, and 7339.87 minutes is
+122.331°, which can only be the longitude. Descriptions of the format elsewhere say "lat/long pairs"
+and are wrong. Both are in minutes with west positive, as the data section is.
 
 A gate gives the lap detector a centre and a half-width — half the line's own length, which is
 better than the 25 m it otherwise assumes. It gives no heading: a gate says where the line is and

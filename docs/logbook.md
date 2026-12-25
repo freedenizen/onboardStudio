@@ -340,24 +340,33 @@ again. Whoever is waiting for a session when its mapping changes is given it by 
    else is timed in runs instead (#552).
 3. **Its circuit's line, that of the configuration driven** (#983). The configuration shows in the turns, and those
    only on a lap, so the file is read with the line of every configuration and `ConfigurationMatch` asked of the laps
-   each gives. The configuration found times it by its own line, or without one by the line that was crossed. When no
-   turns are named at the circuit, a configuration is taken only if its line is the only one the car came round to
-   and the usual layout has a line it did not. Otherwise the usual layout's line times it.
+   each gives. The configuration found times it by its own line, or without one by the line that was crossed. Turns
+   say nothing of a configuration that names none, so when they find none, such a one is taken if its line is the only
+   one the car came round to and the usual layout has a line it did not. The exception is when those laps drive the
+   usual layout by its turns (`ConfigurationMatch.drives`: every one it names, and those at least three quarters of
+   the lap's corners): then that layout's line is off, and nothing is guessed. Otherwise the usual layout's line times
+   it.
 
 The sectors are the circuit's (its configuration's) as they are then, also for a file with laps or gates of its own:
 sector times that are split differently by session cannot be compared. A line the car never crossed gives one lap 0,
 the whole drive, and nothing is noted: it timed nothing.
 
-**A file entered from a video** (`ProjectLogbook.enter`) is not asked any of this. It has the laps and the sectors
-that video read, takes no turns, sectors or configuration from the track library, and has nothing noted until a later
-reading finds what timed it, without the sectors where the laps have others than that reading gives; reading the file
-twice on the way into a video would hold its window up. The one exception is a file with no laps yet and a start gate:
-it is read again by the gate, into three equal sectors, and that is noted.
+**A file entered from a video** (`ProjectLogbook.enter`) is not asked any of this. It has the laps, the turns and the
+sectors the video read it with, which may themselves come from the track library or from the file's own gates, and has
+nothing noted: reading the file twice on the way into a video would hold its window up. A later reading notes what
+timed it. The one exception is a file with no laps yet and a start gate: it is read again by the gate, into three
+equal sectors, and that is noted.
 
-Sessions added before this stay at three equal sectors. At a circuit with other sectors saved, sector times are
-then left out where an old and a new session are compared (`SetupComparison.compare`), also when both have three:
-two gates and three equal parts are not the same sectors. That is so until the driver has the old ones read again,
-an offer that comes with the sheet (#934).
+**Which sectors are noted.** Those of the reading, when the sector times kept are the ones it gives, lap by lap; else
+none, so the video's sectors are never noted as three equal ones. The video's stay on the entry until a reading of its
+figures puts three equal ones in their place, as it always did. A note holds only what the sectors go by
+(`SectorSpec.cut`), so that the same cut is always noted the same.
+
+Files added to the Logbook before this stay at three equal sectors until the driver has them read again: an offer that
+comes with the sheet (#934). Until then `SetupComparison.compare` leaves the sector times out where two sessions are
+cut differently: into another number, or into as many by other gates or another mode. It goes by the note. A session
+without noted sectors is taken for equal parts, as all were before, which is a guess: one from a video, cut by the
+circuit's gates, is not compared with a file cut by the same ones, and is compared with one in equal parts.
 
 What was used is noted on the entry as `lapTiming`, and **every reading of the file for the Logbook goes by the note**
 (`LogbookEntry.readingSettings`, `LogbookReferences.loadTimed`), not by what the circuit has now. An entry with

@@ -228,6 +228,27 @@ struct FileTimingTests {
         #expect(entry.configuration == "Club" && entry.lapTiming?.line == line && entry.completeLapCount > 1)
     }
 
+    /// The usual layout's turns are named and the other's are not (#983). Turns the laps do not all drive say
+    /// nothing against the only line that was crossed; laps that drive every one of them are of that layout.
+    @Test func turnsNamedForTheUsualLayoutOnlyAreAskedOfTheLaps() async throws {
+        defer { forget() }
+        let (line, turns) = (try Self.line(at: 20), try Self.turns())
+        try #require(turns.count > 1)
+        try save("Club", line: line)
+        let elsewhere = TurnName(label: "X", latitude: 0, longitude: 0)
+        let url = try lapless()
+        for named in [[elsewhere], Array(turns.dropLast()) + [elsewhere], turns + [elsewhere]] {
+            try save(line: try Self.uncrossed(), turns: named)
+            let entry = try await add(url)
+            #expect(entry.configuration == "Club" && entry.completeLapCount > 1)
+            #expect(entry.lapTiming == .circuit(line, configuration: "Club", sectors: SectorSpec()))
+            try logbook.remove(id: entry.id)
+        }
+        try save(line: try Self.uncrossed(), turns: turns)
+        let entry = try await add(url)
+        #expect(entry.configuration == nil && entry.lapTiming == nil && entry.completeLapCount == 0)
+    }
+
     /// Where the lines cannot tell, it is not guessed: the usual layout's times it if it can, as before.
     @Test func withNoTurnsNamedNothingIsGuessed() async throws {
         defer { forget() }
@@ -250,15 +271,10 @@ struct FileTimingTests {
         let usual = try Self.line(at: 40)
         try save(line: usual)
         #expect(timing().configuration == nil && timing().timing?.line == usual)
-        // Turns named are better evidence than the lines, whichever layout has them: those of Club are not the
-        // ones driven, and those of the usual layout are.
+        // The only one that is has turns named, and they are not the ones driven.
         try tracks.remove(id: CircuitKey.make(circuit, configuration: "National"))
         try save(line: try Self.uncrossed())
         try save("Club", line: try Self.line(at: 20), turns: [TurnName(label: "X", latitude: 0, longitude: 0)])
-        #expect(timing().configuration == nil && timing().timing == nil)
-        try save("Club", line: try Self.line(at: 20))
-        #expect(timing().configuration == "Club")
-        try save(line: try Self.uncrossed(), turns: try Self.turns())
         #expect(timing().configuration == nil && timing().timing == nil)
     }
 
@@ -279,7 +295,7 @@ struct FileTimingTests {
                 case .gated: Self.gated
                 }
             let entry = try await add(url)
-            #expect(entry.sectorCount == count && entry.lapTiming?.sectors == sectors)
+            #expect(entry.sectorCount == count && entry.lapTiming?.sectors == sectors.cut)
             #expect(entry.laps.contains { $0.sectors.count == count && !$0.sectors.contains(nil) })
             // Read back into the same ones, though the circuit has others by then.
             try save(line: try Self.line(at: 20), sectors: SectorSpec(count: 7))
