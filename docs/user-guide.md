@@ -186,7 +186,7 @@ back.
 When the file has no channel for some of them — no RPM, gear or G from a camera's or a phone's GPS,
 or a file whose engine channels are known only by numbers — the step before Export says so: *Give 3
 gauges their data*, naming them. **Map Attributes…** opens the window where one of the file's
-columns is said to be what a gauge reads ([Data](#data)); **Remove Them** takes those gauges out of
+columns is said to be what a gauge reads ([Attributes](#attributes-what-your-channels-mean)); **Remove Them** takes those gauges out of
 the video, and **Edit ▸ Undo** brings them back. A gauge you have hidden is not counted. Until one
 or the other is done, the step stays ahead of Export, in the bar and in the checklist. When the gauge
 waiting is a G plot and the file has the logger's own accelerometer axes, the step says to map those
@@ -400,6 +400,10 @@ On a first import there is no earlier session and no day's car to take a car fro
 says no car is set for the new day (or *the 3 new days*) and asks what was driven: type it, or pick
 one the logbook knows from the menu beside the field, and **Set Car** puts it on those days and
 their sessions. A car typed there and not set is set when you close the sheet.
+
+Beside each file that became a session is a **Map Attributes…** button, for a logger whose channels
+have no names or the wrong ones ([Attributes](#attributes-what-your-channels-mean)). Set the car first,
+and what you map is for every session in it.
 
 ### The day's clips
 
@@ -887,13 +891,250 @@ worth keeping, and the [setups](#the-setup-sheet) saved with it are kept with it
 lists its best 0–60, quarter mile and 60–0 under **Bests**. **Grip** shows the grip it has shown
 on a dry and on a wet surface, and its stepper scales it (*Adjusted to 105% of what it has shown*)
 when you know the car has more than its sessions have shown — every session's grip use is read
-against the scaled figure. **Rename…** changes the name on every day and session at once; type another car's
+against the scaled figure. **Map Attributes…** says once what the car's logger is wired to, for all its
+sessions ([Attributes](#attributes-what-your-channels-mean)); the card counts what is mapped.
+**Rename…** changes the name on every day and session at once; type another car's
 name and the two become one car, with both cars' notes — how a misspelling is put right. A car is
 added to the garage the first time its name is typed anywhere, and a name put right on the day or
 the session leaves it again. A car with notes stays when nothing names it any more: it is listed
 with no sessions, says so, and **Remove from Garage** takes it out. A car still named on a day or a
 session cannot be removed. A video's **Details ▸ Car** offers the garage's cars from the menu
 beside the field.
+
+<!-- help-topic -->
+### Attributes: what your channels mean
+
+![The Attributes window: each attribute with the column it is read from, the unit it is read in and the unit it shows, for all sessions, a car or one session](images/attributes.png)
+
+Your logger names its channels its own way. One car's ABS light is `canbus:analog_1`; the
+front brake pressure is `brake_pressure_front` in a RaceChrono file and may be anything in another
+logger's. **Attributes** are the app's names for what those numbers *mean* — Speed, Brake pressure
+(front), Coolant temperature, ABS — and they are the same whatever file they came from. Saying which
+column is which is *mapping* them, and what a logger is wired to belongs to the car: say it once for
+the car, and every session in it is read that way, the ones you have and the ones to come.
+
+Some files name their channels only by numbers, which nothing can draw from until you say what
+each is: see [Channels with no names](#channels-with-no-names).
+
+Choose a session and **Session ▸ Map Attributes…** (⌥⌘A) to open the **Attributes** window on its
+car, or on the session itself when it names no car. The same command is under **More** at the foot of
+the session's detail, on its right-click menu, and as a button beside each file a finished import
+added; a car's card has one too. In a video, **Video ▸ Map Attributes…** has the key, and opens the
+window on the video. It stays on the session or the car you opened it on while you look at others in
+the Logbook, and says which under its title.
+
+One row per attribute, three columns:
+
+| Column | What it sets |
+| --- | --- |
+| **From** | which column of the file feeds this attribute. Type to filter; the placeholder shows the column it is read from when you set none. |
+| **Reads** | what the file's numbers are in. Usually the file says, and the app shows it; set it when the file is silent or wrong. This changes how numbers are *read*, never how they are shown. |
+| **Shows** | what every object displays it in. Brake pressure logged in kPa, shown in bar. Only units it can actually convert to are offered. |
+
+An attribute that is either on or off — ABS, traction control, pit limiter — has no unit to be
+shown in. Its row asks for the level it counts as on at instead, because a logger usually records
+these as a raw analog channel rather than a yes or no.
+
+The sidebar chooses who the mapping is for. The first three are the Logbook's:
+
+- **All Sessions** — every session, and every video too, unless a car, a session or a video sets its
+  own. **Settings ▸ Map Attributes…** opens the window here. Use it for what holds whatever you drive,
+  such as showing brake pressure in bar.
+- **This Car** — every session in the car. This is the one for what its logger is wired to. A session
+  that names no car has none: give it one in its detail first.
+- **This Session** — where one session is the exception: a sensor that was moved that day.
+
+With a video open, the video's name heads a second group, whose levels are the video's own:
+
+- **This Video** — where one video differs from all sessions.
+- **A data file**, by its name — where one of its files is the exception.
+
+A video follows **All Sessions**. What you set for a car or for a session does not reach videos yet:
+map it in the video as well, or move it to All Sessions. A second logger's file kept with a session is
+not read with the session's or the car's mapping either.
+
+**Each level follows the one above it** unless you set something there, field by field: a session can
+take its column from the car and show it in a unit of its own. Under each attribute's name the row says
+what is in force and where it comes from — *wired_3 · kPa → bar · from this car*, *column from the data,
+unit set here*.
+
+**Moving a mapping up.** Found the right column for one session, and it is how the car is wired? The
+**…** menu at the end of the row, or a right-click on it, has **Move to This Car** and **Move to All
+Sessions**: what the row sets goes to the wider level, over what was there, and is cleared here, so this
+session follows it and reads as it did. **Move to All Sessions** is dimmed where the car maps the
+attribute differently, since the car's would then be in force. **Clear Mapping** empties the row, which
+follows the level above again. **Edit ▸ Attribute Row** has the same for the row the keyboard is in.
+
+**Every change can be undone**: **Edit ▸ Undo Change Attribute Mapping**, in this window, takes back the
+last mapping you changed for all sessions, a car or a session, then the one before, whether or not the
+Logbook's window is open. It undoes nothing else you did in the Logbook, whose window has its own
+Undo, and leaves alone anything mapped or noted since. A change of which nothing is left, because the
+row was changed again elsewhere or the session or car has gone, is passed over. A change to a video's own
+levels is the video's to undo.
+
+When a mapping changes, the sessions it reaches are read again in the background, for Coaching,
+Analysis, Trends and each session's figures. A line at the foot of the window and of the Logbook's list
+says how far that is. Lap times stay as they were. A session whose file is missing or cannot be read
+keeps the figures it had, and the line says how many there are. Open videos follow a change to **All
+Sessions** at once. A column you point an attribute at is still listed under its own name as well, so an
+object's channel picker offers both *Brake pressure (front)* and `brake_pressure_front (CAN bus)`, and
+objects already using the raw channel keep drawing. A single object can differ again — see [Units on an
+object](#units-on-an-object).
+
+**Which file the columns come from.** Opened from a session, it is that session's own file, at all three
+levels. Opened from a car, it is the newest of the car's sessions whose file is there. Opened from
+neither, the window stays with the session or car it was last opened on; with none remembered, it reads
+the video's data file with a video open, and otherwise the newest session's in the Logbook. At **This Car** and **All Sessions** the foot of the window names the file it reads. When
+the file is not where it was, the window says so above the rows; there are no columns to choose from
+then, but you can still type a column's name.
+
+**From the keyboard.** The window is built to be used without the mouse. **⌘F** goes to the filter
+field in the toolbar. Type part of an attribute's name, or of the column it comes from, and only
+the matching rows stay. A filter searches every attribute, including ones this file does not
+supply. **Return** moves to the first row's *From* field; type the column and press Return again.
+**Tab** walks the table in reading order: along a row, then down to the next. As you type a
+column, matching columns are offered below the field; pick one with ↓ and Return. **Escape**
+abandons what you typed. **⌘1** and **⌘2** switch between the attribute table and the import
+report. Hover over a column title, a pop-up menu or a sidebar level for a short explanation; the **?**
+at the foot opens this page.
+
+The window remembers what it was opened on, which level and view it was showing, and whether every
+attribute was listed, between launches. A car you rename in the Logbook stays on show under its new
+name. When what you were mapping is not there any more — the session was taken out of the Logbook or
+given another car, the car has gone, the video was closed — the window says so and shows no rows until
+you choose a level in the sidebar.
+
+<!-- help-topic -->
+### Channels with no names
+
+Some files carry channels with numbers for names. A RaceChrono `.rcz` archive can: it holds
+RaceChrono's own number for each channel the car gave the logger, not a name. The app knows the
+numbers of the usual ones — RPM, throttle, brake, brake pressures front and rear, gear, steering
+angle, the car's speed, the coolant, oil, intake and air temperatures and the analog inputs — and
+gives them the names RaceChrono's CSV export does. RPM, throttle, brake and gear fill their
+attributes as soon as the file is added; the others are listed by name, such as
+`brake_pressure_front`, to choose in the *From* menu. Both are as they are from the CSV.
+
+A channel whose number the app does not know stays a number, `canbus:29001` or `obd:29001`, rather
+than be given a name that may be wrong. Nothing can draw from a number, so a gauge that waits for
+that channel shows nothing until you say which one it is.
+
+A video saved before the app knew these names keeps the numbers it was made with, and draws as
+it did. Add the data file again to have it read with the names.
+
+The app says so where you will look. The next step above the preview says the gauges draw nothing
+because the file's channels have only the logger's numbers, and its **Map Attributes…** opens the
+Attributes window with the attributes those gauges wait for listed — *RPM on the video has no
+data* under the attribute, wrapped onto a second line where the window is narrow — even while
+*Show every attribute* is off, and the keyboard in the first one's *From* field, scrolled into view,
+even when the window was already open with the keyboard somewhere else. A G plot that has one axis
+and not the other keeps the missing one on the list. Above the rows, the window says how many channels have no name, as the data
+file's inspector does; the **?** button beside it opens this page. In the *From* menu each numbered channel
+shows its lowest and highest value in the file and how often it was sampled, such as
+`canbus_29001 — 780 to 7,150 · 20 Hz`, and when the logger's number says more, that as well: *type
+29033, front* is a channel at the front of the car, *number 2* the second of several alike. Choose
+one and the attribute is mapped to it; once the gauges have their data, their rows are ordinary rows
+again.
+
+For the RPM, the throttle, the brake, the brake pressures and the gear, the *From* menu starts with
+the numbered channels that behave like that attribute, under **Most Likely for RPM** (or the
+attribute's name), best first, then the rest. The app judges how each channel moves with the car's
+speed: the engine speed rises and falls with it and is at nought for a tenth of the time the car
+moves at most; the throttle goes with the car gathering speed; a brake goes with it losing speed
+and is off most of the lap; the gear is a small whole number that climbs with the speed. Each says
+so beside its range, so that two or three can be told apart: `canbus_94569 — 0 to 9,000 · 20 Hz ·
+type 29033, front · goes with the car slowing closely · at rest 70% of the time moving`, or for an engine speed *at
+nought 2% of the time moving*. The columns offered as you type in the field come in the same order, the likeliest marked *most likely the RPM*. It only
+orders the lists — nothing is mapped until you choose — and a file with no speed channel has no
+such section.
+
+**Lateral G** and **Longitudinal G** have a likely section too, of the file's accelerometer axes —
+any channel in g that no attribute reads, whatever it is called. Each is read against what the GPS
+says the car did: the axis along the car moves with the speed's rate of change, the one across it
+with the speed times the rate the heading turns. The menu says how each follows the car, beside its
+range — `y_acc — -1.4 to 1.3 · 25 Hz · follows the car's cornering closely` — and the axis gravity
+is on, which sits near 1 g and barely moves, is offered for neither. Lateral G needs a heading as
+well as a speed; the GPS gives both.
+
+An axis can follow the car the wrong way round: a logger mounted facing backwards, or one that
+counts a left turn as positive where the app counts a right one. It is still the right axis, so it
+is offered, marked *reversed*, and choosing it from the likely section reads it with its sign
+turned round. Every gauge, Coaching and the export then see the car the right way round, and the
+row's summary says *reversed*. **Read Reversed** at the top of the same menu turns that on or off by
+hand; choosing another column from the rest of the list reads it as it is.
+
+A name that a file gives more than one column is listed once, with what the others are: RaceChrono's
+CSV has three `speed` columns, shown as `speed — 3 columns: gps, calc, obd · the first is read`.
+A mapping names a column, so the first of them is the one read.
+
+Three ways to tell them apart:
+
+- **Export the session from RaceChrono as CSV** and add that instead, or as well: the CSV carries
+  the names, and the app treats the two files as one session.
+- **Draw one.** Add a **Graph**, choose a numbered channel in its inspector and play a lap: RPM
+  climbs and falls with the gears, the throttle sits at one end or the other, a brake pressure
+  spikes before each corner.
+- **Read its range.** The *From* menu shows each numbered channel's range beside its number;
+  `onboard probe session.rcz` lists the same, with every other channel. A channel from a few
+  hundred to several thousand may be the RPM, one from 0 to 100 a pedal.
+- **Then check how it moves.** A range is not enough: a brake pressure in the logger's own numbers
+  also runs into the thousands. The engine speed seldom reads nought while the car is moving, and
+  rises with the speed through each gear; a brake pressure sits at nought for most of the lap and
+  jumps before each corner. That is the test the menu's likely section makes for you.
+
+The same archive holds the logger's accelerometer as **x_acc**, **y_acc** and **z_acc**: the
+logger's own axes, not the car's. The G plot draws nothing from them until you map the axis that
+points across the car to **Lateral G** and the one along it to **Longitudinal G**, which depends on
+how the logger is mounted. The likely section of each one's *From* menu tells you which, read
+against the GPS, and whether it is reversed. The window's notice says this too, and goes on saying
+it until both are mapped.
+
+### What the import read
+
+The Attributes window's **Import** tab (⌘2) says what became of every column of the file, in the
+attribute table's own words: of the session or the car's newest session when the window was opened from
+the Logbook, named above the columns, and of the video's data file at the video's levels, where **Video
+▸ Show Import Report…** opens it. It says which ones
+became channels, which of three columns called `speed` kept the role, which sensor read the same
+number all session (usually one that is not connected), and which units the app did not recognise.
+It shows only the columns worth a look; *Show every column* gives the rest. A file where
+everything read cleanly says so in one line. The filter field searches every column by name,
+group or what it became. Select rows and press **⌘C** to copy them as text, for a message to
+whoever wired the logger. When a session's file is missing or cannot be read, the tab says that instead;
+for a video without a data file it offers **Add Data File…**.
+
+A data file's inspector in a video counts the file's columns once, above **Map Attributes…**: *Of 31 columns, 4
+need a look*, or *All 31 columns read cleanly*. Its **Channels** figure counts what the app made
+of them, and says how many it worked out from the others when there are some — a distance from the
+positions, say.
+
+**How good the GPS is.** Above the columns, a GPS line rates the file's positions **Good**,
+**Fair** or **Poor**, and says what it measured: how many positions arrived a second, the
+logger's own accuracy, HDOP and satellites when the file records them, and how close a distance
+read from it can be — *distances to about 1 m* from a 25 Hz logger, *about 15 m* from a phone
+logging once a second. Under it, one sentence for each thing that counts against the data:
+
+- fewer than 10 positions a second, and under 5 makes it poor;
+- a stretch with no position while the car was moving (a *dropout*), poor from 3 seconds, long
+  enough for a corner to pass inside it;
+- a position further from the last than the car could have got to (a *jump*), poor from five;
+- the logger's own accuracy worse than 2 m (poor beyond 5 m), HDOP above 1.5 (poor above 3),
+  or fewer than 8 satellites (poor below 5);
+- a lap about twice the usual length, because the car crossed the start/finish line without a
+  position close enough to it to count. (Sectors are split by distance along the lap rather than
+  by lines, so only the start/finish line can be missed this way.)
+
+A logger that writes its position into every row, filled in between real fixes as RaceChrono's
+CSV export does, would look faster than it is; when the file logs the GPS's own update rate, as
+RaceChrono does, that is the rate shown. The same rate is a channel, **GPS rate**, that a gauge or
+graph can show alongside **GPS accuracy**, satellites and HDOP; it reads zero through a dropout.
+
+When the logger records lateral and longitudinal G, **Grip used** is a channel too: at every
+moment, the share of the grip the car showed in that session that it is using, 0–100%, for a bar,
+gauge or graph. It is read against the session's own grip, not the car's across the logbook, so a
+video renders the same however many sessions the logbook gains. On a lap whose recorded G does not
+follow the car it reads the G the GPS says, as Coaching does; a video saved by an earlier build
+draws what it drew.
 
 ### Runs and courses
 
@@ -1160,7 +1401,8 @@ and the next time the app opens).
   ([Being coached](#4-being-coached)).
 - **More ▸** holds the rest: **Add to Current Video** adds the session to the video in front;
   **Replay…** races its laps in 3D ([Replay](#replay-your-laps-in-3d)) and **Analyse Laps…** lays
-  them over each other; **Export Telemetry…** and **Export Coaching Debrief…** write it out; **Show
+  them over each other; **Map Attributes…** says which columns of its file mean what
+  ([Attributes](#attributes-what-your-channels-mean)); **Export Telemetry…** and **Export Coaching Debrief…** write it out; **Show
   in Finder** shows its file.
 - **Remove from Logbook** is on the session's right-click menu and in the **Session** menu (⌘⌫),
   not among these buttons ([Putting mistakes right](#putting-mistakes-right)).
@@ -1250,7 +1492,8 @@ buttons at the foot of the detail do: **New Video from Session** (⇧⌘N, with 
 New Video used) or **New Video from Session with Template**, **Add to Current Video**,
 **Line Up with *the first file*** (for the data file selected in the video in front: a session's
 second logger, see [Clips](#clips)), **Coach…** (⌃⌘C), **Replay…**, **Analyse Laps…**, **Line Up Clip with
-Data…** ([Line a clip up with its data](#line-a-clip-up-with-its-data)), **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
+Data…** ([Line a clip up with its data](#line-a-clip-up-with-its-data)), **Map Attributes…** (⌥⌘A,
+[Attributes](#attributes-what-your-channels-mean)), **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
 (⇧⌘R), **Move to Day** and **Remove from Logbook** (⌘⌫ while the table of sessions has the keyboard;
 in a text field ⌘⌫ deletes to the start of the line, as it does everywhere). With several sessions
 selected, Move to Day and Remove act on all of them.
@@ -1576,7 +1819,8 @@ it is licensed under the GPL, and is not part of Onboard Studio.
 
 Every data input shows its format, channels and laps. Its *Attributes* section says what is
 mapped and how the import went, in a line, and **Map Attributes…** opens the window where a
-misdetected column is fixed and every column's fate is listed (see below). *Processing* offers
+misdetected column is fixed and every column's fate is listed
+([Attributes](#attributes-what-your-channels-mean)). *Processing* offers
 resampling, smoothing, speed/heading from GPS and calculated fields (`kph = speed * 3.6`).
 *Laps* come from the file when it has them, or from a start/finish line you pick on the map.
 
@@ -1621,140 +1865,7 @@ Supported files: RaceChrono (CSV v2/v3 and `.rcz` archives), RaceRender CSV, GPX
 NMEA, Racelogic VBO, DJI SRT, GoPro GPMF (inside the clip) and generic CSV/TSV from most logging
 apps. Details and column names are in [formats.md](formats.md).
 
-#### Attributes: what your channels mean
-
-![The Attributes window: each attribute with the column it is read from, the unit it is read in and the unit it shows, for all videos, this video or one data file](images/attributes.png)
-
-Your logger names its channels its own way. One car's ABS light is `canbus:analog_1`; the
-front brake pressure is `brake_pressure_front` in a RaceChrono file and may be anything in another
-logger's. **Attributes** are the app's names for what those numbers *mean* — Speed, Brake pressure
-(front), Coolant temperature, ABS — and they are the same whatever file you opened.
-
-Some files name their channels only by numbers, which nothing can draw from until you say what
-each is: see [Channels with no names](#channels-with-no-names).
-
-**Video ▸ Map Attributes…** (⌥⌘A), or **Map Attributes…** in the data inspector or in Settings,
-opens the attribute window, pointed at the data file you have selected. One row per attribute,
-three columns:
-
-| Column | What it sets |
-| --- | --- |
-| **From** | which column of your file feeds this attribute. Type to filter; the placeholder shows the column the app matched on its own. |
-| **Reads** | what the file's numbers are in. Usually the file says, and the app shows it; set it when the file is silent or wrong. This changes how numbers are *read*, never how they are shown. |
-| **Shows** | what every object displays it in. Brake pressure logged in kPa, shown in bar. Only units it can actually convert to are offered. |
-
-An attribute that is either on or off — ABS, traction control, pit limiter — has no unit to be
-shown in. Its row asks for the level it counts as on at instead, because a logger usually records
-these as a raw analog channel rather than a yes or no.
-
-The sidebar chooses who the mapping is for:
-
-- **All videos** — set once, and every file you import afterwards follows it. This is the one to
-  use for your own car: tell the app once that Brake pressure comes from `brake_pressure_front` in
-  kPa and should be shown in bar. The Logbook reads its sessions with it too, for Coaching, Analysis,
-  Trends and each session's figures: change it and they are read again in the background, while you
-  work. Lap times stay as they were.
-- **This video** — where one video differs.
-- **A data input** — where one file is the exception.
-
-Each level follows the one above unless you set it, so changing the global mapping moves
-everything that has not been pinned and leaves what you did pin alone. A change takes effect at
-once, in videos that are already open too. A column you point an attribute at is still listed
-under its own name as well, so an object's channel picker offers both *Brake pressure (front)*
-and `brake_pressure_front (CAN bus)`, and objects already using the raw channel keep drawing. A single object can differ
-again — see [Units on an object](#units-on-an-object).
-
-**From the keyboard.** The window is built to be used without the mouse. **⌘F** goes to the filter
-field in the toolbar. Type part of an attribute's name, or of the column it comes from, and only
-the matching rows stay. A filter searches every attribute, including ones this file does not
-supply. **Return** moves to the first row's *From* field; type the column and press Return again.
-**Tab** walks the table in reading order: along a row, then down to the next. As you type a
-column, matching columns are offered below the field; pick one with ↓ and Return. **Escape**
-abandons what you typed. **⌘1** and **⌘2** switch between the attribute table and the import
-report. Hover over a column title, a truncated summary or a sidebar level for a short
-explanation.
-
-The window remembers which level it was showing, which view, and whether every attribute was
-listed, between launches. Without a video open it still edits *All videos*: there are no
-columns to choose from then, but you can type a column's name.
-
-<!-- help-topic -->
-##### Channels with no names
-
-Some files carry channels with numbers for names. A RaceChrono `.rcz` archive can: it holds
-RaceChrono's own number for each channel the car gave the logger, not a name. The app knows the
-numbers of the usual ones — RPM, throttle, brake, brake pressures front and rear, gear, steering
-angle, the car's speed, the coolant, oil, intake and air temperatures and the analog inputs — and
-gives them the names RaceChrono's CSV export does. RPM, throttle, brake and gear fill their
-attributes as soon as the file is added; the others are listed by name, such as
-`brake_pressure_front`, to choose in the *From* menu. Both are as they are from the CSV.
-
-A channel whose number the app does not know stays a number, `canbus:29001` or `obd:29001`, rather
-than be given a name that may be wrong. Nothing can draw from a number, so a gauge that waits for
-that channel shows nothing until you say which one it is.
-
-A video saved before the app knew these names keeps the numbers it was made with, and draws as
-it did. Add the data file again to have it read with the names.
-
-The app says so where you will look. The next step above the preview says the gauges draw nothing
-because the file's channels have only the logger's numbers, and its **Map Attributes…** opens the
-attribute window with the attributes those gauges wait for listed — *RPM on the video has no
-data* under the attribute, wrapped onto a second line where the window is narrow — even while
-*Show every attribute* is off, and the keyboard in the first one's *From* field, scrolled into view,
-even when the window was already open with the keyboard somewhere else. A G plot that has one axis
-and not the other keeps the missing one on the list. Above the rows, the window says how many channels have no name, as the data
-file's inspector does; its **?** button opens this page. In the *From* menu each numbered channel
-shows its lowest and highest value in the file and how often it was sampled, such as
-`canbus_29001 — 780 to 7,150 · 20 Hz`, and when the logger's number says more, that as well: *type
-29033, front* is a channel at the front of the car, *number 2* the second of several alike. Choose
-one and the attribute is mapped to it; once the gauges have their data, their rows are ordinary rows
-again.
-
-For the RPM, the throttle, the brake, the brake pressures and the gear, the *From* menu starts with
-the numbered channels that behave like that attribute, under **Most Likely for RPM** (or the
-attribute's name), best first, then the rest. The app judges how each channel moves with the car's
-speed: the engine speed rises and falls with it and is at nought for a tenth of the time the car
-moves at most; the throttle goes with the car gathering speed; a brake goes with it losing speed
-and is off most of the lap; the gear is a small whole number that climbs with the speed. Each says
-so beside its range, so that two or three can be told apart: `canbus_94569 — 0 to 9,000 · 20 Hz ·
-type 29033, front · goes with the car slowing closely · at rest 70% of the time moving`, or for an engine speed *at
-nought 2% of the time moving*. The columns offered as you type in the field come in the same order, the likeliest marked *most likely the RPM*. It only
-orders the lists — nothing is mapped until you choose — and a file with no speed channel has no
-such section.
-
-**Lateral G** and **Longitudinal G** have a likely section too, of the file's accelerometer axes —
-any channel in g that no attribute reads, whatever it is called. Each is read against what the GPS
-says the car did: the axis along the car moves with the speed's rate of change, the one across it
-with the speed times the rate the heading turns. The menu says how each follows the car, beside its
-range — `y_acc — -1.4 to 1.3 · 25 Hz · follows the car's cornering closely` — and the axis gravity
-is on, which sits near 1 g and barely moves, is offered for neither. Lateral G needs a heading as
-well as a speed; the GPS gives both.
-
-An axis can follow the car the wrong way round: a logger mounted facing backwards, or one that
-counts a left turn as positive where the app counts a right one. It is still the right axis, so it
-is offered, marked *reversed*, and choosing it from the likely section reads it with its sign
-turned round. Every gauge, Coaching and the export then see the car the right way round, and the
-row's summary says *reversed*. **Read Reversed** at the top of the same menu turns that on or off by
-hand; choosing another column from the rest of the list reads it as it is.
-
-A name that a file gives more than one column is listed once, with what the others are: RaceChrono's
-CSV has three `speed` columns, shown as `speed — 3 columns: gps, calc, obd · the first is read`.
-A mapping names a column, so the first of them is the one read.
-
-Three ways to tell them apart:
-
-- **Export the session from RaceChrono as CSV** and add that instead, or as well: the CSV carries
-  the names, and the app treats the two files as one session.
-- **Draw one.** Add a **Graph**, choose a numbered channel in its inspector and play a lap: RPM
-  climbs and falls with the gears, the throttle sits at one end or the other, a brake pressure
-  spikes before each corner.
-- **Read its range.** The *From* menu shows each numbered channel's range beside its number;
-  `onboard probe session.rcz` lists the same, with every other channel. A channel from a few
-  hundred to several thousand may be the RPM, one from 0 to 100 a pedal.
-- **Then check how it moves.** A range is not enough: a brake pressure in the logger's own numbers
-  also runs into the thousands. The engine speed seldom reads nought while the car is moving, and
-  rises with the speed through each gear; a brake pressure sits at nought for most of the lap and
-  jumps before each corner. That is the test the menu's likely section makes for you.
+#### Gauges that read the wrong column
 
 **A gauge that reads past its scale says so.** When a dial or a bar spends more than a twentieth of
 the session above the top of its scale, or below the bottom, its inspector says what it reads,
@@ -1774,56 +1885,7 @@ the time the car is moving* — and the next step says it *sits at the bottom of
 car moves*. Only the RPM is held to this: a throttle, a brake or a clutch rests at nought as a
 matter of course, and nothing is judged while the car stands.
 
-The same archive holds the logger's accelerometer as **x_acc**, **y_acc** and **z_acc**: the
-logger's own axes, not the car's. The G plot draws nothing from them until you map the axis that
-points across the car to **Lateral G** and the one along it to **Longitudinal G**, which depends on
-how the logger is mounted. The likely section of each one's *From* menu tells you which, read
-against the GPS, and whether it is reversed. The window's notice says this too, and goes on saying
-it until both are mapped.
-
-#### What the import read
-
-The attribute window's **Import** tab (⌘2, or **Video ▸ Show Import Report…**) says what became
-of every column of the file, in the attribute table's own words: which ones
-became channels, which of three columns called `speed` kept the role, which sensor read the same
-number all session (usually one that is not connected), and which units the app did not recognise.
-It shows only the columns worth a look; *Show every column* gives the rest. A file where
-everything read cleanly says so in one line. The filter field searches every column by name,
-group or what it became. Select rows and press **⌘C** to copy them as text, for a message to
-whoever wired the logger. Without a data file the tab says so and offers **Add Data File…**.
-
-The data inspector counts the file's columns once, above **Map Attributes…**: *Of 31 columns, 4
-need a look*, or *All 31 columns read cleanly*. Its **Channels** figure counts what the app made
-of them, and says how many it worked out from the others when there are some — a distance from the
-positions, say.
-
-**How good the GPS is.** Above the columns, a GPS line rates the file's positions **Good**,
-**Fair** or **Poor**, and says what it measured: how many positions arrived a second, the
-logger's own accuracy, HDOP and satellites when the file records them, and how close a distance
-read from it can be — *distances to about 1 m* from a 25 Hz logger, *about 15 m* from a phone
-logging once a second. Under it, one sentence for each thing that counts against the data:
-
-- fewer than 10 positions a second, and under 5 makes it poor;
-- a stretch with no position while the car was moving (a *dropout*), poor from 3 seconds, long
-  enough for a corner to pass inside it;
-- a position further from the last than the car could have got to (a *jump*), poor from five;
-- the logger's own accuracy worse than 2 m (poor beyond 5 m), HDOP above 1.5 (poor above 3),
-  or fewer than 8 satellites (poor below 5);
-- a lap about twice the usual length, because the car crossed the start/finish line without a
-  position close enough to it to count. (Sectors are split by distance along the lap rather than
-  by lines, so only the start/finish line can be missed this way.)
-
-A logger that writes its position into every row, filled in between real fixes as RaceChrono's
-CSV export does, would look faster than it is; when the file logs the GPS's own update rate, as
-RaceChrono does, that is the rate shown. The same rate is a channel, **GPS rate**, that a gauge or
-graph can show alongside **GPS accuracy**, satellites and HDOP; it reads zero through a dropout.
-
-When the logger records lateral and longitudinal G, **Grip used** is a channel too: at every
-moment, the share of the grip the car showed in that session that it is using, 0–100%, for a bar,
-gauge or graph. It is read against the session's own grip, not the car's across the logbook, so a
-video renders the same however many sessions the logbook gains. On a lap whose recorded G does not
-follow the car it reads the G the GPS says, as Coaching does; a video saved by an earlier build
-draws what it drew.
+#### The circuit and its corners
 
 **A file that knows where the line is.** Racelogic VBO files record the start/finish line, and
 any sector gates, as actual geometry — the only format that does. Add one and the line and sectors
@@ -1920,7 +1982,7 @@ few laps to tell them apart is drawn whole), **Reference lap only** (the lap sec
 measured against: a crisper line) or **Whole session** (every position in the file). **Colour by
 sector** gives each sector its own colour, **Sector boundary ticks** marks where one sector ends and
 the next begins, and **Corner numbers** writes each turn's name beside it
-(*Corners* under [What the import read](#what-the-import-read) says where the names come from).
+(*Corners* under [The circuit and its corners](#the-circuit-and-its-corners) says where the names come from).
 With ticks or numbers on, **Labels** and **Label size** set their colour and size.
 
 #### A track map drawn as a road
@@ -2750,7 +2812,8 @@ When the data file has no brake or throttle channel (a GoPro, a phone), the brak
 points are worked out from speed and the notes say so (*No pedal channels: brake and throttle
 points worked out from speed*). When **Lateral G** and **Longitudinal G** did not follow the car's
 motion from the GPS on the laps read, the window says so and that grip and braking are read from the
-GPS. If you mapped them yourself it asks you to check them, with **Map Attributes…** under it;
+GPS. If you mapped them yourself it asks you to check them, with **Map Attributes…** under it, which
+opens on the session's car, or on the video's file;
 otherwise it says a logger's own G can be off while it calibrates or after it is moved. The coaching
 sheet and `onboard coach` say the same. Under the headline the window says how the two laps were laid over
 each other — by distance travelled, or by where the car was on the track — and, when that match is

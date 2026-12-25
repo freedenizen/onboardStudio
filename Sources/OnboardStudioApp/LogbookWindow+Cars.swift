@@ -19,8 +19,13 @@ extension LogbookModel {
 
     /// Renames the car everywhere; returns its name now — another car's, when the two became one.
     func renameCar(_ old: String, to new: String, undo: UndoManager? = nil) -> String {
-        var name = old
-        edit("Rename Car", undo: undo) { name = try $0.renameCar(old, to: new) }
+        let logbook = AppLogbook.shared
+        let before = logbook.snapshot()
+        let name = (try? logbook.renameCar(old, to: new)) ?? old
+        let renaming = Garage.renaming(old, to: name, in: before)
+        if let renaming { attributeSubject.follow(renaming) }
+        reload()
+        record("Rename Car", since: before, renaming: renaming, undo: undo)
         return name
     }
 
@@ -59,7 +64,9 @@ extension LogbookWindow {
                 rename: { renamingCar = CarRename(name: car) }, remove: { removeCar(car) },
                 grip: model.gripLimits(ofCar: car, temperature: units.temperature),
                 gripAdjustment: Garage.car(named: car, in: model.cars)?.gripAdjustment ?? 1,
-                adjustGrip: { model.setGripAdjustment($0, forCar: car, undo: undoManager) }
+                adjustGrip: { model.setGripAdjustment($0, forCar: car, undo: undoManager) },
+                mapped: model.mappings.ownTable(ofCar: car).rows.count,
+                mapAttributes: { AttributeMappingWindow.open(openWindow, car: car) }
             )
             // Another car is another field, not this one's typing carried over.
             .id(car)

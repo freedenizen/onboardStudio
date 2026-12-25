@@ -31,12 +31,17 @@ public struct LogbookChange: Sendable, Equatable {
     /// so taking the edit back leaves alone what the Attributes window of a video wrote there since.
     public private(set) var allSessionsMapping: [String: Pair<AttributeMapping>] = [:]
 
+    /// The car it renamed, if it did (#932). Two readings of the garage do not say that one car was made one
+    /// with another, only that it is not there.
+    public private(set) var renaming: Garage.Renaming?
+
     /// What changed between two readings of the logbook, and of the mapping for all sessions when the
     /// edit could reach it.
     public init(
         from before: Snapshot, to after: Snapshot, allSessions old: AttributeMappingTable = AttributeMappingTable(),
-        becoming new: AttributeMappingTable? = nil
+        becoming new: AttributeMappingTable? = nil, renaming: Garage.Renaming? = nil
     ) {
+        self.renaming = renaming
         entries = Self.pairs(before.entries, after.entries)
         days = Self.pairs(before.days, after.days)
         if before.cars != after.cars { garage = Pair(before: before.cars, after: after.cars) }
@@ -48,8 +53,9 @@ public struct LogbookChange: Sendable, Equatable {
 
     private init(
         entries: [UUID: Pair<LogbookEntry>], days: [UUID: Pair<TrackDay>], garage: Pair<[Car]>?,
-        allSessionsMapping: [String: Pair<AttributeMapping>]
+        allSessionsMapping: [String: Pair<AttributeMapping>], renaming: Garage.Renaming?
     ) {
+        self.renaming = renaming
         self.allSessionsMapping = allSessionsMapping
         self.entries = entries
         self.days = days
@@ -92,7 +98,16 @@ public struct LogbookChange: Sendable, Equatable {
             entries: entries.mapValues { Pair(before: $0.after, after: $0.before) },
             days: days.mapValues { Pair(before: $0.after, after: $0.before) },
             garage: garage.map { Pair(before: $0.after, after: $0.before) },
-            allSessionsMapping: allSessionsMapping.mapValues { Pair(before: $0.after, after: $0.before) })
+            allSessionsMapping: allSessionsMapping.mapValues { Pair(before: $0.after, after: $0.before) },
+            renaming: renaming?.reversed)
+    }
+
+    /// The change as it was made to a garage that had moved on: from the cars there were to the ones
+    /// written.
+    fileprivate func made(from before: [Car], to after: [Car]) -> LogbookChange {
+        var change = self
+        change.garage = before == after ? nil : Pair(before: before, after: after)
+        return change
     }
 }
 
@@ -104,19 +119,85 @@ extension Logbook {
 
     /// Writes the `after` side of the change: each session and day as it was then, with its own
     /// modification date, and taken out where it did not exist.
-    public func apply(_ change: LogbookChange, defaults: UserDefaults = .standard) throws {
+    ///
+    /// An attribute mapping is the exception: a row is written only where the change is what last wrote
+    /// it. Mappings have an Undo of their own (`LogbookMappingUndo`), so one made since may still be there
+    /// when an edit from before it is taken back (#932).
+    ///
+    /// Returns the change with the garage as it was found and left: what the step that takes this one back
+    /// is made of.
+    @discardableResult
+    public func apply(_ change: LogbookChange, defaults: UserDefaults = .standard) throws -> LogbookChange {
+        var change = change
         for (id, pair) in change.entries {
-            if let entry = pair.after { try save(entry, keepingModified: true) } else { try remove(id: id) }
+            if var entry = pair.after {
+                if let now = self.entry(id: id) {
+                    entry.ownMapping = now.ownMapping.changing(
+                        pair.before?.ownMapping ?? AttributeMappingTable(), to: entry.ownMapping)
+                }
+                try save(entry, keepingModified: true)
+            } else {
+                try remove(id: id)
+            }
         }
         for (id, pair) in change.days {
             if let day = pair.after { try saveDay(day, keepingModified: true) } else { try removeDay(id: id) }
         }
-        if let garage = change.garage { try saveCars(garage.after ?? []) }
+        if let garage = change.garage {
+            let now = cars()
+            let cars = Self.garage(now, changing: garage, renaming: change.renaming)
+            try saveCars(cars)
+            change = change.made(from: now, to: cars)
+        }
         if !change.allSessionsMapping.isEmpty {
             AttributeMappingTable.inSettings(defaults)
                 .setting(change.allSessionsMapping.mapValues { $0.after ?? AttributeMapping() })
                 .keepInSettings(defaults)
         }
+        return change
+    }
+}
+
+extension Logbook {
+    /// The garage `now` with the change made to it: as it was then, but for the mappings written since,
+    /// on a car it has or on one that has come in.
+    private static func garage(
+        _ now: [Car], changing pair: LogbookChange.Pair<[Car]>, renaming: Garage.Renaming?
+    ) -> [Car] {
+        let (before, after) = (pair.before ?? [], pair.after ?? [])
+        func own(_ id: UUID) -> AttributeMappingTable {
+            before.first { $0.id == id }?.attributeMappings ?? AttributeMappingTable()
+        }
+        var cars = after
+        for (index, car) in after.enumerated() {
+            guard let current = now.first(where: { $0.id == car.id }) ?? Garage.car(named: car.name, in: now)
+            else { continue }
+            cars[index].attributeMappings = current.attributeMappings.changing(own(car.id), to: car.attributeMappings)
+        }
+        // Two cars made one again: with what each has now, as when the driver did it (`renameCar`).
+        var madeOne: UUID?
+        if let renaming, renaming.madeOne, !renaming.isTakenBack,
+            let source = Garage.car(named: renaming.old, in: now),
+            let target = cars.firstIndex(where: { Garage.same($0.name, renaming.new) })
+        {
+            let own = Garage.car(named: renaming.new, in: now)?.attributeMappings ?? AttributeMappingTable()
+            cars[target].attributeMappings = own.filled(from: source.attributeMappings)
+            madeOne = source.id
+        }
+        cars += now.filter { car in
+            car.id != madeOne && car.attributeMappings != own(car.id) && !after.contains { $0.id == car.id }
+                && Garage.car(named: car.name, in: after) == nil
+        }
+        return cars
+    }
+}
+
+extension AttributeMappingTable {
+    /// This table with the rows that differ between `old` and `new` made `new`'s, where they still are
+    /// `old`'s; the rest are somebody else's and stay.
+    func changing(_ old: AttributeMappingTable, to new: AttributeMappingTable) -> AttributeMappingTable {
+        let changed = Set(old.rows.keys).union(new.rows.keys).filter { old[$0] != new[$0] && self[$0] == old[$0] }
+        return setting(Dictionary(uniqueKeysWithValues: changed.map { ($0, new[$0]) }))
     }
 }
 

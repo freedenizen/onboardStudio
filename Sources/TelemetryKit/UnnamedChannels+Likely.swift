@@ -137,6 +137,11 @@ extension UnnamedChannels {
         /// By attribute, then by column: "goes with the car slowing closely · at rest 81% of the
         /// time moving". An accelerometer's axes have theirs from `note(for:as:)`, not here.
         public var notes: [ChannelRole: [String: String]] = [:]
+
+        public init(columns: [ChannelRole: [String]] = [:], notes: [ChannelRole: [String: String]] = [:]) {
+            self.columns = columns
+            self.notes = notes
+        }
     }
 
     /// `likely(in:)` with the menu's words for each column, measuring each channel once.

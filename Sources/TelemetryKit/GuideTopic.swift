@@ -10,6 +10,8 @@ public enum GuideTopic: String, CaseIterable, Sendable {
     case lapTerms = "best-lap-optimal-lap-and-fastest-rolling-lap"
     /// *With Gyroflow*: **How to Install Gyroflow** in the Stabilisation inspector.
     case gyroflow = "with-gyroflow"
+    /// *Attributes: what your channels mean*: the **?** at the foot of the Attributes window (#932).
+    case attributes = "attributes-what-your-channels-mean"
     /// *Channels with no names*: the **?** above the rows of the attribute window (#755).
     case channelsWithNoNames = "channels-with-no-names"
 

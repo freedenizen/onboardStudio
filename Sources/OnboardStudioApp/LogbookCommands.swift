@@ -30,6 +30,8 @@ struct LogbookCommandContext {
     var analyse: (LogbookEntry) -> Void
     /// Line Up Clip with Data… (#929).
     var lineUp: (LogbookEntry) -> Void
+    /// Map Attributes… (#932).
+    var mapAttributes: (LogbookEntry) -> Void
     var exportTelemetry: (LogbookEntry) -> Void
     var compare: (LogbookEntry, LogbookEntry) -> Void
     var debrief: (LogbookEntry) -> Void
@@ -167,6 +169,10 @@ private struct SessionMenuItems: View {
         Button("Line Up Clip with Data…") { act { logbook?.lineUp($0) } }
             .disabled(session == nil)
         ClipLineUpMenu()
+        // ⌥⌘A, the key of Video ▸ Map Attributes…, which keeps it while no session is chosen here.
+        Button("Map Attributes…") { act { logbook?.mapAttributes($0) } }
+            .keyboardShortcut("a", modifiers: [.command, .option], when: session != nil)
+            .disabled(session == nil)
         Button("Export Telemetry…") { act { logbook?.exportTelemetry($0) } }
             .disabled(session == nil)
         Menu("Compare With") {

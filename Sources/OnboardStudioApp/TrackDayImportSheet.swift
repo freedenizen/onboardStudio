@@ -125,8 +125,14 @@ private struct TrackDayImportReport: View {
             }
         }
         List(Array(listed.enumerated()), id: \.offset) { _, report in
-            Label(report.line, systemImage: symbol(for: report))
-                .foregroundStyle(report.isAdded || report.isClip || report.isWaiting ? .primary : .secondary)
+            HStack {
+                Label(report.line, systemImage: symbol(for: report))
+                    .foregroundStyle(report.isAdded || report.isClip || report.isWaiting ? .primary : .secondary)
+                if run.phase == .done, let added = report.addedEntry {
+                    Spacer()
+                    MapAddedSessionButton(added: added)
+                }
+            }
         }
         .frame(minHeight: 180)
         .accessibilityIdentifier("trackday.report")

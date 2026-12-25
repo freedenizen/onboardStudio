@@ -216,13 +216,20 @@ Finder on 2026-11-11:
   on show, and is dimmed when the Logbook is not in front or there is no lap to name turns on.
 - **⌃⌘S — View ▸ Show/Hide Sidebar**, the system's own (`SidebarCommands`).
 
-## The attribute window (#200)
+## The Attributes window (#200, #932)
 
 Not from an editor, so not verified against one; chosen against the Mac's own conventions.
 
 - **⌥⌘A — Map Attributes…** ⌘A is Select All and ⇧⌘A is Deselect All in text and lists across
   the system, so the plain and shifted forms are taken. ⌥⌘A is unused in this app and, in the
-  Finder, is only the option-variant of Select All.
+  Finder, is only the option-variant of Select All. Two commands have it, as two have ⌃⌘C: **Session ▸
+  Map Attributes…** while the Logbook is in front with a session chosen, and **Video ▸ Map Attributes…**
+  the rest of the time. The one without the key stays enabled.
+- **Edit ▸ Attribute Row** has no keys: what a row's own menu does, for the row the keyboard is in.
+- **⌘Z** takes back what is being typed while a field has typing in it, a column or the level a state
+  counts as on at. Otherwise, at the Logbook's levels, it takes back the last mapping changed at any of
+  them and nothing else done in the Logbook, whose window has an Undo of its own; at a video's levels,
+  the video's last edit, whatever that was.
 - **⌘1 / ⌘2 — the window's two views**, as the Finder's ⌘1–⌘4 switch between its views and
   Xcode's ⌘-digits between its navigators. They exist only while the attribute window is in
   front, so they never shadow anything in the editor.

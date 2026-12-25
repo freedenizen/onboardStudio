@@ -245,13 +245,16 @@ struct OptionalNumberField: View {
     let title: String
     @Binding var value: Double?
     let placeholder: String
+    /// Told whether the field holds typing not yet written.
+    var typing: ((Bool) -> Void)?
 
     @State private var draft: Double?
     @State private var pending = false
     @FocusState private var focused: Bool
 
-    init(_ title: String, value: Binding<Double?>, placeholder: String) {
+    init(_ title: String, value: Binding<Double?>, placeholder: String, typing: ((Bool) -> Void)? = nil) {
         self.title = title
+        self.typing = typing
         _value = value
         _draft = State(initialValue: value.wrappedValue)
         self.placeholder = placeholder
@@ -269,7 +272,11 @@ struct OptionalNumberField: View {
         .onChange(of: draft) { _, new in if focused, new != value { pending = true } }
         .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
         .onChange(of: value) { _, new in if !pending { draft = new } }
-        .onDisappear(perform: commit)
+        .onChange(of: pending) { _, now in typing?(now) }
+        .onDisappear {
+            commit()
+            typing?(false)
+        }
         .onKeyPress(.escape) {
             guard pending else { return .ignored }
             draft = value

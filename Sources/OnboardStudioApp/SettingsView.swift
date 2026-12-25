@@ -73,9 +73,9 @@ struct SettingsView: View {
                 Text("Attributes")
             } footer: {
                 Text(
-                    "Set once and every later import follows: which column of your files supplies "
+                    "Set once for all sessions and all videos: which column of your files supplies "
                         + "each attribute, the unit its numbers are in, and the unit every object "
-                        + "shows it in. A video, an input or a single object can still differ."
+                        + "shows it in. A car, a session, a video or a single object can still differ."
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }

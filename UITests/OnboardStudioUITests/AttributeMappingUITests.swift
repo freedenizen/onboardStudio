@@ -65,11 +65,11 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         addFixtureData()
         openWindowOnTheFixtureInput()
 
-        chooseScope("All videos")
+        chooseScope("All Sessions")
         // The global mapping is still editable: a column can be typed even for a file that is
         // not open, which is what a mapping meant to apply to every later import needs.
         XCTAssertTrue(app.textFields["attribute.speed.source"].waitForExistence(timeout: Self.timeout))
-        chooseScope("This video")
+        chooseScope("This Video")
         XCTAssertTrue(app.popUpButtons["attribute.speed.sourceUnit"].waitForExistence(timeout: Self.timeout))
     }
 
@@ -139,9 +139,9 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         fields[0].click()
         XCTAssertTrue(hasKeyboardFocus(fields[0]), "Clicking the first field did not focus it")
         for next in fields.dropFirst().prefix(2) {
-            // Up to four stops per row: the field, its column menu and the two unit pop-ups.
+            // Up to five stops per row: the field, its column menu, the two unit pop-ups and its own menu.
             var arrived = false
-            for _ in 0..<4 where !arrived {
+            for _ in 0..<5 where !arrived {
                 app.typeKey(.tab, modifierFlags: [])
                 arrived = hasKeyboardFocus(next)
             }
