@@ -8,10 +8,10 @@ import TelemetryKit
 /// figures are read again from the session's file, so a change waits for it, with a spinner.
 struct LapCountsMenu: View {
     let lap: LogbookEntry.LapRecord
-    /// Leaves the lap out for a reason, or counts it again; `false` when the file could not be read.
-    let markLap: (Int, LapMark.Reason?) async -> Bool
-    /// Told whether the last change could be made, so the table can say when it could not.
-    var finished: (Bool) -> Void = { _ in }
+    /// Leaves the lap out for a reason, or counts it again; why not, when it could not.
+    let markLap: (Int, LapMark.Reason?) async -> LapsUnavailable?
+    /// Told why the last change could not be made, for the table to say; `nil` when it was.
+    var finished: (LapsUnavailable?) -> Void = { _ in }
 
     @State private var marking = false
 
@@ -56,9 +56,9 @@ struct LapCountsMenu: View {
     private func mark(_ reason: LapMark.Reason?) {
         marking = true
         Task {
-            let done = await markLap(lap.number, reason)
+            let why = await markLap(lap.number, reason)
             marking = false
-            finished(done)
+            finished(why)
         }
     }
 

@@ -24,14 +24,17 @@ public struct CarVersusCar: Sendable {
     public let analysis: CoachingAnalysis
     public let units: CoachingUnits
 
-    /// The two cars' best laps at a circuit, read in and compared; `nil` when either file is gone
-    /// or has no complete lap. Slow: a file read each; call it off the main thread and keep it.
+    // The two cars' best laps at a circuit, read in and compared; `nil` when either file is gone
+    // or has no complete lap. Slow: a file read each; call it off the main thread and keep it.
+    // `tracks` is for the laps of a session timed by its circuit's line (#981); the corners are the ones
+    // found on the laps, by number, whatever turns the circuit keeps.
+    // swiftlint:disable:next function_parameter_count
     public static func make(
         first: LogbookEntry, firstCar: String, second: LogbookEntry, secondCar: String,
-        through mappings: LogbookMappings, units: CoachingUnits = .metric
+        through mappings: LogbookMappings, tracks: TrackLibrary?, units: CoachingUnits = .metric
     ) -> CarVersusCar? {
-        guard let sessionA = LogbookReferences.load(first, through: mappings),
-            let sessionB = LogbookReferences.load(second, through: mappings),
+        guard let sessionA = LogbookReferences.load(first, through: mappings, tracks: tracks, namingTurns: false),
+            let sessionB = LogbookReferences.load(second, through: mappings, tracks: tracks, namingTurns: false),
             let lapA = LogbookReferences.profile(of: first, lap: first.bestLapNumber, session: sessionA),
             let lapB = LogbookReferences.profile(of: second, lap: second.bestLapNumber, session: sessionB),
             let analysis = CoachingAnalysis.analyse(

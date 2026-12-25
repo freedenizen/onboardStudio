@@ -247,7 +247,11 @@ struct Coach: AsyncParsableCommand {
                 "No logbook session matches '\(which)' at this circuit (\(candidates.count) others there). "
                     + "Use logbook:pb, logbook:last or logbook:<yyyy-mm-dd>.")
         }
-        guard let other = LogbookReferences.load(entry, through: logbook.mappings()),
+        // With the circuits that ship with the app, as the app reads it: one of their lines may time it.
+        let tracks = TrackLibrary(builtIn: TrackLibrary.bundled)
+        let read = LogbookReferences.load(entry, through: logbook.mappings(), tracks: tracks)
+        if LapsUnavailable(entry, readAs: read) == .notTimed { throw ValidationError(LapsUnavailable.notTimed.words) }
+        guard let other = read,
             let profile = LogbookReferences.profile(of: entry, lap: nil, session: other)
         else { throw ValidationError("The logbook session's file could not be read: \(entry.file.path)") }
         return (profile, LogbookReferences.phrase(for: entry, lap: nil))

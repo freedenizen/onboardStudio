@@ -29,8 +29,17 @@ extension LogbookModel {
     /// now (#907) — read without them, or before Name Turns… changed them — so the sentence uses
     /// the circuit's turns and names. Each is tried once a run for each set of turns: naming them
     /// again tries it again.
+    ///
+    /// And the figures and the corners not read because no line timed the session's laps (#981), once it has
+    /// another.
     func readFiguresAgain() {
         let tracks = TrackLibrary.app
+        let corners = takeChanged(&cornerLines)
+        if !corners.isEmpty { Task { await readCorners(of: Array(corners)) } }
+        for id in takeChanged(&figureLines) {
+            figuresAttempted.remove(id)
+            turnsAttempted[id] = nil
+        }
         let renamed = LogbookReferences.gripNamingOtherTurns(in: entries, tracks: tracks)
             .filter { id, turns in turnsAttempted[id] != turns }
         // One waiting to be read for its mapping (#931) comes right with it: not read twice.
@@ -47,8 +56,18 @@ extension LogbookModel {
                     LogbookReferences.readFiguresAgain(of: &entry, through: mappings, tracks: tracks)
                 }
                 if written.outcome == .read { wasRead = true }
+                // Still due, whether or not anything was read: its laps were not there to read them from.
+                let isStillDue = await Task.detached(priority: .utility) {
+                    written.entry.map { LogbookReferences.figuresAreDue(of: $0, in: tracks) } ?? false
+                }.value
+                figureLines.note(isStillDue ? written.lines : nil, for: id)
             }
-            if wasRead { reload() }
+            if wasRead {
+                reload()
+            } else if !figureLines.sessions.isDisjoint(with: due) {
+                // A line saved since one was read has been heard of already, before it was noted.
+                readFiguresAgain()
+            }
         }
     }
 
@@ -56,10 +75,12 @@ extension LogbookModel {
     /// moved, so the plans are read again and so is the grip of each session whose Grip row named
     /// its corners by the turns as they were.
     func trackDefinitionsChanged() {
-        guard hasLoaded else { return }
+        guard hasLoaded else { return dropReadings() }
         reloadPlans()
         // A line put back may find the laps whose figures were left behind (#931).
         readForMappings()
         readFiguresAgain()
+        // Or the laps some edges could not be measured from (#981).
+        if !edgesWithoutLaps.isEmpty { measureNewEdges() }
     }
 }

@@ -97,14 +97,14 @@ enum CoachingTracks {
 
     /// A lap of a Logbook session, read as the input it is compared with is (#921): through its own
     /// session's chain when that input follows the Logbook's mapping (#933), and with none, as every video
-    /// drew it before, when it does not.
+    /// drew it before, when it does not. Without its circuit's line either way (#981).
     private static func logbookLap(
         _ number: Int?, of entryID: UUID, for input: Input, as reading: LogbookLapReading?
     ) -> (entry: LogbookEntry, profile: LapProfile)? {
         let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
         let numbered = input.dataSettings?.legacyNumberedChannels ?? false
         guard let entry = logbook.entry(id: entryID),
-            let other = LogbookReferences.load(
+            let other = LogbookReferences.loadForVideo(
                 entry, mapping: reading?.mapping ?? AttributeMappingTable(), numberedChannels: numbered),
             let profile = LogbookReferences.profile(of: entry, lap: number, session: other)
         else { return nil }

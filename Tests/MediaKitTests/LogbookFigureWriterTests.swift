@@ -93,7 +93,8 @@ extension LogbookMappingReadingTests {
         // Read Laps Again on the same session, landing while its corners are read.
         let written = await writer().write(id, keepingModified: false) { figures, mappings, tracks in
             once {
-                guard var entry = logbook.entry(id: id), let session = LogbookReferences.load(entry, through: mappings)
+                guard var entry = logbook.entry(id: id),
+                    let session = LogbookReferences.load(entry, through: mappings, tracks: nil)
                 else { return }
                 entry.readLaps(of: session)
                 try? logbook.save(entry)
@@ -167,10 +168,10 @@ extension LogbookMappingReadingTests {
             (entry, mapping)
         } read: { entry, asked in
             reads += 1
-            let read = LogbookReferences.load(entry, mapping: asked)
+            let read = LogbookReferences.load(entry, mapping: asked, tracks: nil)
             // Changed while the file was being read.
             mapping = Self.kilometres
-            return read
+            return (read, nil)
         }
         #expect(reads == 2 && session?.mappingKey == Self.kilometres.readingKey)
     }
@@ -187,7 +188,7 @@ extension LogbookMappingReadingTests {
         var options = SessionBuilder.Options()
         options.read(through: mapping)
         let read = try FormatDetector.importSession(at: url, options: options)
-        let same = LogbookReferences.load(entry, mapping: mapping)
+        let same = LogbookReferences.load(entry, mapping: mapping, tracks: nil)
         #expect(read[.speed]?.maxValue == same?[.speed]?.maxValue)
         // Another logger's file kept with the session is not the session's own.
         let ecu = try copy("ecu.csv")
@@ -206,7 +207,7 @@ extension LogbookMappingReadingTests {
     @Test func aClipStaysWhereItIsOnItsSession() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let entry = try entered()
-        let plain = try #require(LogbookReferences.load(entry, mapping: .init()))
+        let plain = try #require(LogbookReferences.load(entry, mapping: .init(), tracks: nil))
         // Another unit, turned round, and read from another column altogether.
         let tables = [
             Self.metres, AttributeMappingTable([Self.speed: AttributeMapping(reversed: true)]),
@@ -217,7 +218,7 @@ extension LogbookMappingReadingTests {
         #expect(clip.needsLineUp(inSession: entry.id, plain))
         clip.lineUp = .init(sessionID: entry.id, sessionTime: 12.5, origin: .soundAndMovement)
         for table in tables {
-            let mapped = try #require(LogbookReferences.load(entry, mapping: table))
+            let mapped = try #require(LogbookReferences.load(entry, mapping: table, tracks: nil))
             #expect(
                 mapped.timeRange == plain.timeRange && mapped.epoch(forSessionTime: 1) == plain.epoch(forSessionTime: 1)
             )
@@ -238,9 +239,9 @@ extension LogbookMappingReadingTests {
     @Test func aLapIsLeftOutOfASessionWhosePositionIsReadFromElsewhere() throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var entry = try entered()
-        let plain = try #require(LogbookReferences.load(entry, mapping: .init()))
+        let plain = try #require(LogbookReferences.load(entry, mapping: .init(), tracks: nil))
         let table = AttributeMappingTable([ChannelRole.latitude.identifier: AttributeMapping(source: "Lap")])
-        let session = try #require(LogbookReferences.load(entry, mapping: table))
+        let session = try #require(LogbookReferences.load(entry, mapping: table, tracks: nil))
         #expect(session[.latitude]?.values != plain[.latitude]?.values)
         let before = entry.laps
         let number = try #require(entry.bestLapNumber)

@@ -46,10 +46,10 @@ public enum EdgeMeasurementPlan {
         /// What tells one measuring from another: the configuration, the photo and every session with a say.
         public var attempt: String { "\(key)|\(picture)|\(sessions.identity)" }
 
-        /// What to remember when there are no edges for `refusal`; `nil` when a file could not be read, so that it is
-        /// tried again when it can.
+        /// What to remember when there are no edges for `refusal`; `nil` when a file could not be read, or was
+        /// without the laps the Logbook lists (#981), so that it is tried again when it can.
         public func note(of refusal: EdgeMeasurement.Refusal, from reading: EdgeMeasurement.Reading) -> EdgeNote? {
-            guard reading.isWhole else { return nil }
+            guard reading.isWhole, reading.hasAllLaps else { return nil }
             return EdgeNote(session: sessions.newest.id, picture: picture, refusal: refusal)
         }
     }

@@ -5,6 +5,12 @@ import TelemetryKit
 
 // MARK: - Circuits' edges, measured from their aerial photos (#918)
 
+/// The laps edges are measured from are those of these sessions, timed by these lines (#981).
+struct EdgeLapsKey: Equatable {
+    let sessions: EdgeMeasurementPlan.Sessions
+    let lines: [UUID: LapLines]
+}
+
 extension LogbookModel {
     /// After every reload, and whenever a circuit's photo has come: the edges of each configuration that has a
     /// photo, a timed session and no edges yet are measured, one after another and off the main thread.
@@ -29,7 +35,16 @@ extension LogbookModel {
     /// The next to measure: not one tried in this run, whose photo could not be read or whose edges could
     /// not be written, and not the one somebody is looking at in Track Edges….
     private func nextEdges() -> EdgeMeasurementPlan.Due? {
-        edgesDue().first { !edgesAttempted.contains($0.attempt) && trackEdges?.key != $0.key }
+        edgesDue().first { due in
+            guard trackEdges?.key != due.key else { return false }
+            guard edgesAttempted.contains(due.attempt) else { return true }
+            return edgesWithoutLaps[due.attempt].map { $0 != Self.lapLines(of: due.sessions) } ?? false
+        }
+    }
+
+    /// The lines that may time the laps of `sessions` now (#981).
+    private static func lapLines(of sessions: EdgeMeasurementPlan.Sessions) -> [UUID: LapLines] {
+        LogbookReferences.lapLines(for: [sessions.reference] + sessions.others, in: .app)
     }
 
     private func edgesDue() -> [EdgeMeasurementPlan.Due] {
@@ -49,7 +64,10 @@ extension LogbookModel {
     /// False when the file of the session to measure along could not be read, so that nothing was measured.
     @discardableResult private func measure(_ due: EdgeMeasurementPlan.Due) async -> Bool {
         let (tracks, store) = (TrackLibrary.app, AerialPhotoStore.app)
+        // As they are before the files are read, so a line saved meanwhile has it tried again.
+        let lines = Self.lapLines(of: due.sessions)
         let reading = await edgeLaps(of: due.sessions, priority: .utility)
+        edgesWithoutLaps[due.attempt] = reading.hasAllLaps ? nil : lines
         guard let laps = reading.laps else { return false }
         let found = await Task.detached(priority: .utility) { () -> Result<TrackEdges, EdgeMeasurement.Refusal>? in
             guard let photo = store.photo(for: due.circuit.id) else { return nil }
@@ -78,9 +96,14 @@ extension LogbookModel {
     {
         let ids = Set(([sessions.reference] + sessions.others).map(\.id))
         while true {
-            if let reading = edgeLaps[sessions] { return reading }
+            let key = EdgeLapsKey(sessions: sessions, lines: Self.lapLines(of: sessions))
+            if let reading = edgeLaps[key] { return reading }
             let asked = readingKeys(of: ids)
-            let (tracks, held) = (TrackLibrary.app, self.sessions.filter { ids.contains($0.key) })
+            let tracks = TrackLibrary.app
+            // Not one held without its laps from before a line was another.
+            let held = self.sessions.filter { id, _ in
+                ids.contains(id) && (sessionLines[id].map { $0 == key.lines[id] } ?? true)
+            }
             let mappings = mappings
             let read = await Task.detached(priority: priority) {
                 EdgeMeasurement.Laps.read(sessions) {
@@ -89,7 +112,9 @@ extension LogbookModel {
             }.value
             // Another mapping came into force while the files were read (#931): read again.
             guard asked == readingKeys(of: ids) else { continue }
-            if read.isWhole { edgeLaps.keepOnly(read, for: sessions, from: ids) }
+            // Or a line was saved that may time the laps that were missing.
+            guard read.hasAllLaps || key.lines == Self.lapLines(of: sessions) else { continue }
+            if read.isWhole { edgeLaps.keepOnly(read, for: key, from: ids) }
             return read
         }
     }

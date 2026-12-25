@@ -275,11 +275,11 @@ next reload (`LogbookModel.readForMappings`):
 - the top speed, the distance, the GPS and performance runs; and with the laps their sectors and speeds, the optimal
   and rolling laps, the grip and the best lap's corners. **Never the laps' numbers and times, nor the best lap**: they
   are the file's, and videos draw them (`{pb}`).
-- a session with no laps in its file, timed by its circuit's line, is read with that line. **When the line has moved
-  or gone since, the laps are not found in the file again**: the top speed, the distance and the GPS are then the new
-  mapping's, while the laps' sectors and speeds, the optimal and rolling laps, the grip and the corners go on showing
-  what the mapping before gave. `lapFiguresBehind` on the entry says so: which mapping they are from, and the line the
-  laps were last looked for with. They are read once the line is another one, or the mapping they are from is in force
+- a session with no laps in its file, timed by its circuit's line, is read with that line (#981, below). **When the
+  line has moved or gone since, the laps are not found in the file again**: the top speed, the distance and the GPS are
+  then the new mapping's, while the laps' sectors and speeds, the optimal and rolling laps, the grip and the corners go on showing
+  what the mapping before gave. `lapFiguresBehind` on the entry says so: which mapping they are from, and the lines the
+  laps were last looked for with. They are read once a line is another one, or the mapping they are from is in force
   again, and not tried again at every launch before that;
 - a session entered from a video has the figures the video read, through the video's chain, and is due like any other
   when the Logbook's is another: entering it does not read the file a second time while the window waits;
@@ -293,7 +293,7 @@ next reload (`LogbookModel.readForMappings`):
 `LogbookMappingReader` does this. Everything the app reads from a session's file **in the background** — for a mapping,
 for a correction of an earlier build's figures or laps, for turns renamed, corners and sectors a session does not have yet — is
 written by one `LogbookFigureWriter`: when the file has been read, the entry is written only if the mapping in force,
-the circuit's turns and line and the entry's own figures are what they were when the reading began. Otherwise the
+the circuit's turns and lines and the entry's own figures are what they were when the reading began. Otherwise the
 file is read again, so no reading replaces a newer one; what the driver edited meanwhile is kept either way.
 
 **What is made again.** `LogbookReadings` remembers the mapping in force for every session, read into memory or not, and
@@ -301,6 +301,37 @@ gives the sessions a change reaches. For exactly those, the sessions held in mem
 edges are measured from are forgotten (`MadeFromSessions`), and an open Coaching, Analysis or Replay window reads
 again. Whoever is waiting for a session when its mapping changes is given it by the new one
 (`LogbookReferences.readCurrent`).
+
+## A session timed by its circuit's line (#981)
+
+A phone's log or a clip with no laps of its own is timed by the circuit's start/finish line when it is added
+(above). The entry keeps the laps and not the line, so **every reading of the file for the Logbook is given the
+track library**: `LogbookReferences.load(_:mapping:tracks:)` has no default for `tracks`, and only what needs no
+laps passes `nil` (a session's performance runs). When the entry lists
+laps and the file has none (`LogbookEntry.listsLaps(missingFrom:)`), the file is read a second time with the line.
+
+- **Which line**: `lapLines(for:in:)`, the circuit's and then the configuration's, the first that times the laps as
+  the entry has them (`timesLapsAlike`), one that leaves the same laps complete before one that does not
+  (`LogbookEntry.timed(by:reading:)`). It is the circuit's that times a file as it is
+  added, before its configuration is known. Two lines close together can both pass, and the one that timed the
+  laps gives the corners and sectors they came with. The entry does not say which it was; that is #934's.
+- **When neither does**, the line having moved or gone: the session comes without laps, never with others than the
+  Logbook shows. Nothing that belongs to laps is then written, nor marked as read: the corners after Name Turns…,
+  the grip, the laps' sectors and speeds stay as they were (`readCorners`, `readFiguresAgain`, `readWhatIsMissing`,
+  `readLapsAgain`). The top speed, the distance and the GPS, which belong to none, are read. Coaching, Analysis and
+  Replay say why there are no laps where they say a file could not be read, and so does the lap table when a lap
+  cannot be left out (`LapsUnavailable`).
+- **When the lines are others**, one saved or the session given another configuration, what was given up is taken up
+  again: a session held in memory without its laps and the windows that show it, the corners and figures not read,
+  the laps edges are measured from. `LapLinesTried` remembers the lines each was looked for with, so nothing is
+  read again while they are the same; and whoever asks for a session held in memory with its laps is given it
+  without a definition being looked up. A line saved
+  while the file is being read has it read again before anybody is given it (`readCurrent`). Edges that could not
+  be measured for want of laps leave no `EdgeNote`, which would keep them from being tried again.
+- **Videos are left as they were.** One read against a lap of such a session, or against it as the personal best,
+  has never had its laps and draws without them (`loadForVideo`, `LogbookDerived.make`): with them, a saved video
+  would change. That goes for one whose data follows the Logbook's mapping too: it has the session's mapping and
+  not the line. Whether new videos have the laps is #933's.
 
 ## Conditions and notes (#348)
 
@@ -668,6 +699,7 @@ and returns `CarGripLimit`: the median and the best envelope each way and the ca
 (`PersonalBests.best(…, car:)`), reads both files in, and runs the two-session coaching analysis
 with the first car's best lap against the second's — the same by-position reading as two drivers'
 laps, the reference phrased as "the GR86's best lap" so the existing notes already name the car.
+The corners are those found on the laps, by number, and not the circuit's own turns and names.
 `sentences` turns each `CornerComparison` into one line (who is quicker, by how much, and where
 the difference is: brake point, apex speed, exit speed, thresholds as the notes use);
 `speedTraces` thins both profiles' speed channels for a chart. `CarVersusCarSection` sits at the
