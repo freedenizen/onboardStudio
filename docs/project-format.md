@@ -143,6 +143,12 @@ resolves to the old values.
   `logbookClip` taken away, should there be one, and keeps its `sync` to the last digit. A build
   before this one does not open a project at schema 19, so it cannot change a sync and save it
   beside a link it knows nothing of.
+- **Schema 20 (#933).** A data file can follow the Logbook's attribute mapping for its session
+  (`logbookMapping`, below). Before, every data file was read through its own mapping, then the video's,
+  then the one in Settings, whatever the Logbook had for the session or its car. No data file of a project
+  at schema 19 or earlier follows: each has `logbookMapping` taken away, should there be one, and keeps
+  the chain it had. A `logbookEntryID`, which such a file may well have, does not say that it follows, so
+  a mapping given to its car later never reaches it.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and
@@ -370,6 +376,7 @@ Data input settings (all optional):
 | `turnsSetByHand` | `true` when `turnNames` are the circuit's turns as the driver set them in **Name Turns…** (#794), by adding a turn the laps did not find or moving one: every lap is then measured at those turns and at nothing else — each placed where the lap passes within 40 m of its apex, with its entry and exit as far either side as its `trace` reaches — and a corner the lap's curvature finds is not a turn unless it is on the list. Copied from the circuit's `.onboardtrack`, which keeps the same field, when the circuit's definition is applied to a file. Absent or `false`: the corners are found on the laps and the names only name them, as in every file saved before. Opening a project never reads the circuit's definition again, so a project saved before the circuit's turns were set keeps its own; when the circuit's `turnNames`, `turnsSetByHand` or `cornerLabels` differ from the input's, the track map's inspector offers **Use the Circuit's Turns**, an undoable edit that copies all three. No schema step is needed for this: `false` is what every earlier file meant, and nothing new is applied on open |
 | `trackEdges` | The circuit's measured edges as the project copied them (#918), for a track map drawn as a road (`showRoad`): `{ "left": [ … ], "right": [ … ], … }`, the same `edges` as in the circuit's `.onboardtrack` ([tracks-and-sectors.md](tracks-and-sectors.md)). Copied when a data file is added at a circuit that has them (not a camera's own telemetry, which takes nothing of its circuit when it is added and is offered them), when another circuit or configuration is chosen, from an imported track definition that has edges, and by **Use the Circuit's Edges**. An import without edges, or choosing the circuit the file is at, leaves the copy as it is. Not drawn while the file is timed in runs (`runFinishLine`); never read from the track library when a project is opened or rendered, so the project draws the same road on another Mac and in `onboard render`. When the library's are at other places, or are sure of other stretches, the inspector offers them. Absent is none, and damaged edges are read as none: the map then draws its line. Schema 18 leaves it out of every project saved before |
 | `configuration` | Which of the circuit's configurations the file drove (#549): `"Club Course"`. Absent for the circuit's usual layout, which is every file added before configurations existed. It says which of the circuit's `.onboardtrack` definitions belong to the file — saved under `<circuitID>|<configuration>` beside the circuit's own, which also gain a `configuration` field — and is set when a file is added (matched from where its turns are, against each configuration's `turnNames`) or by the driver. Changing it is an edit, so never applied on open |
+| `logbookMapping` | an attribute mapping table (optional, #933): the file's copy of the Logbook's mapping for the session in `logbookEntryID`, and all the input is read with. See [Following the Logbook](#following-the-logbook). Absent for an input with a chain of its own, which is every one in a project saved before schema 20 |
 
 Video input settings (all optional; older files decode as neutral):
 
@@ -390,7 +397,7 @@ Video input settings (all optional; older files decode as neutral):
 
 ### Following the Logbook
 
-Where a session sits in a clip is the Logbook's (the session's own second at the recording's first
+**The line-up.** Where a session sits in a clip is the Logbook's (the session's own second at the recording's first
 frame); where the clip sits on the timeline, its head trim and its `playSpeed` are the project's. A
 clip with a `logbookClip` keeps the two apart, and its session's data — the data inputs whose
 `logbookEntryID` is the link's `sessionID` — has no line-up of its own: it goes where its clips put
@@ -413,6 +420,27 @@ On opening, and when the Logbook's line-up changes, it writes the new `sync` of 
 marks the document edited only when one of them, or a link, changed since it was saved. **Stop Following the Logbook** takes the
 session's links away and leaves every `sync` as it is.
 
+**The attribute mapping.** What a session's columns mean is the Logbook's too: a mapping of the session's
+own, then its car's, then the one for all sessions (`docs/logbook.md`, *Attribute mappings*). A data input
+with a `logbookMapping` follows it. The table is the file's copy of that whole chain as it is in force for the
+session in `logbookEntryID`, made one, in the shape of [`attributeMappings`](#attribute-mappings) — columns,
+units, signs, display units and thresholds — and it is all the input is read and shown with: not its own
+`attributeMappings`, not the project's, and not the mapping in this Mac's Settings. So the command line, and a
+Mac without that Logbook or with another mapping in its Settings, draw what was saved. It is kept by input, so
+a video of two sessions in two cars reads each through its own car's.
+
+- An **empty** table follows a session with nothing mapped. **Absent** is an input with a chain of its own,
+  which is every one saved before schema 20, and every file that is no session of the Logbook.
+- A damaged table is an error, not an absent one: read as absent it would let this Mac's Settings in.
+- `roleOverrides` and `unitOverrides` win over it, as they do over any table.
+- What such an input draws of *another* session of the Logbook, a personal best or a coaching reference, is
+  read from the Logbook when the video is compiled, through that session's own chain. An input with a chain of
+  its own reads it with no mapping, as before. The command line has no Settings of the app's, so there the
+  level for all sessions is missing from another session's lap, though not from the input's own data.
+
+This version reads and draws a `logbookMapping` and never writes one: the editor does not make an input follow
+the Logbook's mapping yet, nor refresh the copy.
+
 Containers macOS cannot open (MTS/M2TS, MKV, some AVI) are converted with `ffmpeg` if it is
 installed (`brew install ffmpeg`, or set `ONBOARD_FFMPEG`); the converted copy lives in
 `~/Library/Caches/OnboardStudio/remux` and the project keeps the original path.
@@ -425,8 +453,9 @@ Attributes are the app's own vocabulary for what a value means — `speed`, `bra
 `absActive` — and never the source's name for a channel. `canbus:…`, `obd:…` and `aux:…` carry the
 logger's own name, so they are what an attribute is mapped **to**, never a key here.
 
-The Logbook has a chain of its own for the sessions it reads (`docs/logbook.md`, *Attribute mappings*), which is not
-this one and reaches no video.
+The Logbook has a chain of its own for the sessions it reads (`docs/logbook.md`, *Attribute mappings*). It reaches
+a data input only as the copy in its `logbookMapping` ([Following the Logbook](#following-the-logbook)), and
+then stands in place of the one below.
 
 The same table appears in three places, each deviating from the one above it: app preferences
 (`attributeMappings`, JSON text), `settings.attributeMappings` on the project, and
