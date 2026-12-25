@@ -6,9 +6,28 @@ import TelemetryKit
 /// against the project's coaching reference, or the session's best lap when the project has not
 /// chosen one; a reference from another input is read across sessions.
 enum CoachingTracks {
+    /// How the Logbook's lap an input is read against is read, for the input that follows the Logbook's
+    /// mapping (#933); empty when the reference is not from the Logbook.
+    static func readings(
+        for project: Project, allSessions: AttributeMappingTable
+    ) -> [InputID: LogbookLapReading] {
+        guard let settings = project.coaching, case .logbook(let entryID, _) = settings.reference,
+            let input = project.input(settings.dataInputID), input.dataSettings?.logbookMapping != nil
+        else { return [:] }
+        let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
+        guard let entry = logbook.entry(id: entryID),
+            let reading = LogbookLapReading(of: entry, for: input, in: logbook, allSessions: allSessions)
+        else { return [:] }
+        return [input.id: reading]
+    }
+
+    /// `readings` is what `readings(for:allSessions:)` gives for the same project; without it, that is
+    /// asked for with the mapping in Settings.
     static func make(
-        for project: Project, sessions: [InputID: TelemetrySession], previous: ProjectCompiler.LoadedProject?
+        for project: Project, sessions: [InputID: TelemetrySession],
+        readings given: [InputID: LogbookLapReading]? = nil, previous: ProjectCompiler.LoadedProject?
     ) -> [InputID: CoachingTrack] {
+        let readings = given ?? readings(for: project, allSessions: .inSettings())
         var tracks: [InputID: CoachingTrack] = [:]
         let settings = project.coaching
         // The notes are written in the app's speed unit: mph gives mph and feet, the rest km/h
@@ -21,8 +40,10 @@ enum CoachingTracks {
         for input in project.dataInputs {
             guard let session = sessions[input.id] else { continue }
             // Reuse when nothing it was read from changed: the inputs, their sessions and the
-            // chosen reference. A session object is replaced on re-import, so identity is enough.
+            // chosen reference, with the mapping it is read through. A session object is replaced on
+            // re-import, so identity is enough.
             if let previous, previous.project.coaching == settings, previous.project.inputs == project.inputs,
+                previous.coachingReadings[input.id] == readings[input.id],
                 let cached = previous.coaching[input.id], previous.sessions[input.id]?.laps == session.laps,
                 previous.sessions[input.id]?.duration == session.duration
             {
@@ -58,7 +79,8 @@ enum CoachingTracks {
                     session: session, reference: profile, referencePhrase: "\(otherInput.label) lap \(number)",
                     sameSession: false, units: units, options: options)
             case .logbook(let entryID, let number):
-                guard let (entry, profile) = logbookLap(number, of: entryID, for: input) else {
+                guard let (entry, profile) = logbookLap(number, of: entryID, for: input, as: readings[input.id])
+                else {
                     track = CoachingTrack.make(
                         session: session, reference: .sessionBest, phrase: bestPhrase, units: units)
                     break
@@ -73,16 +95,17 @@ enum CoachingTracks {
         return tracks
     }
 
-    /// A lap of a Logbook session, read as the input it is compared with is (#921), and without the
-    /// Logbook's attribute mapping, as every video has drawn it: one chain for both is #933.
+    /// A lap of a Logbook session, read as the input it is compared with is (#921): through its own
+    /// session's chain when that input follows the Logbook's mapping (#933), and with none, as every video
+    /// drew it before, when it does not.
     private static func logbookLap(
-        _ number: Int?, of entryID: UUID, for input: Input
+        _ number: Int?, of entryID: UUID, for input: Input, as reading: LogbookLapReading?
     ) -> (entry: LogbookEntry, profile: LapProfile)? {
         let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
         let numbered = input.dataSettings?.legacyNumberedChannels ?? false
         guard let entry = logbook.entry(id: entryID),
             let other = LogbookReferences.load(
-                entry, mapping: AttributeMappingTable(), numberedChannels: numbered),
+                entry, mapping: reading?.mapping ?? AttributeMappingTable(), numberedChannels: numbered),
             let profile = LogbookReferences.profile(of: entry, lap: number, session: other)
         else { return nil }
         return (entry, profile)

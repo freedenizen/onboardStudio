@@ -45,6 +45,10 @@ public enum ProjectCompiler {
         /// against it (#351); and the logbook's text keys for the project's details.
         public var personalBests: [InputID: LapProfile] = [:]
         public var derivedDetails: [String: String] = [:]
+        /// How the laps above that come from the Logbook were read, for the inputs that follow its
+        /// attribute mapping (#933): the coaching reference and the personal best of each.
+        var coachingReadings: [InputID: LogbookLapReading] = [:]
+        var personalBestReadings: [InputID: LogbookLapReading] = [:]
         /// What was measured of each session's channels, once, when it was loaded (#973). Read it
         /// through `channelSummaries`, which knows whether it is still about the session.
         var measuredChannels: [InputID: ChannelMeasurement] = [:]
@@ -148,13 +152,15 @@ public enum ProjectCompiler {
             }
         }
         if project.needsCoaching {
-            loaded.coaching = CoachingTracks.make(for: project, sessions: loaded.sessions, previous: previous)
+            loaded.coachingReadings = CoachingTracks.readings(for: project, allSessions: global)
+            loaded.coaching = CoachingTracks.make(
+                for: project, sessions: loaded.sessions, readings: loaded.coachingReadings, previous: previous)
         }
         if project.usesLogbookKeys || project.needsPersonalBest {
             let derived = LogbookDerived.make(
-                for: project, sessions: loaded.sessions, location: location,
-                logbook: Logbook(directory: effectiveLogbookDirectory), previous: previous)
+                for: loaded, logbook: Logbook(directory: effectiveLogbookDirectory), previous: previous)
             loaded.derivedDetails = derived.details
+            loaded.personalBestReadings = derived.readings
             loaded.personalBests = derived.personalBests
         }
         return loaded
@@ -173,26 +179,33 @@ public enum ProjectCompiler {
     }
 
     /// Whether what `previous` loaded for `input` is still right: nothing that shaped it changed.
-    /// The project's attribute mapping shapes a session and does not live on the input, so it is
-    /// compared too — without it, correcting a project mapping left every imported session reading
-    /// its old columns and units. The global mapping likewise: a mapping made for all projects left
-    /// an open project reading its old columns until it was reopened (#214).
+    /// A data input's attribute mapping shapes its session and need not live on the input: the project's
+    /// is compared too — without it, correcting a project mapping left every imported session reading
+    /// its old columns and units — and the global one, without which a mapping made for all projects left
+    /// an open project reading its old columns until it was reopened (#214). They are compared as the
+    /// chain in force, by what it reads: the unit a value is shown in reads no file again (#933).
     static func isUnchanged(
         _ input: Input, in project: Project, since previous: LoadedProject?, global: AttributeMappingTable
     ) -> Bool {
-        guard let previous, let before = previous.project.input(input.id) else { return false }
-        return before.source == input.source && readsTheSame(before.kind, input.kind)
-            && previous.problems[input.id] == nil
-            && previous.project.settings.attributeMappings == project.settings.attributeMappings
-            && previous.globalAttributeMappings == global
+        guard let previous, let before = previous.project.input(input.id), before.source == input.source,
+            previous.problems[input.id] == nil
+        else { return false }
+        guard case .data(let old) = before.kind, case .data(let new) = input.kind else {
+            return before.kind == input.kind
+        }
+        let was = attributeMappings(for: old, in: previous.project, global: previous.globalAttributeMappings)
+        let now = attributeMappings(for: new, in: project, global: global)
+        return readsTheSame(old, new) && was.folded.readingKey == now.folded.readingKey
     }
 
-    /// Whether two settings read a file into the same session. The circuit's edges (#918) are drawn and not
-    /// read, so taking them reads no file again.
-    private static func readsTheSame(_ before: InputKind, _ now: InputKind) -> Bool {
-        guard case .data(var old) = before, case .data(let new) = now else { return before == now }
-        old.trackEdges = new.trackEdges
-        return old == new
+    /// Whether two settings read a file into the same session, their attribute mappings aside. The circuit's
+    /// edges (#918) are drawn and not read, so taking them reads no file again.
+    private static func readsTheSame(_ before: DataInputSettings, _ now: DataInputSettings) -> Bool {
+        var old = before
+        old.trackEdges = now.trackEdges
+        old.attributeMappings = now.attributeMappings
+        old.logbookMapping = now.logbookMapping
+        return old == now
     }
 
     static func loadClips(_ clips: [VideoClip], location: ProjectLocation) async throws -> LoadedClips {

@@ -1,0 +1,32 @@
+import Foundation
+import ProjectModel
+
+/// Which session of the Logbook a lap drawn in a video was read from, and through which attribute mapping
+/// (#933). Kept beside the lap, so a compile knows when the one it has is no longer the one it would read:
+/// the mapping is the Logbook's, and nothing in the video changes with it.
+///
+/// Only a data input that follows the Logbook's mapping has one. A lap set against any other is read with no
+/// mapping, as every video drew it before schema 20, and `nil` stands for that.
+struct LogbookLapReading: Hashable, Sendable {
+    var entryID: UUID
+    /// The chain in force for the session, its own car's included, which need not be the video's.
+    var mapping: AttributeMappingTable
+
+    init?(
+        of entry: LogbookEntry, for input: Input, in logbook: Logbook, allSessions: AttributeMappingTable
+    ) {
+        guard input.dataSettings?.logbookMapping != nil else { return nil }
+        entryID = entry.id
+        mapping = logbook.mappings(allSessions: allSessions).inForce(for: entry)
+    }
+
+    /// The same when both read the same lap out of the file, whatever unit it is shown in.
+    static func == (one: LogbookLapReading, other: LogbookLapReading) -> Bool {
+        one.entryID == other.entryID && one.mapping.readingKey == other.mapping.readingKey
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(entryID)
+        hasher.combine(mapping.readingKey)
+    }
+}
