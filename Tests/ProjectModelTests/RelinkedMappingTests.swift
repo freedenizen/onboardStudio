@@ -197,6 +197,31 @@ struct RelinkedMappingTests {
         #expect(MappingWording.askAgain.contains("nothing was done"))
     }
 
+    /// An answer goes with its file, without a word, and with its offer, of which the driver is told.
+    @Test func anAnswerGoesWithItsFileOrItsOffer() {
+        var project = Project(inputs: [VideoMappingTests.data(nil), VideoMappingTests.data(nil)])
+        let ids = project.inputs.map(\.id)
+        var waiting = AwaitedAnswers<String>()
+        for id in ids { waiting.wait("ask", for: id) }
+        let all = waiting
+        var isToSay = waiting.dropUnoffered(in: project, offered: Set(ids))
+        #expect(!isToSay && !waiting.isEmpty, "both are due")
+
+        // Its offer has gone, and the other is still to be asked.
+        isToSay = waiting.dropUnoffered(in: project, offered: [ids[1]])
+        #expect(isToSay)
+        #expect(waiting.next()?.file == ids[1] && waiting.isEmpty)
+
+        // Removed, whether or not the offers have been looked up since.
+        project.inputs.removeFirst()
+        for offered in [Set(ids), [ids[1]]] {
+            waiting = all
+            isToSay = waiting.dropUnoffered(in: project, offered: offered)
+            #expect(!isToSay, "there is no file to speak of")
+            #expect(waiting.next()?.file == ids[1] && waiting.isEmpty)
+        }
+    }
+
     /// A session's file added to a video with something set for it is named, whether the Logbook entered it
     /// or handed it over with entering switched off: what says so is the session in the file's settings.
     @Test func filesThatPassOverTheLogbookAreNamedOnce() {

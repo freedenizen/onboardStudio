@@ -18,6 +18,16 @@ public struct AwaitedAnswers<Answer> {
     public mutating func next() -> (file: InputID, answer: Answer)? {
         waiting.isEmpty ? nil : waiting.removeFirst()
     }
+
+    public var isEmpty: Bool { waiting.isEmpty }
+
+    /// Drops what waits for a file that is no longer in the video, or that is not `offered` to follow any more.
+    /// Whether one of them is of a file still there, whose driver is to be told that nothing was done.
+    public mutating func dropUnoffered(in project: Project, offered: Set<InputID>) -> Bool {
+        let gone = waiting.filter { !offered.contains($0.file) || project.input($0.file) == nil }.map(\.file)
+        waiting.removeAll { gone.contains($0.file) }
+        return gone.contains { project.input($0) != nil }
+    }
 }
 
 /// The session's files just added that are read with a mapping of the video's, and are still to be named.

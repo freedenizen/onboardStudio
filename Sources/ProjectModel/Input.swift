@@ -257,8 +257,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// `Project.mappingResolver(for:allSessions:)`.
     public var logbookMapping: AttributeMappingTable?
     /// The file was relinked to another than its session's (#933): `logbookMapping` stays all it is read with
-    /// and is this video's now, which the Logbook's no longer replaces. Everything else of the session, its
-    /// line-up above all, goes on as before. `false` for every file that was never relinked so.
+    /// and is this video's now, which the Logbook's no longer replaces. It is about the mapping and nothing else:
+    /// whatever else asks which session the file is goes by `logbookEntryID`, as for any relinked file. `false` for every file that was never relinked so.
     public var mappingDetached = false
     /// The file's first lap is read as builds before schema 4 read it (#477): a RaceChrono
     /// archive's first lap runs from the start of the log, out-lap and all, and a lap column

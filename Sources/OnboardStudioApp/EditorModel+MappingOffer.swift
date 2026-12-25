@@ -34,6 +34,7 @@ extension EditorModel {
             found[input.id] = entry.id
         }
         if found != mapping.offered { mapping.offered = found }
+        dropUnofferedAnswers()
     }
 
     /// Another export of the session has other columns: what is mapped in the one says nothing of the other.
@@ -89,8 +90,20 @@ extension EditorModel {
 
     /// Goes on with what waits: one may start a compile, or ask a question, and the rest waits for that.
     func takeAwaitedAnswers() {
+        dropUnofferedAnswers()
         while compileReads == nil, mapping.offer == nil, let next = mapping.awaiting.next() {
             answerMapping(next.file, next.answer)
+        }
+    }
+
+    /// What waits for a file that was removed is forgotten without a word. For one that is still there and can
+    /// follow no more, the driver is told that nothing was done.
+    private func dropUnofferedAnswers() {
+        guard !mapping.awaiting.isEmpty else { return }
+        if mapping.awaiting.dropUnoffered(in: project, offered: Set(mapping.offered.keys)) {
+            statusMessage = MappingWording.askAgain
+        } else if mapping.awaiting.isEmpty, statusMessage == MappingWording.askedSoon {
+            statusMessage = nil
         }
     }
 

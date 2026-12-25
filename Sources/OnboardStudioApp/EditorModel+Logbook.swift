@@ -118,9 +118,8 @@ extension EditorModel {
         let logbook = AppLogbook.shared
         var changed = false
         for input in project.dataInputs {
-            // A file relinked to another than the session's has its own runs, which are not the session's (#933).
-            guard let settings = input.dataSettings, !settings.mappingDetached, let id = settings.logbookEntryID,
-                let session = sessions[input.id], var entry = logbook.entry(id: id)
+            guard let settings = input.dataSettings, let id = settings.logbookEntryID, let session = sessions[input.id],
+                var entry = logbook.entry(id: id)
             else { continue }
             let lines = RunLines(settings)
             guard entry.runLines != lines else { continue }
@@ -195,9 +194,7 @@ extension EditorModel {
                 relinkThroughLogbook(input, keptOn: joined, logbook: logbook)
                 continue
             }
-            // The file of one relinked to another is not the session's, whichever of the two is missing (#933).
-            guard let entryID = input.dataSettings?.logbookEntryID, input.dataSettings?.mappingDetached != true
-            else { continue }
+            guard let entryID = input.dataSettings?.logbookEntryID else { continue }
             if problems[input.id] != nil, let url = ProjectLogbook.relinkedURL(for: entryID, logbook: logbook),
                 url != dataFileURL(of: input)
             {

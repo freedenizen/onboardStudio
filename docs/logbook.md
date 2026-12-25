@@ -244,7 +244,8 @@ driver had mapped already, nor any while something is set for that video, by the
 (`Project.newDataFollowsLogbook`): that is for every file of it. Such a
 file says so in the status line (`Project.passesOverLogbook`). Relinked to a file with other bytes it stops: the copy
 stays all it is read with, and `mappingDetached` says that the Logbook's does not replace it (`Input.relinkMapping`).
-It is still the session's data for everything else, its line-up above all. Relinked to the session's file it follows
+That is all it says: everything else, the line-up above all, goes by `logbookEntryID`, which stays, as for any
+relinked file (#993). Relinked to the session's file it follows
 again if the copy is the mapping in force, and else following is offered. The copy is taken in
 the step that adds it (`DataEnrolments` puts it back when an Undo of something else goes to before it). It is taken
 again at the start of every compile (`EditorModel.followMappings`), so before any file is read, and `LogbookFollower`
