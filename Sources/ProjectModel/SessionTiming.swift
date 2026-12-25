@@ -1,4 +1,5 @@
 import Foundation
+import TelemetryKit
 
 /// What a session's kept laps were timed with (#934): the laps its file gives, its circuit's start/finish
 /// line or a line of its own, and how the laps were split into sectors.
@@ -73,6 +74,12 @@ public struct SessionTiming: Hashable, Codable, Sendable {
             self = .own(try c.decode(LapLineSpec.self, forKey: .line), sectors: sectors)
         }
     }
+}
+
+extension TelemetrySession {
+    /// Whether the car crossed the line it is timed by. Laps from a line it never crossed are one, lap 0, that
+    /// is the whole drive: the line timed nothing.
+    public var crossedItsLine: Bool { laps.contains { $0.number > 0 } }
 }
 
 extension LogbookEditName {

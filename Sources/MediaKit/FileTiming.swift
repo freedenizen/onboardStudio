@@ -33,7 +33,7 @@ struct FileTiming {
         (self.session, self.timing, self.configuration) = (session, timing, configuration)
     }
 
-    private init(session: TelemetrySession, timing: SessionTiming, among kept: [TrackDefinition]) {
+    private init(session: TelemetrySession, timing: SessionTiming?, among kept: [TrackDefinition]) {
         self.init(
             session: session, timing: timing,
             configuration: ConfigurationMatch.configuration(of: session, among: kept))
@@ -76,7 +76,10 @@ struct FileTiming {
         let tried = definitions.compactMap { definition -> (configuration: String?, timed: FileTiming)? in
             guard let line = definition.startFinish, let session = reading(line) else { return nil }
             let timing = SessionTiming.circuit(line, configuration: definition.configuration)
-            return (definition.configuration, FileTiming(session: session, timing: timing, among: kept))
+            return (
+                definition.configuration,
+                FileTiming(session: session, timing: session.crossedItsLine ? timing : nil, among: kept)
+            )
         }
         let usual = tried.first { $0.configuration == nil }?.timed
         let whole = tried.filter(\.timed.session.hasACompleteLap)
@@ -86,11 +89,11 @@ struct FileTiming {
             timed.configuration = found.timed.configuration
             return timed
         }
-        // Turns say nothing of a configuration that has none named. One whose line is the only one the car
-        // came round to is the one it drove, when the usual layout has a line and it did not.
+        // Where the circuit has no turns named, only the lines tell: the configuration whose line is the only
+        // one the car came round to is the one it drove, when the usual layout has a line and it did not.
+        // Named turns are better evidence, and they have just said that it was none of the others.
         if let usual, !usual.session.hasACompleteLap, whole.count == 1, var only = whole.first?.timed,
-            let configuration = whole.first?.configuration,
-            kept.first(where: { $0.configuration == configuration })?.turnNames.isEmpty == true
+            let configuration = whole.first?.configuration, kept.allSatisfy(\.turnNames.isEmpty)
         {
             only.configuration = configuration
             return only

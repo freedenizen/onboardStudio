@@ -155,9 +155,10 @@ extension SetupComparison {
         let sideA = entries.filter { split.key(of: $0) == before }
         let sideB = entries.filter { split.key(of: $0) == after }
         guard !sideA.isEmpty, !sideB.isEmpty, before != after else { return nil }
-        // Sectors compare only when every session was cut into the same number of them.
-        let counts = Set((sideA + sideB).map(sectorCount))
-        let sectors = counts.count == 1 ? counts.first ?? 0 : 0
+        // Sectors compare only when every session was cut into the same ones: three equal parts are not the
+        // three that a circuit's own two gates make (#934).
+        let cuts = Set((sideA + sideB).map(sectorCut))
+        let sectors = cuts.count == 1 ? cuts.first?.count ?? 0 : 0
         let order = (sideA + sideB).max { $0.corners.count < $1.corners.count }?.corners.map(\.label) ?? []
         var comparison = SetupComparison(
             split: split, before: group(sideA, key: before, split: split, sectors: sectors, units: units),
@@ -165,6 +166,18 @@ extension SetupComparison {
             caveats: [])
         comparison.caveats = caveats(split, sideA, sideB)
         return comparison
+    }
+
+    /// How many sectors a session's laps have and how they were cut. A session that does not say was cut
+    /// into equal parts, as every one was before it was noted.
+    private struct SectorCut: Hashable {
+        var count: Int
+        var sectors: SectorSpec
+    }
+
+    private static func sectorCut(_ entry: LogbookEntry) -> SectorCut {
+        let count = sectorCount(entry)
+        return SectorCut(count: count, sectors: entry.lapTiming?.sectors ?? SectorSpec(count: count))
     }
 
     static func sectorCount(_ entry: LogbookEntry) -> Int {

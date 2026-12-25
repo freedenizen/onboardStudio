@@ -38,10 +38,15 @@ extension LogbookEntry {
     }
 
     /// Notes that `timing` is what times its laps, when nothing was noted and `session`, its file read with
-    /// that, has the laps the entry lists (#934). Nothing the driver sees changes by it.
+    /// that, has the laps the entry lists (#934). Nothing the driver sees changes by it. A line never crossed
+    /// times nothing, though every such line gives the same one lap 0.
+    ///
+    /// The sectors are noted only where the laps kept have as many: those a session came with from a video are
+    /// not what this reading would give.
     public mutating func note(_ timing: SessionTiming, of session: TelemetrySession) {
-        guard lapTiming == nil, !isRuns, !laps.isEmpty, timesLapsAlike(session) else { return }
+        guard lapTiming == nil, !isRuns, !laps.isEmpty, session.crossedItsLine, timesLapsAlike(session) else { return }
         lapTiming = timing
+        if sectorCount > 0, sectorCount != session.sectors?.count { lapTiming?.sectors = nil }
     }
 
     /// Of the lines that may have timed the entry's laps, in the order to try them, the first that times them

@@ -166,6 +166,41 @@ struct NotedTimingTests {
         #expect(entry.lapTiming == .file(sectors: SectorSpec()))
     }
 
+    /// The gate comes with the file, and is found without a track library.
+    @Test func aGateNeedsNoTrackLibrary() async throws {
+        defer { made.forget() }
+        let entry = try await made.add(FileTimingTests.gated)
+        for entry in [entry, try forgotten(entry)] {
+            let read = LogbookReferences.load(entry, through: mappings, tracks: nil)
+            #expect(read.map(entry.timesLapsAlike) == true)
+        }
+    }
+
+    /// Its circuit has had other sectors since: they are not taken for a session that was added before.
+    @Test func anEarlierSessionStaysAtThreeEqualSectors() async throws {
+        defer { made.forget() }
+        let added = try await added()
+        try #require(added.sectorCount == 3)
+        try made.save(line: try FileTimingTests.line(at: 20), sectors: SectorSpec(count: 5))
+        var entry = try forgotten(added)
+        #expect(try made.read(entry).sectors?.count == 3)
+        entry.figuresMappingKey = "another"
+        #expect(LogbookReferences.readFigures(of: &entry, through: mappings, tracks: tracks) == .read)
+        #expect(entry.sectorCount == 3 && entry.laps == added.laps)
+        #expect(entry.lapTiming?.sectors == SectorSpec())
+    }
+
+    /// It came from a video with its laps in four, and only its corners are read again.
+    @Test func theSectorsOfAVideoAreNotNotedAsThreeEqualOnes() async throws {
+        defer { made.forget() }
+        let added = try await added()
+        var entry = try forgotten(added)
+        for index in entry.laps.indices { entry.laps[index].sectors = [10, 10, 10, 10] }
+        #expect(LogbookReferences.readCorners(of: &entry, through: mappings, tracks: tracks) == .read)
+        #expect(entry.lapTiming?.line == added.lapTiming?.line && entry.lapTiming?.sectors == nil)
+        #expect(entry.sectorCount == 4)
+    }
+
     // MARK: - Videos
 
     /// A video is read against a session as it always was: with the laps of its file and three sectors, so a

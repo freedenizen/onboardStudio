@@ -60,6 +60,8 @@ struct LineTimedSessionTests {
         // As an earlier build kept it: without a word of what timed it (#934).
         entry.lapTiming = nil
         try logbook.save(entry)
+        // With the date it was saved, which is on the file.
+        entry = try #require(logbook.entry(id: entry.id))
         try #require(entry.completeLapCount > 1 && !entry.corners.isEmpty && entry.grip != nil)
         try #require(entry.laps.contains { $0.topSpeed != nil })
         return entry

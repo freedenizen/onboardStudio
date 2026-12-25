@@ -134,7 +134,8 @@ public enum LogbookReferences {
     /// nothing noted, of an earlier build, that is found out (#981): `loadTimed`. When nothing times the
     /// laps as the entry has them the session comes without laps (`LogbookEntry.listsLaps(missingFrom:)`),
     /// rather than with others than the Logbook shows. `tracks` has no default, so no reader leaves the line
-    /// out by not knowing of it; `nil` is for one that reads nothing of the laps.
+    /// out by not knowing of it; `nil` is for one that reads nothing of the laps, and finds only what the file
+    /// and the note give.
     public static func load(
         _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary?, namingTurns: Bool = true
     ) -> TelemetrySession? {

@@ -337,16 +337,27 @@ again. Whoever is waiting for a session when its mapping changes is given it by 
 
 1. **The laps the file counted**, by markers or a lap number.
 2. **The start gate the file recorded**, when the car was driven a whole lap from it. One with a finish somewhere
-   else is timed in runs instead (#552). A file entered from a video before its gate was used is timed the same way
-   (`ProjectLogbook.enter`).
+   else is timed in runs instead (#552).
 3. **Its circuit's line, that of the configuration driven** (#983). The configuration shows in the turns, and those
    only on a lap, so the file is read with the line of every configuration and `ConfigurationMatch` asked of the laps
    each gives. The configuration found times it by its own line, or without one by the line that was crossed. When no
-   turns are named, a configuration is taken only if its line is the only one the car came round to and the usual
-   layout has a line it did not. Otherwise the usual layout's line times it.
+   turns are named at the circuit, a configuration is taken only if its line is the only one the car came round to
+   and the usual layout has a line it did not. Otherwise the usual layout's line times it.
 
-The sectors are always the circuit's (its configuration's), also for a file with laps or gates of its own: sector
-times that are split differently by session cannot be compared.
+The sectors are the circuit's (its configuration's) as they are then, also for a file with laps or gates of its own:
+sector times that are split differently by session cannot be compared. A line the car never crossed gives one lap 0,
+the whole drive, and nothing is noted: it timed nothing.
+
+**A file entered from a video** (`ProjectLogbook.enter`) is not asked any of this. It has the laps and the sectors
+that video read, takes no turns, sectors or configuration from the track library, and has nothing noted until a later
+reading finds what timed it, without the sectors where the laps have others than that reading gives; reading the file
+twice on the way into a video would hold its window up. The one exception is a file with no laps yet and a start gate:
+it is read again by the gate, into three equal sectors, and that is noted.
+
+Sessions added before this stay at three equal sectors. At a circuit with other sectors saved, sector times are
+then left out where an old and a new session are compared (`SetupComparison.compare`), also when both have three:
+two gates and three equal parts are not the same sectors. That is so until the driver has the old ones read again,
+an offer that comes with the sheet (#934).
 
 What was used is noted on the entry as `lapTiming`, and **every reading of the file for the Logbook goes by the note**
 (`LogbookEntry.readingSettings`, `LogbookReferences.loadTimed`), not by what the circuit has now. An entry with
@@ -721,7 +732,7 @@ every chart, the corner table, Before and After and Car against Car see the same
 tyres, setup, surface, weather or any `SetupItem` of the sheet, offered only when two or more
 sessions differ by it — and reads each side as a `Group`: each session's best averaged (what a
 change does to a session rather than to one lucky lap), the best, the optimal, the spread, the
-quickest time through each sector (only when every session was cut into the same number), and each
+quickest time through each sector (only when every session was cut into the same ones), and each
 corner's minimum speed and time averaged over the sessions' best laps. Its caveats say when one
 side is a single session, or when the surface, weather or tyres also differed wholly between the
 sides.

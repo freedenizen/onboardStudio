@@ -220,7 +220,7 @@ extension LogbookMappingReadingTests {
             var entry = try #require(logbook.entries().first)
             entry.lapTiming = nil
             try logbook.save(entry)
-            return entry
+            return try #require(logbook.entry(id: entry.id))
         }
         let entry = try forgetTiming()
         try #require(entry.completeLapCount > 1 && !entry.corners.isEmpty)

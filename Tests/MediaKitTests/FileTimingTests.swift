@@ -98,6 +98,19 @@ struct FileTimingTests {
         #expect(entry.laps.isEmpty && entry.lapTiming == nil)
     }
 
+    /// The circuit has a line and the car never crossed it: it is not what timed the drive, neither when the
+    /// file is added nor when it is read again.
+    @Test func aLineNeverCrossedIsNotNoted() async throws {
+        defer { forget() }
+        try save(line: try Self.uncrossed())
+        var entry = try await add(try lapless())
+        #expect(entry.laps.map(\.number) == [0] && entry.completeLapCount == 0, "listed as before")
+        #expect(entry.lapTiming == nil && entry.configuration == nil)
+        #expect(try read(entry).laps.map(\.number) == [0])
+        _ = LogbookReferences.readCorners(of: &entry, through: LogbookMappings(), tracks: tracks)
+        #expect(entry.lapTiming == nil)
+    }
+
     // MARK: - Its start gate
 
     @Test func itsStartGateTimesItBeforeTheCircuitsLine() async throws {
@@ -237,11 +250,16 @@ struct FileTimingTests {
         let usual = try Self.line(at: 40)
         try save(line: usual)
         #expect(timing().configuration == nil && timing().timing?.line == usual)
-        // Turns that are not the ones driven say it was not that one.
+        // Turns named are better evidence than the lines, whichever layout has them: those of Club are not the
+        // ones driven, and those of the usual layout are.
         try tracks.remove(id: CircuitKey.make(circuit, configuration: "National"))
         try save(line: try Self.uncrossed())
         try save("Club", line: try Self.line(at: 20), turns: [TurnName(label: "X", latitude: 0, longitude: 0)])
-        #expect(timing().configuration == nil)
+        #expect(timing().configuration == nil && timing().timing == nil)
+        try save("Club", line: try Self.line(at: 20))
+        #expect(timing().configuration == "Club")
+        try save(line: try Self.uncrossed(), turns: try Self.turns())
+        #expect(timing().configuration == nil && timing().timing == nil)
     }
 
     // MARK: - The circuit's sectors

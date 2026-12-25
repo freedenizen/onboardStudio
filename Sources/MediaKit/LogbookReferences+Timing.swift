@@ -17,7 +17,7 @@ extension LogbookReferences {
     /// A file with no laps of its own is read again. Of an entry with nothing noted, by its circuit's lines
     /// (`lapLines(for:in:)`), which are all an earlier build timed one by, then by the start gate the file
     /// recorded: a build that does not know of the note leaves it out of an entry it saves. Of one noted to
-    /// have the file's laps, by that gate alone.
+    /// have the file's laps, by that gate alone, which comes with the file and needs no `tracks`.
     static func loadTimed(
         _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary?, namingTurns: Bool = true
     ) -> (session: TelemetrySession, timing: SessionTiming)? {
@@ -32,10 +32,10 @@ extension LogbookReferences {
         // Every build before split the laps into three equal parts, whatever the circuit's sectors.
         let file = entry.lapTiming ?? .file(sectors: SectorSpec())
         // Read with the line noted, it has no other to be tried by.
-        guard let tracks, !entry.isRuns, file.line == nil, entry.listsLaps(missingFrom: session) else {
+        guard !entry.isRuns, file.line == nil, entry.listsLaps(missingFrom: session) else {
             return (session, file)
         }
-        let lines = lapLines(for: entry, in: tracks)
+        let lines = tracks.map { lapLines(for: entry, in: $0) } ?? LapLines()
         let found = entry.timed(by: lines.inOrder + [session.startGate].compactMap(\.self)) { line in
             settings.lapLine = line
             return try? ProjectCompiler.importData(at: url, settings: settings)
