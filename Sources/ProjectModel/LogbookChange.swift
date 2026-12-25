@@ -219,6 +219,12 @@ public enum LogbookEditName {
         }) {
             return removingFurtherFile(named: URL(fileURLWithPath: gone.path).lastPathComponent)
         }
+        // What times its laps (#934). Timed another way there may be more of them or fewer, and that says
+        // nothing of what the driver did to a lap.
+        if old.lapTiming != new.lapTiming {
+            let changed = parts(old, new)
+            return changed.isEmpty ? timing(old.lapTiming, new.lapTiming) : changing(changed)
+        }
         // A run's cones or its going off course (#552), the only change to its laps a driver makes.
         if old.laps.map(\.offCourse) != new.laps.map(\.offCourse) {
             let marked = zip(old.laps, new.laps).contains { !$0.offCourse && $1.offCourse }
@@ -227,8 +233,11 @@ public enum LogbookEditName {
         if old.laps.map(\.cones) != new.laps.map(\.cones) { return "Change Cones" }
         // A lap left out of the figures, or counted again (#554).
         if old.lapMarks != new.lapMarks { return lapMarking(old.laps, new.laps) }
-        let changed = parts(old, new)
-        return changed.count == 1 ? "Change \(changed[0])" : "Change Session"
+        return changing(parts(old, new))
+    }
+
+    private static func changing(_ parts: [String]) -> String {
+        parts.count == 1 ? "Change \(parts[0])" : "Change Session"
     }
 
     /// What of a session was changed, in words.
