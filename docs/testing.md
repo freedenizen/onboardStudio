@@ -172,8 +172,8 @@ a GPU and drive the cameras (`ReplayMeshTests`, `TrackSceneTests`); the window's
 
 **Documentation screenshots** (#304) come from the same machinery: `DocumentationScreenshots` opens
 a real project, applies Cockpit with Graph, shows mph (by the app's own setting) and takes the
-editor, an inspector, the export sheet, Frame Picture, the Attributes window, Compare Laps, the
-Logbook, the Replay window and the Templates window.
+editor, an inspector, the export sheet, Frame Picture, Compare Laps, the Logbook, the Attributes
+window on the Logbook's session, the Replay window and the Templates window.
 `Scripts/screenshots.sh` runs it and writes them to `docs/images/` (JPEG where the picture shows
 footage, PNG otherwise). It needs a project that is not in the repository, so CI skips it:
 

@@ -57,13 +57,6 @@ final class DocumentationScreenshots: OnboardStudioUITestCase {
         shoot(window, "frame-picture")
         app.typeKey(.escape, modifierFlags: [])
 
-        menu("Video", "Map Attributes…")
-        let attributes = app.windows["Attributes"]
-        XCTAssertTrue(attributes.waitForExistence(timeout: Self.timeout), "No Attributes window")
-        settle()
-        shoot(attributes, "attributes")
-        app.typeKey("w", modifierFlags: .command)
-
         menu("Video", "Compare Laps…")
         let compare = app.buttons["compare.ok"]
         XCTAssertTrue(compare.waitForExistence(timeout: Self.timeout), "No Compare Laps sheet")
@@ -77,7 +70,7 @@ final class DocumentationScreenshots: OnboardStudioUITestCase {
     }
 
     /// The Logbook with the project's files as a track day — the session and its clip, matched by
-    /// the camera's GPS clock (#394, #408) — and the Templates window.
+    /// the camera's GPS clock (#394, #408) — what opens from that session, and the Templates window.
     @MainActor
     private func shootLogbookAndTemplates() {
         // The Logbook with the project's files as a track day: the session and its clip, matched
@@ -103,6 +96,7 @@ final class DocumentationScreenshots: OnboardStudioUITestCase {
         XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout))
         settle()
         shoot(logbook, "logbook")
+        shootAttributes()
         // The same session raced in 3D (#415): the standings up and the cars a few seconds in.
         toolbarMenu("logbook.more", "Replay…")
         let replay = app.windows["Replay"]
@@ -121,6 +115,34 @@ final class DocumentationScreenshots: OnboardStudioUITestCase {
         XCTAssertTrue(templates.waitForExistence(timeout: Self.timeout), "No Templates window")
         settle()
         shoot(templates, "templates")
+    }
+
+    /// The Attributes window on the session chosen in the Logbook, with the Logbook's levels in its
+    /// sidebar (#995). Not from the video: opened there it is on the video's own mapping, with no car or
+    /// session to choose, because the video was saved before videos followed the Logbook (#933). The car's
+    /// level says that none is named: the files do not say which, and the picture does not make one up.
+    @MainActor
+    private func shootAttributes() {
+        menu("Session", "Map Attributes…")
+        expectAttributeWindow()
+        // By its identifier: its title goes on with the name of the session it is about.
+        let attributes = app.windows["attributes"]
+        XCTAssertTrue(attributes.waitForExistence(timeout: Self.timeout), "No Attributes window")
+        chooseScope("This Session")
+        expect(app.staticTexts["attributes.explanation"], toContain: "This session only")
+        // The rows name the columns they are read from once the session's file has been read.
+        let read = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "placeholderValue BEGINSWITH 'Automatic ('"),
+            object: app.textFields["attribute.speed.source"])
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [read], timeout: Self.timeout * 3), .completed, "The session's columns were not read")
+        XCTAssertTrue(
+            app.staticTexts["attributes.problem"].waitForNonExistence(timeout: Self.timeout * 3),
+            "The window says the session's file is not read")
+        settle()
+        shoot(attributes, "attributes")
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(attributes.waitForNonExistence(timeout: Self.timeout), "The Attributes window did not close")
     }
 
     /// Long enough for the preview to draw the frame at the playhead.
