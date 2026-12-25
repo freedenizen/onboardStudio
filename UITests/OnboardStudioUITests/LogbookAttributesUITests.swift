@@ -106,6 +106,29 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
         expect(throttleSource, toRead: "")
     }
 
+    /// The session being mapped is taken out of the Logbook: the window does not go on with another
+    /// level. It asks for one, and Undo in the Logbook brings the session's back.
+    @MainActor
+    func testTheWindowAsksForALevelWhenTheOneOnShowHasGone() throws {
+        addTheFixtures()
+        mapAttributes(ofSessionFrom: "coaching-laps")
+        chooseScope("This Session")
+        expect(explanation, toContain: "This session only")
+
+        menu("Window", "Logbook")
+        menu("Session", "Remove from Logbook")
+        menu("Window", "Attributes")
+        let gone = app.staticTexts["Session Not in the Logbook"]
+        XCTAssertTrue(gone.waitForExistence(timeout: Self.timeout), "The window does not say the session has gone")
+        XCTAssertFalse(throttleSource.exists, "There are rows to edit with no level chosen")
+
+        menu("Window", "Logbook")
+        menu("Edit", "Undo Remove Session")
+        menu("Window", "Attributes")
+        expect(explanation, toContain: "This session only")
+        XCTAssertTrue(throttleSource.waitForExistence(timeout: Self.timeout), "The session's rows did not come back")
+    }
+
     /// From the report of an import, before any car is named: on the session itself, with the car's
     /// level dimmed. The import report is there with no video open.
     @MainActor

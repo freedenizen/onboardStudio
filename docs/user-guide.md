@@ -965,8 +965,11 @@ session follows it and reads as it did. **Move to All Sessions** is dimmed where
 attribute differently, since the car's would then be in force. **Clear Mapping** empties the row, which
 follows the level above again. **Edit ▸ Attribute Row** has the same for the row the keyboard is in.
 
-**Every change can be undone**: **Edit ▸ Undo Change Attribute Mapping** takes back the last one, in
-this window or in the Logbook's; a change to a video's own levels is the video's to undo.
+**Every change can be undone**: **Edit ▸ Undo Change Attribute Mapping**, in this window, takes back the
+last mapping you changed for all sessions, a car or a session, then the one before, whether or not the
+Logbook's window is open. It undoes nothing else you did in the Logbook, whose window has its own
+Undo, and leaves alone anything mapped or noted since. A change to a video's own levels is the video's
+to undo.
 
 When a mapping changes, the sessions it reaches are read again in the background, for Coaching,
 Analysis, Trends and each session's figures. A line at the foot of the window and of the Logbook's list
@@ -977,10 +980,12 @@ object's channel picker offers both *Brake pressure (front)* and `brake_pressure
 objects already using the raw channel keep drawing. A single object can differ again — see [Units on an
 object](#units-on-an-object).
 
-**Which file the columns come from.** For a session it is the session's own file. For a car or for all
-sessions it is the newest session's whose file is there, and the foot of the window names it. When the
-file is not where it was, the window says so above the rows; there are no columns to choose from then,
-but you can still type a column's name.
+**Which file the columns come from.** Opened from a session, it is that session's own file, at all three
+levels. Opened from a car, it is the newest of the car's sessions whose file is there. Opened from
+neither, it is the video's data file with a video open, and otherwise the newest session's in the
+Logbook. At **This Car** and **All Sessions** the foot of the window names the file it reads. When
+the file is not where it was, the window says so above the rows; there are no columns to choose from
+then, but you can still type a column's name.
 
 **From the keyboard.** The window is built to be used without the mouse. **⌘F** goes to the filter
 field in the toolbar. Type part of an attribute's name, or of the column it comes from, and only
@@ -993,8 +998,10 @@ report. Hover over a column title, a pop-up menu or a sidebar level for a short 
 at the foot opens this page.
 
 The window remembers what it was opened on, which level and view it was showing, and whether every
-attribute was listed, between launches. When a session has been taken out of the Logbook it shows its
-car, and when the car has gone too, all sessions.
+attribute was listed, between launches. A car you rename in the Logbook stays on show under its new
+name. When what you were mapping is not there any more — the session was taken out of the Logbook or
+given another car, the car has gone, the video was closed — the window says so and shows no rows until
+you choose a level in the sidebar.
 
 <!-- help-topic -->
 ### Channels with no names
@@ -1085,8 +1092,8 @@ it until both are mapped.
 
 The Attributes window's **Import** tab (⌘2) says what became of every column of the file, in the
 attribute table's own words: of the session or the car's newest session when the window was opened from
-the Logbook, and of the video's data file at the video's levels, where **Video ▸ Show Import Report…**
-opens it. It says which ones
+the Logbook, named above the columns, and of the video's data file at the video's levels, where **Video
+▸ Show Import Report…** opens it. It says which ones
 became channels, which of three columns called `speed` kept the role, which sensor read the same
 number all session (usually one that is not connected), and which units the app did not recognise.
 It shows only the columns worth a look; *Show every column* gives the rest. A file where

@@ -74,16 +74,70 @@ struct AttributeScopeSidebar: View {
     }
 }
 
+/// In place of the table while the level that was chosen is not there any more (#932): what became of it,
+/// and where to go on. Nothing can be mapped until a level is chosen.
+struct AttributeLevelGone: View {
+    let loss: AttributeWindowPlace.Loss
+
+    var body: some View {
+        ContentUnavailableView {
+            Label(title, systemImage: "questionmark.square.dashed")
+        } description: {
+            Text("\(reason) Choose in the sidebar who the mapping is for.")
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityIdentifier("attributes.levelGone")
+    }
+
+    private var title: String {
+        switch loss {
+        case .carGone: "Car Not in the Logbook"
+        case .sessionGone: "Session Not in the Logbook"
+        case .sessionMoved(_, let car): car == nil ? "No Car Named" : "Session in Another Car"
+        case .videoClosed: "Video Closed"
+        case .fileGone: "File Not in This Video"
+        case .unknown: "Nothing Chosen"
+        }
+    }
+
+    private var reason: String {
+        switch loss {
+        case .carGone(let car): "\(car) is not in the Logbook any more."
+        case .sessionGone: "The session you were mapping has been taken out of the Logbook."
+        case .sessionMoved(let old, let new?):
+            "You were mapping \(old). The session is in \(new) now."
+        case .sessionMoved(let old, nil): "You were mapping \(old). The session names no car now."
+        case .videoClosed: "The video you were mapping is not open any more."
+        case .fileGone: "The data file you were mapping is not in the video in front."
+        case .unknown: "There is no car or session to map."
+        }
+    }
+}
+
 /// The import report of the session of the Logbook the window reads (#932), or why there is none.
 struct AttributeSampleReport: View {
     let sample: AttributeSample
+    /// The car the window is about, if it is about one.
+    let car: String?
     let filter: String
     @Binding var showEverything: Bool
 
     var body: some View {
         if let session = sample.session {
-            ImportReportTable(
-                report: session.importReport, gps: session.gpsQuality, filter: filter, showEverything: $showEverything)
+            VStack(spacing: 0) {
+                // A car's report is one of its sessions': which one has to be said.
+                Text("The file of \(name)")
+                    .font(.callout).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("attributes.report.session")
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                    .background(.bar)
+                Divider()
+                ImportReportTable(
+                    report: session.importReport, gps: session.gpsQuality, filter: filter,
+                    showEverything: $showEverything)
+            }
         } else {
             unavailable.accessibilityIdentifier("attributes.report.unavailable")
         }
@@ -99,8 +153,9 @@ struct AttributeSampleReport: View {
             ContentUnavailableView(
                 "No Session", systemImage: "flag.checkered",
                 description: Text(
-                    "The import report says what became of each column of a session’s file. No session in the "
-                        + "Logbook is in this car yet."))
+                    "The import report says what became of each column of a session’s file. "
+                        + (car.map { "No session in the Logbook is in \($0) yet." }
+                            ?? "The Logbook has no session yet.")))
         case .missing:
             ContentUnavailableView(
                 "File Not Found", systemImage: "questionmark.folder",

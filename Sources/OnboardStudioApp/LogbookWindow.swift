@@ -45,6 +45,10 @@ import UniformTypeIdentifiers
     @ObservationIgnored var readings = LogbookReadings()
     /// Counts what changes with a mapping, sessions and then figures: what a window made of them is made again.
     var readingsDropped = 0
+    /// Edit ▸ Undo in the Attributes window, at the Logbook's levels (#932).
+    @ObservationIgnored lazy var mappingUndo = makeMappingUndo()
+    /// The cars renamed this run, the oldest first: the Attributes window stays with its car (#932).
+    var carRenames: [Garage.Rename] = []
     @ObservationIgnored var settingsObserver: (any NSObjectProtocol)?
     /// The turns each session's grip was last read again for this run (#907), by `TurnsKey`.
     @ObservationIgnored var turnsAttempted: [UUID: String] = [:]
@@ -107,7 +111,9 @@ import UniformTypeIdentifiers
         days = logbook.days()
         // A name put right on a day or a session leaves the garage with it, unless it has notes (#490).
         try? logbook.tidyGarage(entries: entries, days: days)
-        cars = logbook.cars()
+        let garage = logbook.cars()
+        carRenames += Garage.renames(from: cars, to: garage)
+        cars = garage
         reloadPlans()
         goals = logbook.goals()
         hasLoaded = true

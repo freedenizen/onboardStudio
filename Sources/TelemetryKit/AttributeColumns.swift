@@ -38,13 +38,15 @@ public struct AttributeColumns: Sendable {
         }
     }
 
-    /// Measures `session`. Slow for a long one: call it off the main thread.
+    /// Measures `session`. Slow for a long one: call it off the main thread. In a task that has been
+    /// cancelled it stops at the next of its parts, and what it returns is not to be used.
     public init(measuring session: TelemetrySession) {
         let worthRanking =
             UnnamedChannels.count(in: session) > 0 || !UnnamedChannels.axisCandidates(in: session).isEmpty
         self.init(
             of: session, details: SourceColumnList.details(in: session),
-            likely: worthRanking ? UnnamedChannels.likelyColumns(in: session) : UnnamedChannels.LikelyColumns(),
-            likelyAxes: worthRanking ? UnnamedChannels.likelyAxes(in: session) : [:])
+            likely: worthRanking && !Task.isCancelled
+                ? UnnamedChannels.likelyColumns(in: session) : UnnamedChannels.LikelyColumns(),
+            likelyAxes: worthRanking && !Task.isCancelled ? UnnamedChannels.likelyAxes(in: session) : [:])
     }
 }

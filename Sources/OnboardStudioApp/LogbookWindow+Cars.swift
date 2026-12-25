@@ -21,6 +21,10 @@ extension LogbookModel {
     func renameCar(_ old: String, to new: String, undo: UndoManager? = nil) -> String {
         var name = old
         edit("Rename Car", undo: undo) { name = try $0.renameCar(old, to: new) }
+        // Made one with another car, its record is gone, and `reload` cannot tell what became of it.
+        if name != old, carRenames.last != Garage.Rename(old, to: name) {
+            carRenames.append(Garage.Rename(old, to: name))
+        }
         return name
     }
 

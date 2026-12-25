@@ -72,7 +72,7 @@ struct UndoCommands: Commands {
 
     /// Windows whose edits are steps of an undo manager that is not their own register here
     /// (`DocumentWindowTag`): the Coaching window's are the front document's, the Attributes window's the
-    /// Logbook's or the video's. Their own undo managers are empty; what the user means by Undo there is
+    /// mappings' own or the video's. Their own undo managers are empty; what the user means by Undo there is
     /// the last edit made in them. Each hands over how to find the undo manager, asked every time.
     ///
     /// Counted, not a set: when SwiftUI replaces the view holding a tag, the new tag registers the

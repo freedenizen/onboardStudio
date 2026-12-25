@@ -12,18 +12,23 @@ extension LogbookModel {
         LogbookMappings(allSessions: allSessionsMapping, cars: hasLoaded ? cars : AppLogbook.shared.cars())
     }
 
-    /// Writes rows of one level's table or of several, as one step of the Logbook's Undo, *Change
-    /// Attribute Mapping*, and reads the figures of the sessions it reaches again in the background
-    /// (`mappingReading`). With no undo manager — the Logbook window has not been open — it is done all
-    /// the same, with no step to take back.
-    func changeMappings(_ edits: [LogbookMappingEdit], undo: UndoManager?) {
-        guard let change = try? AppLogbook.shared.changeMappings(edits), !change.isEmpty else {
-            reload()
-            return
-        }
+    /// Writes rows of one level's table or of several, as one step of the mappings' own Undo, *Change
+    /// Attribute Mapping* (`mappingUndo`), and reads the figures of the sessions it reaches again in the
+    /// background (`mappingReading`).
+    func changeMappings(_ edits: [LogbookMappingEdit]) {
+        if let step = write({ try AppLogbook.shared.changeMappings(edits) }) { mappingUndo.record(step) }
+    }
+
+    func makeMappingUndo() -> LogbookMappingUndo {
+        LogbookMappingUndo { [unowned self] step in write { try AppLogbook.shared.takeBack(step) } }
+    }
+
+    /// Makes a change of mappings and shows it; `nil` when there was nothing to change.
+    private func write(_ change: () throws -> LogbookChange) -> LogbookMappingStep? {
+        let change = try? change()
         allSessionsMapping = .inSettings()
         reload()
-        register(change, name: LogbookEditName.changingMapping, undo: undo)
+        return change.flatMap { $0.isEmpty ? nil : LogbookMappingStep($0, cars: cars) }
     }
 
     /// Hears the mapping for all sessions changed: in the Attributes window of a video, by Undo, or in
@@ -66,6 +71,16 @@ extension LogbookModel {
             }
             return loaded
         }
+    }
+
+    /// Keeps a session somebody else read with no mapping at all, when that is how it is in force, so
+    /// that `session(for:)` does not read its file a second time.
+    func keepUnmapped(_ session: TelemetrySession, of id: UUID) {
+        guard sessions[id] == nil, session.mappingKey.isEmpty, let entry = entry(id: id),
+            readingKeys(of: [id])[id]?.isEmpty == true
+        else { return }
+        readings.note(entry, mappings: mappings)
+        sessions[id] = session
     }
 
     /// The mapping in force now for each of these sessions, by its key.

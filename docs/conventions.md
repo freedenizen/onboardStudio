@@ -226,8 +226,10 @@ Not from an editor, so not verified against one; chosen against the Mac's own co
   Map Attributes…** while the Logbook is in front with a session chosen, and **Video ▸ Map Attributes…**
   the rest of the time. The one without the key stays enabled.
 - **Edit ▸ Attribute Row** has no keys: what a row's own menu does, for the row the keyboard is in.
-- **⌘Z** takes back what is being typed while a field has typing in it, and the last mapping changed
-  otherwise: the Logbook's at its levels, the video's at the video's.
+- **⌘Z** takes back what is being typed while a field has typing in it, a column or the level a state
+  counts as on at. Otherwise, at the Logbook's levels, it takes back the last mapping changed at any of
+  them and nothing else done in the Logbook, whose window has an Undo of its own; at a video's levels,
+  the video's last edit, whatever that was.
 - **⌘1 / ⌘2 — the window's two views**, as the Finder's ⌘1–⌘4 switch between its views and
   Xcode's ⌘-digits between its navigators. They exist only while the attribute window is in
   front, so they never shadow anything in the editor.

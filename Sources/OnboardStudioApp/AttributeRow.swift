@@ -211,7 +211,8 @@ struct AttributeRow: View {
                     mapping.threshold = threshold
                     write(mapping)
                 }),
-            placeholder: "On above…"
+            placeholder: "On above…",
+            typing: typing.map { typing in { typing(.threshold(role.identifier), $0) } }
         )
         .focused(focus, equals: .threshold(role.identifier))
         .help("The reading at or above which this counts as on. Left empty, it follows the channel's range.")

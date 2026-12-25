@@ -4,8 +4,9 @@ import SwiftUI
 import TelemetryKit
 
 /// The session of the Logbook whose file the Attributes window reads, for what the file offers and
-/// what its import came to (#932). A day's log takes seconds to read and longer to measure, so both
-/// are done off the main thread, once for a file, and the window draws from what is kept here.
+/// what its import came to (#932). A day's log takes seconds to read and longer to measure (#973), so
+/// both are done off the main thread, once for a file however often the window changes level, and the
+/// window draws from what is kept here.
 @MainActor @Observable final class AttributeSample {
     enum State: Equatable {
         /// There is no session to read: a car nobody has driven yet, or an empty Logbook.
@@ -28,74 +29,95 @@ import TelemetryKit
     private(set) var session: TelemetrySession?
     /// What is said of its channels with no names, with the mapping in force.
     private(set) var notice: String?
-    @ObservationIgnored private var measured: LogbookEntry?
 
-    /// What a reading depends on: when it changes, the sample is read again. Not the mapping's display
-    /// units alone — those read nothing, and find everything kept.
-    struct Request: Equatable {
-        var ids: [UUID]
-        var files: [LogbookEntry.SourceFile]
-        var own: [AttributeMappingTable]
-        var mappings: LogbookMappings
-
-        init(_ candidates: [LogbookEntry], mappings: LogbookMappings) {
-            ids = candidates.map(\.id)
-            files = candidates.map(\.file)
-            own = candidates.map(\.ownMapping)
-            self.mappings = mappings
-        }
+    nonisolated private struct File: Hashable, Sendable {
+        var id: UUID
+        var file: LogbookEntry.SourceFile
     }
+
+    nonisolated private struct Measured: Sendable {
+        var columns: AttributeColumns
+        /// As it was read for them, until the model has had the use of it.
+        var session: TelemetrySession?
+    }
+
+    /// Every file measured since the window opened.
+    @ObservationIgnored private let files = ReadOnce<File, Measured>()
+    /// The session in force, while the model reads it. It reads until what it has is what is in force, so
+    /// whoever asks meanwhile waits for that rather than have the file read a second time beside it.
+    @ObservationIgnored private var inForce: (id: UUID, task: Task<TelemetrySession?, Never>)?
 
     /// Reads the first of `candidates` whose file is there.
     func read(_ candidates: [LogbookEntry], model: LogbookModel) async {
-        guard let first = candidates.first else { return clear(.none, entry: nil) }
+        guard let first = candidates.first else {
+            files.stop()
+            return show(.none, entry: nil)
+        }
         // The one session asked for may be on a volume to mount; a car's others are not worth one each.
         let mounting = candidates.count == 1
         let found = await Task.detached(priority: .userInitiated) {
-            candidates.first { $0.resolveFile(mounting: mounting) != nil }
+            candidates.first { !Task.isCancelled && $0.resolveFile(mounting: mounting) != nil }
         }.value
         guard !Task.isCancelled else { return }
-        guard let found else { return clear(.missing, entry: first) }
-        if entry?.id != found.id || state != .ready { clear(.reading, entry: found) }
-        entry = found
-        let inForce = await model.session(for: found)
-        guard !Task.isCancelled else { return }
-        if measured?.id != found.id || measured?.file != found.file {
-            guard let columns = await Self.measure(found, unmapped: inForce) else {
-                if !Task.isCancelled { clear(.unreadable, entry: found) }
-                return
-            }
-            guard !Task.isCancelled else { return }
-            self.columns = columns
-            measured = found
+        guard let found else {
+            files.stop()
+            return show(.missing, entry: first)
         }
+        let key = File(id: found.id, file: found.file)
+        files.stop(except: key)
+        if entry?.id != found.id || state != .ready { show(.reading, entry: found) }
+        entry = found
+        guard let columns = await measure(found, key: key, model: model) else {
+            if !Task.isCancelled { show(.unreadable, entry: found) }
+            return
+        }
+        guard !Task.isCancelled else { return }
+        let session = await session(of: found, model: model)
         let notice = await Task.detached(priority: .userInitiated) {
-            inForce.flatMap { UnnamedChannels.notice(for: $0) }
+            session.flatMap { UnnamedChannels.notice(for: $0) }
         }.value
         guard !Task.isCancelled else { return }
-        session = inForce
+        self.columns = columns
+        self.session = session
         self.notice = notice
         state = .ready
     }
 
-    private static func measure(_ entry: LogbookEntry, unmapped: TelemetrySession?) async -> AttributeColumns? {
+    /// The window closed: nothing more is read for it. The part of a reading under way is finished.
+    func stop() { files.stop() }
+
+    private func measure(_ entry: LogbookEntry, key: File, model: LogbookModel) async -> AttributeColumns? {
         let tracks = TrackLibrary.app
-        return await Task.detached(priority: .userInitiated) {
-            // Read once when nothing is mapped: the session in force is then the data's own.
-            let session =
-                unmapped.flatMap { $0.mappingKey.isEmpty ? $0 : nil }
-                ?? LogbookReferences.load(entry, mapping: AttributeMappingTable(), tracks: tracks)
-            return session.map(AttributeColumns.init(measuring:))
-        }.value
+        // One already read with no mapping is the data's own.
+        let known = model.sessions[entry.id].flatMap { $0.mappingKey.isEmpty ? $0 : nil }
+        let measured = await files.value(for: key) {
+            guard let session = known ?? LogbookReferences.load(entry, mapping: AttributeMappingTable(), tracks: tracks)
+            else { return nil }
+            return Measured(columns: AttributeColumns(measuring: session), session: session)
+        }
+        guard let measured else { return nil }
+        if let session = measured.session {
+            model.keepUnmapped(session, of: entry.id)
+            files.keep(Measured(columns: measured.columns), for: key)
+        }
+        return measured.columns
     }
 
-    private func clear(_ state: State, entry: LogbookEntry?) {
+    private func session(of entry: LogbookEntry, model: LogbookModel) async -> TelemetrySession? {
+        if let inForce, inForce.id == entry.id { return await inForce.task.value }
+        let task = Task { await model.session(for: entry) }
+        inForce = (entry.id, task)
+        let session = await task.value
+        if inForce?.task == task { inForce = nil }
+        return session
+    }
+
+    private func show(_ state: State, entry: LogbookEntry?) {
         self.state = state
         self.entry = entry
         columns = AttributeColumns()
         session = nil
         notice = nil
-        measured = nil
     }
 }
 

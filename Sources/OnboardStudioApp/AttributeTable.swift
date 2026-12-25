@@ -83,7 +83,8 @@ extension FocusedValues {
     @Entry var attributeRow: AttributeRowActions?
 }
 
-/// Which of the window's *From* fields hold typing not yet written, and the window they are in (#932).
+/// Which of the window's fields, *From* or *on at or above*, hold typing not yet written, and the window
+/// they are in (#932).
 ///
 /// A field writes on Return or when the keyboard leaves it, to the level the window is on at that
 /// moment. So the level is changed only after what was typed has gone where it was typed for; and ⌘Z
@@ -96,7 +97,7 @@ extension FocusedValues {
         if isTyping { fields.insert(field) } else { fields.remove(field) }
     }
 
-    /// Whether ⌘Z belongs to the text field with the keyboard: a column half typed, or the filter.
+    /// Whether ⌘Z belongs to the text field with the keyboard: a row's, half typed, or the filter.
     var hasTyping: Bool {
         !fields.isEmpty || (window?.firstResponder as? NSTextView)?.delegate is NSSearchField
     }

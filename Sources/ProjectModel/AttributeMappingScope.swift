@@ -129,9 +129,26 @@ public enum AttributeSubject: Hashable, Sendable {
 }
 
 /// What the Attributes window shows: what it remembers, less what is not there any more (#200, #932).
+///
+/// A level that has gone is not made another one. The window would go on taking edits, for a level nobody
+/// chose: all sessions, most often, which every session and every video reads.
 public struct AttributeWindowPlace: Hashable, Sendable {
     public var subject: AttributeSubject?
-    public var scope: AttributeMappingScope
+    /// The level being edited; `nil` when the one chosen is not there any more, until another is chosen.
+    public var scope: AttributeMappingScope?
+    /// What became of the level that was chosen, while `scope` is `nil`.
+    public var loss: Loss?
+
+    public enum Loss: Hashable, Sendable {
+        case carGone(String)
+        case sessionGone
+        /// The session was given another car, or none, while its car's mapping was on show.
+        case sessionMoved(from: String, to: String?)
+        case videoClosed
+        case fileGone
+        /// A car or a session was chosen, and which one is not known.
+        case unknown
+    }
 
     /// `carOfSession` gives the car a session of the Logbook names, `nil` when the session is gone;
     /// `inputs` are the data files of the video in front, `nil` with none open.
@@ -149,20 +166,20 @@ public struct AttributeWindowPlace: Hashable, Sendable {
         case .car(let name): subject = isKnownCar(name) ? stored : nil
         case nil: subject = nil
         }
-        switch storedScope {
-        case .car, .session:
-            let hasSession = subject?.sessionID != nil
-            if storedScope == .session, hasSession {
-                scope = .session
-            } else if subject?.car != nil {
-                scope = .car
-            } else {
-                scope = hasSession ? .session : .global
+        loss =
+            switch storedScope {
+            case .car: Self.lossOfCar(stored, now: subject)
+            case .session: stored?.sessionID == nil ? .unknown : subject?.sessionID == nil ? .sessionGone : nil
+            case .project: inputs == nil ? .videoClosed : nil
+            case .input(let id): inputs.map { $0.contains(id) ? nil : .fileGone } ?? .videoClosed
+            case .global, nil: nil
             }
-        case .project: scope = inputs == nil ? .global : .project
-        case .input(let id):
-            scope = inputs.map { $0.contains(id) ? .input(id) : .project } ?? .global
-        case .global, nil: scope = .global
-        }
+        scope = loss == nil ? storedScope ?? .global : nil
+    }
+
+    private static func lossOfCar(_ stored: AttributeSubject?, now subject: AttributeSubject?) -> Loss? {
+        guard let last = stored?.car else { return .unknown }
+        if let car = subject?.car, Garage.same(car, last) { return nil }
+        return subject?.sessionID == nil ? .carGone(last) : .sessionMoved(from: last, to: subject?.car)
     }
 }

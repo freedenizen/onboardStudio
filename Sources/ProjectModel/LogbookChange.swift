@@ -104,19 +104,62 @@ extension Logbook {
 
     /// Writes the `after` side of the change: each session and day as it was then, with its own
     /// modification date, and taken out where it did not exist.
+    ///
+    /// An attribute mapping is the exception: a row is written only where the change is what last wrote
+    /// it. Mappings have an Undo of their own (`LogbookMappingUndo`), so one made since may still be there
+    /// when an edit from before it is taken back (#932).
     public func apply(_ change: LogbookChange, defaults: UserDefaults = .standard) throws {
         for (id, pair) in change.entries {
-            if let entry = pair.after { try save(entry, keepingModified: true) } else { try remove(id: id) }
+            if var entry = pair.after {
+                if let now = self.entry(id: id) {
+                    entry.ownMapping = now.ownMapping.changing(
+                        pair.before?.ownMapping ?? AttributeMappingTable(), to: entry.ownMapping)
+                }
+                try save(entry, keepingModified: true)
+            } else {
+                try remove(id: id)
+            }
         }
         for (id, pair) in change.days {
             if let day = pair.after { try saveDay(day, keepingModified: true) } else { try removeDay(id: id) }
         }
-        if let garage = change.garage { try saveCars(garage.after ?? []) }
+        if let garage = change.garage { try saveCars(Self.garage(cars(), changing: garage)) }
         if !change.allSessionsMapping.isEmpty {
             AttributeMappingTable.inSettings(defaults)
                 .setting(change.allSessionsMapping.mapValues { $0.after ?? AttributeMapping() })
                 .keepInSettings(defaults)
         }
+    }
+}
+
+extension Logbook {
+    /// The garage `now` with the change made to it: as it was then, but for the mappings written since,
+    /// on a car it has or on one that has come in.
+    private static func garage(_ now: [Car], changing pair: LogbookChange.Pair<[Car]>) -> [Car] {
+        let (before, after) = (pair.before ?? [], pair.after ?? [])
+        func own(_ id: UUID) -> AttributeMappingTable {
+            before.first { $0.id == id }?.attributeMappings ?? AttributeMappingTable()
+        }
+        var cars = after
+        for (index, car) in after.enumerated() {
+            guard let current = now.first(where: { $0.id == car.id }) ?? Garage.car(named: car.name, in: now)
+            else { continue }
+            cars[index].attributeMappings = current.attributeMappings.changing(own(car.id), to: car.attributeMappings)
+        }
+        cars += now.filter { car in
+            car.attributeMappings != own(car.id) && !after.contains { $0.id == car.id }
+                && Garage.car(named: car.name, in: after) == nil
+        }
+        return cars
+    }
+}
+
+extension AttributeMappingTable {
+    /// This table with the rows that differ between `old` and `new` made `new`'s, where they still are
+    /// `old`'s; the rest are somebody else's and stay.
+    func changing(_ old: AttributeMappingTable, to new: AttributeMappingTable) -> AttributeMappingTable {
+        let changed = Set(old.rows.keys).union(new.rows.keys).filter { old[$0] != new[$0] && self[$0] == old[$0] }
+        return setting(Dictionary(uniqueKeysWithValues: changed.map { ($0, new[$0]) }))
     }
 }
 
