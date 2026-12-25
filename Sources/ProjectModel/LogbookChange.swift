@@ -228,6 +228,9 @@ public enum LogbookEditName {
         // A lap left out of the figures, or counted again (#554).
         if old.lapMarks != new.lapMarks { return lapMarking(old.laps, new.laps) }
         let changed = parts(old, new)
+        // What times its laps (#934), when nothing else was changed: another circuit or configuration times
+        // them again too, and is what the driver did.
+        if changed.isEmpty, old.lapTiming != new.lapTiming { return timing(old.lapTiming, new.lapTiming) }
         return changed.count == 1 ? "Change \(changed[0])" : "Change Session"
     }
 

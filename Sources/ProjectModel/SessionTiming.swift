@@ -1,0 +1,96 @@
+import Foundation
+
+/// What a session's kept laps were timed with (#934): the laps its file gives, its circuit's start/finish
+/// line or a line of its own, and how the laps were split into sectors.
+///
+/// It is a copy and not a reference. The circuit's line can be moved or taken away in the track library
+/// afterwards; the laps the entry lists were still timed by this one, and it is what reads them back. Where
+/// this and the circuit differ, the session is behind its circuit.
+///
+/// Runs have a start and a finish of their own (`LogbookEntry.runLines`) and no timing of this kind.
+public struct SessionTiming: Hashable, Codable, Sendable {
+    /// Where the laps come from.
+    public enum Source: String, Hashable, Codable, Sendable, CaseIterable {
+        /// The laps are the file's own: counted by its logger, or timed by a start gate it recorded, which
+        /// comes with the file. No line from anywhere else had a say in them.
+        case file
+        /// The circuit's line, as the track library had it for `configuration`.
+        case circuit
+        /// A line the driver placed for this session alone.
+        case own
+    }
+
+    public private(set) var source: Source
+    /// The line that timed the laps; `nil` for the file's own, which its file gives again. Its
+    /// `ignoreFirstCrossings` is this session's: how many times a car crossed the line before it was up to
+    /// speed says nothing of the circuit.
+    public private(set) var line: LapLineSpec?
+    /// Whose line it was, of the circuit's configurations; `nil` for the usual layout, and whenever
+    /// `source` is not the circuit.
+    public private(set) var configuration: String?
+    /// How the laps were split into sectors; `nil` when that was not noted.
+    public var sectors: SectorSpec?
+
+    private init(source: Source, line: LapLineSpec?, configuration: String?, sectors: SectorSpec?) {
+        self.source = source
+        self.line = line
+        self.configuration = configuration.map(CircuitKey.cleaned).flatMap { $0.isEmpty ? nil : $0 }
+        self.sectors = sectors
+    }
+
+    /// The file's own laps.
+    public static func file(sectors: SectorSpec? = nil) -> SessionTiming {
+        SessionTiming(source: .file, line: nil, configuration: nil, sectors: sectors)
+    }
+
+    /// Laps timed by the circuit's line, as it is now for `configuration`.
+    public static func circuit(
+        _ line: LapLineSpec, configuration: String? = nil, sectors: SectorSpec? = nil
+    ) -> SessionTiming {
+        SessionTiming(source: .circuit, line: line, configuration: configuration, sectors: sectors)
+    }
+
+    /// Laps timed by a line that is this session's alone.
+    public static func own(_ line: LapLineSpec, sectors: SectorSpec? = nil) -> SessionTiming {
+        SessionTiming(source: .own, line: line, configuration: nil, sectors: sectors)
+    }
+
+    private enum CodingKeys: String, CodingKey { case source, line, configuration, sectors }
+
+    /// Throws for laps timed by a line that is not there: which laps they are could not be said.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let sectors = try c.decodeIfPresent(SectorSpec.self, forKey: .sectors)
+        switch try c.decode(Source.self, forKey: .source) {
+        case .file:
+            self = .file(sectors: sectors)
+        case .circuit:
+            self = .circuit(
+                try c.decode(LapLineSpec.self, forKey: .line),
+                configuration: try c.decodeIfPresent(String.self, forKey: .configuration), sectors: sectors)
+        case .own:
+            self = .own(try c.decode(LapLineSpec.self, forKey: .line), sectors: sectors)
+        }
+    }
+}
+
+extension LogbookEditName {
+    /// "Change Start/Finish", "Change Sectors" or both: a line or gates placed for a circuit or a session (#934).
+    public static func changingTiming(line: Bool, sectors: Bool) -> String {
+        switch (line, sectors) {
+        case (true, true): "Change Start/Finish and Sectors"
+        case (false, true): "Change Sectors"
+        default: "Change Start/Finish"
+        }
+    }
+
+    /// What an edit of a session's timing alone is called: for the line or the sectors where one was placed
+    /// or moved, and for the timing where the driver chose the file's laps or the circuit's line instead.
+    static func timing(_ old: SessionTiming?, _ new: SessionTiming?) -> String {
+        guard let new, new.source == .own || new.source == old?.source else { return "Change Lap Timing" }
+        // Sectors that were never noted have not been changed by being noted.
+        let sectors = old?.sectors != nil && new.sectors != nil && old?.sectors != new.sectors
+        let line = old?.source != new.source || old?.line != new.line
+        return line || sectors ? changingTiming(line: line, sectors: sectors) : "Change Lap Timing"
+    }
+}

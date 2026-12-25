@@ -271,13 +271,7 @@ public struct TrackLibrary: Sendable {
         definition.turnNames = earlier?.turnNames ?? []
         definition.turnsSetByHand = earlier?.turnsSetByHand ?? false
         definition.cornerLabels = earlier?.cornerLabels ?? []
-        if earlier == nil, !definition.hasGeometry, definition.plan == nil, definition.edges == nil {
-            try remove(id: id)
-        } else if let shipped = shippedDefinition(under: definition) {
-            try saveOver(shipped, definition)
-        } else {
-            try save(definition)
-        }
+        try putBack(definition, existed: earlier != nil)
     }
 
     // MARK: - A project's settings, and a file from someone else

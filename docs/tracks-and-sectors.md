@@ -110,8 +110,9 @@ Coaching draws the edges behind the lines through a corner ([coaching.md](coachi
 draws a road between them (`TrackRoad`), from the copy in its data input (below). The app measures
 them from the circuit's aerial photo, **Track Edges…** on the circuit's card puts them right, and a file may
 bring them. Undo of either edit restores what it changed alone: **Name Turns** the turns
-(`TrackLibrary.restoreTurns`), **Edit Track Edges** the edges. Edges alone do not count as geometry
-(`hasGeometry`), since they say nothing of where a lap starts. What writes a definition from a
+(`TrackLibrary.restoreTurns`), **Edit Track Edges** the edges. The start/finish line and the sectors are
+set and put back by themselves too (`setTiming`, `restoreTiming`, #934; nothing in the app calls them yet).
+Edges alone do not count as geometry (`hasGeometry`), since they say nothing of where a lap starts. What writes a definition from a
 project goes through `TrackLibrary.saveSetup`, which keeps the circuit's own edges, plan and credit
 (#923): a project knows nothing of the last two, and its edges are only a copy; `saveImported` takes a
 file's edges when it has some and keeps the driver's when it has none; `forSharing` puts them in an
