@@ -24,18 +24,33 @@ extension LogbookEntry {
         !laps.isEmpty && session.laps.listed.isEmpty
     }
 
-    /// Whether `session` times the entry's laps as the entry does, the same ones complete: that the line it
-    /// was read with is the one they were timed by.
+    /// Whether `session` times the entry's laps as the entry does: that the line it was read with may be the
+    /// one they were timed by.
     public func timesLapsAlike(_ session: TelemetrySession) -> Bool {
         hasLaps(of: session)
             && zip(laps, session.laps.listed).allSatisfy { kept, read in
-                guard kept.isComplete == read.isComplete else { return false }
-                return switch (kept.seconds, read.duration) {
+                switch (kept.seconds, read.duration) {
                 case (let a?, let b?): abs(a - b) <= SameSession.lapTolerance
                 case (nil, nil): true
                 default: false
                 }
             }
+    }
+
+    /// Of the lines that may have timed the entry's laps, in the order to try them, the reading of its file
+    /// with the first that times them as the entry does; `nil` when none does (#981).
+    ///
+    /// One that also leaves the same laps complete goes before one that does not. It is no reason to turn a
+    /// line down: which lap is too short to be complete goes by the distance, which another mapping reads
+    /// from another channel.
+    public func timed(by lines: [LapLineSpec], reading: (LapLineSpec) -> TelemetrySession?) -> TelemetrySession? {
+        var alike: TelemetrySession?
+        for line in lines {
+            guard let session = reading(line), timesLapsAlike(session) else { continue }
+            if laps.map(\.isComplete) == session.laps.listed.map(\.isComplete) { return session }
+            alike = alike ?? session
+        }
+        return alike
     }
 
     /// Puts what `session` — this entry's file read with the mapping now in force — comes to on the

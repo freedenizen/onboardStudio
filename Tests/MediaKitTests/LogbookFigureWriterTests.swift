@@ -171,7 +171,7 @@ extension LogbookMappingReadingTests {
             let read = LogbookReferences.load(entry, mapping: asked, tracks: nil)
             // Changed while the file was being read.
             mapping = Self.kilometres
-            return read
+            return (read, nil)
         }
         #expect(reads == 2 && session?.mappingKey == Self.kilometres.readingKey)
     }

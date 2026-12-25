@@ -288,7 +288,8 @@ laps passes `nil` (a session's performance runs). When the entry lists
 laps and the file has none (`LogbookEntry.listsLaps(missingFrom:)`), the file is read a second time with the line.
 
 - **Which line**: `lapLines(for:in:)`, the circuit's and then the configuration's, the first that times the laps as
-  the entry has them, the same ones complete (`timesLapsAlike`). It is the circuit's that times a file as it is
+  the entry has them (`timesLapsAlike`), one that leaves the same laps complete before one that does not
+  (`LogbookEntry.timed(by:reading:)`). It is the circuit's that times a file as it is
   added, before its configuration is known. Two lines close together can both pass, and the one that timed the
   laps gives the corners and sectors they came with. The entry does not say which it was; that is #934's.
 - **When neither does**, the line having moved or gone: the session comes without laps, never with others than the
@@ -300,7 +301,9 @@ laps and the file has none (`LogbookEntry.listsLaps(missingFrom:)`), the file is
 - **When the lines are others**, one saved or the session given another configuration, what was given up is taken up
   again: a session held in memory without its laps and the windows that show it, the corners and figures not read,
   the laps edges are measured from. `LapLinesTried` remembers the lines each was looked for with, so nothing is
-  read again while they are the same.
+  read again while they are the same, and no definition is looked up for a session that has its laps. A line saved
+  while the file is being read has it read again before anybody is given it (`readCurrent`). Edges that could not
+  be measured for want of laps leave no `EdgeNote`, which would keep them from being tried again.
 - **Videos are left as they were.** One read against a lap of such a session, or against it as the personal best,
   has never had its laps and draws without them (`loadForVideo`, `LogbookDerived.make`): with them, a saved video
   would change. Whether new videos have them is #933's.

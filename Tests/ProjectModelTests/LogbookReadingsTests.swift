@@ -1,4 +1,5 @@
 import Foundation
+import TelemetryKit
 import Testing
 
 @testable import ProjectModel
@@ -38,15 +39,46 @@ struct LogbookReadingsTests {
         var tried = LapLinesTried()
         tried.note(LapLines(own: nil, circuit: a), for: session)
         tried.note(LapLines(own: a), for: other)
-        #expect(tried.takeChanged { $0 == session ? LapLines(circuit: a) : LapLines(own: a) }.isEmpty)
+        #expect(tried.sessions == [session, other] && tried[session] == LapLines(circuit: a))
+        #expect(tried.takeChanged(now: [session: LapLines(circuit: a), other: LapLines(own: a)]).isEmpty)
         // The configuration has been given a line.
-        let now: (UUID) -> LapLines = { $0 == session ? LapLines(own: b, circuit: a) : LapLines(own: a) }
-        #expect(tried.changed(now: now) == [session])
-        #expect(tried.takeChanged(now: now) == [session])
+        let now = [session: LapLines(own: b, circuit: a), other: LapLines(own: a)]
+        #expect(tried.takeChanged(now: now) == [session] && tried[session] == nil)
         #expect(tried.takeChanged(now: now).isEmpty, "once")
         // Its laps found, it is not looked for again.
         tried.note(nil, for: other)
-        #expect(tried.takeChanged { _ in LapLines(own: b) }.isEmpty)
+        #expect(tried.takeChanged(now: [other: LapLines(own: b)]).isEmpty)
+        // One that has gone is not kept for ever.
+        tried.note(LapLines(), for: session)
+        #expect(tried.takeChanged(now: [:]) == [session] && tried.sessions.isEmpty)
+    }
+
+    /// Which lap is too short to be complete goes by the distance, which a mapping may read from another
+    /// channel: it chooses between two lines, and turns down neither.
+    @Test func ofTheLinesThatTimeTheLapsTheOneThatLeavesTheSameCompleteIsChosen() {
+        func read(_ seconds: [Double], complete: [Bool]) -> TelemetrySession {
+            var (session, start) = (TelemetrySession(info: SessionInfo(sourceFormat: "x"), channels: []), 0.0)
+            for (index, lap) in zip(seconds, complete).enumerated() {
+                session.laps.append(Lap(number: index, start: start, end: start + lap.0, isComplete: lap.1))
+                start += lap.0
+            }
+            return session
+        }
+        var entry = LogbookMappingsTests.entry("a", car: "Red")
+        entry.laps = [(0, 30.0, false), (1, 90, true), (2, 60, false)].map {
+            LogbookEntry.LapRecord(number: $0.0, seconds: $0.1, isComplete: $0.2)
+        }
+        let lines = (1...3).map { LapLineSpec(latitude: Double($0), longitude: 0) }
+        let others = read([40, 80, 60], complete: [false, true, false])
+        let alike = read([30, 90, 60], complete: [false, true, true])
+        let same = read([30, 90, 60], complete: [false, true, false])
+        func chosen(_ readings: [TelemetrySession?]) -> TelemetrySession? {
+            entry.timed(by: Array(lines.prefix(readings.count))) { readings[Int($0.latitude) - 1] }
+        }
+        #expect(chosen([others, alike, same])?.laps == same.laps)
+        #expect(chosen([others, alike])?.laps == alike.laps, "still the entry's laps")
+        #expect(chosen([alike, others])?.laps == alike.laps)
+        #expect(chosen([others, nil]) == nil && chosen([]) == nil)
     }
 
     @Test func theCircuitsLineIsTriedBeforeItsConfigurations() {

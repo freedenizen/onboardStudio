@@ -102,14 +102,22 @@ extension LogbookReferences {
     /// Reads a session until what was read is what the Logbook would read now (#931). `inForce` gives the
     /// entry and the mapping in force for it as they are when asked; a mapping changed while the file
     /// was being read has it read again, so whoever waited is never handed the old reading.
+    ///
+    /// `read` gives the session, and when the laps the entry lists were not found, the lines they were looked
+    /// for with (#981): with other `lines` now, one saved or another configuration chosen meanwhile, it is
+    /// read again too.
     @MainActor public static func readCurrent(
         inForce: () -> (entry: LogbookEntry, mapping: AttributeMappingTable),
-        read: (LogbookEntry, AttributeMappingTable) async -> TelemetrySession?
+        lines: (LogbookEntry) -> LapLines = { _ in LapLines() },
+        read: (LogbookEntry, AttributeMappingTable) async -> (session: TelemetrySession?, tried: LapLines?)
     ) async -> TelemetrySession? {
         while true {
             let (entry, mapping) = inForce()
-            let session = await read(entry, mapping)
-            if inForce().mapping.readingKey == mapping.readingKey { return session }
+            let read = await read(entry, mapping)
+            let now = inForce()
+            guard now.mapping.readingKey == mapping.readingKey else { continue }
+            if let tried = read.tried, tried != lines(now.entry) { continue }
+            return read.session
         }
     }
 

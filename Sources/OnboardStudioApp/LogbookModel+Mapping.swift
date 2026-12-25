@@ -54,24 +54,28 @@ extension LogbookModel {
             // As it is now: a window may hold it from before its car or its mapping changed.
             let entry = self.entry(id: entry.id) ?? entry
             return (entry, mappings.inForce(for: entry))
+        } lines: { entry in
+            LogbookReferences.lapLines(for: entry, in: .app)
         } read: { entry, mapping in
+            // One held without its laps says with which lines, and only that one's are looked up.
             if let cached = sessions[entry.id], cached.mappingKey == mapping.readingKey,
-                !sessionLines.changed(now: { lapLines(of: $0) }).contains(entry.id)
+                sessionLines[entry.id].map({ $0 == LogbookReferences.lapLines(for: entry, in: tracks) }) ?? true
             {
-                return cached
+                return (cached, sessionLines[entry.id])
             }
             readings.note(entry, mappings: mappings)
-            let (lines, loaded) = await Task.detached(priority: .userInitiated) {
+            let (loaded, tried) = await Task.detached(priority: .userInitiated) {
                 // Before the file, so a line saved meanwhile is another than these.
                 let lines = LogbookReferences.lapLines(for: entry, in: tracks)
-                return (lines, LogbookReferences.load(entry, mapping: mapping, tracks: tracks))
+                let loaded = LogbookReferences.load(entry, mapping: mapping, tracks: tracks)
+                return (loaded, loaded.flatMap { entry.listsLaps(missingFrom: $0) ? lines : nil })
             }.value
             // Not over one of the mapping in force now, when this is no longer it.
             if let loaded, readingKeys(of: [entry.id]).values.allSatisfy({ $0 == loaded.mappingKey }) {
                 sessions[entry.id] = loaded
-                sessionLines.note(entry.listsLaps(missingFrom: loaded) ? lines : nil, for: entry.id)
+                sessionLines.note(tried, for: entry.id)
             }
-            return loaded
+            return (loaded, tried)
         }
     }
 
@@ -82,9 +86,12 @@ extension LogbookModel {
         return (problem == nil ? read : nil, problem)
     }
 
-    /// The lines that may time the laps of session `id` now (#981).
-    func lapLines(of id: UUID) -> LapLines {
-        entry(id: id).map { LogbookReferences.lapLines(for: $0, in: .app) } ?? LapLines()
+    /// The sessions of `tried` with other lines now, or gone (#981), which it then forgets. Nothing is read
+    /// for the others, of which nearly all sessions are.
+    func takeChanged(_ tried: inout LapLinesTried) -> Set<UUID> {
+        guard !tried.sessions.isEmpty else { return [] }
+        return tried.takeChanged(
+            now: LogbookReferences.lapLines(for: tried.sessions.compactMap { entry(id: $0) }, in: .app))
     }
 
     /// The mapping in force now for each of these sessions, by its key.
@@ -125,7 +132,7 @@ extension LogbookModel {
         // Before the Logbook has been read, a video's window reads single sessions of it.
         let known = hasLoaded ? entries : readings.sessions.compactMap { AppLogbook.shared.entry(id: $0) }
         let reached = readings.reached(in: known, by: mappings).union(
-            sessionLines.takeChanged(now: { lapLines(of: $0) }))
+            takeChanged(&sessionLines))
         guard !reached.isEmpty else { return }
         for id in reached { sessions[id] = nil }
         carComparisons.forget(from: reached)
@@ -189,7 +196,8 @@ extension LogbookModel {
             let written = await figureWriter.write(id, keepingModified: false) { entry, mappings, tracks in
                 LogbookReferences.readCorners(of: &entry, through: mappings, tracks: tracks)
             }
-            cornerLines.note(written.outcome == .unreadable ? lapLines(of: id) : nil, for: id)
+            let refused = written.outcome == .unreadable ? written.entry : nil
+            cornerLines.note(refused.map { LogbookReferences.lapLines(for: $0, in: .app) }, for: id)
         }
         reload()
     }

@@ -147,13 +147,10 @@ public enum LogbookReferences {
         }
         guard let session = try? ProjectCompiler.importData(at: url, settings: settings) else { return nil }
         guard let tracks, !entry.isRuns, entry.listsLaps(missingFrom: session) else { return session }
-        for line in lapLines(for: entry, in: tracks).inOrder {
+        return entry.timed(by: lapLines(for: entry, in: tracks).inOrder) { line in
             settings.lapLine = line
-            if let timed = try? ProjectCompiler.importData(at: url, settings: settings), entry.timesLapsAlike(timed) {
-                return timed
-            }
-        }
-        return session
+            return try? ProjectCompiler.importData(at: url, settings: settings)
+        } ?? session
     }
 
     /// The entry's session as a video that is read against one of its laps has always read it: as the
@@ -173,9 +170,36 @@ public enum LogbookReferences {
     /// timed when it is added, before its configuration is known, and its configuration's. The entry does
     /// not say which it was (#934).
     public static func lapLines(for entry: LogbookEntry, in tracks: TrackLibrary) -> LapLines {
-        let own = definition(for: entry, in: tracks)?.startFinish
-        guard entry.configuration != nil, let circuitID = entry.circuitID else { return LapLines(own: own) }
-        return LapLines(own: own, circuit: tracks.definition(id: circuitID)?.startFinish)
+        lapLines(for: [entry], in: tracks)[entry.id] ?? LapLines()
+    }
+
+    /// Those of each of `entries`, by its id. Each definition is read from its file once, however many
+    /// sessions are at the circuit.
+    public static func lapLines(for entries: [LogbookEntry], in tracks: TrackLibrary) -> [UUID: LapLines] {
+        var read: [String: LapLineSpec?] = [:]
+        func line(under key: String) -> LapLineSpec? {
+            if let known = read[key] { return known }
+            let line = tracks.definition(id: key)?.startFinish
+            read[key] = .some(line)
+            return line
+        }
+        return Dictionary(
+            entries.map { entry in
+                guard let circuitID = entry.circuitID else { return (entry.id, LapLines()) }
+                let own = line(under: LogbookFilter.circuitKey(of: entry))
+                return (
+                    entry.id, LapLines(own: own, circuit: entry.configuration == nil ? nil : line(under: circuitID))
+                )
+            }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The lines the entry's figures were looked for with and not found, when some are still to be read
+    /// again (`readFiguresAgain`); `nil` when none are.
+    public static func linesOfFiguresDue(of entry: LogbookEntry, in tracks: TrackLibrary) -> LapLines? {
+        guard entry.needsReadingAgain || entry.gripNamesOtherTurns(than: definition(for: entry, in: tracks)) else {
+            return nil
+        }
+        return lapLines(for: entry, in: tracks)
     }
 
     /// The definition of the entry's configuration, whose turns `load` reads it with; `nil` for a

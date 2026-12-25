@@ -191,13 +191,9 @@ struct ReplayHUD: Equatable {
 
     /// Another mapping is in force for these Logbook sessions (#931): the ones on show are read again,
     /// the laps chosen staying chosen and drawn as they were until then. Or they may have their laps now, or
-    /// their file (#981): one that could not be shown is asked for again.
+    /// their file (#981): one that could not be shown is asked for again, by a closed window when it opens.
     func mappingChanged(of ids: Set<UUID>) {
-        if problem != nil, groups.isEmpty, case .logbook(let id) = kind, ids.contains(id),
-            let entry = LogbookModel.shared.entry(id: id)
-        {
-            return show(entry: entry)
-        }
+        if let entry = entryNotShown, ids.contains(entry.id) { return isWindowClosed ? () : show(entry: entry) }
         let shown = groups.filter { group in
             group.session != nil && group.entry.map { ids.contains($0.id) } ?? false
         }
@@ -212,6 +208,12 @@ struct ReplayHUD: Equatable {
             track = nil
             rebuild()
         }
+    }
+
+    /// The Logbook session the window says it cannot show.
+    var entryNotShown: LogbookEntry? {
+        guard problem != nil, groups.isEmpty, case .logbook(let id) = kind else { return nil }
+        return LogbookModel.shared.entry(id: id)
     }
 
     private func reset() {

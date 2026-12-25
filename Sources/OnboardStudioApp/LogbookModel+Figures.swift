@@ -34,9 +34,9 @@ extension LogbookModel {
     /// another.
     func readFiguresAgain() {
         let tracks = TrackLibrary.app
-        let corners = cornerLines.takeChanged(now: { lapLines(of: $0) })
+        let corners = takeChanged(&cornerLines)
         if !corners.isEmpty { Task { await readCorners(of: Array(corners)) } }
-        for id in figureLines.takeChanged(now: { lapLines(of: $0) }) {
+        for id in takeChanged(&figureLines) {
             figuresAttempted.remove(id)
             turnsAttempted[id] = nil
         }
@@ -57,11 +57,10 @@ extension LogbookModel {
                 }
                 if written.outcome == .read { wasRead = true }
                 // Still due, whether or not anything was read: its laps were not there to read them from.
-                let isDue = written.entry.map { entry in
-                    entry.needsReadingAgain
-                        || entry.gripNamesOtherTurns(than: LogbookReferences.definition(for: entry, in: tracks))
-                }
-                figureLines.note(isDue == true ? lapLines(of: id) : nil, for: id)
+                let due = await Task.detached(priority: .utility) {
+                    written.entry.flatMap { LogbookReferences.linesOfFiguresDue(of: $0, in: tracks) }
+                }.value
+                figureLines.note(due, for: id)
             }
             if wasRead { reload() }
         }
@@ -76,5 +75,7 @@ extension LogbookModel {
         // A line put back may find the laps whose figures were left behind (#931).
         readForMappings()
         readFiguresAgain()
+        // Or the laps some edges could not be measured from (#981).
+        if !edgesWithoutLaps.isEmpty { measureNewEdges() }
     }
 }

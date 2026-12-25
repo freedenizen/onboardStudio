@@ -64,10 +64,10 @@ public struct MadeFromSessions<Key: Equatable, Made> {
 public struct LapFiguresBehind: Codable, Hashable, Sendable {
     /// The mapping they were read with, by its `readingKey`; empty for none.
     public var mappingKey: String
-    /// The line its laps were looked for with, its configuration's or, without one, the circuit's; `nil`
-    /// for none. With another they may be found.
+    /// A line its laps were looked for with, its configuration's or, without one, the circuit's; `nil` for
+    /// none. With another they may be found.
     public var line: LapLineSpec?
-    /// The circuit's line, looked for with after its configuration's (#981).
+    /// For a session of a configuration, its circuit's line, which is tried before that one (#981).
     public var circuitLine: LapLineSpec?
 
     public init(mappingKey: String, lines: LapLines = LapLines()) {
@@ -111,14 +111,16 @@ public struct LapLinesTried: Sendable, Equatable {
     /// The laps of session `id` were not found with `tried`; `nil` when they were.
     public mutating func note(_ tried: LapLines?, for id: UUID) { lines[id] = tried }
 
-    /// The sessions with other lines `now` than those tried.
-    public func changed(now: (UUID) -> LapLines) -> Set<UUID> {
-        Set(lines.filter { $0.value != now($0.key) }.keys)
-    }
+    /// The lines the laps of session `id` were not found with; `nil` for one that has its laps.
+    public subscript(id: UUID) -> LapLines? { lines[id] }
 
-    /// Those, which are then no longer known: they are about to be tried again.
-    public mutating func takeChanged(now: (UUID) -> LapLines) -> Set<UUID> {
-        let changed = changed(now: now)
+    /// The sessions whose laps were not found.
+    public var sessions: Set<UUID> { Set(lines.keys) }
+
+    /// The sessions with other lines `now` than those tried, or that are not there any more. They are then no
+    /// longer known here: they are about to be tried again.
+    public mutating func takeChanged(now: [UUID: LapLines]) -> Set<UUID> {
+        let changed = Set(lines.filter { $0.value != now[$0.key] }.keys)
         for id in changed { lines[id] = nil }
         return changed
     }

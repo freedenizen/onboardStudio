@@ -335,13 +335,83 @@ extension LineTimedSessionTests {
         #expect(entry.timesLapsAlike(read) && LapsUnavailable(entry, readAs: read) == nil)
     }
 
-    @Test func aLapThatIsNotCompleteInBothIsNotTheSame() async throws {
+    /// Another mapping may read the distance from another channel, and find a lap too short that was not.
+    @Test func aLapFoundCompleteOrNotDoesNotTakeTheLapsAway() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var entry = try await added()
-        let session = try #require(LogbookReferences.load(entry, through: mappings, tracks: tracks))
-        #expect(entry.timesLapsAlike(session))
         entry.laps[1].isComplete.toggle()
-        #expect(!entry.timesLapsAlike(session))
+        let read = try #require(LogbookReferences.load(entry, through: mappings, tracks: tracks))
+        #expect(entry.timesLapsAlike(read) && !entry.listsLaps(missingFrom: read))
+    }
+
+    /// A line saved, or a configuration chosen, while the file was being read without the laps.
+    @MainActor @Test func whoeverWaitsForItGetsItWithTheLineSavedMeanwhile() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entry = try await added()
+        try change(.moved)
+        var reads = 0
+        func session() async -> TelemetrySession? {
+            await LogbookReferences.readCurrent {
+                (entry, AttributeMappingTable())
+            } lines: {
+                LogbookReferences.lapLines(for: $0, in: tracks)
+            } read: { entry, mapping in
+                reads += 1
+                let lines = LogbookReferences.lapLines(for: entry, in: tracks)
+                let read = LogbookReferences.load(entry, mapping: mapping, tracks: tracks)
+                if reads == 1 { try? change(.kept) }
+                return (read, read.flatMap { entry.listsLaps(missingFrom: $0) ? lines : nil })
+            }
+        }
+        #expect(await session().map(entry.timesLapsAlike) == true && reads == 2)
+        // One with its laps is not read again for a line, nor one without them for the same.
+        #expect(await session() != nil && reads == 3)
+        try change(.removed)
+        #expect(await session()?.laps.isEmpty == true && reads == 4)
+    }
+
+    @Test func theLinesOfManySessionsAreThoseOfEach() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entry = try await added()
+        var (club, elsewhere) = (entry, entry)
+        (club.id, club.configuration) = (UUID(), "Club")
+        (elsewhere.id, elsewhere.circuitID) = (UUID(), nil)
+        try save(lineAt: Self.elsewhere, configuration: "Club")
+        let all = [entry, club, elsewhere]
+        let lines = LogbookReferences.lapLines(for: all, in: tracks)
+        #expect(
+            lines
+                == Dictionary(
+                    uniqueKeysWithValues: all.map { ($0.id, LogbookReferences.lapLines(for: $0, in: tracks)) }))
+        #expect(lines[entry.id]?.circuit == nil && lines[entry.id]?.own == lines[club.id]?.circuit)
+        #expect(lines[club.id]?.inOrder.count == 2 && lines[elsewhere.id] == LapLines())
+    }
+
+    /// Refused for good, the edges would not be measured once the line is put back.
+    @Test func edgesAreNotRefusedForLapsNoLineTimes() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entry = try await added()
+        let sessions = try #require(EdgeMeasurementPlan.sessions(at: LogbookFilter.circuitKey(of: entry), in: [entry]))
+        let circuit = try #require(CircuitCatalog.identify(try file())).circuit
+        let due = EdgeMeasurementPlan.Due(key: circuit.id, circuit: circuit, sessions: sessions, picture: "a.jpg")
+        func reading() -> EdgeMeasurement.Reading {
+            EdgeMeasurement.Laps.read(sessions) { LogbookReferences.load($0, through: mappings, tracks: tracks) }
+        }
+        #expect(due.note(of: .unclear, from: reading()) != nil)
+        try change(.moved)
+        let without = reading()
+        #expect(without.isWhole && !without.hasAllLaps)
+        #expect(due.note(of: .noLap, from: without) == nil)
+    }
+
+    @Test func figuresAreDueWithTheLinesTheyWereLookedForWith() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var entry = try await added()
+        #expect(LogbookReferences.linesOfFiguresDue(of: entry, in: tracks) == nil)
+        entry.gripMeasurement = 0
+        #expect(
+            LogbookReferences.linesOfFiguresDue(of: entry, in: tracks)
+                == LogbookReferences.lapLines(for: entry, in: tracks))
     }
 
     @Test func whyThereAreNoLapsIsSaid() async throws {
