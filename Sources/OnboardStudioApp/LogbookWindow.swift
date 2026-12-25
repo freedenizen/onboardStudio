@@ -23,6 +23,8 @@ import UniformTypeIdentifiers
     /// The track days (#392), newest first; every entry is on one once `reload` has run.
     private(set) var days: [TrackDay] = []
     private(set) var cars: [Car] = []
+    /// Whether the garage could be read: if not, no video takes a car's mapping from it (#933).
+    private(set) var knowsCars = true
     /// `reload` has read the logbook at least once.
     private(set) var hasLoaded = false
     /// Fill In Weather is under way (#560).
@@ -111,7 +113,8 @@ import UniformTypeIdentifiers
         days = logbook.days()
         // A name put right on a day or a session leaves the garage with it, unless it has notes (#490).
         try? logbook.tidyGarage(entries: entries, days: days)
-        cars = logbook.cars()
+        let garage = logbook.carsIfReadable()
+        (cars, knowsCars) = (garage ?? [], garage != nil)
         reloadPlans()
         goals = logbook.goals()
         hasLoaded = true

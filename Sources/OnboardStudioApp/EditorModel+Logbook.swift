@@ -74,18 +74,22 @@ extension EditorModel {
             case .entered(let enrolment):
                 entry = enrolment.entry
                 name = "Add Session"
-                setLogbookLink(of: id) { $0.logbookEntryID = enrolment.entry.id }
+                // Its session's mapping with it (#933), unless its columns may have other names.
+                let follows =
+                    !enrolment.isOtherExport
+                    && project.takesMappingFromLogbook(id, notYetEntered: Set(pendingLogbook.map(\.id)))
+                link(
+                    id,
+                    to: .init(entryID: entry.id, mapping: follows ? logbook.mappings().inForce(for: entry) : nil))
             case .joined(let session, _):
                 entry = session
                 name = "Add \(url.lastPathComponent) to Session"
-                setLogbookLink(of: id) { $0.joinedLogbookEntryID = session.id }
+                link(id, to: .init(joinedEntryID: session.id))
             }
             let file = url.lastPathComponent
             if let line = filing.statusLine(of: file, fromLogbook: fromLogbook, title: Self.sessionTitle) {
                 statusMessage = line
             }
-
-            syncFromDocument()
             fillDetails(fromEntry: entry)
             model.reload()
             if let before { model.record(name, since: before, undo: model.windowUndo) }
@@ -93,16 +97,6 @@ extension EditorModel {
             model.reload()
             statusMessage =
                 "Could not enter \(url.lastPathComponent) in the logbook: \(error.localizedDescription)"
-        }
-    }
-
-    private func setLogbookLink(of id: InputID, _ change: @escaping (inout DataInputSettings) -> Void) {
-        document.apply(nil, name: "Enter in Logbook") { project in
-            guard let index = project.inputs.firstIndex(where: { $0.id == id }),
-                case .data(var data) = project.inputs[index].kind
-            else { return }
-            change(&data)
-            project.inputs[index].kind = .data(data)
         }
     }
 

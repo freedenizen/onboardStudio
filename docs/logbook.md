@@ -218,13 +218,15 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
 
 **What the chain does not reach**
 
-- **A video whose data does not follow it.** That is every one for now: a data input can hold a copy of the chain
-  (`logbookMapping`, #933, `docs/project-format.md`), and nothing in the app gives it one yet. It has a chain of its
-  own — file, video, all sessions, the data (`Project.mappingResolver(for:allSessions:)`) — and what it draws of a
-  Logbook session, a personal-best timer (`LogbookDerived`) and a coaching reference (`CoachingTracks`), is read with
-  no mapping, as it always was, so no saved video renders differently. An input with a copy reads both through the
-  session's chain, and again when that changes (`LogbookLapReading`).
-  Until then Coaching and a video may differ on the same reference lap. **The two laps of one comparison may
+- **A video's data file that does not follow it.** One that does holds a copy of the chain (`logbookMapping`, #933,
+  `docs/project-format.md`): see *Videos*, below. One with no copy — in a video saved before there were any, another
+  export of a session, a file added with the Logbook switched off — has a chain of its own: file, video, all
+  sessions, the data (`Project.mappingResolver(for:allSessions:)`). What it draws of a Logbook session, a
+  personal-best timer (`LogbookDerived`) and a coaching reference (`CoachingTracks`), is read with no mapping, as it
+  always was, so no saved video renders differently. A file with a copy reads both through the session's chain, and
+  again when that changes (`LogbookLapReading`).
+  So Coaching and a video whose data has its own chain may differ on the same reference lap. **The two laps of one
+  comparison may
   differ as well**: the Coaching window of a *video* reads the video's lap through the video's chain and a reference
   lap from the Logbook through the Logbook's, so with a mapping in only one of the two, a speed may be off by a unit
   on one side. A Coaching window opened from the Logbook reads both through the Logbook's chain, and so does `onboard
@@ -236,8 +238,23 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
   the session's and the car's mapping but not through the app's one for all sessions. A session added with
   `onboard logbook add` is read again for that one when the app next opens the Logbook.
 
+**Videos** (#933). A data file of a video follows its session's mapping when it was added from the Logbook, or by hand
+and its bytes are the session's own; not another export of the drive, whose columns have other names, nor one the
+driver had mapped already, nor one added beside a file that reads the mapping set for that video. The copy is taken in
+the step that adds it (`DataEnrolments` puts it back when an Undo of something else goes to before it). It is taken
+again at the start of every compile (`EditorModel.followMappings`), so before any file is read, and `LogbookFollower`
+starts one when the table due for a file changes, or how a lap drawn from another session would be read
+(`LoadedProject.logbookLapKeys`). While `garage.json` cannot be read (`Logbook.carsIfReadable()` is `nil`) every copy
+stays. It is no step of Undo, and marks the document edited only when a copy changed.
+A saved video never follows by itself. **Follow the Logbook's Mapping…** is offered where the Logbook has that very
+file (`EditorModel.lookForMappingOffers`), and asks first when the two are not the same
+(`LogbookMappings.questionToFollow`): keeping the video's writes the difference on the session, which cannot be done
+where its car sets a field that the video leaves to the data. The offer is not made while columns have a meaning or a
+unit from an old version (`roleOverrides`), nor for a `.rcz` archive read as before its channels had names.
+
 **The window** (#932). The Attributes window edits the three levels for the session or the car it was opened on
-(`AttributeSubject`), beside the levels of the video in front. A row resolves through `AttributeMappingChain`, one
+(`AttributeSubject`), beside those of the video in front that are its own (`Project.mappingLevels(isInLogbook:)`): none for a video whose
+files all follow. A row resolves through `AttributeMappingChain`, one
 type for both chains, which also says which level each value comes from. `AttributeWindowPlace` is what the window
 shows of what it remembers. A renamed car is followed, window open or not, and Undo of the renaming too
 (`FollowedSubject`): the change says which car became which (`LogbookChange.renaming`), since the garage alone does

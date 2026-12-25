@@ -10,6 +10,23 @@ final class LogbookGlance {
     static let shared = LogbookGlance()
     private var readDays: [TrackDay]?
     private var readEntries: [UUID: LogbookEntry?] = [:]
+    private var readCars: [Car]??
+
+    /// The attribute mappings, for the videos that follow them (#933). `nil` when the garage cannot be read:
+    /// what a car's sessions are mapped to is not known then, and a video keeps the copy it has.
+    var mappings: LogbookMappings? {
+        let model = LogbookModel.shared
+        let cars: [Car]?
+        if model.hasLoaded {
+            cars = model.knowsCars ? model.cars : nil
+        } else if let readCars {
+            cars = readCars
+        } else {
+            cars = AppLogbook.shared.carsIfReadable()
+            readCars = .some(cars)
+        }
+        return cars.map { LogbookMappings(allSessions: model.allSessionsMapping, cars: $0) }
+    }
 
     var days: [TrackDay] {
         if LogbookModel.shared.hasLoaded { return LogbookModel.shared.days }

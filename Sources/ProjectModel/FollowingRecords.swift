@@ -58,6 +58,62 @@ public struct ClipEnrolments: Equatable, Sendable {
     }
 }
 
+/// Data files entered in the Logbook once they had been read, some time after they were added (#933): the
+/// same as `ClipEnrolments`, for the session a file is and its copy of that session's attribute mapping.
+public struct DataEnrolments: Equatable, Sendable {
+    /// What entering a file in the Logbook gave it.
+    public struct Link: Equatable, Sendable {
+        /// The session the file is, or the one it was kept with as another of its loggers.
+        public var entryID: UUID?
+        public var joinedEntryID: UUID?
+        public var mapping: AttributeMappingTable?
+
+        public init(entryID: UUID? = nil, joinedEntryID: UUID? = nil, mapping: AttributeMappingTable? = nil) {
+            self.entryID = entryID
+            self.joinedEntryID = joinedEntryID
+            self.mapping = mapping
+        }
+    }
+    private struct Enrolment: Equatable, Sendable {
+        let link: Link
+        let source: MediaReference
+        let moment: Int
+    }
+    private var files: [InputID: Enrolment] = [:]
+
+    public init() {}
+
+    public mutating func record(_ link: Link, of id: InputID, in project: Project, at moment: Int) {
+        guard let source = project.input(id)?.source else { return }
+        files[id] = Enrolment(link: link, source: source, moment: moment)
+    }
+
+    /// The project a step kept at `moment`, with the files entered since then linked again.
+    public func restoring(_ kept: Project, from moment: Int) -> Project {
+        var project = kept
+        for (id, file) in files where file.moment > moment {
+            guard let input = kept.input(id), input.source == file.source, let settings = input.dataSettings,
+                settings.logbookEntryID == nil, settings.joinedLogbookEntryID == nil
+            else { continue }
+            project.link(id, to: file.link)
+        }
+        return project
+    }
+}
+
+extension Project {
+    /// Notes on a data file what entering it in the Logbook gave it.
+    public mutating func link(_ id: InputID, to link: DataEnrolments.Link) {
+        guard let index = inputs.firstIndex(where: { $0.id == id }) else { return }
+        inputs[index].changeDataSettings {
+            if let entry = link.entryID { $0.logbookEntryID = entry }
+            if let joined = link.joinedEntryID { $0.joinedLogbookEntryID = joined }
+            // Mapped by the driver meanwhile, it keeps that.
+            if let mapping = link.mapping, !$0.hasOwnMapping { $0.logbookMapping = mapping }
+        }
+    }
+}
+
 /// Whether the driver lined a data file up while the Logbook was being asked for the place of a clip just
 /// added: the clip then leaves it there. What the app does by itself, such as lining a new file up by the
 /// clocks, is not the driver's.

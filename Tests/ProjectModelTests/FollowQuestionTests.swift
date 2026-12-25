@@ -162,6 +162,31 @@ struct FollowingRecordsTests {
         #expect(records.restoring(other, from: 1).project == other)
     }
 
+    /// The same for a data file (#933): what it is, and that it follows the session's mapping.
+    @Test func undoOfAnotherStepLeavesTheDataFollowing() throws {
+        var plain = Self.added()
+        plain.inputs[1].changeDataSettings { $0.logbookEntryID = nil }
+        let data = plain.inputs[1].id
+        let table = AttributeMappingTable(["speed": AttributeMapping(sourceUnit: "mph")])
+        var records = DataEnrolments()
+        records.record(.init(entryID: SeatingTests.session, mapping: table), of: data, in: plain, at: 2)
+        let undone = try #require(records.restoring(plain, from: 1).inputs[1].dataSettings)
+        #expect(undone.logbookEntryID == SeatingTests.session && undone.logbookMapping == table)
+        #expect(records.restoring(plain, from: 3) == plain)
+        #expect(records.restoring(Project(), from: 0) == Project())
+        var other = plain
+        other.inputs[1].source = MediaReference(path: "other.csv")
+        #expect(records.restoring(other, from: 1) == other)
+        // One it has had since is what it has.
+        var linked = plain
+        linked.inputs[1].changeDataSettings { $0.logbookEntryID = UUID() }
+        #expect(records.restoring(linked, from: 1) == linked)
+        // Mapped by the driver before it was entered, it keeps that.
+        plain.inputs[1].changeDataSettings { $0.attributeMappings = table }
+        let mapped = try #require(records.restoring(plain, from: 1).inputs[1].dataSettings)
+        #expect(mapped.logbookEntryID == SeatingTests.session && mapped.logbookMapping == nil)
+    }
+
     @Test func onlyTheDriversOwnLineUpCountsAsTheirs() {
         var project = Self.added()
         let data = project.inputs[1].id

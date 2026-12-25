@@ -148,7 +148,8 @@ resolves to the old values.
   then the one in Settings, whatever the Logbook had for the session or its car. No data file of a project
   at schema 19 or earlier follows: each has `logbookMapping` taken away, should there be one, and keeps
   the chain it had. A `logbookEntryID`, which such a file may well have, does not say that it follows, so
-  a mapping given to its car later never reaches it.
+  a mapping given to its car later never reaches it. A build before this one does not open a project at
+  schema 20, so it cannot draw one without the copy, nor save it with the copy left behind.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and
@@ -438,8 +439,13 @@ a video of two sessions in two cars reads each through its own car's.
   its own reads it with no mapping, as before. The command line has no Settings of the app's, so there the
   level for all sessions is missing from another session's lap, though not from the input's own data.
 
-This version reads and draws a `logbookMapping` and never writes one: the editor does not make an input follow
-the Logbook's mapping yet, nor refresh the copy.
+The editor writes a `logbookMapping` for a data file that New Video brings from a session, for one added by hand
+that is a session's own file, and when the driver chooses **Follow the Logbook's Mapping…**, which also empties the
+input's own `attributeMappings`. It replaces the copy when the mapping in force for the session is another one: as it
+opens the project, before the file is read, and while it is open when the session's, its car's or all sessions'
+mapping changes, or the session is given another car. It marks the document edited only when a copy changed. When the
+Logbook does not have the session, or its cars cannot be read, the copy stays, and in the first case it is edited in
+the video, in the Attributes window. The command line never changes it.
 
 Containers macOS cannot open (MTS/M2TS, MKV, some AVI) are converted with `ffmpeg` if it is
 installed (`brew install ffmpeg`, or set `ONBOARD_FFMPEG`); the converted copy lives in

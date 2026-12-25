@@ -10,6 +10,9 @@ public enum ProjectLogbook {
     public struct Enrolment: Sendable {
         public let entry: LogbookEntry
         public let isNew: Bool
+        /// The file is another export of a session the Logbook has from its own (#465). Its columns may
+        /// have other names, so the session's attribute mapping is not for it (#933).
+        public var isOtherExport = false
     }
 
     /// A data file added to a project, as the logbook needs to know it: the car and driver are
@@ -58,7 +61,9 @@ public enum ProjectLogbook {
             session: request.session, file: url, importerID: importer, circuitID: request.circuitID,
             car: request.car.isEmpty && !request.carIsChosen ? previous?.car ?? "" : request.car,
             driver: request.driver.isEmpty ? request.session.info.driverName ?? previous?.driver : request.driver)
-        if let twin = logbook.entry(sameSessionAs: entry) { return Enrolment(entry: twin, isNew: false) }
+        if let twin = logbook.entry(sameSessionAs: entry) {
+            return Enrolment(entry: twin, isNew: false, isOtherExport: true)
+        }
         // The project read it through a chain of its own (#931). The entry says which, so its figures are
         // due and the Logbook reads them in the background: here, on the way into a video, a second
         // reading of a long log would hold the window up.

@@ -20,6 +20,7 @@ struct LogbookFollower: View {
     var body: some View {
         Color.clear
             .onChange(of: Key(clips: logbook.days.map(\.clips), finished: lineUps.finished)) { editor.logbookChanged() }
+            .onChange(of: editor.mappingsDue) { editor.logbookMappingsChanged() }
             .alert(
                 "Follow the Logbook's line-up?",
                 isPresented: Binding(
@@ -37,6 +38,7 @@ struct LogbookFollower: View {
             } message: { offer in
                 Text(offer.words)
             }
+            .background(Color.clear.asksWhichMapping(of: editor, inWindow: false))
     }
 }
 

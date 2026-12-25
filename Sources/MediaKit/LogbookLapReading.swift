@@ -30,3 +30,13 @@ struct LogbookLapReading: Hashable, Sendable {
         hasher.combine(mapping.readingKey)
     }
 }
+
+extension ProjectCompiler.LoadedProject {
+    /// The sessions of the Logbook this video draws a lap of through their attribute mapping, each with the
+    /// key of the one it was read with. When another is in force the video is to be compiled again, which
+    /// reads the lap again (#933).
+    public var logbookLapKeys: [UUID: String] {
+        let readings = Array(coachingReadings.values) + Array(personalBestReadings.values)
+        return Dictionary(readings.map { ($0.entryID, $0.mapping.readingKey) }) { first, _ in first }
+    }
+}

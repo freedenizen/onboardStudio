@@ -235,4 +235,68 @@ struct VideoMappingReadingTests {
         let gone = try await load(follower, reusing: kept)
         #expect(gone.personalBests.isEmpty && gone.personalBestReadings.isEmpty)
     }
+
+    // MARK: - Taking the Logbook's
+
+    /// The car is mapped another way while the video is open: the copy is replaced, then the file read again,
+    /// once, and what was worked out from it is worked out again (#988 for a video that follows).
+    @Test func aChangeInTheLogbookIsTakenThenRead() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let red = try session("red.csv", car: "Red")
+        var project = Project(
+            inputs: [data(red, copy: Self.none)],
+            displayObjects: [
+                DisplayObject(label: "C", inputID: nil, frame: .full, kind: .cornerCallout(CornerCalloutParams()))
+            ])
+        project.displayObjects[0].inputID = project.inputs[0].id
+        let id = project.inputs[0].id
+        let before = try await load(project)
+        let slow = try #require(before.coaching[id]?.reference.channels[.speed]?.max())
+        try logbook.changeMappings([.init(at: .car("Red"), rows: Self.metres.rows)])
+        let mappings = logbook.mappings(allSessions: Self.none)
+        let changes = project.followMappings { logbook.entry(id: $0).map(mappings.inForce(for:)) }
+        #expect(changes.map(\.input) == [id] && changes.first?.roles == [Self.speed])
+        #expect(!ProjectCompiler.isUnchanged(project.inputs[0], in: project, since: before, global: Self.none))
+        let after = try await load(project, reusing: before)
+        let fast = try #require(after.coaching[id]?.reference.channels[.speed]?.max())
+        #expect(near(fast, slow / Self.mph))
+        // Taken: nothing more to take, and nothing to read.
+        #expect(project.followMappings { logbook.entry(id: $0).map(mappings.inForce(for:)) }.isEmpty)
+        #expect(ProjectCompiler.isUnchanged(project.inputs[0], in: project, since: after, global: Self.none))
+    }
+
+    /// Which laps of other sessions a compiled video would have to read again, by their sessions.
+    @Test func aCompiledVideoSaysHowItReadTheLogbooksLaps() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (best, visit) = (try session("best.csv", car: "Blue"), try session("own.csv", car: "Red", slower: 1))
+        #expect(try await load(video(of: data(visit, copy: nil), against: best)).logbookLapKeys.isEmpty)
+        let follower = try await load(video(of: data(visit, copy: Self.none), against: best))
+        #expect(follower.logbookLapKeys == [best.id: ""])
+        try logbook.changeMappings([.init(at: .car("Blue"), rows: Self.metres.rows)])
+        let after = try await load(follower.project, reusing: follower)
+        #expect(after.logbookLapKeys == [best.id: Self.metres.readingKey])
+    }
+
+    /// A file added by hand is told from another export of the same drive, whose columns have other names.
+    @Test func anotherExportOfASessionIsKnownForOne() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let red = try session("red.csv", car: "Red")
+        func enrol(_ name: String) throws -> ProjectLogbook.Enrolment {
+            let url = directory.appending(path: name)
+            if name != "red.csv" {
+                try (Data(contentsOf: CornerExportsTests.fixture) + Data("# \(name)\n".utf8)).write(to: url)
+            }
+            return try ProjectLogbook.enter(
+                .init(url: url, session: FormatDetector.importSession(at: url), importerID: "racerender-csv"),
+                into: logbook)
+        }
+        let same = try enrol("red.csv")
+        #expect(same.entry.id == red.id && !same.isOtherExport)
+        let other = try enrol("again.csv")
+        if other.entry.id == red.id {
+            #expect(other.isOtherExport)
+        } else {
+            #expect(other.isNew && !other.isOtherExport)
+        }
+    }
 }
