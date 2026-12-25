@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 19
+    public static let currentSchemaVersion = 20
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -404,6 +404,12 @@ public struct Project: Hashable, Codable, Sendable {
             // Logbook said of the same clip.
             for index in inputs.indices { inputs[index].logbookClip = nil }
             schemaVersion = 19
+        }
+        if schemaVersion < 20 {
+            // 19 → 20 (#933): every data file was read through its own mapping, the video's and the one in
+            // Settings, whatever the Logbook had for its session or its car.
+            onEveryDataInput { $0.logbookMapping = nil }
+            schemaVersion = 20
         }
     }
 

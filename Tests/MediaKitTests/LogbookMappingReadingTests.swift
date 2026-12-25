@@ -308,8 +308,8 @@ extension LogbookMappingReadingTests {
         let details: [String: String]
     }
 
-    /// A video draws a Logbook session as it did, whatever is set for the session or its car: which chain
-    /// it is to follow is #933's.
+    /// A video with an attribute mapping of its own draws a Logbook session as it did, whatever is set for
+    /// the session or its car. One that follows the Logbook's (#933) is in `VideoMappingReadingTests`.
     @Test func aVideoDrawsALogbookSessionAsItDid() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var best = try entered("best.csv", car: "Red")

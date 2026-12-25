@@ -109,7 +109,10 @@ extension ProjectCompiler {
             guard let session = loaded.sessions[input.id] else { continue }
             let track =
                 loaded.coaching[input.id]
-                ?? CoachingTracks.make(for: project, sessions: loaded.sessions, previous: nil)[input.id]
+                ?? CoachingTracks.make(
+                    for: project, sessions: loaded.sessions,
+                    readings: CoachingTracks.readings(for: project, allSessions: loaded.globalAttributeMappings),
+                    previous: nil)[input.id]
             guard let track, !track.laps.isEmpty else { continue }
             let chosen =
                 project.coaching.flatMap { $0.dataInputID == input.id ? $0.lap : nil }

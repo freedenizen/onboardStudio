@@ -250,6 +250,12 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// `furtherFiles`, and the file is not a session of its own. `nil` for every other file, and
     /// for every file added before #841. Bookkeeping only: it changes no render.
     public var joinedLogbookEntryID: UUID?
+    /// The Logbook's attribute mapping for the session in `logbookEntryID`, when this input follows it
+    /// (#933): the video's own copy of the whole chain in force there (`LogbookMappings.inForce(for:)`),
+    /// and all it is read with. Empty follows a session with nothing mapped. `nil` is an input with the
+    /// chain of its own that every input had before schema 20. Read it through
+    /// `Project.mappingResolver(for:allSessions:)`.
+    public var logbookMapping: AttributeMappingTable?
     /// The file's first lap is read as builds before schema 4 read it (#477): a RaceChrono
     /// archive's first lap runs from the start of the log, out-lap and all, and a lap column
     /// that is blank until the first crossing gives an incomplete first lap. Set by
@@ -356,7 +362,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case deriveSpeedFromPosition, deriveHeadingFromPosition
         case resampleHertz, smoothingSeconds, calculatedFields, lapLine, runFinishLine, sectors, circuitID
         case cornerLabels, turnNames, turnsSetByHand, trackEdges, configuration, trim
-        case logbookEntryID, joinedLogbookEntryID, legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped,
+        case logbookEntryID, joinedLogbookEntryID, logbookMapping, legacyFirstLap, legacyCornersPerLap,
+            legacyCornersOnlyDropped,
             legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
             legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels
@@ -402,6 +409,9 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         logbookEntryID = try c.decodeIfPresent(UUID.self, forKey: .logbookEntryID)
         // Absent before #841: no file was kept on another session.
         joinedLogbookEntryID = try c.decodeIfPresent(UUID.self, forKey: .joinedLogbookEntryID)
+        // Absent before schema 20. A damaged one fails the file, as `attributeMappings` does: read as absent
+        // it would hand the input to this Mac's own mapping, and draw something else.
+        logbookMapping = try c.decodeIfPresent(AttributeMappingTable.self, forKey: .logbookMapping)
         // Absent before schema 4. This decoder cannot see the schema, so it does not decide: the
         // migration sets it on the inputs of a project saved by an earlier build.
         legacyFirstLap = try c.decodeIfPresent(Bool.self, forKey: .legacyFirstLap) ?? false

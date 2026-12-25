@@ -103,9 +103,8 @@ public enum RenderPlanner {
         guard let inputID = dataInputID(for: object, in: project), let session = sessions[inputID] else {
             return DisplayUnits()
         }
-        let mappings = AttributeMappingResolver(
-            global: globalAttributeMappings, project: project.settings.attributeMappings,
-            input: project.input(inputID)?.dataSettings?.attributeMappings ?? AttributeMappingTable())
+        let mappings = project.mappingResolver(
+            for: project.input(inputID)?.dataSettings ?? DataInputSettings(), allSessions: globalAttributeMappings)
         let speed = unitResolver(
             for: object, in: project, sessions: sessions, appSpeedUnit: appSpeedUnit,
             regionalSpeedUnit: regionalSpeedUnit)
