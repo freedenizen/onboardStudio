@@ -44,6 +44,17 @@ struct ImportActivityBar: View {
     }
 }
 
+/// What the Logbook is doing on its own, at the foot of its list: sessions read again for a mapping
+/// that changed (#932), and files being added.
+struct LogbookActivityBars: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            MappingReadingBar()
+            ImportActivityBar()
+        }
+    }
+}
+
 /// The Logbook's empty list while files are read into it (#757): it said "No Track Days Yet" and
 /// offered to add a first day while the first day was being added.
 struct ImportFillingView: View {

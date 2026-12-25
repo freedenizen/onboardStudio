@@ -96,6 +96,21 @@ final class LogbookMenuUITests: OnboardStudioUITestCase {
         expectRows(count, "Undo did not bring the session back")
     }
 
+    /// ⌥⌘A with a session chosen is Session ▸ Map Attributes… (#932): Video's item of the same name lets
+    /// the key go, and stays there to be chosen.
+    @MainActor
+    func testMapAttributesBelongsToTheSessionInTheLogbook() throws {
+        selectASession()
+        XCTAssertTrue(menuItem("Session", "Map Attributes…").isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(menuItem("Video", "Map Attributes…").isEnabled)
+        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey("a", modifierFlags: [.command, .option])
+        expectAttributeWindow()
+        // The day has no car, so the session's own level is what there is to map.
+        expect(app.staticTexts["attributes.explanation"], toContain: "This session only")
+    }
+
     @MainActor
     func testTheKeysSwitchViewsFindAndRemove() throws {
         selectASession()

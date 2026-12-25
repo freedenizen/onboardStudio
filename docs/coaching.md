@@ -400,7 +400,8 @@ braking, brake and throttle points taken from G — so a card never sets a wrong
 right one, and the analysis carries `CoachingWarning.gChannelsDoNotFollowCar(mappedByUser:)`.
 `mappedByUser` is true when a mapping the user made — the input's, the project's or the global one —
 sends a column to either attribute (`TelemetrySession.mappedByUser`, set by the project's import);
-only then do the words ask for Map Attributes and the window show its button. Otherwise they say a
+only then do the words ask for Map Attributes and the window show its button, which opens on the
+video's file, or in the Logbook on the session's car (#932). Otherwise they say a
 logger's own G can be off while it calibrates or after it is moved. Consistency and the
 traffic suggestions check each lap the same way. The thresholds are `CoachingOptions.gChannels`. A
 session from a project saved at schema 11 or earlier has `legacyMappedGUnchecked` and reads its

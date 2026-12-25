@@ -179,6 +179,7 @@ struct LogbookDetail: View {
     var analyse: () -> Void = {}
     /// Lining one of its clips up with its data (#929).
     var lineUp: (ClipRecord) -> Void = { _ in }
+    var mapAttributes: () -> Void = {}
     var exportTelemetry: () -> Void = {}
     let addToProject: () -> Void
     let save: (LogbookEntry) -> Void
@@ -282,6 +283,7 @@ struct LogbookDetail: View {
                     } else if let gripLimit, let use = entry.gripUse(against: gripLimit) {
                         GripGridRow(use: use, limit: gripLimit, farBelow: entry.gripFarBelow(gripLimit))
                     }
+                    SessionMappingRow(entry: entry)
                 }
                 .font(.callout)
                 if entry.isRuns, !entry.laps.isEmpty {
@@ -401,6 +403,8 @@ struct LogbookDetail: View {
             Button("Analyse Laps…", action: analyse)
                 .help(
                     "Lay up to four laps over each other: delta-T, speed, any channel, the map and the friction circle")
+            Button("Map Attributes…", action: mapAttributes)
+                .help("Say which columns of the file each attribute is read from, for this car or this session")
             Divider()
             Button("Export Telemetry…", action: exportTelemetry)
                 .help("Write the session or one lap as CSV, GPX, KML or VBO for another app")
@@ -418,8 +422,8 @@ struct LogbookDetail: View {
         }
         .fixedSize()
         .help(
-            "Add the session to the video in front, replay or analyse its laps, export it, or show its file "
-                + "in the Finder"
+            "Add the session to the video in front, replay or analyse its laps, map its attributes, export it, "
+                + "or show its file in the Finder"
         )
         .accessibilityIdentifier("logbook.more")
     }

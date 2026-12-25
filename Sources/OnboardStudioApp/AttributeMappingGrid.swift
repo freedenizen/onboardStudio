@@ -8,8 +8,8 @@ import TelemetryKit
 /// Laid out as columns rather than stacked, which is the whole reason for the window: the source,
 /// what it is read in and what it is shown in are one row of a table, not three lines of a list.
 struct AttributeMappingGrid: View {
-    let scope: AttributeMappingScope
-    let editor: EditorModel?
+    /// What the level being edited resolves to, and what the file in view offers it.
+    let table: AttributeTable
     /// What was typed in the window's filter field. While there is any, every attribute is
     /// searched, not just the ones the file supplies: typing a name is asking for it.
     let filter: String
@@ -21,12 +21,16 @@ struct AttributeMappingGrid: View {
     /// attribute the gauges wait for, and this is cleared (#755).
     @Binding var focusFirstWaiting: Bool
 
-    @AppStorage(Preferences.attributeMappings.key) private var globalMappings = Preferences.attributeMappings.unset
+    /// What a row's menu does, by attribute (#932).
+    let actions: (ChannelRole) -> AttributeRowActions
+    var typing: ((AttributeFocus, Bool) -> Void)?
+    let write: (ChannelRole, AttributeMapping) -> Void
 
     // The table's columns are the one thing here the content genuinely fixes: every row has to line
     // up under the header. They scale with the text so nothing clips at larger sizes.
     @ScaledMetric(relativeTo: .body) private var sourceWidth: CGFloat = 220
     @ScaledMetric(relativeTo: .body) private var unitWidth: CGFloat = 130
+    @ScaledMetric(relativeTo: .body) private var menuWidth: CGFloat = 24
     @ScaledMetric(relativeTo: .body) private var columnSpacing: CGFloat = 8
     @ScaledMetric(relativeTo: .body) private var rowInset: CGFloat = 4
 
@@ -39,7 +43,12 @@ struct AttributeMappingGrid: View {
         // header after it had been laid out, so the window opened with its first row half hidden
         // (#789). Above the scroll view, it leaves the content where it starts.
         return VStack(spacing: 0) {
-            if let notice = unnamedNotice {
+            if let problem = table.problem {
+                problemLine(problem)
+                    .background(.bar)
+                Divider()
+            }
+            if let notice = table.notice {
                 unnamedChannels(notice)
                     .background(.bar)
                 Divider()
@@ -48,7 +57,7 @@ struct AttributeMappingGrid: View {
                 if listing.rows.isEmpty {
                     ContentUnavailableView.search(text: filter)
                 } else {
-                    table(listing)
+                    rows(listing)
                 }
             }
             .frame(maxHeight: .infinity)
@@ -68,29 +77,23 @@ struct AttributeMappingGrid: View {
     /// A stack rather than a `List`: a `List` is a table view that keeps Tab to itself, so the
     /// keyboard could not get from one row's field to the next (#200). In a stack the key-view
     /// loop is the reading order — along a row, then down to the next.
-    private func table(_ listing: Listing) -> some View {
-        let resolver = resolver
-        let units = detectedUnits
-        let sources = detectedSources
-        let details = columnDetails
-        let likely = likelyColumns
-        let axes = likelyAxes
-        let notes = likelyNotes
-        let columns = sourceColumns
+    private func rows(_ listing: Listing) -> some View {
+        let columns = table.columns
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                     Section {
                         ForEach(Array(listing.rows.enumerated()), id: \.element.identifier) { index, role in
                             AttributeRow(
-                                role: role, level: scope.level, resolver: resolver, columns: columns,
-                                columnDetails: details, likely: likely[role] ?? [], likelyNotes: notes[role] ?? [:],
-                                likelyAxes: axes[role] ?? [],
-                                detected: units[role.identifier],
-                                detectedSource: sources[role.identifier],
+                                role: role, chain: table.chain, columns: columns.columns,
+                                columnDetails: columns.details, likely: columns.likely.columns[role] ?? [],
+                                likelyNotes: columns.likely.notes[role] ?? [:],
+                                likelyAxes: columns.likelyAxes[role] ?? [],
+                                detected: columns.units[role.identifier],
+                                detectedSource: columns.sources[role.identifier],
                                 waiting: listing.waiting[role.identifier],
                                 sourceWidth: sourceWidth, unitWidth: unitWidth, columnSpacing: columnSpacing,
-                                focus: focus,
+                                menuWidth: menuWidth, focus: focus, actions: actions(role), typing: typing,
                                 write: { write(role, $0) }
                             )
                             .padding(.horizontal)
@@ -131,9 +134,26 @@ struct AttributeMappingGrid: View {
         var firstWaiting: ChannelRole? { rows.first { waiting[$0.identifier] != nil } }
     }
 
-    private var listing: Listing {
-        let waiting = waiting
-        return Listing(waiting: waiting, rows: rows(waiting: waiting))
+    private var listing: Listing { Listing(waiting: table.waiting, rows: listed) }
+
+    /// Why the file's columns are not in the menus: it is still being read, is missing, or cannot be
+    /// read. The rows stay, as a column's name can be typed (#932).
+    private func problemLine(_ problem: AttributeTable.Problem) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: columnSpacing) {
+            if case .reading = problem {
+                ProgressView().controlSize(.small).accessibilityHidden(true)
+            } else {
+                Image(systemName: "exclamationmark.triangle.fill").symbolRenderingMode(.multicolor)
+                    .accessibilityHidden(true)
+            }
+            Text(problem.text)
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("attributes.problem")
+        }
+        .padding(.horizontal)
+        .padding(.vertical, rowInset * 2)
     }
 
     /// The notice the data file's inspector has, above the rows (#755): Map Attributes… sends the
@@ -153,9 +173,6 @@ struct AttributeMappingGrid: View {
         .padding(.vertical, rowInset * 2)
     }
 
-    /// What the file in view's inspector says of its channels with no names, if anything.
-    private var unnamedNotice: String? { session.flatMap(UnnamedChannels.notice(for:)) }
-
     /// The system's own second row colour, which follows dark mode and Increase Contrast.
     private static let alternateRow = Color(nsColor: NSColor.alternatingContentBackgroundColors[1])
 
@@ -168,6 +185,7 @@ struct AttributeMappingGrid: View {
                 .help("The unit the file's numbers are in")
             Text("Shows").frame(width: unitWidth, alignment: .leading)
                 .help("The unit display objects show it in, unless an object sets its own")
+            Color.clear.frame(width: menuWidth, height: 0).accessibilityHidden(true)
         }
         .font(.caption).foregroundStyle(.secondary)
         .accessibilityAddTraits(.isHeader)
@@ -190,154 +208,41 @@ struct AttributeMappingGrid: View {
                 )
                 .accessibilityIdentifier("attributes.showAll")
             Spacer()
-            Text(explanation).font(.caption).foregroundStyle(.secondary)
+            Text(table.explanation).font(.caption).foregroundStyle(.secondary)
                 .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("attributes.explanation")
+            HelpLink { HelpLinks.openGuide(at: .attributes) }
+                .help("What an attribute is, and the levels it can be mapped at, in the user guide")
+                .accessibilityIdentifier("attributes.help")
         }
         .padding(.horizontal)
         .padding(.vertical, rowInset * 2)
     }
 
-    /// What this scope does, and — where the scope covers more than one file — which file the
-    /// automatic values in the table are being read from, so they are not mistaken for something
-    /// true of every file.
-    private var explanation: String {
-        let what =
-            switch scope {
-            case .global: "Set once here and every later import follows."
-            case .project: "This video only; inputs and objects can still differ."
-            case .input: "This file only, when it is the exception."
-            }
-        // With no file to read, there are no columns to offer — but a column's name can still be
-        // typed, which is what a mapping for later imports needs.
-        guard session != nil else {
-            return what + " Open a data file to choose from its columns, or type a column's name."
-        }
-        if case .input = scope { return what }
-        return what + (readFileName.map { " Reading from \($0)." } ?? "")
-    }
-
-    private var readFileName: String? {
-        guard session != nil else { return nil }
-        return editor?.project.dataInputs.first?.label
-    }
-
-    // MARK: - What the chain looks like from here
-
-    private var settings: DataInputSettings? {
-        scope.inputID.flatMap { editor?.project.input($0) }?.dataSettings
-    }
-
-    private var session: TelemetrySession? {
-        guard let editor else { return nil }
-        if let inputID = scope.inputID { return editor.sessions[inputID] }
-        return editor.project.dataInputs.first.flatMap { editor.sessions[$0.id] }
-    }
-
-    private var resolver: AttributeMappingResolver {
-        AttributeMappingResolver(
-            global: AttributeMappingTable(json: globalMappings),
-            project: editor?.project.settings.attributeMappings ?? AttributeMappingTable(),
-            input: settings?.attributeMappings ?? AttributeMappingTable())
-    }
-
-    /// The columns to offer as sources. Taken from whichever file is in view even at the wider
-    /// scopes: a logger writes the same columns every time, so the open file is the best list
-    /// there is for saying what every later import should do.
-    /// Each name once: a name the file gives more than one column is one choice, since the first
-    /// of them is the one read (#789).
-    private var sourceColumns: [String] { SourceColumnList.unique(session?.sourceColumns ?? []) }
-
-    /// What tells the columns apart, by column, for the column menu: the lowest and highest value
-    /// of each the file gave no name (#755), and what the others of a repeated name are (#789).
-    private var columnDetails: [String: String] {
-        editor?.columnDetails(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
-    }
-
-    /// The columns with no name likeliest to be each attribute, which the menu offers first (#789).
-    private var likelyColumns: [ChannelRole: [String]] {
-        editor?.likelyColumns(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
-    }
-
-    /// What the menu says beside each likely column that is no axis (#894).
-    private var likelyNotes: [ChannelRole: [String: String]] {
-        editor?.likelyNotes(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
-    }
-
-    /// How the likeliest accelerometer axes follow the car, for the G attributes (#817).
-    private var likelyAxes: [ChannelRole: [UnnamedChannels.AxisCandidate]] {
-        editor?.likelyAxes(for: scope.inputID ?? editor?.project.dataInputs.first?.id) ?? [:]
-    }
-
-    /// The attributes that gauges on show need and have no data for, by identifier (#755). They
-    /// are what the next step's Map Attributes… sent the user to map, so they are always listed.
-    private var waiting: [String: WaitingChannel] {
-        guard let editor else { return [:] }
-        let mappable = Set(ChannelRole.mappableAttributes.map(\.identifier))
-        return editor.channelsWaitingForData(input: scope.inputID).reduce(into: [:]) { waiting, channel in
-            if mappable.contains(channel.identifier) { waiting[channel.identifier] = channel }
-        }
-    }
-
-    /// The column the importer actually matched to each attribute — the channel's own name. This
-    /// is what *Automatic* means in the source column, and without it a row nobody has pinned
-    /// reads as though nothing were feeding it (#196).
-    private var detectedSources: [String: String] {
-        guard let session else { return [:] }
-        return session.channels.reduce(into: [:]) { sources, entry in
-            sources[entry.key.identifier] = entry.value.name
-        }
-    }
-
-    private var detectedUnits: [String: TelemetryUnit] {
-        guard let session else { return [:] }
-        return session.channels.reduce(into: [:]) { units, entry in
-            units[entry.key.identifier] = session.recordedUnit(of: entry.key)
-        }
-    }
-
     /// Attributes worth showing before every one is asked for: those this file supplies, those
     /// some level has an opinion about, and those gauges on show are waiting for (#755). Always a
     /// subset of the vocabulary (#191).
-    private func interesting(waiting: [String: WaitingChannel]) -> Set<ChannelRole> {
-        let fromData = Set(session?.orderedChannels.map(\.role) ?? [])
-        let mapped = Set(resolver.mappedRoles.compactMap(ChannelRole.init(identifier:)))
-        let waited = Set(waiting.keys.compactMap(ChannelRole.init(identifier:)))
-        return Set(ChannelRole.mappableAttributes).intersection(fromData.union(mapped).union(waited))
+    private var interesting: Set<ChannelRole> {
+        let named = table.chain.mappedRoles.union(table.waiting.keys)
+        return table.columns.supplied.union(named.compactMap(ChannelRole.init(identifier:)))
+            .intersection(ChannelRole.mappableAttributes)
     }
 
     private var isFiltering: Bool { !filter.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    private func rows(waiting: [String: WaitingChannel]) -> [ChannelRole] {
+    private var listed: [ChannelRole] {
         if isFiltering {
-            let resolver = resolver
-            let detectedSources = detectedSources
             return ChannelRole.mappableAttributes.filter { role in
                 role.matches(
                     filter: filter,
-                    source: resolver.resolved(role.identifier).source ?? detectedSources[role.identifier])
+                    source: table.chain.resolved(role.identifier).source ?? table.columns.sources[role.identifier])
             }
         }
         if showAll { return ChannelRole.mappableAttributes }
-        let interesting = interesting(waiting: waiting)
+        let interesting = interesting
         return interesting.isEmpty
-            ? ChannelRole.mappableAttributes
-            : ChannelRole.mappableAttributes.filter(interesting.contains)
-    }
-
-    private func write(_ role: ChannelRole, _ mapping: AttributeMapping) {
-        switch scope {
-        case .global:
-            var table = AttributeMappingTable(json: globalMappings)
-            table[role.identifier] = mapping
-            globalMappings = table.json
-        case .project:
-            editor?.edit("Change Attribute Mapping") { $0.settings.attributeMappings[role.identifier] = mapping }
-        case .input(let id):
-            guard var new = settings else { return }
-            new.attributeMappings[role.identifier] = mapping
-            editor?.updateInput(id, name: "Change Attribute Mapping") { $0.kind = .data(new) }
-        }
+            ? ChannelRole.mappableAttributes : ChannelRole.mappableAttributes.filter(interesting.contains)
     }
 }
 

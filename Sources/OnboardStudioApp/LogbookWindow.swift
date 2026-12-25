@@ -45,6 +45,10 @@ import UniformTypeIdentifiers
     @ObservationIgnored var readings = LogbookReadings()
     /// Counts what changes with a mapping, sessions and then figures: what a window made of them is made again.
     var readingsDropped = 0
+    /// Edit ▸ Undo in the Attributes window, at the Logbook's levels (#932).
+    @ObservationIgnored lazy var mappingUndo = makeMappingUndo()
+    /// What the Attributes window is about, which stays with its car when that is renamed (#932).
+    var attributeSubject = FollowedSubject()
     @ObservationIgnored var settingsObserver: (any NSObjectProtocol)?
     /// The turns each session's grip was last read again for this run (#907), by `TurnsKey`.
     @ObservationIgnored var turnsAttempted: [UUID: String] = [:]
@@ -315,7 +319,7 @@ struct LogbookWindow: View {
                 .frame(minWidth: sessionsColumnMinimum, minHeight: 420)
                 .navigationSplitViewColumnWidth(min: sessionsColumnMinimum, ideal: 660)
                 .background(ToolbarDisplayModeReader { toolbarDisplayMode = $0 })
-                .safeAreaInset(edge: .bottom, spacing: 0) { ImportActivityBar() }
+                .safeAreaInset(edge: .bottom, spacing: 0) { LogbookActivityBars() }
                 .toolbar(id: "logbook") { logbookToolbar }
                 .searchable(text: $search, placement: .toolbar, prompt: "Circuit, car, driver, notes")
                 .searchFocused($searchFocused)

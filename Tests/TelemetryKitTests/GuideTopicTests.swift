@@ -52,6 +52,7 @@ struct GuideTopicTests {
         #expect(GuideTopic.lapTerms.anchor == "best-lap-optimal-lap-and-fastest-rolling-lap")
         #expect(GuideTopic.lapTerms.helpBookAnchor == "topic-best-lap-optimal-lap-and-fastest-rolling-lap")
         #expect(GuideTopic.gyroflow.helpBookAnchor == "topic-with-gyroflow")
+        #expect(GuideTopic.attributes.helpBookAnchor == "topic-attributes-what-your-channels-mean")
         #expect(GuideTopic.channelsWithNoNames.helpBookAnchor == "topic-channels-with-no-names")
         for topic in GuideTopic.allCases {
             #expect(topic.helpBookAnchor == "topic-" + topic.anchor)

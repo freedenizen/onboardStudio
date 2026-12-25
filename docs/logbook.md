@@ -205,7 +205,7 @@ then what the data says**, each level filling only the fields the one above leav
 |---|---|
 | the session's | `attributeMappings` on its entry (`LogbookEntry.ownMapping`) |
 | its car's | `attributeMappings` on its record in `garage.json` (`Car`) |
-| all sessions | Settings, the table *All videos* edits in the Attributes window |
+| all sessions | Settings, the table *All Sessions* edits in the Attributes window |
 
 Both keys are left out when there is nothing in them, so an entry or a garage from an earlier build has no mapping
 of its own and an empty table is the same as none. `LogbookMappings` is the one resolution (`inForce(for:)`), and
@@ -220,7 +220,7 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
 
 - **A video whose data does not follow it.** That is every one for now: a data input can hold a copy of the chain
   (`logbookMapping`, #933, `docs/project-format.md`), and nothing in the app gives it one yet. It has a chain of its
-  own — file, video, all videos, the data (`Project.mappingResolver(for:allSessions:)`) — and what it draws of a
+  own — file, video, all sessions, the data (`Project.mappingResolver(for:allSessions:)`) — and what it draws of a
   Logbook session, a personal-best timer (`LogbookDerived`) and a coaching reference (`CoachingTracks`), is read with
   no mapping, as it always was, so no saved video renders differently. An input with a copy reads both through the
   session's chain, and again when that changes (`LogbookLapReading`).
@@ -236,11 +236,31 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
   the session's and the car's mapping but not through the app's one for all sessions. A session added with
   `onboard logbook add` is read again for that one when the app next opens the Logbook.
 
+**The window** (#932). The Attributes window edits the three levels for the session or the car it was opened on
+(`AttributeSubject`), beside the levels of the video in front. A row resolves through `AttributeMappingChain`, one
+type for both chains, which also says which level each value comes from. `AttributeWindowPlace` is what the window
+shows of what it remembers. A renamed car is followed, window open or not, and Undo of the renaming too
+(`FollowedSubject`): the change says which car became which (`LogbookChange.renaming`), since the garage alone does
+not say that two were made one. When the level chosen has gone —
+the session taken out or given another car, the car gone, the video closed — there is **no level** (`scope` is `nil`,
+`loss` says why) until the driver chooses one: never another level in its place, which edits would then go to. A field
+writes to the level it was drawn for (`AttributeLevel`) or nowhere.
+`LogbookMappings.move(_:from:session:car:to:)` is a row moved up: offered only when the row it was set for reads the
+same afterwards. The columns come from `AttributeSample`: the session's own file, or a car's newest session whose file
+is there, read with no mapping and measured once off the main thread (`AttributeColumns`), kept by session and file
+for as long as the window is open (`ReadOnce`). A change of mapping meanwhile waits for the reading under way; closing
+the window, or going to another file, stops it between its parts, though a file being parsed is parsed to its end.
+
 **Changing one.** `Logbook.changeMappings(_:)` writes rows at one level or several together — a row moved from a
 session to its car clears one table and writes another — or none when one cannot be written. The app's
-`LogbookModel.changeMappings(_:undo:)` makes it one step of the Logbook's Undo, **Change Attribute Mapping**. The
-table in Settings is part of the step, taken back row by row, so what was set in a video's Attributes window since is
-left. A car with no record in the garage gets one. Renaming a car keeps its mapping; two spellings made one
+`LogbookModel.changeMappings(_:)` makes it one step, **Change Attribute Mapping**, of an Undo the mappings have to
+themselves (`LogbookMappingUndo`, `LogbookModel.mappingUndo`), which the Attributes window's Edit menu acts on. It is not
+the Logbook window's: that one comes and goes with its window, which need not be open to map. With two stacks, a step
+may be taken back after an edit of the other's made since, so neither writes over the other: a mapping's step
+(`LogbookMappingStep`) is only the rows it changed, each written back only where it still says what the step left
+(`Logbook.takeBack`), and `Logbook.apply` leaves the mappings its change did not make. The exception is a session it
+takes out, by Undo of an import or Redo of a removal: what was mapped for it since goes with it. A step nothing is
+left of is passed over, so Undo does something or there is nothing more to undo. A car with no record in the garage gets one. Renaming a car keeps its mapping; two spellings made one
 (`renameCar`), and an imported garage's car this one knows already, keep the surviving mapping with its gaps filled
 from the other's.
 
@@ -1028,7 +1048,8 @@ Logbook window now goes through `LogbookModel.edit(_:undo:_:)`, which reads the 
 after and records the difference as a `LogbookChange`: each session and day it touched, and the
 garage, before and after. Undo writes back the `before` of exactly those (`Logbook.apply`, with
 their own modification dates) and nothing else, so what the Coaching window or an import wrote
-since is left alone; Redo writes the `after`. The names come from what changed
+since is left alone, and so is an attribute mapping set since, on those too: mappings have an Undo of
+their own (above); Redo writes the `after`. The names come from what changed
 (`LogbookEditName`: *Change Car*, *Change Circuit*, *Assign Clip*, *Remove 3 Sessions*). The undo
 manager is the Logbook window's: an import from a video's window is not recorded, since on the
 document's undo manager it would mark the video edited.

@@ -12,18 +12,24 @@ extension LogbookModel {
         LogbookMappings(allSessions: allSessionsMapping, cars: hasLoaded ? cars : AppLogbook.shared.cars())
     }
 
-    /// Writes rows of one level's table or of several, as one step of the Logbook's Undo, *Change
-    /// Attribute Mapping*, and reads the figures of the sessions it reaches again in the background
-    /// (`mappingReading`). With no undo manager — the Logbook window has not been open — it is done all
-    /// the same, with no step to take back.
-    func changeMappings(_ edits: [LogbookMappingEdit], undo: UndoManager?) {
-        guard let change = try? AppLogbook.shared.changeMappings(edits), !change.isEmpty else {
-            reload()
-            return
-        }
+    /// Writes rows of one level's table or of several, as one step of the mappings' own Undo, *Change
+    /// Attribute Mapping* (`mappingUndo`), and reads the figures of the sessions it reaches again in the
+    /// background (`mappingReading`).
+    func changeMappings(_ edits: [LogbookMappingEdit]) {
+        if let step = try? write({ try AppLogbook.shared.changeMappings(edits) }) { mappingUndo.record(step) }
+    }
+
+    func makeMappingUndo() -> LogbookMappingUndo {
+        LogbookMappingUndo { [unowned self] step in try write { try AppLogbook.shared.takeBack(step) } }
+    }
+
+    /// Makes a change of mappings and shows it; `nil` when there was nothing to change.
+    private func write(_ change: () throws -> LogbookChange) throws -> LogbookMappingStep? {
+        let result = Result(catching: change)
         allSessionsMapping = .inSettings()
         reload()
-        register(change, name: LogbookEditName.changingMapping, undo: undo)
+        let change = try result.get()
+        return change.isEmpty ? nil : LogbookMappingStep(change, cars: cars)
     }
 
     /// Hears the mapping for all sessions changed: in the Attributes window of a video, by Undo, or in
@@ -92,6 +98,18 @@ extension LogbookModel {
         guard !tried.sessions.isEmpty else { return [] }
         return tried.takeChanged(
             now: LogbookReferences.lapLines(for: tried.sessions.compactMap { entry(id: $0) }, in: .app))
+    }
+
+    /// Keeps a session somebody else read with no mapping at all, when that is how it is in force, so
+    /// that `session(for:)` does not read its file a second time. Not one without the laps the Logbook lists
+    /// (#981): with which lines they were looked for is not said, and `session(for:)` has to know.
+    func keepUnmapped(_ session: TelemetrySession, of id: UUID) {
+        guard sessions[id] == nil, session.mappingKey.isEmpty, let entry = entry(id: id),
+            readingKeys(of: [id])[id]?.isEmpty == true, !entry.listsLaps(missingFrom: session)
+        else { return }
+        readings.note(entry, mappings: mappings)
+        sessions[id] = session
+        sessionLines.note(nil, for: id)
     }
 
     /// The mapping in force now for each of these sessions, by its key.

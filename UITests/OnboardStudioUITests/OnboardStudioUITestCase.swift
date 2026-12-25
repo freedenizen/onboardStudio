@@ -179,14 +179,14 @@ class OnboardStudioUITestCase: XCTestCase {
         XCTAssertTrue(sidebar.waitForExistence(timeout: Self.timeout), "The attribute window did not open")
     }
 
-    /// Points the attribute window at a level of the mapping chain: *All projects*, *This project*
-    /// or a data file, by its label (#200). A sidebar row, found by identifier because the editor's
-    /// own sidebar lists the same file under the same name.
+    /// Points the attribute window at a level or a data file (#200, #932), found by identifier.
     func chooseScope(_ label: String) {
         let identifier =
             switch label {
-            case "All videos": "attributes.scope.global"
-            case "This video": "attributes.scope.project"
+            case "All Sessions": "attributes.scope.global"
+            case "This Car": "attributes.scope.car"
+            case "This Session": "attributes.scope.session"
+            case "This Video": "attributes.scope.project"
             default: "attributes.scope.input.\(label)"
             }
         let row = app.descendants(matching: .any).matching(identifier: identifier).firstMatch

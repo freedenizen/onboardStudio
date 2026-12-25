@@ -24,8 +24,11 @@ extension LogbookModel {
 
     /// What changed since `before`, recorded as one edit: for work done in steps of its own, as an
     /// import is. The model must have been reloaded since.
-    func record(_ name: String, since before: LogbookChange.Snapshot, undo: UndoManager?) {
-        let change = LogbookChange(from: before, to: LogbookChange.Snapshot(entries: entries, days: days, cars: cars))
+    func record(
+        _ name: String, since before: LogbookChange.Snapshot, renaming: Garage.Renaming? = nil, undo: UndoManager?
+    ) {
+        let now = LogbookChange.Snapshot(entries: entries, days: days, cars: cars)
+        let change = LogbookChange(from: before, to: now, renaming: renaming)
         register(change, name: name, undo: undo)
     }
 
@@ -33,11 +36,12 @@ extension LogbookModel {
         guard let undo, !change.isEmpty else { return }
         undo.registerUndo(withTarget: self) { model in
             MainActor.assumeIsolated {
-                try? AppLogbook.shared.apply(change.reversed)
+                let made = try? AppLogbook.shared.apply(change.reversed)
+                if let renaming = made?.renaming { model.attributeSubject.follow(renaming) }
                 model.reload()
                 ClipLineUps.shared.placedAnew(change.clipsPlacedAnew)
                 // Registered while undoing, so it is Redo's.
-                model.register(change.reversed, name: name, undo: undo)
+                model.register(made ?? change.reversed, name: name, undo: undo)
             }
         }
         undo.setActionName(name)

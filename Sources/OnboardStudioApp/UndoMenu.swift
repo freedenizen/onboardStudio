@@ -70,29 +70,42 @@ struct UndoCommands: Commands {
         }
     }
 
-    /// Windows that edit the front document without being it — the Coaching window — register
-    /// here (`DocumentWindowTag`). Their own undo managers are empty; what the user means by Undo
-    /// there is the document's last edit.
+    /// Windows whose edits are steps of an undo manager that is not their own register here
+    /// (`DocumentWindowTag`): the Coaching window's are the front document's, the Attributes window's the
+    /// mappings' own or the video's. Their own undo managers are empty; what the user means by Undo there is
+    /// the last edit made in them. Each hands over how to find the undo manager, asked every time.
+    ///
     /// Counted, not a set: when SwiftUI replaces the view holding a tag, the new tag registers the
     /// window before the old one leaves it, and a set forgot the window then (#458).
-    @ObservationIgnored private var documentWindows: [ObjectIdentifier: Int] = [:]
+    @ObservationIgnored private var documentWindows: [ObjectIdentifier: (count: Int, manager: Provider)] = [:]
 
-    func register(_ window: NSWindow) {
-        documentWindows[ObjectIdentifier(window), default: 0] += 1
+    typealias Provider = @MainActor () -> UndoManager?
+
+    func register(_ window: NSWindow, manager: @escaping Provider) {
+        let id = ObjectIdentifier(window)
+        documentWindows[id] = ((documentWindows[id]?.count ?? 0) + 1, manager)
+        scheduleRefresh()
+    }
+
+    /// The window's edits go to another undo manager now, or may: the menu's titles are read again.
+    func update(_ window: NSWindow, manager: @escaping Provider) {
+        let id = ObjectIdentifier(window)
+        guard documentWindows[id] != nil else { return }
+        documentWindows[id]?.manager = manager
         scheduleRefresh()
     }
 
     func unregister(_ window: NSWindow) {
         let id = ObjectIdentifier(window)
-        guard let count = documentWindows[id] else { return }
-        documentWindows[id] = count > 1 ? count - 1 : nil
+        guard let count = documentWindows[id]?.count else { return }
+        if count > 1 { documentWindows[id]?.count = count - 1 } else { documentWindows[id] = nil }
     }
 
-    /// The front document's undo manager when the key window is one that edits it from outside,
-    /// else `nil` and the responder chain decides as usual.
+    /// The undo manager the key window's edits are steps of when it is not the window's own, else
+    /// `nil` and the responder chain decides as usual.
     var documentUndoManagerForKeyWindow: UndoManager? {
-        guard let window = NSApp.keyWindow, documentWindows[ObjectIdentifier(window)] != nil else { return nil }
-        return ActiveEditor.shared.editor?.undoManager
+        guard let window = NSApp.keyWindow else { return nil }
+        return documentWindows[ObjectIdentifier(window)]?.manager()
     }
 
     /// The undo manager the standard items would use: the first responder's, which is the key

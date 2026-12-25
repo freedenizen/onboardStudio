@@ -334,6 +334,7 @@ struct ShortcutsView: View {
             title: "Windows and Help",
             lines: lines([
                 ("⌃⌘R", "Replay"),
+                ("⌥⌘A", "Map attributes: the video's selected file; in the Logbook, the selected session's car"),
                 ("⌘1 / ⌘2 / ⌘F", "In the attribute window: attributes, import report, filter"),
                 ("⌃⌘S", "Show / hide the sidebar"), ("⌘?", "This guide, in Help Viewer"),
             ])),

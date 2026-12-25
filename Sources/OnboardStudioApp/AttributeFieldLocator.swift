@@ -20,6 +20,9 @@ enum AttributeFieldLocator {
 
     private static var anchors: [String: Anchor] = [:]
 
+    /// Told of a view as it joins a window, and not each time SwiftUI updates it: a table made anew, as for
+    /// another video, has its old rows updated once more after the new ones are made, and the old ones,
+    /// in no window by then, were what was found (#932).
     static func register(_ view: NSView, as identifier: String) {
         anchors[identifier] = Anchor(view)
     }
@@ -58,17 +61,30 @@ enum AttributeFieldLocator {
 struct AttributeFieldAnchor: NSViewRepresentable {
     let identifier: String
 
-    func makeNSView(context: Context) -> NSView {
+    func makeNSView(context: Context) -> PassThroughView {
         let view = PassThroughView()
-        AttributeFieldLocator.register(view, as: identifier)
+        view.identifierOfField = identifier
         return view
     }
 
-    func updateNSView(_ view: NSView, context: Context) {
-        AttributeFieldLocator.register(view, as: identifier)
+    func updateNSView(_ view: PassThroughView, context: Context) {
+        if view.identifierOfField != identifier { view.identifierOfField = identifier }
     }
 
     final class PassThroughView: NSView {
+        var identifierOfField = "" {
+            didSet { register() }
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            register()
+        }
+
+        private func register() {
+            if window != nil { AttributeFieldLocator.register(self, as: identifierOfField) }
+        }
+
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
         override func isAccessibilityElement() -> Bool { false }
     }
