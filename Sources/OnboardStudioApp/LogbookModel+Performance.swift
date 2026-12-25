@@ -17,9 +17,10 @@ extension LogbookModel {
             let session = await LogbookReferences.readCurrent {
                 (reading, mappings.inForce(for: self.entry(id: reading.id) ?? reading))
             } read: { reading, mapping in
-                await Task.detached(priority: .userInitiated) {
-                    LogbookReferences.load(reading, mapping: mapping)
+                let read = await Task.detached(priority: .userInitiated) {
+                    LogbookReferences.load(reading, mapping: mapping, tracks: nil)
                 }.value
+                return (read, nil)
             }
             guard let session else { return false }
             asked.readPerformance(of: session)

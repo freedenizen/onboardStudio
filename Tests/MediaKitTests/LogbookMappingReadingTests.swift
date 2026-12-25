@@ -66,17 +66,19 @@ struct LogbookMappingReadingTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         var entry = try entered(car: "Red")
         func top(_ session: TelemetrySession?) -> Double? { session?[.speed]?.maxValue }
-        let plain = LogbookReferences.load(entry, mapping: AttributeMappingTable())
+        let plain = LogbookReferences.load(entry, mapping: AttributeMappingTable(), tracks: nil)
         #expect(plain?.mappingKey.isEmpty == true)
         let all = LogbookMappings(allSessions: Self.kilometres)
-        let byAll = LogbookReferences.load(entry, through: all)
+        let byAll = LogbookReferences.load(entry, through: all, tracks: nil)
         #expect(try abs(ratio(top(byAll), top(plain)) - 1 / 3.6 / Self.mph) < 1e-6)
         #expect(byAll?.mappingKey == Self.kilometres.readingKey)
         let car = LogbookMappings(
             allSessions: Self.kilometres, cars: [Car(name: "red", attributeMappings: Self.metres)])
-        #expect(try abs(ratio(top(LogbookReferences.load(entry, through: car)), top(plain)) - 1 / Self.mph) < 1e-6)
+        #expect(
+            try abs(ratio(top(LogbookReferences.load(entry, through: car, tracks: nil)), top(plain)) - 1 / Self.mph)
+                < 1e-6)
         entry.ownMapping = Self.kilometres
-        #expect(try abs(ratio(top(LogbookReferences.load(entry, through: car)), top(byAll)) - 1) < 1e-9)
+        #expect(try abs(ratio(top(LogbookReferences.load(entry, through: car, tracks: nil)), top(byAll)) - 1) < 1e-9)
         // The settings hold the mapping, so reading by them alone does not leave it out.
         let settings = entry.readingSettings(mapping: car.inForce(for: entry))
         let bySettings = try ProjectCompiler.importData(at: #require(entry.resolveFile()), settings: settings)
@@ -101,7 +103,7 @@ struct LogbookMappingReadingTests {
             #expect(after.modified == before.modified, "nobody edited it")
             // As it comes to when it is added now, with that mapping.
             let fresh = try LogbookEntry.make(
-                session: #require(LogbookReferences.load(before, through: settings)),
+                session: #require(LogbookReferences.load(before, through: settings, tracks: nil)),
                 file: #require(before.resolveFile()), importerID: "racerender-csv", circuitID: nil)
             #expect(after.topSpeed == fresh.topSpeed && after.laps == fresh.laps && after.corners == fresh.corners)
             #expect(after.optimalLap == fresh.optimalLap && after.grip == fresh.grip && after.gps == fresh.gps)
@@ -175,8 +177,10 @@ struct LogbookMappingReadingTests {
 extension LogbookMappingReadingTests {
     // MARK: - Laps the file does not count
 
-    /// The fixture at a circuit, without the laps its logger counted.
-    func lapless() throws -> URL {
+    func lapless() throws -> URL { try Self.lapless(in: directory) }
+
+    /// The fixture at a circuit, without the laps its logger counted, written in `directory`.
+    static func lapless(in directory: URL) throws -> URL {
         let text = try String(contentsOf: ConfigurationImportTests.csv, encoding: .utf8)
         var lap: Int?
         let lines = text.components(separatedBy: .newlines).filter { !$0.hasPrefix("# Lap") }.map { line in

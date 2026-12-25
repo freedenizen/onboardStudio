@@ -60,28 +60,56 @@ extension LogbookModel {
             // As it is now: a window may hold it from before its car or its mapping changed.
             let entry = self.entry(id: entry.id) ?? entry
             return (entry, mappings.inForce(for: entry))
+        } lines: { entry in
+            LogbookReferences.lapLines(for: entry, in: .app)
         } read: { entry, mapping in
-            if let cached = sessions[entry.id], cached.mappingKey == mapping.readingKey { return cached }
+            // One held without its laps says with which lines, and only that one's are looked up.
+            if let cached = sessions[entry.id], cached.mappingKey == mapping.readingKey,
+                sessionLines[entry.id].map({ $0 == LogbookReferences.lapLines(for: entry, in: tracks) }) ?? true
+            {
+                return (cached, sessionLines[entry.id])
+            }
             readings.note(entry, mappings: mappings)
-            let loaded = await Task.detached(priority: .userInitiated) {
-                LogbookReferences.load(entry, mapping: mapping, tracks: tracks)
+            let (loaded, tried) = await Task.detached(priority: .userInitiated) {
+                // Before the file, so a line saved meanwhile is another than these.
+                let lines = LogbookReferences.lapLines(for: entry, in: tracks)
+                let loaded = LogbookReferences.load(entry, mapping: mapping, tracks: tracks)
+                return (loaded, loaded.flatMap { entry.listsLaps(missingFrom: $0) ? lines : nil })
             }.value
             // Not over one of the mapping in force now, when this is no longer it.
             if let loaded, readingKeys(of: [entry.id]).values.allSatisfy({ $0 == loaded.mappingKey }) {
                 sessions[entry.id] = loaded
+                sessionLines.note(tried, for: entry.id)
             }
-            return loaded
+            return (loaded, tried)
         }
     }
 
+    /// The entry's session for a window that shows its laps, or why there are none to show.
+    func sessionWithLaps(for entry: LogbookEntry) async -> (session: TelemetrySession?, problem: LapsUnavailable?) {
+        let read = await session(for: entry)
+        let problem = LapsUnavailable(self.entry(id: entry.id) ?? entry, readAs: read)
+        return (problem == nil ? read : nil, problem)
+    }
+
+    /// The sessions of `tried` with other lines now, or gone (#981), which it then forgets. Nothing is read
+    /// for the others, of which nearly all sessions are.
+    func takeChanged(_ tried: inout LapLinesTried) -> Set<UUID> {
+        guard !tried.sessions.isEmpty else { return [] }
+        return tried.takeChanged(
+            now: LogbookReferences.lapLines(for: tried.sessions.compactMap { entry(id: $0) }, in: .app))
+    }
+
     /// Keeps a session somebody else read with no mapping at all, when that is how it is in force, so
-    /// that `session(for:)` does not read its file a second time.
+    /// that `session(for:)` does not read its file a second time. Not one without the laps the Logbook lists
+    /// (#981): with which lines they were looked for is not said, and `session(for:)` has to know.
     func keepUnmapped(_ session: TelemetrySession, of id: UUID) {
         guard sessions[id] == nil, session.mappingKey.isEmpty, let entry = entry(id: id),
-            readingKeys(of: [id])[id]?.isEmpty == true
+            readingKeys(of: [id])[id]?.isEmpty == true, !entry.listsLaps(missingFrom: session)
         else { return }
         readings.note(entry, mappings: mappings)
         sessions[id] = session
+        sessionLines.note(nil, for: id)
     }
 
     /// The mapping in force now for each of these sessions, by its key.
@@ -98,6 +126,7 @@ extension LogbookModel {
         let units = CoachingUnits.following(setting ?? .automatic)
         let key = "\(first.id)|\(second.id)|\(units.speed.symbol)"
         let ids: Set = [first.id, second.id]
+        let tracks = TrackLibrary.app
         while true {
             if let cached = carComparisons[key] { return cached }
             let (mappings, asked) = (mappings, readingKeys(of: ids))
@@ -105,7 +134,7 @@ extension LogbookModel {
             let made = await Task.detached(priority: .userInitiated) {
                 CarVersusCar.make(
                     first: first, firstCar: firstCar, second: second, secondCar: secondCar, through: mappings,
-                    units: units)
+                    tracks: tracks, units: units)
             }.value
             // Another mapping came into force meanwhile: compared again.
             guard asked == readingKeys(of: ids) else { continue }
@@ -114,12 +143,14 @@ extension LogbookModel {
         }
     }
 
-    /// Forgets everything made from the sessions another mapping has come into force for, and has the
-    /// windows that show one read it again.
-    private func dropReadings() {
+    /// Forgets everything made from the sessions another mapping has come into force for, and from those held
+    /// without their laps that have other lines to be timed by now (#981), and has the windows that show one
+    /// read it again.
+    func dropReadings() {
         // Before the Logbook has been read, a video's window reads single sessions of it.
         let known = hasLoaded ? entries : readings.sessions.compactMap { AppLogbook.shared.entry(id: $0) }
-        let reached = readings.reached(in: known, by: mappings)
+        let reached = readings.reached(in: known, by: mappings).union(
+            takeChanged(&sessionLines))
         guard !reached.isEmpty else { return }
         for id in reached { sessions[id] = nil }
         carComparisons.forget(from: reached)
@@ -135,8 +166,8 @@ extension LogbookModel {
     // MARK: - Reading the figures again
 
     /// After every reload, and when the mapping for all sessions or a circuit's line changes: what was
-    /// read with another mapping than the one in force is dropped, and the sessions whose kept figures
-    /// were are read again in the background (`LogbookMappingReader`).
+    /// read with another mapping, or without its laps by other lines, than now is dropped, and the sessions
+    /// whose kept figures were are read again in the background (`LogbookMappingReader`).
     func readForMappings() {
         dropReadings()
         mappingReader.read(entries, through: mappings, tracks: .app)
@@ -172,7 +203,7 @@ extension LogbookModel {
                 entry, mappings, tracks in
                 LogbookReferences.readLapsAgain(of: &entry, through: mappings, tracks: tracks)
             }
-            if written.outcome == .missing { unread.append(id) }
+            if written.outcome == .missing || written.outcome == .unreadable { unread.append(id) }
         }
         return unread
     }
@@ -180,9 +211,10 @@ extension LogbookModel {
     /// Reads the best lap's corners of these sessions again, by their circuit's turns and names now.
     func readCorners(of ids: [UUID]) async {
         for id in ids {
-            await figureWriter.write(id, keepingModified: false) { entry, mappings, tracks in
+            let written = await figureWriter.write(id, keepingModified: false) { entry, mappings, tracks in
                 LogbookReferences.readCorners(of: &entry, through: mappings, tracks: tracks)
             }
+            cornerLines.note(written.outcome == .unreadable ? written.lines : nil, for: id)
         }
         reload()
     }

@@ -45,7 +45,7 @@ struct ReadOnceTests {
             #expect(trimmedCount < times.count)
 
             // Coaching and Replay open the entry's session.
-            let forCoaching = try #require(LogbookReferences.load(entry, mapping: AttributeMappingTable()))
+            let forCoaching = try #require(LogbookReferences.load(entry, mapping: AttributeMappingTable(), tracks: nil))
             let coachingTimes = try #require(forCoaching[.speed]).times
             #expect(coachingTimes == times, "the project's trim is the project's alone")
             #expect(forCoaching.laps == asTheLogbookReadIt.laps)

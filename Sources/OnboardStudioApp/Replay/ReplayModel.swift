@@ -169,14 +169,14 @@ struct ReplayHUD: Equatable {
         let key = LogbookFilter.circuitKey(of: entry)
         definitionKey = key
         Task { @MainActor in
-            guard let session = await LogbookModel.shared.session(for: entry) else {
+            let read = await LogbookModel.shared.sessionWithLaps(for: entry)
+            // Another source may have been chosen meanwhile, and what came of this one is not said of that.
+            guard case .logbook(let current) = kind, current == entry.id else { return }
+            guard let session = read.session else {
                 isLoading = false
-                problem =
-                    "The session's file could not be read. It may have moved: Show in Finder in the Logbook says "
-                    + "where it was."
+                problem = read.problem?.words
                 return
             }
-            guard case .logbook(let current) = kind, current == entry.id else { return }
             var groups = [
                 Self.group(
                     id: entry.id.uuidString, title: entry.title, subtitle: Self.subtitle(of: entry), session: session,
@@ -186,13 +186,15 @@ struct ReplayHUD: Equatable {
             self.groups = groups
             isLoading = false
             chooseDefaults()
-            getAerialPhoto(for: session)
+            if !isWindowClosed { getAerialPhoto(for: session) }
         }
     }
 
     /// Another mapping is in force for these Logbook sessions (#931): the ones on show are read again,
-    /// the laps chosen staying chosen and drawn as they were until then.
+    /// the laps chosen staying chosen and drawn as they were until then. Or they may have their laps now, or
+    /// their file (#981): one that could not be shown is asked for again, by a closed window when it opens.
     func mappingChanged(of ids: Set<UUID>) {
+        if let entry = entryNotShown, ids.contains(entry.id) { return isWindowClosed ? () : show(entry: entry) }
         let shown = groups.filter { group in
             group.session != nil && group.entry.map { ids.contains($0.id) } ?? false
         }
@@ -207,6 +209,12 @@ struct ReplayHUD: Equatable {
             track = nil
             rebuild()
         }
+    }
+
+    /// The Logbook session the window says it cannot show.
+    var entryNotShown: LogbookEntry? {
+        guard problem != nil, groups.isEmpty, case .logbook(let id) = kind else { return nil }
+        return LogbookModel.shared.entry(id: id)
     }
 
     private func reset() {

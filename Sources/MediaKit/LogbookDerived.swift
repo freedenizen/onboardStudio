@@ -60,16 +60,18 @@ public enum LogbookDerived {
             result.holders[input.id] = previous.personalBestHolders[input.id]
             return result
         }
-        guard let best, let entry = holder, let file = entry.resolveFile() else { return result }
+        guard let best, let entry = holder else { return result }
         // The personal best is this very session: the session best already measures it.
         if let own = try? LogbookEntry.hash(of: url).hex, own == entry.file.contentHash { return result }
         // As the project reads its own data: one saved before an archive's channels had names draws
         // the personal best without them, as it did (#921).
         // And without the Logbook's attribute mapping, as every video drew it, unless the input follows
         // that: then the best lap is read through its own session's chain, as the Logbook reads it (#933).
-        var settings = entry.readingSettings(mapping: reading?.mapping ?? AttributeMappingTable())
-        settings.legacyNumberedChannels = input.dataSettings?.legacyNumberedChannels ?? false
-        guard let other = try? ProjectCompiler.importData(at: file, settings: settings),
+        // Never with its circuit's line, which no video had (#981).
+        guard
+            let other = LogbookReferences.loadForVideo(
+                entry, mapping: reading?.mapping ?? AttributeMappingTable(),
+                numberedChannels: input.dataSettings?.legacyNumberedChannels ?? false),
             let lap = other.laps.first(where: { $0.number == best.lapNumber }) ?? LapDeltas.sessionBest(in: other),
             let profile = LapProfile(lap: lap, in: other)
         else { return result }

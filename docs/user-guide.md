@@ -1980,6 +1980,11 @@ filled in, so you set a venue up once rather than once a session. Opening a vide
 earlier never applies them: a video renders the way you left it, whatever the app has learned
 since.
 
+**A session timed by the circuit's line.** A phone's log with no laps of its own is timed by the
+circuit's start/finish line when you add it to the Logbook, and Coaching, Analysis and Replay time it
+by that line again. Save the line somewhere else and the Logbook keeps the lap times and figures it
+has, but those windows can no longer find the laps in the file, and say so.
+
 **Some circuits come set up.** Onboard Studio ships with the start/finish line — and at a few, the
 sectors — of over a hundred European circuits, from [LapViz](https://github.com/lapviz/LapViz.Telemetry),
 and with any circuit a driver has contributed. A file added at one of them starts with that line

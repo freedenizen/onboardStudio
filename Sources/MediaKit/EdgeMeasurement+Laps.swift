@@ -48,12 +48,14 @@ extension EdgeMeasurement {
             load: (LogbookEntry) -> TelemetrySession?
         ) -> Reading {
             var isWhole = true
+            var hasAllLaps = true
             func laps(of entry: LogbookEntry) -> SessionLaps? {
                 autoreleasepool {
                     guard let session = load(entry) else {
                         isWhole = false
                         return nil
                     }
+                    if entry.listsLaps(missingFrom: session) { hasAllLaps = false }
                     return SessionLaps(of: session, options: options)
                 }
             }
@@ -61,10 +63,12 @@ extension EdgeMeasurement {
             guard isWhole else { return Reading(laps: nil, isWhole: false) }
             let others = sessions.others.sorted { ($0.bestLap ?? .infinity) < ($1.bestLap ?? .infinity) }
             let read = [reference].compactMap(\.self) + others.compactMap(laps(of:))
-            guard let first = read.first else { return Reading(laps: .failure(.noLap), isWhole: isWhole) }
+            guard let first = read.first else {
+                return Reading(laps: .failure(.noLap), isWhole: isWhole, hasAllLaps: hasAllLaps)
+            }
             var found = Laps(read, of: first)
             found.areSound = sessions.areSound
-            return Reading(laps: .success(found), isWhole: isWhole)
+            return Reading(laps: .success(found), isWhole: isWhole, hasAllLaps: hasAllLaps)
         }
     }
 
@@ -75,6 +79,9 @@ extension EdgeMeasurement {
         /// Whether every file was read. When one was not, a drive unplugged or a file not down from iCloud yet, the laps
         /// are not all there are: they are not kept to measure from again, and what they could not give is not settled.
         public let isWhole: Bool
+        /// Whether every session read had the laps the Logbook lists. Where no line times them any more (#981) they are
+        /// missing until one does, which settles nothing either.
+        public var hasAllLaps = true
     }
 
     /// One session's laps, as the edges are measured from them.

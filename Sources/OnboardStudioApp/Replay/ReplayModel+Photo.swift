@@ -81,6 +81,8 @@ extension ReplayModel {
     func windowOpened() {
         guard isWindowClosed else { return }
         isWindowClosed = false
+        // What it could not show may be there now (#981); nothing was read for a window nobody sees.
+        if let entry = entryNotShown { return show(entry: entry) }
         aerialPhotoChanged(at: photoCircuit)
     }
 }

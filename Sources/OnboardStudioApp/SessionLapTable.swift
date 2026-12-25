@@ -11,10 +11,10 @@ struct SessionLapTable: View {
     let speedUnit: SpeedDisplayUnit
     /// The file is being read for the sectors and speeds of a session entered before they were kept.
     var readingSplits = false
-    /// Leaves a lap out of the figures for a reason, or counts it again (#554); `false` when the
-    /// file could not be read.
-    var markLap: ((Int, LapMark.Reason?) async -> Bool)?
-    @State private var markFailed = false
+    /// Leaves a lap out of the figures for a reason, or counts it again (#554); why not, when the
+    /// session's laps could not be read.
+    var markLap: ((Int, LapMark.Reason?) async -> LapsUnavailable?)?
+    @State private var markFailed: LapsUnavailable?
 
     private var sectorCount: Int { entry.sectorCount }
     private var hasSpeeds: Bool { entry.laps.contains { $0.topSpeed != nil } }
@@ -44,8 +44,8 @@ struct SessionLapTable: View {
                     .accessibilityIdentifier("logbook.laps.scrolled")
                 }
             }
-            if markFailed {
-                Text("The session's file could not be read, so the lap was not changed. It may have moved.")
+            if let markFailed {
+                Text("The lap was not changed. \(markFailed.words)")
                     .font(.caption).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -125,7 +125,7 @@ struct SessionLapTable: View {
     /// The lap's number: a menu to leave it out or count it again (#554), where the Logbook can.
     @ViewBuilder private func lapCell(_ lap: LogbookEntry.LapRecord) -> some View {
         if let markLap {
-            LapCountsMenu(lap: lap, markLap: markLap) { markFailed = !$0 }
+            LapCountsMenu(lap: lap, markLap: markLap) { markFailed = $0 }
                 .contextMenu { lapMarkItems(lap) }
         } else {
             Text("Lap \(lap.number)").accessibilityIdentifier("logbook.lap.\(lap.number)")
@@ -136,7 +136,7 @@ struct SessionLapTable: View {
     @ViewBuilder private func lapMarkItems(_ lap: LogbookEntry.LapRecord) -> some View {
         if let markLap {
             LapCountsMenu.items(for: lap) { reason in
-                Task { markFailed = !(await markLap(lap.number, reason)) }
+                Task { markFailed = await markLap(lap.number, reason) }
             }
         }
     }
