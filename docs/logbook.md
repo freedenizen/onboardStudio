@@ -205,7 +205,7 @@ then what the data says**, each level filling only the fields the one above leav
 |---|---|
 | the session's | `attributeMappings` on its entry (`LogbookEntry.ownMapping`) |
 | its car's | `attributeMappings` on its record in `garage.json` (`Car`) |
-| all sessions | Settings, the table *All videos* edits in the Attributes window |
+| all sessions | Settings, the table *All Sessions* edits in the Attributes window |
 
 Both keys are left out when there is nothing in them, so an entry or a garage from an earlier build has no mapping
 of its own and an empty table is the same as none. `LogbookMappings` is the one resolution (`inForce(for:)`), and
@@ -218,7 +218,7 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
 
 **What the chain does not reach**
 
-- **A video.** It has a chain of its own — file, video, all videos, the data (`AttributeMappingResolver`) — and what it
+- **A video.** It has a chain of its own — file, video, all sessions, the data (`AttributeMappingResolver`) — and what it
   draws of a Logbook session, a personal-best timer (`LogbookDerived`) and a coaching reference (`CoachingTracks`),
   is read with no mapping, as it always was, so no saved video renders differently. One chain for both is #933.
   Until then Coaching and a video may differ on the same reference lap. **The two laps of one comparison may
@@ -232,6 +232,14 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
 - **The app's setting, from the command line.** `onboard` has preferences of its own, so it reads a session through
   the session's and the car's mapping but not through the app's one for all sessions. A session added with
   `onboard logbook add` is read again for that one when the app next opens the Logbook.
+
+**The window** (#932). The Attributes window edits the three levels for the session or the car it was opened on
+(`AttributeSubject`), beside the levels of the video in front. A row resolves through `AttributeMappingChain`, one
+type for both chains, which also says which level each value comes from. `AttributeWindowPlace` is what the window
+shows of what it remembers: a session taken out gives way to its car, a car that is gone to all sessions.
+`LogbookMappings.move(_:from:session:car:to:)` is a row moved up: offered only when the row it was set for reads the
+same afterwards. The columns come from `AttributeSample`: the session's own file, or a car's newest session whose file
+is there, read with no mapping and measured once off the main thread (`AttributeColumns`).
 
 **Changing one.** `Logbook.changeMappings(_:)` writes rows at one level or several together — a row moved from a
 session to its car clears one table and writes another — or none when one cannot be written. The app's

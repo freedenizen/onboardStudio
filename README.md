@@ -43,7 +43,7 @@ from your camera, driven by the data your logger recorded.
 - Reads GoPro telemetry straight from the clip, and logs from RaceChrono, RaceRender, Harry's
   LapTimer, TrackAddict, VBO, FIT, GPX, TCX, NMEA, DJI and plain CSV ([formats](docs/formats.md)).
 - Says what your channels mean once: pick the column behind Brake pressure, its unit and the unit
-  to show, for all videos or just this one. Nothing assumes how your logger names things.
+  to show, for all sessions and videos, for a car, or for just one of them. Nothing assumes how your logger names things.
 - Knows 1,290 circuits: start/finish, sectors and corner names are found or placed once per track.
 
 **Overlays**

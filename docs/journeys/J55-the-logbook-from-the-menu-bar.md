@@ -6,7 +6,7 @@ the Video menu stood enabled with no video open, its items doing nothing.*
 1. Open the Logbook (⌃⌘L) and select a session. The **Session** menu, between View and Video,
    holds what the buttons at the foot of its detail do: **New Video from Session** (⇧⌘N), **New
    Video from Session with Template**, **Add to Current Video**, **Coach…** (⌃⌘C), **Replay…**,
-   **Compare With**, **Export Coaching Debrief…**, **Show in Finder** (⇧⌘R) and **Remove from
+   **Map Attributes…** (⌥⌘A, #932), **Compare With**, **Export Coaching Debrief…**, **Show in Finder** (⇧⌘R) and **Remove from
    Logbook…** (⌘⌫). With no session on show they are dimmed.
 2. **Session ▸ Coach…**, or ⌃⌘C, opens Coaching on that session. In a video ⌃⌘C is Video ▸
    Coaching…, as before: each window's item holds the key while it is in front.
@@ -16,7 +16,8 @@ the Video menu stood enabled with no video open, its items doing nothing.*
    line, as in any text field; with the table of sessions in hand, ⌘⌫ asks to remove the selected
    session, and **Cancel** keeps it.
 5. With no video in front, the Video, Arrange, Marker and Playback menus are dimmed, except
-   **Map Attributes…**, which works on every video's mapping without one. Their keys are left
+   **Map Attributes…**, which works without one. Its key goes to **Session ▸ Map Attributes…** while a
+   session is chosen. Their keys are left
    alone, so Space, Delete and the letters do nothing in the Logbook.
 6. **File ▸ Add Files to Logbook…** adds a day's files from any window: on the day chosen in the
    Logbook, else each on its own day. The Logbook's exports and **Import Logbook Export…** are in
