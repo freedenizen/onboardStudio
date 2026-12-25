@@ -175,15 +175,67 @@ import Testing
         #expect(bench.logbook.cars().isEmpty)
     }
 
-    @Test func aStepOfASessionTakenOutDoesNothing() throws {
+    /// A press of ⌘Z does something: steps of a session taken out, of a car made one with another and of
+    /// a row written since are passed over, and leave nothing in Redo.
+    @Test func undoPassesOverStepsNothingIsLeftOf() throws {
+        let bench = try Bench()
+        defer { bench.close() }
+        let entry = LogbookMappingsTests.entry("a", car: "Red")
+        try bench.logbook.save(entry)
+        try bench.logbook.save(LogbookMappingsTests.entry("b", car: "Blue"))
+        let manager = bench.undo.manager
+        bench.map(.allSessions, [Self.speed: Self.from("all")])
+        bench.map(.allSessions, [Self.brake: Self.from("all")])
+        bench.map(.session(entry.id), [Self.brake: Self.from("own")])
+        bench.map(.car("Red"), [Self.brake: Self.from("red")])
+        bench.map(.car("Red"), [Self.brake: AttributeMapping()])
+        bench.map(.allSessions, [Self.brake: Self.from("last")])
+        manager.undo()
+        #expect(manager.canRedo)
+        try bench.logbook.remove(id: entry.id)
+        try bench.logbook.addToGarage("Blue")
+        try bench.logbook.renameCar("Red", to: "Blue")
+
+        manager.undo()
+        #expect(AttributeMappingTable.inSettings(bench.defaults)[Self.brake].isAutomatic)
+        #expect(AttributeMappingTable.inSettings(bench.defaults)[Self.speed].source == "all")
+        #expect(bench.logbook.entries().count == 1)
+        // The one step that did something, then the one taken back before it.
+        manager.redo()
+        #expect(AttributeMappingTable.inSettings(bench.defaults)[Self.brake].source == "all")
+        manager.redo()
+        #expect(AttributeMappingTable.inSettings(bench.defaults)[Self.brake].source == "last")
+        #expect(!manager.canRedo)
+    }
+
+    @Test func undoWithNothingLeftToTakeBackLeavesNoRedo() throws {
         let bench = try Bench()
         defer { bench.close() }
         let entry = LogbookMappingsTests.entry("a")
         try bench.logbook.save(entry)
-        bench.map(.session(entry.id), [Self.brake: Self.from("own")])
+        for column in ["one", "two"] { bench.map(.session(entry.id), [Self.brake: Self.from(column)]) }
         try bench.logbook.remove(id: entry.id)
         bench.undo.manager.undo()
         #expect(bench.logbook.entries().isEmpty)
+        #expect(!bench.undo.manager.canUndo && !bench.undo.manager.canRedo)
+    }
+
+    /// A Logbook that cannot be written is no reason to try every step there is.
+    @Test func aStepThatCannotBeWrittenStopsThere() {
+        struct Full: Error {}
+        var tries = 0
+        let undo = LogbookMappingUndo { _ in
+            tries += 1
+            throw Full()
+        }
+        let empty = LogbookChange.Snapshot(entries: [], days: [], cars: [])
+        var step = LogbookMappingStep(LogbookChange(from: empty, to: empty), cars: [])
+        step.rows = [
+            .init(level: .allSessions, role: Self.brake, before: AttributeMapping(), after: Self.from("a"))
+        ]
+        for _ in 0..<2 { undo.record(step) }
+        undo.manager.undo()
+        #expect(tries == 1 && undo.manager.canUndo)
     }
 
     /// The Logbook window's own Undo, on its own stack, writes whole sessions and the garage.
@@ -213,6 +265,11 @@ import Testing
         #expect(bench.column(of: entry) == nil && bench.column(ofCar: "Red") == nil)
     }
 
+}
+
+// MARK: - Two cars made one
+
+extension LogbookMappingUndoTests {
     @Test func twoCarsMadeOneAndPartedAgainKeepWhatWasMappedBetween() throws {
         let bench = try Bench()
         defer { bench.close() }
@@ -228,5 +285,33 @@ import Testing
         #expect(bench.column(ofCar: "Red") == "red")
         #expect(bench.column(ofCar: "Blue") == nil, "it had that from the other")
         #expect(bench.column(ofCar: "Blue", Self.speed) == "since")
+    }
+
+    /// Redo makes the two one with what each has by then, and leaves no car behind.
+    @Test func twoCarsMadeOneAgainKeepWhatWasMappedWhileTheyWereTwo() throws {
+        let bench = try Bench()
+        defer { bench.close() }
+        for (hash, car) in [("a", "Red"), ("b", "Blue")] {
+            try bench.logbook.save(LogbookMappingsTests.entry(hash, car: car))
+            try bench.logbook.addToGarage(car)
+        }
+        let before = bench.logbook.snapshot()
+        let name = try bench.logbook.renameCar("Red", to: "Blue")
+        let merge = LogbookChange(
+            from: before, to: bench.logbook.snapshot(), renaming: Garage.renaming("Red", to: name, in: before))
+        let undone = try bench.logbook.apply(merge.reversed)
+        #expect(bench.logbook.cars().count == 2)
+        bench.map(.car("Red"), [Self.brake: Self.from("red"), Self.speed: Self.from("red")])
+        bench.map(.car("Blue"), [Self.speed: Self.from("blue")])
+        bench.map(.car("Spare"), [Self.speed: Self.from("spare")])
+
+        let again = try bench.logbook.apply(undone.reversed)
+        #expect(bench.logbook.cars().map(\.name).sorted() == ["Blue", "Spare"])
+        #expect(bench.column(ofCar: "Blue") == "red" && bench.column(ofCar: "Blue", Self.speed) == "blue")
+        // And Undo parts them with their own.
+        try bench.logbook.apply(again.reversed)
+        #expect(bench.column(ofCar: "Red") == "red" && bench.column(ofCar: "Red", Self.speed) == "red")
+        #expect(bench.column(ofCar: "Blue") == nil && bench.column(ofCar: "Blue", Self.speed) == "blue")
+        #expect(bench.column(ofCar: "Spare", Self.speed) == "spare")
     }
 }

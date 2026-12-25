@@ -16,19 +16,20 @@ extension LogbookModel {
     /// Attribute Mapping* (`mappingUndo`), and reads the figures of the sessions it reaches again in the
     /// background (`mappingReading`).
     func changeMappings(_ edits: [LogbookMappingEdit]) {
-        if let step = write({ try AppLogbook.shared.changeMappings(edits) }) { mappingUndo.record(step) }
+        if let step = try? write({ try AppLogbook.shared.changeMappings(edits) }) { mappingUndo.record(step) }
     }
 
     func makeMappingUndo() -> LogbookMappingUndo {
-        LogbookMappingUndo { [unowned self] step in write { try AppLogbook.shared.takeBack(step) } }
+        LogbookMappingUndo { [unowned self] step in try write { try AppLogbook.shared.takeBack(step) } }
     }
 
     /// Makes a change of mappings and shows it; `nil` when there was nothing to change.
-    private func write(_ change: () throws -> LogbookChange) -> LogbookMappingStep? {
-        let change = try? change()
+    private func write(_ change: () throws -> LogbookChange) throws -> LogbookMappingStep? {
+        let result = Result(catching: change)
         allSessionsMapping = .inSettings()
         reload()
-        return change.flatMap { $0.isEmpty ? nil : LogbookMappingStep($0, cars: cars) }
+        let change = try result.get()
+        return change.isEmpty ? nil : LogbookMappingStep(change, cars: cars)
     }
 
     /// Hears the mapping for all sessions changed: in the Attributes window of a video, by Undo, or in

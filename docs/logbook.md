@@ -236,7 +236,9 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
 **The window** (#932). The Attributes window edits the three levels for the session or the car it was opened on
 (`AttributeSubject`), beside the levels of the video in front. A row resolves through `AttributeMappingChain`, one
 type for both chains, which also says which level each value comes from. `AttributeWindowPlace` is what the window
-shows of what it remembers. A renamed car is followed (`LogbookModel.carRenames`). When the level chosen has gone —
+shows of what it remembers. A renamed car is followed, window open or not, and Undo of the renaming too
+(`FollowedSubject`): the change says which car became which (`LogbookChange.renaming`), since the garage alone does
+not say that two were made one. When the level chosen has gone —
 the session taken out or given another car, the car gone, the video closed — there is **no level** (`scope` is `nil`,
 `loss` says why) until the driver chooses one: never another level in its place, which edits would then go to. A field
 writes to the level it was drawn for (`AttributeLevel`) or nowhere.
@@ -253,7 +255,9 @@ themselves (`LogbookMappingUndo`, `LogbookModel.mappingUndo`), which the Attribu
 the Logbook window's: that one comes and goes with its window, which need not be open to map. With two stacks, a step
 may be taken back after an edit of the other's made since, so neither writes over the other: a mapping's step
 (`LogbookMappingStep`) is only the rows it changed, each written back only where it still says what the step left
-(`Logbook.takeBack`), and `Logbook.apply` leaves the mappings its change did not make. A car with no record in the garage gets one. Renaming a car keeps its mapping; two spellings made one
+(`Logbook.takeBack`), and `Logbook.apply` leaves the mappings its change did not make. The exception is a session it
+takes out, by Undo of an import or Redo of a removal: what was mapped for it since goes with it. A step nothing is
+left of is passed over, so Undo does something or there is nothing more to undo. A car with no record in the garage gets one. Renaming a car keeps its mapping; two spellings made one
 (`renameCar`), and an imported garage's car this one knows already, keep the surviving mapping with its gaps filled
 from the other's.
 

@@ -49,18 +49,21 @@ import TelemetryKit
 
     /// Reads the first of `candidates` whose file is there.
     func read(_ candidates: [LogbookEntry], model: LogbookModel) async {
-        guard let first = candidates.first else {
-            files.stop()
-            return show(.none, entry: nil)
-        }
+        // Nothing to read at this level, a video's or one that has gone: a reading under way goes on, for
+        // the one the driver came from.
+        guard let first = candidates.first else { return show(.none, entry: nil) }
         // The one session asked for may be on a volume to mount; a car's others are not worth one each.
         let mounting = candidates.count == 1
-        let found = await Task.detached(priority: .userInitiated) {
-            candidates.first { !Task.isCancelled && $0.resolveFile(mounting: mounting) != nil }
-        }.value
+        let found = await offMainThread { () -> LogbookEntry? in
+            for candidate in candidates {
+                if Task.isCancelled { return nil }
+                if candidate.resolveFile(mounting: mounting) != nil { return candidate }
+            }
+            return nil
+        }
         guard !Task.isCancelled else { return }
         guard let found else {
-            files.stop()
+            files.stop(except: File(id: first.id, file: first.file))
             return show(.missing, entry: first)
         }
         let key = File(id: found.id, file: found.file)
@@ -73,9 +76,9 @@ import TelemetryKit
         }
         guard !Task.isCancelled else { return }
         let session = await session(of: found, model: model)
-        let notice = await Task.detached(priority: .userInitiated) {
-            session.flatMap { UnnamedChannels.notice(for: $0) }
-        }.value
+        let notice = await offMainThread { () -> String? in
+            Task.isCancelled ? nil : session.flatMap { UnnamedChannels.notice(for: $0) }
+        }
         guard !Task.isCancelled else { return }
         self.columns = columns
         self.session = session

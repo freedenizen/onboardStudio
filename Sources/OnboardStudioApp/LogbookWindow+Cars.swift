@@ -19,12 +19,13 @@ extension LogbookModel {
 
     /// Renames the car everywhere; returns its name now — another car's, when the two became one.
     func renameCar(_ old: String, to new: String, undo: UndoManager? = nil) -> String {
-        var name = old
-        edit("Rename Car", undo: undo) { name = try $0.renameCar(old, to: new) }
-        // Made one with another car, its record is gone, and `reload` cannot tell what became of it.
-        if name != old, carRenames.last != Garage.Rename(old, to: name) {
-            carRenames.append(Garage.Rename(old, to: name))
-        }
+        let logbook = AppLogbook.shared
+        let before = logbook.snapshot()
+        let name = (try? logbook.renameCar(old, to: new)) ?? old
+        let renaming = Garage.renaming(old, to: name, in: before)
+        if let renaming { attributeSubject.follow(renaming) }
+        reload()
+        record("Rename Car", since: before, renaming: renaming, undo: undo)
         return name
     }
 

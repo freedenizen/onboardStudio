@@ -20,7 +20,8 @@ struct AttributeMappingWindow: View {
     /// The scope as last chosen. Stored as text so the window can restore it; read through `place`,
     /// which falls back when what was stored no longer exists.
     @SceneStorage("attributes.scope") private var storedScope = AttributeMappingScope.global.storageValue
-    /// The session or the car of the Logbook it was last opened on, kept the same way.
+    /// The session or the car of the Logbook it was last opened on, for the next launch: while the app
+    /// runs it is `LogbookModel.attributeSubject`, which hears of a renamed car with the window closed.
     @SceneStorage("attributes.subject") private var storedSubject = ""
     @SceneStorage("attributes.tab") private var storedTab: Tab = .attributes
     @SceneStorage("attributes.showAll") private var showEveryAttribute = false
@@ -35,8 +36,6 @@ struct AttributeMappingWindow: View {
     @State private var focusFirstWaiting = false
     @State private var sample = AttributeSample()
     @State private var typing = AttributeTyping()
-    /// How many of the renames there have been `storedSubject` was written after: it follows the rest.
-    @State private var renamesFollowed = LogbookModel.shared.carRenames.count
 
     private var active = ActiveEditor.shared
     private var router = AttributeWindowRouter.shared
@@ -98,12 +97,17 @@ struct AttributeMappingWindow: View {
         }
         .onDisappear { sample.stop() }
         .onAppear {
+            model.attributeSubject.restore(AttributeSubject(storageValue: storedSubject))
             takeRequest()
             // Brought back by the system, or opened from a video, before the Logbook has been read.
             model.loadIfNeeded()
         }
         .onChange(of: router.request) { takeRequest() }
-        .onChange(of: place.subject, keepSubject)
+        .onChange(of: place.subject) { model.attributeSubject.keep(self.place) }
+        .onChange(of: model.attributeSubject.subject, initial: true) {
+            // Before it has been restored there is nothing to remember.
+            if model.attributeSubject.choice > 0 { storedSubject = subject?.storageValue ?? "" }
+        }
     }
 
     // MARK: - Content
@@ -135,7 +139,7 @@ struct AttributeMappingWindow: View {
             }
         case .attributes:
             let table = table(place, mappings)
-            let drawn = Drawn(level: level(place), renames: model.carRenames.count)
+            let drawn = drawn(place)
             AttributeMappingGrid(
                 table: table, filter: filter, filterSubmits: filterSubmits,
                 showAll: $showEveryAttribute, focus: $focus, focusFirstWaiting: $focusFirstWaiting,
@@ -164,9 +168,11 @@ struct AttributeMappingWindow: View {
 
     // MARK: - State
 
-    /// The session or the car the window is about, by the names cars have now.
+    /// The session or the car the window is about, as it was when that was chosen, by the name the car
+    /// has now.
     private var subject: AttributeSubject? {
-        AttributeSubject(storageValue: storedSubject)?.following(model.carRenames.dropFirst(renamesFollowed))
+        let followed = model.attributeSubject
+        return followed.choice > 0 ? followed.subject : AttributeSubject(storageValue: storedSubject)
     }
 
     /// What was stored, less what is not there any more: an input of a video that closed, a session
@@ -184,16 +190,6 @@ struct AttributeMappingWindow: View {
                     || model.entries.contains { Garage.same($0.car, name) }
             },
             inputs: active.editor?.project.dataInputs.map(\.id))
-    }
-
-    /// Remembers the car a session names now and the name a car has now. Not while the level chosen has
-    /// gone: which it was is what the window has to say. Nor the car of a session taken out, which comes
-    /// back with Undo.
-    private func keepSubject() {
-        let place = place
-        guard place.scope != nil, let now = place.subject, now.sessionID == subject?.sessionID else { return }
-        storedSubject = now.storageValue
-        renamesFollowed = model.carRenames.count
     }
 
     private func subjectSession(of place: AttributeWindowPlace) -> LogbookEntry? {
@@ -246,8 +242,7 @@ struct AttributeMappingWindow: View {
     private func choose(_ scope: AttributeMappingScope) {
         typing.settle {
             // The car or the session the sidebar names, which is not the one stored when that has gone.
-            if let subject = place.subject { storedSubject = subject.storageValue }
-            renamesFollowed = model.carRenames.count
+            if let subject = place.subject { model.attributeSubject.choose(subject) }
             storedScope = scope.storageValue
         }
     }
@@ -257,10 +252,7 @@ struct AttributeMappingWindow: View {
         guard let request = router.request else { return }
         router.request = nil
         typing.settle {
-            if let subject = request.subject {
-                storedSubject = subject.storageValue
-                renamesFollowed = model.carRenames.count
-            }
+            if let subject = request.subject { model.attributeSubject.choose(subject) }
             if let scope = request.scope { storedScope = scope.storageValue }
             storedTab = request.tab
             if request.focusesWaiting, request.tab == .attributes { focusFirstWaiting = true }
@@ -355,20 +347,16 @@ extension AttributeMappingWindow {
         return sentences.joined(separator: " ")
     }
 
-    /// The level a row was drawn for, and the renames there had been by then.
-    private struct Drawn {
-        var level: AttributeLevel?
-        var renames: Int
+    private func drawn(_ place: AttributeWindowPlace) -> DrawnLevel {
+        DrawnLevel(level(place), choice: model.attributeSubject.choice)
     }
 
     /// Writes one row at the level it was drawn for: a step of the video's Undo at its levels, and of the
     /// mappings' own at the Logbook's. A field may write late, as it loses the keyboard or goes away; when
     /// the window is not on that level any more, what was typed goes nowhere.
-    private func write(_ role: ChannelRole, _ mapping: AttributeMapping, in drawn: Drawn) {
+    private func write(_ role: ChannelRole, _ mapping: AttributeMapping, in drawn: DrawnLevel) {
         let place = place
-        guard let level = level(place),
-            drawn.level?.following(model.carRenames.dropFirst(drawn.renames)) == level
-        else { return }
+        guard let level = drawn.target(now: self.drawn(place)) else { return }
         switch level {
         case .video(_, nil):
             active.editor?.edit(LogbookEditName.changingMapping) {
@@ -389,7 +377,7 @@ extension AttributeMappingWindow {
         for role: ChannelRole, at place: AttributeWindowPlace, _ mappings: LogbookMappings,
         chain: AttributeMappingChain
     ) -> AttributeRowActions {
-        let drawn = Drawn(level: level(place), renames: model.carRenames.count)
+        let drawn = drawn(place)
         let targets: [AttributeRowMove.Target] =
             switch place.scope {
             case .session: place.subject?.car == nil ? [.allSessions] : [.car, .allSessions]

@@ -92,18 +92,20 @@ extension Logbook {
 /// Logbook's levels.
 ///
 /// A stack of its own, kept as long as the app runs. The Logbook window's comes and goes with that
-/// window, and a step made with it closed was then on neither window's menu. Neither stack can write over
-/// what the other did since: a step here writes only its own rows (`Logbook.takeBack`), and a step there
-/// leaves every mapping it did not change itself (`Logbook.apply`).
+/// window, and a step made with it closed was then on neither window's menu. A step here writes only its
+/// own rows (`Logbook.takeBack`), and a step there leaves the mappings it did not change itself on every
+/// session and car it writes (`Logbook.apply`). The exception is a session it takes out, by Undo of an
+/// import or Redo of a removal: what was mapped for that session since goes with it.
 @MainActor public final class LogbookMappingUndo {
-    public let manager = UndoManager()
+    public var manager: UndoManager { steps }
+    private let steps = LiveSteps()
     /// Takes a step back and returns the one that makes it again; `nil` when nothing was left of it.
-    private let takeBack: @MainActor (LogbookMappingStep) -> LogbookMappingStep?
+    private let takeBack: @MainActor (LogbookMappingStep) throws -> LogbookMappingStep?
 
-    public init(takeBack: @escaping @MainActor (LogbookMappingStep) -> LogbookMappingStep?) {
+    public init(takeBack: @escaping @MainActor (LogbookMappingStep) throws -> LogbookMappingStep?) {
         self.takeBack = takeBack
         // Each change is a step, whatever else happens in the same turn of the run loop.
-        manager.groupsByEvent = false
+        steps.groupsByEvent = false
     }
 
     public func record(_ step: LogbookMappingStep) {
@@ -117,9 +119,35 @@ extension Logbook {
         manager.registerUndo(withTarget: self) { undo in
             MainActor.assumeIsolated {
                 // Registered while undoing, so it is Redo's.
-                if let back = undo.takeBack(step), !back.isEmpty { undo.register(back) }
+                do {
+                    guard let back = try undo.takeBack(step), !back.isEmpty else { return }
+                    undo.register(back)
+                } catch {
+                    // The disk's fault, not the step's: the ones under it are not tried as well.
+                }
+                undo.steps.didSomething = true
             }
         }
         manager.setActionName(LogbookEditName.changingMapping)
+    }
+}
+
+/// An undo manager that passes over the steps nothing is left of: their rows were written since, or their
+/// session or car has gone. Undo does something, or there is nothing more to undo.
+private final class LiveSteps: UndoManager {
+    var didSomething = false
+
+    override func undo() {
+        repeat {
+            didSomething = false
+            super.undo()
+        } while !didSomething && canUndo
+    }
+
+    override func redo() {
+        repeat {
+            didSomething = false
+            super.redo()
+        } while !didSomething && canRedo
     }
 }

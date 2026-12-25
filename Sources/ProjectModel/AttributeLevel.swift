@@ -6,12 +6,6 @@ public enum AttributeLevel: Hashable, Sendable {
     case logbook(LogbookMappingPlace)
     /// A video's own, or one of its data files'.
     case video(ObjectIdentifier, InputID?)
-
-    /// The same level after these renames.
-    public func following(_ renames: some Sequence<Garage.Rename>) -> AttributeLevel {
-        guard case .logbook(.car(let name)) = self else { return self }
-        return .logbook(.car(Garage.name(of: name, after: renames)))
-    }
 }
 
 extension AttributeWindowPlace {
@@ -28,39 +22,25 @@ extension AttributeWindowPlace {
     }
 }
 
-extension Garage {
-    /// A car given another name, or made one with another car.
-    public struct Rename: Hashable, Sendable {
-        public var old: String
-        public var new: String
+/// The level a row of the Attributes window was drawn for. A field may write late, as it loses the
+/// keyboard or goes away, when the window is on another level already.
+public struct DrawnLevel: Hashable, Sendable {
+    public var level: AttributeLevel?
+    /// Which choice of the driver's it was drawn under (`FollowedSubject.choice`).
+    public var choice: Int
 
-        public init(_ old: String, to new: String) {
-            self.old = old
-            self.new = new
-        }
+    public init(_ level: AttributeLevel?, choice: Int) {
+        self.level = level
+        self.choice = choice
     }
 
-    /// The cars whose name differs between two readings of the garage, known by their records: a rename,
-    /// and one taken back.
-    public static func renames(from old: [Car], to new: [Car]) -> [Rename] {
-        old.compactMap { car in
-            new.first { $0.id == car.id && $0.name != car.name }.map { Rename(car.name, to: $0.name) }
-        }
-    }
-
-    /// What the car is called after these renames, the oldest first.
-    public static func name(of car: String, after renames: some Sequence<Rename>) -> String {
-        renames.reduce(car) { same($0, $1.old) ? $1.new : $0 }
-    }
-}
-
-extension AttributeSubject {
-    /// The same session or car after these renames.
-    public func following(_ renames: some Sequence<Garage.Rename>) -> AttributeSubject {
-        switch self {
-        case .session(let id, let car): .session(id, car: Garage.name(of: car, after: renames))
-        case .car(let name): .car(Garage.name(of: name, after: renames))
-        }
+    /// Where what was typed goes with the window on `now`: the same level, by the name its car has now, or
+    /// nowhere.
+    public func target(now: DrawnLevel) -> AttributeLevel? {
+        guard choice == now.choice, let level, let current = now.level else { return nil }
+        // Under one choice the car is one car, whatever it is called.
+        if case .logbook(.car) = level, case .logbook(.car) = current { return current }
+        return level == current ? current : nil
     }
 }
 

@@ -968,8 +968,9 @@ follows the level above again. **Edit ▸ Attribute Row** has the same for the r
 **Every change can be undone**: **Edit ▸ Undo Change Attribute Mapping**, in this window, takes back the
 last mapping you changed for all sessions, a car or a session, then the one before, whether or not the
 Logbook's window is open. It undoes nothing else you did in the Logbook, whose window has its own
-Undo, and leaves alone anything mapped or noted since. A change to a video's own levels is the video's
-to undo.
+Undo, and leaves alone anything mapped or noted since. A change of which nothing is left, because the
+row was changed again elsewhere or the session or car has gone, is passed over. A change to a video's own
+levels is the video's to undo.
 
 When a mapping changes, the sessions it reaches are read again in the background, for Coaching,
 Analysis, Trends and each session's figures. A line at the foot of the window and of the Logbook's list
@@ -982,8 +983,8 @@ object](#units-on-an-object).
 
 **Which file the columns come from.** Opened from a session, it is that session's own file, at all three
 levels. Opened from a car, it is the newest of the car's sessions whose file is there. Opened from
-neither, it is the video's data file with a video open, and otherwise the newest session's in the
-Logbook. At **This Car** and **All Sessions** the foot of the window names the file it reads. When
+neither, the window stays with the session or car it was last opened on; with none remembered, it reads
+the video's data file with a video open, and otherwise the newest session's in the Logbook. At **This Car** and **All Sessions** the foot of the window names the file it reads. When
 the file is not where it was, the window says so above the rows; there are no columns to choose from
 then, but you can still type a column's name.
 

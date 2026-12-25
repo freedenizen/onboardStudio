@@ -101,48 +101,29 @@ struct AttributeWindowPlaceTests {
         #expect(place(nil, .car).loss == .unknown)
     }
 
-    @Test func aRenamedCarIsFollowed() throws {
-        let logbook = LogbookMappingsTests.scratch("renames")
-        defer { try? FileManager.default.removeItem(at: logbook.directory) }
-        let entry = LogbookMappingsTests.entry("a", car: "Red")
-        try logbook.save(entry)
-        try logbook.addToGarage("Red")
-        let before = logbook.snapshot()
-        try logbook.renameCar("Red", to: "Rosso")
-        let change = LogbookChange(from: before, to: logbook.snapshot())
-        let there = Garage.renames(from: before.cars, to: logbook.cars())
-        #expect(there == [Garage.Rename("Red", to: "Rosso")])
-        // And back, as Undo writes it.
-        let renamed = logbook.cars()
-        try logbook.apply(change.reversed)
-        let back = Garage.renames(from: renamed, to: logbook.cars())
-        #expect(back == [Garage.Rename("Rosso", to: "Red")])
-
-        for subject in [AttributeSubject.car("red"), .session(Self.id, car: "Red")] {
-            let followed = subject.following(there)
-            #expect(followed.car == "Rosso")
-            let shown = place(followed, .car, carOfSession: "Rosso", cars: ["Rosso"])
-            #expect(shown.level(inVideo: nil) == .logbook(.car("Rosso")))
-            #expect(subject.following(there + back).car == "Red")
-        }
-        #expect(AttributeSubject.car("Blue").following(there) == .car("Blue"))
-        #expect(AttributeSubject.session(Self.id, car: "").following(there).car == nil)
-    }
-
     /// A field may write as it goes away, when the window is on another level already.
     @Test func whatWasTypedBelongsToTheLevelItWasTypedOn() {
         let video = ObjectIdentifier(Self.self)
         let other = ObjectIdentifier(AttributeMappingScopeTests.self)
-        let red = place(.car("Red"), .car, cars: ["Red"]).level(inVideo: video)
-        let rename = [Garage.Rename("Red", to: "Rosso")]
-        #expect(red?.following(rename) == place(.car("Rosso"), .car, cars: ["Rosso"]).level(inVideo: video))
-        #expect(red != place(.car("Red"), .global).level(inVideo: video))
-        #expect(red != place(.car("Red"), .car).level(inVideo: video))
-        let session = place(.session(Self.id, car: "Red"), .session, carOfSession: "Red").level(inVideo: nil)
-        #expect(session?.following(rename) == .logbook(.session(Self.id)))
+        func drawn(_ place: AttributeWindowPlace, choice: Int = 1, inVideo: ObjectIdentifier? = nil) -> DrawnLevel {
+            DrawnLevel(place.level(inVideo: inVideo ?? video), choice: choice)
+        }
+        let red = drawn(place(.car("Red"), .car, cars: ["Red"]))
+        #expect(red.target(now: red) == .logbook(.car("Red")))
+        // The car renamed while it was being typed.
+        let rosso = drawn(place(.car("Rosso"), .car, cars: ["Rosso"]))
+        #expect(red.target(now: rosso) == .logbook(.car("Rosso")))
+        // Another car chosen, all sessions chosen, and the car gone.
+        #expect(red.target(now: drawn(place(.car("Blue"), .car, cars: ["Blue"]), choice: 2)) == nil)
+        #expect(red.target(now: drawn(place(.car("Red"), .global))) == nil)
+        #expect(red.target(now: drawn(place(.car("Red"), .car))) == nil)
+        let session = drawn(place(.session(Self.id, car: "Red"), .session, carOfSession: "Red"))
+        let moved = drawn(place(.session(Self.id, car: "Red"), .session, carOfSession: "Blue"))
+        #expect(session.target(now: moved) == .logbook(.session(Self.id)))
+        #expect(session.target(now: red) == nil)
         // The same level of another video is another level.
         let project = place(nil, .project, inputs: [])
-        #expect(project.level(inVideo: video) != project.level(inVideo: other))
+        #expect(drawn(project).target(now: drawn(project, inVideo: other)) == nil)
         #expect(project.level(inVideo: nil) == nil)
     }
 
