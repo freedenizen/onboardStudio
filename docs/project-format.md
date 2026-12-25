@@ -444,7 +444,8 @@ that is a session's own file, in both cases only while the project's own `settin
 input's own `attributeMappings`. It replaces the copy when the mapping in force for the session is another one: as it
 opens the project, before the file is read, and while it is open when the session's, its car's or all sessions'
 mapping changes, or the session is given another car. It marks the document edited only when a copy changed. An input
-relinked to another file gets the copy as its `attributeMappings` and has no `logbookMapping`. When the
+relinked to a file with other bytes keeps its `logbookMapping` and loses its `logbookEntryID`: it follows no session,
+and the copy, still all it is read with, is edited in the video. When the
 Logbook does not have the session, or its cars cannot be read, the copy stays, and in the first case it is edited in
 the video, in the Attributes window. The command line never changes it.
 

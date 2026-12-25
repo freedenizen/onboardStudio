@@ -16,12 +16,12 @@ logger was mapped again in each video.*
    file, under the video's name. **Follow the Logbook's Mapping…**, in the file's inspector or above the rows, moves it
    over: at once when nothing would change, and else it asks. A personal best or a reference lap from another session
    that would be read another way is such a change, and the question names it. **Keep This Video's Mapping** gives it
-   to the session, over what is set there, which is named; **Use the Logbook's** takes the car's; **Cancel**, and
-   Return, change nothing.
+   to the session, over what is set there, which is named; **Use the Logbook's** takes the car's; **Cancel**, or
+   Escape, changes nothing, and Return chooses none of them.
 7. **Edit ▸ Undo Follow the Logbook's Mapping**, in the video, brings its own mapping back. What the session was given
    stays there until **Undo** in the Attributes window; the status line says so.
 8. Add a second data file to such a video: it follows its session, unless something is set for **This Video**, which it
-   then reads. Following is offered.
+   then reads. The status line says so, and following is offered.
 9. On a Mac without the session, the video draws from the copy it keeps, and the file's level in the window changes
    that copy.
 

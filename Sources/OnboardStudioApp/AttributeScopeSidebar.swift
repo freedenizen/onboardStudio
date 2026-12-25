@@ -58,7 +58,7 @@ struct AttributeScopeSidebar: View {
                             .help(
                                 input.dataSettings?.logbookMapping == nil
                                     ? "Where this file differs from the video, when it is the exception"
-                                    : "The mapping this file’s session had in the Logbook it came from"
+                                    : "The mapping the video keeps for this file, which follows no session here"
                             )
                             .accessibilityIdentifier("attributes.scope.input.\(input.label)")
                     }

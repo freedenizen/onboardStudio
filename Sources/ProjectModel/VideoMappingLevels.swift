@@ -16,8 +16,8 @@ extension [MappingRefresh] {
 /// Which of a video's data files are mapped in the video and which in the Logbook (#933): what the
 /// Attributes window lists under the video's name.
 public struct VideoMappingLevels: Hashable, Sendable {
-    /// Files whose mapping is changed here: those with a chain of their own, and those that keep a copy of
-    /// the mapping of a session this Logbook does not have.
+    /// Files whose mapping is changed here: those with a chain of their own, and those that keep a copy with no
+    /// session here, as this Logbook does not have it or the file was relinked to another.
     public var files: [InputID] = []
     /// Files mapped in the Logbook, each with its session there.
     public var followers: [InputID: UUID] = [:]
@@ -76,7 +76,14 @@ extension Project {
     /// somebody made is not dropped without asking. Following is offered then.
     public var newDataFollowsLogbook: Bool { settings.attributeMappings.isEmpty }
 
-    /// The same for a data file added a moment ago, which the driver may have mapped meanwhile.
+    /// Whether a session's file just entered is read with a mapping of this video's though it could follow the
+    /// Logbook's: that is said, as nothing else would tell that the session's and its car's are not in force.
+    public func passesOverLogbook(_ id: InputID, isArchive: Bool) -> Bool {
+        guard let settings = input(id)?.dataSettings, settings.logbookEntryID != nil else { return false }
+        return settings.canFollowMapping(isArchive: isArchive)
+    }
+
+    /// Whether a data file added a moment ago takes the Logbook's mapping. The driver may have mapped it meanwhile.
     public func takesMappingFromLogbook(_ id: InputID) -> Bool {
         guard let new = input(id)?.dataSettings else { return false }
         return newDataFollowsLogbook && new.logbookMapping == nil && !new.hasOwnMapping
@@ -99,13 +106,10 @@ extension DataInputSettings {
 
 extension Input {
     /// Relinked to another file than its session's, a data file follows the Logbook no more: that session's car
-    /// says nothing of it. It goes on with the mapping it had, as its own.
-    public mutating func stopFollowingMapping() {
-        changeDataSettings {
-            guard let copy = $0.logbookMapping else { return }
-            $0.logbookMapping = nil
-            $0.attributeMappings = copy
-        }
+    /// says nothing of it. It keeps its copy, which stays all it is read with, and is no session's: as its own
+    /// table the copy would have the video's and the one in Settings under it, which fill what it leaves open.
+    public mutating func leaveMappedSession() {
+        changeDataSettings { if $0.logbookMapping != nil { $0.logbookEntryID = nil } }
     }
 
     mutating func changeDataSettings(_ change: (inout DataInputSettings) -> Void) {

@@ -125,7 +125,9 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         let keep = app.sheets.buttons["Keep This Video's Mapping"].firstMatch
         XCTAssertTrue(keep.waitForExistence(timeout: Self.timeout), "The video's mapping cannot be kept")
         app.typeKey(.return, modifierFlags: [])
-        XCTAssertTrue(keep.waitForNonExistence(timeout: Self.timeout), "Return left the question up")
+        XCTAssertFalse(keep.waitForNonExistence(timeout: 2), "Return answered the question")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(keep.waitForNonExistence(timeout: Self.timeout), "Escape did not cancel")
         expect(explanation, toContain: "This file only")
         app.buttons["attributes.window.followLogbook"].click()
         answer("Keep This Video's Mapping")
@@ -165,12 +167,15 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         app.typeKey("a", modifierFlags: [.command, .option])
         expectAttributeWindow()
         chooseScope("This Video")
+        // The field is there on the level before, under the same name.
+        expect(explanation, toContain: "that do not follow the Logbook")
         setSource(of: "throttle", to: "video_5")
         expect(throttle, toContain: "video_5")
         app.typeKey("`", modifierFlags: .command)
         // The Logbook has it as a session by now, so nothing is asked.
         testing("Add Fixture Data (Noisy CAN)")
         XCTAssertTrue(sidebarInput(second).waitForExistence(timeout: Self.timeout), "The file was not added again")
+        expectStatus(containing: "reads the mapping set in this video")
         sidebarInput(second).click()
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 2), "Following is not offered")
         XCTAssertFalse(follows.exists, "What is set for the video was dropped")

@@ -55,6 +55,7 @@ extension EditorModel {
         // The session a video was made from is this one, though its file has been written again since: looked
         // up by its bytes it was entered a second time, and the video's clips lost their session (#930).
         if fromLogbook, let entry = settings.logbookEntryID.flatMap({ logbook.entry(id: $0) }) {
+            notePassedOver(id)
             return fillDetails(fromEntry: entry)
         }
         // A file the user was asked about is one step of the Logbook window's Undo (#454): its
@@ -78,6 +79,7 @@ extension EditorModel {
                 let follows = !enrolment.isOtherExport && project.takesMappingFromLogbook(id)
                 let mapping = follows ? logbook.mappingsIfReadable()?.inForce(for: entry) : nil
                 link(id, to: .init(entryID: entry.id, mapping: mapping))
+                if !enrolment.isOtherExport { notePassedOver(id) }
             case .joined(let session, _):
                 entry = session
                 name = "Add \(url.lastPathComponent) to Session"

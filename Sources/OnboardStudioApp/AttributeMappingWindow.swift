@@ -361,10 +361,11 @@ extension AttributeMappingWindow {
                     + "differ.")
             if levels.files.isEmpty { return "No file of this video reads this: they all follow the Logbook." }
         case .input:
-            return videoSettings(place)?.logbookMapping == nil
-                ? "This file only, when it is the exception."
-                : "This file’s session is not in this Logbook. The video keeps the mapping it had there, and this "
-                    + "changes it."
+            guard let settings = videoSettings(place), settings.logbookMapping != nil else {
+                return "This file only, when it is the exception."
+            }
+            return (settings.logbookEntryID == nil ? MappingWording.keepsCopy : MappingWording.keepsSessionsCopy)
+                + " You change it here."
         case nil: return ""
         }
         if readsVideo(place) {

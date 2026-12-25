@@ -241,8 +241,9 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
 **Videos** (#933). A data file of a video follows its session's mapping when it was added from the Logbook, or by hand
 and its bytes are the session's own; not another export of the drive, whose columns have other names, nor one the
 driver had mapped already, nor any while something is set for that video, by the driver or a template
-(`Project.newDataFollowsLogbook`): that is for every file of it. Relinked to a file with other bytes it stops, with the
-copy as its own mapping (`Input.stopFollowingMapping`). The copy is taken in
+(`Project.newDataFollowsLogbook`): that is for every file of it. Such a
+file says so in the status line (`Project.passesOverLogbook`). Relinked to a file with other bytes it stops: the copy
+stays all it is read with, and it is no session's any more (`Input.leaveMappedSession`). The copy is taken in
 the step that adds it (`DataEnrolments` puts it back when an Undo of something else goes to before it). It is taken
 again at the start of every compile (`EditorModel.followMappings`), so before any file is read, and `LogbookFollower`
 starts one when the table due for a file changes, or how a lap drawn from another session would be read

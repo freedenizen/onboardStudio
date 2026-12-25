@@ -389,17 +389,22 @@ final class EditorModel {
                 }
             }
             compileReads = nil
-            markMappingsFollowed()
-            if compilePending {
-                compilePending = false
-                scheduleCompile()
-            }
+            compileEnded()
         }
     }
 }
 
 // Kept out of the class body, which SwiftLint holds to 250 lines.
 extension EditorModel {
+    private func compileEnded() {
+        markMappingsFollowed()
+        if compilePending {
+            compilePending = false
+            scheduleCompile()
+        }
+        finishMappingCompile()
+    }
+
     /// Called after every compile: applies a pending timestamp sync when the clocks allow it.
     func applyPendingAutoSync() {
         guard let id = pendingAutoSync, sessions[id] != nil else { return }

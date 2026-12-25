@@ -27,9 +27,32 @@ public enum MappingWording {
 
     /// Relinked to a file that is not its session's.
     public static func stoppedFollowing(_ file: String) -> String {
-        "“\(file)” is not the file of its session in the Logbook, so it keeps the mapping it had and no longer "
-            + "follows the Logbook's."
+        "“\(file)” is another file now and no longer follows the Logbook. It keeps the mapping it had, which you "
+            + "change with Map Attributes… under the file's name."
     }
+
+    /// Of a file with a copy that is no session's: in the inspector, and in the window, where it is changed.
+    public static let keepsCopy = "This file follows no session of the Logbook. The video keeps a mapping for it alone."
+    /// The same of one whose session is not in this Logbook.
+    public static let keepsSessionsCopy =
+        "This file’s session is not in this Logbook. The video keeps the mapping it had there."
+
+    /// Files just added that are sessions of the Logbook and are not read as it reads them. `isUnreadable`: for
+    /// want of the cars, and not because something is set in the video.
+    public static func passesOver(_ files: [String], isUnreadable: Bool = false) -> String {
+        let named = files.map { "“\($0)”" }.formatted(.list(type: .and).locale(Locale(identifier: "en")))
+        let one = files.count == 1
+        let why =
+            isUnreadable
+            ? "The Logbook's cars could not be read, so \(named) \(one ? "does" : "do") not follow its mapping."
+            : "\(named) \(one ? "reads" : "read") the mapping set in this video, not the Logbook's for "
+                + "\(one ? "its session" : "their sessions")."
+        return why + " To change that, select the file and choose Follow the Logbook's Mapping… in the inspector."
+    }
+
+    /// Asked for while the video is read again: the answer hangs on what is in it.
+    public static let askedSoon =
+        "The video is being read. Following the Logbook's mapping is taken up as soon as that is done."
 
     /// The session took the video's mapping. The video's Undo does not take that back.
     public static func kept(_ question: MappingQuestion, file: String, session: String) -> String {

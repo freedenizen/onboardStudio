@@ -46,13 +46,24 @@ extension EditorModel {
         return answer == .same
     }
 
+    /// A session's file has just been added: whether it is read otherwise than the Logbook reads it is said.
+    func notePassedOver(_ id: InputID) {
+        guard let input = project.input(id), project.passesOverLogbook(id, isArchive: isArchive(input)) else { return }
+        mapping.passedOver.append(input.label)
+    }
+
     private func isArchive(_ input: Input) -> Bool {
         dataFileURL(of: input).pathExtension.lowercased() == "rcz"
     }
 
     /// Follow the Logbook's Mapping…: at once when the video is read and shown the same either way, else the
-    /// question which of the two to keep.
+    /// question which of the two to keep. After the compile under way, which may bring in a lap of another
+    /// session to ask about.
     func offerToFollowMapping(_ id: InputID, inWindow: Bool = false) {
+        onceCompiled { [weak self] in self?.askToFollowMapping(id, inWindow: inWindow) }
+    }
+
+    private func askToFollowMapping(_ id: InputID, inWindow: Bool) {
         guard let label = project.input(id)?.label, let entry = mapping.offered[id].flatMap(logbookEntry)
         else { return }
         guard let mappings = LogbookGlance.shared.mappings else {
@@ -147,16 +158,20 @@ extension View {
             isPresented: Binding(get: { offer != nil }, set: { if !$0 { editor?.mapping.offer = nil } }),
             presenting: offer
         ) { offer in
+            // Either answer replaces a mapping somebody made, the session's or this video's, so Return gives
+            // neither: an alert has no default button when all but Cancel are destructive. Taking the first one's
+            // shortcut away does not do that, and Return on Cancel takes Escape from it.
             if offer.question.canKeep {
-                Button("Keep This Video's Mapping") { editor?.keepOwnMapping(offer) }
+                Button("Keep This Video's Mapping", role: .destructive) {
+                    editor?.onceCompiled { editor?.keepOwnMapping(offer) }
+                }
             }
-            Button(offer.question.roles.isEmpty ? "Follow the Logbook's Mapping" : "Use the Logbook's") {
-                editor?.takeLogbookMapping(offer)
+            Button(
+                offer.question.roles.isEmpty ? "Follow the Logbook's Mapping" : "Use the Logbook's", role: .destructive
+            ) {
+                editor?.onceCompiled { editor?.takeLogbookMapping(offer) }
             }
-            // Return changes nothing: the one answer writes to the session, whose other videos follow, and the
-            // other changes this video. Neither is what somebody who only pressed Return has agreed to.
             Button("Cancel", role: .cancel) {}
-                .keyboardShortcut(.defaultAction)
         } message: { offer in
             Text(offer.words)
         }

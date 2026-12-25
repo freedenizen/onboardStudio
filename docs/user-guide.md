@@ -962,6 +962,7 @@ It is there for a video from an earlier version, which goes on drawing as it did
 session of the Logbook, or another export of one, whose columns have other names; for a second logger's
 file kept with a session; and for any file added while something is set for **This Video**, by you or by
 the template the video was made from: that is for every file of the video, so a new one reads it too.
+The status line says so when the file is a session of the Logbook.
 
 **Follow the Logbook's Mapping…**, in the data file's inspector and above the rows here, has a file
 follow its session from then on. It is there when the Logbook has that very file as a session. When
@@ -972,7 +973,7 @@ following would change anything, you are asked first which mapping is right:
   follows the session have it too. It is not offered where the car, or all sessions, set something that the
   video leaves to the data: a session cannot take that back.
 - **Use the Logbook's** changes how this video reads and shows the file.
-- **Cancel** leaves everything as it is, and so does Return.
+- **Cancel**, or Escape, leaves everything as it is. Return chooses nothing here.
 
 A personal best or a reference lap from *another* session is read with the Logbook's mapping of that
 session from then on, too. If that would change it, you are asked even when the file itself reads the
@@ -983,8 +984,9 @@ the session stays with the session, as the status line says: to take it back, ch
 Attributes…** in the Logbook and **Edit ▸ Undo Change Attribute Mapping** there, before you quit the
 app.
 
-**Relink…** a file that follows to one that is not its session's, and it stops following: it keeps the
-mapping it had, as its own.
+**Relink…** a file that follows to another one, and it follows no session any more. It is read exactly
+as it was: the video keeps the mapping it had, for this file alone, and nothing set for **This Video**
+or all sessions is added to it. Change it here, under the file's own name.
 
 On a Mac without the session, its file is listed under the video's name, and what you change there is
 the video's own copy. Once the Logbook has the session again, the Logbook's mapping is taken.

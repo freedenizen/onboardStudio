@@ -43,7 +43,10 @@ public struct FileContents: Sendable {
 
     /// Whether the file at `new`, chosen for a data file that follows a session, is the session's: by its hash
     /// there, or without the session by the file it was; with neither at hand, by its name.
+    ///
+    /// Reads them whole, so not on the main thread.
     public static func isSame(_ new: URL, session: LogbookEntry.SourceFile?, old: URL) -> Bool {
+        if let session, let stamp = Stamp(of: new), stamp.byteCount != session.byteCount { return false }
         guard let known = session?.contentHash ?? (try? LogbookEntry.hash(of: old).hex) else {
             return new.lastPathComponent == old.lastPathComponent
         }

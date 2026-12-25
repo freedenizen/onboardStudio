@@ -69,7 +69,7 @@ struct DataInputAttributesSection: View {
         if settings.logbookMapping != nil {
             Text(
                 editor.mappingSession(of: input.id).map { "Follows the Logbook's mapping: \($0.nameAndTime)." }
-                    ?? "Its session is not in this Logbook. The video keeps the mapping it had there."
+                    ?? (settings.logbookEntryID == nil ? MappingWording.keepsCopy : MappingWording.keepsSessionsCopy)
             )
             .font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
