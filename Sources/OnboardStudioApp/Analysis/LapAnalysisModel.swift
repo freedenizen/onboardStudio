@@ -42,6 +42,9 @@ import TelemetryKit
     @ObservationIgnored private(set) var builtPicks: [ReplayPick] = []
     /// A clip was moved while the laps were being built: their picture is looked for once more after.
     @ObservationIgnored private var footageIsStale = false
+    /// The car's grip was read again while the profiles were being built, after the build had asked for it
+    /// or before (#931): it is asked for once more when the build ends.
+    @ObservationIgnored private var gripTargetIsStale = false
     /// Counts the looks for the picture, so of two under way the later one's answer stands.
     @ObservationIgnored private var footageRequest = 0
     /// Lining one of the session's clips up, in the Logbook's Analysis view (#929); `nil` otherwise.
@@ -309,6 +312,7 @@ import TelemetryKit
                 visible = nil
                 cursor = nil
             }
+            if gripTargetIsStale { readGripTargetAgain() }
             if footageIsStale {
                 footageIsStale = false
                 refreshFootage()
@@ -394,6 +398,7 @@ extension LapAnalysisModel {
 
     /// The sessions the car's grip is learned from have been read again (#931).
     func readGripTargetAgain() {
+        gripTargetIsStale = isBuilding
         guard let reference = builtPicks.first, !isBuilding else { return }
         let mine = generation
         Task { @MainActor in

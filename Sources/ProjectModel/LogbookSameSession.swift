@@ -25,7 +25,8 @@ extension LogbookEntry {
     /// Whether `other` is this drive, read from another file: as long, as far, on the same day,
     /// and with the same time for every lap that both files number alike and call complete.
     /// Which laps are complete is left to each format — one file's out-lap is another's first lap.
-    /// Of two read through different attribute mappings the distance is not asked, when they share a lap.
+    /// Of two read through different attribute mappings the distance alone does not tell them apart: a lap
+    /// they share, or when they were driven, says they are one.
     public func isSameSession(as other: LogbookEntry) -> Bool {
         guard let duration = durationSeconds, let otherDuration = other.durationSeconds,
             abs(duration - otherDuration) <= SameSession.durationTolerance(max(duration, otherDuration))
@@ -43,10 +44,22 @@ extension LogbookEntry {
                 return abs(seconds - their) <= SameSession.lapTolerance
             })
         else { return false }
-        // A distance is read through an attribute mapping (#931): two read through different ones say
-        // nothing of the drive, when there are laps, timed alike, to say it.
-        if !shared.isEmpty, figuresMappingKey != other.figuresMappingKey { return true }
-        return isAsFar(as: other)
+        if isAsFar(as: other) { return true }
+        // A distance is read through an attribute mapping (#931): two read through different ones may
+        // differ on one drive. The laps timed alike say it is one; when they share none, the clock does.
+        guard figuresMappingKey != other.figuresMappingKey else { return false }
+        return !shared.isEmpty || overlaps(other)
+    }
+
+    /// Whether the two were driven at the same time, as far as their dates say: one began before the
+    /// other had ended. A car's next drive begins after its last one, however alike they are in length,
+    /// and a file dated by its header, some minutes before its first sample, still overlaps the same
+    /// drive in another. Two cars the driver has named are two drives.
+    private func overlaps(_ other: LogbookEntry) -> Bool {
+        guard let date, let otherDate = other.date, let duration = durationSeconds,
+            let otherDuration = other.durationSeconds, car.isEmpty || other.car.isEmpty || car == other.car
+        else { return false }
+        return abs(date.timeIntervalSince(otherDate)) < min(duration, otherDuration)
     }
 
     private func isAsFar(as other: LogbookEntry) -> Bool {

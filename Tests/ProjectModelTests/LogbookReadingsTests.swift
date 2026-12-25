@@ -75,9 +75,55 @@ struct LogbookReadingsTests {
         #expect(!kept.isSameSession(as: drive("b", meters: 22_369, key: nil, laps: [100, 99])))
         #expect(kept.isSameSession(as: drive("b", meters: 22_369, key: "k", laps: [100, 99])))
         #expect(!kept.isSameSession(as: drive("b", meters: 22_369, key: "k", laps: [100, 98])))
-        // With no lap to say so, how far still does.
-        #expect(!kept.isSameSession(as: drive("b", meters: 22_369, key: "k", laps: [])))
-        #expect(kept.isSameSession(as: drive("b", meters: 10_000, key: "k", laps: [])))
+    }
+
+    /// With no lap they share, the clock says it: a car is on one drive at a time.
+    @Test func aDriveWithoutLapsIsKnownByWhenItWasDriven() {
+        func drive(
+            at minutes: Double? = 0, meters: Double = 10_000, key: String? = nil, car: String = "",
+            seconds: Double = 600
+        ) -> LogbookEntry {
+            var entry = LogbookMappingsTests.entry(UUID().uuidString, car: car)
+            entry.date = minutes.map { Date(timeIntervalSince1970: 1_700_000_000 + $0 * 60) }
+            entry.durationSeconds = seconds
+            entry.distanceMeters = meters
+            entry.figuresMappingKey = key
+            return entry
+        }
+        let kept = drive(car: "Red")
+        // Another export, dated by its header some minutes before, read through another mapping; either way round.
+        let export = drive(at: -4, meters: 22_369, key: "k")
+        #expect(kept.isSameSession(as: export) && export.isSameSession(as: kept))
+        // The next drive of the day, as long to the second, is another: before and after, short runs too.
+        for minutes in [-10.0, 10, 45] {
+            #expect(!kept.isSameSession(as: drive(at: minutes, meters: 22_369, key: "k", car: "Red")))
+        }
+        #expect(
+            !drive(seconds: 48).isSameSession(as: drive(at: 1, meters: 22_369, key: "k", seconds: 48.1)))
+        // Two cars on the track at once, two lengths of drive, and one mapping with two distances are two drives.
+        #expect(!kept.isSameSession(as: drive(meters: 22_369, key: "k", car: "Blue")))
+        #expect(!kept.isSameSession(as: drive(meters: 22_369, key: "k", seconds: 603)))
+        #expect(!kept.isSameSession(as: drive(meters: 22_369)))
+        // With no date the distance decides.
+        #expect(!kept.isSameSession(as: drive(at: nil, meters: 22_369, key: "k")))
+        #expect(kept.isSameSession(as: drive(at: nil, key: "k")))
+    }
+
+    /// Laps read again are put on the session as it is now: the driver's cones and notes with them.
+    @Test func lapsReadAgainKeepWhatTheDriverSaidMeanwhile() {
+        var latest = LogbookMappingsTests.entry("a")
+        latest.laps = [
+            .init(number: 1, seconds: 60, isComplete: false), .init(number: 2, seconds: 50, isComplete: true),
+        ]
+        latest.lapMeasurement = 1
+        var read = latest
+        read.laps = [.init(number: 1, seconds: 48, isComplete: true), .init(number: 2, seconds: 50, isComplete: true)]
+        (read.bestLap, read.bestLapNumber, read.lapMeasurement) = (48, 1, 2)
+        latest.laps[1].cones = 2
+        latest.notes = "Cold tyres."
+        let taken = latest.takingLaps(from: read)
+        #expect(taken.laps.map(\.seconds) == [48, 50] && taken.laps.map(\.cones) == [0, 2])
+        #expect(taken.bestLapNumber == 1 && taken.lapMeasurement == 2 && taken.notes == "Cold tyres.")
     }
 
     // MARK: - One step of Undo over several levels

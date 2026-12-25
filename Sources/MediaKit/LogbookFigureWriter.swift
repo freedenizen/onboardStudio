@@ -47,8 +47,11 @@ import TelemetryKit
     ///
     /// One that keeps being overtaken, or that cannot be written, is answered as `.missing`: it is tried
     /// again at the next launch and not over and over in this one.
+    ///
+    /// Only figures are written, the laps staying the entry's, unless `withLaps`: for the driver who asked
+    /// for the laps to be read again (`readLapsAgain`).
     @discardableResult
-    public func write(_ id: UUID, keepingModified: Bool, _ read: @escaping Read) async
+    public func write(_ id: UUID, keepingModified: Bool, withLaps: Bool = false, _ read: @escaping Read) async
         -> (outcome: MappingReadingQueue.Outcome, entry: LogbookEntry?)
     {
         for _ in 0..<5 {
@@ -61,7 +64,7 @@ import TelemetryKit
             }.value
             guard let latest = logbook().entry(id: id) else { return (.nothingToDo, nil) }
             guard basis == self.basis(of: latest), latest.isRead(as: base) else { continue }
-            let entry = latest.takingFigures(from: figures)
+            let entry = withLaps ? latest.takingLaps(from: figures) : latest.takingFigures(from: figures)
             // Nothing read, or read and the same: its file is left as it is.
             guard entry != latest else { return (outcome, latest) }
             guard (try? logbook().save(entry, keepingModified: keepingModified)) != nil else {

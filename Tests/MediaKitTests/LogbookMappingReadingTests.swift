@@ -278,6 +278,27 @@ extension LogbookMappingReadingTests {
         #expect(read.figuresMappingKey == nil && LogbookMappings().due(in: [read]).isEmpty)
     }
 
+    /// A drive without laps, which the Logbook has from another file read through a mapping that makes it
+    /// further: a video that adds it is given that one, with no file read again.
+    @Test func aDriveWithoutLapsAddedToAVideoIsTheOneTheLogbookHas() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = CornerExportsTests.fixture.deletingLastPathComponent().appending(path: "track.gpx")
+        let session = try FormatDetector.importSession(at: url)
+        try #require(session.laps.isEmpty && session.duration > 0 && session.info.createdAt != nil)
+        var kept = try LogbookEntry.make(
+            session: session, file: url, importerID: "gpx", circuitID: nil, hashed: ("another export", 1))
+        kept.distanceMeters = try #require(kept.distanceMeters) / Self.mph
+        kept.figuresMappingKey = Self.metres.readingKey
+        try logbook.save(kept)
+        let same = try ProjectLogbook.enter(.init(url: url, session: session), into: logbook)
+        #expect(!same.isNew && same.entry.id == kept.id && logbook.entries().count == 1)
+        // The next drive of the day, as long to the second, is entered.
+        var next = session
+        next.info.createdAt = session.info.createdAt?.addingTimeInterval(session.duration + 300)
+        let another = try ProjectLogbook.enter(.init(url: url, session: next), into: logbook)
+        #expect(another.isNew && logbook.entries().count == 2)
+    }
+
     // MARK: - Videos
 
     /// What a video takes from the Logbook's sessions.

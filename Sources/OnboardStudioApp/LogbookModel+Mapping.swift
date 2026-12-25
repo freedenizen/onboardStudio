@@ -147,6 +147,20 @@ extension LogbookModel {
             })
     }
 
+    /// Reads the laps of these sessions again, as the driver asked (`LapReadingOffer`, #498). Returns
+    /// those whose file could not be read; they are left as they were.
+    func readLapsAgain(of ids: [UUID]) async -> [UUID] {
+        var unread: [UUID] = []
+        for id in ids {
+            let written = await figureWriter.write(id, keepingModified: false, withLaps: true) {
+                entry, mappings, tracks in
+                LogbookReferences.readLapsAgain(of: &entry, through: mappings, tracks: tracks)
+            }
+            if written.outcome == .missing { unread.append(id) }
+        }
+        return unread
+    }
+
     /// Reads the best lap's corners of these sessions again, by their circuit's turns and names now.
     func readCorners(of ids: [UUID]) async {
         for id in ids {

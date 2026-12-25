@@ -95,6 +95,24 @@ extension LogbookEntry {
         return entry
     }
 
+    /// The entry with the laps `read` came to as well (`readLaps(of:)`), and the best of them: for one
+    /// edited while its laps were being read again. A run keeps the cones and the off-course it has now.
+    public func takingLaps(from read: LogbookEntry) -> LogbookEntry {
+        var entry = takingFigures(from: read)
+        let now = Dictionary(laps.map { ($0.number, $0) }, uniquingKeysWith: { first, _ in first })
+        entry.laps = read.laps.map { lap in
+            var lap = lap
+            lap.cones = now[lap.number]?.cones ?? 0
+            lap.offCourse = now[lap.number]?.offCourse ?? false
+            return lap
+        }
+        entry.bestLap = read.bestLap
+        entry.bestLapNumber = read.bestLapNumber
+        entry.lapMeasurement = read.lapMeasurement
+        entry.applyPenalties()
+        return entry
+    }
+
     /// Whether nothing read from its file has been written on it since it was `base`, nor anything that
     /// decides what is read: the laps, the ones left out, the lines they are timed by. What was read
     /// from the file for `base` may then be put on it; else it could be older than what is there.

@@ -185,10 +185,10 @@ build's, and 2 is #477 — as `cornerMeasurement` does for corners (#438).
 archive, or a file whose first lap is partial, and in both only when the laps do not begin at
 lap 0. Lap 0 is the app's own count from a start/finish line, which #477 did not touch, and which
 a plain re-read would not reproduce. `LapReadingOffer` shows above the table when any session in
-it needs reading, and `LogbookReferences.readLapsAgain(of:in:)` reads each file with the importer
+it needs reading, and `LogbookReferences.readLapsAgain(of:through:tracks:)` reads each file with the importer
 that read it first and calls `LogbookEntry.readLaps(of:)` — the laps, best, optimal, fastest
-rolling lap and the best lap's corners, and nothing the driver wrote. It returns the ids it could
-not read; those keep their laps and their `lapMeasurement`, so they are offered again.
+rolling lap and the best lap's corners, and nothing the driver wrote. `LogbookFigureWriter` writes them, the
+one writer that is told to take the laps as well. Those it could not read keep their laps and their `lapMeasurement`, so they are offered again.
 
 Asked for, not done at launch: it reads every such file, and it can change a best lap, which the
 user should see happen rather than find. The next correction to lap reading steps
@@ -268,7 +268,7 @@ next reload (`LogbookModel.readForMappings`):
   with (`unreadMappingKey`) and left until another mapping is in force. Both keep the figures they have.
 
 `LogbookMappingReader` does this. Everything the app reads from a session's file **in the background** — for a mapping,
-for a correction of an earlier build's figures, for turns renamed, corners and sectors a session does not have yet — is
+for a correction of an earlier build's figures or laps, for turns renamed, corners and sectors a session does not have yet — is
 written by one `LogbookFigureWriter`: when the file has been read, the entry is written only if the mapping in force,
 the circuit's turns and line and the entry's own figures are what they were when the reading began. Otherwise the
 file is read again, so no reading replaces a newer one; what the driver edited meanwhile is kept either way.
@@ -534,7 +534,10 @@ two rows, two points in Trends. `LogbookEntry.isSameSession(as:)`
 (within 0.25 s or 0.05 %), the distance driven (within 1 m or 0.01 %; both known or both
 unknown), the date (within a day — a CSV dates the session by its header to the minute, an
 `.rcz` by its first sample), and the time of every lap that both number alike and call complete
-(within 0.02 s). Which laps are complete is left to each format. Measured on one real session in
+(within 0.02 s). A distance is read through an attribute mapping (#931), so of two entries read through **different**
+ones it alone does not make two drives: they are one when they share a complete lap, timed alike, or, sharing none,
+when they overlap in time — one began before the other ended — and are not given to two different cars. With no
+date on one of them the distance decides, as before. Which laps are complete is left to each format. Measured on one real session in
 all three formats: the two CSVs read alike to the last digit, and the `.rcz` was 0.04 s longer,
 0.02 m further and equal to a millisecond on the laps both called complete.
 

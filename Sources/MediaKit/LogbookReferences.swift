@@ -167,29 +167,17 @@ public enum LogbookReferences {
         return result
     }
 
-    /// Reads again the files of the entries that were read before a correction to their laps
-    /// (#498), and writes what the laps come to now — the laps, the best, optimal and fastest
-    /// rolling lap, the best lap's corners — leaving everything the driver wrote. Returns the ids
-    /// of those whose file could not be found or read; they are left as they were.
-    ///
-    /// `mappings` is the Logbook's as it is now unless a test hands its own.
+    /// Reads the file of an entry again, on the entry alone, when it was read before a correction to its
+    /// laps (#498): what the laps come to now — the laps, the best, optimal and fastest rolling lap, the
+    /// best lap's corners — leaving everything the driver wrote. `.missing` when its file could not be
+    /// found or read. Written by `LogbookFigureWriter`, with the laps.
     public static func readLapsAgain(
-        of ids: [UUID], in logbook: Logbook, through mappings: LogbookMappings? = nil
-    ) -> [UUID] {
-        let mappings = mappings ?? logbook.mappings()
-        var unread: [UUID] = []
-        for id in ids {
-            guard let entry = logbook.entry(id: id), entry.needsLapReading else { continue }
-            guard let session = load(entry, through: mappings) else {
-                unread.append(id)
-                continue
-            }
-            // As it is now: its mapping, or a note, may have been set while its file was read (#931).
-            guard var latest = logbook.entry(id: id) else { continue }
-            latest.readLaps(of: session)
-            try? logbook.save(latest)
-        }
-        return unread
+        of entry: inout LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
+    ) -> MappingReadingQueue.Outcome {
+        guard entry.needsLapReading else { return .nothingToDo }
+        guard let session = load(entry, through: mappings, tracks: tracks) else { return .missing }
+        entry.readLaps(of: session)
+        return .read
     }
 
     /// Reads the file of an entry again, on the entry alone, when its top speed, distance and lap speeds
