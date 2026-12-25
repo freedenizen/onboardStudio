@@ -59,10 +59,13 @@ public enum ProjectLogbook {
             car: request.car.isEmpty && !request.carIsChosen ? previous?.car ?? "" : request.car,
             driver: request.driver.isEmpty ? request.session.info.driverName ?? previous?.driver : request.driver)
         if let twin = logbook.entry(sameSessionAs: entry) { return Enrolment(entry: twin, isNew: false) }
+        // The project read it through a chain of its own (#931). The entry says which, so its figures are
+        // due and the Logbook reads them in the background: here, on the way into a video, a second
+        // reading of a long log would hold the window up.
         // A point-to-point course is entered in runs (#552). The project's session may still be the
         // file's first reading, before its gates were applied, so the file is read again.
         if let lines = request.runLines ?? RunLines(request.session.lapGeometry) {
-            var settings = entry.readingSettings
+            var settings = entry.readingSettings(mapping: logbook.mappings().inForce(for: entry))
             settings.lapLine = lines.start
             settings.runFinishLine = lines.finish
             if let session = try? ProjectCompiler.importData(at: url, settings: settings) {

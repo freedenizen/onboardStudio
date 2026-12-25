@@ -25,10 +25,15 @@ extension LogbookEntry {
     /// the Logbook can say what was left out. The laps themselves and everything the driver wrote
     /// are left alone.
     public mutating func readFigures(of session: TelemetrySession) {
+        readWholeSessionFigures(of: session)
+        readSplits(of: session)
+        figuresMeasurement = Self.figuresMeasurement
+    }
+
+    /// Of those, the ones that belong to no lap.
+    mutating func readWholeSessionFigures(of session: TelemetrySession) {
         topSpeed = SessionStats.topSpeed(of: session, leavingOut: session.unsoundStretches)
         distanceMeters = Self.distance(of: session)
-        readSplits(of: session)
         readGPS(of: session)
-        figuresMeasurement = Self.figuresMeasurement
     }
 }

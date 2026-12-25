@@ -70,7 +70,9 @@ struct PerformanceEntryTests {
         entry.measuresPerformance = true
         entry.readPerformance(of: Self.launch)
         #expect(entry.performance?.attempts.count == 1)
-        #expect(entry.readingSettings.measuresPerformance == true, "read again, the file is measured too")
+        #expect(
+            entry.readingSettings(mapping: AttributeMappingTable()).measuresPerformance == true,
+            "read again, the file is measured too")
     }
 
     @Test func whatTheReadingMeasuredIsTakenAsItIs() {

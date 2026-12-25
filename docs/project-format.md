@@ -425,6 +425,9 @@ Attributes are the app's own vocabulary for what a value means — `speed`, `bra
 `absActive` — and never the source's name for a channel. `canbus:…`, `obd:…` and `aux:…` carry the
 logger's own name, so they are what an attribute is mapped **to**, never a key here.
 
+The Logbook has a chain of its own for the sessions it reads (`docs/logbook.md`, *Attribute mappings*), which is not
+this one and reaches no video.
+
 The same table appears in three places, each deviating from the one above it: app preferences
 (`attributeMappings`, JSON text), `settings.attributeMappings` on the project, and
 `attributeMappings` on a data input. Each field resolves on its own, so pinning a display unit

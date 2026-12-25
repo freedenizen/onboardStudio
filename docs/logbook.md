@@ -81,8 +81,8 @@ per name, compared without regard to case (`Garage.same`). A name joins it the f
 typed (`Logbook.addToGarage`); `renameCar` changes it on every day and session and makes it one
 with another car of the new name, and `removeCar` takes out only a car nothing names (#490).
 `tidyGarage`, run as the app reads the logbook, drops a name that nothing names and that has no
-notes — what a typo leaves once it is put right — so the sidebar lists, with no sessions, only the
-cars kept for their notes.
+notes, setups or attribute mapping — what a typo leaves once it is put right — so the sidebar lists, with no sessions, only the
+cars kept for what they hold.
 
 `Logbook` is the library: one `<uuid>.onboardsession` JSON file per entry and the garage file in
 `~/Library/Application Support/OnboardStudio/Logbook`, beside `Tracks` and `Templates`, read and
@@ -94,7 +94,8 @@ makes two requests, a session's weather (#560) and a circuit's aerial photo (#91
 
 What is deliberately not here: samples (the file has them; an entry is a card, not a copy), and
 anything a later build might compute differently from the same file — an entry records what the app read
-when it was added, like a video does, and is re-read only when the user asks.
+when it was added, like a video does, and is re-read only when the user asks. The exceptions read it again by
+themselves and leave the laps alone: a correction to a figure (#753, #828) and another attribute mapping (#931, below).
 
 ## Adding a track day (#346)
 
@@ -184,14 +185,99 @@ build's, and 2 is #477 — as `cornerMeasurement` does for corners (#438).
 archive, or a file whose first lap is partial, and in both only when the laps do not begin at
 lap 0. Lap 0 is the app's own count from a start/finish line, which #477 did not touch, and which
 a plain re-read would not reproduce. `LapReadingOffer` shows above the table when any session in
-it needs reading, and `LogbookReferences.readLapsAgain(of:in:)` reads each file with the importer
+it needs reading, and `LogbookReferences.readLapsAgain(of:through:tracks:)` reads each file with the importer
 that read it first and calls `LogbookEntry.readLaps(of:)` — the laps, best, optimal, fastest
-rolling lap and the best lap's corners, and nothing the driver wrote. It returns the ids it could
-not read; those keep their laps and their `lapMeasurement`, so they are offered again.
+rolling lap and the best lap's corners, and nothing the driver wrote. `LogbookFigureWriter` writes them, the
+one writer that is told to take the laps as well. Those it could not read keep their laps and their `lapMeasurement`, so they are offered again.
 
 Asked for, not done at launch: it reads every such file, and it can change a best lap, which the
 user should see happen rather than find. The next correction to lap reading steps
 `LogbookEntry.lapMeasurement` and widens or replaces the test in `needsLapReading`.
+
+## Attribute mappings (#931)
+
+What each attribute is read from, in what unit and which way round, is a fact about a car's logger and now and
+then about one session. A session is read through **its own mapping, then its car's, then the one for all sessions,
+then what the data says**, each level filling only the fields the one above leaves automatic
+(`AttributeMapping.resolved(under:)`):
+
+| Level | Kept in |
+|---|---|
+| the session's | `attributeMappings` on its entry (`LogbookEntry.ownMapping`) |
+| its car's | `attributeMappings` on its record in `garage.json` (`Car`) |
+| all sessions | Settings, the table *All videos* edits in the Attributes window |
+
+Both keys are left out when there is nothing in them, so an entry or a garage from an earlier build has no mapping
+of its own and an empty table is the same as none. `LogbookMappings` is the one resolution (`inForce(for:)`), and
+`Logbook.mappings()` makes it from the garage and Settings. Everything that reads a session's file goes through
+`LogbookReferences.load(_:through:tracks:)`; `load(_:mapping:…)` takes a table instead, an empty one giving the file
+as the data says it is. `LogbookEntry.readingSettings(mapping:)` has no default, so no reader can leave the chain
+out by not knowing of it.
+
+Before #931 the Logbook read every session with **no** mapping, the one in Settings included.
+
+**What the chain does not reach**
+
+- **A video.** It has a chain of its own — file, video, all videos, the data (`AttributeMappingResolver`) — and what it
+  draws of a Logbook session, a personal-best timer (`LogbookDerived`) and a coaching reference (`CoachingTracks`),
+  is read with no mapping, as it always was, so no saved video renders differently. One chain for both is #933.
+  Until then Coaching and a video may differ on the same reference lap. **The two laps of one comparison may
+  differ as well**: the Coaching window of a *video* reads the video's lap through the video's chain and a reference
+  lap from the Logbook through the Logbook's, so with a mapping in only one of the two, a speed may be off by a unit
+  on one side. A Coaching window opened from the Logbook reads both through the Logbook's chain, and so does `onboard
+  coach <file>` when the Logbook has the file as a session (`LogbookReferences.mappingInForce(forFileAt:in:)`); a file
+  it does not have, and a video's `--project`, are read as before.
+- **A session's other loggers** (`furtherFiles`, #841). A session's or a car's mapping is for the session's own
+  file. The Logbook reads nothing from the others; the video they were added to does, through its own chain.
+- **The app's setting, from the command line.** `onboard` has preferences of its own, so it reads a session through
+  the session's and the car's mapping but not through the app's one for all sessions. A session added with
+  `onboard logbook add` is read again for that one when the app next opens the Logbook.
+
+**Changing one.** `Logbook.changeMappings(_:)` writes rows at one level or several together — a row moved from a
+session to its car clears one table and writes another — or none when one cannot be written. The app's
+`LogbookModel.changeMappings(_:undo:)` makes it one step of the Logbook's Undo, **Change Attribute Mapping**. The
+table in Settings is part of the step, taken back row by row, so what was set in a video's Attributes window since is
+left. A car with no record in the garage gets one. Renaming a car keeps its mapping; two spellings made one
+(`renameCar`), and an imported garage's car this one knows already, keep the surviving mapping with its gaps filled
+from the other's.
+
+**The figures kept on a session** are from a mapping too. `figuresMappingKey` says which, by
+`AttributeMappingTable.readingKey`: a short hash of the columns, units and signs, absent for none, which a display
+unit or a threshold does not change. `TelemetrySession.mappingKey` carries it from the reading, so a session entered
+from a video is known to have been read through the video's chain; one entered by a build before #931 has no key and
+counts as read with none. When it is not the key of the mapping in force (`LogbookMappings.due(in:)`), whatever
+changed it — an edit at any level, Undo, another car, an import, Settings — the app reads the file again after the
+next reload (`LogbookModel.readForMappings`):
+
+- the top speed, the distance, the GPS and performance runs; and with the laps their sectors and speeds, the optimal
+  and rolling laps, the grip and the best lap's corners. **Never the laps' numbers and times, nor the best lap**: they
+  are the file's, and videos draw them (`{pb}`).
+- a session with no laps in its file, timed by its circuit's line, is read with that line. **When the line has moved
+  or gone since, the laps are not found in the file again**: the top speed, the distance and the GPS are then the new
+  mapping's, while the laps' sectors and speeds, the optimal and rolling laps, the grip and the corners go on showing
+  what the mapping before gave. `lapFiguresBehind` on the entry says so: which mapping they are from, and the line the
+  laps were last looked for with. They are read once the line is another one, or the mapping they are from is in force
+  again, and not tried again at every launch before that;
+- a session entered from a video has the figures the video read, through the video's chain, and is due like any other
+  when the Logbook's is another: entering it does not read the file a second time while the window waits;
+- one at a time off the main thread, each written as it is done, so quitting part-way leaves only the rest for the
+  next launch; with no step of Undo, and without touching `modified`: nobody edited the session;
+- `LogbookModel.mappingReading` counts them, `done` of `total`, a change made meanwhile joining the count, and names
+  those whose file could not be read (`unread`);
+- a missing file is looked for once a launch. One that is there and cannot be read is marked with the key it was tried
+  with (`unreadMappingKey`) and left until another mapping is in force. Both keep the figures they have.
+
+`LogbookMappingReader` does this. Everything the app reads from a session's file **in the background** — for a mapping,
+for a correction of an earlier build's figures or laps, for turns renamed, corners and sectors a session does not have yet — is
+written by one `LogbookFigureWriter`: when the file has been read, the entry is written only if the mapping in force,
+the circuit's turns and line and the entry's own figures are what they were when the reading began. Otherwise the
+file is read again, so no reading replaces a newer one; what the driver edited meanwhile is kept either way.
+
+**What is made again.** `LogbookReadings` remembers the mapping in force for every session, read into memory or not, and
+gives the sessions a change reaches. For exactly those, the sessions held in memory, two cars' comparison and the laps
+edges are measured from are forgotten (`MadeFromSessions`), and an open Coaching, Analysis or Replay window reads
+again. Whoever is waiting for a session when its mapping changes is given it by the new one
+(`LogbookReferences.readCurrent`).
 
 ## Conditions and notes (#348)
 
@@ -448,7 +534,10 @@ two rows, two points in Trends. `LogbookEntry.isSameSession(as:)`
 (within 0.25 s or 0.05 %), the distance driven (within 1 m or 0.01 %; both known or both
 unknown), the date (within a day — a CSV dates the session by its header to the minute, an
 `.rcz` by its first sample), and the time of every lap that both number alike and call complete
-(within 0.02 s). Which laps are complete is left to each format. Measured on one real session in
+(within 0.02 s). A distance is read through an attribute mapping (#931), so of two entries read through **different**
+ones it alone does not make two drives: they are one when they share a complete lap, timed alike, or, sharing none,
+when they overlap in time — one began before the other ended — and are not given to two different cars. With no
+date on one of them the distance decides, as before. Which laps are complete is left to each format. Measured on one real session in
 all three formats: the two CSVs read alike to the last digit, and the `.rcz` was 0.04 s longer,
 0.02 m further and equal to a millisecond on the laps both called complete.
 

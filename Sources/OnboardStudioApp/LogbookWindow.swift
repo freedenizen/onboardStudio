@@ -16,6 +16,7 @@ import UniformTypeIdentifiers
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.trackDefinitionsChanged() }
         }
+        watchMappingForAllSessions()
     }
 
     private(set) var entries: [LogbookEntry] = []
@@ -34,6 +35,17 @@ import UniformTypeIdentifiers
     @ObservationIgnored var figuresAttempted: Set<UUID> = []
     /// Clips whose cut-off time this run has read again from the file (#971), and could not keep.
     @ObservationIgnored var clipTimesAttempted: Set<UUID> = []
+    /// The attribute mapping for all sessions, as Settings has it now (#931), for the views to read.
+    var allSessionsMapping = AttributeMappingTable.inSettings()
+    /// Sessions waiting to be read again for the mapping in force for them now (#931).
+    var mappingReading = MappingReadingQueue()
+    @ObservationIgnored lazy var mappingReader = makeMappingReader()
+    @ObservationIgnored lazy var figureWriter = makeFigureWriter()
+    /// What each session was last read with, and so which ones a change of mapping reaches (#931).
+    @ObservationIgnored var readings = LogbookReadings()
+    /// Counts what changes with a mapping, sessions and then figures: what a window made of them is made again.
+    var readingsDropped = 0
+    @ObservationIgnored var settingsObserver: (any NSObjectProtocol)?
     /// The turns each session's grip was last read again for this run (#907), by `TurnsKey`.
     @ObservationIgnored var turnsAttempted: [UUID: String] = [:]
     /// Hears a track definition saved or removed, wherever it was (#907).
@@ -51,7 +63,7 @@ import UniformTypeIdentifiers
     @ObservationIgnored var isMeasuringEdges = false
     @ObservationIgnored var edgesAttempted: Set<String> = []
     /// The laps edges were last measured from (#956), so that measuring again does not read their files again.
-    @ObservationIgnored var edgeLaps: (sessions: EdgeMeasurementPlan.Sessions, reading: EdgeMeasurement.Reading)?
+    @ObservationIgnored var edgeLaps = MadeFromSessions<EdgeMeasurementPlan.Sessions, EdgeMeasurement.Reading>()
     /// What the driver is aiming for at each circuit (#461).
     var goals: [Goal] = []
     /// The Logbook window's Undo, for a Logbook edit made in another window: a plan saved for the
@@ -85,33 +97,7 @@ import UniformTypeIdentifiers
         if let year = day?.year { openYears.insert(year) }
     }
 
-    private var carComparisons: [String: CarVersusCar] = [:]
-
-    /// Two cars' best laps compared (#354), read once per pair of sessions.
-    func carComparison(first: LogbookEntry, firstCar: String, second: LogbookEntry, secondCar: String) async
-        -> CarVersusCar?
-    {
-        // Written in the app's units, as the chart beside it is drawn (#464).
-        let setting = SpeedUnitSetting(rawValue: UserDefaults.standard.value(for: Preferences.speedUnit))
-        let units = CoachingUnits.following(setting ?? .automatic)
-        let key = "\(first.id)|\(second.id)|\(units.speed.symbol)"
-        if let cached = carComparisons[key] { return cached }
-        let made = await Task.detached(priority: .userInitiated) {
-            CarVersusCar.make(first: first, firstCar: firstCar, second: second, secondCar: secondCar, units: units)
-        }.value
-        if let made { carComparisons[key] = made }
-        return made
-    }
-
-    /// The entry's session, read once off the main thread.
-    func session(for entry: LogbookEntry) async -> TelemetrySession? {
-        if let cached = sessions[entry.id] { return cached }
-        let tracks = TrackLibrary.app
-        let loaded = await Task.detached(priority: .userInitiated) { LogbookReferences.load(entry, tracks: tracks) }
-            .value
-        if let loaded { sessions[entry.id] = loaded }
-        return loaded
-    }
+    @ObservationIgnored var carComparisons = MadeFromSessions<String, CarVersusCar>()
 
     func reload() {
         let logbook = AppLogbook.shared
@@ -128,6 +114,8 @@ import UniformTypeIdentifiers
         lookUpNewWeather()
         fetchNewAerialPhotos()
         measureNewEdges()
+        // First, as it tells the next what it will read.
+        readForMappings()
         readFiguresAgain()
         readClipTimesAgain()
     }

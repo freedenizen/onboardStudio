@@ -42,6 +42,9 @@ import TelemetryKit
     @ObservationIgnored private(set) var builtPicks: [ReplayPick] = []
     /// A clip was moved while the laps were being built: their picture is looked for once more after.
     @ObservationIgnored private var footageIsStale = false
+    /// The car's grip was read again while the profiles were being built, after the build had asked for it
+    /// or before (#931): it is asked for once more when the build ends.
+    @ObservationIgnored private var gripTargetIsStale = false
     /// Counts the looks for the picture, so of two under way the later one's answer stands.
     @ObservationIgnored private var footageRequest = 0
     /// Lining one of the session's clips up, in the Logbook's Analysis view (#929); `nil` otherwise.
@@ -122,6 +125,24 @@ import TelemetryKit
                 ] + ReplayModel.logbookGroups(at: key, excluding: entry.file.contentHash)
             isLoading = false
             chooseDefaults()
+        }
+    }
+
+    /// Another mapping is in force for these Logbook sessions (#931): the ones on show are read again,
+    /// the laps chosen staying chosen and drawn as they were until then.
+    func mappingChanged(of ids: Set<UUID>) {
+        let shown = groups.filter { group in
+            group.session != nil && group.entry.map { ids.contains($0.id) } ?? false
+        }
+        guard !shown.isEmpty else { return }
+        Task { @MainActor in
+            for group in shown {
+                guard let entry = group.entry, let read = await LogbookModel.shared.session(for: entry),
+                    let index = groups.firstIndex(where: { $0.id == group.id })
+                else { continue }
+                groups[index].session = read
+            }
+            rebuild()
         }
     }
 
@@ -291,6 +312,7 @@ import TelemetryKit
                 visible = nil
                 cursor = nil
             }
+            if gripTargetIsStale { readGripTargetAgain() }
             if footageIsStale {
                 footageIsStale = false
                 refreshFootage()
@@ -372,6 +394,17 @@ extension LapAnalysisModel {
         }
         let session = groups.first { group in chosen.first?.hasPrefix(group.id + "#") ?? false }?.session
         return session?[role]?.unit.symbol ?? ""
+    }
+
+    /// The sessions the car's grip is learned from have been read again (#931).
+    func readGripTargetAgain() {
+        gripTargetIsStale = isBuilding
+        guard let reference = builtPicks.first, !isBuilding else { return }
+        let mine = generation
+        Task { @MainActor in
+            let target = await readGripTarget(for: reference)
+            if generation == mine { gripTarget = target }
+        }
     }
 
     /// The car's grip in the reference lap's conditions, when the logbook knows its session; else

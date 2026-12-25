@@ -32,6 +32,45 @@ struct LapReadingAgainTests {
         return (old, fresh)
     }
 
+    /// As the app does it: through the one writer, `meanwhile` running while the file is first read.
+    func readLapsAgain(
+        of ids: [UUID], in logbook: Logbook, meanwhile: @escaping @Sendable () -> Void = {}
+    ) async -> [UUID] {
+        let once = LogbookMappingReadingTests.Once()
+        var unread: [UUID] = []
+        for id in ids {
+            let written = await LogbookFigureWriter(
+                logbook: { logbook }, mappings: { logbook.mappings(allSessions: .init()) }
+            ).write(id, keepingModified: false, withLaps: true) { entry, mappings, tracks in
+                once(meanwhile)
+                return LogbookReferences.readLapsAgain(of: &entry, through: mappings, tracks: tracks)
+            }
+            if written.outcome == .missing { unread.append(id) }
+        }
+        return unread
+    }
+
+    /// A mapping given to its car while the file is read: the laps come from a reading through it, and so
+    /// do their speeds, and an edit made meanwhile stays.
+    @Test func aMappingChangedMeanwhileIsTheOneTheLapsAreReadWith() async throws {
+        let logbook = temporaryLogbook()
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        let (old, fresh) = try await oldEntry(in: logbook)
+        let table = AttributeMappingTable([ChannelRole.speed.identifier: AttributeMapping(sourceUnit: "km/h")])
+        let unread = await readLapsAgain(of: [old.id], in: logbook) {
+            var edited = old
+            edited.notes = "Hot tyres."
+            try? logbook.save(edited)
+            _ = try? logbook.changeMappings([.init(at: .car("Miata"), rows: table.rows)])
+        }
+        #expect(unread.isEmpty)
+        let read = try #require(logbook.entry(id: old.id))
+        #expect(read.laps.map(\.seconds) == fresh.laps.map(\.seconds) && read.bestLap == fresh.bestLap)
+        #expect(read.figuresMappingKey == table.readingKey && read.notes == "Hot tyres.")
+        let (mapped, plain) = try (#require(read.topSpeed), #require(fresh.topSpeed))
+        #expect(abs(mapped / plain - 1 / 3.6) < 1e-6)
+    }
+
     @Test func anOldEntryComesToWhatTheFileGivesNow() async throws {
         let logbook = temporaryLogbook()
         defer { try? FileManager.default.removeItem(at: logbook.directory) }
@@ -41,7 +80,7 @@ struct LapReadingAgainTests {
         #expect(old.laps.first?.isComplete == false)
         #expect(old.completeLapCount == fresh.completeLapCount - 1)
 
-        #expect(LogbookReferences.readLapsAgain(of: [old.id], in: logbook).isEmpty)
+        #expect(await readLapsAgain(of: [old.id], in: logbook).isEmpty)
         let read = try #require(logbook.entry(id: old.id))
         #expect(read.laps == fresh.laps && read.bestLap == fresh.bestLap && read.bestLapNumber == fresh.bestLapNumber)
         #expect(read.optimalLap == fresh.optimalLap && read.fastestRollingLap == fresh.fastestRollingLap)
@@ -50,7 +89,7 @@ struct LapReadingAgainTests {
         #expect(read.car == "Miata" && read.notes == "Cold tyres." && read.conditions.weather == .rain)
         #expect(read.id == old.id && read.trackDayID == old.trackDayID)
         // Asked again, there is nothing left to do.
-        #expect(LogbookReferences.readLapsAgain(of: [old.id], in: logbook).isEmpty)
+        #expect(await readLapsAgain(of: [old.id], in: logbook).isEmpty)
         #expect(logbook.entry(id: old.id) == read)
     }
 
@@ -61,7 +100,7 @@ struct LapReadingAgainTests {
         old.file.path = "/nowhere/session.csv"
         old.file.bookmark = nil
         try logbook.save(old)
-        #expect(LogbookReferences.readLapsAgain(of: [old.id], in: logbook) == [old.id])
+        #expect(await readLapsAgain(of: [old.id], in: logbook) == [old.id])
         let kept = try #require(logbook.entry(id: old.id))
         #expect(kept.laps == old.laps && kept.lapMeasurement == 1, "still offered when the file is back")
     }

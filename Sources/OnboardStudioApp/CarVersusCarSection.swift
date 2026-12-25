@@ -44,8 +44,11 @@ struct CarVersusCarSection: View {
             }
         }
         .onAppear { pickDefaults() }
-        // The sentences are written in the app's units, so a change of unit reads them again.
-        .task(id: firstCar + "|" + secondCar + "|" + appSpeedUnit) { await compare() }
+        // The sentences are written in the app's units, so a change of unit reads them again, as another
+        // attribute mapping does (#931).
+        .task(id: "\(firstCar)|\(secondCar)|\(appSpeedUnit)|\(LogbookModel.shared.readingsDropped)") {
+            await compare()
+        }
     }
 
     private func pickDefaults() {

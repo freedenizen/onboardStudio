@@ -61,11 +61,7 @@ struct LapReadingOffer: View {
         reading = true
         let ids = waiting.map(\.id)
         Task {
-            let logbook = AppLogbook.shared
-            let missing = await Task.detached(priority: .utility) {
-                LogbookReferences.readLapsAgain(of: ids, in: logbook)
-            }.value
-            unread.formUnion(missing)
+            unread.formUnion(await LogbookModel.shared.readLapsAgain(of: ids))
             reading = false
             done()
         }

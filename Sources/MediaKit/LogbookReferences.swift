@@ -112,8 +112,18 @@ public enum LogbookReferences {
             .compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// The entry's session, read with the importer that read it first; `nil` when its file is
+    /// The entry's session as everything in the Logbook reads it (#931): through the attribute mapping
+    /// in force for it, its own, then its car's, then the one for all sessions. `nil` when its file is
     /// gone or unreadable.
+    public static func load(
+        _ entry: LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
+    ) -> TelemetrySession? {
+        load(entry, mapping: mappings.inForce(for: entry), tracks: tracks)
+    }
+
+    /// The entry's session, read with the importer that read it first and with `mapping`, whatever is
+    /// in force for it: an empty one gives the file as the data says it is. `nil` when its file is gone
+    /// or unreadable.
     ///
     /// With `tracks`, the session has the turn names its configuration keeps (#549), so its
     /// corners are read and coached by their names as they were when it was entered.
@@ -121,10 +131,11 @@ public enum LogbookReferences {
     /// `numberedChannels` reads an archive's channels as a project saved before #921 does
     /// (`DataInputSettings.legacyNumberedChannels`), for what such a project draws.
     public static func load(
-        _ entry: LogbookEntry, tracks: TrackLibrary? = nil, numberedChannels: Bool = false
+        _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary? = nil,
+        numberedChannels: Bool = false
     ) -> TelemetrySession? {
         guard let url = entry.resolveFile() else { return nil }
-        var settings = entry.readingSettings
+        var settings = entry.readingSettings(mapping: mapping)
         settings.legacyNumberedChannels = numberedChannels
         if let tracks, let definition = definition(for: entry, in: tracks) {
             settings.turnNames = definition.turnNames
@@ -156,55 +167,37 @@ public enum LogbookReferences {
         return result
     }
 
-    /// Reads again the files of the entries that were read before a correction to their laps
-    /// (#498), and writes what the laps come to now — the laps, the best, optimal and fastest
-    /// rolling lap, the best lap's corners — leaving everything the driver wrote. Returns the ids
-    /// of those whose file could not be found or read; they are left as they were.
-    public static func readLapsAgain(of ids: [UUID], in logbook: Logbook) -> [UUID] {
-        var unread: [UUID] = []
-        for id in ids {
-            guard var entry = logbook.entry(id: id), entry.needsLapReading else { continue }
-            guard let session = load(entry) else {
-                unread.append(id)
-                continue
-            }
-            entry.readLaps(of: session)
-            try? logbook.save(entry)
-        }
-        return unread
+    /// Reads the file of an entry again, on the entry alone, when it was read before a correction to its
+    /// laps (#498): what the laps come to now — the laps, the best, optimal and fastest rolling lap, the
+    /// best lap's corners — leaving everything the driver wrote. `.missing` when its file could not be
+    /// found or read. Written by `LogbookFigureWriter`, with the laps.
+    public static func readLapsAgain(
+        of entry: inout LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
+    ) -> MappingReadingQueue.Outcome {
+        guard entry.needsLapReading else { return .nothingToDo }
+        guard let session = load(entry, through: mappings, tracks: tracks) else { return .missing }
+        entry.readLaps(of: session)
+        return .read
     }
 
-    /// Reads again the files of the entries whose top speed, distance and lap speeds were read
-    /// before they left out the stretches the GPS cannot be trusted in (#753), or whose grip was
-    /// learned before each lap's recorded G was checked against the GPS (#828), and writes what
-    /// they come to now. Laps, times and everything the driver wrote are left alone; each entry
-    /// is fetched again just before it is written, so an edit made while its file was read is
-    /// kept. Returns the ids of those whose file could not be found or read: they keep what they
-    /// have.
+    /// Reads the file of an entry again, on the entry alone, when its top speed, distance and lap speeds
+    /// were read before they left out the stretches the GPS cannot be trusted in (#753), or its grip was
+    /// learned before each lap's recorded G was checked against the GPS (#828). Laps, times and
+    /// everything the driver wrote are left alone. `.missing` when its file could not be found or read.
     ///
-    /// With `tracks`, each is read with its configuration's turns, as at import, and one whose
-    /// Grip row names its corners by other turns than those (#907) has its grip read again too.
-    public static func readFiguresAgain(of ids: [UUID], in logbook: Logbook, tracks: TrackLibrary? = nil) -> [UUID] {
-        var unread: [UUID] = []
-        for id in ids {
-            guard let entry = logbook.entry(id: id) else { continue }
-            let definition = tracks.flatMap { Self.definition(for: entry, in: $0) }
-            func due(_ entry: LogbookEntry) -> Bool {
-                entry.needsReadingAgain || (tracks != nil && entry.gripNamesOtherTurns(than: definition))
-            }
-            guard due(entry) else { continue }
-            guard let session = load(entry, tracks: tracks) else {
-                unread.append(id)
-                continue
-            }
-            guard var latest = logbook.entry(id: id), due(latest) else { continue }
-            if latest.needsFigureReading { latest.readFigures(of: session) }
-            if latest.needsGripReading || (tracks != nil && latest.gripNamesOtherTurns(than: definition)) {
-                latest.readGrip(of: session)
-            }
-            try? logbook.save(latest)
-        }
-        return unread
+    /// With `tracks` it is read with its configuration's turns, as at import, and one whose Grip row
+    /// names its corners by other turns than those (#907) has its grip read again too.
+    public static func readFiguresAgain(
+        of entry: inout LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
+    ) -> MappingReadingQueue.Outcome {
+        let namesOtherTurns =
+            tracks.map { entry.gripNamesOtherTurns(than: definition(for: entry, in: $0)) } ?? false
+        guard entry.needsReadingAgain || namesOtherTurns else { return .nothingToDo }
+        guard var session = load(entry, through: mappings, tracks: tracks) else { return .missing }
+        session.lapMarks = entry.lapMarks
+        if entry.needsFigureReading { entry.readFigures(of: session) }
+        if entry.needsGripReading || namesOtherTurns { entry.readGrip(of: session) }
+        return .read
     }
 
     /// The reference lap's profile: `lap` of the entry's session, else its best lap.

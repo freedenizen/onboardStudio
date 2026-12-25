@@ -332,6 +332,14 @@ extension TrackDayImport {
             // The same drive from another file — RaceChrono's CSV beside its .rcz — is not a second
             // session (#465). Before the day, so a refused file makes no day either.
             if let twin = logbook.entry(sameSessionAs: entry) { return Filed(outcome: .sameSession(twin)) }
+            // It was read as the file is; the Logbook reads its sessions through an attribute mapping
+            // (#931), and may know the drive only by the distance that gives.
+            let mappings = logbook.mappings()
+            if LogbookReferences.readFigures(of: &entry, through: mappings, tracks: batch.tracks) == .read,
+                let twin = logbook.entry(sameSessionAs: entry)
+            {
+                return Filed(outcome: .sameSession(twin))
+            }
             if let day {
                 // Onto the chosen day, with its conditions as the session's to begin with.
                 entry.trackDayID = day.id
@@ -346,6 +354,8 @@ extension TrackDayImport {
             }
             // What the car usually runs, when nothing says otherwise (#559).
             logbook.applyStartingSetup(to: &entry.conditions, car: entry.car)
+            // Its day may have named another car, with a mapping of its own (#931).
+            LogbookReferences.readFigures(of: &entry, through: mappings, tracks: batch.tracks)
             try logbook.save(entry)
             return Filed(outcome: .added(entry), tookDayCircuit: tookDayCircuit)
         } catch {

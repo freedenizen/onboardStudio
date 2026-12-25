@@ -107,7 +107,8 @@ struct CoachingContent: View {
         guard let lap else { return nil }
         return CoachingSelection(
             input: input, lapNumber: lap.number, reference: reference, alignByPosition: saved?.alignByPosition ?? false,
-            sessionStamp: session.lapsFingerprint, traffic: saved?.traffic(for: input.id) ?? [],
+            sessionStamp: session.lapsFingerprint ^ LogbookModel.shared.readingsDropped,
+            traffic: saved?.traffic(for: input.id) ?? [],
             dismissedTraffic: saved?.dismissedTraffic(for: input.id) ?? [], lapMarks: source.lapMarks,
             videoReadings: TrafficVideoJobs.shared.generation)
     }

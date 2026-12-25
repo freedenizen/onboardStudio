@@ -177,6 +177,8 @@ enum CoachingSourceKind: Hashable {
 /// Coaching window has none of its own for a session.
 @MainActor @Observable final class LogbookCoachingSource: CoachingSource {
     var entry: LogbookEntry
+    /// What the file was read with (#931), once it has been.
+    private var mapping = AttributeMappingTable()
     /// The file as read, without the marks.
     private var loaded: TelemetrySession?
     /// The session with the traffic marks kept on the entry (#571).
@@ -207,7 +209,7 @@ enum CoachingSourceKind: Hashable {
     /// on the entry name it.
     var input: Input? {
         // Read as the logbook reads it, in runs when it is timed in runs (#552).
-        var settings = entry.readingSettings
+        var settings = entry.readingSettings(mapping: mapping)
         settings.logbookEntryID = entry.id
         return Input(
             id: InputID(entry.id), label: entry.title, source: MediaReference(path: entry.file.path),
@@ -238,8 +240,24 @@ enum CoachingSourceKind: Hashable {
 
     func load() async {
         guard loaded == nil else { return }
-        if let read = await LogbookModel.shared.session(for: entry) {
-            loaded = read
+        await read()
+    }
+
+    /// The mapping in force for the session changed (#931): its file is read again, what was read staying
+    /// on screen until it has been. A first reading still under way is of the mapping now in force when it
+    /// lands (`LogbookModel.session(for:)`).
+    func mappingChanged() {
+        guard loaded != nil || problem != nil else { return }
+        Task { await read() }
+    }
+
+    private func read() async {
+        let logbook = LogbookModel.shared
+        let read = await logbook.session(for: entry)
+        if let changed = logbook.entry(id: entry.id) { entry = changed }
+        if let read {
+            (loaded, problem) = (read, nil)
+            mapping = logbook.mappings.inForce(for: entry)
             // A clip given to the session by hand and not lined up yet is, from now (#751).
             ClipLineUps.shared.lineUpIfNeeded(entry, session: read)
         } else {

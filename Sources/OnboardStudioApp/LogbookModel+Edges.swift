@@ -76,14 +76,22 @@ extension LogbookModel {
     func edgeLaps(of sessions: EdgeMeasurementPlan.Sessions, priority: TaskPriority = .userInitiated) async
         -> EdgeMeasurement.Reading
     {
-        if let edgeLaps, edgeLaps.sessions == sessions { return edgeLaps.reading }
         let ids = Set(([sessions.reference] + sessions.others).map(\.id))
-        let (tracks, held) = (TrackLibrary.app, self.sessions.filter { ids.contains($0.key) })
-        let read = await Task.detached(priority: priority) {
-            EdgeMeasurement.Laps.read(sessions) { held[$0.id] ?? LogbookReferences.load($0, tracks: tracks) }
-        }.value
-        if read.isWhole { edgeLaps = (sessions, read) }
-        return read
+        while true {
+            if let reading = edgeLaps[sessions] { return reading }
+            let asked = readingKeys(of: ids)
+            let (tracks, held) = (TrackLibrary.app, self.sessions.filter { ids.contains($0.key) })
+            let mappings = mappings
+            let read = await Task.detached(priority: priority) {
+                EdgeMeasurement.Laps.read(sessions) {
+                    held[$0.id] ?? LogbookReferences.load($0, through: mappings, tracks: tracks)
+                }
+            }.value
+            // Another mapping came into force while the files were read (#931): read again.
+            guard asked == readingKeys(of: ids) else { continue }
+            if read.isWhole { edgeLaps.keepOnly(read, for: sessions, from: ids) }
+            return read
+        }
     }
 
     /// Whether edges measured on a satellite picture (#942) are to be kept without anybody saying so, as those

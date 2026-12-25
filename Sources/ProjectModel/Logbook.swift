@@ -169,6 +169,18 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
     /// When its weather was looked up (#560), whatever the record had; `nil` until then, so a
     /// session is looked up once and not again on every launch.
     public var weatherLookedUp: Date?
+    /// What each attribute is read from, in and as, for this session alone (#931); `nil` when nothing is
+    /// set for it, which an entry from before says by leaving it out. Read it as `ownMapping`.
+    public var attributeMappings: AttributeMappingTable?
+    /// The mapping its kept figures were read with, by `AttributeMappingTable.readingKey` (#931); `nil`
+    /// for none, and for an entry from before it was kept.
+    public var figuresMappingKey: String?
+    /// The mapping its file was last tried with and could not be read, so it is not tried again until
+    /// another is in force; empty for none.
+    public var unreadMappingKey: String?
+    /// Set while the figures of its laps are from another mapping than `figuresMappingKey` says of the
+    /// rest, its laps not having been found again; `nil` when all are from the same.
+    public var lapFiguresBehind: LapFiguresBehind?
     public var added: Date
     /// The date of the track day the session is on, filled in when the logbook reads the entry
     /// and never written to its file (#656). What `when` falls back on for a session whose file
@@ -276,6 +288,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
         case runLines, course, coursePath, penaltyPerCone, measuresPerformance, performance
         case lapMarks, optimalSources, gps, gpsMeasurement, grip, gripMeasurement
         case weatherLookedUp, figuresMeasurement, furtherFiles
+        case attributeMappings, figuresMappingKey, unreadMappingKey, lapFiguresBehind
     }
 
     public init(from decoder: any Decoder) throws {
@@ -330,38 +343,15 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
         weatherLookedUp = try c.decodeIfPresent(Date.self, forKey: .weatherLookedUp)
         // Absent before #841: the entry had its one file.
         furtherFiles = try c.decodeIfPresent([SourceFile].self, forKey: .furtherFiles) ?? []
+        // Absent before #931, and whenever nothing is set for the session itself; an empty one is the same.
+        attributeMappings = try c.decodeIfPresent(AttributeMappingTable.self, forKey: .attributeMappings)
+            .flatMap { $0.isEmpty ? nil : $0 }
+        figuresMappingKey = try c.decodeIfPresent(String.self, forKey: .figuresMappingKey)
+        unreadMappingKey = try c.decodeIfPresent(String.self, forKey: .unreadMappingKey)
+        lapFiguresBehind = try c.decodeIfPresent(LapFiguresBehind.self, forKey: .lapFiguresBehind)
         added = try c.decodeIfPresent(Date.self, forKey: .added) ?? Date(timeIntervalSince1970: 0)
         modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? added
     }
-}
-
-extension LogbookEntry {
-    /// An entry for `session`, read from `url` by `importerID`: the laps and their times, the
-    /// best, optimal and fastest rolling lap, the circuit when `circuit` says so, the date from
-    /// the file, and a hash and bookmark of the file. `car` and `driver` default to what the file
-    /// says about the driver and nothing about the car. `hashed` is the file's `hash(of:)` when the
-    /// caller has it already: a long camera recording read as a session was read through twice for
-    /// it (#820).
-    public static func make(
-        session: TelemetrySession, file url: URL, importerID: String, circuitID: String?, car: String = "",
-        driver: String? = nil, hashed: (hex: String, byteCount: Int)? = nil
-    ) throws -> LogbookEntry {
-        let (hash, bytes) = try hashed ?? Self.hash(of: url)
-        let bookmark =
-            (try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil))
-            ?? (try? url.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil))
-        let source = SourceFile(
-            path: url.path, bookmark: bookmark, contentHash: hash, byteCount: bytes, importerID: importerID)
-        var entry = LogbookEntry(
-            file: source, circuitID: circuitID, trackName: session.info.trackName, date: session.info.createdAt,
-            car: car, driver: driver ?? session.info.driverName ?? "",
-            durationSeconds: session.duration > 0 ? session.duration : nil)
-        // The top speed, the distance and the laps' speeds, read around the stretches its GPS
-        // cannot be trusted in (#753).
-        entry.readLaps(of: session)
-        return entry
-    }
-
 }
 
 /// The logbook on disk: one `.onboardsession` JSON file per entry and a `garage.json`, in

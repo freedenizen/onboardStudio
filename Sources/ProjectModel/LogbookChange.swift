@@ -27,14 +27,30 @@ public struct LogbookChange: Sendable, Equatable {
     public private(set) var days: [UUID: Pair<TrackDay>] = [:]
     public private(set) var garage: Pair<[Car]>?
 
-    /// What changed between two readings of the logbook.
-    public init(from before: Snapshot, to after: Snapshot) {
+    /// The rows it changed in the mapping for all sessions (#931), which is in Settings. Row by row,
+    /// so taking the edit back leaves alone what the Attributes window of a video wrote there since.
+    public private(set) var allSessionsMapping: [String: Pair<AttributeMapping>] = [:]
+
+    /// What changed between two readings of the logbook, and of the mapping for all sessions when the
+    /// edit could reach it.
+    public init(
+        from before: Snapshot, to after: Snapshot, allSessions old: AttributeMappingTable = AttributeMappingTable(),
+        becoming new: AttributeMappingTable? = nil
+    ) {
         entries = Self.pairs(before.entries, after.entries)
         days = Self.pairs(before.days, after.days)
         if before.cars != after.cars { garage = Pair(before: before.cars, after: after.cars) }
+        guard let new else { return }
+        for role in Set(old.rows.keys).union(new.rows.keys) where old[role] != new[role] {
+            allSessionsMapping[role] = Pair(before: old[role], after: new[role])
+        }
     }
 
-    private init(entries: [UUID: Pair<LogbookEntry>], days: [UUID: Pair<TrackDay>], garage: Pair<[Car]>?) {
+    private init(
+        entries: [UUID: Pair<LogbookEntry>], days: [UUID: Pair<TrackDay>], garage: Pair<[Car]>?,
+        allSessionsMapping: [String: Pair<AttributeMapping>]
+    ) {
+        self.allSessionsMapping = allSessionsMapping
         self.entries = entries
         self.days = days
         self.garage = garage
@@ -52,7 +68,7 @@ public struct LogbookChange: Sendable, Equatable {
         return pairs
     }
 
-    public var isEmpty: Bool { entries.isEmpty && days.isEmpty && garage == nil }
+    public var isEmpty: Bool { entries.isEmpty && days.isEmpty && garage == nil && allSessionsMapping.isEmpty }
 
     /// The clips this moved against their sessions or gave to another (#928), each with the sessions
     /// it had before and after: what shows their picture has to look again.
@@ -75,7 +91,8 @@ public struct LogbookChange: Sendable, Equatable {
         LogbookChange(
             entries: entries.mapValues { Pair(before: $0.after, after: $0.before) },
             days: days.mapValues { Pair(before: $0.after, after: $0.before) },
-            garage: garage.map { Pair(before: $0.after, after: $0.before) })
+            garage: garage.map { Pair(before: $0.after, after: $0.before) },
+            allSessionsMapping: allSessionsMapping.mapValues { Pair(before: $0.after, after: $0.before) })
     }
 }
 
@@ -87,7 +104,7 @@ extension Logbook {
 
     /// Writes the `after` side of the change: each session and day as it was then, with its own
     /// modification date, and taken out where it did not exist.
-    public func apply(_ change: LogbookChange) throws {
+    public func apply(_ change: LogbookChange, defaults: UserDefaults = .standard) throws {
         for (id, pair) in change.entries {
             if let entry = pair.after { try save(entry, keepingModified: true) } else { try remove(id: id) }
         }
@@ -95,6 +112,11 @@ extension Logbook {
             if let day = pair.after { try saveDay(day, keepingModified: true) } else { try removeDay(id: id) }
         }
         if let garage = change.garage { try saveCars(garage.after ?? []) }
+        if !change.allSessionsMapping.isEmpty {
+            AttributeMappingTable.inSettings(defaults)
+                .setting(change.allSessionsMapping.mapValues { $0.after ?? AttributeMapping() })
+                .keepInSettings(defaults)
+        }
     }
 }
 
@@ -105,6 +127,9 @@ public enum LogbookEditName {
     public static let settingLineUp = "Line Up Clip"
     public static let nudgingLineUp = "Nudge Clip"
     public static let clearingLineUp = "Clear Line-Up"
+
+    /// What an attribute is read from, for a session, a car or all sessions (#931).
+    public static let changingMapping = "Change Attribute Mapping"
 
     public static func of(_ old: LogbookEntry, _ new: LogbookEntry) -> String {
         // Another logger taken off the session (#841).
@@ -121,6 +146,12 @@ public enum LogbookEditName {
         if old.laps.map(\.cones) != new.laps.map(\.cones) { return "Change Cones" }
         // A lap left out of the figures, or counted again (#554).
         if old.lapMarks != new.lapMarks { return lapMarking(old.laps, new.laps) }
+        let changed = parts(old, new)
+        return changed.count == 1 ? "Change \(changed[0])" : "Change Session"
+    }
+
+    /// What of a session was changed, in words.
+    private static func parts(_ old: LogbookEntry, _ new: LogbookEntry) -> [String] {
         var changed: [String] = []
         if old.car != new.car { changed.append("Car") }
         if old.driver != new.driver { changed.append("Driver") }
@@ -130,7 +161,8 @@ public enum LogbookEditName {
         if old.configuration != new.configuration { changed.append("Configuration") }
         if old.tags != new.tags { changed.append("Tags") }
         if old.trackDayID != new.trackDayID { changed.append("Track Day") }
-        return changed.count == 1 ? "Change \(changed[0])" : "Change Session"
+        if old.ownMapping != new.ownMapping { changed.append("Attribute Mapping") }
+        return changed
     }
 
     /// "Leave Lap 7 Out", "Count Lap 7": what changed between the laps as they were and are.

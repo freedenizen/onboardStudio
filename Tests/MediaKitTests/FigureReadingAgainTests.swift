@@ -57,21 +57,21 @@ struct FigureReadingAgainTests {
         return (old, fresh)
     }
 
-    @Test func anEntryWithABadStretchComesToTheCorrectedFigures() throws {
+    @Test func anEntryWithABadStretchComesToTheCorrectedFigures() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let (old, fresh) = try entries(jump: true)
         #expect(!(old.gps?.jumps.isEmpty ?? true) && old.needsFigureReading)
         #expect((old.topSpeed ?? 0) > 50, "120 mph, as it was shown")
         #expect(fresh.topSpeed.map { abs($0 - 56 * 0.44704) < 0.01 } == true, "56 mph, read around the jump")
 
-        #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook).isEmpty)
+        #expect(await readFiguresAgain(of: [old.id], in: logbook).isEmpty)
         let read = try #require(logbook.entry(id: old.id))
         #expect(read.topSpeed == fresh.topSpeed && read.distanceMeters == fresh.distanceMeters)
         #expect(read.gps == fresh.gps && read.laps == fresh.laps)
         #expect(read.figuresMeasurement == LogbookEntry.figuresMeasurement && !read.needsFigureReading)
         #expect(read.notes == "Cold tyres.", "what the driver wrote is still there")
         // Asked again, there is nothing left to do.
-        #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook).isEmpty)
+        #expect(await readFiguresAgain(of: [old.id], in: logbook).isEmpty)
         #expect(logbook.entry(id: old.id)?.topSpeed == read.topSpeed)
 
         // And the Season sums the corrected distance.
@@ -80,23 +80,23 @@ struct FigureReadingAgainTests {
         #expect((season.distanceMeters ?? 0) < (old.distanceMeters ?? 0))
     }
 
-    @Test func anEntryWithoutJumpsIsNotReadAgain() throws {
+    @Test func anEntryWithoutJumpsIsNotReadAgain() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var (old, _) = try entries(jump: false)
         #expect(old.gps?.jumps.isEmpty == true && !old.needsFigureReading)
         old.topSpeed = 1
         try logbook.save(old)
-        #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook).isEmpty)
+        #expect(await readFiguresAgain(of: [old.id], in: logbook).isEmpty)
         #expect(logbook.entry(id: old.id)?.topSpeed == 1, "not read: its file was left alone")
     }
 
-    @Test func anEntryWhoseFileIsGoneKeepsItsFigures() throws {
+    @Test func anEntryWhoseFileIsGoneKeepsItsFigures() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var (old, _) = try entries(jump: true)
         old.file.path = "/nowhere/session.csv"
         old.file.bookmark = nil
         try logbook.save(old)
-        #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook) == [old.id])
+        #expect(await readFiguresAgain(of: [old.id], in: logbook) == [old.id])
         let kept = try #require(logbook.entry(id: old.id))
         #expect(kept.topSpeed == old.topSpeed && kept.distanceMeters == old.distanceMeters)
         #expect(kept.needsFigureReading, "read when the file is back")

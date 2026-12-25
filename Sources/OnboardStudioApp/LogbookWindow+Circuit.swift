@@ -239,18 +239,6 @@ extension LogbookModel {
         reloadPlans()
         let ids = entries.filter { LogbookFilter.circuitKey(of: $0) == key }.map(\.id)
         for id in ids { sessions[id] = nil }
-        let logbook = AppLogbook.shared
-        let tracks = TrackLibrary.app
-        Task {
-            await Task.detached(priority: .utility) {
-                for id in ids {
-                    guard var entry = logbook.entry(id: id), let session = LogbookReferences.load(entry, tracks: tracks)
-                    else { continue }
-                    entry.readCorners(of: session)
-                    try? logbook.save(entry)
-                }
-            }.value
-            reload()
-        }
+        Task { await readCorners(of: ids) }
     }
 }

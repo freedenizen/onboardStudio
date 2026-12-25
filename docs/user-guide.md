@@ -1651,7 +1651,9 @@ The sidebar chooses who the mapping is for:
 
 - **All videos** — set once, and every file you import afterwards follows it. This is the one to
   use for your own car: tell the app once that Brake pressure comes from `brake_pressure_front` in
-  kPa and should be shown in bar.
+  kPa and should be shown in bar. The Logbook reads its sessions with it too, for Coaching, Analysis,
+  Trends and each session's figures: change it and they are read again in the background, while you
+  work. Lap times stay as they were.
 - **This video** — where one video differs.
 - **A data input** — where one file is the exception.
 
@@ -3256,7 +3258,8 @@ reads clips on their own and lists the stretches of each with a car close ahead,
 seconds; `--again` reads a file afresh. `--leave-out 5,9:flag` leaves laps out of the best, optimal
 and rolling laps and the consistency ([Laps that don't count](#laps-that-dont-count)), with
 `:traffic` (the default), `:flag`, `:offtrack` or `:other`; a video's own marks apply without it.
-The method is in [coaching.md](coaching.md).
+A data file that is a session in your Logbook is read through that session's attribute mapping, or its
+car's, as the Coaching window reads it. The method is in [coaching.md](coaching.md).
 
 **Performance runs.** `onboard probe drag.vbo --performance` lists every standing start: 0–30,
 0–60, 0–100 and 60–130 mph, 0–50, 0–100, 0–200 and 100–200 km/h, then 60 ft, 330 ft, ⅛ mile,
