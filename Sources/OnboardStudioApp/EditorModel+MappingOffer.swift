@@ -15,6 +15,13 @@ struct MappingOffer: Identifiable {
     var id: InputID { input }
 }
 
+/// What the driver chose for a data file: to take up the offer, or an answer to the question it asked.
+enum MappingAnswer {
+    case ask(inWindow: Bool)
+    case keep(MappingOffer)
+    case take(MappingOffer)
+}
+
 extension EditorModel {
     /// Which data files with a mapping of their own could follow the Logbook's: those whose very file the
     /// Logbook has as a session. Looked up after every compile, and when the Logbook changes.
@@ -32,7 +39,8 @@ extension EditorModel {
     /// Another export of the session has other columns: what is mapped in the one says nothing of the other.
     /// A copy of the same file elsewhere is told by its bytes, and is looked for again once those are read.
     private func isWhole(_ entry: LogbookEntry, _ input: Input) -> Bool {
-        if isFile(of: entry, input) { return true }
+        // One relinked to another file is the session's again by its bytes alone.
+        if input.dataSettings?.mappingDetached != true, isFile(of: entry, input) { return true }
         let url = dataFileURL(of: input)
         guard let stamp = FileContents.Stamp(of: url) else { return false }
         let answer = mapping.contents.compare(stamp, with: entry.file)
@@ -48,8 +56,8 @@ extension EditorModel {
 
     /// A session's file has just been added: whether it is read otherwise than the Logbook reads it is said.
     func notePassedOver(_ id: InputID) {
-        guard let input = project.input(id), project.passesOverLogbook(id, isArchive: isArchive(input)) else { return }
-        mapping.passedOver.append(input.label)
+        guard let input = project.input(id) else { return }
+        mapping.passedOver.note(id, in: project, isArchive: isArchive(input))
     }
 
     private func isArchive(_ input: Input) -> Bool {
@@ -60,12 +68,46 @@ extension EditorModel {
     /// question which of the two to keep. After the compile under way, which may bring in a lap of another
     /// session to ask about.
     func offerToFollowMapping(_ id: InputID, inWindow: Bool = false) {
-        onceCompiled { [weak self] in self?.askToFollowMapping(id, inWindow: inWindow) }
+        answerMapping(id, .ask(inWindow: inWindow))
+    }
+
+    /// Does what was chosen for a file with the video read as it is now: at once, or when the compile under way
+    /// is done, as until then `loaded` is of the video before the last edit.
+    func answerMapping(_ id: InputID, _ answer: MappingAnswer) {
+        guard compileReads == nil else {
+            mapping.awaiting.wait(answer, for: id)
+            statusMessage = MappingWording.askedSoon
+            return
+        }
+        if statusMessage == MappingWording.askedSoon { statusMessage = nil }
+        switch answer {
+        case .ask(let inWindow): askToFollowMapping(id, inWindow: inWindow)
+        case .keep(let offer): keepOwnMapping(offer)
+        case .take(let offer): takeLogbookMapping(offer)
+        }
+    }
+
+    /// Goes on with what waits: one may start a compile, or ask a question, and the rest waits for that.
+    func takeAwaitedAnswers() {
+        while compileReads == nil, mapping.offer == nil, let next = mapping.awaiting.next() {
+            answerMapping(next.file, next.answer)
+        }
+    }
+
+    /// The question is answered, or not to be. Another that waits comes once its sheet has gone.
+    func dismissMappingOffer() {
+        mapping.offer = nil
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(500))
+            self?.takeAwaitedAnswers()
+        }
     }
 
     private func askToFollowMapping(_ id: InputID, inWindow: Bool) {
-        guard let label = project.input(id)?.label, let entry = mapping.offered[id].flatMap(logbookEntry)
-        else { return }
+        guard let label = project.input(id)?.label, let entry = mapping.offered[id].flatMap(logbookEntry) else {
+            statusMessage = MappingWording.askAgain
+            return
+        }
         guard let mappings = LogbookGlance.shared.mappings else {
             statusMessage = "The Logbook's cars could not be read, so there is no mapping to follow."
             return
@@ -109,7 +151,7 @@ extension EditorModel {
 
     /// Keep This Video's Mapping: the session takes it, as a step of the mappings' Undo, and the video
     /// follows. When the Logbook could not take it the video does not follow: it would be read another way.
-    func keepOwnMapping(_ offer: MappingOffer) {
+    private func keepOwnMapping(_ offer: MappingOffer) {
         guard isCurrent(offer), let edit = offer.question.keeping(on: offer.sessionID),
             let settings = project.input(offer.input)?.dataSettings
         else { return }
@@ -126,7 +168,7 @@ extension EditorModel {
     }
 
     /// Use the Logbook's: the file is read and shown as the Logbook has it.
-    func takeLogbookMapping(_ offer: MappingOffer) {
+    private func takeLogbookMapping(_ offer: MappingOffer) {
         guard isCurrent(offer) else { return }
         followMapping(of: offer.sessionID, offer.input, inWindow: offer.isInWindow)
     }
@@ -155,7 +197,7 @@ extension View {
         let offer = editor?.mapping.offer.flatMap { $0.isInWindow == inWindow ? $0 : nil }
         return alert(
             "Follow the Logbook's mapping?",
-            isPresented: Binding(get: { offer != nil }, set: { if !$0 { editor?.mapping.offer = nil } }),
+            isPresented: Binding(get: { offer != nil }, set: { if !$0 { editor?.dismissMappingOffer() } }),
             presenting: offer
         ) { offer in
             // Either answer replaces a mapping somebody made, the session's or this video's, so Return gives
@@ -163,13 +205,13 @@ extension View {
             // shortcut away does not do that, and Return on Cancel takes Escape from it.
             if offer.question.canKeep {
                 Button("Keep This Video's Mapping", role: .destructive) {
-                    editor?.onceCompiled { editor?.keepOwnMapping(offer) }
+                    editor?.answerMapping(offer.input, .keep(offer))
                 }
             }
             Button(
                 offer.question.roles.isEmpty ? "Follow the Logbook's Mapping" : "Use the Logbook's", role: .destructive
             ) {
-                editor?.onceCompiled { editor?.takeLogbookMapping(offer) }
+                editor?.answerMapping(offer.input, .take(offer))
             }
             Button("Cancel", role: .cancel) {}
         } message: { offer in

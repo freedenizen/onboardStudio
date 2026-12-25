@@ -26,4 +26,4 @@ logger was mapped again in each video.*
    that copy.
 
 Tests: `VideoMappingUITests`. Model: `VideoFollowsMappingTests`, `VideoMappingTests`, `VideoMappingReadingTests`,
-`MappingQuestionTests`, `Schema19ProjectTests`, `AttributeWindowPlaceTests`, `FollowingRecordsTests`.
+`MappingQuestionTests`, `RelinkedMappingTests`, `Schema19ProjectTests`, `AttributeWindowPlaceTests`, `FollowingRecordsTests`.

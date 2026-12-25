@@ -364,7 +364,7 @@ extension AttributeMappingWindow {
             guard let settings = videoSettings(place), settings.logbookMapping != nil else {
                 return "This file only, when it is the exception."
             }
-            return (settings.logbookEntryID == nil ? MappingWording.keepsCopy : MappingWording.keepsSessionsCopy)
+            return (settings.mappingDetached ? MappingWording.keepsCopy : MappingWording.keepsSessionsCopy)
                 + " You change it here."
         case nil: return ""
         }

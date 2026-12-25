@@ -25,14 +25,24 @@ public enum MappingWording {
         "“\(file)” follows the Logbook's attribute mapping of its session now: \(session)."
     }
 
-    /// Relinked to a file that is not its session's.
-    public static func stoppedFollowing(_ file: String) -> String {
-        "“\(file)” is another file now and no longer follows the Logbook. It keeps the mapping it had, which you "
-            + "change with Map Attributes… under the file's name."
+    /// What relinking a file did to its mapping; `nil` when it did nothing.
+    public static func relinked(_ file: String, _ outcome: RelinkedMapping) -> String? {
+        switch outcome {
+        case .unchanged: nil
+        case .stopped:
+            "“\(file)” is another file now and no longer follows the Logbook's mapping. It keeps the one it had, "
+                + "which you change with Map Attributes… under the file's name."
+        case .followsAgain: "“\(file)” is its session's file again and follows the Logbook's mapping."
+        case .couldFollow:
+            "“\(file)” is its session's file again, and keeps the mapping it has, which is not the Logbook's now. "
+                + "To change that, choose Follow the Logbook's Mapping… in the inspector."
+        }
     }
 
-    /// Of a file with a copy that is no session's: in the inspector, and in the window, where it is changed.
-    public static let keepsCopy = "This file follows no session of the Logbook. The video keeps a mapping for it alone."
+    /// Of a file that keeps its copy though its session is here: in the inspector, and in the window, where it
+    /// is changed.
+    public static let keepsCopy =
+        "This file does not follow the Logbook's mapping since it was relinked. The video keeps a mapping for it alone."
     /// The same of one whose session is not in this Logbook.
     public static let keepsSessionsCopy =
         "This file’s session is not in this Logbook. The video keeps the mapping it had there."
@@ -61,9 +71,10 @@ public enum MappingWording {
             + "Logbook, and Undo there, before you quit."
     }
 
-    /// The mapping was changed while the question was up, so the answer was to another one.
+    /// An answer, or an offer taken up, that is not about the video and the Logbook as they are now.
     public static let askAgain =
-        "The mapping was changed while you were asked, so nothing was done. Choose Follow the Logbook's Mapping… again."
+        "The video or the Logbook has changed since you chose, so nothing was done. Choose Follow the Logbook's "
+        + "Mapping… again if the file still offers it."
 
     /// The question's words. What the answers change is said before one is chosen. `laps` names the sessions of
     /// `question.laps`.

@@ -69,12 +69,13 @@ struct DataInputAttributesSection: View {
         if settings.logbookMapping != nil {
             Text(
                 editor.mappingSession(of: input.id).map { "Follows the Logbook's mapping: \($0.nameAndTime)." }
-                    ?? (settings.logbookEntryID == nil ? MappingWording.keepsCopy : MappingWording.keepsSessionsCopy)
+                    ?? (settings.mappingDetached ? MappingWording.keepsCopy : MappingWording.keepsSessionsCopy)
             )
             .font(.caption).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("attributes.followsLogbook")
-        } else if editor.mapping.offered[input.id] != nil {
+        }
+        if editor.mapping.offered[input.id] != nil {
             Button("Follow the Logbook's Mapping…") { editor.offerToFollowMapping(input.id) }
                 .help("Read and show this file as the Logbook does its session, from now on")
                 .accessibilityIdentifier("attributes.followLogbook")

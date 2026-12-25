@@ -208,6 +208,7 @@ public enum ProjectCompiler {
         old.trackEdges = now.trackEdges
         old.attributeMappings = now.attributeMappings
         old.logbookMapping = now.logbookMapping
+        old.mappingDetached = now.mappingDetached
         return old == now
     }
 

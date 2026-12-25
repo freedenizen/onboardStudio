@@ -16,8 +16,8 @@ extension [MappingRefresh] {
 /// Which of a video's data files are mapped in the video and which in the Logbook (#933): what the
 /// Attributes window lists under the video's name.
 public struct VideoMappingLevels: Hashable, Sendable {
-    /// Files whose mapping is changed here: those with a chain of their own, and those that keep a copy with no
-    /// session here, as this Logbook does not have it or the file was relinked to another.
+    /// Files whose mapping is changed here: those with a chain of their own, and those that keep a copy of the
+    /// Logbook's that it does not replace, as it does not have the session or the file was relinked to another.
     public var files: [InputID] = []
     /// Files mapped in the Logbook, each with its session there.
     public var followers: [InputID: UUID] = [:]
@@ -35,7 +35,8 @@ extension Project {
     public mutating func followMappings(_ inForce: (UUID) -> AttributeMappingTable?) -> [MappingRefresh] {
         var changes: [MappingRefresh] = []
         for index in inputs.indices {
-            guard let copy = inputs[index].dataSettings?.logbookMapping,
+            guard let settings = inputs[index].dataSettings, settings.followsLogbookMapping,
+                let copy = settings.logbookMapping,
                 let session = inputs[index].dataSettings?.logbookEntryID, let now = inForce(session), now != copy
             else { continue }
             inputs[index].changeDataSettings { $0.logbookMapping = now }
@@ -50,6 +51,7 @@ extension Project {
         guard let index = inputs.firstIndex(where: { $0.id == id }) else { return }
         inputs[index].changeDataSettings {
             $0.logbookMapping = table
+            $0.mappingDetached = false
             $0.attributeMappings = AttributeMappingTable()
         }
     }
@@ -62,7 +64,7 @@ extension Project {
             guard let settings = input.dataSettings else { continue }
             if settings.logbookMapping == nil {
                 levels.hasVideoLevel = true
-            } else if let session = settings.logbookEntryID, isInLogbook(session) {
+            } else if !settings.mappingDetached, let session = settings.logbookEntryID, isInLogbook(session) {
                 levels.followers[input.id] = session
                 continue
             }
@@ -91,6 +93,9 @@ extension Project {
 }
 
 extension DataInputSettings {
+    /// Whether the Logbook's mapping replaces the copy the file is read with.
+    public var followsLogbookMapping: Bool { logbookMapping != nil && !mappingDetached }
+
     /// Whether anything is set for this file itself, in the attribute mapping or column by column as
     /// versions before that did.
     var hasOwnMapping: Bool { !attributeMappings.isEmpty || !roleOverrides.isEmpty || !unitOverrides.isEmpty }
@@ -99,19 +104,12 @@ extension DataInputSettings {
     /// have a meaning set by an old version, which wins over any mapping; and not a RaceChrono archive read as
     /// before its numbered channels had names (#789), where a mapping by name finds nothing.
     public func canFollowMapping(isArchive: Bool) -> Bool {
-        logbookMapping == nil && roleOverrides.isEmpty && unitOverrides.isEmpty
+        !followsLogbookMapping && roleOverrides.isEmpty && unitOverrides.isEmpty
             && !(isArchive && legacyNumberedChannels)
     }
 }
 
 extension Input {
-    /// Relinked to another file than its session's, a data file follows the Logbook no more: that session's car
-    /// says nothing of it. It keeps its copy, which stays all it is read with, and is no session's: as its own
-    /// table the copy would have the video's and the one in Settings under it, which fill what it leaves open.
-    public mutating func leaveMappedSession() {
-        changeDataSettings { if $0.logbookMapping != nil { $0.logbookEntryID = nil } }
-    }
-
     mutating func changeDataSettings(_ change: (inout DataInputSettings) -> Void) {
         guard case .data(var settings) = kind else { return }
         change(&settings)

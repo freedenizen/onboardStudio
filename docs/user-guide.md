@@ -984,9 +984,12 @@ the session stays with the session, as the status line says: to take it back, ch
 Attributes…** in the Logbook and **Edit ▸ Undo Change Attribute Mapping** there, before you quit the
 app.
 
-**Relink…** a file that follows to another one, and it follows no session any more. It is read exactly
+**Relink…** a file that follows to another one, and it stops following the mapping. It is read exactly
 as it was: the video keeps the mapping it had, for this file alone, and nothing set for **This Video**
-or all sessions is added to it. Change it here, under the file's own name.
+or all sessions is added to it. Change it here, under the file's own name. Its place in the video stays
+the session's, and moves with the session's clips. Relink it to the session's file again and it follows
+as before; where the two mappings have come apart since, it keeps its own, and **Follow the Logbook's
+Mapping…** is offered.
 
 On a Mac without the session, its file is listed under the video's name, and what you change there is
 the video's own copy. Once the Logbook has the session again, the Logbook's mapping is taken.

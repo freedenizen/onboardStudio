@@ -41,15 +41,32 @@ public struct FileContents: Sendable {
     /// `hash` is empty for a file that could not be read, which is no session's.
     public mutating func note(_ hash: String, of stamp: Stamp) { hashes[stamp] = hash }
 
-    /// Whether the file at `new`, chosen for a data file that follows a session, is the session's: by its hash
-    /// there, or without the session by the file it was; with neither at hand, by its name.
-    ///
-    /// Reads them whole, so not on the main thread.
-    public static func isSame(_ new: URL, session: LogbookEntry.SourceFile?, old: URL) -> Bool {
-        if let session, let stamp = Stamp(of: new), stamp.byteCount != session.byteCount { return false }
-        guard let known = session?.contentHash ?? (try? LogbookEntry.hash(of: old).hex) else {
-            return new.lastPathComponent == old.lastPathComponent
+    /// What a file chosen in place of a data file's own is.
+    public enum Match: Hashable, Sendable {
+        /// The one the Logbook has the session from.
+        case session
+        /// The one it was, wherever that is now; it need not be the session's.
+        case asBefore
+        case other
+    }
+
+    /// What the file at `new` is, by its bytes. With no session here and the file it was gone, its name has to
+    /// do. Reads files whole, so not on the main thread, and only those whose length leaves a doubt.
+    public static func match(
+        _ new: URL, session: LogbookEntry.SourceFile?, old: URL,
+        hash: (URL) throws -> String = { try LogbookEntry.hash(of: $0).hex }
+    ) -> Match {
+        guard let size = Stamp(of: new)?.byteCount else { return .other }
+        var known: String?
+        func isNew(_ other: String?) -> Bool {
+            guard let other else { return false }
+            if known == nil { known = try? hash(new) }
+            return known == other
         }
-        return (try? LogbookEntry.hash(of: new).hex) == known
+        if let session, session.byteCount == size, isNew(session.contentHash) { return .session }
+        if let was = Stamp(of: old) {
+            return was.byteCount == size && isNew(try? hash(old)) ? .asBefore : .other
+        }
+        return session == nil && new.lastPathComponent == old.lastPathComponent ? .asBefore : .other
     }
 }

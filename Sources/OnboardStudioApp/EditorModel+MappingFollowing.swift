@@ -20,9 +20,9 @@ struct MappingFollowingState {
     var offer: MappingOffer?
     /// Files just added that could follow the Logbook's mapping and do not, to be said when the compile that
     /// entered them is done: what it binds has a line of its own.
-    var passedOver: [String] = []
-    /// What waits for the compile under way: an offer taken up, or its answer. The last one asked for.
-    var awaitingCompile: (@MainActor () -> Void)?
+    var passedOver = PassedOverFiles()
+    /// What waits for the compile under way: offers taken up, and answers to their questions.
+    var awaiting = AwaitedAnswers<MappingAnswer>()
     /// The file last chosen for a data file, while it is compared with the one it was.
     var relinks: [InputID: UUID] = [:]
 
@@ -43,7 +43,7 @@ extension EditorModel {
     /// As with the line-up (#930) it is no step of Undo, and when the project has the mapping already it
     /// changes nothing and the document stays clean.
     func followMappings() -> Bool {
-        guard document.project.dataInputs.contains(where: { $0.dataSettings?.logbookMapping != nil }),
+        guard document.project.dataInputs.contains(where: { $0.dataSettings?.followsLogbookMapping == true }),
             let mappings = LogbookGlance.shared.mappings
         else { return false }
         var changes: [MappingRefresh] = []
@@ -83,24 +83,13 @@ extension EditorModel {
 
     /// Called after every compile, once the next one it owes has begun.
     func finishMappingCompile() {
-        if !mapping.passedOver.isEmpty {
-            let line = MappingWording.passesOver(
-                mapping.passedOver, isUnreadable: project.newDataFollowsLogbook && LogbookGlance.shared.mappings == nil)
-            mapping.passedOver = []
-            statusMessage = [statusMessage, line].compactMap(\.self).joined(separator: " ")
+        if let line = mapping.passedOver.line(
+            after: statusMessage,
+            isUnreadable: project.newDataFollowsLogbook && LogbookGlance.shared.mappings == nil)
+        {
+            statusMessage = line
         }
-        guard compileReads == nil, let act = mapping.awaitingCompile else { return }
-        mapping.awaitingCompile = nil
-        if statusMessage == MappingWording.askedSoon { statusMessage = nil }
-        act()
-    }
-
-    /// Runs `act` with the video read as it is now: at once, or when the compile under way is done, as until
-    /// then `loaded` is of the video before the last edit.
-    func onceCompiled(_ act: @escaping @MainActor () -> Void) {
-        guard compileReads != nil else { return act() }
-        mapping.awaitingCompile = act
-        statusMessage = MappingWording.askedSoon
+        takeAwaitedAnswers()
     }
 
     /// What the Logbook says of the video's files, for `LogbookFollower` to tell when it says another thing.
@@ -130,16 +119,17 @@ extension EditorModel {
         LogbookGlance.shared.mappings?.inForce(for: entry)
     }
 
-    /// Points a data file that follows a session at `url`, and has it follow no more when that is another file.
-    /// Both may be long logs, so they are compared off the main thread before anything changes.
+    /// Points a data file that keeps a copy of the Logbook's mapping at `url`. What that file is says whether it
+    /// follows from here on. Long logs may have to be read for it, so off the main thread and before anything
+    /// changes.
     func relinkFollower(_ input: Input, to url: URL) {
         let session = input.dataSettings?.logbookEntryID
         let (known, old, choice) = (session.flatMap(logbookEntry)?.file, dataFileURL(of: input), UUID())
         mapping.relinks[input.id] = choice
         statusMessage = "Comparing \(url.lastPathComponent) with the file it stands in for…"
         Task { [weak self] in
-            let isSame = await Task.detached(priority: .userInitiated) {
-                FileContents.isSame(url, session: known, old: old)
+            let match = await Task.detached(priority: .userInitiated) {
+                FileContents.match(url, session: known, old: old)
             }.value
             guard let self, mapping.relinks[input.id] == choice else { return }
             mapping.relinks[input.id] = nil
@@ -150,12 +140,14 @@ extension EditorModel {
                 statusMessage = "The data file was changed meanwhile, so it was not relinked. Choose Relink… again."
                 return
             }
+            let inForce = session.flatMap(logbookEntry).flatMap(mappingInForce(for:))
+            var outcome = RelinkedMapping.unchanged
             updateInput(input.id, name: "Relink Input") {
                 $0.source = MediaReference.make(for: url, relativeTo: self.fileURL)
-                if !isSame { $0.leaveMappedSession() }
+                outcome = $0.relinkMapping(match, inForce: inForce)
             }
             statusMessage =
-                isSame ? "Relinked to \(url.lastPathComponent)." : MappingWording.stoppedFollowing(input.label)
+                MappingWording.relinked(input.label, outcome) ?? "Relinked to \(url.lastPathComponent)."
         }
     }
 
@@ -183,7 +175,7 @@ extension EditorModel {
 
     /// The session whose mapping a data file follows, when the Logbook has it.
     func mappingSession(of id: InputID) -> LogbookEntry? {
-        guard let settings = project.input(id)?.dataSettings, settings.logbookMapping != nil else { return nil }
+        guard let settings = project.input(id)?.dataSettings, settings.followsLogbookMapping else { return nil }
         return settings.logbookEntryID.flatMap(logbookEntry)
     }
 

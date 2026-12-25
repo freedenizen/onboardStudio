@@ -104,47 +104,6 @@ struct MappingQuestionTests {
 
     // MARK: - Another file
 
-    /// Relinked to another file, it is read as it was, field by field, whatever is set for the video and for all
-    /// sessions: neither was read before, and neither fills what the copy leaves open now.
-    @Test func relinkedToAnotherFileItIsReadAsItWas() throws {
-        let everything = AttributeMapping(
-            source: "other", sourceUnit: "km/h", displayUnit: "mph", threshold: 3, reversed: true)
-        let roles = ["speed", "brake", "gear", "lateralG"]
-        let set = AttributeMappingTable(Dictionary(uniqueKeysWithValues: roles.map { ($0, everything) }))
-        let partial = AttributeMappingTable([
-            "speed": AttributeMapping(source: "gps"), "brake": AttributeMapping(displayUnit: "bar"),
-        ])
-        for copy in [partial, AttributeMappingTable()] {
-            var project = Project(inputs: [VideoMappingTests.data(copy), VideoMappingTests.data(nil)])
-            project.settings.attributeMappings = set
-            func resolved() throws -> [AttributeMapping] {
-                let settings = try #require(project.inputs[0].dataSettings)
-                let resolver = project.mappingResolver(for: settings, allSessions: set)
-                return roles.map { resolver.folded[$0] }
-            }
-            let (before, plain) = (try resolved(), project.inputs[1])
-            for index in project.inputs.indices { project.inputs[index].leaveMappedSession() }
-            let after = try resolved()
-            for (one, other) in zip(before, after) {
-                #expect(one.source == other.source && one.sourceUnit == other.sourceUnit)
-                #expect(one.reversed == other.reversed && one.displayUnit == other.displayUnit)
-                #expect(one.threshold == other.threshold)
-            }
-            #expect(before == roles.map { copy[$0] }, "the copy is all that is read")
-
-            // It is no session's: nothing refreshes it, nothing is offered, and it is changed in the video.
-            let settings = try #require(project.inputs[0].dataSettings)
-            #expect(settings.logbookEntryID == nil && settings.logbookMapping == copy)
-            #expect(settings.attributeMappings.isEmpty && !settings.canFollowMapping(isArchive: false))
-            #expect(project.followMappings { _ in Self.video }.isEmpty)
-            #expect(project.mappingLevels { _ in true }.files.contains(project.inputs[0].id))
-            // One with a chain of its own goes on as it was, and so does the relinked one once saved.
-            #expect(project.inputs[1] == plain)
-            #expect(try Project.decode(try project.encoded()).inputs[0].dataSettings == settings)
-        }
-        #expect(MappingWording.stoppedFollowing("log").contains("Map Attributes…"))
-    }
-
     /// A session's file that is read with what is set in the video says so, once it is entered.
     @Test func aFileThatPassesOverTheLogbookSaysSo() throws {
         var project = Project(inputs: [VideoMappingTests.data(nil), VideoMappingTests.data(Follows.red)])
@@ -191,16 +150,5 @@ struct MappingQuestionTests {
             [.modificationDate: Date(timeIntervalSince1970: 1)], ofItemAtPath: copy.path)
         let again = try #require(FileContents.Stamp(of: URL(fileURLWithPath: copy.path)))
         #expect(again != stamp && contents.compare(again, with: known) == .unread)
-
-        // Of another length it is not read to say so.
-        #expect(!FileContents.isSame(longer, session: known, old: log))
-        // Relinking: by the session, else by the file there was, else by the name.
-        let gone = folder.appending(path: "gone/copy.csv")
-        #expect(FileContents.isSame(copy, session: known, old: gone))
-        #expect(!FileContents.isSame(sameLength, session: known, old: gone))
-        #expect(FileContents.isSame(copy, session: nil, old: log))
-        #expect(!FileContents.isSame(sameLength, session: nil, old: log))
-        #expect(
-            FileContents.isSame(copy, session: nil, old: gone) && !FileContents.isSame(log, session: nil, old: gone))
     }
 }
