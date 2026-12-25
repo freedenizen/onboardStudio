@@ -427,9 +427,14 @@ public struct Logbook: Sendable {
 
     // MARK: - The garage
 
-    public func cars() -> [Car] {
-        guard let data = try? Data(contentsOf: directory.appending(path: Self.garageFileName)) else { return [] }
-        return (try? Self.decoder.decode([Car].self, from: data)) ?? []
+    public func cars() -> [Car] { carsIfReadable() ?? [] }
+
+    /// The cars, none when there is no garage yet, and `nil` when there is one that cannot be read: what a car
+    /// is mapped to is then not known, which is not the same as nothing (#933).
+    public func carsIfReadable() -> [Car]? {
+        let url = directory.appending(path: Self.garageFileName)
+        guard FileManager.default.fileExists(atPath: url.path) else { return [] }
+        return (try? Data(contentsOf: url)).flatMap { try? Self.decoder.decode([Car].self, from: $0) }
     }
 
     public func saveCars(_ cars: [Car]) throws {

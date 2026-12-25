@@ -235,4 +235,101 @@ struct VideoMappingReadingTests {
         let gone = try await load(follower, reusing: kept)
         #expect(gone.personalBests.isEmpty && gone.personalBestReadings.isEmpty)
     }
+
+    /// Before a video with a chain of its own follows: which of its laps from the Logbook would be read anew.
+    /// Its own file may be read the same either way.
+    @Test func theLapsThatFollowingWouldReadAnewAreKnown() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (best, visit) = (try session("best.csv", car: "Blue"), try session("own.csv", car: "Red", slower: 1))
+        let project = video(of: data(visit, copy: nil), against: best)
+        let id = project.inputs[0].id
+        func anew(_ loaded: ProjectCompiler.LoadedProject) -> Set<UUID> {
+            loaded.lapsReadAnew(ifFollows: id) { session in
+                logbook.entry(id: session).map { [logbook.mappings(allSessions: Self.none).inForce(for: $0)] } ?? []
+            }
+        }
+        let loaded = try await load(project)
+        #expect(anew(loaded).isEmpty, "read with none, and none is set")
+        // What it is shown in reads no lap again; the unit of its column does.
+        let shown = AttributeMappingTable([Self.speed: AttributeMapping(displayUnit: "km/h")])
+        try logbook.changeMappings([.init(at: .car("Blue"), rows: shown.rows)])
+        #expect(anew(loaded).isEmpty)
+        try logbook.changeMappings([.init(at: .car("Blue"), rows: Self.metres.rows)])
+        #expect(anew(loaded) == [best.id])
+        // The timer alone, and compiled again from what was kept; then the callout alone.
+        var timer = project
+        timer.coaching = nil
+        #expect(anew(try await load(timer)) == [best.id])
+        #expect(anew(try await load(timer, reusing: loaded)) == [best.id])
+        var callout = project
+        callout.displayObjects.removeFirst()
+        #expect(anew(try await load(callout)) == [best.id])
+        // Nothing drawn from it, or a file that follows already.
+        #expect(anew(try await load(Project(inputs: project.inputs))).isEmpty)
+        let follower = video(of: data(visit, copy: Self.none), against: best)
+        let following = try await load(follower)
+        #expect(following.lapsReadAnew(ifFollows: follower.inputs[0].id) { _ in [Self.metres] }.isEmpty)
+    }
+}
+
+// MARK: - Taking the Logbook's
+
+extension VideoMappingReadingTests {
+    /// The car is mapped another way while the video is open: the copy is replaced, then the file read again,
+    /// once, and what was worked out from it is worked out again (#988 for a video that follows).
+    @Test func aChangeInTheLogbookIsTakenThenRead() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let red = try session("red.csv", car: "Red")
+        var project = Project(
+            inputs: [data(red, copy: Self.none)],
+            displayObjects: [
+                DisplayObject(label: "C", inputID: nil, frame: .full, kind: .cornerCallout(CornerCalloutParams()))
+            ])
+        project.displayObjects[0].inputID = project.inputs[0].id
+        let id = project.inputs[0].id
+        let before = try await load(project)
+        let slow = try #require(before.coaching[id]?.reference.channels[.speed]?.max())
+        try logbook.changeMappings([.init(at: .car("Red"), rows: Self.metres.rows)])
+        let mappings = logbook.mappings(allSessions: Self.none)
+        let changes = project.followMappings { logbook.entry(id: $0).map(mappings.inForce(for:)) }
+        #expect(changes.map(\.input) == [id] && changes.first?.roles == [Self.speed])
+        #expect(!ProjectCompiler.isUnchanged(project.inputs[0], in: project, since: before, global: Self.none))
+        let after = try await load(project, reusing: before)
+        let fast = try #require(after.coaching[id]?.reference.channels[.speed]?.max())
+        #expect(near(fast, slow / Self.mph))
+        // Taken: nothing more to take, and nothing to read.
+        #expect(project.followMappings { logbook.entry(id: $0).map(mappings.inForce(for:)) }.isEmpty)
+        #expect(ProjectCompiler.isUnchanged(project.inputs[0], in: project, since: after, global: Self.none))
+    }
+
+    /// Which laps of other sessions a compiled video would have to read again, by their sessions.
+    @Test func aCompiledVideoSaysHowItReadTheLogbooksLaps() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (best, visit) = (try session("best.csv", car: "Blue"), try session("own.csv", car: "Red", slower: 1))
+        #expect(try await load(video(of: data(visit, copy: nil), against: best)).logbookLapKeys.isEmpty)
+        let follower = try await load(video(of: data(visit, copy: Self.none), against: best))
+        #expect(follower.logbookLapKeys == [best.id: ""])
+        try logbook.changeMappings([.init(at: .car("Blue"), rows: Self.metres.rows)])
+        let after = try await load(follower.project, reusing: follower)
+        #expect(after.logbookLapKeys == [best.id: Self.metres.readingKey])
+    }
+
+    /// A file added by hand is told from another export of the same drive, whose columns have other names.
+    @Test func anotherExportOfASessionIsKnownForOne() throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let red = try session("red.csv", car: "Red")
+        func enrol(_ name: String) throws -> ProjectLogbook.Enrolment {
+            let url = directory.appending(path: name)
+            if name != "red.csv" {
+                try (Data(contentsOf: CornerExportsTests.fixture) + Data("# \(name)\n".utf8)).write(to: url)
+            }
+            return try ProjectLogbook.enter(
+                .init(url: url, session: FormatDetector.importSession(at: url), importerID: "racerender-csv"),
+                into: logbook)
+        }
+        let same = try enrol("red.csv")
+        #expect(same.entry.id == red.id && !same.isOtherExport)
+        let other = try enrol("again.csv")
+        #expect(other.entry.id == red.id && other.isOtherExport)
+    }
 }

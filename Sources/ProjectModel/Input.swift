@@ -256,6 +256,10 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// chain of its own that every input had before schema 20. Read it through
     /// `Project.mappingResolver(for:allSessions:)`.
     public var logbookMapping: AttributeMappingTable?
+    /// The file was relinked to another than its session's (#933): `logbookMapping` stays all it is read with
+    /// and is this video's now, which the Logbook's no longer replaces. It is about the mapping and nothing else:
+    /// whatever else asks which session the file is goes by `logbookEntryID`, as for any relinked file. `false` for every file that was never relinked so.
+    public var mappingDetached = false
     /// The file's first lap is read as builds before schema 4 read it (#477): a RaceChrono
     /// archive's first lap runs from the start of the log, out-lap and all, and a lap column
     /// that is blank until the first crossing gives an incomplete first lap. Set by
@@ -362,7 +366,7 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case deriveSpeedFromPosition, deriveHeadingFromPosition
         case resampleHertz, smoothingSeconds, calculatedFields, lapLine, runFinishLine, sectors, circuitID
         case cornerLabels, turnNames, turnsSetByHand, trackEdges, configuration, trim
-        case logbookEntryID, joinedLogbookEntryID, logbookMapping, legacyFirstLap, legacyCornersPerLap,
+        case logbookEntryID, joinedLogbookEntryID, logbookMapping, mappingDetached, legacyFirstLap, legacyCornersPerLap,
             legacyCornersOnlyDropped,
             legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
@@ -412,6 +416,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         // Absent before schema 20. A damaged one fails the file, as `attributeMappings` does: read as absent
         // it would hand the input to this Mac's own mapping, and draw something else.
         logbookMapping = try c.decodeIfPresent(AttributeMappingTable.self, forKey: .logbookMapping)
+        // Absent before a relinked file could keep its copy: one that has a copy follows, as it did.
+        mappingDetached = try c.decodeIfPresent(Bool.self, forKey: .mappingDetached) ?? false
         // Absent before schema 4. This decoder cannot see the schema, so it does not decide: the
         // migration sets it on the inputs of a project saved by an earlier build.
         legacyFirstLap = try c.decodeIfPresent(Bool.self, forKey: .legacyFirstLap) ?? false

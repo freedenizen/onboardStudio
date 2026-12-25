@@ -34,6 +34,8 @@ extension EditorModel {
             guard let session = sessions[id] else { return }
             pendingLogbook.removeFirst()
             guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), input.dataSettings != nil else {
+                // It is a session all the same when the Logbook handed it over.
+                notePassedOver(id)
                 continue
             }
             // The details it fills in are part of adding the file (#867).
@@ -55,6 +57,7 @@ extension EditorModel {
         // The session a video was made from is this one, though its file has been written again since: looked
         // up by its bytes it was entered a second time, and the video's clips lost their session (#930).
         if fromLogbook, let entry = settings.logbookEntryID.flatMap({ logbook.entry(id: $0) }) {
+            notePassedOver(id)
             return fillDetails(fromEntry: entry)
         }
         // A file the user was asked about is one step of the Logbook window's Undo (#454): its
@@ -74,18 +77,20 @@ extension EditorModel {
             case .entered(let enrolment):
                 entry = enrolment.entry
                 name = "Add Session"
-                setLogbookLink(of: id) { $0.logbookEntryID = enrolment.entry.id }
+                // Its session's mapping with it (#933), unless its columns may have other names.
+                let follows = !enrolment.isOtherExport && project.takesMappingFromLogbook(id)
+                let mapping = follows ? logbook.mappingsIfReadable()?.inForce(for: entry) : nil
+                link(id, to: .init(entryID: entry.id, mapping: mapping))
+                if !enrolment.isOtherExport { notePassedOver(id) }
             case .joined(let session, _):
                 entry = session
                 name = "Add \(url.lastPathComponent) to Session"
-                setLogbookLink(of: id) { $0.joinedLogbookEntryID = session.id }
+                link(id, to: .init(joinedEntryID: session.id))
             }
             let file = url.lastPathComponent
             if let line = filing.statusLine(of: file, fromLogbook: fromLogbook, title: Self.sessionTitle) {
                 statusMessage = line
             }
-
-            syncFromDocument()
             fillDetails(fromEntry: entry)
             model.reload()
             if let before { model.record(name, since: before, undo: model.windowUndo) }
@@ -93,16 +98,6 @@ extension EditorModel {
             model.reload()
             statusMessage =
                 "Could not enter \(url.lastPathComponent) in the logbook: \(error.localizedDescription)"
-        }
-    }
-
-    private func setLogbookLink(of id: InputID, _ change: @escaping (inout DataInputSettings) -> Void) {
-        document.apply(nil, name: "Enter in Logbook") { project in
-            guard let index = project.inputs.firstIndex(where: { $0.id == id }),
-                case .data(var data) = project.inputs[index].kind
-            else { return }
-            change(&data)
-            project.inputs[index].kind = .data(data)
         }
     }
 

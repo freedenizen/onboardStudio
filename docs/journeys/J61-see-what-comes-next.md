@@ -17,7 +17,7 @@ soon as the file was added.*
    channels known only by the logger's numbers — a RaceChrono `.rcz` archive with channels the app
    does not know — the bar says that is why, in full; where the window is too narrow for the words
    beside the buttons, the buttons go on a row beneath them, and the window keeps its size. **Map
-   Attributes…** opens the attribute window with the attributes those gauges wait for listed and
+   Attributes…** opens the attribute window, on the session's car or the session (#933), with the attributes those gauges wait for listed and
    marked (*RPM on the video has no data*), the keyboard in the first one's *From*, the window's
    notice about the numbered channels with a **?** to the guide, and each numbered channel's range
    in the *From* menu. Mapping one makes its row ordinary and the bar's count drop; **Remove Them**

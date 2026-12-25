@@ -413,6 +413,8 @@ struct UITestCommands: Commands {
                     guard let url = UITestSupport.scratchProject("map-picture.onboardproj") else { return }
                     NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, _ in }
                 }
+                // The video in front as a version before #933 saved it: its data maps itself.
+                Button("Reopen as an Earlier Version Saved It") { UITestSupport.reopenFromEarlierVersion(editor) }
                 // The Logbook's toolbar as its shortcut menu shows it, while the window is open (#809).
                 Button("Show Logbook Toolbar as Icon Only") { UITestSupport.showLogbookToolbar(.iconOnly) }
                 Button("Show Logbook Toolbar as Icon and Text") { UITestSupport.showLogbookToolbar(.iconAndLabel) }

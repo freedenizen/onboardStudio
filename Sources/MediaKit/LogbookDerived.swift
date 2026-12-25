@@ -12,6 +12,9 @@ public enum LogbookDerived {
         var personalBests: [InputID: LapProfile] = [:]
         /// How each of them was read, for an input that follows the Logbook's mapping (#933).
         var readings: [InputID: LogbookLapReading] = [:]
+        /// The session with the best lap of each input it has been looked for, when the file read for the
+        /// video has laps: whether one could be drawn is up to the mapping.
+        var holders: [InputID: UUID] = [:]
     }
 
     /// The key the logbook files a session under, for a data input: the one of the logbook entry
@@ -55,6 +58,7 @@ public enum LogbookDerived {
         {
             result.personalBests[input.id] = cached
             result.readings[input.id] = reading
+            result.holders[input.id] = previous.personalBestHolders[input.id]
             return result
         }
         guard let best, let entry = holder else { return result }
@@ -69,6 +73,11 @@ public enum LogbookDerived {
             let other = LogbookReferences.loadForVideo(
                 entry, mapping: reading?.mapping ?? AttributeMappingTable(),
                 numberedChannels: input.dataSettings?.legacyNumberedChannels ?? false),
+            !other.laps.isEmpty
+        else { return result }
+        // Though this mapping may give no distance to draw its laps by: another may.
+        result.holders[input.id] = entry.id
+        guard
             let lap = other.laps.first(where: { $0.number == best.lapNumber }) ?? LapDeltas.sessionBest(in: other),
             let profile = LapProfile(lap: lap, in: other)
         else { return result }

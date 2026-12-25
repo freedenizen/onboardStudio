@@ -77,6 +77,7 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
     /// Clips entered in the Logbook since they were added (#930), which an Undo of a step taken before that
     /// leaves following; and those an Undo has put a link back on, whose place is to be taken again.
     private var enrolments = ClipEnrolments()
+    private var dataEnrolments = DataEnrolments()
     private var moment = 0
     var relinked: Set<InputID> = []
 
@@ -85,6 +86,13 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
         enrolments.record(links, in: project, at: moment)
         moment += 1
         apply(nil, name: "Enter in Logbook") { $0.link(links) }
+    }
+
+    /// Notes what entering a data file in the Logbook gave it: no step in Undo either, for the same reason.
+    func enrol(_ id: InputID, _ link: DataEnrolments.Link) {
+        dataEnrolments.record(link, of: id, in: project, at: moment)
+        moment += 1
+        apply(nil, name: "Enter in Logbook") { $0.link(id, to: link) }
     }
 
     /// Applies an edit and registers its inverse with the undo manager.
@@ -110,8 +118,9 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
                 if let undoManager { document.ledger.record(undoManager.isRedoing ? .redo : .undo) }
                 // What happened to the project since — an export — stays: undo takes back edits,
                 // not the record that a video was made (#793).
-                // So does a clip's place in the Logbook, given it since (#930).
-                let kept = document.enrolments.restoring(before, from: moment)
+                // So does a file's place in the Logbook, given it since (#930, #933).
+                let kept = document.enrolments.restoring(
+                    document.dataEnrolments.restoring(before, from: moment), from: moment)
                 document.relinked.formUnion(kept.relinked)
                 document.apply(undoManager, name: name) { $0 = kept.project.keepingRecords(of: $0) }
             }

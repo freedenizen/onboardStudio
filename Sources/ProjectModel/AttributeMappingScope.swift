@@ -4,8 +4,8 @@ import Foundation
 ///
 /// The window's sidebar selects one of these. The first three are the Logbook's: the mapping for all
 /// sessions, a car's and a session's own, where which car and which session is the window's
-/// `AttributeSubject`. The other two are the video's in front, which keeps a chain of its own until
-/// #933. It is a value of its own because the window remembers it between launches (#200), which
+/// `AttributeSubject`. The other two are the video's in front, for its files
+/// that do not follow the Logbook (#933). It is a value of its own because the window remembers it between launches (#200), which
 /// needs a form that survives a relaunch.
 public enum AttributeMappingScope: Hashable, Sendable {
     /// The mapping in Settings: every session and every video that does not set its own.
@@ -146,15 +146,17 @@ public struct AttributeWindowPlace: Hashable, Sendable {
         case sessionMoved(from: String, to: String?)
         case videoClosed
         case fileGone
+        /// What the video, or the file of it, mapped is mapped in the Logbook now (#933).
+        case followsLogbook
         /// A car or a session was chosen, and which one is not known.
         case unknown
     }
 
     /// `carOfSession` gives the car a session of the Logbook names, `nil` when the session is gone;
-    /// `inputs` are the data files of the video in front, `nil` with none open.
+    /// `video` is what of the video in front is mapped in the video, `nil` with none open.
     public init(
         subject stored: AttributeSubject?, scope storedScope: AttributeMappingScope?,
-        carOfSession: (UUID) -> String?, isKnownCar: (String) -> Bool, inputs: [InputID]?
+        carOfSession: (UUID) -> String?, isKnownCar: (String) -> Bool, video: VideoMappingLevels?
     ) {
         switch stored {
         case .session(let id, let last):
@@ -170,11 +172,16 @@ public struct AttributeWindowPlace: Hashable, Sendable {
             switch storedScope {
             case .car: Self.lossOfCar(stored, now: subject)
             case .session: stored?.sessionID == nil ? .unknown : subject?.sessionID == nil ? .sessionGone : nil
-            case .project: inputs == nil ? .videoClosed : nil
-            case .input(let id): inputs.map { $0.contains(id) ? nil : .fileGone } ?? .videoClosed
+            case .project: video.map { $0.hasVideoLevel ? nil : .followsLogbook } ?? .videoClosed
+            case .input(let id): video.map { Self.lossOfFile(id, in: $0) } ?? .videoClosed
             case .global, nil: nil
             }
         scope = loss == nil ? storedScope ?? .global : nil
+    }
+
+    private static func lossOfFile(_ id: InputID, in video: VideoMappingLevels) -> Loss? {
+        if video.files.contains(id) { return nil }
+        return video.followers[id] == nil ? .fileGone : .followsLogbook
     }
 
     private static func lossOfCar(_ stored: AttributeSubject?, now subject: AttributeSubject?) -> Loss? {

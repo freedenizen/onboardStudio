@@ -30,3 +30,25 @@ struct LogbookLapReading: Hashable, Sendable {
         hasher.combine(mapping.readingKey)
     }
 }
+
+extension ProjectCompiler.LoadedProject {
+    /// The sessions of the Logbook this video draws a lap of through their attribute mapping, each with the
+    /// key of the one it was read with. When another is in force the video is to be compiled again, which
+    /// reads the lap again (#933).
+    public var logbookLapKeys: [UUID: String] {
+        let readings = Array(coachingReadings.values) + Array(personalBestReadings.values)
+        return Dictionary(readings.map { ($0.entryID, $0.mapping.readingKey) }) { first, _ in first }
+    }
+
+    /// The sessions a lap set against `id` is drawn from, which would be read another way if that file followed
+    /// the Logbook's mapping: it is read with none now. `inForce` gives the mappings a session might have then.
+    ///
+    /// Not a session whose laps are its circuit's line's (#981): a video does not find them with any mapping.
+    public func lapsReadAnew(ifFollows id: InputID, inForce: (UUID) -> [AttributeMappingTable]) -> Set<UUID> {
+        guard let settings = project.input(id)?.dataSettings, settings.logbookMapping == nil else { return [] }
+        let reference = coaching[id] == nil ? nil : coachingHolders[id]
+        let sessions = Set([personalBestHolders[id], reference].compactMap(\.self))
+        let none = AttributeMappingTable().readingKey
+        return sessions.filter { inForce($0).contains { $0.readingKey != none } }
+    }
+}

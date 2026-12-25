@@ -14,8 +14,8 @@ import TelemetryKit
 /// business, with a filter field beside it. The window remembers its scope, its view and its
 /// toggles between launches.
 ///
-/// The levels are the Logbook's — all sessions, a car, a session (#932) — and, while a video is open,
-/// the video's own, which are a chain apart until #933.
+/// The levels are the Logbook's — all sessions, a car, a session (#932) — which a video follows, and those
+/// of the video in front for the files of it that do not (#933).
 struct AttributeMappingWindow: View {
     /// The scope as last chosen. Stored as text so the window can restore it; read through `place`,
     /// which falls back when what was stored no longer exists.
@@ -54,7 +54,7 @@ struct AttributeMappingWindow: View {
         let candidates = sessionsToRead(place)
         NavigationSplitView {
             AttributeScopeSidebar(
-                place: place, session: subjectSession(of: place), editor: active.editor,
+                place: place, session: subjectSession(of: place), editor: active.editor, levels: levels,
                 selection: Binding(get: { place.scope }, set: { if let new = $0 { choose(new) } })
             )
             .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 300)
@@ -92,6 +92,7 @@ struct AttributeMappingWindow: View {
         .focusedSceneValue(\.attributeFilterFocus, FocusFilterAction { filterFocused = true })
         .focusedSceneValue(\.attributeRow, focusedRow(place, mappings))
         .background(undoTag(place))
+        .asksWhichMapping(of: active.editor, inWindow: true)
         .task(id: AttributeSampleRequest(candidates, mappings: mappings)) {
             await sample.read(candidates, model: model)
         }
@@ -115,7 +116,7 @@ struct AttributeMappingWindow: View {
     @ViewBuilder
     private func content(_ place: AttributeWindowPlace, _ mappings: LogbookMappings) -> some View {
         if let loss = place.loss {
-            AttributeLevelGone(loss: loss)
+            AttributeLevelGone(loss: loss, showSession: loss == .followsLogbook ? sessionToShow : nil)
         } else {
             view(place, mappings)
         }
@@ -189,17 +190,31 @@ struct AttributeMappingWindow: View {
                 !model.hasLoaded || model.cars.contains { Garage.same($0.name, name) }
                     || model.entries.contains { Garage.same($0.car, name) }
             },
-            inputs: active.editor?.project.dataInputs.map(\.id))
+            video: active.editor.map(\.mappingLevels))
+    }
+
+    private var levels: VideoMappingLevels { active.editor?.mappingLevels ?? VideoMappingLevels() }
+
+    /// To where the file last on show is mapped now, or the video's first.
+    private var sessionToShow: (() -> Void)? {
+        guard let editor = active.editor else { return nil }
+        let stored = AttributeMappingScope(storageValue: storedScope)?.inputID
+        guard let id = stored ?? editor.project.dataInputs.first(where: { levels.followers[$0.id] != nil })?.id,
+            let subject = editor.mappingSession(of: id).map(AttributeSubject.init)
+        else { return nil }
+        return {
+            router.request = .init(subject: subject, scope: subject.openingScope, tab: storedTab)
+        }
     }
 
     private func subjectSession(of place: AttributeWindowPlace) -> LogbookEntry? {
         place.subject?.sessionID.flatMap { id in model.entries.first { $0.id == id } }
     }
 
-    /// Whether the file in view is the video's: at its own levels, and for all sessions while a video is
-    /// open and the window is about nothing in the Logbook.
+    /// Whether the file in view is the video's: at its own levels, and for all sessions while the window is
+    /// about nothing in the Logbook and the video has a file that does not follow it.
     private func readsVideo(_ place: AttributeWindowPlace) -> Bool {
-        place.scope?.isVideos == true || (place.subject == nil && active.editor != nil)
+        place.scope?.isVideos == true || (place.subject == nil && !levels.files.isEmpty)
     }
 
     private func sessionsToRead(_ place: AttributeWindowPlace) -> [LogbookEntry] {
@@ -215,7 +230,7 @@ struct AttributeMappingWindow: View {
     /// The video's data file in view: the one chosen, or the first at the wider levels.
     private func videoInput(_ place: AttributeWindowPlace) -> Input? {
         guard let project = active.editor?.project else { return nil }
-        return place.scope?.inputID.flatMap { project.input($0) } ?? project.dataInputs.first
+        return (place.scope?.inputID ?? levels.files.first).flatMap { project.input($0) }
     }
 
     private func videoSession(_ place: AttributeWindowPlace) -> TelemetrySession? {
@@ -276,16 +291,27 @@ extension AttributeMappingWindow {
             case .unreadable: table.problem = .unreadable(name)
             case .none, .ready: break
             }
+            // What the gauges of the video in front wait for is mapped here when its file follows (#933).
+            let follower = active.editor?.follower(of: place.subject, at: place.scope ?? .global)
+            if let follower { table.waiting = waiting(for: follower) }
             return table
         }
         guard let editor = active.editor else { return table }
         table.columns = editor.attributeColumns(for: videoInput(place)?.id)
         table.notice = videoSession(place).flatMap(UnnamedChannels.notice(for:))
-        let mappable = Set(ChannelRole.mappableAttributes.map(\.identifier))
-        table.waiting = editor.channelsWaitingForData(input: place.scope?.inputID).reduce(into: [:]) {
-            if mappable.contains($1.identifier) { $0[$1.identifier] = $1 }
+        table.waiting = waiting(for: place.scope?.inputID)
+        if let id = place.scope?.inputID, editor.mapping.offered[id] != nil {
+            table.followLogbook = { typing.settle { editor.offerToFollowMapping(id, inWindow: true) } }
         }
         return table
+    }
+
+    /// The attributes that gauges of the video in front need and have no data for (#755).
+    private func waiting(for input: InputID?) -> [String: WaitingChannel] {
+        let mappable = Set(ChannelRole.mappableAttributes.map(\.identifier))
+        return (active.editor?.channelsWaitingForData(input: input) ?? []).reduce(into: [:]) {
+            if mappable.contains($1.identifier) { $0[$1.identifier] = $1 }
+        }
     }
 
     private func chain(_ place: AttributeWindowPlace, _ mappings: LogbookMappings) -> AttributeMappingChain {
@@ -295,10 +321,13 @@ extension AttributeMappingWindow {
                 editing: scope, session: subjectSession(of: place)?.ownMapping ?? AttributeMappingTable(),
                 car: place.subject?.car ?? "")
         }
+        let settings = videoSettings(place)
+        // The mapping of a session this Logbook does not have, as the video keeps it: there is no level above.
+        if let copy = settings?.logbookMapping { return AttributeMappingChain(own: copy) }
         return AttributeMappingResolver(
             global: model.allSessionsMapping,
             project: active.editor?.project.settings.attributeMappings ?? AttributeMappingTable(),
-            input: videoSettings(place)?.attributeMappings ?? AttributeMappingTable()
+            input: settings?.attributeMappings ?? AttributeMappingTable()
         ).chain(editing: scope)
     }
 
@@ -313,23 +342,30 @@ extension AttributeMappingWindow {
         switch place.scope {
         case .global:
             sentences.append(
-                "Every session and every video follows this, unless a car, a session or a video sets its own.")
+                "Every session, and every video made from one, follows this, unless a car or a session "
+                    + "sets its own.")
+            if levels.hasVideoLevel { sentences.append("So does this video, unless it sets its own.") }
         case .car:
-            sentences.append("Every session in this car follows this, unless it sets its own.")
-            // #933: videos take the Logbook's mapping from then on, and this goes.
-            sentences.append("Videos do not follow it yet.")
+            sentences.append(
+                "Every session in this car, and every video that follows one, follows this, unless a "
+                    + "session sets its own.")
         case .session:
-            sentences.append("This session only, when it is the exception.")
-            // #933, as above; #936 is what reads a session's other loggers.
-            sentences.append("Videos do not follow it yet.")
+            sentences.append("This session only, and the videos that follow it, when it is the exception.")
+            // #936 is what reads a session's other loggers.
             if subjectSession(of: place)?.furtherFiles.isEmpty == false {
                 sentences.append("Its other loggers’ files are not read with it.")
             }
         case .project:
-            sentences.append("This video only; its files and objects can still differ.")
-            // #933: until then a video follows all sessions and nothing nearer.
-            sentences.append("What a car or a session sets does not reach it yet.")
-        case .input: return "This file only, when it is the exception."
+            sentences.append(
+                "The files of this video that do not follow the Logbook; a file and an object can still "
+                    + "differ.")
+            if levels.files.isEmpty { return "No file of this video reads this: they all follow the Logbook." }
+        case .input:
+            guard let settings = videoSettings(place), settings.logbookMapping != nil else {
+                return "This file only, when it is the exception."
+            }
+            return (settings.mappingDetached ? MappingWording.keepsCopy : MappingWording.keepsSessionsCopy)
+                + " You change it here."
         case nil: return ""
         }
         if readsVideo(place) {
@@ -364,7 +400,11 @@ extension AttributeMappingWindow {
             }
         case .video(_, let id?):
             guard var new = videoSettings(place) else { return }
-            new.attributeMappings[role.identifier] = mapping
+            if new.logbookMapping == nil {
+                new.attributeMappings[role.identifier] = mapping
+            } else {
+                new.logbookMapping?[role.identifier] = mapping
+            }
             active.editor?.updateInput(id, name: LogbookEditName.changingMapping) { $0.kind = .data(new) }
         case .logbook(let place):
             model.changeMappings([LogbookMappingEdit(at: place, rows: [role.identifier: mapping])])
@@ -440,40 +480,5 @@ extension AttributeMappingWindow {
                 return isVideos ? ActiveEditor.shared.editor?.undoManager : LogbookModel.shared.mappingUndo.manager
             },
             found: { typing.window = $0 })
-    }
-}
-
-extension AttributeMappingWindow {
-    static let windowID = "attributes"
-
-    /// Opens the window on a session of the Logbook: on its car's mapping, since a logger's wiring
-    /// belongs to the car, and on its own when it names none (#932).
-    static func open(_ openWindow: OpenWindowAction, entry: LogbookEntry, tab: Tab = .attributes) {
-        let subject = AttributeSubject(entry)
-        open(openWindow, subject: subject, scope: subject.openingScope, tab: tab)
-    }
-
-    static func open(_ openWindow: OpenWindowAction, car: String) {
-        open(openWindow, subject: .car(car), scope: .car)
-    }
-
-    /// Opens the window on `scope` and `tab`. The scope is the selected data input's when there is
-    /// one, because that is the file the user was looking at when they asked. With no `subject` the
-    /// window stays on the session or the car it was last opened on.
-    static func open(
-        _ openWindow: OpenWindowAction, subject: AttributeSubject? = nil, scope: AttributeMappingScope? = nil,
-        tab: Tab = .attributes,
-        focusesWaiting: Bool = false
-    ) {
-        AttributeWindowRouter.shared.request = AttributeWindowRouter.Request(
-            subject: subject, scope: scope, tab: tab, focusesWaiting: focusesWaiting)
-        openWindow(id: windowID)
-    }
-
-    /// The scope to open on from an editor: its selected data input, or the project.
-    static func scope(for editor: EditorModel?) -> AttributeMappingScope? {
-        guard let editor else { return nil }
-        if let input = editor.selectedInput, input.kind.isData { return .input(input.id) }
-        return .project
     }
 }

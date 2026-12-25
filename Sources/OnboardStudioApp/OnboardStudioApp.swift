@@ -321,13 +321,12 @@ struct EditorCommands: Commands {
             // and in the Finder's sense unrelated. Opens on the selected data file (#200). With a session
             // chosen in the Logbook, in front, the key is Session ▸ Map Attributes…'s (#932).
             Button("Map Attributes…") {
-                AttributeMappingWindow.open(openWindow, scope: AttributeMappingWindow.scope(for: editor))
+                AttributeMappingWindow.open(openWindow, for: editor)
             }
             .keyboardShortcut("a", modifiers: [.command, .option], when: logbook?.session == nil)
             Group {
                 Button("Show Import Report…") {
-                    AttributeMappingWindow.open(
-                        openWindow, scope: AttributeMappingWindow.scope(for: editor), tab: .report)
+                    AttributeMappingWindow.open(openWindow, for: editor, tab: .report)
                 }
                 .disabled(editor?.project.dataInputs.isEmpty != false)
                 Button("Export Video…") { editor?.showExport = true }.keyboardShortcut(

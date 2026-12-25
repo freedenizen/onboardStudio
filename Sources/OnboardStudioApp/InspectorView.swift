@@ -140,7 +140,7 @@ struct ObjectInspector: View {
             }
         }
         if let reading = editor.offScale(object) {
-            OffScaleNotice(object: object, reading: reading)
+            OffScaleNotice(editor: editor, object: object, reading: reading)
         }
         Section {
             NumberField("X", value: percent(\.x)).accessibilityIdentifier("object.x")

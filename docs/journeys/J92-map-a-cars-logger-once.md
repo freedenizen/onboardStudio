@@ -21,8 +21,8 @@ video, or in Settings for everything at once.*
 8. Rename the car in the Logbook with the window open: it stays on the car, under its new name. Take the session
    out, or give it another car, while its mapping is on show: the window says so and shows no rows until a level is
    chosen.
-9. What is set for a car or a session does not reach videos yet; what is set for all sessions does. The foot of the
-   window says which.
+9. What is set for a car or a session reaches the videos made from its sessions as well:
+   [J93](J93-a-video-takes-its-sessions-mapping.md).
 
 Tests: `LogbookAttributesUITests`, `LogbookMenuUITests.testMapAttributesBelongsToTheSessionInTheLogbook`. Moving to all
 sessions writes Settings, so it is not driven on screen: `AttributeMappingChainTests`. Model: `AttributeWindowPlaceTests`,

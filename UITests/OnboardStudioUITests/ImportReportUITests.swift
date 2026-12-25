@@ -9,11 +9,10 @@ final class ImportReportUITests: OnboardStudioUITestCase {
         testing("Add Fixture Data (Noisy CAN)")
         XCTAssertTrue(
             sidebarInput("racechrono-v3-noisy").waitForExistence(timeout: Self.timeout), "Data not listed")
-        sidebarInput("racechrono-v3-noisy").click()
+        selectFollowingData("racechrono-v3-noisy")
         // One way in from the inspector (#215); the report itself is the menu command's to open.
         menu("Video", "Show Import Report…")
         expectAttributeWindow()
-        chooseScope("racechrono-v3-noisy")
     }
 
     /// The tab strip is a segmented control, whose segments are radio buttons rather than the
@@ -72,8 +71,8 @@ final class ImportReportUITests: OnboardStudioUITestCase {
         choosePopUpItem("bar", in: shows)
 
         let row = app.staticTexts["attribute.brakePressureFront"]
-        XCTAssertTrue(
-            text(of: row).contains("kPa → bar"), "The row does not report the conversion: \(text(of: row))")
+        // At the session's level the row is drawn again once the Logbook has it.
+        expect(row, toContain: "kPa → bar")
     }
 
     /// A channel the file names itself is a source to map to, never a row of its own (#191).
@@ -126,7 +125,7 @@ final class ImportReportUITests: OnboardStudioUITestCase {
     func testTheDataInspectorHasOneWayToTheAttributes() throws {
         launch()
         testing("Add Fixture Data (Noisy CAN)")
-        sidebarInput("racechrono-v3-noisy").click()
+        selectFollowingData("racechrono-v3-noisy")
         let open = app.buttons["attributes.open"]
         XCTAssertTrue(open.waitForExistence(timeout: Self.timeout), "No way to the attribute window")
         XCTAssertTrue(

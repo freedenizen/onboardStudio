@@ -148,7 +148,8 @@ resolves to the old values.
   then the one in Settings, whatever the Logbook had for the session or its car. No data file of a project
   at schema 19 or earlier follows: each has `logbookMapping` taken away, should there be one, and keeps
   the chain it had. A `logbookEntryID`, which such a file may well have, does not say that it follows, so
-  a mapping given to its car later never reaches it.
+  a mapping given to its car later never reaches it. A build before this one does not open a project at
+  schema 20, so it cannot draw one without the copy, nor save it with the copy left behind.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and
@@ -377,6 +378,7 @@ Data input settings (all optional):
 | `trackEdges` | The circuit's measured edges as the project copied them (#918), for a track map drawn as a road (`showRoad`): `{ "left": [ … ], "right": [ … ], … }`, the same `edges` as in the circuit's `.onboardtrack` ([tracks-and-sectors.md](tracks-and-sectors.md)). Copied when a data file is added at a circuit that has them (not a camera's own telemetry, which takes nothing of its circuit when it is added and is offered them), when another circuit or configuration is chosen, from an imported track definition that has edges, and by **Use the Circuit's Edges**. An import without edges, or choosing the circuit the file is at, leaves the copy as it is. Not drawn while the file is timed in runs (`runFinishLine`); never read from the track library when a project is opened or rendered, so the project draws the same road on another Mac and in `onboard render`. When the library's are at other places, or are sure of other stretches, the inspector offers them. Absent is none, and damaged edges are read as none: the map then draws its line. Schema 18 leaves it out of every project saved before |
 | `configuration` | Which of the circuit's configurations the file drove (#549): `"Club Course"`. Absent for the circuit's usual layout, which is every file added before configurations existed. It says which of the circuit's `.onboardtrack` definitions belong to the file — saved under `<circuitID>|<configuration>` beside the circuit's own, which also gain a `configuration` field — and is set when a file is added (matched from where its turns are, against each configuration's `turnNames`) or by the driver. Changing it is an edit, so never applied on open |
 | `logbookMapping` | an attribute mapping table (optional, #933): the file's copy of the Logbook's mapping for the session in `logbookEntryID`, and all the input is read with. See [Following the Logbook](#following-the-logbook). Absent for an input with a chain of its own, which is every one in a project saved before schema 20 |
+| `mappingDetached` | `true` when the file was relinked to another than its session's (#933): its `logbookMapping` is still all it is read with, but is the video's own, which the Logbook's does not replace. It says nothing else: the `logbookEntryID` stays, and the data's place in the video and all else that asks for the session go by that, as for any relinked file. Absent or `false`, a file with a `logbookMapping` follows. There is no schema step for it: a file without it means what it meant, and no released build opens schema 20 without knowing it |
 
 Video input settings (all optional; older files decode as neutral):
 
@@ -438,8 +440,15 @@ a video of two sessions in two cars reads each through its own car's.
   its own reads it with no mapping, as before. The command line has no Settings of the app's, so there the
   level for all sessions is missing from another session's lap, though not from the input's own data.
 
-This version reads and draws a `logbookMapping` and never writes one: the editor does not make an input follow
-the Logbook's mapping yet, nor refresh the copy.
+The editor writes a `logbookMapping` for a data file that New Video brings from a session and for one added by hand
+that is a session's own file, in both cases only while the project's own `settings.attributeMappings` is empty, and when the driver chooses **Follow the Logbook's Mapping…**, which also empties the
+input's own `attributeMappings`. It replaces the copy when the mapping in force for the session is another one: as it
+opens the project, before the file is read, and while it is open when the session's, its car's or all sessions'
+mapping changes, or the session is given another car. It marks the document edited only when a copy changed. An input
+relinked to a file with other bytes keeps its `logbookMapping` and gets `mappingDetached`: the copy, still all it is
+read with, is not replaced any more and is edited in the video. When the
+Logbook does not have the session, or its cars cannot be read, the copy stays, and in the first case it is edited in
+the video, in the Attributes window. The command line never changes it.
 
 Containers macOS cannot open (MTS/M2TS, MKV, some AVI) are converted with `ffmpeg` if it is
 installed (`brew install ffmpeg`, or set `ONBOARD_FFMPEG`); the converted copy lives in

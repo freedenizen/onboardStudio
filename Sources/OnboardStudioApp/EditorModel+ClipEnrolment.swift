@@ -13,6 +13,7 @@ extension EditorModel {
         applyPendingTrackDefinition()
         applyPendingDetails()
         enterPendingInLogbook()
+        lookForMappingOffers()
         askForClips()
     }
 

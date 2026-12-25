@@ -138,6 +138,12 @@ extension Logbook {
     public func mappings(allSessions: AttributeMappingTable = .inSettings()) -> LogbookMappings {
         LogbookMappings(allSessions: allSessions, cars: cars())
     }
+
+    /// The same for a copy a video is to keep (#933): `nil` while the garage cannot be read, since what the
+    /// cars say is not known then, and a copy without them would be another mapping.
+    public func mappingsIfReadable(allSessions: AttributeMappingTable = .inSettings()) -> LogbookMappings? {
+        carsIfReadable().map { LogbookMappings(allSessions: allSessions, cars: $0) }
+    }
 }
 
 // MARK: - A session's

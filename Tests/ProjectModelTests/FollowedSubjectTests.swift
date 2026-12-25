@@ -42,7 +42,7 @@ struct FollowedSubjectTests {
         var car: String? {
             let place = AttributeWindowPlace(
                 subject: followed.subject, scope: .car, carOfSession: { self.logbook.entry(id: $0)?.car },
-                isKnownCar: { Garage.car(named: $0, in: self.logbook.cars()) != nil }, inputs: nil)
+                isKnownCar: { Garage.car(named: $0, in: self.logbook.cars()) != nil }, video: nil)
             guard case .logbook(.car(let name)) = place.level(inVideo: nil) else { return nil }
             return name
         }
@@ -175,7 +175,7 @@ struct FollowedSubjectTests {
         func place(_ scope: AttributeMappingScope, _ subject: AttributeSubject?, car: String?) -> AttributeWindowPlace {
             AttributeWindowPlace(
                 subject: subject, scope: scope, carOfSession: { _ in car },
-                isKnownCar: { ["Red", "Blue"].contains($0) }, inputs: nil)
+                isKnownCar: { ["Red", "Blue"].contains($0) }, video: nil)
         }
         var followed = FollowedSubject()
         followed.choose(.session(id, car: "Red"))

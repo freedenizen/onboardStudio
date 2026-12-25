@@ -5,17 +5,17 @@ import XCTest
 /// #111, #89 and #192: telling the app where an attribute comes from and what it is read and
 /// shown in, from the window that does it.
 final class AttributeMappingUITests: OnboardStudioUITestCase {
-    /// Opens the attribute window on the data input that was added, which is the scope every one
-    /// of these tests works in.
+    /// Opens the attribute window on the data input that was added: on its session, which names no car,
+    /// and that is the scope every one of these tests works in (#933).
     @MainActor
     func openWindowOnTheFixtureInput(_ label: String = "racerender-basic") {
-        sidebarInput(label).click()
+        selectFollowingData(label)
         let open = app.buttons["attributes.open"]
         XCTAssertTrue(open.waitForExistence(timeout: Self.timeout), "No way to open the attribute window")
         reveal(open)
         open.click()
         expectAttributeWindow()
-        chooseScope(label)
+        expect(app.staticTexts["attributes.explanation"], toContain: "This session only")
     }
 
     @MainActor
@@ -69,7 +69,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         // The global mapping is still editable: a column can be typed even for a file that is
         // not open, which is what a mapping meant to apply to every later import needs.
         XCTAssertTrue(app.textFields["attribute.speed.source"].waitForExistence(timeout: Self.timeout))
-        chooseScope("This Video")
+        chooseScope("This Session")
         XCTAssertTrue(app.popUpButtons["attribute.speed.sourceUnit"].waitForExistence(timeout: Self.timeout))
     }
 
@@ -188,16 +188,16 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
             text(of: app.staticTexts["attribute.speed"]).contains("nonsense"), "The abandoned column was mapped")
     }
 
-    /// #200: Video ▸ Map Attributes… (⌥⌘A) opens the window on the data file that is selected,
-    /// which is the file the user was looking at when they asked.
+    /// #200, #933: Video ▸ Map Attributes… (⌥⌘A) opens the window on the session the selected data file
+    /// is, which is the file the user was looking at when they asked.
     @MainActor
-    func testTheShortcutOpensTheWindowOnTheSelectedFile() throws {
+    func testTheShortcutOpensTheWindowOnTheSelectedFilesSession() throws {
         launch()
         addFixtureData()
-        sidebarInput("racerender-basic").click()
+        selectFollowingData()
         app.typeKey("a", modifierFlags: [.command, .option])
         expectAttributeWindow()
-        expect(app.staticTexts["attributes.explanation"], toContain: "This file only")
+        expect(app.staticTexts["attributes.explanation"], toContain: "This session only")
     }
 
     /// #755 (J61, J13): a project from a RaceChrono archive, whose engine channels have only the
@@ -290,7 +290,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         launch()
         testing("More Fixtures", "Add Fixture Data (RaceChrono Archive)")
         XCTAssertTrue(sidebarInput("session").waitForExistence(timeout: Self.timeout), "Archive not listed")
-        sidebarInput("session").click()
+        selectFollowingData("session")
         app.typeKey("a", modifierFlags: [.command, .option])
         expectAttributeWindow()
         let notice = app.descendants(matching: .any).matching(identifier: "attributes.window.unnamed").firstMatch
@@ -337,7 +337,7 @@ extension AttributeMappingUITests {
         let shortStepMinimum = minimumHeight(of: window, restoringTo: size)
         // Lined up, by a hundredth of a second in the file's inspector, so the next step is past
         // lining up.
-        sidebarInput("session").click()
+        selectFollowingData("session")
         let offset = app.textFields["sync.offset"]
         XCTAssertTrue(offset.waitForExistence(timeout: Self.timeout), "No offset in the file's inspector")
         reveal(offset)

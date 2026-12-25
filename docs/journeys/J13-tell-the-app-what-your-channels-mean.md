@@ -3,11 +3,12 @@
 logger names its channels differently.*
 
 1. Add a data file, select it and choose **Video ▸ Map Attributes…** (⌥⌘A) or **Map
-   Attributes…** in its inspector. The window opens on that file and lists one row per
+   Attributes…** in its inspector. The file is a session of the Logbook by then, so the window opens
+   on its car, or on the session when it names none (#933), and lists one row per
    attribute, not per column, so nothing in it depends on which logger wrote the file.
-2. The sidebar chooses the level: **This Video** or one of its data files, under
-   the video's name, or **All Sessions**, which every video follows too. The levels of the Logbook, a car
-   and a session, are [J92](J92-map-a-cars-logger-once.md).
+2. The sidebar chooses the level: **This Session**, **This Car** or **All Sessions**
+   ([J92](J92-map-a-cars-logger-once.md)). A video whose file does not follow the Logbook has **This
+   Video** and the file under its name as well ([J93](J93-a-video-takes-its-sessions-mapping.md)).
 3. A row nobody has touched still says which column feeds it — the placeholder reads
    `Automatic (speed)` — so it is clear what the importer matched.
 4. Point **Brake pressure (front)** at the `brake_pressure_front` column by typing into *From*,
@@ -41,7 +42,7 @@ logger names its channels differently.*
 Tests: `AttributeMappingUITests` (mapping units, hiding unsupplied attributes, the scope sidebar,
 the resolved source, `testTabWalksTheTableInReadingOrder`,
 `testFilterAndReturnMapAnAttributeWithoutTheMouse`, `testEscapeAbandonsATypedColumn`,
-`testTheShortcutOpensTheWindowOnTheSelectedFile`,
+`testTheShortcutOpensTheWindowOnTheSelectedFilesSession`,
 `testTheNextStepLeadsToTheAttributesTheGaugesWaitFor`, `testTheListOpensWithItsFirstRowInView`),
 `ImportReportUITests.testAPressureAttributeIsMappedToAColumnAndShownInBar`,
 `testASourceChannelIsNotListedAsAnAttribute`. Model: `AttributeMappingTests`,

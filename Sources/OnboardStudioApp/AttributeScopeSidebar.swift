@@ -2,12 +2,14 @@ import ProjectModel
 import SwiftUI
 
 /// The levels of the Attributes window (#200, #932): the Logbook's — all sessions, a car, a session —
-/// and, while a video is open, the video's own under its name.
+/// and, under the name of the video in front, those the video has of its own (#933).
 struct AttributeScopeSidebar: View {
     let place: AttributeWindowPlace
     /// The session the window was opened on, when it was.
     let session: LogbookEntry?
     let editor: EditorModel?
+    /// What of the video in front is mapped in the video.
+    let levels: VideoMappingLevels
     @Binding var selection: AttributeMappingScope?
 
     var body: some View {
@@ -15,7 +17,7 @@ struct AttributeScopeSidebar: View {
             Section("Applies to") {
                 Label("All Sessions", systemImage: "globe")
                     .tag(AttributeMappingScope.global)
-                    .help("Every session, and every video that does not set its own; kept in Settings")
+                    .help("Every session and the videos made from them; kept in Settings")
                     .accessibilityIdentifier("attributes.scope.global")
                 if let subject = place.subject {
                     row(
@@ -40,16 +42,24 @@ struct AttributeScopeSidebar: View {
                     .tag(AttributeMappingScope.session)
                 }
             }
-            if let editor {
+            if let editor, levels.hasVideoLevel || !levels.files.isEmpty {
                 Section(editor.exportBaseName) {
-                    Label("This Video", systemImage: "film")
-                        .tag(AttributeMappingScope.project)
-                        .help("Where this video differs from all sessions")
-                        .accessibilityIdentifier("attributes.scope.project")
-                    ForEach(editor.project.dataInputs, id: \.id) { input in
+                    if levels.hasVideoLevel {
+                        Label("This Video", systemImage: "film")
+                            .tag(AttributeMappingScope.project)
+                            .help(
+                                "Where the files of this video that do not follow the Logbook differ from all sessions"
+                            )
+                            .accessibilityIdentifier("attributes.scope.project")
+                    }
+                    ForEach(levels.files.compactMap(editor.project.input), id: \.id) { input in
                         Label(input.label, systemImage: "waveform.path.ecg")
                             .tag(AttributeMappingScope.input(input.id))
-                            .help("Where this file differs from the video, when it is the exception")
+                            .help(
+                                input.dataSettings?.logbookMapping == nil
+                                    ? "Where this file differs from the video, when it is the exception"
+                                    : "The mapping the video keeps for this file, which does not follow the Logbook's"
+                            )
                             .accessibilityIdentifier("attributes.scope.input.\(input.label)")
                     }
                 }
@@ -78,12 +88,19 @@ struct AttributeScopeSidebar: View {
 /// and where to go on. Nothing can be mapped until a level is chosen.
 struct AttributeLevelGone: View {
     let loss: AttributeWindowPlace.Loss
+    /// On to the session a file of the video follows.
+    var showSession: (() -> Void)?
 
     var body: some View {
         ContentUnavailableView {
             Label(title, systemImage: "questionmark.square.dashed")
         } description: {
             Text("\(reason) Choose in the sidebar who the mapping is for.")
+        } actions: {
+            if let showSession {
+                Button("Map Its Session", action: showSession)
+                    .accessibilityIdentifier("attributes.levelGone.session")
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier("attributes.levelGone")
@@ -96,6 +113,7 @@ struct AttributeLevelGone: View {
         case .sessionMoved(_, let car): car == nil ? "No Car Named" : "Session in Another Car"
         case .videoClosed: "Video Closed"
         case .fileGone: "File Not in This Video"
+        case .followsLogbook: "Mapped in the Logbook"
         case .unknown: "Nothing Chosen"
         }
     }
@@ -109,6 +127,7 @@ struct AttributeLevelGone: View {
         case .sessionMoved(let old, nil): "You were mapping \(old). The session names no car now."
         case .videoClosed: "The video you were mapping is not open any more."
         case .fileGone: "The data file you were mapping is not in the video in front."
+        case .followsLogbook: "This video follows the Logbook's mapping of its session."
         case .unknown: "There is no car or session to map."
         }
     }

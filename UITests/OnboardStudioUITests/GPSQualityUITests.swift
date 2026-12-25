@@ -9,10 +9,9 @@ final class GPSQualityUITests: OnboardStudioUITestCase {
         launch()
         // Two positions a second: fine for a lap time, too coarse for a brake point.
         addFixtureData()
-        sidebarInput("racerender-basic").click()
+        selectFollowingData()
         menu("Video", "Show Import Report…")
         expectAttributeWindow()
-        chooseScope("racerender-basic")
         let tab = app.radioButtons["Import"].exists ? app.radioButtons["Import"] : app.buttons["Import"]
         if tab.exists { tab.click() }
 
@@ -62,10 +61,9 @@ final class GPSQualityUITests: OnboardStudioUITestCase {
         // A launch argument's value is read as a property list: quoted, the JSON stays a string.
         launch(extraArguments: ["-gpsThresholds", #""{\"goodRateHertz\":2,\"poorRateHertz\":1}""#])
         addFixtureData()
-        sidebarInput("racerender-basic").click()
+        selectFollowingData()
         menu("Video", "Show Import Report…")
         expectAttributeWindow()
-        chooseScope("racerender-basic")
         let tab = app.radioButtons["Import"].exists ? app.radioButtons["Import"] : app.buttons["Import"]
         if tab.exists { tab.click() }
         let gps = app.descendants(matching: .any).matching(identifier: "gps.quality").firstMatch

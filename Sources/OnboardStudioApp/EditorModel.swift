@@ -179,6 +179,8 @@ final class EditorModel {
     var relinkedThroughLogbook = false
     /// Following the Logbook's line-up (#930): EditorModel+Following.swift.
     var following = FollowingState()
+    /// And its attribute mapping (#933): EditorModel+MappingFollowing.swift.
+    var mapping = MappingFollowingState()
 
     // MARK: - Circuits
 
@@ -335,8 +337,9 @@ final class EditorModel {
             compilePending = true
             return
         }
-        let project = previewProject
-        let location = self.location
+        // A mapping changed in the Logbook has started this over, with the copy of it in the project (#933).
+        if followMappings() { return }
+        let (project, location) = (previewProject, self.location)
         let previous = reusableLoad ?? loaded
         compileReads = firstReads(in: project, after: previous)
         let needsRecompile = lastCompiledProject.map { ProjectCompiler.needsRecompile(from: $0, to: project) } ?? true
@@ -365,7 +368,7 @@ final class EditorModel {
                         errorMessage = nil
                     }
                     // This pass first reads a file just added: what binds to it is part of adding it (#867).
-                    let readsAddedFile = addedDataIsPending
+                    let readsAddedFile = addedDataIsPending || mapping.takesReread()
                     followLogbook()
                     finishAddingFiles()
                     recordProjectInLogbook()
@@ -386,16 +389,22 @@ final class EditorModel {
                 }
             }
             compileReads = nil
-            if compilePending {
-                compilePending = false
-                scheduleCompile()
-            }
+            compileEnded()
         }
     }
 }
 
 // Kept out of the class body, which SwiftLint holds to 250 lines.
 extension EditorModel {
+    private func compileEnded() {
+        markMappingsFollowed()
+        if compilePending {
+            compilePending = false
+            scheduleCompile()
+        }
+        finishMappingCompile()
+    }
+
     /// Called after every compile: applies a pending timestamp sync when the clocks allow it.
     func applyPendingAutoSync() {
         guard let id = pendingAutoSync, sessions[id] != nil else { return }

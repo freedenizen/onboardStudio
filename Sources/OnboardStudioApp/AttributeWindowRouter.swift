@@ -44,14 +44,20 @@ struct OpenAttributeWindowButton: View {
     let focusesWaiting: Bool
     /// A session of the Logbook, to open on its car's mapping or its own instead of `scope`.
     var entry: LogbookEntry?
+    /// A video, to open where the attributes of `input` are mapped, or of the file selected in it (#933).
+    var video: EditorModel?
+    var input: InputID?
     @Environment(\.openWindow) private var openWindow
 
     init(
         _ title: String = "Map Attributes…", identifier: String = "attributes.open",
         scope: AttributeMappingScope? = nil, tab: AttributeMappingWindow.Tab = .attributes,
-        focusesWaiting: Bool = false, entry: LogbookEntry? = nil
+        focusesWaiting: Bool = false, entry: LogbookEntry? = nil,
+        video: EditorModel? = nil, input: InputID? = nil
     ) {
         self.entry = entry
+        self.video = video
+        self.input = input
         self.title = title
         self.identifier = identifier
         self.scope = scope
@@ -63,6 +69,9 @@ struct OpenAttributeWindowButton: View {
         Button(title) {
             if let entry {
                 AttributeMappingWindow.open(openWindow, entry: entry, tab: tab)
+            } else if let video {
+                AttributeMappingWindow.open(
+                    openWindow, for: video, input: input, tab: tab, focusesWaiting: focusesWaiting)
             } else {
                 AttributeMappingWindow.open(openWindow, scope: scope, tab: tab, focusesWaiting: focusesWaiting)
             }

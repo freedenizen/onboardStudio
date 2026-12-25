@@ -13,10 +13,7 @@ struct DataInputAttributesSection: View {
     @AppStorage(Preferences.attributeMappings.key) private var globalMappings = Preferences.attributeMappings.unset
 
     private var mappings: AttributeMappingResolver {
-        AttributeMappingResolver(
-            global: AttributeMappingTable(json: globalMappings),
-            project: editor.project.settings.attributeMappings,
-            input: settings.attributeMappings)
+        editor.project.mappingResolver(for: settings, allSessions: AttributeMappingTable(json: globalMappings))
     }
 
     /// Attributes some level has an opinion about, which is what there is to summarise. A file
@@ -54,7 +51,8 @@ struct DataInputAttributesSection: View {
             if hasColumnSettings {
                 columnSettingsNotice
             }
-            OpenAttributeWindowButton(scope: .input(input.id))
+            following
+            OpenAttributeWindowButton(video: editor, input: input.id)
         } header: {
             Text("Attributes")
         } footer: {
@@ -63,6 +61,24 @@ struct DataInputAttributesSection: View {
                     + "objects show it in. The window's Import tab (⌘2) says what became of every column."
             )
             .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Whose mapping it is, for a file that follows the Logbook's (#933), or the offer to.
+    @ViewBuilder private var following: some View {
+        if settings.logbookMapping != nil {
+            Text(
+                editor.mappingSession(of: input.id).map { "Follows the Logbook's mapping: \($0.nameAndTime)." }
+                    ?? (settings.mappingDetached ? MappingWording.keepsCopy : MappingWording.keepsSessionsCopy)
+            )
+            .font(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("attributes.followsLogbook")
+        }
+        if editor.mapping.offered[input.id] != nil {
+            Button("Follow the Logbook's Mapping…") { editor.offerToFollowMapping(input.id) }
+                .help("Read and show this file as the Logbook does its session, from now on")
+                .accessibilityIdentifier("attributes.followLogbook")
         }
     }
 
