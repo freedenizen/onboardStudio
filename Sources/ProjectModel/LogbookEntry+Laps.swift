@@ -165,7 +165,8 @@ extension LogbookEntry {
 
     /// How to read its file again: with the importer that read it first, and in runs between its
     /// lines when it is timed in runs, so a reference, a personal best or a re-reading of its laps
-    /// sees the same laps the logbook lists.
+    /// sees the same laps the logbook lists. For the same reason laps timed by a line are timed by the
+    /// one noted with them, wherever the circuit's is now, and split into the sectors noted (#934).
     ///
     /// `mapping` is what each attribute is read from: the one in force for the session
     /// (`LogbookMappings.inForce(for:)`), unless the caller wants the file as it is and says so with
@@ -173,8 +174,9 @@ extension LogbookEntry {
     public func readingSettings(mapping: AttributeMappingTable) -> DataInputSettings {
         var settings = DataInputSettings()
         settings.importerID = file.importerID
-        settings.lapLine = runLines?.start
+        settings.lapLine = runLines?.start ?? lapTiming?.line
         settings.runFinishLine = runLines?.finish
+        if !isRuns, let sectors = lapTiming?.sectors { settings.sectors = sectors }
         settings.measuresPerformance = measuresPerformance
         settings.attributeMappings = mapping
         return settings

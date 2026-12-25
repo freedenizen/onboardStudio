@@ -124,7 +124,8 @@ Start        +7339.870600 +2372.308780 +7339.871030 +2372.314290 ¬  Start / Fin
 ```
 
 `Start`, `Split` (a sector boundary) or `Finish` (the end of a point-to-point run), then two gate
-endpoints, then the label after a `¬`. **Longitude comes first, then latitude** — the opposite
+endpoints, then the label after a `¬`. A file with a `Start` and no lap number is timed by that gate, in a video and in
+the Logbook (#934). **Longitude comes first, then latitude** — the opposite
 order to `[data]`, whose `[column names]` reads `lat long`. Settled against two real VBVDHD2 logs:
 the session sits at 39.537 N, 122.332 W, and 7339.87 minutes is 122.331°, which can only be the
 longitude. Descriptions of the format elsewhere say "lat/long pairs" and are wrong. Both are in

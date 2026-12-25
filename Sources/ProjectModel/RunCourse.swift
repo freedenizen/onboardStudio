@@ -154,6 +154,8 @@ extension LogbookEntry {
     public mutating func readRuns(_ lines: RunLines?, of session: TelemetrySession, among entries: [LogbookEntry]) {
         let moved = lines != runLines
         runLines = lines
+        // Runs have the two lines; what timed laps read here is not known (#934).
+        lapTiming = nil
         readLaps(of: session)
         guard let lines else {
             course = nil

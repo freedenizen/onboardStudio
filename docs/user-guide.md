@@ -1313,8 +1313,9 @@ from the menu beside the field; leave it empty for the circuit's usual layout. E
 a circuit of its own under **Circuits** — *Sonoma Raceway — Club Course* — with its own card,
 personal best, Trends, goals and plan, and its own start/finish, sectors and turn names. Once a
 configuration's turns are named, a file added at that circuit is filed under the configuration whose
-turns it drives; one that matches none goes on the usual layout, for you to move. Sessions added
-before configurations existed are on the usual layout, as they were.
+turns it drives; one that matches none goes on the usual layout, for you to move. A file with no
+laps of its own is timed by that configuration's start/finish line. Sessions added before
+configurations existed are on the usual layout, as they were.
 
 <!-- help-topic -->
 ### Best lap, optimal lap and fastest rolling lap
@@ -1980,10 +1981,17 @@ filled in, so you set a venue up once rather than once a session. Opening a vide
 earlier never applies them: a video renders the way you left it, whatever the app has learned
 since.
 
-**A session timed by the circuit's line.** A phone's log with no laps of its own is timed by the
-circuit's start/finish line when you add it to the Logbook, and Coaching, Analysis and Replay time it
-by that line again. Save the line somewhere else and the Logbook keeps the lap times and figures it
-has, but those windows can no longer find the laps in the file, and say so.
+**What times a session in the Logbook.** The laps your logger counted, when the file has them. A
+file with none but with a start gate of its own, as a Racelogic VBO can have, is timed by that gate.
+Any other, such as a phone's log, is timed by the circuit's start/finish line: the one saved for the
+[configuration](#configurations-a-circuits-layouts) you drove, when the turns or the line itself
+show which that was. Its laps are split into the sectors saved for the circuit, or three equal ones.
+
+The session remembers the line and the sectors, and Coaching, Analysis and Replay go on using them
+if you save others for the circuit. A session added with an earlier version learns its line the next
+time the Logbook reads its file for new figures. If the circuit's line was moved before that, the
+Logbook keeps the lap times and figures it has, but those windows can no longer find the laps in the
+file, and say so.
 
 **Some circuits come set up.** Onboard Studio ships with the start/finish line — and at a few, the
 sectors — of over a hundred European circuits, from [LapViz](https://github.com/lapviz/LapViz.Telemetry),

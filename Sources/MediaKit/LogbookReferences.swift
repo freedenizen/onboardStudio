@@ -129,28 +129,16 @@ public enum LogbookReferences {
     /// corners are read and coached by their names as they were when it was entered; without
     /// `namingTurns` it has not.
     ///
-    /// And it has the laps the entry lists (#981). A file with no laps of its own was timed by its
-    /// circuit's line when it was added, and read as it is has none: it is read again with that line,
-    /// when one in `tracks` still times the laps as the entry has them (`lapLines(for:in:)`). When none
-    /// does the session comes without laps (`LogbookEntry.listsLaps(missingFrom:)`), rather than with
-    /// others than the Logbook shows. `tracks` has no default, so no reader leaves the line out by not
-    /// knowing of it; `nil` is for one that reads nothing of the laps.
+    /// And it has the laps the entry lists, timed by what is noted to have timed them and split into the
+    /// sectors noted (`LogbookEntry.lapTiming`, #934), wherever the circuit's line is now. For an entry with
+    /// nothing noted, of an earlier build, that is found out (#981): `loadTimed`. When nothing times the
+    /// laps as the entry has them the session comes without laps (`LogbookEntry.listsLaps(missingFrom:)`),
+    /// rather than with others than the Logbook shows. `tracks` has no default, so no reader leaves the line
+    /// out by not knowing of it; `nil` is for one that reads nothing of the laps.
     public static func load(
         _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary?, namingTurns: Bool = true
     ) -> TelemetrySession? {
-        guard let url = entry.resolveFile() else { return nil }
-        var settings = entry.readingSettings(mapping: mapping)
-        if namingTurns, let tracks, let definition = definition(for: entry, in: tracks) {
-            settings.turnNames = definition.turnNames
-            settings.turnsSetByHand = definition.turnsSetByHand
-            settings.cornerLabels = definition.cornerLabels
-        }
-        guard let session = try? ProjectCompiler.importData(at: url, settings: settings) else { return nil }
-        guard let tracks, !entry.isRuns, entry.listsLaps(missingFrom: session) else { return session }
-        return entry.timed(by: lapLines(for: entry, in: tracks).inOrder) { line in
-            settings.lapLine = line
-            return try? ProjectCompiler.importData(at: url, settings: settings)
-        } ?? session
+        loadTimed(entry, mapping: mapping, tracks: tracks, namingTurns: namingTurns)?.session
     }
 
     /// The entry's session as a video that is read against one of its laps reads it: without the circuit's
@@ -165,13 +153,15 @@ public enum LogbookReferences {
     ) -> TelemetrySession? {
         guard let url = entry.resolveFile() else { return nil }
         var settings = entry.readingSettings(mapping: mapping)
+        // Nor by what is noted to have timed it (#934), for the same reason.
+        (settings.lapLine, settings.sectors) = (entry.runLines?.start, SectorSpec())
         settings.legacyNumberedChannels = numberedChannels
         return try? ProjectCompiler.importData(at: url, settings: settings)
     }
 
-    /// The start/finish lines that may have timed the entry's laps (#981): the circuit's, by which a file is
-    /// timed when it is added, before its configuration is known, and its configuration's. The entry does
-    /// not say which it was (#934).
+    /// The start/finish lines that may have timed the entry's laps: the one noted to have (#934), and none
+    /// where that is noted to be the file. An entry of an earlier build does not say (#981): the circuit's,
+    /// by which a file was timed when it was added, and its configuration's.
     public static func lapLines(for entry: LogbookEntry, in tracks: TrackLibrary) -> LapLines {
         lapLines(for: [entry], in: tracks)[entry.id] ?? LapLines()
     }
@@ -188,6 +178,7 @@ public enum LogbookReferences {
         }
         return Dictionary(
             entries.map { entry in
+                if let timing = entry.lapTiming { return (entry.id, LapLines(own: timing.line)) }
                 guard let circuitID = entry.circuitID else { return (entry.id, LapLines()) }
                 let own = line(under: LogbookFilter.circuitKey(of: entry))
                 return (
@@ -232,9 +223,10 @@ public enum LogbookReferences {
         of entry: inout LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
     ) -> MappingReadingQueue.Outcome {
         guard entry.needsLapReading else { return .nothingToDo }
-        guard let session = load(entry, through: mappings, tracks: tracks) else { return .missing }
+        guard let (session, timing) = loadTimed(entry, through: mappings, tracks: tracks) else { return .missing }
         guard !entry.listsLaps(missingFrom: session) else { return .unreadable }
         entry.readLaps(of: session)
+        entry.note(timing, of: session)
         return .read
     }
 
@@ -253,7 +245,8 @@ public enum LogbookReferences {
         let namesOtherTurns =
             tracks.map { entry.gripNamesOtherTurns(than: definition(for: entry, in: $0)) } ?? false
         guard entry.needsReadingAgain || namesOtherTurns else { return .nothingToDo }
-        guard var session = load(entry, through: mappings, tracks: tracks) else { return .missing }
+        guard var (session, timing) = loadTimed(entry, through: mappings, tracks: tracks) else { return .missing }
+        entry.note(timing, of: session)
         if entry.listsLaps(missingFrom: session) { return readWithoutLaps(&entry, of: session) }
         session.lapMarks = entry.lapMarks
         if entry.needsFigureReading { entry.readFigures(of: session) }

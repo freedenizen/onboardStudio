@@ -420,11 +420,11 @@ Under UI tests the app reads no shipped
 folder, so what ships cannot change what a test finds at a fixture's circuit; a plain
 `TrackLibrary(directory:)` reads none either, for the same reason in unit tests.
 
-A shipped definition is used where a driver's saved one already was, and nowhere else: a data file
-*added* at the circuit starts with its start/finish and sectors, a Logbook import of a file with no
-laps of its own is read again with its line, its turn names name the corners, and its
-configurations are offered in the Configuration menu. **Opening a saved project applies nothing**,
-as before, so no project changes how it renders.
+A shipped definition is used where a driver's saved one already was, and nowhere else: a data file *added* at
+the circuit starts with its start/finish and sectors, a Logbook import takes its sectors, and its line when
+the file has neither laps nor a start gate of its own (below), its turn names name the corners, and its
+configurations are offered in the Configuration menu. **Opening a saved project applies nothing**, as before,
+so no project changes how it renders.
 
 **What ships today** is LapViz's start/finish and sector gates (MIT, © Mengal SRL; its licence
 ships beside them as `LICENSE-LapViz.md`) for the layouts at circuits the catalogue knows, written
@@ -598,6 +598,12 @@ which has 12 turns.** The two 180°-plus readings are the Carousel and the final
 More exists than it appears. `DataInputInspector` already has a "Detect laps from a start/finish
 line" toggle, a **"Use Current Preview Position as Start/Finish"** button, and fields for latitude,
 longitude, heading, half-width, heading tolerance and warm-up crossings to ignore.
+
+**In the Logbook** a file is timed by the first of: the laps it counted, the start gate it recorded, the line
+of the circuit's configuration it was driven on (#934, #983). The order is the driver's decision: a line that
+ships with the app or was saved once never changes lap times a logger gave. The session keeps a copy of the
+line and the sectors it was read with, so moving the circuit's does not lose its laps. `docs/logbook.md`,
+"What timed a session's laps", has the rules.
 
 What #66 adds — all of it shipped:
 

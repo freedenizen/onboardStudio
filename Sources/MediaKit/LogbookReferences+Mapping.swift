@@ -39,11 +39,12 @@ extension LogbookReferences {
         guard isDue || lapFiguresAreDue(entry, tracks: tracks) else { return .nothingToDo }
         guard let file = entry.resolveFile(), FileManager.default.fileExists(atPath: file.path) else { return .missing }
         let lines = tracks.map { lapLines(for: entry, in: $0) } ?? LapLines()
-        guard let session = load(entry, mapping: mapping, tracks: tracks) else {
+        guard let (session, timing) = loadTimed(entry, mapping: mapping, tracks: tracks) else {
             if isDue { entry.unreadMappingKey = key }
             entry.lapFiguresBehind?.lines = lines
             return .unreadable
         }
+        entry.note(timing, of: session)
         entry.readFiguresForMapping(of: session, lines: lines)
         return .read
     }
@@ -54,7 +55,8 @@ extension LogbookReferences {
     public static func readCorners(
         of entry: inout LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
     ) -> MappingReadingQueue.Outcome {
-        guard var session = load(entry, through: mappings, tracks: tracks) else { return .missing }
+        guard var (session, timing) = loadTimed(entry, through: mappings, tracks: tracks) else { return .missing }
+        entry.note(timing, of: session)
         guard !entry.listsLaps(missingFrom: session) else { return .unreadable }
         // The best lap is not one the driver left out (#554), here as when the laps are read.
         session.lapMarks = entry.lapMarks
@@ -74,7 +76,10 @@ extension LogbookReferences {
         guard entry.needsAReading else { return .nothingToDo }
         let mapping = mappings.inForce(for: entry)
         let usable = held.flatMap { $0.mappingKey == mapping.readingKey ? $0 : nil }
-        guard var session = usable ?? load(entry, mapping: mapping, tracks: tracks) else { return .missing }
+        // What timed one already in memory is not known here, and is noted another time.
+        let read = usable == nil ? loadTimed(entry, mapping: mapping, tracks: tracks) : nil
+        guard var session = usable ?? read?.session else { return .missing }
+        if let read { entry.note(read.timing, of: read.session) }
         if entry.listsLaps(missingFrom: session) { return readWithoutLaps(&entry, of: session) }
         session.lapMarks = entry.lapMarks
         if entry.needsSplitReading { entry.readSplits(of: session) }
