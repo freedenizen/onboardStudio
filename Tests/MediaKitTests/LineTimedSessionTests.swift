@@ -420,7 +420,7 @@ extension LineTimedSessionTests {
         try change(.removed)
         let (logbook, mappings, tracks) = (logbook, mappings, tracks)
         let writer = LogbookFigureWriter(logbook: { logbook }, mappings: { mappings }, tracks: { tracks })
-        let once = LogbookFigureWriterTests.Once()
+        let once = LogbookMappingReadingTests.Once()
         let written = await writer.write(entry.id, keepingModified: false) { entry, mappings, tracks in
             // While it is read: read again, and the lines are those of the second reading.
             once { try? change(.moved) }
