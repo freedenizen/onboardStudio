@@ -293,10 +293,6 @@ struct VideoMappingReadingTests {
         let same = try enrol("red.csv")
         #expect(same.entry.id == red.id && !same.isOtherExport)
         let other = try enrol("again.csv")
-        if other.entry.id == red.id {
-            #expect(other.isOtherExport)
-        } else {
-            #expect(other.isNew && !other.isOtherExport)
-        }
+        #expect(other.entry.id == red.id && other.isOtherExport)
     }
 }
