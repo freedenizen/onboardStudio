@@ -18,6 +18,12 @@ extension LogbookEntry {
         laps.map(\.number) == session.laps.listed.map(\.number)
     }
 
+    /// Whether the entry lists laps and `session`, its file read again, has none at all (#981): they were
+    /// timed by a line that was not at hand. What is worked out from laps would be read as none.
+    public func listsLaps(missingFrom session: TelemetrySession) -> Bool {
+        !laps.isEmpty && session.laps.listed.isEmpty
+    }
+
     /// Whether `session` times the entry's laps as the entry does: that the line it was read with is
     /// the one they were timed by.
     public func timesLapsAlike(_ session: TelemetrySession) -> Bool {
@@ -37,8 +43,8 @@ extension LogbookEntry {
     ///
     /// Without the entry's laps in it, what belongs to them is left as it was — read from a session
     /// with none it would be lost — and is said to be behind the rest (`lapFiguresBehind`), with the
-    /// circuit's `line` the laps were looked for with.
-    public mutating func readFiguresForMapping(of session: TelemetrySession, line: LapLineSpec? = nil) {
+    /// circuit's `lines` the laps were looked for with.
+    public mutating func readFiguresForMapping(of session: TelemetrySession, lines: LapLines = LapLines()) {
         let lapFiguresKey = lapFiguresBehind?.mappingKey ?? figuresMappingKey ?? ""
         var session = session
         session.lapMarks = lapMarks
@@ -57,7 +63,7 @@ extension LogbookEntry {
         } else {
             readWholeSessionFigures(of: session)
             if !laps.isEmpty, lapFiguresKey != session.mappingKey {
-                lapFiguresBehind = LapFiguresBehind(mappingKey: lapFiguresKey, line: line)
+                lapFiguresBehind = LapFiguresBehind(mappingKey: lapFiguresKey, lines: lines)
             }
         }
         readPerformance(of: session)

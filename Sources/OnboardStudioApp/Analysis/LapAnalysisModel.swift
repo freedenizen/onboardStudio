@@ -109,11 +109,10 @@ import TelemetryKit
         isLoading = true
         let key = LogbookFilter.circuitKey(of: entry)
         Task { @MainActor in
-            guard let session = await LogbookModel.shared.session(for: entry) else {
+            let read = await LogbookModel.shared.sessionWithLaps(for: entry)
+            guard let session = read.session else {
                 isLoading = false
-                problem =
-                    "The session's file could not be read. It may have moved: Show in Finder in the Logbook says "
-                    + "where it was."
+                problem = read.problem
                 return
             }
             guard case .logbook(let current) = kind, current == entry.id else { return }

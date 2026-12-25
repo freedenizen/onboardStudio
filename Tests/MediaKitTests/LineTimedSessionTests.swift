@@ -1,0 +1,293 @@
+import Foundation
+import Importers
+import ProjectModel
+import TelemetryKit
+import Testing
+
+@testable import MediaKit
+
+/// #981: a file with no laps of its own is timed by its circuit's line when it is added, and has those
+/// laps whenever the Logbook reads it again; where no line times them any more, what is kept of them
+/// stays.
+@Suite("A session timed by its circuit's line is read back with its laps (#981)", .serialized)
+struct LineTimedSessionTests {
+    let directory = FileManager.default.temporaryDirectory.appending(path: "line-timed-\(UUID().uuidString)")
+    var logbook: Logbook { Logbook(directory: directory.appending(path: "Logbook")) }
+    var tracks: TrackLibrary { TrackLibrary(directory: directory.appending(path: "Tracks")) }
+    let mappings = LogbookMappings()
+
+    /// The positions of the fixture the laps are timed at when it is added, and another it crosses.
+    static let there = 20
+    static let elsewhere = 60
+
+    /// What became of the line since the session was added.
+    enum Line: CaseIterable { case kept, moved, removed }
+
+    /// The session as its file is.
+    func file() throws -> TelemetrySession {
+        try FormatDetector.importSession(at: directory.appending(path: "phone.csv"))
+    }
+
+    /// The circuit's definition, or its `configuration`'s, with the line at position `index` of the fixture.
+    func save(lineAt index: Int?, configuration: String? = nil, turns: [TurnName] = [], byHand: Bool = false) throws {
+        let session = try file()
+        let circuit = try #require(CircuitCatalog.identify(session)).circuit
+        let (latitude, longitude) = try (#require(session[.latitude]), #require(session[.longitude]))
+        try tracks.save(
+            TrackDefinition(
+                circuitID: circuit.id, configuration: configuration, name: circuit.name, latitude: circuit.latitude,
+                longitude: circuit.longitude,
+                startFinish: index.map { LapLineSpec(latitude: latitude.values[$0], longitude: longitude.values[$0]) },
+                turnNames: turns, turnsSetByHand: byHand))
+    }
+
+    func change(_ line: Line, turns: [TurnName] = []) throws {
+        switch line {
+        case .kept: try save(lineAt: Self.there, turns: turns)
+        case .moved: try save(lineAt: Self.elsewhere, turns: turns)
+        case .removed: try save(lineAt: nil, turns: turns)
+        }
+    }
+
+    /// The fixture without its logger's laps, added to the Logbook and timed by the circuit's line.
+    func added() async throws -> LogbookEntry {
+        let url = try LogbookMappingReadingTests.lapless(in: directory)
+        try #require(try FormatDetector.importSession(at: url).laps.isEmpty)
+        try save(lineAt: Self.there)
+        _ = await TrackDayImport.run([url], into: logbook, tracks: tracks)
+        let entry = try #require(logbook.entries().first)
+        try #require(entry.completeLapCount > 1 && !entry.corners.isEmpty && entry.grip != nil)
+        try #require(entry.laps.contains { $0.topSpeed != nil })
+        return entry
+    }
+
+    func names(_ prefix: String, _ entry: LogbookEntry) throws -> [TurnName] {
+        let session = try #require(LogbookReferences.load(entry, through: mappings, tracks: tracks))
+        let best = try #require(LapDeltas.sessionBest(in: session))
+        let corners = CornerDetector.corners(of: try #require(LapProfile(lap: best, in: session)))
+        return corners.enumerated().compactMap { TurnName(label: "\(prefix)\($0.offset + 1)", corner: $0.element) }
+    }
+
+    /// `read` as the app does it, through the one writer.
+    @MainActor func write(_ entry: LogbookEntry, _ read: @escaping LogbookFigureWriter.Read) async throws
+        -> (outcome: MappingReadingQueue.Outcome, entry: LogbookEntry)
+    {
+        let (logbook, mappings, tracks) = (logbook, mappings, tracks)
+        let written = await LogbookFigureWriter(logbook: { logbook }, mappings: { mappings }, tracks: { tracks })
+            .write(entry.id, keepingModified: false, read)
+        return (written.outcome, try #require(logbook.entry(id: entry.id)))
+    }
+
+    // MARK: - Reading it
+
+    @Test(arguments: Line.allCases) func itHasItsLapsWhileALineTimesThem(line: Line) async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entry = try await added()
+        try change(line)
+        let session = try #require(LogbookReferences.load(entry, through: mappings, tracks: tracks))
+        #expect(entry.timesLapsAlike(session) == (line == .kept))
+        // Never with other laps than the Logbook shows.
+        #expect(session.laps.isEmpty == (line != .kept))
+        #expect(entry.listsLaps(missingFrom: session) == (line != .kept))
+        #expect(LogbookReferences.profile(of: entry, lap: nil, session: session) != nil || line != .kept)
+    }
+
+    /// Its configuration's line is tried first, then the circuit's: told apart by which of the two is
+    /// where the laps were timed.
+    @Test func theLineOfTheConfigurationOrOfTheCircuitTimesIt() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var entry = try await added()
+        entry.configuration = "Club"
+        func timed() -> Bool {
+            LogbookReferences.load(entry, through: mappings, tracks: tracks).map(entry.timesLapsAlike) ?? false
+        }
+        // The circuit's, as when the file was added: the configuration is not kept, has no line, has another.
+        #expect(timed())
+        try save(lineAt: nil, configuration: "Club")
+        #expect(timed())
+        #expect(LogbookReferences.lapLines(for: entry, in: tracks).own == nil)
+        try save(lineAt: Self.elsewhere, configuration: "Club")
+        #expect(timed())
+        // The configuration's, the circuit's being another.
+        try save(lineAt: Self.elsewhere)
+        #expect(!timed(), "neither is the line that timed it")
+        #expect(LogbookReferences.lapLines(for: entry, in: tracks).inOrder.count == 1, "one line twice is one")
+        try save(lineAt: Self.there, configuration: "Club")
+        #expect(timed())
+        let lines = LogbookReferences.lapLines(for: entry, in: tracks)
+        #expect(lines.inOrder == [lines.own, lines.circuit].compactMap(\.self) && lines.inOrder.count == 2)
+    }
+
+    @Test func aFileThatCountsItsOwnLapsIsNotTimedByTheLine() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        _ = try await added()
+        let own = try FormatDetector.importSession(at: ConfigurationImportTests.csv)
+        let circuit = try #require(CircuitCatalog.identify(own)).circuit
+        let entry = try LogbookEntry.make(
+            session: own, file: ConfigurationImportTests.csv, importerID: "racerender-csv", circuitID: circuit.id)
+        let read = try #require(LogbookReferences.load(entry, through: mappings, tracks: tracks))
+        #expect(!read.laps.isEmpty && read.laps == own.laps)
+    }
+
+    @Test func twoCarsAreComparedAndTheirCornersNumbered() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entry = try await added()
+        func compared() -> CarVersusCar? {
+            CarVersusCar.make(
+                first: entry, firstCar: "Red", second: entry, secondCar: "Blue", through: mappings, tracks: tracks)
+        }
+        let comparison = try #require(compared())
+        #expect(comparison.first.profile.duration == comparison.second.profile.duration)
+        // Turns set by hand would be other corners, and other figures than the comparison has shown.
+        try save(lineAt: Self.there, turns: Array(try names("T", entry).dropFirst()), byHand: true)
+        #expect(compared()?.sentences == comparison.sentences)
+        try change(.moved)
+        #expect(compared() == nil)
+    }
+
+    @Test func itsLapsMeasureTheCircuitsEdges() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entry = try await added()
+        let sessions = try #require(EdgeMeasurementPlan.sessions(at: LogbookFilter.circuitKey(of: entry), in: [entry]))
+        let reading = EdgeMeasurement.Laps.read(sessions) {
+            LogbookReferences.load($0, through: mappings, tracks: tracks)
+        }
+        guard case .success? = reading.laps else {
+            Issue.record("no laps: \(String(describing: reading.laps))")
+            return
+        }
+    }
+
+    @Test func aLapIsLeftOut() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var entry = try await added()
+        let session = try #require(LogbookReferences.load(entry, through: mappings, tracks: tracks))
+        let (best, times) = (try #require(entry.bestLapNumber), entry.laps.map(\.seconds))
+        let marked = entry.markLap(best, as: .traffic, in: session)
+        #expect(marked && entry.bestLapNumber != best && entry.laps.map(\.seconds) == times)
+    }
+
+    // MARK: - The figures it has
+
+    @Test(arguments: Line.allCases) func itsCornersOutliveNameTurns(line: Line) async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entry = try await added()
+        try change(line, turns: try names("T", entry))
+        let written = try await write(entry) { LogbookReferences.readCorners(of: &$0, through: $1, tracks: $2) }
+        if line == .kept {
+            #expect(written.outcome == .read)
+            #expect(written.entry.corners.map(\.minimumSpeed) == entry.corners.map(\.minimumSpeed))
+            #expect(written.entry.corners.allSatisfy { $0.label.hasPrefix("T") })
+        } else {
+            #expect(written.outcome == .unreadable && written.entry == entry)
+        }
+    }
+
+    /// The Grip row names other turns than the circuit's now, and is read again by itself.
+    @Test(arguments: Line.allCases) func itsGripOutlivesNameTurns(line: Line) async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entry = try await added()
+        try change(line, turns: try names("T", entry))
+        try #require(entry.gripNamesOtherTurns(than: LogbookReferences.definition(for: entry, in: tracks)))
+        let written = try await write(entry) { LogbookReferences.readFiguresAgain(of: &$0, through: $1, tracks: $2) }
+        #expect(written.entry.grip?.envelope == entry.grip?.envelope)
+        #expect(written.outcome == (line == .kept ? .read : .unreadable))
+        #expect((written.entry == entry) == (line != .kept))
+    }
+
+    /// Kept by an earlier build, so read again: by itself, and when the session is next shown — then from
+    /// the session the Logbook holds, too, which may have been read without its laps.
+    enum Reader: CaseIterable { case again, missing, missingFromHeld }
+
+    @Test(arguments: Line.allCases, Reader.allCases)
+    func figuresOfAnEarlierBuildAreReadAgainOrKept(line: Line, reader: Reader) async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let entry = try await added()
+        var old = entry
+        old.topSpeed = 1
+        for index in old.laps.indices { old.laps[index].topSpeed = 2 }
+        (old.figuresMeasurement, old.gpsMeasurement, old.gripMeasurement, old.gps) = (0, 0, 3, nil)
+        try logbook.save(old)
+        try change(line)
+        let held = reader == .missingFromHeld ? LogbookReferences.load(old, through: mappings, tracks: tracks) : nil
+        let written = try await write(old) { figures, mappings, tracks in
+            reader == .again
+                ? LogbookReferences.readFiguresAgain(of: &figures, through: mappings, tracks: tracks)
+                : LogbookReferences.readWhatIsMissing(of: &figures, held: held, through: mappings, tracks: tracks)
+        }
+        #expect(written.outcome == .read)
+        // What belongs to no lap is read whatever became of the line.
+        #expect(written.entry.topSpeed == entry.topSpeed && written.entry.gps == entry.gps)
+        #expect(written.entry.laps.map(\.seconds) == entry.laps.map(\.seconds))
+        #expect(written.entry.bestLap == entry.bestLap && written.entry.corners == entry.corners)
+        if line == .kept {
+            #expect(written.entry.laps == entry.laps && written.entry.grip == entry.grip)
+            #expect(!written.entry.needsGripReading && !written.entry.needsFigureReading)
+        } else {
+            #expect(written.entry.laps == old.laps && written.entry.grip == old.grip)
+            #expect(written.entry.needsGripReading, "nothing says it was read")
+            #expect(written.entry.figuresMeasurement == 0)
+        }
+    }
+
+    /// Not one the app would read the laps of again, whose first is lap 0; held to it all the same.
+    @Test func lapsThatAreNotFoundAreNotTakenAway() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var entry = try await added()
+        #expect(entry.laps.first?.number == 0)
+        entry.laps.removeFirst()
+        entry.laps[0].isComplete = false
+        entry.lapMeasurement = 1
+        try #require(entry.needsLapReading)
+        let before = entry
+        let outcome = LogbookReferences.readLapsAgain(of: &entry, through: mappings, tracks: tracks)
+        #expect(outcome == .unreadable && entry == before)
+    }
+
+    /// Figures left behind by a change of mapping are due once either line is another.
+    @Test func figuresLeftBehindAreDueWhenTheCircuitsLineIsPutBack() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var entry = try await added()
+        entry.configuration = "Club"
+        try save(lineAt: nil, configuration: "Club")
+        try change(.moved)
+        let metres = LogbookMappings(allSessions: LogbookMappingReadingTests.metres)
+        #expect(LogbookReferences.readFigures(of: &entry, through: metres, tracks: tracks) == .read)
+        #expect(entry.lapFiguresBehind != nil)
+        #expect(LogbookReferences.dueForMapping(in: [entry], through: metres, tracks: tracks).isEmpty)
+        try change(.kept)
+        #expect(LogbookReferences.dueForMapping(in: [entry], through: metres, tracks: tracks).count == 1)
+        #expect(LogbookReferences.readFigures(of: &entry, through: metres, tracks: tracks) == .read)
+        #expect(entry.lapFiguresBehind == nil)
+    }
+
+    // MARK: - Videos
+
+    /// A video read against a lap of such a session, or against it as the personal best, has drawn without
+    /// it, and goes on doing so: opening a saved video never changes how it renders (#933 decides for new ones).
+    @Test func aVideoDrawsWithoutTheLineAsItDid() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let best = try await added()
+        #expect(LogbookReferences.loadForVideo(best, numberedChannels: false)?.laps.isEmpty == true)
+        var settings = DataInputSettings()
+        settings.circuitID = best.circuitID
+        let data = Input(
+            label: "d", source: MediaReference(path: ConfigurationImportTests.csv.path), kind: .data(settings))
+        let timer = DisplayObject(
+            label: "D", inputID: data.id, frame: .full,
+            kind: .timer(TimerParams(mode: .deltaToBest, deltaReference: .personalBest)))
+        var project = Project(inputs: [data], displayObjects: [timer])
+        project.coaching = CoachingSettings(dataInputID: data.id, reference: .logbook(entryID: best.id, lap: nil))
+        let location = ProjectLocation(directory.appending(path: "x.onboardproj"))
+        try await ProjectCompiler.$scopedLogbookDirectory.withValue(logbook.directory) {
+            let loaded = try await ProjectCompiler.load(
+                project, location: location, globalAttributeMappings: AttributeMappingTable())
+            #expect(loaded.personalBests.isEmpty)
+            let drawn = CoachingTracks.make(for: project, sessions: loaded.sessions, previous: nil)[data.id]
+            project.coaching = CoachingSettings(dataInputID: data.id, reference: .sessionBest)
+            let own = CoachingTracks.make(for: project, sessions: loaded.sessions, previous: nil)[data.id]
+            #expect(drawn != nil && drawn?.referencePhrase == own?.referencePhrase)
+            #expect(drawn?.reference.elapsed == own?.reference.elapsed)
+        }
+    }
+}

@@ -253,17 +253,16 @@ enum CoachingSourceKind: Hashable {
 
     private func read() async {
         let logbook = LogbookModel.shared
-        let read = await logbook.session(for: entry)
+        let read = await logbook.sessionWithLaps(for: entry)
         if let changed = logbook.entry(id: entry.id) { entry = changed }
-        if let read {
-            (loaded, problem) = (read, nil)
+        problem = read.problem
+        if let session = read.session {
+            loaded = session
             mapping = logbook.mappings.inForce(for: entry)
             // A clip given to the session by hand and not lined up yet is, from now (#751).
-            ClipLineUps.shared.lineUpIfNeeded(entry, session: read)
-        } else {
-            problem =
-                "The session's file could not be read. It may have moved: Show in Finder in the Logbook says "
-                + "where it was."
+            ClipLineUps.shared.lineUpIfNeeded(entry, session: session)
+        } else if read.isWithoutItsLaps {
+            loaded = nil
         }
     }
 

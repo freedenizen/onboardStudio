@@ -247,7 +247,7 @@ struct Coach: AsyncParsableCommand {
                 "No logbook session matches '\(which)' at this circuit (\(candidates.count) others there). "
                     + "Use logbook:pb, logbook:last or logbook:<yyyy-mm-dd>.")
         }
-        guard let other = LogbookReferences.load(entry, through: logbook.mappings()),
+        guard let other = LogbookReferences.load(entry, through: logbook.mappings(), tracks: TrackLibrary()),
             let profile = LogbookReferences.profile(of: entry, lap: nil, session: other)
         else { throw ValidationError("The logbook session's file could not be read: \(entry.file.path)") }
         return (profile, LogbookReferences.phrase(for: entry, lap: nil))

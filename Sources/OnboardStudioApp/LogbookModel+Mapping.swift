@@ -68,6 +68,30 @@ extension LogbookModel {
         }
     }
 
+    /// What Coaching, Analysis and Replay have of a session: it, or why there is nothing of it to show.
+    struct Shown {
+        var session: TelemetrySession?
+        var problem: String?
+        /// Its file was read, and the laps the Logbook lists are not in it (#981).
+        var isWithoutItsLaps = false
+    }
+
+    /// The entry's session for a window that shows its laps.
+    func sessionWithLaps(for entry: LogbookEntry) async -> Shown {
+        guard let session = await session(for: entry) else {
+            return Shown(
+                problem: "The session's file could not be read. It may have moved: Show in Finder in the Logbook says "
+                    + "where it was.")
+        }
+        guard (self.entry(id: entry.id) ?? entry).listsLaps(missingFrom: session) else {
+            return Shown(session: session)
+        }
+        return Shown(
+            problem: "The file has no laps of its own, and the start/finish line saved for the circuit now does not "
+                + "time the laps the Logbook has for it. The Logbook keeps their times and figures.",
+            isWithoutItsLaps: true)
+    }
+
     /// The mapping in force now for each of these sessions, by its key.
     func readingKeys(of ids: Set<UUID>) -> [UUID: String] {
         mappings.readingKeys(of: ids.compactMap { entry(id: $0) })
@@ -82,6 +106,7 @@ extension LogbookModel {
         let units = CoachingUnits.following(setting ?? .automatic)
         let key = "\(first.id)|\(second.id)|\(units.speed.symbol)"
         let ids: Set = [first.id, second.id]
+        let tracks = TrackLibrary.app
         while true {
             if let cached = carComparisons[key] { return cached }
             let (mappings, asked) = (mappings, readingKeys(of: ids))
@@ -89,7 +114,7 @@ extension LogbookModel {
             let made = await Task.detached(priority: .userInitiated) {
                 CarVersusCar.make(
                     first: first, firstCar: firstCar, second: second, secondCar: secondCar, through: mappings,
-                    units: units)
+                    tracks: tracks, units: units)
             }.value
             // Another mapping came into force meanwhile: compared again.
             guard asked == readingKeys(of: ids) else { continue }
@@ -103,7 +128,18 @@ extension LogbookModel {
     private func dropReadings() {
         // Before the Logbook has been read, a video's window reads single sessions of it.
         let known = hasLoaded ? entries : readings.sessions.compactMap { AppLogbook.shared.entry(id: $0) }
-        let reached = readings.reached(in: known, by: mappings)
+        drop(readings.reached(in: known, by: mappings))
+    }
+
+    /// The sessions held without the laps the Logbook lists, their circuit's line having moved (#981): a
+    /// line saved since may time them, so they are read again when next asked for, and at once by the
+    /// windows that show one.
+    func dropSessionsWithoutTheirLaps() {
+        drop(
+            Set(sessions.filter { id, session in entry(id: id)?.listsLaps(missingFrom: session) ?? false }.keys))
+    }
+
+    private func drop(_ reached: Set<UUID>) {
         guard !reached.isEmpty else { return }
         for id in reached { sessions[id] = nil }
         carComparisons.forget(from: reached)
@@ -156,7 +192,7 @@ extension LogbookModel {
                 entry, mappings, tracks in
                 LogbookReferences.readLapsAgain(of: &entry, through: mappings, tracks: tracks)
             }
-            if written.outcome == .missing { unread.append(id) }
+            if written.outcome == .missing || written.outcome == .unreadable { unread.append(id) }
         }
         return unread
     }

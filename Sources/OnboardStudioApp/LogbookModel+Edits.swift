@@ -110,6 +110,8 @@ extension LogbookModel {
         }
         // The entry as it is now: reading the file may have taken long enough for another edit.
         guard var changed = AppLogbook.shared.entry(id: entryID) else { return false }
+        // Read without its laps (#981), there is nothing to work the figures out from.
+        guard !changed.listsLaps(missingFrom: session) else { return false }
         guard changed.markLap(number, as: reason, in: session) else { return true }
         let name = reason == nil ? "Count Lap \(number)" : "Leave Lap \(number) Out"
         edit(name, undo: undo) { try $0.save(changed) }

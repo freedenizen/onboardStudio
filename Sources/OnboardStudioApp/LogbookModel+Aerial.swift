@@ -105,10 +105,10 @@ extension LogbookModel {
     /// The space a session's laps took. Nothing kept in the logbook says it, so the file is read again, away from the
     /// main thread, unless it already has been.
     private func driven(in entry: LogbookEntry) async -> Result<GeoBox, AerialPhotoPlan.NoLaps> {
-        let (read, tracks) = (sessions[entry.id], TrackLibrary.app)
+        let read = sessions[entry.id]
         let mapping = mappings.inForce(for: entry)
         return await Task.detached(priority: .utility) {
-            AerialPhotoPlan.driven(in: read ?? LogbookReferences.load(entry, mapping: mapping, tracks: tracks))
+            AerialPhotoPlan.driven(in: read ?? LogbookReferences.load(entry, mapping: mapping, tracks: nil))
         }.value
     }
 }

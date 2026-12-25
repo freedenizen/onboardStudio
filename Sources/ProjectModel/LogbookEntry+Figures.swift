@@ -31,7 +31,7 @@ extension LogbookEntry {
     }
 
     /// Of those, the ones that belong to no lap.
-    mutating func readWholeSessionFigures(of session: TelemetrySession) {
+    public mutating func readWholeSessionFigures(of session: TelemetrySession) {
         topSpeed = SessionStats.topSpeed(of: session, leavingOut: session.unsoundStretches)
         distanceMeters = Self.distance(of: session)
         readGPS(of: session)

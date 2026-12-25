@@ -89,7 +89,8 @@ extension LogbookModel {
             }.value
             // Another mapping came into force while the files were read (#931): read again.
             guard asked == readingKeys(of: ids) else { continue }
-            if read.isWhole { edgeLaps.keepOnly(read, for: sessions, from: ids) }
+            // Nor is one that found no lap: a line saved since may time them (#981).
+            if read.isWhole, case .success? = read.laps { edgeLaps.keepOnly(read, for: sessions, from: ids) }
             return read
         }
     }

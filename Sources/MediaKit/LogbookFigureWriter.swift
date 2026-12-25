@@ -32,14 +32,14 @@ import TelemetryKit
     private struct Basis: Equatable {
         var mappingKey: String
         var turns: String?
-        var line: LapLineSpec?
+        var lines: LapLines?
     }
 
     private func basis(of entry: LogbookEntry) -> Basis {
         let definition = tracks().flatMap { LogbookReferences.definition(for: entry, in: $0) }
         return Basis(
             mappingKey: mappings().inForce(for: entry).readingKey, turns: definition?.turnsKey,
-            line: definition?.startFinish)
+            lines: tracks().map { LogbookReferences.lapLines(for: entry, in: $0) })
     }
 
     /// Reads the session `id` with `read` and writes what it says. Returns how it went, and the entry as

@@ -56,6 +56,7 @@ extension LogbookModel {
     /// moved, so the plans are read again and so is the grip of each session whose Grip row named
     /// its corners by the turns as they were.
     func trackDefinitionsChanged() {
+        dropSessionsWithoutTheirLaps()
         guard hasLoaded else { return }
         reloadPlans()
         // A line put back may find the laps whose figures were left behind (#931).

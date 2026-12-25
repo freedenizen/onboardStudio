@@ -62,10 +62,10 @@ struct PerformanceImportTests {
         // Turned off, a reading measures nothing; the file read again measures what it did.
         var off = entry
         off.measuresPerformance = false
-        let unmeasured = try #require(LogbookReferences.load(off, mapping: AttributeMappingTable()))
+        let unmeasured = try #require(LogbookReferences.load(off, mapping: AttributeMappingTable(), tracks: nil))
         off.readPerformance(of: unmeasured)
         #expect(off.performance == nil)
-        let again = try #require(LogbookReferences.load(entry, mapping: AttributeMappingTable()))
+        let again = try #require(LogbookReferences.load(entry, mapping: AttributeMappingTable(), tracks: nil))
         #expect(again.performance == performance)
     }
 }

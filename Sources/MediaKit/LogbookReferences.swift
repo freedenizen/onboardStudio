@@ -116,9 +116,9 @@ public enum LogbookReferences {
     /// in force for it, its own, then its car's, then the one for all sessions. `nil` when its file is
     /// gone or unreadable.
     public static func load(
-        _ entry: LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
+        _ entry: LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary?, namingTurns: Bool = true
     ) -> TelemetrySession? {
-        load(entry, mapping: mappings.inForce(for: entry), tracks: tracks)
+        load(entry, mapping: mappings.inForce(for: entry), tracks: tracks, namingTurns: namingTurns)
     }
 
     /// The entry's session, read with the importer that read it first and with `mapping`, whatever is
@@ -126,23 +126,56 @@ public enum LogbookReferences {
     /// or unreadable.
     ///
     /// With `tracks`, the session has the turn names its configuration keeps (#549), so its
-    /// corners are read and coached by their names as they were when it was entered.
+    /// corners are read and coached by their names as they were when it was entered; without
+    /// `namingTurns` it has not.
     ///
-    /// `numberedChannels` reads an archive's channels as a project saved before #921 does
-    /// (`DataInputSettings.legacyNumberedChannels`), for what such a project draws.
+    /// And it has the laps the entry lists (#981). A file with no laps of its own was timed by its
+    /// circuit's line when it was added, and read as it is has none: it is read again with that line,
+    /// when one in `tracks` still times the laps as the entry has them (`lapLines(for:in:)`). When none
+    /// does the session comes without laps (`LogbookEntry.listsLaps(missingFrom:)`), rather than with
+    /// others than the Logbook shows. `tracks` has no default, so no reader leaves the line out by not
+    /// knowing of it; `nil` is for one that reads nothing of the laps.
     public static func load(
-        _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary? = nil,
-        numberedChannels: Bool = false
+        _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary?, namingTurns: Bool = true
     ) -> TelemetrySession? {
         guard let url = entry.resolveFile() else { return nil }
         var settings = entry.readingSettings(mapping: mapping)
-        settings.legacyNumberedChannels = numberedChannels
-        if let tracks, let definition = definition(for: entry, in: tracks) {
+        if namingTurns, let tracks, let definition = definition(for: entry, in: tracks) {
             settings.turnNames = definition.turnNames
             settings.turnsSetByHand = definition.turnsSetByHand
             settings.cornerLabels = definition.cornerLabels
         }
+        guard let session = try? ProjectCompiler.importData(at: url, settings: settings) else { return nil }
+        guard let tracks, !entry.isRuns, entry.listsLaps(missingFrom: session) else { return session }
+        for line in lapLines(for: entry, in: tracks).inOrder {
+            settings.lapLine = line
+            if let timed = try? ProjectCompiler.importData(at: url, settings: settings), entry.timesLapsAlike(timed) {
+                return timed
+            }
+        }
+        return session
+    }
+
+    /// The entry's session as a video that is read against one of its laps has always read it: as the
+    /// file is, without the Logbook's attribute mapping (#931) and without the circuit's line (#981), so
+    /// that a saved video draws what it drew. One reading for both is #933.
+    ///
+    /// `numberedChannels` reads an archive's channels as a project saved before #921 does
+    /// (`DataInputSettings.legacyNumberedChannels`), for what such a project draws.
+    static func loadForVideo(_ entry: LogbookEntry, numberedChannels: Bool) -> TelemetrySession? {
+        guard let url = entry.resolveFile() else { return nil }
+        var settings = entry.readingSettings(mapping: AttributeMappingTable())
+        settings.legacyNumberedChannels = numberedChannels
         return try? ProjectCompiler.importData(at: url, settings: settings)
+    }
+
+    /// The start/finish lines that may have timed the entry's laps (#981): its configuration's, then the
+    /// circuit's. A file is timed by the circuit's when it is added, before its configuration is known,
+    /// and a configuration kept for its turns or its edges alone has no line of its own.
+    public static func lapLines(for entry: LogbookEntry, in tracks: TrackLibrary) -> LapLines {
+        let own = definition(for: entry, in: tracks)?.startFinish
+        guard entry.configuration != nil, let circuitID = entry.circuitID else { return LapLines(own: own) }
+        return LapLines(own: own, circuit: tracks.definition(id: circuitID)?.startFinish)
     }
 
     /// The definition of the entry's configuration, whose turns `load` reads it with; `nil` for a
@@ -170,12 +203,14 @@ public enum LogbookReferences {
     /// Reads the file of an entry again, on the entry alone, when it was read before a correction to its
     /// laps (#498): what the laps come to now — the laps, the best, optimal and fastest rolling lap, the
     /// best lap's corners — leaving everything the driver wrote. `.missing` when its file could not be
-    /// found or read. Written by `LogbookFigureWriter`, with the laps.
+    /// found or read, `.unreadable` when it was read without the laps the entry lists (#981), which then
+    /// stay. Written by `LogbookFigureWriter`, with the laps.
     public static func readLapsAgain(
         of entry: inout LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
     ) -> MappingReadingQueue.Outcome {
         guard entry.needsLapReading else { return .nothingToDo }
         guard let session = load(entry, through: mappings, tracks: tracks) else { return .missing }
+        guard !entry.listsLaps(missingFrom: session) else { return .unreadable }
         entry.readLaps(of: session)
         return .read
     }
@@ -186,7 +221,9 @@ public enum LogbookReferences {
     /// everything the driver wrote are left alone. `.missing` when its file could not be found or read.
     ///
     /// With `tracks` it is read with its configuration's turns, as at import, and one whose Grip row
-    /// names its corners by other turns than those (#907) has its grip read again too.
+    /// names its corners by other turns than those (#907) has its grip read again too. Read without the
+    /// laps the entry lists (#981), the laps' speeds, their sectors and the grip stay as they are, still
+    /// to be read again.
     public static func readFiguresAgain(
         of entry: inout LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
     ) -> MappingReadingQueue.Outcome {
@@ -194,6 +231,7 @@ public enum LogbookReferences {
             tracks.map { entry.gripNamesOtherTurns(than: definition(for: entry, in: $0)) } ?? false
         guard entry.needsReadingAgain || namesOtherTurns else { return .nothingToDo }
         guard var session = load(entry, through: mappings, tracks: tracks) else { return .missing }
+        if entry.listsLaps(missingFrom: session) { return readWithoutLaps(&entry, of: session) }
         session.lapMarks = entry.lapMarks
         if entry.needsFigureReading { entry.readFigures(of: session) }
         if entry.needsGripReading || namesOtherTurns { entry.readGrip(of: session) }

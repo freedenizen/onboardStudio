@@ -63,11 +63,37 @@ public struct MadeFromSessions<Key: Equatable, Made> {
 public struct LapFiguresBehind: Codable, Hashable, Sendable {
     /// The mapping they were read with, by its `readingKey`; empty for none.
     public var mappingKey: String
-    /// The circuit's line its laps were looked for with; `nil` for none. With another they may be found.
+    /// The line its laps were looked for with, its configuration's or, without one, the circuit's; `nil`
+    /// for none. With another they may be found.
     public var line: LapLineSpec?
+    /// The circuit's line, looked for with after its configuration's (#981).
+    public var circuitLine: LapLineSpec?
 
-    public init(mappingKey: String, line: LapLineSpec? = nil) {
+    public init(mappingKey: String, lines: LapLines = LapLines()) {
         self.mappingKey = mappingKey
-        self.line = line
+        self.lines = lines
+    }
+
+    public var lines: LapLines {
+        get { LapLines(own: line, circuit: circuitLine) }
+        set { (line, circuitLine) = (newValue.own, newValue.circuit) }
+    }
+}
+
+/// The start/finish lines a session's laps may have been timed by (#981).
+public struct LapLines: Hashable, Sendable {
+    /// The line of its configuration, or of its circuit when it has none.
+    public var own: LapLineSpec?
+    /// For a session of a configuration, its circuit's.
+    public var circuit: LapLineSpec?
+
+    public init(own: LapLineSpec? = nil, circuit: LapLineSpec? = nil) {
+        self.own = own
+        self.circuit = circuit
+    }
+
+    /// Those there are, the first to try first, none twice.
+    public var inOrder: [LapLineSpec] {
+        [own, circuit == own ? nil : circuit].compactMap(\.self)
     }
 }

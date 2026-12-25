@@ -74,15 +74,15 @@ enum CoachingTracks {
     }
 
     /// A lap of a Logbook session, read as the input it is compared with is (#921), and without the
-    /// Logbook's attribute mapping, as every video has drawn it: one chain for both is #933.
+    /// Logbook's attribute mapping or its circuit's line, as every video has drawn it: one chain for both
+    /// is #933.
     private static func logbookLap(
         _ number: Int?, of entryID: UUID, for input: Input
     ) -> (entry: LogbookEntry, profile: LapProfile)? {
         let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
         let numbered = input.dataSettings?.legacyNumberedChannels ?? false
         guard let entry = logbook.entry(id: entryID),
-            let other = LogbookReferences.load(
-                entry, mapping: AttributeMappingTable(), numberedChannels: numbered),
+            let other = LogbookReferences.loadForVideo(entry, numberedChannels: numbered),
             let profile = LogbookReferences.profile(of: entry, lap: number, session: other)
         else { return nil }
         return (entry, profile)
