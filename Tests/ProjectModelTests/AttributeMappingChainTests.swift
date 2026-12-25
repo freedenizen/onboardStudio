@@ -136,6 +136,16 @@ struct AttributeMappingChainTests {
         #expect(moved(Self.brake, from: .car("Red"), car: Self.car, to: session) == nil)
     }
 
+    /// The key of what a session in the car reads through: its own table, the car's and all sessions'.
+    private static func readingKey(_ tables: [Table]) -> String {
+        var entry = LogbookEntry(
+            file: .init(path: "/d/a.csv", contentHash: "a", byteCount: 1, importerID: "x"),
+            date: Date(timeIntervalSince1970: 1_700_000_000), car: "Red")
+        entry.ownMapping = tables[0]
+        return LogbookMappings(allSessions: tables[2], cars: [Car(name: "Red", attributeMappings: tables[1])])
+            .inForce(for: entry).readingKey
+    }
+
     /// Whatever the three levels hold, an offered move leaves the row reading as it did.
     @Test func anOfferedMoveNeverChangesWhatTheRowReads() throws {
         let values: [AttributeMapping] = [
@@ -164,6 +174,10 @@ struct AttributeMappingChainTests {
                             .compactMap { rows[$0] }
                             .reduce(AttributeMapping()) { $0.resolved(under: $1) }
                         #expect(after == before)
+                        // And by the Logbook's own measure (#931): the session is not due to be read again.
+                        let changed = [LogbookMappingPlace.session(id), .car("Red"), .allSessions]
+                            .map { Table([Self.brake: rows[$0] ?? AttributeMapping()]) }
+                        #expect(Self.readingKey(changed) == Self.readingKey(tables))
                     }
                 }
             }
