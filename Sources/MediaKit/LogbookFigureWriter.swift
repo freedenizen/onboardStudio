@@ -1,0 +1,131 @@
+import Foundation
+import ProjectModel
+import TelemetryKit
+
+/// The one way figures read from a session's file in the background are written on it (#931): the file is
+/// read away from the main actor, the entry is written on it, as every edit of the Logbook is, and only
+/// if nothing the reading rested on has changed meanwhile — the mapping in force for the session, its
+/// circuit's turns and line, the figures that were there. What was read is otherwise older than what the
+/// Logbook has, and the file is read again.
+@MainActor public final class LogbookFigureWriter {
+    /// Puts what a file comes to on its entry, through the mappings and with the track library given it.
+    /// Runs off the main actor.
+    public typealias Read =
+        @Sendable (inout LogbookEntry, LogbookMappings, TrackLibrary?) ->
+        MappingReadingQueue.Outcome
+
+    private let logbook: () -> Logbook
+    private let mappings: () -> LogbookMappings
+    private let tracks: () -> TrackLibrary?
+
+    /// Each is asked for as it is at that moment, before and after a file is read.
+    public init(
+        logbook: @escaping () -> Logbook, mappings: @escaping () -> LogbookMappings,
+        tracks: @escaping () -> TrackLibrary? = { nil }
+    ) {
+        self.logbook = logbook
+        self.mappings = mappings
+        self.tracks = tracks
+    }
+
+    /// What a reading of a session rests on, beside its file.
+    private struct Basis: Equatable {
+        var mappingKey: String
+        var turns: String?
+        var line: LapLineSpec?
+    }
+
+    private func basis(of entry: LogbookEntry) -> Basis {
+        let definition = tracks().flatMap { LogbookReferences.definition(for: entry, in: $0) }
+        return Basis(
+            mappingKey: mappings().inForce(for: entry).readingKey, turns: definition?.turnsKey,
+            line: definition?.startFinish)
+    }
+
+    /// Reads the session `id` with `read` and writes what it says. Returns how it went, and the entry as
+    /// the Logbook has it now; `nil` when it has none. `keepingModified` leaves the date of its last edit.
+    ///
+    /// One that keeps being overtaken, or that cannot be written, is answered as `.missing`: it is tried
+    /// again at the next launch and not over and over in this one.
+    @discardableResult
+    public func write(_ id: UUID, keepingModified: Bool, _ read: @escaping Read) async
+        -> (outcome: MappingReadingQueue.Outcome, entry: LogbookEntry?)
+    {
+        for _ in 0..<5 {
+            guard let base = logbook().entry(id: id) else { return (.nothingToDo, nil) }
+            let (basis, mappings, tracks) = (basis(of: base), mappings(), tracks())
+            let (figures, outcome) = await Task.detached(priority: .utility) {
+                var figures = base
+                let outcome = read(&figures, mappings, tracks)
+                return (figures, outcome)
+            }.value
+            guard let latest = logbook().entry(id: id) else { return (.nothingToDo, nil) }
+            guard basis == self.basis(of: latest), latest.isRead(as: base) else { continue }
+            let entry = latest.takingFigures(from: figures)
+            // Nothing read, or read and the same: its file is left as it is.
+            guard entry != latest else { return (outcome, latest) }
+            guard (try? logbook().save(entry, keepingModified: keepingModified)) != nil else {
+                return (.missing, latest)
+            }
+            return (outcome, logbook().entry(id: id))
+        }
+        return (.missing, logbook().entry(id: id))
+    }
+}
+
+/// Reads again, one at a time, the sessions whose kept figures are from another mapping than the one in
+/// force for them (#931): with no step of Undo, as the mapping was the edit. What a session's figures were
+/// read with is kept on it, so stopping part-way loses nothing: the rest are due at the next launch.
+@MainActor public final class LogbookMappingReader {
+    private let writer: LogbookFigureWriter
+    private let changed: (MappingReadingQueue) -> Void
+    private let kept: (LogbookEntry) -> Void
+    private let rested: () -> Void
+    private var task: Task<Void, Never>?
+
+    public private(set) var queue = MappingReadingQueue() {
+        // Said only when there is something to say: views watch it.
+        didSet { if queue != oldValue { changed(queue) } }
+    }
+
+    /// `changed` is told of every step of the count, `kept` of each session as it is after its turn, and
+    /// `rested` when none is left.
+    public init(
+        writer: LogbookFigureWriter, changed: @escaping (MappingReadingQueue) -> Void = { _ in },
+        kept: @escaping (LogbookEntry) -> Void = { _ in }, rested: @escaping () -> Void = {}
+    ) {
+        self.writer = writer
+        self.changed = changed
+        self.kept = kept
+        self.rested = rested
+    }
+
+    /// The Logbook or a mapping may have changed: those of `entries` that are due now are read, beside
+    /// what is being read already. One whose file is not there is looked for once by this reader; one
+    /// whose file is there and cannot be read says so on itself, and is left until its mapping changes.
+    public func read(_ entries: [LogbookEntry], through mappings: LogbookMappings, tracks: TrackLibrary? = nil) {
+        let due = LogbookReferences.dueForMapping(in: entries, through: mappings, tracks: tracks)
+        let keys = mappings.readingKeys(of: entries.filter { $0.unreadMappingKey != nil })
+        let unreadable = entries.filter { entry in keys[entry.id].map(entry.couldNotBeRead(withMapping:)) ?? false }
+        queue.set(
+            due: entries.compactMap { entry in due[entry.id].map { (entry.id, $0) } },
+            unreadable: Set(unreadable.map(\.id)))
+        guard task == nil, queue.isReading else { return }
+        task = Task {
+            while let id = queue.next() {
+                let (outcome, entry) = await writer.write(id, keepingModified: true) { entry, mappings, tracks in
+                    LogbookReferences.readFigures(of: &entry, through: mappings, tracks: tracks)
+                }
+                if let entry { kept(entry) }
+                queue.finish(outcome)
+            }
+            task = nil
+            rested()
+        }
+    }
+
+    /// Returns when every session that was due has had its turn.
+    public func finished() async {
+        while let task { await task.value }
+    }
+}

@@ -196,7 +196,9 @@ struct Coach: AsyncParsableCommand {
             session.lapMarks = loaded.project.coaching?.lapMarks(for: picked.id) ?? []
             return Read(session: session, project: loaded, input: picked)
         }
-        return Read(session: try importFile(url))
+        // A session of the Logbook is read as the Logbook reads the one it is set against (#931).
+        return Read(
+            session: try importFile(url, mapping: LogbookReferences.mappingInForce(forFileAt: url, in: Logbook())))
     }
 
     /// Without `--lap`: the quickest lap that is not the reference itself, so the comparison has
@@ -306,8 +308,8 @@ extension Coach {
         }
     }
 
-    /// A data file read by the importer that recognises it, or `--format`'s.
-    func importFile(_ url: URL) throws -> TelemetrySession {
+    /// A data file read by the importer that recognises it, or `--format`'s, and through `mapping`.
+    func importFile(_ url: URL, mapping: AttributeMappingTable = AttributeMappingTable()) throws -> TelemetrySession {
         let candidates = try FormatDetector.candidates(for: url)
         let chosen: FormatDetector.Candidate
         if let format {
@@ -329,6 +331,7 @@ extension Coach {
             options.ignoreFirstCrossings = ignoreFirst
         }
         options.sectorMode = cornerAware ? .cornerAware(count: sectors) : .equalDistance(count: sectors)
+        options.read(through: mapping)
         var session = try chosen.importer.importSession(at: url, options: options)
         if session.info.sourceFileName == nil { session.info.sourceFileName = url.lastPathComponent }
         return session
@@ -349,7 +352,8 @@ extension Coach {
         for item in otherCar {
             let parts = item.split(separator: "=", maxSplits: 1).map(String.init)
             let url = URL(fileURLWithPath: parts[0])
-            let other = try importFile(url)
+            let other = try importFile(
+                url, mapping: LogbookReferences.mappingInForce(forFileAt: url, in: Logbook()))
             guard other.hasAbsoluteTime, other.hasPosition else {
                 throw ValidationError("--other-car: '\(parts[0])' has no position or no time of day to line it up by.")
             }

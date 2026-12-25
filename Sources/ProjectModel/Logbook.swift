@@ -178,6 +178,9 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
     /// The mapping its file was last tried with and could not be read, so it is not tried again until
     /// another is in force; empty for none.
     public var unreadMappingKey: String?
+    /// Set while the figures of its laps are from another mapping than `figuresMappingKey` says of the
+    /// rest, its laps not having been found again; `nil` when all are from the same.
+    public var lapFiguresBehind: LapFiguresBehind?
     public var added: Date
     /// The date of the track day the session is on, filled in when the logbook reads the entry
     /// and never written to its file (#656). What `when` falls back on for a session whose file
@@ -285,7 +288,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
         case runLines, course, coursePath, penaltyPerCone, measuresPerformance, performance
         case lapMarks, optimalSources, gps, gpsMeasurement, grip, gripMeasurement
         case weatherLookedUp, figuresMeasurement, furtherFiles
-        case attributeMappings, figuresMappingKey, unreadMappingKey
+        case attributeMappings, figuresMappingKey, unreadMappingKey, lapFiguresBehind
     }
 
     public init(from decoder: any Decoder) throws {
@@ -345,6 +348,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
             .flatMap { $0.isEmpty ? nil : $0 }
         figuresMappingKey = try c.decodeIfPresent(String.self, forKey: .figuresMappingKey)
         unreadMappingKey = try c.decodeIfPresent(String.self, forKey: .unreadMappingKey)
+        lapFiguresBehind = try c.decodeIfPresent(LapFiguresBehind.self, forKey: .lapFiguresBehind)
         added = try c.decodeIfPresent(Date.self, forKey: .added) ?? Date(timeIntervalSince1970: 0)
         modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? added
     }

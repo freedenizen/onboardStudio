@@ -244,7 +244,8 @@ enum CoachingSourceKind: Hashable {
     }
 
     /// The mapping in force for the session changed (#931): its file is read again, what was read staying
-    /// on screen until it has been.
+    /// on screen until it has been. A first reading still under way is of the mapping now in force when it
+    /// lands (`LogbookModel.session(for:)`).
     func mappingChanged() {
         guard loaded != nil || problem != nil else { return }
         Task { await read() }
@@ -252,13 +253,11 @@ enum CoachingSourceKind: Hashable {
 
     private func read() async {
         let logbook = LogbookModel.shared
+        let read = await logbook.session(for: entry)
         if let changed = logbook.entry(id: entry.id) { entry = changed }
-        let mapping = logbook.mappings.inForce(for: entry)
-        if let read = await logbook.session(for: entry) {
-            // Of two readings under way, the one with the mapping now in force stands.
-            guard logbook.mappings.inForce(for: entry) == mapping else { return }
+        if let read {
             (loaded, problem) = (read, nil)
-            self.mapping = mapping
+            mapping = logbook.mappings.inForce(for: entry)
             // A clip given to the session by hand and not lined up yet is, from now (#751).
             ClipLineUps.shared.lineUpIfNeeded(entry, session: read)
         } else {

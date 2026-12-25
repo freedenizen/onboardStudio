@@ -55,7 +55,7 @@ struct GripTurnNamesTests {
         #expect(!labels(old).contains { $0.hasPrefix("T") }, "read without the turns: \(labels(old))")
 
         // Read again by itself, as the Logbook does after a reload, it takes the circuit's turns.
-        #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook, tracks: tracks).isEmpty)
+        #expect(await readFiguresAgain(of: [old.id], in: logbook, tracks: tracks).isEmpty)
         let read = try #require(logbook.entry(id: old.id))
         #expect(labels(read) == labels(entry))
         #expect(read.gripMeasurement == LogbookEntry.gripMeasurement && read.notes == entry.notes)
@@ -74,7 +74,7 @@ struct GripTurnNamesTests {
         #expect(entry.gripNamesOtherTurns(than: current))
         #expect(LogbookReferences.gripNamingOtherTurns(in: [entry], tracks: tracks) == [entry.id: renamed.turnsKey])
 
-        #expect(LogbookReferences.readFiguresAgain(of: [entry.id], in: logbook, tracks: tracks).isEmpty)
+        #expect(await readFiguresAgain(of: [entry.id], in: logbook, tracks: tracks).isEmpty)
         let read = try #require(logbook.entry(id: entry.id))
         #expect(labels(read).count == labels(entry).count && labels(read).allSatisfy { $0.hasPrefix("R") })
         // Read once: nothing more to do until the turns change again.

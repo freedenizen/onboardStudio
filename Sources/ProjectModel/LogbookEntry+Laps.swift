@@ -80,6 +80,7 @@ extension LogbookEntry {
         readGrip(of: session)
         readCorners(of: session)
         readPerformance(of: session)
+        lapFiguresBehind = nil
         keepMappingKey(of: session)
     }
 

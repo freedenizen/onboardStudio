@@ -179,53 +179,37 @@ public enum LogbookReferences {
         let mappings = mappings ?? logbook.mappings()
         var unread: [UUID] = []
         for id in ids {
-            guard var entry = logbook.entry(id: id), entry.needsLapReading else { continue }
+            guard let entry = logbook.entry(id: id), entry.needsLapReading else { continue }
             guard let session = load(entry, through: mappings) else {
                 unread.append(id)
                 continue
             }
-            entry.readLaps(of: session)
-            try? logbook.save(entry)
+            // As it is now: its mapping, or a note, may have been set while its file was read (#931).
+            guard var latest = logbook.entry(id: id) else { continue }
+            latest.readLaps(of: session)
+            try? logbook.save(latest)
         }
         return unread
     }
 
-    /// Reads again the files of the entries whose top speed, distance and lap speeds were read
-    /// before they left out the stretches the GPS cannot be trusted in (#753), or whose grip was
-    /// learned before each lap's recorded G was checked against the GPS (#828), and writes what
-    /// they come to now. Laps, times and everything the driver wrote are left alone; each entry
-    /// is fetched again just before it is written, so an edit made while its file was read is
-    /// kept. Returns the ids of those whose file could not be found or read: they keep what they
-    /// have.
+    /// Reads the file of an entry again, on the entry alone, when its top speed, distance and lap speeds
+    /// were read before they left out the stretches the GPS cannot be trusted in (#753), or its grip was
+    /// learned before each lap's recorded G was checked against the GPS (#828). Laps, times and
+    /// everything the driver wrote are left alone. `.missing` when its file could not be found or read.
     ///
-    /// With `tracks`, each is read with its configuration's turns, as at import, and one whose
-    /// Grip row names its corners by other turns than those (#907) has its grip read again too.
-    ///
-    /// `mappings` is the Logbook's as it is now unless a test hands its own.
+    /// With `tracks` it is read with its configuration's turns, as at import, and one whose Grip row
+    /// names its corners by other turns than those (#907) has its grip read again too.
     public static func readFiguresAgain(
-        of ids: [UUID], in logbook: Logbook, tracks: TrackLibrary? = nil, through mappings: LogbookMappings? = nil
-    ) -> [UUID] {
-        let mappings = mappings ?? logbook.mappings()
-        var unread: [UUID] = []
-        for id in ids {
-            guard let entry = logbook.entry(id: id) else { continue }
-            let definition = tracks.flatMap { Self.definition(for: entry, in: $0) }
-            func due(_ entry: LogbookEntry) -> Bool {
-                entry.needsReadingAgain || (tracks != nil && entry.gripNamesOtherTurns(than: definition))
-            }
-            guard due(entry) else { continue }
-            guard let session = load(entry, through: mappings, tracks: tracks) else {
-                unread.append(id)
-                continue
-            }
-            guard var latest = logbook.entry(id: id), due(latest) else { continue }
-            if latest.needsFigureReading { latest.readFigures(of: session) }
-            if latest.needsGripReading || (tracks != nil && latest.gripNamesOtherTurns(than: definition)) {
-                latest.readGrip(of: session)
-            }
-            try? logbook.save(latest)
-        }
-        return unread
+        of entry: inout LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
+    ) -> MappingReadingQueue.Outcome {
+        let namesOtherTurns =
+            tracks.map { entry.gripNamesOtherTurns(than: definition(for: entry, in: $0)) } ?? false
+        guard entry.needsReadingAgain || namesOtherTurns else { return .nothingToDo }
+        guard var session = load(entry, through: mappings, tracks: tracks) else { return .missing }
+        session.lapMarks = entry.lapMarks
+        if entry.needsFigureReading { entry.readFigures(of: session) }
+        if entry.needsGripReading || namesOtherTurns { entry.readGrip(of: session) }
+        return .read
     }
 
     /// The reference lap's profile: `lap` of the entry's session, else its best lap.

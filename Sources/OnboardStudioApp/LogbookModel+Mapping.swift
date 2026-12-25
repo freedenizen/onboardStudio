@@ -46,102 +46,114 @@ extension LogbookModel {
     // MARK: - Reading a session
 
     /// The entry's session through the mapping in force for it, read once off the main thread and kept
-    /// until another mapping is.
+    /// until another mapping is. Whoever asks is never handed one read with a mapping that has gone
+    /// meanwhile: the file is read again first.
     func session(for entry: LogbookEntry) async -> TelemetrySession? {
-        // As it is now: a window may hold it from before its car or its mapping changed.
-        let entry = self.entry(id: entry.id) ?? entry
-        let mapping = mappings.inForce(for: entry)
-        if let cached = sessions[entry.id], cached.mappingKey == mapping.readingKey { return cached }
         let tracks = TrackLibrary.app
-        let loaded = await Task.detached(priority: .userInitiated) {
-            LogbookReferences.load(entry, mapping: mapping, tracks: tracks)
-        }.value
-        // Changed while it was read: the next to ask reads it anew.
-        if let loaded, mappings.inForce(for: self.entry(id: entry.id) ?? entry).readingKey == mapping.readingKey {
-            sessions[entry.id] = loaded
+        return await LogbookReferences.readCurrent {
+            // As it is now: a window may hold it from before its car or its mapping changed.
+            let entry = self.entry(id: entry.id) ?? entry
+            return (entry, mappings.inForce(for: entry))
+        } read: { entry, mapping in
+            if let cached = sessions[entry.id], cached.mappingKey == mapping.readingKey { return cached }
+            readings.note(entry, mappings: mappings)
+            let loaded = await Task.detached(priority: .userInitiated) {
+                LogbookReferences.load(entry, mapping: mapping, tracks: tracks)
+            }.value
+            // Not over one of the mapping in force now, when this is no longer it.
+            if let loaded, readingKeys(of: [entry.id]).values.allSatisfy({ $0 == loaded.mappingKey }) {
+                sessions[entry.id] = loaded
+            }
+            return loaded
         }
-        return loaded
     }
 
-    /// Forgets every session read with another mapping than the one in force for it now, and what was
-    /// made from it, and has the windows that show one read it again.
+    /// The mapping in force now for each of these sessions, by its key.
+    func readingKeys(of ids: Set<UUID>) -> [UUID: String] {
+        mappings.readingKeys(of: ids.compactMap { entry(id: $0) })
+    }
+
+    /// Two cars' best laps compared (#354), read once per pair of sessions.
+    func carComparison(first: LogbookEntry, firstCar: String, second: LogbookEntry, secondCar: String) async
+        -> CarVersusCar?
+    {
+        // Written in the app's units, as the chart beside it is drawn (#464).
+        let setting = SpeedUnitSetting(rawValue: UserDefaults.standard.value(for: Preferences.speedUnit))
+        let units = CoachingUnits.following(setting ?? .automatic)
+        let key = "\(first.id)|\(second.id)|\(units.speed.symbol)"
+        let ids: Set = [first.id, second.id]
+        while true {
+            if let cached = carComparisons[key] { return cached }
+            let (mappings, asked) = (mappings, readingKeys(of: ids))
+            let (first, second) = (entry(id: first.id) ?? first, entry(id: second.id) ?? second)
+            let made = await Task.detached(priority: .userInitiated) {
+                CarVersusCar.make(
+                    first: first, firstCar: firstCar, second: second, secondCar: secondCar, through: mappings,
+                    units: units)
+            }.value
+            // Another mapping came into force meanwhile: compared again.
+            guard asked == readingKeys(of: ids) else { continue }
+            if let made { carComparisons.keep(made, for: key, from: ids) }
+            return made
+        }
+    }
+
+    /// Forgets everything made from the sessions another mapping has come into force for, and has the
+    /// windows that show one read it again.
     private func dropReadings() {
-        let mappings = mappings
-        var dropped: Set<UUID> = []
-        for (id, session) in sessions {
-            guard let entry = entry(id: id), mappings.inForce(for: entry).readingKey != session.mappingKey else {
-                continue
-            }
-            dropped.insert(id)
-        }
-        guard !dropped.isEmpty else { return }
-        for id in dropped { sessions[id] = nil }
+        // Before the Logbook has been read, a video's window reads single sessions of it.
+        let known = hasLoaded ? entries : readings.sessions.compactMap { AppLogbook.shared.entry(id: $0) }
+        let reached = readings.reached(in: known, by: mappings)
+        guard !reached.isEmpty else { return }
+        for id in reached { sessions[id] = nil }
+        carComparisons.forget(from: reached)
+        edgeLaps.forget(from: reached)
         readingsDropped += 1
-        carComparisons = carComparisons.filter { key, _ in !dropped.contains { key.contains($0.uuidString) } }
-        if let read = edgeLaps?.sessions, !dropped.isDisjoint(with: ([read.reference] + read.others).map(\.id)) {
-            edgeLaps = nil
-        }
-        if let source = CoachingTarget.shared.logbookSource, dropped.contains(source.entry.id) {
+        if let source = CoachingTarget.shared.logbookSource, reached.contains(source.entry.id) {
             source.mappingChanged()
         }
-        LapAnalysisModel.shared.mappingChanged(of: dropped)
-        ReplayModel.shared.mappingChanged(of: dropped)
+        LapAnalysisModel.shared.mappingChanged(of: reached)
+        ReplayModel.shared.mappingChanged(of: reached)
     }
 
     // MARK: - Reading the figures again
 
-    /// After every reload, and when the mapping for all sessions changes: the sessions whose kept
-    /// figures were read with another mapping than the one in force for them, read again one at a time
-    /// off the main thread, with no step of Undo — the mapping was the edit. What a session's figures
-    /// were read with is kept on it, so quitting part-way loses nothing: the rest are due at the next
-    /// launch. One whose file is there and cannot be read says so on itself and is left until its
-    /// mapping changes; one whose file is not there is looked for again at the next launch.
+    /// After every reload, and when the mapping for all sessions or a circuit's line changes: what was
+    /// read with another mapping than the one in force is dropped, and the sessions whose kept figures
+    /// were are read again in the background (`LogbookMappingReader`).
     func readForMappings() {
         dropReadings()
-        let mappings = mappings
-        let due = mappings.due(in: entries)
-        let unreadable = entries.filter { entry in
-            entry.unreadMappingKey != nil && entry.couldNotBeRead(withMapping: mappings.inForce(for: entry).readingKey)
-        }
-        var queue = mappingReading
-        queue.set(
-            due: entries.compactMap { entry in due[entry.id].map { (entry.id, $0) } },
-            unreadable: Set(unreadable.map(\.id)))
-        // Said only when there is something to say: views watch it.
-        if queue != mappingReading { mappingReading = queue }
-        guard !isReadingMappings, mappingReading.isReading else { return }
-        isReadingMappings = true
-        Task { @MainActor in
-            while let id = mappingReading.next() { mappingReading.finish(await readForMapping(id)) }
-            isReadingMappings = false
-            // Those it left to this: figures due for another reason, of a session it could not read.
-            readFiguresAgain()
-        }
+        mappingReader.read(entries, through: mappings, tracks: .app)
     }
 
-    private func readForMapping(_ id: UUID) async -> MappingReadingQueue.Outcome {
-        guard let entry = AppLogbook.shared.entry(id: id) else { return .nothingToDo }
-        let (mappings, tracks) = (mappings, TrackLibrary.app)
-        let (read, outcome) = await Task.detached(priority: .utility) {
-            var read = entry
-            let outcome = LogbookReferences.readFigures(of: &read, through: mappings, tracks: tracks)
-            return (read, outcome)
-        }.value
-        guard outcome == .read || outcome == .unreadable else { return outcome }
-        // Written here, on the main actor, as every edit is: neither can overwrite the other.
-        do {
-            if let kept = try LogbookReferences.keepFigures(
-                of: read, in: AppLogbook.shared, through: self.mappings)
-            {
-                replaceEntry(with: kept)
-                return outcome
+    /// Everything read from a file in the background is written through this, corners and splits too,
+    /// so that none can put an older reading over a newer one.
+    func makeFigureWriter() -> LogbookFigureWriter {
+        LogbookFigureWriter(
+            logbook: { AppLogbook.shared }, mappings: { [unowned self] in mappings }, tracks: { TrackLibrary.app })
+    }
+
+    func makeMappingReader() -> LogbookMappingReader {
+        LogbookMappingReader(
+            writer: figureWriter,
+            changed: { [unowned self] in mappingReading = $0 },
+            kept: { [unowned self] in replaceEntry(with: $0) },
+            rested: { [unowned self] in
+                // The car's grip limit, learned from the figures just read, is in the open windows too.
+                readingsDropped += 1
+                LapAnalysisModel.shared.readGripTargetAgain()
+                // Those it left to this: figures due for another reason, of a session it could not read.
+                readFiguresAgain()
+            })
+    }
+
+    /// Reads the best lap's corners of these sessions again, by their circuit's turns and names now.
+    func readCorners(of ids: [UUID]) async {
+        for id in ids {
+            await figureWriter.write(id, keepingModified: false) { entry, mappings, tracks in
+                LogbookReferences.readCorners(of: &entry, through: mappings, tracks: tracks)
             }
-        } catch {
-            // It could not be written: tried at the next launch, and not over and over in this one.
-            return .missing
         }
-        // Changed while it was read, and due again if it still is.
-        Task { @MainActor in readForMappings() }
-        return .nothingToDo
+        reload()
     }
 }

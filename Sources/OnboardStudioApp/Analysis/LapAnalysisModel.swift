@@ -392,6 +392,16 @@ extension LapAnalysisModel {
         return session?[role]?.unit.symbol ?? ""
     }
 
+    /// The sessions the car's grip is learned from have been read again (#931).
+    func readGripTargetAgain() {
+        guard let reference = builtPicks.first, !isBuilding else { return }
+        let mine = generation
+        Task { @MainActor in
+            let target = await readGripTarget(for: reference)
+            if generation == mine { gripTarget = target }
+        }
+    }
+
     /// The car's grip in the reference lap's conditions, when the logbook knows its session; else
     /// the most that session reached, measured off the main actor.
     private func readGripTarget(for reference: ReplayPick?) async -> GripTarget? {

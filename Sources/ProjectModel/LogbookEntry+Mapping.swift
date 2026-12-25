@@ -35,11 +35,14 @@ extension LogbookEntry {
     /// entry: the top speed, the distance, the GPS and the performance runs, and with its laps their
     /// sectors and speeds, the optimal and rolling laps, the grip and the best lap's corners.
     ///
-    /// Without the entry's laps in it, what belongs to them is left as it was: read from a session
-    /// with none it would be lost.
-    public mutating func readFiguresForMapping(of session: TelemetrySession) {
+    /// Without the entry's laps in it, what belongs to them is left as it was — read from a session
+    /// with none it would be lost — and is said to be behind the rest (`lapFiguresBehind`), with the
+    /// circuit's `line` the laps were looked for with.
+    public mutating func readFiguresForMapping(of session: TelemetrySession, line: LapLineSpec? = nil) {
+        let lapFiguresKey = lapFiguresBehind?.mappingKey ?? figuresMappingKey ?? ""
         var session = session
         session.lapMarks = lapMarks
+        lapFiguresBehind = nil
         if hasLaps(of: session) {
             readFigures(of: session)
             readGrip(of: session)
@@ -53,6 +56,9 @@ extension LogbookEntry {
             }
         } else {
             readWholeSessionFigures(of: session)
+            if !laps.isEmpty, lapFiguresKey != session.mappingKey {
+                lapFiguresBehind = LapFiguresBehind(mappingKey: lapFiguresKey, line: line)
+            }
         }
         readPerformance(of: session)
         keepMappingKey(of: session)
@@ -85,7 +91,20 @@ extension LogbookEntry {
         entry.performance = read.performance
         entry.figuresMappingKey = read.figuresMappingKey
         entry.unreadMappingKey = read.unreadMappingKey
+        entry.lapFiguresBehind = read.lapFiguresBehind
         return entry
+    }
+
+    /// Whether nothing read from its file has been written on it since it was `base`, nor anything that
+    /// decides what is read: the laps, the ones left out, the lines they are timed by. What was read
+    /// from the file for `base` may then be put on it; else it could be older than what is there.
+    public func isRead(as base: LogbookEntry) -> Bool {
+        func timing(_ entry: LogbookEntry) -> [[Double?]] {
+            entry.laps.map { [Double($0.number), $0.seconds, $0.isComplete ? 1 : 0] }
+        }
+        return lapMarks == base.lapMarks && runLines == base.runLines && lapMeasurement == base.lapMeasurement
+            && measuresPerformance == base.measuresPerformance && timing(self) == timing(base)
+            && takingFigures(from: base) == self
     }
 }
 

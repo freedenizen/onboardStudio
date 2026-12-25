@@ -221,7 +221,12 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
 - **A video.** It has a chain of its own — file, video, all videos, the data (`AttributeMappingResolver`) — and what it
   draws of a Logbook session, a personal-best timer (`LogbookDerived`) and a coaching reference (`CoachingTracks`),
   is read with no mapping, as it always was, so no saved video renders differently. One chain for both is #933.
-  Until then Coaching and a video may differ on the same reference lap.
+  Until then Coaching and a video may differ on the same reference lap. **The two laps of one comparison may
+  differ as well**: the Coaching window of a *video* reads the video's lap through the video's chain and a reference
+  lap from the Logbook through the Logbook's, so with a mapping in only one of the two, a speed may be off by a unit
+  on one side. A Coaching window opened from the Logbook reads both through the Logbook's chain, and so does `onboard
+  coach <file>` when the Logbook has the file as a session (`LogbookReferences.mappingInForce(forFileAt:in:)`); a file
+  it does not have, and a video's `--project`, are read as before.
 - **A session's other loggers** (`furtherFiles`, #841). A session's or a car's mapping is for the session's own
   file. The Logbook reads nothing from the others; the video they were added to does, through its own chain.
 - **The app's setting, from the command line.** `onboard` has preferences of its own, so it reads a session through
@@ -247,8 +252,14 @@ next reload (`LogbookModel.readForMappings`):
 - the top speed, the distance, the GPS and performance runs; and with the laps their sectors and speeds, the optimal
   and rolling laps, the grip and the best lap's corners. **Never the laps' numbers and times, nor the best lap**: they
   are the file's, and videos draw them (`{pb}`).
-- a session with no laps in its file, timed by its circuit's line, is read with that line; when the line has moved
-  since, what belongs to the laps is left as it was;
+- a session with no laps in its file, timed by its circuit's line, is read with that line. **When the line has moved
+  or gone since, the laps are not found in the file again**: the top speed, the distance and the GPS are then the new
+  mapping's, while the laps' sectors and speeds, the optimal and rolling laps, the grip and the corners go on showing
+  what the mapping before gave. `lapFiguresBehind` on the entry says so: which mapping they are from, and the line the
+  laps were last looked for with. They are read once the line is another one, or the mapping they are from is in force
+  again, and not tried again at every launch before that;
+- a session entered from a video has the figures the video read, through the video's chain, and is due like any other
+  when the Logbook's is another: entering it does not read the file a second time while the window waits;
 - one at a time off the main thread, each written as it is done, so quitting part-way leaves only the rest for the
   next launch; with no step of Undo, and without touching `modified`: nobody edited the session;
 - `LogbookModel.mappingReading` counts them, `done` of `total`, a change made meanwhile joining the count, and names
@@ -256,8 +267,17 @@ next reload (`LogbookModel.readForMappings`):
 - a missing file is looked for once a launch. One that is there and cannot be read is marked with the key it was tried
   with (`unreadMappingKey`) and left until another mapping is in force. Both keep the figures they have.
 
-The sessions the app holds in memory (`LogbookModel.sessions`), and the open Coaching, Analysis and Replay windows,
-are read again for exactly the sessions whose mapping changed.
+`LogbookMappingReader` does this. Everything the app reads from a session's file **in the background** — for a mapping,
+for a correction of an earlier build's figures, for turns renamed, corners and sectors a session does not have yet — is
+written by one `LogbookFigureWriter`: when the file has been read, the entry is written only if the mapping in force,
+the circuit's turns and line and the entry's own figures are what they were when the reading began. Otherwise the
+file is read again, so no reading replaces a newer one; what the driver edited meanwhile is kept either way.
+
+**What is made again.** `LogbookReadings` remembers the mapping in force for every session, read into memory or not, and
+gives the sessions a change reaches. For exactly those, the sessions held in memory, two cars' comparison and the laps
+edges are measured from are forgotten (`MadeFromSessions`), and an open Coaching, Analysis or Replay window reads
+again. Whoever is waiting for a session when its mapping changes is given it by the new one
+(`LogbookReferences.readCurrent`).
 
 ## Conditions and notes (#348)
 

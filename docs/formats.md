@@ -472,7 +472,9 @@ looked up, #560; absent = not yet), `projects` and `exports` (`[{ path, name }]`
 (which reading the laps are from, #498; absent = 1), `attributeMappings` (what this session's
 attributes are read from, #931, the table a video keeps in [project-format.md](project-format.md);
 absent = nothing of its own), `figuresMappingKey` (the mapping the figures were read with, a short
-hash; absent = none), `unreadMappingKey` (the mapping its file could not be read for; absent = it
+hash; absent = none), `lapFiguresBehind` (the figures of the laps are still from another mapping, as the line
+that timed them has moved: its `mappingKey`, and the `line` they were last looked for with; absent = they
+are not), `unreadMappingKey` (the mapping its file could not be read for; absent = it
 could), `added`, `modified`.
 An exported logbook (#350) is a folder of these files plus `garage.json` and, when asked, `Files/`
 with each session's data file as `<hash prefix>-<original name>`; the written entries' `file.path`

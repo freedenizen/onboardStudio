@@ -31,13 +31,13 @@ struct GripReadingAgainTests {
         return (old, fresh)
     }
 
-    @Test func anEntryMeasuredBeforeIsMeasuredAgain() throws {
+    @Test func anEntryMeasuredBeforeIsMeasuredAgain() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let (old, fresh) = try entries()
         #expect(fresh.grip != nil && !fresh.needsGripReading && !fresh.needsReadingAgain)
         #expect(old.needsGripReading && old.needsReadingAgain && !old.needsFigureReading)
 
-        #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook).isEmpty)
+        #expect(await readFiguresAgain(of: [old.id], in: logbook).isEmpty)
         let read = try #require(logbook.entry(id: old.id))
         #expect(read.grip == fresh.grip, "learned as the file gives it now")
         #expect(read.gripMeasurement == LogbookEntry.gripMeasurement && !read.needsReadingAgain)
@@ -46,7 +46,7 @@ struct GripReadingAgainTests {
 
     /// #830: an entry learned before left and right were settled — a left-positive logger's
     /// envelope mirrored — is read again once, by itself, and keeps the rest.
-    @Test func anEntryMeasuredBeforeLeftAndRightWereSettledIsMeasuredAgain() throws {
+    @Test func anEntryMeasuredBeforeLeftAndRightWereSettledIsMeasuredAgain() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var (old, fresh) = try entries()
         let envelope = try #require(fresh.grip?.envelope)
@@ -55,7 +55,7 @@ struct GripReadingAgainTests {
         try logbook.save(old)
         #expect(old.needsGripReading && old.needsReadingAgain)
 
-        #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook).isEmpty)
+        #expect(await readFiguresAgain(of: [old.id], in: logbook).isEmpty)
         let read = try #require(logbook.entry(id: old.id))
         #expect(read.grip == fresh.grip && read.gripMeasurement == LogbookEntry.gripMeasurement)
         #expect(!read.needsReadingAgain && read.notes == "New pads.")
@@ -63,7 +63,7 @@ struct GripReadingAgainTests {
 
     /// #859: an entry learned before samples no car makes were left out — a reach one short run of
     /// them set — is read again once, by itself, and keeps the rest.
-    @Test func anEntryMeasuredBeforeImpossibleSamplesWereLeftOutIsMeasuredAgain() throws {
+    @Test func anEntryMeasuredBeforeImpossibleSamplesWereLeftOutIsMeasuredAgain() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var (old, fresh) = try entries()
         old.grip = GripRecord(envelope: GripEnvelope(circle: 3), bestLap: fresh.grip?.bestLap)
@@ -71,7 +71,7 @@ struct GripReadingAgainTests {
         try logbook.save(old)
         #expect(old.needsGripReading && old.needsReadingAgain && old.currentGrip == nil)
 
-        #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook).isEmpty)
+        #expect(await readFiguresAgain(of: [old.id], in: logbook).isEmpty)
         let read = try #require(logbook.entry(id: old.id))
         #expect(read.grip == fresh.grip && read.gripMeasurement == LogbookEntry.gripMeasurement)
         #expect(!read.needsReadingAgain && read.notes == "New pads.")
@@ -88,13 +88,13 @@ struct GripReadingAgainTests {
         #expect(never.needsGripReading, "never measured at all: still read when shown")
     }
 
-    @Test func anEntryWhoseFileIsGoneKeepsItsGrip() throws {
+    @Test func anEntryWhoseFileIsGoneKeepsItsGrip() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         var (old, _) = try entries()
         old.file.path = "/nowhere/session.csv"
         old.file.bookmark = nil
         try logbook.save(old)
-        #expect(LogbookReferences.readFiguresAgain(of: [old.id], in: logbook) == [old.id])
+        #expect(await readFiguresAgain(of: [old.id], in: logbook) == [old.id])
         let kept = try #require(logbook.entry(id: old.id))
         #expect(kept.grip == old.grip && kept.needsGripReading, "read when the file is back")
     }

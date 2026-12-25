@@ -51,21 +51,28 @@ public struct LogbookMappings: Hashable, Sendable {
     /// The sessions whose kept figures were read with another mapping than the one in force now, each
     /// with the key of that one. One whose file could not be read with it is not among them.
     public func due(in entries: [LogbookEntry]) -> [UUID: String] {
+        let keys = readingKeys(of: entries)
+        let due = entries.filter { entry in keys[entry.id].map(entry.needsReading(withMapping:)) ?? false }
+        return Dictionary(due.map { ($0.id, keys[$0.id] ?? "") }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// The mapping in force for each session, by its `readingKey`. Taken before some sessions are read
+    /// and again after, it says whether what was read is still what the Logbook would read.
+    public func readingKeys(of entries: [LogbookEntry]) -> [UUID: String] {
         // A season of one car asks for one table, and working its key out is the slow part.
-        var keys: [String: String] = [:]
-        var due: [UUID: String] = [:]
+        var ofCars: [String: String] = [:]
+        var keys: [UUID: String] = [:]
         for entry in entries {
-            let key: String
             let car = Self.key(entry.car)
             if entry.ownMapping.isEmpty {
-                key = keys[car] ?? inForce(for: entry).readingKey
-                keys[car] = key
+                let key = ofCars[car] ?? inForce(for: entry).readingKey
+                ofCars[car] = key
+                keys[entry.id] = key
             } else {
-                key = inForce(for: entry).readingKey
+                keys[entry.id] = inForce(for: entry).readingKey
             }
-            if entry.needsReading(withMapping: key) { due[entry.id] = key }
         }
-        return due
+        return keys
     }
 }
 

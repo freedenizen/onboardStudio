@@ -38,26 +38,11 @@ extension ProjectCompiler {
         for (column, identifier) in settings.roleOverrides {
             if let role = ChannelRole(identifier: identifier) { overrides[column] = role }
         }
-        // #111's chain collapsed into what the builder takes: for every attribute any level has an
-        // opinion about, the column it comes from and the unit to read it in. Rows naming an
-        // attribute this build does not recognise are skipped rather than guessed at.
-        var sourceColumns: [ChannelRole: String] = [:]
-        var sourceUnits: [ChannelRole: TelemetryUnit] = [:]
-        var reversedRoles: Set<ChannelRole> = []
-        for identifier in mappings.mappedRoles {
-            guard let role = ChannelRole(identifier: identifier) else { continue }
-            let mapping = mappings.resolved(identifier)
-            if let source = mapping.source { sourceColumns[role] = source }
-            if let unit = mapping.sourceUnit { sourceUnits[role] = TelemetryUnit(parsing: unit) }
-            if mapping.reversed == true { reversedRoles.insert(role) }
-        }
         var options = SessionBuilder.Options(
             roleOverrides: overrides,
             deriveSpeedFromPosition: settings.deriveSpeedFromPosition,
             deriveHeadingFromPosition: settings.deriveHeadingFromPosition,
             unitOverrides: settings.unitOverrides.mapValues { TelemetryUnit(parsing: $0) },
-            sourceColumns: sourceColumns,
-            sourceUnits: sourceUnits,
             resampleHertz: settings.resampleHertz,
             smoothingSeconds: settings.smoothingSeconds,
             calculatedFields: settings.calculatedFields.map {
@@ -73,7 +58,7 @@ extension ProjectCompiler {
             sectorMode: sectorMode(settings.sectors),
             cornerLabels: settings.cornerLabels,
             trimStart: settings.trim.start, trimEnd: settings.trim.end, legacyFirstLap: settings.legacyFirstLap)
-        options.reversedRoles = reversedRoles
+        options.read(through: mappings)
         options.turnNames = settings.turnNames
         options.turnsSetByHand = settings.turnsSetByHand
         keepEarlierReadings(of: settings, in: &options)
@@ -89,7 +74,7 @@ extension ProjectCompiler {
         measurePerformance(of: &session, asked: settings.measuresPerformance)
         showSoundSpeed(of: &session, settings: settings)
         // What the user sent where, for Coaching to say whether Map Attributes can help (#818).
-        session.mappedByUser = Set(sourceColumns.keys).union(overrides.values)
+        session.mappedByUser = Set(options.sourceColumns.keys).union(overrides.values)
         // And with which mapping it was read, for the figures the Logbook keeps of it (#931).
         session.mappingKey = mappings.input.filled(from: mappings.project).filled(from: mappings.global)
             .readingKey(roles: settings.roleOverrides, units: settings.unitOverrides)
@@ -174,5 +159,25 @@ extension ProjectCompiler {
                         halfWidthMeters: $0.halfWidthMeters, headingToleranceDegrees: $0.headingToleranceDegrees)
                 })
         }
+    }
+}
+
+extension SessionBuilder.Options {
+    /// #111's chain collapsed into what the builder takes: for every attribute any level has an
+    /// opinion about, the column it comes from and the unit to read it in. Rows naming an
+    /// attribute this build does not recognise are skipped rather than guessed at.
+    mutating func read(through mappings: AttributeMappingResolver) {
+        for identifier in mappings.mappedRoles {
+            guard let role = ChannelRole(identifier: identifier) else { continue }
+            let mapping = mappings.resolved(identifier)
+            if let source = mapping.source { sourceColumns[role] = source }
+            if let unit = mapping.sourceUnit { sourceUnits[role] = TelemetryUnit(parsing: unit) }
+            if mapping.reversed == true { reversedRoles.insert(role) }
+        }
+    }
+
+    /// The same for one table that is the whole chain, as `LogbookMappings.inForce(for:)` gives it.
+    public mutating func read(through mapping: AttributeMappingTable) {
+        read(through: AttributeMappingResolver(input: mapping))
     }
 }

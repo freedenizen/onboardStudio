@@ -43,17 +43,18 @@ struct LogbookMappingReadingTests {
         return try #require(logbook.entry(id: entry.id))
     }
 
-    /// What the app does for the sessions that are due: each read, then written.
-    func readDue(_ mappings: LogbookMappings, tracks: TrackLibrary? = nil) throws -> Set<UUID> {
-        let entries = logbook.entries()
+    /// The app's own reader over the sessions that are due; returns those whose figures are now from the
+    /// mapping in force.
+    @MainActor func readDue(_ mappings: LogbookMappings, tracks: TrackLibrary? = nil) async -> Set<UUID> {
+        let logbook = logbook
         var read: Set<UUID> = []
-        for id in mappings.due(in: entries).keys {
-            var entry = try #require(entries.first { $0.id == id })
-            let outcome = LogbookReferences.readFigures(of: &entry, through: mappings, tracks: tracks)
-            guard outcome == .read || outcome == .unreadable else { continue }
-            _ = try LogbookReferences.keepFigures(of: entry, in: logbook, through: mappings)
-            if outcome == .read { read.insert(id) }
-        }
+        let reader = LogbookMappingReader(
+            writer: LogbookFigureWriter(logbook: { logbook }, mappings: { mappings }, tracks: { tracks }),
+            kept: { entry in
+                if entry.figuresMappingKey ?? "" == mappings.inForce(for: entry).readingKey { read.insert(entry.id) }
+            })
+        reader.read(logbook.entries(), through: mappings, tracks: tracks)
+        await reader.finished()
         return read
     }
 
@@ -84,11 +85,11 @@ struct LogbookMappingReadingTests {
 
     // MARK: - The update
 
-    @Test func aLogbookFromTheBuildBeforeIsReadOnceForTheMappingInSettings() throws {
+    @Test func aLogbookFromTheBuildBeforeIsReadOnceForTheMappingInSettings() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let old = try [entered("a.csv", car: "Red"), entered("b.csv")]
         let settings = LogbookMappings(allSessions: Self.metres)
-        #expect(try readDue(settings) == Set(old.map(\.id)))
+        #expect(try await readDue(settings) == Set(old.map(\.id)))
         for before in old {
             let after = try #require(logbook.entry(id: before.id))
             #expect(try abs(ratio(after.topSpeed, before.topSpeed) - 1 / Self.mph) < 1e-6)
@@ -109,39 +110,39 @@ struct LogbookMappingReadingTests {
         #expect(settings.due(in: logbook.entries()).isEmpty)
     }
 
-    @Test func withNoMappingNothingIsReadAndNoFileIsWritten() throws {
+    @Test func withNoMappingNothingIsReadAndNoFileIsWritten() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let entry = try entered(car: "Red")
         let file = logbook.url(for: entry.id)
         let bytes = try Data(contentsOf: file)
-        #expect(try readDue(logbook.mappings(allSessions: .init())).isEmpty)
-        #expect(LogbookReferences.readFiguresAgain(of: [entry.id], in: logbook, through: .init()).isEmpty)
+        #expect(try await readDue(logbook.mappings(allSessions: .init())).isEmpty)
+        #expect(await readFiguresAgain(of: [entry.id], in: logbook).isEmpty)
         #expect(try Data(contentsOf: file) == bytes)
         // Nor for one that only says what to show it in.
         let shown = LogbookMappings(allSessions: .init([Self.speed: AttributeMapping(displayUnit: "km/h")]))
-        #expect(try readDue(shown).isEmpty)
+        #expect(try await readDue(shown).isEmpty)
         #expect(try Data(contentsOf: file) == bytes)
     }
 
-    @Test func aCarsChangeReadsItsSessionsAndNotOneThatSaysItItself() throws {
+    @Test func aCarsChangeReadsItsSessionsAndNotOneThatSaysItItself() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let plain = try entered("a.csv", car: "Red")
         let own = try entered("b.csv", car: "Red")
         let other = try entered("c.csv", car: "Blue")
         try logbook.changeMappings([.init(at: .session(own.id), rows: Self.kilometres.rows)])
-        #expect(try readDue(logbook.mappings(allSessions: .init())) == [own.id])
+        #expect(try await readDue(logbook.mappings(allSessions: .init())) == [own.id])
         try logbook.changeMappings([.init(at: .car("Red"), rows: Self.metres.rows)])
-        #expect(try readDue(logbook.mappings(allSessions: .init())) == [plain.id])
+        #expect(try await readDue(logbook.mappings(allSessions: .init())) == [plain.id])
         #expect(logbook.entry(id: other.id) == other)
         // Cleared, the figures are the file's again.
         try logbook.changeMappings([.init(at: .car("Red"), from: Self.metres, to: .init())])
-        #expect(try readDue(logbook.mappings(allSessions: .init())) == [plain.id])
+        #expect(try await readDue(logbook.mappings(allSessions: .init())) == [plain.id])
         #expect(logbook.entry(id: plain.id) == plain)
     }
 
     // MARK: - Files that cannot be read
 
-    @Test func aFileThatIsGoneKeepsItsFiguresAndIsReadWhenItIsBack() throws {
+    @Test func aFileThatIsGoneKeepsItsFiguresAndIsReadWhenItIsBack() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let entry = try entered()
         let url = try #require(entry.resolveFile())
@@ -154,41 +155,21 @@ struct LogbookMappingReadingTests {
         #expect(LogbookReferences.readFigures(of: &tried, through: mappings) == .missing)
         #expect(tried == entry)
         try FileManager.default.copyItem(at: aside, to: url)
-        #expect(try readDue(mappings) == [entry.id])
+        #expect(try await readDue(mappings) == [entry.id])
     }
 
-    @Test func aFileThatCannotBeReadSaysSoAndIsNotTriedAgain() throws {
+    @Test func aFileThatCannotBeReadSaysSoAndIsNotTriedAgain() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let entry = try entered()
         try Data([0, 1, 2]).write(to: #require(entry.resolveFile()))
         let mappings = LogbookMappings(allSessions: Self.metres)
-        #expect(try readDue(mappings).isEmpty)
+        #expect(try await readDue(mappings).isEmpty)
         let kept = try #require(logbook.entry(id: entry.id))
         #expect(kept.topSpeed == entry.topSpeed && kept.laps == entry.laps)
         #expect(kept.couldNotBeRead(withMapping: Self.metres.readingKey))
         #expect(mappings.due(in: logbook.entries()).isEmpty, "not at every launch")
         #expect(LogbookMappings(allSessions: Self.kilometres).due(in: logbook.entries()).count == 1)
     }
-
-    @Test func anEditMadeWhileTheFileWasReadIsKept() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
-        var entry = try entered(car: "Red")
-        let mappings = LogbookMappings(
-            allSessions: Self.metres, cars: [Car(name: "Blue", attributeMappings: Self.kilometres)])
-        var read = entry
-        #expect(LogbookReferences.readFigures(of: &read, through: mappings) == .read)
-        entry.notes = "Cold tyres."
-        try logbook.save(entry)
-        let kept = try LogbookReferences.keepFigures(of: read, in: logbook, through: mappings)
-        #expect(kept?.notes == "Cold tyres." && kept?.topSpeed == read.topSpeed)
-        // Put in another car meanwhile, with another mapping, what was read is of no use.
-        try logbook.save(entry)
-        entry.car = "Blue"
-        try logbook.save(entry)
-        #expect(try LogbookReferences.keepFigures(of: read, in: logbook, through: mappings) == nil)
-        #expect(logbook.entry(id: entry.id)?.topSpeed == entry.topSpeed)
-    }
-
 }
 
 extension LogbookMappingReadingTests {
@@ -230,7 +211,7 @@ extension LogbookMappingReadingTests {
         let entry = try #require(logbook.entries().first)
         try #require(entry.completeLapCount > 1 && !entry.corners.isEmpty)
         let mappings = LogbookMappings(allSessions: Self.metres)
-        #expect(try readDue(mappings, tracks: tracks) == [entry.id])
+        #expect(try await readDue(mappings, tracks: tracks) == [entry.id])
         let read = try #require(logbook.entry(id: entry.id))
         #expect(read.laps.map(\.seconds) == entry.laps.map(\.seconds))
         let best = try #require(entry.laps.firstIndex { $0.number == entry.bestLapNumber })
@@ -239,10 +220,29 @@ extension LogbookMappingReadingTests {
         // The line moved since: the laps' own figures stay, and only the whole session's are read.
         try setLine(at: 60)
         let moved = LogbookMappings(allSessions: Self.kilometres)
-        #expect(try readDue(moved, tracks: tracks) == [entry.id])
+        #expect(try await readDue(moved, tracks: tracks) == [entry.id])
         let left = try #require(logbook.entry(id: entry.id))
         #expect(left.laps == read.laps && left.corners == read.corners && left.grip == read.grip)
         #expect(left.topSpeed != read.topSpeed && moved.due(in: logbook.entries()).isEmpty)
+        // Which the session says, and with which line its laps were looked for: not again for that one.
+        #expect(left.lapFiguresBehind?.mappingKey == Self.metres.readingKey)
+        #expect(LogbookReferences.dueForMapping(in: [left], through: moved, tracks: tracks).isEmpty)
+        // The line put back, they are read too, and nothing is behind any more.
+        try setLine(at: 20)
+        #expect(Array(LogbookReferences.dueForMapping(in: [left], through: moved, tracks: tracks).keys) == [entry.id])
+        #expect(await readDue(moved, tracks: tracks) == [entry.id])
+        let whole = try #require(logbook.entry(id: entry.id))
+        #expect(whole.lapFiguresBehind == nil && whole.topSpeed == left.topSpeed)
+        #expect(whole.laps.map(\.seconds) == entry.laps.map(\.seconds))
+        #expect(try abs(ratio(whole.laps[best].topSpeed, entry.laps[best].topSpeed) - 1 / 3.6 / Self.mph) < 1e-6)
+        #expect(LogbookReferences.dueForMapping(in: [whole], through: moved, tracks: tracks).isEmpty)
+        // Left behind again, and back to the mapping they are from: they are right as they are.
+        try setLine(at: 60)
+        _ = await readDue(mappings, tracks: tracks)
+        #expect(logbook.entry(id: entry.id)?.lapFiguresBehind?.mappingKey == Self.kilometres.readingKey)
+        _ = await readDue(moved, tracks: tracks)
+        #expect(logbook.entry(id: entry.id)?.lapFiguresBehind == nil)
+        #expect(logbook.entry(id: entry.id)?.laps == whole.laps)
     }
 
     // MARK: - Into the Logbook
@@ -259,22 +259,23 @@ extension LogbookMappingReadingTests {
         #expect(logbook.mappings(allSessions: .init()).due(in: logbook.entries()).isEmpty)
     }
 
-    @Test func aSessionEnteredFromAVideoIsReadThroughTheLogbooksChain() throws {
+    /// Entering it does not read the file a second time, which would hold the video's window up: the
+    /// session says what it was read with, and is due.
+    @Test func aSessionEnteredFromAVideoIsLeftDueForTheLogbooksChain() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
         let url = try copy()
         var settings = DataInputSettings(attributeMappings: Self.metres)
         settings.importerID = "racerender-csv"
         let session = try ProjectCompiler.importData(at: url, settings: settings)
         let enrolment = try ProjectLogbook.enter(.init(url: url, session: session, car: "Red"), into: logbook)
+        #expect(enrolment.entry.figuresMappingKey == Self.metres.readingKey)
+        #expect(enrolment.entry.topSpeed == SessionStats.topSpeed(of: session, leavingOut: session.unsoundStretches))
+        #expect(LogbookMappings().due(in: logbook.entries()) == [enrolment.entry.id: ""])
+        #expect(await readDue(LogbookMappings()) == [enrolment.entry.id])
         let plain = try FormatDetector.importSession(at: url)
-        #expect(enrolment.entry.topSpeed == SessionStats.topSpeed(of: plain, leavingOut: plain.unsoundStretches))
-        #expect(enrolment.entry.figuresMappingKey == nil)
-        // One entered by a video of today, whose key says so, is due like any other.
-        var kept = try LogbookEntry.make(
-            session: session, file: url, importerID: "racerender-csv", circuitID: nil)
-        #expect(LogbookMappings().due(in: [kept]) == [kept.id: ""])
-        #expect(LogbookReferences.readFigures(of: &kept, through: .init()) == .read)
-        #expect(kept.topSpeed == enrolment.entry.topSpeed && LogbookMappings().due(in: [kept]).isEmpty)
+        let read = try #require(logbook.entry(id: enrolment.entry.id))
+        #expect(read.topSpeed == SessionStats.topSpeed(of: plain, leavingOut: plain.unsoundStretches))
+        #expect(read.figuresMappingKey == nil && LogbookMappings().due(in: [read]).isEmpty)
     }
 
     // MARK: - Videos
@@ -326,7 +327,7 @@ extension LogbookMappingReadingTests {
                 .init(at: .car("Red"), rows: Self.metres.rows),
                 .init(at: .session(best.id), rows: Self.kilometres.rows),
             ])
-            #expect(try readDue(logbook.mappings(allSessions: .init())).count == 2)
+            #expect(try await readDue(logbook.mappings(allSessions: .init())).count == 2)
             let after = try await drawn()
             #expect(after.best.elapsed == before.best.elapsed)
             #expect(after.best.channels[.speed] == before.best.channels[.speed])

@@ -11,19 +11,11 @@ extension LogbookModel {
     /// the file's, not an edit, and Undo of an edit made before puts back laps that are
     /// read again when next shown. A session whose file cannot be found is left as it was.
     func readSplits(of entry: LogbookEntry) async {
-        guard entry.needsAReading, let session = await session(for: entry),
-            var latest = AppLogbook.shared.entry(id: entry.id), latest.needsAReading
-        else { return }
-        if latest.needsSplitReading { latest.readSplits(of: session) }
-        if latest.needsGPSReading { latest.readGPS(of: session) }
-        if latest.needsFigureReading { latest.readFigures(of: session) }
-        if latest.needsGripReading {
-            // Every lap's profile and the corners: off the main actor.
-            latest.grip = await Task.detached(priority: .utility) { GripRecord(session: session) }.value
-            latest.gripMeasurement = LogbookEntry.gripMeasurement
+        guard entry.needsAReading, let held = await session(for: entry) else { return }
+        let written = await figureWriter.write(entry.id, keepingModified: false) { entry, mappings, tracks in
+            LogbookReferences.readWhatIsMissing(of: &entry, held: held, through: mappings, tracks: tracks)
         }
-        try? AppLogbook.shared.save(latest)
-        replaceEntry(with: latest)
+        if let entry = written.entry { replaceEntry(with: entry) }
     }
 
     /// After every reload: the sessions whose top speed, distance and lap speeds were read before
@@ -42,19 +34,21 @@ extension LogbookModel {
         let renamed = LogbookReferences.gripNamingOtherTurns(in: entries, tracks: tracks)
             .filter { id, turns in turnsAttempted[id] != turns }
         // One waiting to be read for its mapping (#931) comes right with it: not read twice.
-        let waiting = mappings.due(in: entries)
+        let waiting = LogbookReferences.dueForMapping(in: entries, through: mappings, tracks: tracks)
         let stale = entries.filter { $0.needsReadingAgain && !figuresAttempted.contains($0.id) }.map(\.id)
         let due = Set(stale).union(renamed.keys).filter { waiting[$0] == nil }
         guard !due.isEmpty else { return }
         figuresAttempted.formUnion(due)
         turnsAttempted.merge(renamed.filter { due.contains($0.key) }) { _, new in new }
-        let (logbook, ids, mappings) = (AppLogbook.shared, Array(due), mappings)
         Task { @MainActor in
-            let unread = await Task.detached(priority: .utility) {
-                LogbookReferences.readFiguresAgain(of: ids, in: logbook, tracks: tracks, through: mappings)
+            var wasRead = false
+            for id in due {
+                let written = await figureWriter.write(id, keepingModified: false) { entry, mappings, tracks in
+                    LogbookReferences.readFiguresAgain(of: &entry, through: mappings, tracks: tracks)
+                }
+                if written.outcome == .read { wasRead = true }
             }
-            .value
-            if unread.count < due.count { reload() }
+            if wasRead { reload() }
         }
     }
 
@@ -64,6 +58,8 @@ extension LogbookModel {
     func trackDefinitionsChanged() {
         guard hasLoaded else { return }
         reloadPlans()
+        // A line put back may find the laps whose figures were left behind (#931).
+        readForMappings()
         readFiguresAgain()
     }
 }

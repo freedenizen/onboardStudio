@@ -269,18 +269,7 @@ struct LogbookTrendsView: View {
         readingCorners = true
         let ids = points.map(\.entryID)
         Task {
-            let logbook = AppLogbook.shared
-            let (tracks, mappings) = (TrackLibrary.app, LogbookModel.shared.mappings)
-            await Task.detached(priority: .utility) {
-                for id in ids {
-                    guard var entry = logbook.entry(id: id),
-                        let session = LogbookReferences.load(entry, through: mappings, tracks: tracks)
-                    else { continue }
-                    entry.readCorners(of: session)
-                    try? logbook.save(entry)
-                }
-            }.value
-            LogbookModel.shared.reload()
+            await LogbookModel.shared.readCorners(of: ids)
             readingCorners = false
         }
     }

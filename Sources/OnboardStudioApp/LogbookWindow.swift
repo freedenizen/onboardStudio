@@ -39,8 +39,11 @@ import UniformTypeIdentifiers
     var allSessionsMapping = AttributeMappingTable.inSettings()
     /// Sessions waiting to be read again for the mapping in force for them now (#931).
     var mappingReading = MappingReadingQueue()
-    @ObservationIgnored var isReadingMappings = false
-    /// Counts the times sessions read in were forgotten for another mapping (#931).
+    @ObservationIgnored lazy var mappingReader = makeMappingReader()
+    @ObservationIgnored lazy var figureWriter = makeFigureWriter()
+    /// What each session was last read with, and so which ones a change of mapping reaches (#931).
+    @ObservationIgnored var readings = LogbookReadings()
+    /// Counts what changes with a mapping, sessions and then figures: what a window made of them is made again.
     var readingsDropped = 0
     @ObservationIgnored var settingsObserver: (any NSObjectProtocol)?
     /// The turns each session's grip was last read again for this run (#907), by `TurnsKey`.
@@ -60,7 +63,7 @@ import UniformTypeIdentifiers
     @ObservationIgnored var isMeasuringEdges = false
     @ObservationIgnored var edgesAttempted: Set<String> = []
     /// The laps edges were last measured from (#956), so that measuring again does not read their files again.
-    @ObservationIgnored var edgeLaps: (sessions: EdgeMeasurementPlan.Sessions, reading: EdgeMeasurement.Reading)?
+    @ObservationIgnored var edgeLaps = MadeFromSessions<EdgeMeasurementPlan.Sessions, EdgeMeasurement.Reading>()
     /// What the driver is aiming for at each circuit (#461).
     var goals: [Goal] = []
     /// The Logbook window's Undo, for a Logbook edit made in another window: a plan saved for the
@@ -94,25 +97,7 @@ import UniformTypeIdentifiers
         if let year = day?.year { openYears.insert(year) }
     }
 
-    var carComparisons: [String: CarVersusCar] = [:]
-
-    /// Two cars' best laps compared (#354), read once per pair of sessions.
-    func carComparison(first: LogbookEntry, firstCar: String, second: LogbookEntry, secondCar: String) async
-        -> CarVersusCar?
-    {
-        // Written in the app's units, as the chart beside it is drawn (#464).
-        let setting = SpeedUnitSetting(rawValue: UserDefaults.standard.value(for: Preferences.speedUnit))
-        let units = CoachingUnits.following(setting ?? .automatic)
-        let key = "\(first.id)|\(second.id)|\(units.speed.symbol)"
-        if let cached = carComparisons[key] { return cached }
-        let mappings = mappings
-        let made = await Task.detached(priority: .userInitiated) {
-            CarVersusCar.make(
-                first: first, firstCar: firstCar, second: second, secondCar: secondCar, through: mappings, units: units)
-        }.value
-        if let made, mappings == self.mappings { carComparisons[key] = made }
-        return made
-    }
+    @ObservationIgnored var carComparisons = MadeFromSessions<String, CarVersusCar>()
 
     func reload() {
         let logbook = AppLogbook.shared

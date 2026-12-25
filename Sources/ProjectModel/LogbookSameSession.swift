@@ -25,26 +25,36 @@ extension LogbookEntry {
     /// Whether `other` is this drive, read from another file: as long, as far, on the same day,
     /// and with the same time for every lap that both files number alike and call complete.
     /// Which laps are complete is left to each format — one file's out-lap is another's first lap.
+    /// Of two read through different attribute mappings the distance is not asked, when they share a lap.
     public func isSameSession(as other: LogbookEntry) -> Bool {
         guard let duration = durationSeconds, let otherDuration = other.durationSeconds,
             abs(duration - otherDuration) <= SameSession.durationTolerance(max(duration, otherDuration))
         else { return false }
-        switch (distanceMeters, other.distanceMeters) {
-        case (nil, nil): break
-        case (let distance?, let otherDistance?):
-            guard abs(distance - otherDistance) <= SameSession.distanceTolerance(max(distance, otherDistance))
-            else { return false }
-        default: return false
-        }
         if let date, let otherDate = other.date, abs(date.timeIntervalSince(otherDate)) > SameSession.dateTolerance {
             return false
         }
         let theirs = Dictionary(
             other.laps.filter(\.isComplete).compactMap { lap in lap.seconds.map { (lap.number, $0) } },
             uniquingKeysWith: { first, _ in first })
-        return laps.allSatisfy { lap in
-            guard lap.isComplete, let seconds = lap.seconds, let their = theirs[lap.number] else { return true }
-            return abs(seconds - their) <= SameSession.lapTolerance
+        let shared = laps.filter { $0.isComplete && $0.seconds != nil && theirs[$0.number] != nil }
+        guard
+            shared.allSatisfy({ lap in
+                guard let seconds = lap.seconds, let their = theirs[lap.number] else { return true }
+                return abs(seconds - their) <= SameSession.lapTolerance
+            })
+        else { return false }
+        // A distance is read through an attribute mapping (#931): two read through different ones say
+        // nothing of the drive, when there are laps, timed alike, to say it.
+        if !shared.isEmpty, figuresMappingKey != other.figuresMappingKey { return true }
+        return isAsFar(as: other)
+    }
+
+    private func isAsFar(as other: LogbookEntry) -> Bool {
+        switch (distanceMeters, other.distanceMeters) {
+        case (nil, nil): true
+        case (let distance?, let otherDistance?):
+            abs(distance - otherDistance) <= SameSession.distanceTolerance(max(distance, otherDistance))
+        default: false
         }
     }
 }
