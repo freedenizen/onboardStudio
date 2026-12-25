@@ -356,7 +356,8 @@ laps and the file has none (`LogbookEntry.listsLaps(missingFrom:)`), the file is
 - **Videos are left as they were.** One read against a lap of such a session, or against it as the personal best,
   has never had its laps and draws without them (`loadForVideo`, `LogbookDerived.make`): with them, a saved video
   would change. That goes for one whose data follows the Logbook's mapping too: it has the session's mapping and
-  not the line. Whether new videos have the laps is #933's.
+  not the line. So the question whether to follow, which names the sessions whose laps would be read anew
+  (`LoadedProject.lapsReadAnew`), does not name such a session: no mapping gives a video its laps.
 
 ## Conditions and notes (#348)
 

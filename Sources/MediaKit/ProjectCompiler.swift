@@ -49,7 +49,9 @@ public enum ProjectCompiler {
         /// attribute mapping (#933): the coaching reference and the personal best of each.
         var coachingReadings: [InputID: LogbookLapReading] = [:]
         var personalBestReadings: [InputID: LogbookLapReading] = [:]
-        /// The session of the Logbook each personal best is from, for every input that has one.
+        /// The session of the Logbook the coaching reference and the personal best of each input are from,
+        /// whatever chain the input has, when that session's file as a video reads it has laps.
+        var coachingHolders: [InputID: UUID] = [:]
         var personalBestHolders: [InputID: UUID] = [:]
         /// What was measured of each session's channels, once, when it was loaded (#973). Read it
         /// through `channelSummaries`, which knows whether it is still about the session.
@@ -155,7 +157,7 @@ public enum ProjectCompiler {
         }
         if project.needsCoaching {
             loaded.coachingReadings = CoachingTracks.readings(for: project, allSessions: global)
-            loaded.coaching = CoachingTracks.make(
+            (loaded.coaching, loaded.coachingHolders) = CoachingTracks.makeWithHolders(
                 for: project, sessions: loaded.sessions, readings: loaded.coachingReadings, previous: previous)
         }
         if project.usesLogbookKeys || project.needsPersonalBest {

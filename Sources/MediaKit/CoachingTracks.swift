@@ -21,20 +21,25 @@ enum CoachingTracks {
         return [input.id: reading]
     }
 
-    /// `readings` is what `readings(for:allSessions:)` gives for the same project; without it, that is
-    /// asked for with the mapping in Settings.
     static func make(
         for project: Project, sessions: [InputID: TelemetrySession],
         readings given: [InputID: LogbookLapReading]? = nil, previous: ProjectCompiler.LoadedProject?
     ) -> [InputID: CoachingTrack] {
+        makeWithHolders(for: project, sessions: sessions, readings: given, previous: previous).tracks
+    }
+
+    /// The tracks, and the session of the Logbook that each input read against one has its lap from.
+    ///
+    /// `readings` is what `readings(for:allSessions:)` gives for the same project; without it, that is
+    /// asked for with the mapping in Settings.
+    static func makeWithHolders(
+        for project: Project, sessions: [InputID: TelemetrySession],
+        readings given: [InputID: LogbookLapReading]? = nil, previous: ProjectCompiler.LoadedProject?
+    ) -> (tracks: [InputID: CoachingTrack], holders: [InputID: UUID]) {
         let readings = given ?? readings(for: project, allSessions: .inSettings())
         var tracks: [InputID: CoachingTrack] = [:]
-        let settings = project.coaching
-        // The notes are written in the app's speed unit: mph gives mph and feet, the rest km/h
-        // and metres. The same reading the Coaching window makes.
-        let appSpeedUnit =
-            SpeedUnitSetting(rawValue: UserDefaults.standard.value(for: Preferences.speedUnit)) ?? .automatic
-        let units = CoachingUnits.following(appSpeedUnit, legacyAutomatic: project.settings.legacyAutomaticUnits)
+        var holders: [InputID: UUID] = [:]
+        let (settings, units) = (project.coaching, notesUnits(for: project))
         // A project saved before #792 goes on calling the session's best lap what its video did.
         let bestPhrase = project.settings.legacyBestLapPhrase ? CoachingReference.legacySessionBestPhrase : nil
         for input in project.dataInputs {
@@ -48,6 +53,7 @@ enum CoachingTracks {
                 previous.sessions[input.id]?.duration == session.duration
             {
                 tracks[input.id] = cached
+                holders[input.id] = previous.coachingHolders[input.id]
                 continue
             }
             let own = settings?.dataInputID == input.id ? settings : nil
@@ -79,35 +85,47 @@ enum CoachingTracks {
                     session: session, reference: profile, referencePhrase: "\(otherInput.label) lap \(number)",
                     sameSession: false, units: units, options: options)
             case .logbook(let entryID, let number):
-                guard let (entry, profile) = logbookLap(number, of: entryID, for: input, as: readings[input.id])
-                else {
+                let held = logbookLap(number, of: entryID, for: input, as: readings[input.id])
+                holders[input.id] = held?.entry.id
+                guard let held, let profile = held.profile else {
                     track = CoachingTrack.make(
                         session: session, reference: .sessionBest, phrase: bestPhrase, units: units)
                     break
                 }
                 track = CoachingTrack.make(
                     session: session, reference: profile,
-                    referencePhrase: LogbookReferences.phrase(for: entry, lap: number), sameSession: false,
+                    referencePhrase: LogbookReferences.phrase(for: held.entry, lap: number), sameSession: false,
                     units: units, options: options)
             }
             if let track { tracks[input.id] = track }
         }
-        return tracks
+        return (tracks, holders)
+    }
+
+    /// The notes are written in the app's speed unit: mph gives mph and feet, the rest km/h and metres. The
+    /// same reading the Coaching window makes.
+    private static func notesUnits(for project: Project) -> CoachingUnits {
+        let appSpeedUnit =
+            SpeedUnitSetting(rawValue: UserDefaults.standard.value(for: Preferences.speedUnit)) ?? .automatic
+        return CoachingUnits.following(appSpeedUnit, legacyAutomatic: project.settings.legacyAutomaticUnits)
     }
 
     /// A lap of a Logbook session, read as the input it is compared with is (#921): through its own
     /// session's chain when that input follows the Logbook's mapping (#933), and with none, as every video
-    /// drew it before, when it does not. Without its circuit's line either way (#981).
+    /// drew it before, when it does not.
+    ///
+    /// Without its circuit's line either way (#981), so `nil` for a session whose laps are that line's. With
+    /// no `profile` it has laps, and this mapping gives no distance to draw them by.
     private static func logbookLap(
         _ number: Int?, of entryID: UUID, for input: Input, as reading: LogbookLapReading?
-    ) -> (entry: LogbookEntry, profile: LapProfile)? {
+    ) -> (entry: LogbookEntry, profile: LapProfile?)? {
         let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
         let numbered = input.dataSettings?.legacyNumberedChannels ?? false
         guard let entry = logbook.entry(id: entryID),
             let other = LogbookReferences.loadForVideo(
                 entry, mapping: reading?.mapping ?? AttributeMappingTable(), numberedChannels: numbered),
-            let profile = LogbookReferences.profile(of: entry, lap: number, session: other)
+            !other.laps.isEmpty
         else { return nil }
-        return (entry, profile)
+        return (entry, LogbookReferences.profile(of: entry, lap: number, session: other))
     }
 }

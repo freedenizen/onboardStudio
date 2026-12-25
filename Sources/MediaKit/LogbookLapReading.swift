@@ -42,14 +42,12 @@ extension ProjectCompiler.LoadedProject {
 
     /// The sessions a lap set against `id` is drawn from, which would be read another way if that file followed
     /// the Logbook's mapping: it is read with none now. `inForce` gives the mappings a session might have then.
+    ///
+    /// Not a session whose laps are its circuit's line's (#981): a video does not find them with any mapping.
     public func lapsReadAnew(ifFollows id: InputID, inForce: (UUID) -> [AttributeMappingTable]) -> Set<UUID> {
         guard let settings = project.input(id)?.dataSettings, settings.logbookMapping == nil else { return [] }
-        var sessions = Set([personalBestHolders[id]].compactMap(\.self))
-        if coaching[id] != nil, project.coaching?.dataInputID == id,
-            case .logbook(let session, _) = project.coaching?.reference
-        {
-            sessions.insert(session)
-        }
+        let reference = coaching[id] == nil ? nil : coachingHolders[id]
+        let sessions = Set([personalBestHolders[id], reference].compactMap(\.self))
         let none = AttributeMappingTable().readingKey
         return sessions.filter { inForce($0).contains { $0.readingKey != none } }
     }

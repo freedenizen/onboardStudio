@@ -297,6 +297,46 @@ struct LineTimedSessionTests {
     }
 }
 
+extension LineTimedSessionTests {
+    /// Such a session's laps are not in a video, so following the Logbook's mapping changes none of them, and
+    /// the question whether to follow does not name it (#933). One whose logger timed it is named.
+    @Test(arguments: [true, false])
+    func followingChangesNoLapThatAVideoDoesNotHave(timedByTheLine: Bool) async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var best = try await added()
+        if !timedByTheLine {
+            // The same session, with the file that has its laps.
+            best.file.path = ConfigurationImportTests.csv.path
+            best.file.bookmark = nil
+            try logbook.save(best)
+        }
+        var settings = DataInputSettings()
+        settings.circuitID = best.circuitID
+        // Its own bytes, or it would be the session with the personal best itself.
+        let own = directory.appending(path: "own.csv")
+        try (Data(contentsOf: ConfigurationImportTests.csv) + Data("\n".utf8)).write(to: own)
+        let data = Input(label: "d", source: MediaReference(path: own.path), kind: .data(settings))
+        let timer = DisplayObject(
+            label: "D", inputID: data.id, frame: .full,
+            kind: .timer(TimerParams(mode: .deltaToBest, deltaReference: .personalBest)))
+        let callout = DisplayObject(
+            label: "C", inputID: data.id, frame: .full, kind: .cornerCallout(CornerCalloutParams()))
+        for object in [timer, callout] {
+            var project = Project(inputs: [data], displayObjects: [object])
+            project.coaching = CoachingSettings(
+                dataInputID: data.id, reference: .logbook(entryID: best.id, lap: nil))
+            try await ProjectCompiler.$scopedLogbookDirectory.withValue(logbook.directory) {
+                let loaded = try await ProjectCompiler.load(
+                    project, location: ProjectLocation(directory.appending(path: "x.onboardproj")),
+                    globalAttributeMappings: AttributeMappingTable())
+                #expect(loaded.problems.isEmpty)
+                let anew = loaded.lapsReadAnew(ifFollows: data.id) { _ in [LogbookMappingReadingTests.metres] }
+                #expect(anew == (timedByTheLine ? [] : [best.id]), "\(object.label)")
+            }
+        }
+    }
+}
+
 // MARK: - Which line, and why none
 
 extension LineTimedSessionTests {

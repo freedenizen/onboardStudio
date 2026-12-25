@@ -154,8 +154,8 @@ public enum LogbookReferences {
     }
 
     /// The entry's session as a video that is read against one of its laps reads it: without the circuit's
-    /// line (#981), as it always has been, so that a saved video draws what it drew; whether new ones are to
-    /// have it is #933's. `mapping` is the one in force for the session in a video whose data follows the
+    /// line (#981), as it always has been, so that a saved video draws what it drew. A video that follows
+    /// the Logbook's mapping has the session's mapping and not the line. `mapping` is the one in force for the session in a video whose data follows the
     /// Logbook's (#933, `LogbookLapReading`), and empty in every other.
     ///
     /// `numberedChannels` reads an archive's channels as a project saved before #921 does
