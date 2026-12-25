@@ -25,16 +25,58 @@ public enum MappingWording {
         "“\(file)” follows the Logbook's attribute mapping of its session now: \(session)."
     }
 
-    /// The question's words. What the two answers change is said before either is chosen.
-    public static func words(_ question: MappingQuestion, file: String, session: String) -> String {
-        let keep =
-            question.own != nil
-            ? "Keeping this video's mapping sets it for the session in the Logbook: Coaching, the session's figures "
-                + "and every other video that follows the session will be read with it."
-            : "The session cannot take this video's mapping: its car, or the mapping for all sessions, sets something "
-                + "there that this video leaves to the data."
-        return "This video and the Logbook map \(names(question.roles)) differently for “\(file)”, which is the "
-            + "Logbook's session \(session). \(keep) Using the Logbook's changes how this video reads and shows "
-            + "the file."
+    /// Relinked to a file that is not its session's.
+    public static func stoppedFollowing(_ file: String) -> String {
+        "“\(file)” is not the file of its session in the Logbook, so it keeps the mapping it had and no longer "
+            + "follows the Logbook's."
+    }
+
+    /// The session took the video's mapping. The video's Undo does not take that back.
+    public static func kept(_ question: MappingQuestion, file: String, session: String) -> String {
+        "The session \(session) has this video's mapping of \(names(question.roles)) now, and “\(file)” follows it. "
+            + "Undo in the video does not take it from the session: choose Session ▸ Map Attributes… in the "
+            + "Logbook, and Undo there, before you quit."
+    }
+
+    /// The mapping was changed while the question was up, so the answer was to another one.
+    public static let askAgain =
+        "The mapping was changed while you were asked, so nothing was done. Choose Follow the Logbook's Mapping… again."
+
+    /// The question's words. What the answers change is said before one is chosen. `laps` names the sessions of
+    /// `question.laps`.
+    public static func words(_ question: MappingQuestion, file: String, session: String, laps: [String] = []) -> String
+    {
+        var parts: [String] = []
+        if question.roles.isEmpty {
+            parts.append("“\(file)” is read and shown the same as the Logbook's session \(session).")
+        } else {
+            parts.append(
+                "This video and the Logbook map \(names(question.roles)) differently for “\(file)”, which is the "
+                    + "Logbook's session \(session).")
+            parts.append(keeping(question))
+            parts.append("Using the Logbook's changes how this video reads and shows the file.")
+        }
+        if !question.laps.isEmpty {
+            let named = laps.sorted().formatted(.list(type: .and).locale(Locale(identifier: "en")))
+            let which = named.isEmpty ? "another session" : named
+            parts.append(
+                (question.canKeep ? "Either way, the" : "The")
+                    + " lap this video draws from \(which) is then read with "
+                    + "the Logbook's mapping too, which can change its timer, its callouts and its coaching.")
+        }
+        return parts.joined(separator: " ")
+    }
+
+    private static func keeping(_ question: MappingQuestion) -> String {
+        guard question.canKeep else {
+            return "The session cannot take this video's mapping: its car, or the mapping for all sessions, sets "
+                + "something there that this video leaves to the data."
+        }
+        let replaced =
+            question.replaced.isEmpty
+            ? "" : " It replaces what is set for the session itself for \(names(question.replaced))."
+        return
+            "Keeping this video's mapping sets it for the session in the Logbook.\(replaced) Coaching, the session's "
+            + "figures and every other video that follows the session will be read with it."
     }
 }

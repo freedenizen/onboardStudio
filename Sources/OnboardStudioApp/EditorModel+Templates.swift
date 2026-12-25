@@ -234,9 +234,13 @@ extension EditorModel {
         guard let url else { return }
         // Another recording than the Logbook's clip has no line-up there (#930).
         let follows = isSameRecording(input, at: url)
+        // Nor another data file the mapping of the Logbook's session (#933).
+        let keepsMapping = isSessionsFile(input, at: url)
         updateInput(id, name: "Relink Input") {
             $0.source = MediaReference.make(for: url, relativeTo: fileURL)
             if !follows { $0.logbookClip = nil }
+            if !keepsMapping { $0.stopFollowingMapping() }
         }
+        if !keepsMapping { statusMessage = MappingWording.stoppedFollowing(input.label) }
     }
 }

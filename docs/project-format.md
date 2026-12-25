@@ -439,11 +439,12 @@ a video of two sessions in two cars reads each through its own car's.
   its own reads it with no mapping, as before. The command line has no Settings of the app's, so there the
   level for all sessions is missing from another session's lap, though not from the input's own data.
 
-The editor writes a `logbookMapping` for a data file that New Video brings from a session, for one added by hand
-that is a session's own file, and when the driver chooses **Follow the Logbook's Mapping…**, which also empties the
+The editor writes a `logbookMapping` for a data file that New Video brings from a session and for one added by hand
+that is a session's own file, in both cases only while the project's own `settings.attributeMappings` is empty, and when the driver chooses **Follow the Logbook's Mapping…**, which also empties the
 input's own `attributeMappings`. It replaces the copy when the mapping in force for the session is another one: as it
 opens the project, before the file is read, and while it is open when the session's, its car's or all sessions'
-mapping changes, or the session is given another car. It marks the document edited only when a copy changed. When the
+mapping changes, or the session is given another car. It marks the document edited only when a copy changed. An input
+relinked to another file gets the copy as its `attributeMappings` and has no `logbookMapping`. When the
 Logbook does not have the session, or its cars cannot be read, the copy stays, and in the first case it is edited in
 the video, in the Attributes window. The command line never changes it.
 

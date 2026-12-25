@@ -75,12 +75,9 @@ extension EditorModel {
                 entry = enrolment.entry
                 name = "Add Session"
                 // Its session's mapping with it (#933), unless its columns may have other names.
-                let follows =
-                    !enrolment.isOtherExport
-                    && project.takesMappingFromLogbook(id, notYetEntered: Set(pendingLogbook.map(\.id)))
-                link(
-                    id,
-                    to: .init(entryID: entry.id, mapping: follows ? logbook.mappings().inForce(for: entry) : nil))
+                let follows = !enrolment.isOtherExport && project.takesMappingFromLogbook(id)
+                let mapping = follows ? logbook.mappingsIfReadable()?.inForce(for: entry) : nil
+                link(id, to: .init(entryID: entry.id, mapping: mapping))
             case .joined(let session, _):
                 entry = session
                 name = "Add \(url.lastPathComponent) to Session"

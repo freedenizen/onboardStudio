@@ -39,4 +39,18 @@ extension ProjectCompiler.LoadedProject {
         let readings = Array(coachingReadings.values) + Array(personalBestReadings.values)
         return Dictionary(readings.map { ($0.entryID, $0.mapping.readingKey) }) { first, _ in first }
     }
+
+    /// The sessions a lap set against `id` is drawn from, which would be read another way if that file followed
+    /// the Logbook's mapping: it is read with none now. `inForce` gives the mappings a session might have then.
+    public func lapsReadAnew(ifFollows id: InputID, inForce: (UUID) -> [AttributeMappingTable]) -> Set<UUID> {
+        guard let settings = project.input(id)?.dataSettings, settings.logbookMapping == nil else { return [] }
+        var sessions = Set([personalBestHolders[id]].compactMap(\.self))
+        if coaching[id] != nil, project.coaching?.dataInputID == id,
+            case .logbook(let session, _) = project.coaching?.reference
+        {
+            sessions.insert(session)
+        }
+        let none = AttributeMappingTable().readingKey
+        return sessions.filter { inForce($0).contains { $0.readingKey != none } }
+    }
 }

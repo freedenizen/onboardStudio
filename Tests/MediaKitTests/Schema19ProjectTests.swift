@@ -1,10 +1,10 @@
 import Foundation
-import ProjectModel
 import RenderKit
 import TelemetryKit
 import Testing
 
 @testable import MediaKit
+@testable import ProjectModel
 
 /// `Tests/Fixtures/schema-19.onboardproj`, written by the build before a video could follow the Logbook's
 /// attribute mapping (#933): a file mapped by itself, one by itself and by the video, both entered in a
@@ -151,7 +151,29 @@ struct Schema19ProjectTests {
             func inForce(_ id: UUID) -> AttributeMappingTable? {
                 entries.first { $0.id == id }.map(mappings.inForce(for:))
             }
-            for _ in 0..<2 {
+            for round in 0..<2 {
+                // Another session's file is added. Beside what is set for this video it does not follow; its
+                // driver then has it follow, so the Logbook's mapping is taken for it, and for it alone.
+                let kept = project.dataInputs
+                var added = kept[0]
+                added.id = InputID()
+                added.changeDataSettings {
+                    $0.logbookEntryID = nil
+                    $0.attributeMappings = AttributeMappingTable()
+                }
+                project.inputs.append(added)
+                #expect(!project.takesMappingFromLogbook(added.id))
+                project.link(added.id, to: .init(entryID: first, mapping: try #require(inForce(first))))
+                #expect(project.input(added.id)?.dataSettings?.logbookMapping == nil)
+                project.followMapping(added.id, copy: round == 0 ? AttributeMappingTable() : metres)
+                #expect(project.followMappings(inForce).map(\.input) == [added.id])
+                #expect(project.dataInputs.filter { $0.id != added.id } == kept)
+                let beside = try await Self.load(project)
+                for input in kept {
+                    #expect(beside.sessions[input.id]?.channels == old.sessions[input.id]?.channels)
+                }
+                #expect(beside.sessions[added.id]?.channels != old.sessions[kept[0].id]?.channels)
+                project.inputs.removeAll { $0.id == added.id }
                 // What every compile and every change of the Logbook does.
                 #expect(project.followMappings(inForce).isEmpty)
                 #expect(project.mappingLevels { inForce($0) != nil }.files == project.dataInputs.map(\.id))

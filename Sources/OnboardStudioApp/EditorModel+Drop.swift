@@ -269,7 +269,9 @@ extension EditorModel {
         var settings = DataInputSettings()
         settings.logbookEntryID = entryID
         // A session's file is read and shown as the Logbook has it from the start (#933).
-        settings.logbookMapping = entryID.flatMap(logbookEntry).map(mappingInForce(for:))
+        if project.newDataFollowsLogbook {
+            settings.logbookMapping = entryID.flatMap(logbookEntry).flatMap(mappingInForce(for:))
+        }
         let input = Input(
             label: url.deletingPathExtension().lastPathComponent,
             source: MediaReference.make(for: url, relativeTo: fileURL), kind: .data(settings))

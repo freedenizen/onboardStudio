@@ -236,8 +236,45 @@ struct VideoMappingReadingTests {
         #expect(gone.personalBests.isEmpty && gone.personalBestReadings.isEmpty)
     }
 
-    // MARK: - Taking the Logbook's
+    /// Before a video with a chain of its own follows: which of its laps from the Logbook would be read anew.
+    /// Its own file may be read the same either way.
+    @Test func theLapsThatFollowingWouldReadAnewAreKnown() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (best, visit) = (try session("best.csv", car: "Blue"), try session("own.csv", car: "Red", slower: 1))
+        let project = video(of: data(visit, copy: nil), against: best)
+        let id = project.inputs[0].id
+        func anew(_ loaded: ProjectCompiler.LoadedProject) -> Set<UUID> {
+            loaded.lapsReadAnew(ifFollows: id) { session in
+                logbook.entry(id: session).map { [logbook.mappings(allSessions: Self.none).inForce(for: $0)] } ?? []
+            }
+        }
+        let loaded = try await load(project)
+        #expect(anew(loaded).isEmpty, "read with none, and none is set")
+        // What it is shown in reads no lap again; the unit of its column does.
+        let shown = AttributeMappingTable([Self.speed: AttributeMapping(displayUnit: "km/h")])
+        try logbook.changeMappings([.init(at: .car("Blue"), rows: shown.rows)])
+        #expect(anew(loaded).isEmpty)
+        try logbook.changeMappings([.init(at: .car("Blue"), rows: Self.metres.rows)])
+        #expect(anew(loaded) == [best.id])
+        // The timer alone, and compiled again from what was kept; then the callout alone.
+        var timer = project
+        timer.coaching = nil
+        #expect(anew(try await load(timer)) == [best.id])
+        #expect(anew(try await load(timer, reusing: loaded)) == [best.id])
+        var callout = project
+        callout.displayObjects.removeFirst()
+        #expect(anew(try await load(callout)) == [best.id])
+        // Nothing drawn from it, or a file that follows already.
+        #expect(anew(try await load(Project(inputs: project.inputs))).isEmpty)
+        let follower = video(of: data(visit, copy: Self.none), against: best)
+        let following = try await load(follower)
+        #expect(following.lapsReadAnew(ifFollows: follower.inputs[0].id) { _ in [Self.metres] }.isEmpty)
+    }
+}
 
+// MARK: - Taking the Logbook's
+
+extension VideoMappingReadingTests {
     /// The car is mapped another way while the video is open: the copy is replaced, then the file read again,
     /// once, and what was worked out from it is worked out again (#988 for a video that follows).
     @Test func aChangeInTheLogbookIsTakenThenRead() async throws {

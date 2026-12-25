@@ -49,6 +49,8 @@ public enum ProjectCompiler {
         /// attribute mapping (#933): the coaching reference and the personal best of each.
         var coachingReadings: [InputID: LogbookLapReading] = [:]
         var personalBestReadings: [InputID: LogbookLapReading] = [:]
+        /// The session of the Logbook each personal best is from, for every input that has one.
+        var personalBestHolders: [InputID: UUID] = [:]
         /// What was measured of each session's channels, once, when it was loaded (#973). Read it
         /// through `channelSummaries`, which knows whether it is still about the session.
         var measuredChannels: [InputID: ChannelMeasurement] = [:]
@@ -162,6 +164,7 @@ public enum ProjectCompiler {
             loaded.derivedDetails = derived.details
             loaded.personalBestReadings = derived.readings
             loaded.personalBests = derived.personalBests
+            loaded.personalBestHolders = derived.holders
         }
         return loaded
     }

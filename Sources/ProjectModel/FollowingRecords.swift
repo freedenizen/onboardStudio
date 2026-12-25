@@ -105,11 +105,12 @@ extension Project {
     /// Notes on a data file what entering it in the Logbook gave it.
     public mutating func link(_ id: InputID, to link: DataEnrolments.Link) {
         guard let index = inputs.firstIndex(where: { $0.id == id }) else { return }
+        let newDataFollowsLogbook = newDataFollowsLogbook
         inputs[index].changeDataSettings {
             if let entry = link.entryID { $0.logbookEntryID = entry }
             if let joined = link.joinedEntryID { $0.joinedLogbookEntryID = joined }
             // Mapped by the driver meanwhile, it keeps that.
-            if let mapping = link.mapping, !$0.hasOwnMapping { $0.logbookMapping = mapping }
+            if let mapping = link.mapping, newDataFollowsLogbook, !$0.hasOwnMapping { $0.logbookMapping = mapping }
         }
     }
 }

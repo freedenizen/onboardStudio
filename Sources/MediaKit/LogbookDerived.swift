@@ -12,6 +12,8 @@ public enum LogbookDerived {
         var personalBests: [InputID: LapProfile] = [:]
         /// How each of them was read, for an input that follows the Logbook's mapping (#933).
         var readings: [InputID: LogbookLapReading] = [:]
+        /// The session each of them is from, however it was read.
+        var holders: [InputID: UUID] = [:]
     }
 
     /// The key the logbook files a session under, for a data input: the one of the logbook entry
@@ -55,6 +57,7 @@ public enum LogbookDerived {
         {
             result.personalBests[input.id] = cached
             result.readings[input.id] = reading
+            result.holders[input.id] = previous.personalBestHolders[input.id]
             return result
         }
         guard let best, let entry = holder, let file = entry.resolveFile() else { return result }
@@ -72,6 +75,7 @@ public enum LogbookDerived {
         else { return result }
         result.personalBests[input.id] = profile
         result.readings[input.id] = reading
+        result.holders[input.id] = entry.id
         return result
     }
 }

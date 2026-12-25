@@ -14,6 +14,8 @@ struct MappingFollowingState {
     var rereadsAddedFile = false
     /// The Logbook's session of each data file that could follow its mapping and does not.
     var offered: [InputID: UUID] = [:]
+    /// Which files are a session's own though they are elsewhere.
+    var contents = FileContents()
     /// The question which mapping to keep, while it is asked.
     var offer: MappingOffer?
 
@@ -43,8 +45,7 @@ extension EditorModel {
         }
         guard !changes.isEmpty else { return false }
         // Files added since the last save have marked it already, and Undo of that is back to the file.
-        let added = following.added.clips(saves: document.saves)
-        if !changes.allSatisfy({ added.contains($0.input) }) { mapping.owesEditedMark = true }
+        if changes.marksEdited(added: following.added.clips(saves: document.saves)) { mapping.owesEditedMark = true }
         let roles = changes.reduce(into: Set<String>()) { $0.formUnion($1.roles) }
         if !roles.isEmpty { statusMessage = MappingWording.followed(roles) }
         syncFromDocument()
@@ -94,9 +95,17 @@ extension EditorModel {
         let laps: [UUID: String]
     }
 
-    /// The copy a data file starts with that is the session `entry`: by the cars as far as they are known.
-    func mappingInForce(for entry: LogbookEntry) -> AttributeMappingTable {
-        (LogbookGlance.shared.mappings ?? LogbookModel.shared.mappings).inForce(for: entry)
+    /// The copy a data file starts with that is the session `entry`; `nil` while the cars cannot be read. Such
+    /// a file keeps its own chain, and following is offered.
+    func mappingInForce(for entry: LogbookEntry) -> AttributeMappingTable? {
+        LogbookGlance.shared.mappings?.inForce(for: entry)
+    }
+
+    /// Whether the file at `url` is the one a data file that follows a session is of.
+    func isSessionsFile(_ input: Input, at url: URL) -> Bool {
+        guard let settings = input.dataSettings, settings.logbookMapping != nil else { return true }
+        return FileContents.isSame(
+            url, session: settings.logbookEntryID.flatMap(logbookEntry)?.file, old: dataFileURL(of: input))
     }
 
     /// Enters in the project what the Logbook made of a data file just added: the session it is, or was kept

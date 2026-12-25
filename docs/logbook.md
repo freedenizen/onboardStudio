@@ -240,16 +240,20 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
 
 **Videos** (#933). A data file of a video follows its session's mapping when it was added from the Logbook, or by hand
 and its bytes are the session's own; not another export of the drive, whose columns have other names, nor one the
-driver had mapped already, nor one added beside a file that reads the mapping set for that video. The copy is taken in
+driver had mapped already, nor any while something is set for that video, by the driver or a template
+(`Project.newDataFollowsLogbook`): that is for every file of it. Relinked to a file with other bytes it stops, with the
+copy as its own mapping (`Input.stopFollowingMapping`). The copy is taken in
 the step that adds it (`DataEnrolments` puts it back when an Undo of something else goes to before it). It is taken
 again at the start of every compile (`EditorModel.followMappings`), so before any file is read, and `LogbookFollower`
 starts one when the table due for a file changes, or how a lap drawn from another session would be read
 (`LoadedProject.logbookLapKeys`). While `garage.json` cannot be read (`Logbook.carsIfReadable()` is `nil`) every copy
-stays. It is no step of Undo, and marks the document edited only when a copy changed.
+stays, and a file added has none. It is no step of Undo, and marks the document edited only when a copy changed.
 A saved video never follows by itself. **Follow the Logbook's Mapping…** is offered where the Logbook has that very
-file (`EditorModel.lookForMappingOffers`), and asks first when the two are not the same
-(`LogbookMappings.questionToFollow`): keeping the video's writes the difference on the session, which cannot be done
-where its car sets a field that the video leaves to the data. The offer is not made while columns have a meaning or a
+file, by its path or its bytes (`EditorModel.lookForMappingOffers`, `FileContents`), and asks first when the two are
+not the same (`LogbookMappings.questionToFollow`), or when a lap drawn from another session would be read another way
+(`LoadedProject.lapsReadAnew`). Keeping the video's writes the difference on the session, over its own rows for those
+attributes, which cannot be done where its car sets a field that the video leaves to the data. An answer given after
+the mapping changed again does nothing, and says so. The offer is not made while columns have a meaning or a
 unit from an old version (`roleOverrides`), nor for a `.rcz` archive read as before its channels had names.
 
 **The window** (#932). The Attributes window edits the three levels for the session or the car it was opened on

@@ -61,9 +61,9 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         expect(throttleSource, toRead: "")
     }
 
-    /// A video an earlier version saved keeps its mapping until asked, and Undo gives it back.
+    /// The video as an earlier version saved it, its session's throttle on `wired_9`, and its data file selected.
     @MainActor
-    func testAnEarlierVideoFollowsWhenItsDriverSaysSo() throws {
+    private func openTheEarlierVideo() {
         mapTheThrottleFromTheVideo()
         app.windows["attributes"].buttons[XCUIIdentifierCloseWindow].click()
         testing("More Fixtures", "Reopen as an Earlier Version Saved It")
@@ -72,7 +72,23 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         sidebarInput("racerender-basic").click()
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 2), "No offer to follow the Logbook")
         XCTAssertFalse(follows.exists, "It follows unasked")
+    }
 
+    /// Opens the window on the data file selected in the video, which is in front, or on its session, and reads
+    /// the column the throttle is from there; back to the video.
+    @MainActor
+    private func expectTheThrottle(from column: String, at level: String) {
+        app.typeKey("a", modifierFlags: [.command, .option])
+        expectAttributeWindow()
+        expect(explanation, toContain: level)
+        expect(throttleSource, toRead: column)
+        app.typeKey("`", modifierFlags: .command)
+    }
+
+    /// A video an earlier version saved keeps its mapping until asked, and Undo gives it back.
+    @MainActor
+    func testAnEarlierVideoFollowsWhenItsDriverSaysSo() throws {
+        openTheEarlierVideo()
         app.typeKey("a", modifierFlags: [.command, .option])
         expectAttributeWindow()
         expect(explanation, toContain: "This file only")
@@ -91,5 +107,75 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(follows.waitForExistence(timeout: Self.timeout), "The inspector does not say it follows")
         menu("Edit", "Undo Follow the Logbook's Mapping")
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout), "Undo did not give the video its own back")
+        expectTheThrottle(from: "", at: "This file only")
+    }
+
+    /// Keep gives the session the video's mapping, over its own. The video's Undo and Redo are about whether the
+    /// video follows; the session's is taken back in the Attributes window.
+    @MainActor
+    func testKeepingTheVideosMappingGivesItToTheSession() throws {
+        openTheEarlierVideo()
+        app.typeKey("a", modifierFlags: [.command, .option])
+        expectAttributeWindow()
+        expect(explanation, toContain: "This file only")
+        setSource(of: "throttle", to: "own_3")
+        expect(throttle, toContain: "own_3")
+        app.buttons["attributes.window.followLogbook"].click()
+        // Return answers nothing: the session has a setting of its own, which Keep replaces.
+        let keep = app.sheets.buttons["Keep This Video's Mapping"].firstMatch
+        XCTAssertTrue(keep.waitForExistence(timeout: Self.timeout), "The video's mapping cannot be kept")
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertTrue(keep.waitForNonExistence(timeout: Self.timeout), "Return left the question up")
+        expect(explanation, toContain: "This file only")
+        app.buttons["attributes.window.followLogbook"].click()
+        answer("Keep This Video's Mapping")
+        expect(explanation, toContain: "This session only")
+        expect(throttleSource, toRead: "own_3")
+        expect(statusLine, toContain: "before you quit")
+
+        app.typeKey("`", modifierFlags: .command)
+        menu("Edit", "Undo Follow the Logbook's Mapping")
+        XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout), "Undo did not stop it following")
+        expectTheThrottle(from: "own_3", at: "This file only")
+        menu("Edit", "Redo Follow the Logbook's Mapping")
+        XCTAssertTrue(follows.waitForExistence(timeout: Self.timeout), "Redo did not have it follow again")
+        expectTheThrottle(from: "own_3", at: "This session only")
+
+        menu("Window", "Attributes")
+        menu("Edit", "Undo Change Attribute Mapping")
+        expect(throttleSource, toRead: "wired_9")
+    }
+
+    /// A second file in an older video follows its session, and the old one goes on by itself. Once something is
+    /// set for the video, a file added reads that, and is offered the Logbook's.
+    @MainActor
+    func testAFileAddedToAnEarlierVideoReadsWhatIsSetForTheVideo() throws {
+        openTheEarlierVideo()
+        let (second, file) = ("racechrono-v3-noisy", "racechrono-v3-noisy.csv")
+        testing("Add Fixture Data (Noisy CAN)")
+        answerWhoseFile(file, with: "New Session")
+        XCTAssertTrue(sidebarInput(second).waitForExistence(timeout: Self.timeout), "The second file was not added")
+        selectFollowingData(second)
+        sidebarInput("racerender-basic").click()
+        XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout), "The old file follows with the new one")
+        menu("Edit", "Undo Add Data")
+        XCTAssertTrue(sidebarInput(second).waitForNonExistence(timeout: Self.timeout), "Undo left the file")
+
+        sidebarInput("racerender-basic").click()
+        app.typeKey("a", modifierFlags: [.command, .option])
+        expectAttributeWindow()
+        chooseScope("This Video")
+        setSource(of: "throttle", to: "video_5")
+        expect(throttle, toContain: "video_5")
+        app.typeKey("`", modifierFlags: .command)
+        // The Logbook has it as a session by now, so nothing is asked.
+        testing("Add Fixture Data (Noisy CAN)")
+        XCTAssertTrue(sidebarInput(second).waitForExistence(timeout: Self.timeout), "The file was not added again")
+        sidebarInput(second).click()
+        XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 2), "Following is not offered")
+        XCTAssertFalse(follows.exists, "What is set for the video was dropped")
+        app.typeKey("a", modifierFlags: [.command, .option])
+        expect(explanation, toContain: "This file only")
+        expect(throttle, toContain: "video_5")
     }
 }

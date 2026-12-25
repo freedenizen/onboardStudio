@@ -960,16 +960,31 @@ sidebar:
 
 It is there for a video from an earlier version, which goes on drawing as it did; for a file that is no
 session of the Logbook, or another export of one, whose columns have other names; for a second logger's
-file kept with a session; and for a file you add beside one that reads **This Video**. **Follow the
-Logbook's Mapping…**, in the data file's inspector and above the rows here, has a file follow its
-session from then on. When that would change anything, you are asked first which mapping is right.
-**Keep This Video's Mapping** gives it to the session in the Logbook, so Coaching, the session's figures
-and every other video of the session have it too. **Use the Logbook's** changes how this video reads and
-shows the file. **Cancel** leaves everything as it is. Where the car, or all sessions, set something that
-the video leaves to the data, the session cannot take the video's, and only the Logbook's is offered. A
-personal best or a reference lap from another session is read as the Logbook has it from then on, too.
-**Edit ▸ Undo Follow the Logbook's Mapping**, in the video, takes the step back there; what the session
-was given is taken back in this window.
+file kept with a session; and for any file added while something is set for **This Video**, by you or by
+the template the video was made from: that is for every file of the video, so a new one reads it too.
+
+**Follow the Logbook's Mapping…**, in the data file's inspector and above the rows here, has a file
+follow its session from then on. It is there when the Logbook has that very file as a session. When
+following would change anything, you are asked first which mapping is right:
+
+- **Keep This Video's Mapping** gives it to the session in the Logbook, over anything set there for the session
+  itself, and the question names what it replaces. Coaching, the session's figures and every other video that
+  follows the session have it too. It is not offered where the car, or all sessions, set something that the
+  video leaves to the data: a session cannot take that back.
+- **Use the Logbook's** changes how this video reads and shows the file.
+- **Cancel** leaves everything as it is, and so does Return.
+
+A personal best or a reference lap from *another* session is read with the Logbook's mapping of that
+session from then on, too. If that would change it, you are asked even when the file itself reads the
+same, and the question names the session.
+
+**Edit ▸ Undo Follow the Logbook's Mapping**, in the video, has it read as before. What **Keep** gave
+the session stays with the session, as the status line says: to take it back, choose **Session ▸ Map
+Attributes…** in the Logbook and **Edit ▸ Undo Change Attribute Mapping** there, before you quit the
+app.
+
+**Relink…** a file that follows to one that is not its session's, and it stops following: it keeps the
+mapping it had, as its own.
 
 On a Mac without the session, its file is listed under the video's name, and what you change there is
 the video's own copy. Once the Logbook has the session again, the Logbook's mapping is taken.

@@ -55,6 +55,8 @@ struct VideoFollowsMappingTests {
         #expect(logbook.carsIfReadable()?.map(\.name) == ["Red"])
         try Data("[{".utf8).write(to: logbook.directory.appending(path: Logbook.garageFileName))
         #expect(logbook.carsIfReadable() == nil && logbook.cars().isEmpty)
+        // A copy made with no cars would be another mapping: there is none to take.
+        #expect(logbook.mappingsIfReadable(allSessions: Self.red) == nil)
     }
 
     // MARK: - Which are mapped in the video
@@ -81,14 +83,42 @@ struct VideoFollowsMappingTests {
         #expect(Project(inputs: [old, new]).takesMappingFromLogbook(new.id))
         let mapped = VideoMappingTests.data(nil, own: Self.red)
         #expect(!Project(inputs: [mapped]).takesMappingFromLogbook(mapped.id))
-        // The mapping for this video is in use by the file before it, and is for every file.
-        var project = Project(inputs: [old, new])
-        project.settings.attributeMappings = Self.red
-        #expect(!project.takesMappingFromLogbook(new.id))
-        #expect(project.takesMappingFromLogbook(new.id, notYetEntered: [old.id]), "added together")
-        // A template brought it, and no file reads it.
-        project.inputs = [VideoMappingTests.data(Self.red), new]
-        #expect(project.takesMappingFromLogbook(new.id))
+    }
+
+    /// What is set for this video is for every file of it: one added beside another, the only one there is — an
+    /// old video's file taken out and added again — and one added to a template that brought it.
+    @Test func aFileAddedReadsWhatIsSetForTheVideo() throws {
+        let new = VideoMappingTests.data(nil)
+        for others in [[], [VideoMappingTests.data(nil)], [VideoMappingTests.data(Self.red)]] {
+            var project = Project(inputs: others + [new])
+            #expect(project.newDataFollowsLogbook && project.takesMappingFromLogbook(new.id))
+            project.settings.attributeMappings = Self.red
+            #expect(!project.newDataFollowsLogbook && !project.takesMappingFromLogbook(new.id))
+            // Nor when an Undo brings back what was set after the file was entered.
+            project.link(new.id, to: .init(entryID: Self.session, mapping: AttributeMappingTable()))
+            let settings = try #require(project.input(new.id)?.dataSettings)
+            #expect(settings.logbookEntryID == Self.session && settings.logbookMapping == nil)
+            #expect(project.mappingResolver(for: settings, allSessions: .init()).folded == Self.red)
+            #expect(settings.canFollowMapping(isArchive: false), "it is offered instead")
+        }
+        var template = ProjectTemplate(name: "t", project: Project())
+        template.settings.attributeMappings = Self.red
+        #expect(!template.makeProject().newDataFollowsLogbook)
+    }
+
+    /// Opened with the Logbook as it was, a video is not marked edited; with another mapping it is, unless the
+    /// file was added since the last save.
+    @Test func onlyAChangeMarksTheVideoEdited() {
+        var project = Project(inputs: [VideoMappingTests.data(Self.red), VideoMappingTests.data(.init())])
+        let ids = project.inputs.map(\.id)
+        let before = project
+        let none = project.followMappings { _ in nil }
+        #expect(!none.marksEdited(added: []) && project == before)
+        let changes = project.followMappings { _ in Self.red }
+        #expect(changes.map(\.input) == [ids[1]])
+        #expect(changes.marksEdited(added: []) && changes.marksEdited(added: [ids[0]]))
+        #expect(!changes.marksEdited(added: [ids[1]]))
+        #expect(!project.followMappings { _ in Self.red }.marksEdited(added: []))
     }
 
     @Test func whatAnOldVersionSetByColumnKeepsAFileFromFollowing() {
