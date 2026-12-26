@@ -114,6 +114,22 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         XCTAssertTrue(outcome.waitForNonExistence(timeout: Self.timeout * 2), "Done left the sheet up")
     }
 
+    /// Opens a disclosure of a form. Only its chevron does, as for the app's others in a form, and the element is as
+    /// wide as the row's inset, the chevron and the word together: a click on its middle lands on the word. Where
+    /// the chevron is not at the first of these places, a click there does nothing either.
+    @MainActor
+    private func open(_ disclosure: XCUIElement) {
+        func isOpen() -> Bool { "\(disclosure.value ?? "")" == "1" }
+        let leading = disclosure.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        for inset in [26.0, 18, 10] where !isOpen() {
+            leading.withOffset(CGVector(dx: inset, dy: 0)).click()
+            let deadline = Date().addingTimeInterval(Self.timeout / 2)
+            while !isOpen(), Date() < deadline { usleep(200_000) }
+        }
+        XCTAssertTrue(
+            isOpen(), "\(disclosure.label) did not open: \(disclosure.value ?? "no value") at \(disclosure.frame)")
+    }
+
     /// A value typed and not yet entered is what Done keeps: a click on it leaves the keyboard in the field.
     @MainActor
     func testDoneTakesWhatIsTyped() throws {
@@ -129,7 +145,7 @@ final class StartFinishUITests: OnboardStudioUITestCase {
             form.exists && form.frame.contains(position.frame),
             "Position is outside the form: \(position.frame) in \(form.frame)")
         reveal(position)
-        position.click()
+        open(position)
         let latitude = app.textFields["startFinish.latitude"]
         XCTAssertTrue(latitude.waitForExistence(timeout: Self.timeout), "No latitude to type")
         reveal(latitude)
