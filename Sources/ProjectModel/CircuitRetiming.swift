@@ -128,8 +128,10 @@ public struct TimingsBehind: Sendable, Equatable {
     /// To be timed by the circuit's line as it is now, the ones that have laps first.
     public var toTime: [UUID] { line + untimed }
 
-    /// `shipped` gives the line that came with the app for a circuit. Every import tried the usual layout's on a file
-    /// with no laps of its own, before that was noted too: with nothing noted, only another is offered.
+    /// `shipped` gives the line that came with the app for a circuit, which is not offered to a session with nothing
+    /// noted. An earlier build's import tried the line the library had then, and noted nothing: that one, unless the
+    /// driver had one of their own. Nothing on an entry says which build read it, so one that got its circuit after
+    /// its file was read is taken for tried as well, though nothing was: the sheet on that session times it.
     public init(
         in entries: [LogbookEntry], definitions: [TrackDefinition], shipped: (String) -> LapLineSpec? = { _ in nil }
     ) {

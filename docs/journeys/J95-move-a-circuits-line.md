@@ -22,7 +22,9 @@ of the line before.*
    there is now; where none of them has laps the button is **Time Them** or **Time It**. **Read Sectors Again** splits
    the laps as the circuit is split now. One that the line gave no laps is not offered again until the line is another.
 9. If something cannot be undone, or redone, as the disk is full, the bar says so with **Try Again**, over whatever else
-   it is saying. Nothing has changed then, and the step is still in the Edit menu, also after the bar is dismissed.
+   it is saying. Where it says that nothing was undone, or redone, nothing has changed, and the step is still in the Edit
+   menu, also after the bar is dismissed. Where it says that a session kept laps that were undone, the rest was undone:
+   that session was being read meanwhile, and **Try Again** puts its laps back.
 
 Tests: `CircuitTimingUITests`. Model: `CircuitRetimingTests`, `CircuitRetimerTests` (its bar in `CircuitBarTests.swift`), `RetimedSessionsTests`,
 `StartFinishEditorCircuitTests`, `TurnPinsTests`.

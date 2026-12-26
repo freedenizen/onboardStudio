@@ -172,9 +172,14 @@ extension CircuitRetimer {
 
     /// Done from the bar, whatever was done since: that is an edit like any other, in place of the one in the menu.
     private func registerAnew(_ step: CircuitTimingStep, name: String) {
+        withdrawFromMenu(step)
+        register(step, step.undo, name: name)
+    }
+
+    /// Takes a step out of the Edit menu while nothing is being undone or redone, wherever it is in it.
+    private func withdrawFromMenu(_ step: CircuitTimingStep) {
         step.isOutOfPlace = false
         step.undo?.removeAllActions(withTarget: step)
-        register(step, step.undo, name: name)
     }
 
     /// **Undo** in the bar: takes back what the bar is about, whatever was done since, and Edit ▸ Undo puts it forward
@@ -224,8 +229,12 @@ extension CircuitRetimer {
         guard change(current.reversed, { try step.kept?.make(in: tracks()) }) else {
             say(step, "The Logbook or the circuit's line could not be written, so nothing was redone.") {
                 [weak self] in
-                guard let self, putForward(step) == .done else { return }
-                registerAnew(step, name: step.name)
+                guard let self else { return }
+                switch putForward(step) {
+                case .done: registerAnew(step, name: step.name)
+                case .failed: break
+                case .gone: withdrawFromMenu(step)
+                }
             }
             return .failed
         }
@@ -258,14 +267,17 @@ extension CircuitRetimer {
 
     /// A session that was being read when its step was taken back.
     func takeBackLate(_ step: CircuitTimingStep) {
-        guard change(step.late, {}) else {
-            return say(step, "The Logbook could not be written, so a session kept laps that were undone.") {
-                [weak self] in self?.takeBackLate(step)
-            }
-        }
+        guard change(step.late, {}) else { return sayLate(step) }
         step.late = RetimedSessions()
         settle(step)
         show()
+    }
+
+    /// The line is back where it was, and only laps are left to put back: tried again, no line is written.
+    func sayLate(_ step: CircuitTimingStep) {
+        say(step, "The Logbook could not be written, so a session kept laps that were undone.") { [weak self] in
+            self?.takeBackLate(step)
+        }
     }
 
     /// Says over everything else what could not be done of `step`, until it is, or is dismissed.

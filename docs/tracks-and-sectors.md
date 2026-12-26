@@ -524,8 +524,12 @@ for, and only once it is moved do they leave that step for this one.
   (`TimingsBehind`) and offered to be read again, never unasked. Reading the sectors again leaves the laps alone.
 - So is a session with no laps, unless the line there is now was tried on it and gave it none. That is noted on the entry
   as the line that was tried (`circuitLineTried`), by an import and by the retimer, where the file gave a position to try
-  it on. One of an earlier build has no such note, but its import tried the usual layout's line as it came with the app:
-  it is offered another, until that has been tried once. One measured in a straight line is offered none.
+  it on. One of an earlier build has no such note, though its import tried the usual layout's line as the library had it
+  then: the one that came with the app, or the driver's own. So with no note the line that came with the app is not
+  offered, and any other is, until it has been tried once. The limit of that: a session that got its circuit only after
+  its file was read, from its day or from the driver, has no note either, and nothing on it says which build read it. It
+  is not offered the line that came with the app, though that was never tried on it; **Start/Finish and Sectors…** on
+  the session times it. One measured in a straight line is offered none.
 
 **Another configuration** (#983) means another line only for a session its circuit's line times:
 `LogbookReferences.file(_:underConfiguration:)` files it and times it by that configuration's own line. With

@@ -130,6 +130,87 @@ extension CircuitRetimerTests {
         #expect(try now(entry) == entry)
     }
 
+    /// Laps that could not be put back can still be when the line is moved again: that writes no line.
+    @Test func lapsThatWereLeftCanStillBePutBackAfterTheNextMove() async throws {
+        defer { files.forget() }
+        let all = try await sessions(2)
+        let retimer = retimer()
+        let first = try FileTimingTests.line(at: 60)
+        #expect(try await run(retimer, all[0], to: first) == nil)
+        await retimer.finished()
+        let landed = try now(all[1])
+        undo.undo()
+        // As if it had been read while the step was undone.
+        try logbook.save(landed)
+        let step = try CircuitTimingStep(
+            name: "", backName: "", kept: KeptLine(move(all[0], to: first), in: tracks), due: [],
+            activity: CircuitTimingActivity(.line, title: "", total: 1))
+        step.isTakenBack = true
+        step.late.note(all[1], landed)
+        try await locked(logbookFolder) { retimer.takeBackLate(step) }
+        #expect(try await run(retimer, all[0], to: FileTimingTests.line(at: 100)) == nil)
+        await retimer.finished()
+        #expect(retimer.activity?.trouble?.contains("kept laps that were undone") == true)
+        undo.undo()
+        #expect(try now(all[1]).lapTiming?.line == first, "as the move found it")
+        retimer.tryAgain()
+        #expect(try all.map(now) == all && kept(all[0]) == all[0].lapTiming?.line)
+        #expect(retimer.troubled.isEmpty)
+    }
+
+    /// Tried again after the line was placed elsewhere, what could not be redone is gone from the menu, back in its
+    /// place there or not.
+    @Test(arguments: [false, true]) func triedAgainOverALinePlacedSinceItIsGone(isBack: Bool) async throws {
+        defer { files.forget() }
+        let entry = try await slowSession()
+        let since = try FileTimingTests.line(at: 100)
+        let retimer = retimer()
+        #expect(try await run(retimer, entry, to: FileTimingTests.line(at: 60)) == nil)
+        undo.undo()
+        try await locked(logbookFolder) { undo.redo() }
+        let step = try #require(retimer.onShow)
+        if isBack { try await settled(step) }
+        try tracks.setTiming(line: since, id: LogbookFilter.circuitKey(of: entry))
+        retimer.tryAgain()
+        #expect(retimer.activity?.trouble?.contains("placed elsewhere since") == true)
+        #expect(!undo.canRedo && !undo.canUndo)
+        for _ in 0..<50 { await Task.yield() }
+        #expect(!undo.canRedo && !undo.canUndo, "nor does it come back")
+        #expect(try now(entry) == entry && kept(entry) == since)
+    }
+
+    /// The window's undo manager opens and closes its groups itself, once round the run loop.
+    @Test func aWindowsUndoManagerKeepsItsPlaceToo() async throws {
+        defer { files.forget() }
+        let entry = try await slowSession()
+        let undo = UndoManager()
+        #expect(undo.groupsByEvent)
+        let turn = { try await Task.sleep(for: .milliseconds(20)) }
+        let (line, before) = (try FileTimingTests.line(at: 60), NSObject())
+        undo.registerUndo(withTarget: before) { _ in }
+        undo.setActionName("Earlier Edit")
+        try await turn()
+        try #require(undo.groupingLevel == 0, "the run loop closed the group")
+        let retimer = retimer()
+        #expect(
+            try await retimer.move(
+                move(entry, to: line), timing: entry.id, by: .circuit(line, sectors: SectorSpec()),
+                name: "Change Start/Finish", undo: undo) == nil)
+        try await turn()
+        try await locked(logbookFolder) { undo.undo() }
+        try await turn()
+        #expect(undo.undoActionName == "Change Start/Finish" && !undo.canRedo)
+        undo.undo()
+        try await turn()
+        #expect(try now(entry) == entry && undo.undoActionName == "Earlier Edit")
+        try await locked(logbookFolder) { undo.redo() }
+        try await turn()
+        #expect(undo.undoActionName == "Earlier Edit" && undo.redoActionName == "Change Start/Finish")
+        undo.redo()
+        #expect(kept(entry) == line && !undo.canRedo)
+        await retimer.finished()
+    }
+
     // MARK: - What is said, and when
 
     /// A step with nothing to say leaves what another had to.

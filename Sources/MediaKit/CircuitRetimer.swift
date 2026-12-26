@@ -324,8 +324,11 @@ public final class CircuitRetimer {
             if step.kept?.move.key == key { step.isOvertaken = true }
         }
         withdraw { $0.kept?.move.key == key || !$0.sessions.ids.isDisjoint(with: ids) }
-        // What could not be undone of the line before is no more to be tried again: that would be over this one.
-        for step in troubled where step.kept?.move.key == key { settle(step) }
+        // What could not be undone of the line before is no more to be tried again: that would be over this one. Laps
+        // that could not be put back still can: no line goes with them.
+        for step in troubled where step.kept?.move.key == key {
+            if step.late.isEmpty { settle(step) } else { sayLate(step) }
+        }
     }
 
     /// The lines or sectors kept for the circuits are others now: what could not be read by the ones before may be,
