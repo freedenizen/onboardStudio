@@ -36,13 +36,37 @@ struct CircuitDefinitionFileTests {
         #expect(CircuitDefinitionReset.builtIn.title == "Use the Built-In Line and Sectors")
         #expect(
             CircuitDefinitionReset.builtIn.words(sectors: SectorSpec())
-                == "The line that came with the app takes the place of yours. A lap has sectors: 3, of equal length.")
+                == "The line that came with the app takes the place of yours. "
+                + "A lap will have 3 sectors of equal length.")
         #expect(
             CircuitDefinitionReset.remove.words(sectors: SectorSpec(mode: .equalDistance, count: 1))
-                == "Sessions the line timed keep their laps, and new ones are not timed by it. A lap has no sectors.")
+                == "Sessions the line timed keep their laps, and new ones are not timed by it. "
+                + "A lap will have no sectors.")
         #expect(
             CircuitDefinitionReset.remove.words(sectors: SectorSpec(), goesByUsualLayout: true)
                 .hasPrefix("This configuration goes by the usual layout's line then."))
+    }
+
+    @Test func theQuestionSaysInASentenceHowALapWillBeSplit() {
+        func gates(_ count: Int) -> SectorSpec {
+            SectorSpec(mode: .manual, lines: Array(repeating: Self.line, count: count))
+        }
+        let sentences: [(SectorSpec, String)] = [
+            (SectorSpec(count: 2), "A lap will have 2 sectors of equal length."),
+            (SectorSpec(mode: .cornerAware, count: 4), "A lap will have 4 sectors, divided on the straights."),
+            (gates(1), "A lap will be divided by a gate."), (gates(2), "A lap will be divided by 2 gates."),
+            (SectorSpec(count: 1), "A lap will have no sectors."),
+            (SectorSpec(mode: .cornerAware, count: 1), "A lap will have no sectors."),
+            (gates(0), "A lap will have no sectors."),
+        ]
+        for (sectors, sentence) in sentences {
+            for reset in [CircuitDefinitionReset.builtIn, .remove] {
+                #expect(reset.words(sectors: sectors).hasSuffix(". \(sentence)"))
+            }
+            #expect(
+                CircuitDefinitionReset.remove.words(sectors: sectors, goesByUsualLayout: true)
+                    == "This configuration goes by the usual layout's line then. \(sentence)")
+        }
     }
 
     /// What is said with no session in hand, as from the card, and what a line taken away reaches.

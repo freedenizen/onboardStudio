@@ -122,9 +122,9 @@ public enum CircuitDefinitionReset: Sendable, Equatable {
     public var answer: String { self == .builtIn ? "Use Built-In" : "Remove" }
 
     /// What it does to the circuit, before what it does to the sessions. `sectors` are those there will be;
-    /// `isConfiguration` where the line is one configuration's own and the usual layout's is there to go by.
+    /// `goesByUsualLayout` where the line is one configuration's own and the usual layout's is there to go by.
     public func words(sectors: SectorSpec, goesByUsualLayout: Bool = false) -> String {
-        let split = "A lap has \(Self.words(sectors))."
+        let split = Self.sentence(sectors)
         switch self {
         case .builtIn: return "The line that came with the app takes the place of yours. \(split)"
         case .remove where goesByUsualLayout: return "This configuration goes by the usual layout's line then. \(split)"
@@ -132,7 +132,15 @@ public enum CircuitDefinitionReset: Sendable, Equatable {
         }
     }
 
-    private static func words(_ sectors: SectorSpec) -> String {
-        sectors.words == "None" ? "no sectors" : "sectors: \(sectors.words)"
+    /// How a lap will be split. Of gates only how many there are, as in `SectorSpec.words`.
+    private static func sentence(_ sectors: SectorSpec) -> String {
+        switch sectors.mode {
+        case .equalDistance where sectors.count > 1: "A lap will have \(sectors.count) sectors of equal length."
+        case .cornerAware where sectors.count > 1:
+            "A lap will have \(sectors.count) sectors, divided on the straights."
+        case .manual where sectors.lines.count == 1: "A lap will be divided by a gate."
+        case .manual where !sectors.lines.isEmpty: "A lap will be divided by \(sectors.lines.count) gates."
+        case .equalDistance, .cornerAware, .manual: "A lap will have no sectors."
+        }
     }
 }
