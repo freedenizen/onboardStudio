@@ -32,6 +32,9 @@ public struct SectorSpec: Hashable, Codable, Sendable {
         }
     }
 
+    /// How many a lap can be divided into: with gates, one more than there are of those.
+    public static let counts = 1...12
+
     public var mode: Mode
     /// Sectors per lap for `equalDistance` and `cornerAware`. Three is the convention.
     public var count: Int

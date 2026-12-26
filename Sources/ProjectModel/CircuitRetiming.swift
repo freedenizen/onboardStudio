@@ -45,6 +45,15 @@ extension LogbookEntry {
         !isRuns && measuresPerformance != true && lapTiming == nil && completeLapCount == 0
     }
 
+    /// Whose line a sheet opened to place a first one for it has chosen (`SessionTiming.Source.ofFirstLine`); `nil` for
+    /// one that something times, which opens as it is. `line` gives the line kept under a circuit's key.
+    public func placing(knowsCircuit: Bool, keptAs line: (String) -> LapLineSpec?) -> SessionTiming.Source? {
+        isUntimed ? .ofFirstLine(knowsCircuit: knowsCircuit, circuitHasLine: circuitLine(keptAs: line) != nil) : nil
+    }
+
+    /// Whether a line is to be placed for it: nothing has timed it, and it has a drive to place one on.
+    public var needsLine: Bool { isUntimed && !isWithoutPositions }
+
     /// Whether its laps are split into `sectors`. With nothing noted they are split as every earlier build did, into
     /// three equal parts.
     func isSplit(into sectors: SectorSpec) -> Bool {
@@ -74,18 +83,21 @@ public struct CircuitRetiming: Sendable, Equatable {
 
     private var isOfLine = true
     private var isOfSectors = false
+    /// There is a session the circuit is changed from, which these are beside.
+    private var isBesides = true
 
     /// Of `entries`, but for `session`, when the line under `key` becomes `line`, and its sectors `sectors`; `nil` for
-    /// what stays as it is. `kept` gives the line kept under a circuit's key now. A session is reached when its
+    /// what stays as it is. Taken away (`removingLine`), the sessions it timed keep their laps, unless their configuration
+    /// goes by the usual layout's then. `kept` gives the line kept under a circuit's key now. A session is reached when its
     /// circuit's line is another after it: one of a configuration with none of its own goes by the usual layout's, and
     /// no other configuration's moves it. Sectors are borrowed from no other configuration.
     public init(
         of entries: [LogbookEntry], besides session: UUID? = nil, moving key: String, to line: LapLineSpec?,
-        sectors: SectorSpec? = nil, kept: (String) -> LapLineSpec?
+        removingLine: Bool = false, isFromCard: Bool = false, sectors: SectorSpec? = nil, kept: (String) -> LapLineSpec?
     ) {
-        (isOfLine, isOfSectors) = (line != nil, sectors != nil)
+        (isOfLine, isOfSectors, isBesides) = (line != nil || removingLine, sectors != nil, !isFromCard)
         for entry in entries where entry.id != session && !entry.isRuns {
-            if let line { time(entry, moving: key, to: line, kept: kept) }
+            if isOfLine { time(entry, moving: key, to: line, kept: kept) }
             // Its laps are to be put right first, which is asked about on its own (#498).
             guard let sectors, LogbookFilter.circuitKey(of: entry) == key, entry.completeLapCount > 0,
                 !entry.needsLapReading, again.last != entry.id
@@ -95,7 +107,7 @@ public struct CircuitRetiming: Sendable, Equatable {
     }
 
     private mutating func time(
-        _ entry: LogbookEntry, moving key: String, to line: LapLineSpec, kept: (String) -> LapLineSpec?
+        _ entry: LogbookEntry, moving key: String, to line: LapLineSpec?, kept: (String) -> LapLineSpec?
     ) {
         guard let after = entry.circuitLine(keptAs: { $0 == key ? line : kept($0) })?.line else { return }
         if let before = entry.circuitLine(keptAs: kept)?.line, before.isSameLine(as: after) { return }
@@ -123,17 +135,21 @@ public struct CircuitRetiming: Sendable, Equatable {
         func keep(_ count: Int, _ one: String, _ more: String) -> String? {
             count > 0 ? (count == 1 ? "1 keeps \(one)" : "\(count) keep \(more)") : nil
         }
-        func others(_ count: Int) -> String { "\(count) other session\(count == 1 ? "" : "s") here" }
+        func others(_ count: Int) -> String {
+            "\(count)\(isBesides ? " other" : "") session\(count == 1 ? "" : "s") here"
+        }
+        let (no, splits, times) =
+            isBesides ? ("No other session", "Also splits", "Also times") : ("No session", "Splits", "Times")
         let timed = max(0, toTime.count - missing)
         let cut = max(0, split.count - missingSplit)
         let first =
             switch (timed, cut) {
-            case (0, 0) where isOfLine && isOfSectors: "No other session here is timed or split again"
-            case (0, 0): "No other session here is \(isOfLine ? "timed" : "split") again"
-            case (0, _): "Also splits \(others(cut)) into these sectors"
-            case (_, 0): "Also times \(others(timed))" + (untimed.isEmpty ? " again" : "")
+            case (0, 0) where isOfLine && isOfSectors: "\(no) here is timed or split again"
+            case (0, 0): "\(no) here is \(isOfLine ? "timed" : "split") again"
+            case (0, _): "\(splits) \(others(cut)) into these sectors"
+            case (_, 0): "\(times) \(others(timed))" + (untimed.isEmpty ? " again" : "")
             default:
-                "Also times \(others(timed))\(untimed.isEmpty ? " again" : "") and splits \(cut) more into these "
+                "\(times) \(others(timed))\(untimed.isEmpty ? " again" : "") and splits \(cut) more into these "
                     + "sectors"
             }
         let rest = [
@@ -224,8 +240,8 @@ public struct TimingsBehind: Sendable, Equatable {
 /// The session a circuit's card opens **Start/Finish and Sectors…** on (#934).
 public struct CircuitTimingSession: Sendable, Equatable {
     public var entry: LogbookEntry
-    /// Chosen already: the circuit's line, for a session that nothing times. One timed by its file or a line of its
-    /// own opens as it is, or moving the circuit's line would take it off that too.
+    /// Chosen already: the circuit's line, for a session that nothing times, as it is the circuit's card. One timed by
+    /// its file or a line of its own opens as it is, or moving the circuit's line would take it off that too.
     public var choosing: SessionTiming.Source? { entry.isUntimed ? .circuit : nil }
 
     /// One its line times shows what moving it does, and one nothing times what placing one does; else the best

@@ -51,6 +51,52 @@ extension TrackLibrary {
         try keepWhole(definition)
     }
 
+    /// Takes the turns and the edges of `imported`, a file someone handed the driver. The plan and
+    /// what is left out here stay. `giveBack` undoes it.
+    public func take(
+        _ imported: TrackDefinition, turns: Bool, edges: Bool, id: String, fresh: () -> TrackDefinition? = { nil }
+    ) throws {
+        guard turns || edges, var definition = definition(id: id) ?? fresh() else { return }
+        if turns {
+            (definition.turnNames, definition.cornerLabels) = (imported.turnNames, imported.cornerLabels)
+            definition.turnsSetByHand = imported.turnsSetByHand
+        }
+        if edges { definition.edges = imported.edges }
+        try keepWhole(definition)
+    }
+
+    /// Puts back the turns and the edges that `earlier` had before `imported` was taken.
+    public func giveBack(
+        _ imported: TrackDefinition, to earlier: TrackDefinition?, turns: Bool, edges: Bool, id: String
+    ) throws {
+        guard turns || edges, var definition = definition(id: id) else { return }
+        if turns {
+            (definition.turnNames, definition.cornerLabels) = (earlier?.turnNames ?? [], earlier?.cornerLabels ?? [])
+            definition.turnsSetByHand = earlier?.turnsSetByHand ?? false
+        }
+        if edges { definition.edges = earlier?.edges }
+        try putBack(definition, id: id, existed: earlier != nil)
+    }
+
+    /// Says that some of the definition filed under `id` is owed to `credit` too. Who the rest is owed to stays.
+    public func addCredit(_ credit: String?, id: String) throws {
+        guard var definition = definition(id: id) else { return }
+        let joined = TrackCredit.joined(definition.credit, credit)
+        guard joined != definition.credit else { return }
+        definition.credit = joined
+        try keepWhole(definition)
+    }
+
+    /// Puts back who the definition was owed to in `earlier`, where it is owed to those in `left` and to no one else
+    /// since, in whatever order the library has them.
+    public func takeBackCredit(_ left: String?, to earlier: TrackDefinition?, id: String) throws {
+        guard var definition = definition(id: id), definition.credit != earlier?.credit,
+            TrackCredit.areSame(definition.credit, left)
+        else { return }
+        definition.credit = earlier?.credit
+        try keepWhole(definition)
+    }
+
     /// Makes `change` to the definitions filed under `ids`, or, where it throws half-way, none of it.
     public func whole(_ ids: [String], _ change: () throws -> Void) throws {
         let before = ids.map { ($0, definition(id: $0)) }
@@ -74,8 +120,8 @@ extension TrackLibrary {
         }
     }
 
-    /// Writes `definition` as the driver's own; or, when it is the shipped one but for a plan and edges, as
-    /// those laid over it.
+    /// Writes `definition` as the driver's own; or, when it is the shipped one but for a plan, edges and who those are owed
+    /// to, as those laid over it.
     private func keepWhole(_ definition: TrackDefinition) throws {
         if let shipped = shippedDefinition(under: definition) {
             try saveOver(shipped, definition)

@@ -1430,6 +1430,39 @@ them.
 **Start/Finish and Sectors…** beside it opens the sheet on one of the sessions there: one the circuit's
 line times, or else one that has no laps yet, or else the one with the best lap.
 
+**From the import report.** A file that came in with no laps has **Set Start/Finish…** beside it in the
+report. It closes the report and opens the sheet on that session, ready for a click on the track. The
+line you place is the circuit's if the circuit has none yet. If it has one, and that line gave this
+session no laps, the line you place is for this session alone, so the others there are not touched.
+
+#### A circuit's track definition
+
+A circuit's track definition is what the Logbook keeps of the place itself: its start/finish, its
+sectors, what its turns are called and where the track ends. The **More** button (three dots) on the
+circuit's card hands it on, takes one from someone else, or goes back to the one the app came with. The
+**File** menu has the same three, for the circuit whose card is showing.
+
+- **Export Track Definition…** writes it to one file (`.onboardtrack`) to give to another driver. Your
+  plan for next time stays with you, and so do edges measured on a company's satellite picture; the
+  Logbook says so when it leaves edges out.
+- **Import Track Definition…** reads such a file. The line, the sectors, the turns and the edges in it
+  take the place of yours. What the file has none of stays as you have it: with no turns in it, yours
+  keep their names. Your plan always stays, and so does the credit of whoever your definition is owed
+  to, with the file's beside it. Edges that cannot be a circuit's are left out, and the app says so. A lap
+  can have 12 sectors at most: a file that asks for more is not taken. If the file is for another circuit, or another of the
+  circuit's configurations, the app says which and asks first: **Import** keeps it for that one, and
+  **Cancel** changes nothing. A file for a place the app does not know is not taken.
+- **Use the Built-In Line and Sectors** goes back to the ones that came with the app. At a circuit it
+  came with none for, the item is **Remove Start/Finish and Sectors**: the sessions there keep the laps
+  the line gave them, and the sectors are three equal parts again. A configuration goes by the usual
+  layout's line then, if there is one. Turns, edges and your plan stay either way. **Start/Finish and
+  Sectors…** on a session the removed line timed says that the circuit has none now; moving that line
+  gives it one again.
+
+Where any of these times or splits sessions again, the app says how many before it does it, as the
+sheet does: *Times 4 sessions here again; 5 keep their file's laps.* Otherwise it is done at once, except that
+**Remove** and a file for another circuit always ask, and there Return is **Cancel**. Each is one step of **Edit ▸ Undo**, and none changes a video you have saved.
+
 **Sessions left as they were.** After Stop, with a file that was not there, or when the line or the
 sectors were saved from a video, some sessions have laps or sectors from before, or no laps yet. The
 Logbook says so above the list and offers **Time Them Again** (**Time Them** if none has laps, and **Time

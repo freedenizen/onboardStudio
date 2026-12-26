@@ -105,6 +105,54 @@ struct TrackLibraryOverlayTests {
         #expect(shared.startFinish == Self.corrected.startFinish && shared.credit == "Somebody, CC0")
     }
 
+    /// Exported from the Logbook it is the definition as it is kept, plan and all (#934).
+    @Test func thePlanStaysWithTheDriver() throws {
+        let library = try Folders().library
+        var kept = Self.corrected
+        kept.plan = NextSessionPlan(experiments: [], fromLap: 3)
+        try library.save(kept)
+        kept = try #require(library.definition(id: kept.id))
+        #expect(kept.plan != nil && library.forSharing(kept).plan == nil && kept.isWorthSharing)
+        var planOnly = TrackDefinition(circuitID: "Q2", name: "Spa", latitude: 50, longitude: 6)
+        planOnly.plan = kept.plan
+        #expect(!planOnly.isWorthSharing)
+    }
+
+    /// Edges from someone else are laid over the shipped definition with whose they are, and the shipped one's own credit
+    /// and its corrections still come through (#934).
+    @Test func whoseTheEdgesAreIsLaidOverTheShippedCredit() throws {
+        let folders = try Folders()
+        let library = folders.library
+        var shipped = TrackLibraryBuiltInTests.shipped
+        shipped.credit = "LapViz, MIT"
+        try folders.ship(shipped)
+        var given = shipped
+        (given.edges, given.credit) = (Self.edges, "Someone")
+        try library.take(given, turns: false, edges: true, id: "Q1")
+        #expect(library.definition(id: "Q1")?.credit == "LapViz, MIT", "what stays is owed to whom it was")
+        try library.addCredit(given.credit, id: "Q1")
+        try library.addCredit(given.credit, id: "Q1")
+        #expect(library.definition(id: "Q1")?.credit == "LapViz, MIT; Someone")
+        #expect(library.source(of: "Q1") == .builtIn)
+        #expect(library.forSharing(shipped).credit == "LapViz, MIT; Someone")
+        try folders.ship(Self.corrected)
+        let now = try #require(library.definition(id: "Q1"))
+        #expect(now.startFinish == Self.corrected.startFinish && now.credit == "Somebody, CC0; Someone")
+        try library.takeBackCredit("Someone; Somebody, CC0", to: Self.corrected, id: "Q1")
+        #expect(library.definition(id: "Q1")?.credit == "Somebody, CC0" && library.source(of: "Q1") == .builtIn)
+        try library.setEdges(nil, id: "Q1")
+        #expect(!Self.hasFile(library))
+    }
+
+    @Test func bothAreNamedOnce() {
+        #expect(TrackCredit.joined(nil, nil) == nil && TrackCredit.joined("A", nil) == "A")
+        #expect(TrackCredit.joined("A", " ") == "A" && TrackCredit.joined(nil, "B") == "B")
+        #expect(TrackCredit.joined("A; B", "B; C") == "A; B; C" && TrackCredit.joined("A;B", "B") == "A;B")
+        #expect(TrackCredit.joined("A", "B; B") == "A; B")
+        #expect(TrackCredit.areSame("A; B", "B;A") && !TrackCredit.areSame("A; B", "A") && TrackCredit.areSame(nil, ""))
+        #expect(TrackCredit.leaving(out: "A", of: "A; B") == "B" && TrackCredit.leaving(out: "A", of: "A") == nil)
+    }
+
     /// A shipped file may have edges. The driver's go over them, and theirs removed is a decision against it.
     @Test func shippedEdgesAreReplacedAndCanBeRemoved() throws {
         let folders = try Folders()

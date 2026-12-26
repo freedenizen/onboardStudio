@@ -77,6 +77,28 @@ extension StartFinishSheet {
 extension StartFinishRequest {
     /// What it is called in the menus, on the session and on its circuit's card.
     static let title = "Start/Finish and Sectors…"
+    /// On a session an import found no laps in.
+    static let importTitle = "Set Start/Finish…"
+
+    /// Ready to place a line for `entry`, which nothing times.
+    init(placingFor entry: LogbookEntry) {
+        let choice = entry.placing(knowsCircuit: entry.circuitID.map(LogbookModel.canPlan) ?? false) {
+            TrackLibrary.app.definition(id: $0)?.startFinish
+        }
+        self.init(entry: entry, choosing: choice)
+    }
+}
+
+extension LogbookModel {
+    func showStartFinishNext() {
+        if let next = startFinishNext { (startFinish, startFinishNext) = (next, nil) }
+    }
+
+    /// The session an import added, as it is now, where nothing has timed it and a line can; `nil` for one with laps.
+    func untimed(_ added: LogbookEntry) -> LogbookEntry? {
+        let now = entry(id: added.id) ?? added
+        return now.needsLine ? now : nil
+    }
 }
 
 extension LogbookWindow {

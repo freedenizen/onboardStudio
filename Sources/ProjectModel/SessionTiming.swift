@@ -20,6 +20,12 @@ public struct SessionTiming: Hashable, Codable, Sendable {
         case circuit
         /// A line the driver placed for this session alone.
         case own
+
+        /// Whose the first line placed for a session is: the circuit's where the app knows the circuit and it has none
+        /// yet, else the session's own.
+        public static func ofFirstLine(knowsCircuit: Bool, circuitHasLine: Bool) -> Source {
+            knowsCircuit && !circuitHasLine ? .circuit : .own
+        }
     }
 
     public private(set) var source: Source
@@ -94,8 +100,13 @@ extension LogbookEditName {
     }
 
     /// What such a change is called once it was taken back from the bar, and Edit ▸ Undo makes it again.
-    public static func puttingBack(line: Bool, sectors: Bool) -> String {
-        changingTiming(line: line, sectors: sectors).replacing("Change ", with: "Put Back ", maxReplacements: 1)
+    /// A file's turns and edges are named by themselves, and with a line or sectors all of it is.
+    public static func puttingBack(line: Bool, sectors: Bool, turns: Bool = false, edges: Bool = false) -> String {
+        if turns || edges {
+            guard !line, !sectors else { return "Put Back Track Definition" }
+            return turns && edges ? "Put Back Turns and Track Edges" : turns ? "Put Back Turns" : "Put Back Track Edges"
+        }
+        return changingTiming(line: line, sectors: sectors).replacing("Change ", with: "Put Back ", maxReplacements: 1)
     }
 
     /// What an edit of a session's timing alone is called: for the line or the sectors where one was placed

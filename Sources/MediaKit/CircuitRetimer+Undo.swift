@@ -1,5 +1,6 @@
 import Foundation
 import ProjectModel
+import TelemetryKit
 
 /// One step of the Logbook's Undo that reaches several sessions (#934): what it changed in the track library, and
 /// the sessions as they are read. It is registered before they are, so Undo half-way has something to take back.
@@ -8,7 +9,7 @@ import ProjectModel
     /// What it is called where it was taken back from the bar, and Edit ▸ Undo puts it forward again.
     let backName: String
     /// `nil` for sessions only brought up to their circuit.
-    let kept: KeptCircuit?
+    var kept: KeptCircuit?
     /// The sessions it is to read, with the one of the sheet, which is read before the others.
     var due: [UUID]
     var waiting: [UUID] = []
@@ -330,7 +331,8 @@ extension CircuitRetimer {
 
     /// The sessions whose turns `step` pinned and that it does not time again: their corners have other names.
     func besides(_ step: CircuitTimingStep) -> [UUID] {
-        let keys = Set(step.kept?.change.pinned.map(\.key) ?? [])
+        guard let change = step.kept?.change else { return [] }
+        let keys = Set(change.pinned.map(\.key) + (change.changesTurns ? [change.key] : []))
         guard !keys.isEmpty else { return [] }
         let read = Set(step.due).union(step.sessions.ids)
         return logbook().entries()
