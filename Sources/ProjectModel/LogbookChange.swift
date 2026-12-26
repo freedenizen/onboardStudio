@@ -142,6 +142,10 @@ extension Logbook {
                     {
                         entry.lapTiming = now.lapTiming
                     }
+                    // Its circuit's line was tried since, and gave it no laps: it did, whatever is undone.
+                    if pair.before?.circuitLineTried == entry.circuitLineTried {
+                        entry.circuitLineTried = now.circuitLineTried
+                    }
                     // Timed another way since by its circuit's line, in a step of its own that is still there
                     // (#934): this edit was not of its laps, so those it has now stay.
                     if let before = pair.before, before.isTimed(as: .init(entry)), before.lapMarks == entry.lapMarks,

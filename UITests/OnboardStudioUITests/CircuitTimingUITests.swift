@@ -128,7 +128,7 @@ final class CircuitTimingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(line.waitForExistence(timeout: Self.timeout * 2), "The circuit's line is not on the map")
         XCTAssertFalse(others.exists, "Other sessions are said to change before the line is moved")
         let kept = line.label
-        placeALine(at: 0.6)
+        placeALine(at: 0.4)
         XCTAssertNotEqual(line.label, kept, "The line did not move")
         expect(others, toContain: "Also times 1 other session here again; 1 keeps its file's laps.")
         pressDone()

@@ -63,6 +63,11 @@ struct TurnPinsTests {
         #expect(planned.words == "Your plan here is for turn 4. The turns keep their numbers.")
         let both = try #require(Self.pins(goals: [Self.goal("4")], plan: Self.plan("4", "2")))
         #expect(both.words == "You have goals and a plan for turns 4 and 2 here. The turns keep their numbers.")
+        // Those of a configuration that goes by the line too say whose they are.
+        #expect(
+            both.words(of: "Short")
+                == "You have goals and a plan for turns 4 and 2 of Short. The turns keep their numbers.")
+        #expect(planned.words(of: "Short") == "Your plan for Short is for turn 4. The turns keep their numbers.")
         #expect(Self.pins(goals: [Self.goal("1")])?.words.hasPrefix("You have a goal on turn 1 here.") == true)
         let old = Self.definition(labels: ["Hairpin", "", "Esses"])
         let pins = try #require(Self.pins(goals: [Self.goal("Esses")], definition: old))

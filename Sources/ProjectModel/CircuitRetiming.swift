@@ -32,6 +32,13 @@ extension LogbookEntry {
         return configuration == nil ? nil : line(circuitID).map { ($0, nil) }
     }
 
+    /// Whether its circuit's line is the one kept under `key`: its configuration's own, or the usual layout's where
+    /// that has none.
+    public func goesBy(lineUnder key: String, kept line: (String) -> LapLineSpec?) -> Bool {
+        let its = LogbookFilter.circuitKey(of: self)
+        return its == key || (circuitID == key && line(its) == nil)
+    }
+
     /// Whether nothing has timed it: no whole lap, and nothing noted. A line its circuit is given is then tried.
     public var isUntimed: Bool { !isRuns && lapTiming == nil && completeLapCount == 0 }
 
@@ -107,38 +114,74 @@ public struct CircuitRetiming: Sendable, Equatable {
 public struct TimingsBehind: Sendable, Equatable {
     /// Timed by the circuit's line as it was.
     public var line: [UUID] = []
+    /// Without laps, and the circuit's line not tried on them.
+    public var untimed: [UUID] = []
     /// Split into other sectors than the circuit's, or into nobody knows which. Not one in `line`, which is split
     /// as the circuit is now when it is timed again.
     public var sectors: [UUID] = []
 
-    public var isEmpty: Bool { line.isEmpty && sectors.isEmpty }
+    public var isEmpty: Bool { toTime.isEmpty && sectors.isEmpty }
+    /// To be timed by the circuit's line as it is now, the ones that have laps first.
+    public var toTime: [UUID] { line + untimed }
 
     public init(in entries: [LogbookEntry], definitions: [TrackDefinition]) {
         let kept = Dictionary(definitions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        for entry in entries where entry.circuitID != nil && !entry.isRuns && entry.completeLapCount > 0 {
+        for entry in entries where entry.circuitID != nil && !entry.isRuns {
             // Its laps are to be put right first, which is asked about on its own (#498).
             guard !entry.needsLapReading else { continue }
-            if entry.lapTiming?.source == .circuit, let line = entry.lapTiming?.line,
-                let now = entry.circuitLine(keptAs: { kept[$0]?.startFinish })?.line, !now.isSameLine(as: line)
+            // Tried already, and it gave the session no laps: another line may, and this one is not offered again.
+            if let now = entry.circuitLine(keptAs: { kept[$0]?.startFinish })?.line,
+                entry.circuitLineTried?.isSameLine(as: now) != true
             {
-                self.line.append(entry.id)
-                continue
+                if entry.lapTiming?.source == .circuit, let line = entry.lapTiming?.line, !now.isSameLine(as: line) {
+                    self.line.append(entry.id)
+                    continue
+                }
+                // One measured as a straight-line run has none to have.
+                if entry.isUntimed, entry.measuresPerformance != true { untimed.append(entry.id) }
             }
+            guard entry.completeLapCount > 0 else { continue }
             let now = kept[LogbookFilter.circuitKey(of: entry)]?.sectors.cut ?? SectorSpec()
             // With nothing noted it was split as every earlier build did, into three equal parts.
             let noted = entry.lapTiming == nil ? SectorSpec() : entry.lapTiming?.sectors
             if noted != now { sectors.append(entry.id) }
         }
     }
-    /// "3 sessions here are timed by the circuit's line as it was."
-    public static func words(line count: Int) -> String {
-        "\(count) session\(count == 1 ? " here is" : "s here are") timed by the circuit's line as it was."
+    /// "3 sessions here are timed by the circuit's line as it was; 1 has no laps, and that line has not been tried on
+    /// it."
+    public static func words(line count: Int, untimed: Int = 0) -> String {
+        let behind = "\(count) session\(count == 1 ? " here is" : "s here are") timed by the circuit's line as it was"
+        guard untimed > 0 else { return behind + "." }
+        let (have, them) = untimed == 1 ? ("has", "it") : ("have", "them")
+        guard count > 0 else {
+            return "\(untimed) session\(untimed == 1 ? "" : "s") here \(have) no laps, and the circuit's line has not "
+                + "been tried on \(them)."
+        }
+        return "\(behind); \(untimed) \(have) no laps, and its line has not been tried on \(them)."
     }
 
     /// "3 sessions here are split into other sectors than their circuit has now."
     public static func words(sectors count: Int) -> String {
         "\(count) session\(count == 1 ? " here is" : "s here are") split into other sectors than "
             + "\(count == 1 ? "its" : "their") circuit has now."
+    }
+}
+
+/// The session a circuit's card opens **Start/Finish and Sectors…** on (#934).
+public struct CircuitTimingSession: Sendable, Equatable {
+    public var entry: LogbookEntry
+    /// Chosen already: the circuit's line, for a session that nothing times. One timed by its file or a line of its
+    /// own opens as it is, or moving the circuit's line would take it off that too.
+    public var choosing: SessionTiming.Source? { entry.isUntimed ? .circuit : nil }
+
+    /// One its line times shows what moving it does, and one nothing times what placing one does; else the best
+    /// session there. `nil` where there is none.
+    public init?(in entries: [LogbookEntry], at key: String) {
+        let here = entries.filter { LogbookFilter.circuitKey(of: $0) == key && !$0.isRuns }
+        let shown = [here.filter { $0.lapTiming?.source == .circuit }, here.filter(\.isUntimed), here]
+            .first { !$0.isEmpty }
+        guard let entry = shown?.min(by: { ($0.bestLap ?? .infinity) < ($1.bestLap ?? .infinity) }) else { return nil }
+        self.entry = entry
     }
 }
 

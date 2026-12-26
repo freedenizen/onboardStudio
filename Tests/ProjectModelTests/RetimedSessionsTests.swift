@@ -91,4 +91,56 @@ struct RetimedSessionsTests {
         try logbook.apply(timing.reversed)
         #expect(logbook.entry(id: plain.id)?.laps == plain.laps)
     }
+
+    /// A lap left out while the circuit's sessions wait to be timed again, and that taken back once this one was: the
+    /// lap was one of the laps there were, so they come back whole, by the line that timed them, and it is offered to
+    /// be timed again.
+    @Test func undoOfALapLeftOutGoesBackToTheLineThatTimedIt() throws {
+        let logbook = Logbook(
+            directory: FileManager.default.temporaryDirectory.appending(path: "retimed-\(UUID().uuidString)"))
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        var plain = Reach.entry(.circuit(Reach.old))
+        (plain.bestLap, plain.bestLapNumber) = (90, 2)
+        try logbook.save(plain, keepingModified: true)
+        plain = try #require(logbook.entry(id: plain.id))
+        var marked = plain
+        marked.lapMarks = [LapMark(time: 100, reason: .traffic)]
+        let edit = LogbookChange(
+            from: .init(entries: [plain], days: [], cars: []), to: .init(entries: [marked], days: [], cars: []))
+        let now = Self.retimed(marked, seconds: 80)
+        try logbook.save(now, keepingModified: true)
+        try logbook.apply(edit.reversed)
+        let left = try #require(logbook.entry(id: plain.id))
+        #expect(left == plain, "marks, laps, best and what timed them, all of the same reading")
+        let circuit = [Reach.definition(Reach.new)]
+        #expect(TimingsBehind(in: [left], definitions: circuit).line == [plain.id])
+        // Undo of the move after it has nothing of its own left there to take back.
+        var step = RetimedSessions()
+        step.note(marked, now)
+        #expect(step.takingBack(left) == nil)
+    }
+
+    /// That the circuit's line gave it no laps goes with the step that tried it, and stays through any other Undo.
+    @Test func aLineTriedInVainIsUntriedWithItsStepAlone() throws {
+        let logbook = Logbook(
+            directory: FileManager.default.temporaryDirectory.appending(path: "retimed-\(UUID().uuidString)"))
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        let plain = Reach.entry(nil, laps: 0)
+        var noted = plain
+        noted.notes = "Windy"
+        let edit = LogbookChange(
+            from: .init(entries: [plain], days: [], cars: []), to: .init(entries: [noted], days: [], cars: []))
+        var tried = noted
+        tried.circuitLineTried = Reach.new
+        try logbook.save(tried, keepingModified: true)
+        #expect(logbook.entry(id: plain.id)?.circuitLineTried == Reach.new, "kept in the file")
+        try logbook.apply(edit.reversed)
+        let left = try #require(logbook.entry(id: plain.id))
+        #expect(left.notes.isEmpty && left.circuitLineTried == Reach.new)
+        var step = RetimedSessions()
+        step.note(noted, tried)
+        #expect(step.takingBack(left)?.circuitLineTried == nil && step.takingBack(left) != nil)
+        // Nor does a window's older copy of the entry lose it.
+        #expect(noted.keepingReading(of: tried).circuitLineTried == Reach.new)
+    }
 }

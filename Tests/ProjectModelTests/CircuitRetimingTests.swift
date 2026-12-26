@@ -125,9 +125,70 @@ struct CircuitRetimingTests {
         // At a circuit split as they are, the ones that say so are not, nor those of an earlier build.
         behind = TimingsBehind(in: [threeEqual, unsaid, earlier], definitions: [Self.definition(nil)])
         #expect(behind.line.isEmpty && behind.sectors == [unsaid.id])
-        // Nor are those with no laps to split, or at no circuit.
+        // Nor is one at no circuit, nor one with no laps to split where there is no line to give it some.
         let none = [Self.entry(nil, laps: 0), Self.entry(nil, circuit: nil)]
-        #expect(TimingsBehind(in: none, definitions: [Self.definition(Self.new, Self.gates)]).isEmpty)
+        #expect(TimingsBehind(in: none, definitions: [Self.definition(nil, Self.gates)]).isEmpty)
+    }
+
+    /// Left without laps by **Stop**, or by a file that was not there, against one the line there is now gave none.
+    @Test func oneWithNoLapsIsBehindUntilTheLineWasTriedOnIt() {
+        let circuit = [Self.definition(Self.new, Self.gates)]
+        var untimed = Self.entry(nil, laps: 0)
+        let behind = TimingsBehind(in: [untimed], definitions: circuit)
+        #expect(behind.untimed == [untimed.id] && behind.toTime == [untimed.id] && !behind.isEmpty)
+        #expect(behind.line.isEmpty && behind.sectors.isEmpty)
+        untimed.circuitLineTried = Self.new.leavingOut(2)
+        #expect(TimingsBehind(in: [untimed], definitions: circuit).isEmpty, "the same line, whatever it leaves out")
+        #expect(TimingsBehind(in: [untimed], definitions: [Self.definition(Self.clubs)]).untimed == [untimed.id])
+        // The same of one that has laps, by the line before.
+        var moved = Self.entry(.circuit(Self.old, sectors: Self.gates))
+        moved.circuitLineTried = Self.new
+        #expect(TimingsBehind(in: [moved], definitions: circuit).isEmpty)
+        moved.circuitLineTried = Self.old
+        #expect(TimingsBehind(in: [moved], definitions: circuit).line == [moved.id])
+        // One measured in a straight line has none to have, and one in runs neither.
+        var straight = Self.entry(nil, laps: 0)
+        straight.measuresPerformance = true
+        #expect(TimingsBehind(in: [straight], definitions: circuit).isEmpty)
+        let elsewhere = Self.entry(nil, laps: 0, circuit: nil)
+        #expect(TimingsBehind(in: [elsewhere], definitions: circuit).isEmpty)
+    }
+
+    @Test func whoseLineASessionGoesByIsItsConfigurationsFirst() {
+        let short = Self.entry(nil, configuration: "Short")
+        let key = CircuitKey.make("Q1", configuration: "Short")
+        #expect(short.goesBy(lineUnder: "Q1") { _ in nil } && short.goesBy(lineUnder: key) { _ in nil })
+        #expect(!short.goesBy(lineUnder: "Q1") { $0 == key ? Self.clubs : nil })
+        #expect(short.goesBy(lineUnder: key) { _ in Self.clubs })
+        #expect(!short.goesBy(lineUnder: "Q2") { _ in nil } && !Self.entry(nil).goesBy(lineUnder: key) { _ in nil })
+    }
+
+    // MARK: - The card
+
+    /// The circuit's line is chosen for nobody but a session that nothing times: moved from one that has its file's
+    /// laps, it would take those too.
+    @Test func theCardOpensASessionTheLineTimesElseOneNothingTimes() {
+        func opened(_ entries: [LogbookEntry]) -> CircuitTimingSession? { CircuitTimingSession(in: entries, at: "Q1") }
+        func timed(_ timing: SessionTiming?, best: Double) -> LogbookEntry {
+            var entry = Self.entry(timing)
+            entry.bestLap = best
+            return entry
+        }
+        let file = timed(.file(), best: 80)
+        let (own, unknown) = (timed(.own(Self.old), best: 81), timed(nil, best: 82))
+        let (slow, quick) = (timed(.circuit(Self.old), best: 92), timed(.circuit(Self.old), best: 90))
+        let untimed = Self.entry(nil, laps: 0)
+        var session = opened([file, own, slow, unknown, untimed, quick])
+        #expect(session?.entry == quick && session?.choosing == nil)
+        session = opened([file, own, unknown, untimed])
+        #expect(session?.entry == untimed && session?.choosing == .circuit)
+        for entry in [file, own, unknown] {
+            session = opened([entry])
+            #expect(session?.entry == entry && session?.choosing == nil)
+        }
+        session = opened([own, file])
+        #expect(session?.entry == file)
+        #expect(opened([Self.entry(nil, configuration: "Short"), Self.entry(nil, circuit: "Q2")]) == nil)
     }
 
     /// A configuration without a line goes by the usual layout's, and never by its sectors.
@@ -144,6 +205,16 @@ struct CircuitRetimingTests {
     @Test func whatIsBehindAndWhatIsKeptIsSaid() {
         #expect(TimingsBehind.words(line: 1) == "1 session here is timed by the circuit's line as it was.")
         #expect(TimingsBehind.words(line: 3) == "3 sessions here are timed by the circuit's line as it was.")
+        #expect(
+            TimingsBehind.words(line: 0, untimed: 1)
+                == "1 session here has no laps, and the circuit's line has not been tried on it.")
+        #expect(
+            TimingsBehind.words(line: 0, untimed: 2)
+                == "2 sessions here have no laps, and the circuit's line has not been tried on them.")
+        #expect(
+            TimingsBehind.words(line: 1, untimed: 2)
+                == "1 session here is timed by the circuit's line as it was; 2 have no laps, and its line has not been "
+                + "tried on them.")
         #expect(
             TimingsBehind.words(sectors: 2)
                 == "2 sessions here are split into other sectors than their circuit has now.")
@@ -178,6 +249,9 @@ struct CircuitRetimingTests {
             activity.summary
                 == "2 sessions timed again. The best lap changed in 2. 1 session kept its laps: its file is not there. "
                 + "2 sessions kept their laps: the line gives them none.")
+        (activity.total, activity.done, activity.missing, activity.withoutLaps) = (1, 1, 0, 0)
+        activity.bestsChanged = 1
+        #expect(activity.summary == "1 session timed again. Its best lap changed.")
         // The first laps there are: no session's best is another than it was.
         activity = CircuitTimingActivity(.line, title: "Sonoma", total: 1, done: 1)
         activity.bestNow = 118.4

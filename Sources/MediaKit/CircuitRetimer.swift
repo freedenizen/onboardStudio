@@ -5,21 +5,35 @@ import TelemetryKit
 
 /// A circuit's start/finish line placed or moved from one of its sessions (#934).
 public struct CircuitLineMove: Sendable {
+    /// The turns of the circuit, or of one of its configurations, pinned to their bends in the same step, where the
+    /// line would have them counted another way.
+    public struct Pinned: Sendable {
+        /// `LogbookFilter.circuitKey`, of the configuration whose turns they are.
+        public var key: String
+        public var turns: [TurnName]
+        /// The definition to begin, where there is none.
+        public var fresh: TrackDefinition?
+
+        public init(key: String, turns: [TurnName], fresh: TrackDefinition? = nil) {
+            (self.key, self.turns, self.fresh) = (key, turns, fresh)
+        }
+    }
+
     /// `LogbookFilter.circuitKey`, of the configuration the line is kept for.
     public var key: String
     /// What the circuit is called, with its configuration.
     public var title: String
     public var line: LapLineSpec
-    /// The turns pinned to their bends in the same step, where the line would have them counted another way.
-    public var turns: [TurnName]?
+    public var pinned: [Pinned]
     /// The definition to begin, for a circuit with none.
     public var fresh: TrackDefinition?
 
-    public init(
-        key: String, title: String, line: LapLineSpec, turns: [TurnName]? = nil, fresh: TrackDefinition? = nil
-    ) {
-        (self.key, self.title, self.line, self.turns, self.fresh) = (key, title, line, turns, fresh)
+    public init(key: String, title: String, line: LapLineSpec, pinned: [Pinned] = [], fresh: TrackDefinition? = nil) {
+        (self.key, self.title, self.line, self.pinned, self.fresh) = (key, title, line, pinned, fresh)
     }
+
+    /// The definitions it writes.
+    var keys: [String] { [key] + pinned.map(\.key).filter { $0 != key } }
 }
 
 /// Moves a circuit's start/finish line and times the sessions it reaches again (#934), and brings sessions that were
@@ -36,20 +50,24 @@ public final class CircuitRetimer {
         case lineNotKept
     }
 
-    @ObservationIgnored private let writer: LogbookFigureWriter
+    @ObservationIgnored let writer: LogbookFigureWriter
     @ObservationIgnored let logbook: () -> Logbook
-    @ObservationIgnored private let mappings: () -> LogbookMappings
+    @ObservationIgnored let mappings: () -> LogbookMappings
     @ObservationIgnored let tracks: () -> TrackLibrary
     @ObservationIgnored let wrote: (Set<UUID>) -> Void
     @ObservationIgnored let turnsChanged: ([UUID]) -> Void
-    @ObservationIgnored private let rested: () -> Void
+    @ObservationIgnored let rested: () -> Void
     @ObservationIgnored private var task: Task<Void, Never>?
-    /// The steps with sessions still to read; the first is the one being read.
+    /// The steps with sessions still to read, in their order.
     @ObservationIgnored var steps: [CircuitTimingStep] = []
-    /// The step `activity` is of.
+    /// The step that is over and that `activity` is of, when nothing is being read.
     @ObservationIgnored var shown: CircuitTimingStep?
     /// Sessions nothing was found to have timed, looked at once.
-    @ObservationIgnored private var lookedAt: Set<UUID> = []
+    @ObservationIgnored var lookedAt: Set<UUID> = []
+    /// Those not to be read while the line they go by is being moved.
+    @ObservationIgnored private var held: Set<UUID> = []
+    /// Told whenever a session has been read.
+    @ObservationIgnored private var readers: [CheckedContinuation<Void, Never>] = []
 
     /// What is going on, or what came of it until it is dismissed; `nil` with nothing to say.
     public private(set) var activity: CircuitTimingActivity?
@@ -58,8 +76,8 @@ public final class CircuitRetimer {
     /// The one being read now.
     public private(set) var reading: Set<UUID> = []
     /// How many sessions of an earlier build are being looked at for what timed them, before a line is moved.
-    public private(set) var looking = 0
-    /// Those that could not be brought up to their circuit, and why, so that it is not offered over and over.
+    public internal(set) var looking = 0
+    /// Those that could not be brought up to their circuit in this run, so that it is not offered over and over.
     public private(set) var left: [UUID: MappingReadingQueue.Outcome] = [:]
 
     /// `wrote` is told of every session written, `turnsChanged` of those whose corners have other names now without
@@ -73,80 +91,45 @@ public final class CircuitRetimer {
         (self.wrote, self.turnsChanged, self.rested) = (wrote, turnsChanged, rested)
     }
 
-    // MARK: - Before the line is moved
-
-    /// What moving the line under `key` to `line` does to the sessions there, but for `session`, and how many of
-    /// those have no file to be read from. Those of an earlier build say nothing of what timed them: that is noted
-    /// first, while the line is where it was, or their laps would not be found again after it.
-    public func reach(
-        moving key: String, to line: LapLineSpec, besides session: UUID
-    ) async -> (retiming: CircuitRetiming, missing: Int) {
-        let unknown = retiming(moving: key, to: line, besides: session).unknown.filter { !lookedAt.contains($0) }
-        looking = unknown.count
-        defer { looking = 0 }
-        for id in unknown {
-            guard !Task.isCancelled else { break }
-            let written = await writer.write(id, keepingModified: true) { entry, mappings, tracks in
-                LogbookReferences.noteTiming(of: &entry, through: mappings, tracks: tracks)
-            }
-            // One whose file is missing may be back by the next time.
-            if written.outcome == .unreadable { lookedAt.insert(id) }
-            if written.replaced != nil { wrote([id]) }
-        }
-        let retiming = retiming(moving: key, to: line, besides: session)
-        let due = Set(retiming.due)
-        let entries = logbook().entries().filter { due.contains($0.id) }
-        let missing = await Task.detached(priority: .userInitiated) {
-            entries.filter { $0.resolveFile(mounting: false) == nil }.count
-        }.value
-        return (retiming, missing)
-    }
-
-    private func retiming(moving key: String, to line: LapLineSpec, besides session: UUID) -> CircuitRetiming {
-        let tracks = tracks()
-        var read: [String: LapLineSpec?] = [:]
-        return CircuitRetiming(of: logbook().entries(), besides: session, moving: key, to: line) { key in
-            if let known = read[key] { return known }
-            let line = tracks.definition(id: key)?.startFinish
-            read[key] = .some(line)
-            return line
-        }
-    }
-
     // MARK: - Moving it
 
     /// Times `session` by `timing`, whose line the circuit is given, and then every other session there that goes by
-    /// the circuit's line. Says why when it could not; everything is then as it was. Returns once the line is moved,
-    /// the others being read after that.
+    /// the circuit's line. Says why when it could not; everything is then as it was, and what was being read goes on.
+    /// Returns once the line is moved, the others being read after that.
     public func move(
         _ move: CircuitLineMove, timing session: UUID, by timing: SessionTiming, name: String, undo: UndoManager?
     ) async -> Problem? {
-        await stop(at: CircuitKey.base(of: move.key))
-        let due = await reach(moving: move.key, to: move.line, besides: session).retiming.due
+        // Those that go by the line wait for it: each belongs to the step that timed it.
+        let here = goingBy(move.key).union([session])
+        await hold(here)
+        defer { release(here) }
+        _ = await reach(moving: move.key, to: move.line, besides: session)
         let best = PersonalBests.best(in: logbook().entries(), circuitKey: move.key)?.seconds
         reading.insert(session)
-        let turns = move.turns
+        let turns = move.pinned.first { $0.key == move.key }?.turns
         let written = await writer.write(session, keepingModified: false, withLaps: true) { entry, mappings, tracks in
             LogbookReferences.retime(&entry, by: timing, through: mappings, tracks: tracks, turns: turns)
         }
-        reading.remove(session)
+        isRead(session)
         if let problem = Self.problem(written) { return problem }
 
-        let library = tracks()
-        let earlier = library.definition(id: move.key)
+        let due = retiming(moving: move.key, to: move.line, besides: session).due
         var activity = CircuitTimingActivity(.line, title: move.title, total: due.count + 1, done: 1)
         (activity.bestBefore, activity.circuitKey) = (best, move.key)
         let step = CircuitTimingStep(
-            name: name, kept: .init(move: move, earlier: earlier), due: due, activity: activity)
+            name: name, backName: "Put Back Start/Finish", kept: .init(move, in: tracks()), due: due,
+            activity: activity)
         take(written, into: step)
         do {
-            try keep(move, over: earlier)
+            try step.kept?.make(in: tracks())
         } catch {
-            putBack(step.sessions)
+            _ = change(step.sessions) {}
             return .lineNotKept
         }
-        if move.turns != nil { turnsChanged(besides(step)) }
-        register(step, undo)
+        // Read for this step now, and not for one that was going on.
+        drop(Set(due).union([session]), overtaking: move.key)
+        nameTurns(of: besides(step))
+        register(step, undo, name: step.name)
         begin(step)
         return nil
     }
@@ -156,9 +139,10 @@ public final class CircuitRetimer {
         let due = ids.filter { !pending.contains($0) }
         guard !due.isEmpty else { return }
         let step = CircuitTimingStep(
-            name: work == .line ? "Time Sessions Again" : "Read Sectors Again", kept: nil, due: due,
+            name: work == .line ? "Time Sessions Again" : "Read Sectors Again",
+            backName: work == .line ? "Put Back Laps" : "Put Back Sectors", kept: nil, due: due,
             activity: CircuitTimingActivity(work, title: title, total: due.count))
-        register(step, undo)
+        register(step, undo, name: step.name)
         begin(step)
     }
 
@@ -172,51 +156,46 @@ public final class CircuitRetimer {
         }
     }
 
-    func keep(_ move: CircuitLineMove, over earlier: TrackDefinition?) throws {
-        let tracks = tracks()
-        // Named since, the turns are the driver's.
-        let isNamed = tracks.definition(id: move.key).map { !$0.turnNames.isEmpty } ?? false
-        try tracks.setTiming(
-            line: move.line.forCircuit(inPlaceOf: earlier?.startFinish), turns: isNamed ? nil : move.turns,
-            id: move.key,
-            fresh: { move.fresh })
-        // With no definition and none to begin, nothing was written: the others would be read for a line not there.
-        guard tracks.definition(id: move.key)?.startFinish?.isSameLine(as: move.line) == true else {
-            throw CocoaError(.fileWriteUnknown)
-        }
-    }
-
-    /// The sessions at the circuit that `step` does not time again, whose corners have other names all the same.
-    func besides(_ step: CircuitTimingStep) -> [UUID] {
-        guard let key = step.kept?.move.key else { return [] }
-        let read = Set(step.due).union(step.sessions.ids)
-        return logbook().entries().filter { LogbookFilter.circuitKey(of: $0) == key && !read.contains($0.id) }.map(\.id)
-    }
-
     // MARK: - Reading the sessions
 
     func begin(_ step: CircuitTimingStep) {
         step.waiting = step.due.filter { !step.sessions.ids.contains($0) }
         for id in step.waiting { (left[id], step.unread[id]) = (nil, nil) }
         step.activity.done = step.activity.total - step.waiting.count
-        guard !step.waiting.isEmpty else { return rested() }
+        guard !step.waiting.isEmpty else {
+            // Nothing else to read, and still something to say of it.
+            if !steps.contains(where: { $0 === step }) { finish(step) }
+            return rested()
+        }
         if !steps.contains(where: { $0 === step }) { steps.append(step) }
         step.activity.isReading = true
         show()
-        guard task == nil else { return }
+        resume()
+    }
+
+    /// The first step with a session that may be read, or with none left.
+    private var next: CircuitTimingStep? {
+        steps.first { step in step.waiting.isEmpty || step.waiting.contains { !held.contains($0) } }
+    }
+
+    private func resume() {
+        guard task == nil, next != nil else { return }
         task = Task {
-            while let step = steps.first {
-                while !step.waiting.isEmpty { await readNext(of: step) }
-                steps.removeAll { $0 === step }
-                finish(step)
+            while let step = next {
+                if let id = step.waiting.first(where: { !held.contains($0) }) {
+                    await read(id, for: step)
+                } else {
+                    steps.removeAll { $0 === step }
+                    finish(step)
+                }
             }
             task = nil
             rested()
         }
     }
 
-    private func readNext(of step: CircuitTimingStep) async {
-        let id = step.waiting.removeFirst()
+    private func read(_ id: UUID, for step: CircuitTimingStep) async {
+        step.waiting.removeAll { $0 == id }
         reading.insert(id)
         let isLine = step.activity.work == .line
         let written = await writer.write(id, keepingModified: false, withLaps: isLine) { entry, mappings, tracks in
@@ -224,7 +203,6 @@ public final class CircuitRetimer {
                 ? LogbookReferences.followLine(of: &entry, through: mappings, tracks: tracks)
                 : LogbookReferences.followSectors(of: &entry, through: mappings, tracks: tracks)
         }
-        reading.remove(id)
         take(written, into: step)
         step.activity.done = step.activity.total - step.waiting.count
         step.unread[id] =
@@ -235,7 +213,14 @@ public final class CircuitRetimer {
             default: nil
             }
         if written.outcome == .missing || written.outcome == .unreadable { left[id] = written.outcome }
+        isRead(id)
         show()
+    }
+
+    private func isRead(_ id: UUID) {
+        reading.remove(id)
+        for reader in readers { reader.resume() }
+        readers = []
     }
 
     /// Notes what was written as the step's; or takes it back at once, where the step was meanwhile.
@@ -249,7 +234,10 @@ public final class CircuitRetimer {
                 if let after = logbook().entry(id: other.id) { made.note(other, after) }
             }
         }
-        guard !step.isTakenBack else { return putBack(made) }
+        guard !step.isTakenBack else {
+            step.late.add(made)
+            return takeBackLate(step)
+        }
         step.sessions.add(made)
         wrote(made.ids)
     }
@@ -260,54 +248,68 @@ public final class CircuitRetimer {
         if let key = step.kept?.move.key {
             step.activity.bestNow = PersonalBests.best(in: logbook().entries(), circuitKey: key)?.seconds
         }
-        shown = step.activity.hasSummary && !step.isTakenBack ? step : nil
+        // One a later move overtook says nothing over it, nor one that was taken back.
+        if step.trouble == nil, step.isOvertaken || step.isTakenBack { return show() }
+        shown = step.trouble != nil || step.activity.hasSummary ? step : nil
         show()
-        for waiting in step.ended { waiting.resume() }
-        step.ended = []
+    }
+
+    // MARK: - The bar
+
+    /// What the bar is about: what is being read, else what was.
+    var onShow: CircuitTimingStep? {
+        (steps + [shown].compactMap(\.self)).first { !$0.isTakenBack || $0.trouble != nil }
     }
 
     func show() {
         pending = Set(steps.flatMap(\.waiting)).union(reading)
-        let step = steps.first ?? shown
-        activity = step.flatMap { $0.isTakenBack ? nil : $0.activity }
-    }
-
-    // MARK: - Stopping, and the bar
-
-    /// **Stop**: the sessions not read yet stay as they are, and are offered to be brought up to the line.
-    public func stop() {
-        if let step = steps.first { stop(step) }
-    }
-
-    private func stop(_ step: CircuitTimingStep) {
-        step.due.removeAll(where: step.waiting.contains)
-        step.activity.total -= step.waiting.count
-        step.waiting = []
-        // One whose turn has not come has nothing to wait for.
-        if let index = steps.firstIndex(where: { $0 === step }), index > 0 {
-            steps.remove(at: index)
-            finish(step)
-        }
-        show()
-    }
-
-    /// Stops what is being read at a circuit, and waits for the session that is half-way: its line is to be moved
-    /// again, and each session belongs to the step that timed it.
-    private func stop(at circuitID: String) async {
-        let going = steps.filter { $0.circuitID == nil || $0.circuitID == circuitID }
-        for step in going { stop(step) }
-        for step in going where steps.contains(where: { $0 === step }) {
-            await withCheckedContinuation { step.ended.append($0) }
-        }
+        activity = onShow?.activity
     }
 
     public func dismiss() {
+        onShow?.trouble = nil
         shown = nil
         show()
     }
 
-    /// The lines or sectors kept for the circuits are others now: what could not be read by the ones before may be.
-    public func definitionsChanged() { if !left.isEmpty { left = [:] } }
+    /// **Stop**: the sessions not read yet stay as they are, and are offered to be brought up to the line.
+    public func stop() {
+        guard let step = steps.first(where: { !$0.isTakenBack }) else { return }
+        step.drop(Set(step.waiting))
+        show()
+        resume()
+    }
+
+    /// Has the sessions `ids` wait, once the one of them that is half-way has been read.
+    private func hold(_ ids: Set<UUID>) async {
+        held.formUnion(ids)
+        while !reading.isDisjoint(with: ids) { await withCheckedContinuation { readers.append($0) } }
+    }
+
+    private func release(_ ids: Set<UUID>) {
+        held.subtract(ids)
+        resume()
+    }
+
+    /// Takes `ids` out of the steps that are going on, and what was said of the line under `key` before off the bar:
+    /// it is another now, and its Undo would put one back over it.
+    private func drop(_ ids: Set<UUID>, overtaking key: String) {
+        for step in steps {
+            step.drop(ids)
+            if step.kept?.move.key == key { step.isOvertaken = true }
+        }
+        if shown?.kept?.move.key == key { shown = nil }
+    }
+
+    /// The lines or sectors kept for the circuits are others now: what could not be read by the ones before may be,
+    /// and what the bar says of a line that is there no more is over.
+    public func definitionsChanged() {
+        if !left.isEmpty { left = [:] }
+        if let step = shown, step.trouble == nil, step.kept?.isThere(in: tracks()) == false {
+            shown = nil
+            show()
+        }
+    }
 
     /// Returns when nothing is being read.
     public func finished() async {

@@ -25,6 +25,8 @@ public struct CircuitTimingActivity: Sendable, Equatable {
     public var missing = 0
     public var withoutLaps = 0
     public var notWritten = 0
+    /// What could not be written of taking it back or putting it forward again; nothing else is said then.
+    public var trouble: String?
 
     public init(_ work: Work, title: String, total: Int, done: Int = 0) {
         (self.work, self.title, self.total, self.done) = (work, title, total, done)
@@ -67,7 +69,8 @@ public struct CircuitTimingActivity: Sendable, Equatable {
                 + (bestBefore.map { " (was \(TimeParsing.lapTimeString($0)))" } ?? "")
         }
         if bestsChanged > 0 {
-            parts.append("The best lap changed in \(bestsChanged)" + (personal.map { ", and y\($0)" } ?? "") + ".")
+            let which = timed == 1 ? "Its best lap changed" : "The best lap changed in \(bestsChanged)"
+            parts.append(which + (personal.map { ", and y\($0)" } ?? "") + ".")
         } else if let personal {
             parts.append("Y\(personal).")
         }

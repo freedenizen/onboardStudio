@@ -15,12 +15,11 @@ struct StartFinishEditorCircuitTests {
 
     func editor(
         _ timing: SessionTiming?, line: LapLineSpec? = circuits, whose: String? = nil, configuration: String? = nil,
-        knows: Bool = true, choosing: SessionTiming.Source? = nil, first: StartFinishEditor.FirstLine = .standard,
-        undo: UndoManager? = nil
+        knows: Bool = true, choosing: SessionTiming.Source? = nil, undo: UndoManager? = nil
     ) -> StartFinishEditor {
         let editor = StartFinishEditor(
             timing: timing, hasFileLaps: true, circuit: line.map { ($0, whose) }, sectors: Self.gates,
-            configuration: configuration, knowsCircuit: knows, choosing: choosing, firstLine: first)
+            configuration: configuration, knowsCircuit: knows, choosing: choosing)
         editor.undoManager = undo
         return editor
     }
@@ -161,6 +160,49 @@ struct StartFinishEditorCircuitTests {
         #expect(Self.elsewhere.leavingOut(4).forCircuit(inPlaceOf: nil) == Self.elsewhere)
     }
 
+    // MARK: - A session behind its circuit
+
+    /// The line on the map is the one that timed the session, and Done would put the circuit's there: that and where
+    /// the circuit's is by now is said before anything is moved.
+    @Test func movingTheLineOfASessionThatIsBehindSaysWhatItMoves() throws {
+        let now = LapLineSpec(latitude: 50 + 30 / 110_540, longitude: 6, headingDegrees: 90)
+        let editor = editor(.circuit(Self.circuits), line: now)
+        #expect(editor.circuitMove == nil)
+        #expect(
+            editor.otherLineWords
+                == "It has moved since it timed this session. It is now 30 m north of the one on the map. Moving the "
+                + "one on the map puts the circuit's here, for every session timed by it.")
+        editor.takeLineNow(true)
+        #expect(editor.otherLineWords == "It has moved since it timed this session." && editor.circuitMove == nil)
+        editor.takeLineNow(false)
+        // Moved, the foot of the sheet says how many sessions it is moved for.
+        editor.nudge(east: 0, north: -10)
+        #expect(editor.otherLineWords == nil && editor.circuitMove != nil)
+        // From a session of a configuration it is that one's line, whichever it went by.
+        let short = self.editor(.circuit(Self.circuits), line: now, configuration: "Short")
+        #expect(
+            short.otherLineWords?.hasSuffix(
+                "Moving the one on the map gives Short a line here, for every session of Short timed by the circuit's "
+                    + "line.") == true)
+        // Nothing of it where the line is the circuit's of now.
+        #expect(self.editor(.circuit(Self.circuits)).otherLineWords == nil)
+        #expect(self.editor(.own(Self.circuits), line: now).otherLineWords == nil)
+    }
+
+    @Test func whereAnotherLineIsIsSaidByTheCompass() {
+        func words(east: Double, north: Double, heading: Double = 90) -> String {
+            let line = LapLineSpec(
+                latitude: 50 + north / 110_540, longitude: 6 + east / (111_320 * cos(50 * .pi / 180)),
+                headingDegrees: heading)
+            return line.words(from: Self.circuits)
+        }
+        #expect(words(east: 30, north: 30) == "42 m north-east of the one on the map")
+        #expect(words(east: -20, north: 0) == "20 m west of the one on the map")
+        #expect(words(east: -3, north: 20) == "20 m north of the one on the map")
+        #expect(words(east: 5, north: -5) == "7 m south-east of the one on the map")
+        #expect(words(east: 0, north: 0.2, heading: 40) == "in the same place, with another heading or width")
+    }
+
     // MARK: - Opened from the circuit's card
 
     /// The circuit's line is on the map, and the session it is shown on stays as it was until something is done.
@@ -173,43 +215,42 @@ struct StartFinishEditorCircuitTests {
 
     // MARK: - A first line
 
-    /// Placed while the file's laps, or nothing, time the session: whose it is, is said in one place.
-    @Test func aFirstLineIsWhoseItIsSaidToBe() {
-        typealias First = StartFinishEditor.FirstLine
-        func choice(_ timing: SessionTiming?, _ line: LapLineSpec?, _ first: First, knows: Bool = true)
-            -> SessionTiming.Source?
-        {
-            let editor = editor(timing, line: line, knows: knows, first: first)
+    /// Placed while the file's laps, or nothing, time the session: the circuit's only where no line times its
+    /// configuration's sessions, neither its own nor the usual layout's (the user's choice).
+    @Test func aFirstLineIsTheCircuitsWhereThereIsNone() {
+        func placed(
+            _ timing: SessionTiming?, _ line: LapLineSpec?, whose: String? = nil, _ configuration: String? = nil,
+            knows: Bool = true
+        ) -> StartFinishEditor {
+            let editor = editor(timing, line: line, whose: whose, configuration: configuration, knows: knows)
             editor.place(Self.elsewhere)
-            return editor.choice
+            return editor
         }
         for timing: SessionTiming? in [nil, .file()] {
-            #expect(choice(timing, Self.circuits, .session) == .own && choice(timing, nil, .session) == .own)
-            #expect(choice(timing, Self.circuits, .circuit) == .circuit && choice(timing, nil, .circuit) == .circuit)
-            #expect(choice(timing, Self.circuits, .circuitWithoutOne) == .own)
-            #expect(choice(timing, nil, .circuitWithoutOne) == .circuit)
-            for first in First.allCases { #expect(choice(timing, nil, first, knows: false) == .own) }
+            let first = placed(timing, nil)
+            #expect(first.choice == .circuit && first.circuitMove == Self.elsewhere)
+            let short = placed(timing, nil, "Short")
+            #expect(short.choice == .circuit && short.movedConfiguration == "Short" && short.circuitMove != nil)
+            // One that is kept stays: the circuit's, the configuration's own, and the usual layout's it goes by.
+            let kept = [
+                placed(timing, Self.circuits), placed(timing, Self.circuits, whose: "Short", "Short"),
+                placed(timing, Self.circuits, "Short"), placed(timing, nil, knows: false),
+            ]
+            #expect(kept.allSatisfy { $0.choice == .own && $0.circuitMove == nil })
         }
-        // A click has the circuit's line be the first there is (the user's choice), and leaves one that is kept.
-        #expect(First.standard == .circuitWithoutOne)
         // Whose line is on the map already says it.
-        for first in First.allCases {
-            #expect(choice(.circuit(Self.circuits), Self.circuits, first) == .circuit)
-            #expect(choice(.own(Self.circuits), nil, first) == .own)
-        }
+        #expect(placed(.circuit(Self.circuits), Self.circuits).choice == .circuit)
+        #expect(placed(.own(Self.circuits), nil).choice == .own)
     }
 
-    /// A configuration that goes by the usual layout's line has none kept, so the first click gives it one.
-    @Test func aFirstLineIsTheConfigurationsWhereItHasNoneOfItsOwn() {
-        for timing: SessionTiming? in [nil, .file()] {
-            let without = editor(timing, configuration: "Short")
-            without.place(Self.elsewhere)
-            #expect(without.choice == .circuit && without.givesConfigurationItsLine)
-            #expect(without.movedConfiguration == "Short" && without.circuitMove != nil)
-            let with = editor(timing, whose: "Short", configuration: "Short")
-            with.place(Self.elsewhere)
-            #expect(with.choice == .own && with.circuitMove == nil)
-        }
+    /// One click away from the session's own line, a configuration gets one of its own.
+    @Test func aConfigurationGetsItsLineWhenTheCircuitsIsChosen() {
+        let editor = editor(.file(), configuration: "Short")
+        editor.place(Self.elsewhere)
+        editor.choose(.circuit)
+        editor.place(Self.elsewhere)
+        #expect(editor.givesConfigurationItsLine && editor.movedConfiguration == "Short")
+        #expect(editor.circuitMove == Self.elsewhere)
     }
 
     @Test func whoseALineWillBeIsSaidBeforeItIsPlaced() {
@@ -221,7 +262,7 @@ struct StartFinishEditorCircuitTests {
                 == "Short has no line yet. The first one placed is Short's.")
         #expect(
             editor(nil, configuration: "Short").wordsBeforePlacing
-                == "Short has no line of its own yet and goes by the usual layout's. One placed here is Short's.")
+                == "A line placed here is this session's alone. The usual layout's stays where it is.")
         #expect(
             editor(.file()).wordsBeforePlacing
                 == "A line placed here is this session's alone. The circuit's stays where it is.")

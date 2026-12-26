@@ -49,6 +49,10 @@ public struct RetimedSessions: Sendable, Equatable {
         if pair.before.lapTiming != pair.after.lapTiming, entry.isTimed(as: .init(pair.after)) {
             result = entry.takingLaps(from: pair.before)
         }
+        // Not given laps by the line, it is as if that had not been tried.
+        if entry.circuitLineTried == pair.after.circuitLineTried {
+            result.circuitLineTried = pair.before.circuitLineTried
+        }
         // The lap it was coached on, by number, was forgotten with the laps; one chosen since stays.
         result.coaching = entry.coaching == pair.after.coaching ? pair.before.coaching : entry.coaching
         if entry.modified == pair.after.modified { result.modified = pair.before.modified }

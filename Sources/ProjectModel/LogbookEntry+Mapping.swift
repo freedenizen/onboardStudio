@@ -142,6 +142,7 @@ extension LogbookEntry {
         entry.lapFiguresBehind = read.lapFiguresBehind
         // Noted by the reading, or what it was read with: another chosen meanwhile has it read again.
         entry.lapTiming = read.lapTiming
+        entry.circuitLineTried = read.circuitLineTried
         return entry
     }
 

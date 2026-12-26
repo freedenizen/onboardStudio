@@ -22,7 +22,7 @@ struct StartFinishSheet: View {
     /// Times the session, and says why when it could not.
     let save: (SessionTiming, CircuitLineMove?, _ name: String) async -> TimingProblem?
     /// The circuit's line moved to one placed here, and what that does; `nil` where the app knows no circuit.
-    var circuitMove: (LapLineSpec, _ configuration: String?, [TurnName]?) -> CircuitLineMove? = { _, _, _ in nil }
+    var circuitMove: (LapLineSpec, _ configuration: String?, CircuitReach?) -> CircuitLineMove? = { _, _, _ in nil }
     var reach: (CircuitLineMove, SessionTimingBasis) async -> CircuitReach
     /// Sessions being looked at for what timed them, before the others can be counted.
     var looking: () -> Int = { 0 }
@@ -198,7 +198,7 @@ struct StartFinishSheet: View {
                 }
                 .pickerStyle(.radioGroup)
                 .accessibilityIdentifier("startFinish.choice")
-                if let other = editor.otherLine, editor.offersLineNow { otherLine(other, editor) }
+                if let words = editor.otherLineWords { otherLine(words, editor) }
                 circuitRows(editor)
                 Button("Suggest from the Data") { suggest(editor) }
                     .disabled(isSuggesting)
@@ -230,10 +230,10 @@ struct StartFinishSheet: View {
     }
 
     /// The session is timed by the line the circuit had then: said, and the one it has now offered.
-    private func otherLine(_ other: StartFinishEditor.OtherLine, _ editor: StartFinishEditor) -> some View {
+    private func otherLine(_ words: String, _ editor: StartFinishEditor) -> some View {
         Toggle(isOn: Binding(get: { editor.takesLineNow }, set: { editor.takeLineNow($0) })) {
             Text("Use the circuit's line as it is now")
-            Text(other.words)
+            Text(words)
         }
         .accessibilityIdentifier("startFinish.lineNow")
     }
@@ -373,7 +373,7 @@ extension StartFinishSheet {
         guard editor.hasChanged else { return close() }
         guard let timing = editor.result else { return }
         let name = editor.editName
-        let move = editor.circuitMove.flatMap { circuitMove($0, editor.movedConfiguration, reached?.pins?.names) }
+        let move = editor.circuitMove.flatMap { circuitMove($0, editor.movedConfiguration, reached) }
         isSaving = true
         problem = nil
         Task {

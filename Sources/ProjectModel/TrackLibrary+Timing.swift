@@ -14,18 +14,13 @@ extension TrackLibrary {
     ///
     /// A line or sectors other than the shipped definition's make a definition of the driver's own, as naming
     /// its turns does. Ones that are the shipped definition's again leave no copy of it behind.
-    ///
-    /// `turns` are names pinned to the bends in the same step, in place of a list by position: for a line that
-    /// would have them counted another way (`TurnPins`).
     public func setTiming(
-        line: LapLineSpec? = nil, sectors: SectorSpec? = nil, turns: [TurnName]? = nil, id: String,
-        fresh: () -> TrackDefinition? = { nil }
+        line: LapLineSpec? = nil, sectors: SectorSpec? = nil, id: String, fresh: () -> TrackDefinition? = { nil }
     ) throws {
         let kept = definition(id: id)
         guard var definition = kept ?? fresh() else { return }
         if let line { definition.startFinish = line }
         if let sectors { definition.sectors = sectors }
-        if let turns { (definition.turnNames, definition.cornerLabels) = (turns, []) }
         if let kept {
             guard definition != kept else { return }
         } else {
@@ -37,17 +32,33 @@ extension TrackLibrary {
     /// Puts the line and the sectors of the definition filed under `id` back to those of `earlier`, the
     /// definition as it was before they were set: the undo of `setTiming`. Whatever else has been kept for
     /// the circuit since stays; with no `earlier`, a definition that was only its line and sectors goes.
-    /// `withTurns` puts the turns back too, where they were pinned with the line.
-    public func restoreTiming(of earlier: TrackDefinition?, withTurns: Bool = false, id: String) throws {
+    public func restoreTiming(of earlier: TrackDefinition?, id: String) throws {
         guard var definition = definition(id: id) ?? earlier else { return }
         definition.startFinish = earlier?.startFinish
         definition.sectors = earlier?.sectors ?? SectorSpec()
-        if withTurns {
-            definition.turnNames = earlier?.turnNames ?? []
-            definition.turnsSetByHand = earlier?.turnsSetByHand ?? false
-            definition.cornerLabels = earlier?.cornerLabels ?? []
-        }
         try putBack(definition, id: id, existed: earlier != nil)
+    }
+
+    /// Pins `turns` to their bends in place of a list by position, for a line that would have them counted another
+    /// way (`TurnPins`): on the definition filed under `id`, or on `fresh()`. Turns named since are the driver's, and
+    /// stay. `restoreTurns(of:id:)` undoes it.
+    public func pinTurns(_ turns: [TurnName], id: String, fresh: () -> TrackDefinition? = { nil }) throws {
+        guard var definition = definition(id: id) ?? fresh(), definition.turnNames.isEmpty else { return }
+        (definition.turnNames, definition.cornerLabels) = (turns, [])
+        try keepWhole(definition)
+    }
+
+    /// Makes `change` to the definitions filed under `ids`, or, where it throws half-way, none of it.
+    public func whole(_ ids: [String], _ change: () throws -> Void) throws {
+        let before = ids.map { ($0, definition(id: $0)) }
+        do {
+            try change()
+        } catch {
+            for (id, definition) in before where self.definition(id: id) != definition {
+                if let definition { try? keepWhole(definition) } else { try? remove(id: id) }
+            }
+            throw error
+        }
     }
 
     /// Writes the definition filed under `id`, part of which has been put back to what it was. One that did

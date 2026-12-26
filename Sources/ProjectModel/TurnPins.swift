@@ -56,7 +56,11 @@ public struct TurnPins: Sendable, Equatable {
     }
 
     /// Said before Done: "You have goals on turns 3 and 5 here. The turns keep their numbers."
-    public var words: String {
+    public var words: String { words(of: nil) }
+
+    /// Of a configuration that goes by the usual layout's line: "You have goals on turns 3 and 5 of Club Course. …"
+    public func words(of configuration: String?) -> String {
+        let place = configuration.map { "of \($0)" } ?? "here"
         func turns(_ labels: [String]) -> String {
             labels.count == 1
                 ? "turn \(labels[0])"
@@ -65,10 +69,11 @@ public struct TurnPins: Sendable, Equatable {
         let both = goalLabels + planLabels.filter { !goalLabels.contains($0) }
         let what =
             switch (goalLabels.count, planLabels.count) {
-            case (0, _): "Your plan here is for \(turns(both))"
-            case (1, 0): "You have a goal on \(turns(both)) here"
-            case (_, 0): "You have goals on \(turns(both)) here"
-            default: "You have goals and a plan for \(turns(both)) here"
+            case (0, _):
+                "Your plan \(configuration == nil ? "here" : "for \(configuration ?? "")") is for \(turns(both))"
+            case (1, 0): "You have a goal on \(turns(both)) \(place)"
+            case (_, 0): "You have goals on \(turns(both)) \(place)"
+            default: "You have goals and a plan for \(turns(both)) \(place)"
             }
         return "\(what). The turns keep their numbers."
     }

@@ -183,6 +183,9 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
     public var lapFiguresBehind: LapFiguresBehind?
     /// What timed `laps` (#934); `nil` when not noted, as in every entry from before, and for runs.
     public var lapTiming: SessionTiming?
+    /// Its circuit's start/finish line as it was when it last gave this session no laps (#934): it is not offered to
+    /// be timed by that one again, and is by another. `nil` in every entry from before.
+    public var circuitLineTried: LapLineSpec?
     public var added: Date
     /// The date of the track day the session is on, filled in when the logbook reads the entry
     /// and never written to its file (#656). What `when` falls back on for a session whose file
@@ -290,7 +293,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
         case runLines, course, coursePath, penaltyPerCone, measuresPerformance, performance
         case lapMarks, optimalSources, gps, gpsMeasurement, grip, gripMeasurement
         case weatherLookedUp, figuresMeasurement, furtherFiles
-        case attributeMappings, figuresMappingKey, unreadMappingKey, lapFiguresBehind, lapTiming
+        case attributeMappings, figuresMappingKey, unreadMappingKey, lapFiguresBehind, lapTiming, circuitLineTried
     }
 
     public init(from decoder: any Decoder) throws {
@@ -353,6 +356,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
         lapFiguresBehind = try c.decodeIfPresent(LapFiguresBehind.self, forKey: .lapFiguresBehind)
         // One this build cannot read says no more than one that is absent.
         lapTiming = try? c.decodeIfPresent(SessionTiming.self, forKey: .lapTiming)
+        circuitLineTried = try? c.decodeIfPresent(LapLineSpec.self, forKey: .circuitLineTried)
         added = try c.decodeIfPresent(Date.self, forKey: .added) ?? Date(timeIntervalSince1970: 0)
         modified = try c.decodeIfPresent(Date.self, forKey: .modified) ?? added
     }

@@ -70,7 +70,8 @@ struct CircuitRetimerTests {
 
     func move(_ entry: LogbookEntry, to line: LapLineSpec, turns: [TurnName]? = nil) throws -> CircuitLineMove {
         CircuitLineMove(
-            key: LogbookFilter.circuitKey(of: entry), title: "Test", line: line, turns: turns)
+            key: LogbookFilter.circuitKey(of: entry), title: "Test", line: line,
+            pinned: turns.map { [.init(key: LogbookFilter.circuitKey(of: entry), turns: $0)] } ?? [])
     }
 
     func run(_ retimer: CircuitRetimer, _ entry: LogbookEntry, to line: LapLineSpec, turns: [TurnName]? = nil)
@@ -81,6 +82,11 @@ struct CircuitRetimerTests {
         return try await retimer.move(
             move(entry, to: line, turns: turns), timing: entry.id, by: .circuit(line, sectors: SectorSpec()),
             name: "Change Start/Finish", undo: undo)
+    }
+
+    /// What the rows above the sessions offer.
+    func offered(by retimer: CircuitRetimer) -> TimingsBehind {
+        retimer.behind(in: logbook.entries(), definitions: tracks.all())
     }
 
     func kept(_ entry: LogbookEntry) -> LapLineSpec? {
@@ -194,20 +200,22 @@ struct CircuitRetimerTests {
         #expect(reach.missing == 1 && Set(reach.retiming.due) == Set(all[1...].map(\.id)))
         #expect(try await run(retimer, all[0], to: line) == nil)
         await retimer.finished()
-        #expect(try now(all[1]) == all[1] && now(all[2]) == all[2])
+        var tried = all[2]
+        tried.circuitLineTried = line
+        tried.modified = try now(tried).modified
+        #expect(try now(all[1]) == all[1] && now(all[2]) == tried)
         #expect(Set(retimer.left.keys) == Set(all[1...].map(\.id)) && retimer.left[all[1].id] == .missing)
         let activity = try #require(retimer.activity)
         #expect(!activity.isReading && activity.missing == 1 && activity.withoutLaps == 1 && activity.done == 3)
         #expect(activity.summary.hasPrefix("1 session timed again."))
         retimer.dismiss()
         #expect(retimer.activity == nil)
-        // They are behind, and are offered again once anything about the circuits changes.
-        let behind = TimingsBehind(in: logbook.entries(), definitions: tracks.all())
-        #expect(Set(behind.line) == Set(all[1...].map(\.id)))
+        // The one whose file may be back is behind, and offered again once anything about the circuits changes; the
+        // other was tried by this line, and is not.
+        #expect(offered(by: retimer).isEmpty)
         retimer.definitionsChanged()
-        #expect(retimer.left.isEmpty)
+        #expect(retimer.left.isEmpty && offered(by: retimer).line == [all[1].id])
     }
-
 }
 
 /// Undo, Redo, Stop and another move while the sessions are being read (#934).

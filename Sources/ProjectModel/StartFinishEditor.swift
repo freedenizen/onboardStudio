@@ -31,17 +31,6 @@ public final class StartFinishEditor {
         }
     }
 
-    /// Whose a first line is, placed while the file's laps or nothing time the session.
-    public enum FirstLine: Sendable, CaseIterable {
-        case session
-        case circuit
-        /// The circuit's where none is kept for it, or for the session's configuration of it, else the session's.
-        case circuitWithoutOne
-
-        /// What a click on the map does then. The one place that says so.
-        public static let standard = FirstLine.circuitWithoutOne
-    }
-
     /// Why the circuit's line is not the one that timed the session.
     public enum OtherLine: Hashable, Sendable {
         case moved
@@ -67,7 +56,6 @@ public final class StartFinishEditor {
     private let configuration: String?
     /// The app knows the circuit, so a line can be kept for it.
     public let knowsCircuit: Bool
-    private let firstLine: FirstLine
     /// The file has laps, or a start gate that gives some.
     public let hasFileLaps: Bool
     /// The circuit's sectors as they are now, which a session timed again takes.
@@ -95,14 +83,13 @@ public final class StartFinishEditor {
     public init(
         timing: SessionTiming?, hasFileLaps: Bool, circuit: (line: LapLineSpec, configuration: String?)?,
         sectors: SectorSpec = SectorSpec(), configuration: String? = nil, knowsCircuit: Bool = false,
-        choosing: Choice? = nil, firstLine: FirstLine = .standard
+        choosing: Choice? = nil
     ) {
         self.timing = timing
         self.hasFileLaps = hasFileLaps
         self.sectors = sectors
         self.configuration = configuration
         self.knowsCircuit = knowsCircuit
-        self.firstLine = firstLine
         let noted = timing?.source == .circuit ? timing : nil
         lineNow = circuit?.line
         circuitConfiguration = circuit?.configuration
@@ -139,6 +126,17 @@ public final class StartFinishEditor {
     /// Whether taking the line there is now is to be offered: not once the circuit's is moved here, as there is
     /// then only the one.
     public var offersLineNow: Bool { otherLine != nil && state.choice == .circuit && state.moved == nil }
+
+    /// Said while the line on the map is the one that timed the session and the circuit has another by now: where that
+    /// is, and that moving the one on the map moves the circuit's, or its configuration's, from there to here.
+    public var otherLineWords: String? {
+        guard offersLineNow, let otherLine else { return nil }
+        guard !state.takesLineNow, let lineNow, let line else { return otherLine.words }
+        let moving =
+            configuration.map { "gives \($0) a line here, for every session of \($0) timed by the circuit's line." }
+            ?? "puts the circuit's here, for every session timed by it."
+        return "\(otherLine.words) It is now \(lineNow.words(from: line)). Moving the one on the map \(moving)"
+    }
 
     /// Where Done puts the circuit's line, for every session there that is timed by it; `nil` when it leaves it
     /// where it is.
@@ -252,7 +250,7 @@ public final class StartFinishEditor {
     }
 
     /// The line on the map at `line`: the circuit's or the session's own, whichever is chosen. While neither is,
-    /// it is a first line (`FirstLine`).
+    /// it is a first line (`choiceOfFirstLine`).
     private func having(_ line: LapLineSpec) -> State {
         var next = state
         next.choice = choiceOfNextChange
@@ -272,9 +270,6 @@ public final class StartFinishEditor {
     /// Whose line the next change on the map is of: the one chosen, or a first line's.
     public var choiceOfNextChange: Choice { state.choice.flatMap { $0 == .file ? nil : $0 } ?? choiceOfFirstLine }
 
-    /// Whether a line is kept for the session's configuration itself: not the usual layout's, which it goes by.
-    private var hasLineKept: Bool { lineNow != nil && circuitConfiguration == configuration }
-
     /// Whose a line placed now is, while there is none on the map to say it.
     public var wordsBeforePlacing: String? {
         guard line == nil else { return nil }
@@ -282,22 +277,17 @@ public final class StartFinishEditor {
             return "The app does not know this circuit, so a line placed here is this session's alone."
         }
         guard choiceOfNextChange == .circuit else {
-            return "A line placed here is this session's alone. The circuit's stays where it is."
+            let kept = configuration == circuitConfiguration ? "The circuit's" : "The usual layout's"
+            return "A line placed here is this session's alone. \(kept) stays where it is."
         }
-        let name = configuration ?? "The circuit"
-        guard !hasLineKept else { return "A line placed here is \(configuration ?? "the circuit")'s." }
-        return lineNow == nil
-            ? "\(name) has no line yet. The first one placed is \(configuration ?? "the circuit")'s."
-            : "\(name) has no line of its own yet and goes by the usual layout's. One placed here is \(name)'s."
+        return "\(configuration ?? "The circuit") has no line yet. The first one placed is "
+            + "\(configuration ?? "the circuit")'s."
     }
 
-    private var choiceOfFirstLine: Choice {
-        switch firstLine {
-        case .session: .own
-        case .circuit: knowsCircuit ? .circuit : .own
-        case .circuitWithoutOne: knowsCircuit && !hasLineKept ? .circuit : .own
-        }
-    }
+    /// Whose a first line is, placed while the file's laps or nothing time the session: the circuit's where no line
+    /// times that configuration's sessions, neither its own nor the usual layout's, so that it changes no laps there
+    /// are; else the session's. The one place that says so.
+    private var choiceOfFirstLine: Choice { knowsCircuit && lineNow == nil ? .circuit : .own }
 
     /// Places the line that was looked for when `changes` was `asked`, unless it is late (`isLate`).
     @discardableResult
@@ -380,5 +370,18 @@ extension SessionTiming {
     /// Whether it times a session as `other` does, whatever the sectors its laps were split into.
     func timesAs(_ other: SessionTiming?) -> Bool {
         source == other?.source && line == other?.line && configuration == other?.configuration
+    }
+}
+
+extension LapLineSpec {
+    /// Where it is, seen from `other`: "42 m north-east of the one on the map".
+    func words(from other: LapLineSpec) -> String {
+        let north = (latitude - other.latitude) * 110_540
+        let east = (longitude - other.longitude) * 111_320 * cos(other.latitude * .pi / 180)
+        let meters = (north * north + east * east).squareRoot()
+        guard meters >= 1 else { return "in the same place, with another heading or width" }
+        let ways = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
+        let turn = (atan2(east, north) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
+        return "\(Int(meters.rounded())) m \(ways[Int((turn / 45).rounded()) % 8]) of the one on the map"
     }
 }

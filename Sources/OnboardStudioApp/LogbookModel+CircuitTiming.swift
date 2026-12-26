@@ -43,32 +43,39 @@ extension LogbookModel {
         dropReadings()
     }
 
-    /// The circuit's line of `entry` moved to `line`, for `configuration`; `nil` at a place the app does not know.
+    /// The circuit's line of `entry` moved to `line`, for `configuration`, with the turns that `reach` found to be
+    /// pinned; `nil` at a place the app does not know.
     func circuitMove(
-        of entry: LogbookEntry, to line: LapLineSpec, configuration: String?, turns: [TurnName]? = nil
+        of entry: LogbookEntry, to line: LapLineSpec, configuration: String?, reach: CircuitReach? = nil
     ) -> CircuitLineMove? {
         guard let circuit = entry.circuitID.flatMap(CircuitCatalog.circuit(id:)) else { return nil }
+        func fresh(_ configuration: String?) -> TrackDefinition {
+            TrackDefinition(
+                circuitID: circuit.id, configuration: configuration, name: circuit.name, latitude: circuit.latitude,
+                longitude: circuit.longitude)
+        }
         return CircuitLineMove(
             key: CircuitKey.make(circuit.id, configuration: configuration),
-            title: CircuitKey.title(entry.title, configuration: configuration), line: line, turns: turns,
-            fresh: TrackDefinition(
-                circuitID: circuit.id, configuration: configuration, name: circuit.name, latitude: circuit.latitude,
-                longitude: circuit.longitude))
+            title: CircuitKey.title(entry.title, configuration: configuration), line: line,
+            pinned: (reach?.pins ?? [:]).map { key, pins in
+                .init(key: key, turns: pins.names, fresh: fresh(CircuitKey.configuration(of: key)))
+            }, fresh: fresh(configuration))
     }
 
     /// What `move` does beside timing the session it is made from: which others it reaches, and the turns it would
-    /// have counted another way under a goal or the plan.
+    /// have counted another way under a goal or the plan, of its configuration and of those that go by its line.
     func reach(of move: CircuitLineMove, from id: UUID, basis: SessionTimingBasis) async -> CircuitReach {
         let (retiming, missing) = await circuitRetimer.reach(moving: move.key, to: move.line, besides: id)
         let kept = TurnPins.Kept(
             definition: TrackLibrary.app.definition(id: move.key), key: move.key, goals: goals, plan: plans[move.key])
-        var pins: TurnPins?
+        var pins = await circuitRetimer.pins(moving: move.key, to: move.line, goals: goals) { plans[$0] }
         if let kept {
-            pins = await Task.detached(priority: .userInitiated) {
-                TurnPins(kept, before: basis.session, after: basis.file.timed(by: move.line))
-            }.value
+            pins[move.key] =
+                await Task.detached(priority: .userInitiated) {
+                    TurnPins(kept, before: basis.session, after: basis.file.timed(by: move.line))
+                }.value
         }
-        return CircuitReach(line: move.line, words: retiming.words(missing: missing), pins: pins)
+        return CircuitReach(line: move.line, words: retiming.words(missing: missing), key: move.key, pins: pins)
     }
 
     /// Moves the circuit's line, with the session it was moved from timed first; the others follow in the background.
@@ -84,7 +91,17 @@ struct CircuitReach: Equatable {
     /// The line it was worked out for.
     var line: LapLineSpec
     var words: String
-    var pins: TurnPins?
+    /// The circuit's key, of the configuration it is moved for.
+    var key: String
+    /// The turns to be pinned, by whose they are.
+    var pins: [String: TurnPins]
+
+    /// What is said of them, those of the line's own configuration first.
+    var pinWords: [String] {
+        [pins[key]?.words].compactMap(\.self)
+            + pins.filter { $0.key != key }.sorted { $0.key < $1.key }
+            .map { $0.value.words(of: CircuitKey.configuration(of: $0.key)) }
+    }
 }
 
 // MARK: - The bar at the foot of the list
@@ -98,7 +115,13 @@ struct CircuitTimingBar: View {
             VStack(spacing: 0) {
                 Divider()
                 HStack(spacing: 10) {
-                    if activity.isReading { reading(activity) } else { summary(activity) }
+                    if let trouble = activity.trouble {
+                        self.trouble(trouble)
+                    } else if activity.isReading {
+                        reading(activity)
+                    } else {
+                        summary(activity)
+                    }
                 }
                 .controlSize(.small)
                 .padding(.horizontal, 12)
@@ -135,6 +158,22 @@ struct CircuitTimingBar: View {
         Button("Undo") { model.circuitRetimer.undoShown() }
             .help("Puts back the laps these sessions had, and the circuit's line if it was moved")
             .accessibilityIdentifier("logbook.circuitTiming.undo")
+        dismiss
+    }
+
+    @ViewBuilder private func trouble(_ words: String) -> some View {
+        Label(words, systemImage: "exclamationmark.triangle").font(.callout)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(words)
+            .accessibilityIdentifier("logbook.circuitTiming.trouble")
+        Button("Try Again") { model.circuitRetimer.tryAgain() }
+            .accessibilityIdentifier("logbook.circuitTiming.tryAgain")
+        dismiss
+    }
+
+    private var dismiss: some View {
         Button("Dismiss", systemImage: "xmark") { model.circuitRetimer.dismiss() }
             .labelStyle(.iconOnly).buttonStyle(.borderless)
             .help("Dismiss")
@@ -144,8 +183,9 @@ struct CircuitTimingBar: View {
 
 // MARK: - Sessions behind their circuit
 
-/// Above the sessions, when some are timed by their circuit's line as it was, or split into other sectors than it has
-/// now: offered and never done unasked, as it reads their files and can change a best lap.
+/// Above the sessions, when some are timed by their circuit's line as it was, have no laps and were not tried by it, or
+/// are split into other sectors than it has now: offered and never done unasked, as it reads their files and can change
+/// a best lap.
 struct CircuitTimingOffer: View {
     /// The sessions on show.
     let entries: [LogbookEntry]
@@ -155,16 +195,14 @@ struct CircuitTimingOffer: View {
     init(entries: [LogbookEntry]) { self.entries = entries }
 
     var body: some View {
-        // Not those being read, nor those this run could not read.
         let retimer = model.circuitRetimer
-        let asked = entries.filter { !retimer.pending.contains($0.id) && retimer.left[$0.id] == nil }
-        let behind = TimingsBehind(in: asked, definitions: model.trackDefinitions)
-        if !behind.line.isEmpty {
+        let behind = retimer.behind(in: entries, definitions: model.trackDefinitions)
+        if !behind.toTime.isEmpty {
             row(
-                TimingsBehind.words(line: behind.line.count),
-                button: behind.line.count == 1 ? "Time It Again" : "Time Them Again", id: "line",
-                help: "Reads the files again and times their laps by the line there is now"
-            ) { retimer.follow(.line, of: behind.line, title: "", undo: undoManager) }
+                TimingsBehind.words(line: behind.line.count, untimed: behind.untimed.count),
+                button: (behind.toTime.count == 1 ? "Time It" : "Time Them") + (behind.line.isEmpty ? "" : " Again"),
+                id: "line", help: "Reads the files again and times their laps by the line there is now"
+            ) { retimer.follow(.line, of: behind.toTime, title: "", undo: undoManager) }
         }
         if !behind.sectors.isEmpty {
             row(
@@ -223,16 +261,11 @@ extension LogbookWindow {
     /// `nil` at a place the app does not know, for which no line is kept.
     func circuitTimingRow(at key: String) -> CircuitTimingRow? {
         guard LogbookModel.canPlan(key) else { return nil }
-        let here = model.entries.filter {
-            LogbookFilter.circuitKey(of: $0) == key && !$0.isRuns && $0.lapMeasurement != nil
-        }
-        // One its line times shows what moving it does, and one nothing times what placing one does; else the best
-        // session there, which has laps of its file's own.
-        let shown = [here.filter { $0.lapTiming?.source == .circuit }, here.filter(\.isUntimed), here]
-            .first { !$0.isEmpty }
-        let entry = shown?.min { ($0.bestLap ?? .infinity) < ($1.bestLap ?? .infinity) }
+        let session = CircuitTimingSession(in: model.entries, at: key)
         return CircuitTimingRow(
             line: CircuitTimingLine.make(key: key, definitions: model.trackDefinitions),
-            open: entry.map { entry in { model.startFinish = StartFinishRequest(entry: entry, choosing: .circuit) } })
+            open: session.map { session in
+                { model.startFinish = StartFinishRequest(entry: session.entry, choosing: session.choosing) }
+            })
     }
 }

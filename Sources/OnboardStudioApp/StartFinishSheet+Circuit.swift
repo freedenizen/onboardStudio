@@ -28,7 +28,7 @@ extension StartFinishSheet {
         if editor.givesConfigurationItsLine, let configuration = editor.movedConfiguration {
             words.append("Kept for \(configuration). The usual layout's stays where it is.")
         }
-        if let reached, reached.line == line, let pins = reached.pins { words.append(pins.words) }
+        if let reached, reached.line == line { words += reached.pinWords }
         return words.isEmpty ? nil : words.joined(separator: " ")
     }
 
@@ -83,7 +83,7 @@ extension LogbookWindow {
                 guard let move else { return await model.retime(request.id, by: timing, name: name, undo: undoManager) }
                 return await model.move(move, from: request.id, by: timing, name: name, undo: undoManager)
             },
-            circuitMove: { model.circuitMove(of: request.entry, to: $0, configuration: $1, turns: $2) },
+            circuitMove: { model.circuitMove(of: request.entry, to: $0, configuration: $1, reach: $2) },
             reach: { await model.reach(of: $0, from: request.id, basis: $1) },
             looking: { model.circuitRetimer.looking })
     }

@@ -1336,16 +1336,18 @@ sectors begins. **Laps timed by** offers what there is:
 - **The Circuit's Line**: the start/finish kept for the circuit, or for the session's
   configuration. While this is chosen, a line you place or move is the circuit's, for every session
   there that is timed by it. If the circuit has another line now than the one that timed this
-  session, the sheet says so and opens on the old one, and the session keeps its laps until you turn
-  on **Use the circuit's line as it is now**.
+  session, the sheet says so and opens on the old one, with how far from it the circuit's is now. The
+  session keeps its laps until you turn on **Use the circuit's line as it is now**; if you move the old
+  one instead, that is where the circuit's line goes.
 - **A Line of Its Own**: one you place for this session alone. The circuit's line stays where it is,
   and so do the other sessions there.
 
 The choice always says whose line is on the map. While **The File's Laps** is chosen, or nothing yet,
-the first line you place is the circuit's if none is kept for it, and the session's own if one is. For a
-session with a configuration it is that configuration's, if that has no line of its own yet. The sheet
-says which it will be before you place it, and you can choose the other afterwards. There are four ways
-to place one:
+the first line you place is the circuit's if there is none yet that times such sessions, and the
+session's own if there is one. A configuration without a line goes by the usual layout's, so there too the
+line you place is the session's own; choose **The Circuit's Line** to give the configuration its own. The
+sheet says which it will be before you place it, and you can choose the other afterwards. There are four
+ways to place one:
 
 1. **Click the track** on the map.
 2. Move the dot along the best lap with the slider and choose **Place Start/Finish Here**. The time
@@ -1376,20 +1378,26 @@ give the circuit the line this session has, **Use This Line for the Circuit**.
 
 The other sessions are read after the sheet has closed, while you go on working. The bar at the foot of
 the list says how far that is, with **Stop**. If a best lap changed, or a session could not be read, the
-bar then says which, with **Show** and **Undo**. **Edit ▸ Undo Change Start/Finish** puts back the line
-and every session's laps, also half-way.
+bar then says how many, with **Show** and **Undo**. **Edit ▸ Undo Change Start/Finish** puts back the line
+and every session's laps, also half-way. After **Undo** in the bar, the Edit menu has **Undo Put Back
+Start/Finish**, for the line you had moved it to. If the line and the laps cannot be written, on a disk
+that is full for example, neither goes back, and the bar says so with **Try Again**.
 
 **Your goals stay on their turns.** At a circuit whose turns you have not named, a turn's number is its
 place after the line. If you have a goal or a plan on a numbered turn and the line moves past one, the
-turns keep the numbers they had, and the sheet says so. **Name Turns…** changes them.
+turns keep the numbers they had, and the sheet says so. The same goes for each configuration that goes by
+the usual layout's line, if the file of one of its sessions is there to be read. **Name Turns…** changes
+them.
 
 **On the circuit's card**, a line says whether a start/finish is kept and how the laps are split, and
-**Start/Finish and Sectors…** beside it opens the sheet on one of the sessions there.
+**Start/Finish and Sectors…** beside it opens the sheet on one of the sessions there: one the circuit's
+line times, or else one that has no laps yet, or else the one with the best lap.
 
 **Sessions left as they were.** After Stop, with a file that was not there, or when the line or the
-sectors were saved from a video, some sessions have laps or sectors from before. The Logbook says so
-above the list and offers **Time Them Again**, or **Read Sectors Again**, which leaves the laps alone.
-It never does either without being asked.
+sectors were saved from a video, some sessions have laps or sectors from before, or no laps yet. The
+Logbook says so above the list and offers **Time Them Again** (**Time Them** if none has laps), or **Read
+Sectors Again**, which leaves the laps alone. It never does either without being asked, and it does not
+offer again a session that the line there is now gave no laps.
 
 The laps you left out stay left out where the new laps cover the same moment, and the Coaching window
 starts again from the session's best lap, because lap 7 is now another lap. So does another session
