@@ -109,15 +109,15 @@ def start_gate(origin, name, drivings):
     origin_lat, origin_lon = origin
     m_per_deg_lon = 111_320.0 * math.cos(math.radians(origin_lat))
 
-    def latitude(y):
+    def north_minutes(y):
         return (origin_lat + y / M_PER_DEG_LAT) * 60
 
-    def longitude(x):
+    def west_minutes(x):
         # VBO longitude is west-positive.
         return -(origin_lon + x / m_per_deg_lon) * 60
 
     def gate(kind, x, y, label):
-        ends = " ".join(f"{longitude(x):+013.6f} {latitude(y + side):+012.6f}" for side in (-10, 10))
+        ends = " ".join(f"{west_minutes(x):+013.6f} {north_minutes(y + side):+012.6f}" for side in (-10, 10))
         return f"{kind:<12} {ends} ¬  {label}"
 
     lines = [
@@ -137,7 +137,8 @@ def start_gate(origin, name, drivings):
         t = 10 * 3600 + row * STEP_SECONDS
         clock = f"{int(t // 3600):02d}{int(t % 3600 // 60):02d}{t % 60:06.3f}"
         lines.append(
-            f"012 {clock} {latitude(y):+012.6f} {longitude(x):+013.6f} {v * 3.6:07.3f} {heading:07.3f} +00100.00")
+            f"012 {clock} {north_minutes(y):+012.6f} {west_minutes(x):+013.6f} "
+            f"{v * 3.6:07.3f} {heading:07.3f} +00100.00")
         travelled += v * STEP_SECONDS
         row += 1
     out = os.path.join(os.path.dirname(__file__), "..", "Tests", "Fixtures", name)
