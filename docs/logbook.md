@@ -383,9 +383,15 @@ changed meanwhile.
 read of others meanwhile. What nothing is read for, a line that gives no whole lap or a file that is not there, leaves
 the entry as it was.
 
+A circuit's line moved from the sheet times its other sessions again (`CircuitRetimer`, in
+`docs/tracks-and-sectors.md`). `LogbookFigureWriter` compares the circuit's line and sectors as they are now before it
+writes, so a reading by the line before does not land over one by the line after.
+
 - `LogbookReadings` keeps what timed each session beside its mapping's key, so what was read of one timed another way,
   by the sheet or by Undo, is dropped and read again by the windows that show it. Being noted is no change
-  (`LogbookEntry.isTimed(as:)`), and Undo of an older edit does not take a note away.
+  (`LogbookEntry.isTimed(as:)`), and Undo of an older edit takes away neither a note nor laps read since for the
+  circuit's line. The one exception is an edit of which laps count: the marks are of the laps there were, so its Undo
+  puts back those laps with the line that timed them, and the session is offered **Time It Again**.
 - The laps left out are kept by moment and stay. The lap the Coaching window was left on, and a reference lap of the
   same session, are kept by number and are forgotten.
 - A window may hold an entry from before. `LogbookModel.save` therefore takes only what the driver edits from it, and

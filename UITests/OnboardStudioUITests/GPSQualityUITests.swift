@@ -32,7 +32,8 @@ final class GPSQualityUITests: OnboardStudioUITestCase {
         let report = app.descendants(matching: .any).matching(identifier: "trackday.report").firstMatch
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
-        let added = report.descendants(matching: .any)
+        // Of static texts alone: asked of elements of any type, CONTAINS meets a value that is no string and throws.
+        let added = report.staticTexts
             .matching(NSPredicate(format: "label CONTAINS 'GPS fair' OR value CONTAINS 'GPS fair'")).firstMatch
         XCTAssertTrue(added.waitForExistence(timeout: Self.timeout), "The import line does not say the GPS is fair")
         app.buttons["trackday.done"].click()

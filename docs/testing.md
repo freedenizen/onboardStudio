@@ -143,6 +143,19 @@ macOS from the installed one (#293). Sharing the installed app's identifier, tes
 its preferences. Each launch also gets its own folder for the user's templates
 (`ONBOARD_TEST_TEMPLATES_DIR`) and for picture-motion measurements (`ONBOARD_TEST_MOTION_DIR`, #288).
 
+**Window frames** (#1005). The app keeps each window's frame in its preferences (`NSWindow Frame logbook`), and a fault
+that made the Logbook taller than the screen in one test left it so for every test after it. Under the UI tests the app
+now puts a saved frame back as soon as it is written (`UITestSupport.keepWindowFrames`), so no launch leaves one other
+than it found it, however it ends. A test that needs a size asks the app for it: `launch(logbook: true, extraArguments:
+Self.atFirstLogbookSize)` and then `expectLogbookAtFirstSize()`, which fails there and then if the window does not have
+it. That size is 1,009 × 620: the app asks for 1,000 points, and the window is never narrower than its columns, which
+take 1,009 before macOS 27. Do not drag the corner for that: it may be off the screen or under a sheet.
+
+**Two queries that fail far from their cause.** A `.buttonStyle(.link)` button is a link in the accessibility tree:
+`app.links["…"]`, not `app.buttons`. And never ask `value CONTAINS` (or `BEGINSWITH`, `MATCHES`) of elements of any type: a
+slider's value is a number, the string operator throws on it in the app's automation support, and the query hangs until
+"Timed out while evaluating UI query". Ask it of `staticTexts`, or read one element by its identifier.
+
 **A test that passes only on its retry** (#847). On CI each shard runs a failed test once more
 (`-retry-tests-on-failure -test-iterations 2`), so a flake leaves the shard green. It is not
 silent: the shard adds a line to the open `flaky-tests` issue naming the run, the shard and the

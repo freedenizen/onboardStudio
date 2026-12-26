@@ -113,13 +113,12 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
     /// about the sidebar and sits just beside it, as the other two sit beside what they describe,
     /// off the Getting Started list and off the middle's buttons it names (#761): it used to be
     /// on the far side of the window, on the list. The second is off them too: at the foot of the
-    /// sidebar it hid New Track Day… at the Logbook's first size, 1,000 × 620 (#806). The same in
+    /// sidebar it hid New Track Day… at the Logbook's first size, 1,009 × 620 (#806). The same in
     /// the narrowest window, which is what CI's 1,024-point screen gives.
     @MainActor
     func testTheTourStartsBesideTheSidebar() throws {
-        launch(tourSeen: false, logbook: true)
-        let window = app.windows["Logbook"]
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        launch(tourSeen: false, logbook: true, extraArguments: Self.atFirstLogbookSize)
+        let window = expectLogbookAtFirstSize()
         let step = app.staticTexts["tour.step"]
         XCTAssertTrue(step.waitForExistence(timeout: Self.timeout), "No tour at first launch")
         expect(step, toRead: "1 of 3")
@@ -127,10 +126,6 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
             app.staticTexts["logbook.gettingStarted.title"].waitForExistence(timeout: Self.timeout),
             "No Getting Started beside the tour")
 
-        try expectTheFirstCardBesideTheSidebar("at first launch")
-        let saved = window.frame.size
-        addTeardownBlock { [self] in MainActor.assumeIsolated { resize(window, to: saved) } }
-        resize(window, to: CGSize(width: 1000, height: 620))
         let wide = window.frame.width
         try expectTheFirstCardBesideTheSidebar("at the first size")
         widen(window, by: -900)
@@ -216,20 +211,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         expectTheEmptyLogbookButtons(clearOf: card, when)
     }
 
-    /// Drags the window's bottom-right corner to make it `size`, or as near as its minimum allows.
-    @MainActor
-    private func resize(_ window: XCUIElement, to size: CGSize) {
-        guard window.exists else { return }
-        let change = CGVector(dx: size.width - window.frame.width, dy: size.height - window.frame.height)
-        guard abs(change.dx) > 1 || abs(change.dy) > 1 else { return }
-        let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(
-            CGVector(dx: -2, dy: -2))
-        corner.click(forDuration: 0.3, thenDragTo: corner.withOffset(change))
-    }
-
-    /// Drags the window's bottom-right corner sideways; it stops at the window's minimum. The frame
-    /// is kept in the real preferences, so the test widens it back when it ends (as
-    /// `LogbookColumnsUITests` does).
+    /// Drags the window's bottom-right corner sideways; it stops at the window's minimum.
     @MainActor
     private func widen(_ window: XCUIElement, by points: CGFloat) {
         guard abs(points) > 1, window.exists else { return }

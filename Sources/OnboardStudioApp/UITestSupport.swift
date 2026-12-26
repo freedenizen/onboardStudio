@@ -236,11 +236,7 @@ enum UITestSupport {
             guard let screen = NSScreen.main else { return }
             let visible = screen.visibleFrame
             for window in NSApp.windows where window.isVisible && !(window is NSPanel) {
-                var frame = window.frame
-                frame.size.width = min(frame.width, visible.width)
-                frame.size.height = min(frame.height, visible.height)
-                frame.origin.x = max(visible.minX, min(frame.minX, visible.maxX - frame.width))
-                frame.origin.y = max(visible.minY, min(frame.minY, visible.maxY - frame.height))
+                let frame = fit(window.frame, in: visible)
                 if frame != window.frame { window.setFrame(frame, display: true) }
             }
             NSApp.windows.last { $0.isVisible && !($0 is NSPanel) }?.makeKeyAndOrderFront(nil)
@@ -348,6 +344,8 @@ struct UITestCommands: Commands {
                 // A third visit to the coaching fixture's circuit, cut short after two laps: too
                 // few flying laps for a spread, so Trends ▸ Consistency has no bar for it (#760).
                 Button("Add Fixture Short Visit") { UITestSupport.addShortVisit(to: editor) }
+                // Three sessions at a circuit with no line, two of them without laps of their own (#934).
+                Button("Add Fixture Day Timed by a Line") { UITestSupport.addDayTimedByALine() }
                 // The session at a circuit, at one in Denmark, whose photos want a key (#942).
                 Button("Add Fixture Session at a Danish Circuit") { UITestSupport.addMovedSession(to: .djursland) }
                 // And at one nobody has open photos of, for a satellite picture (#942).

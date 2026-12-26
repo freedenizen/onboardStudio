@@ -301,6 +301,7 @@ extension ImportProgress.Destination {
     var buttonTitle: String {
         switch self {
         case .trends: "Show Trends"
+        case .sessions: "Show Sessions"
         case .season: "Show Season"
         }
     }
@@ -308,6 +309,7 @@ extension ImportProgress.Destination {
     var help: String {
         switch self {
         case .trends(_, let title): "Open the Logbook on \(title)'s lap times across visits"
+        case .sessions(_, let title): "Open the Logbook on the sessions at \(title)"
         case .season: "Open the Logbook on the season: days, circuits and personal bests"
         }
     }

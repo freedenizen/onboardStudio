@@ -159,6 +159,10 @@ extension TrackDayImport {
                 session: session, file: url, importerID: candidate.id, circuitID: match?.circuit.id, hashed: hashed)
             entry.configuration = timed?.configuration
             entry.lapTiming = timed?.timing
+            // Its circuit's line was just tried, and gave it nothing: it is not offered to be timed by it (#934).
+            if entry.isUntimed, session.hasPosition {
+                entry.circuitLineTried = entry.circuitLine { key in kept.first { $0.id == key }?.startFinish }?.line
+            }
             if lines != nil { entry.readRuns(lines, of: session, among: logbook.entries()) }
             return .read(Reading(entry: entry, fileDriver: session.info.driverName))
         } catch {

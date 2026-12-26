@@ -488,12 +488,48 @@ model with the sheet's own Undo; the map (`StartFinishMap`) draws and drags the 
 reading the file with that line does, and a test holds the two to each other. Done reads the file again
 (`LogbookReferences.retime`), as nothing else says what every figure of the new laps is.
 
-Placing or moving a line there never writes the track library: the circuit's line is moved for all its sessions
-or not at all. A line that gives no whole lap where the session had some is refused, in the sheet and by
-`retime`.
+The choice says whose line is on the map. With the circuit's chosen, a line placed or moved is the circuit's
+(`StartFinishEditor.circuitMove`), and Done moves it for all its sessions; else the track library is not written.
+Whose a first line is, placed while the file's laps or nothing time the session, is said in one place
+(`StartFinishEditor.choiceOfFirstLine`): the circuit's where no line times the sessions of that configuration, neither
+its own nor the usual layout's that it goes by, else the session's. A line that gives no whole lap where the session had some is refused, in the sheet and by `retime`.
 
 **Opening the sheet changes nothing.** It opens on the line that timed the session, also where the circuit's, or
-its configuration's, is another by now (`StartFinishEditor.otherLine`): taking that one is a choice.
+its configuration's, is another by now (`StartFinishEditor.otherLine`): taking that one is a choice. Moving the one on
+the map moves the circuit's from where it is now, so the sheet says before that how far away that is
+(`whereLineIsNow`). The circuit's card opens the sheet on a session the circuit's line times, else on one nothing
+times, with the circuit's line chosen for that one alone (`CircuitTimingSession`).
+
+**Moving the circuit's line** is `CircuitRetimer` (MediaKit): the session of the sheet is timed first, and if that
+fails nothing is changed; then the line is written (`TrackLibrary.setTiming`), and the other sessions are read one at a
+time in the background. Sessions that go by the line wait while it is being moved, whatever step they are to be read
+for, and only once it is moved do they leave that step for this one.
+
+- Which sessions: those timed by the circuit's line whose line is another after the move (`CircuitRetiming`). That is asked
+  of each session, as a configuration with no line of its own goes by the usual layout's. One of an earlier build is
+  noted before the line goes, or its laps would not be found again.
+- How many first crossings are left out is each session's own. The library keeps the count it had.
+- It is one step of Undo, registered before the others are read, which gathers what each was (`RetimedSessions`). Undo
+  half-way drops the rest, and a reading that lands after it is put back. What the driver wrote since stays, and so
+  does a line placed since.
+- The sessions and the definitions go back together or not at all (`CircuitRetimer.change`, `TrackLibrary.whole`): where
+  one cannot be written, what was is put back, and the bar says so with **Try Again**. The step keeps its place in the
+  Edit menu, so nothing hangs on the bar. Redo over a line placed since does nothing, and says so.
+- The bar says what could not be written over everything else, then what is being read, then what came of what was read:
+  only of a step with something to say, and of one that was over while another was read, when that one is.
+- Numbered turns with a goal or the plan on them are pinned as names to their bends in the same step, where the line would
+  have some of them counted another way (`TurnPins`). So are those of each configuration that goes by the line, from one
+  of its own sessions (`CircuitRetimer.pins`); where none of them can be read, its turns are counted from the new line.
+- A session timed by the line as it was, or split into other sectors than the circuit has now, is told by its note
+  (`TimingsBehind`) and offered to be read again, never unasked. Reading the sectors again leaves the laps alone.
+- So is a session with no laps, unless the line there is now was tried on it and gave it none. That is noted on the entry
+  as the line that was tried (`circuitLineTried`), by an import and by the retimer, where the file gave a position to try
+  it on. One of an earlier build has no such note, though its import tried the usual layout's line as the library had it
+  then: the one that came with the app, or the driver's own. So with no note the line that came with the app is not
+  offered, and any other is, until it has been tried once. The limit of that: a session that got its circuit only after
+  its file was read, from its day or from the driver, has no note either, and nothing on it says which build read it. It
+  is not offered the line that came with the app, though that was never tried on it; **Start/Finish and Sectors…** on
+  the session times it. One measured in a straight line is offered none.
 
 **Another configuration** (#983) means another line only for a session its circuit's line times:
 `LogbookReferences.file(_:underConfiguration:)` files it and times it by that configuration's own line. With

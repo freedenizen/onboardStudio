@@ -54,10 +54,8 @@ public struct TimingPreview: Sendable, Equatable {
         guard !isOvertaken() else { return nil }
         var session = file
         if let line {
-            let laps = LapDetector.detect(
-                in: file, line: ProjectCompiler.finishLine(line), ignoreFirst: line.ignoreFirstCrossings)
-            guard !isOvertaken() else { return nil }
-            session.laps = LapDeltas.demotingShortLaps(laps, distance: file[.distance])
+            guard let timed = file.timed(by: line, isOvertaken: isOvertaken) else { return nil }
+            session = timed
         }
         session.lapMarks = marks
         guard !isOvertaken() else { return nil }
@@ -78,6 +76,20 @@ public struct TimingPreview: Sendable, Equatable {
         sectorTimes = layout.boundaryDistances.compactMap { boundary in
             LapComparison.time(atDistance: start + boundary, in: distance, between: lap.start, and: end)
         }
+    }
+}
+
+extension TelemetrySession {
+    /// This drive with the laps `line` gives: those that reading its file with that line gives.
+    public func timed(by line: LapLineSpec) -> TelemetrySession { timed(by: line) { false } ?? self }
+
+    fileprivate func timed(by line: LapLineSpec, isOvertaken: () -> Bool) -> TelemetrySession? {
+        var session = self
+        let laps = LapDetector.detect(
+            in: self, line: ProjectCompiler.finishLine(line), ignoreFirst: line.ignoreFirstCrossings)
+        guard !isOvertaken() else { return nil }
+        session.laps = LapDeltas.demotingShortLaps(laps, distance: self[.distance])
+        return session
     }
 }
 
@@ -111,9 +123,7 @@ extension LogbookReferences {
     static func circuitLine(
         for entry: LogbookEntry, in tracks: TrackLibrary
     ) -> (line: LapLineSpec, configuration: String?)? {
-        guard let circuitID = entry.circuitID else { return nil }
-        if let line = definition(for: entry, in: tracks)?.startFinish { return (line, entry.configuration) }
-        return tracks.definition(id: circuitID)?.startFinish.map { ($0, nil) }
+        entry.circuitLine { tracks.definition(id: $0)?.startFinish }
     }
 
     /// How the laps of the entry's circuit are split now.
@@ -140,9 +150,11 @@ extension LogbookReferences {
     }
 
     /// The entry's file read as `timing` has it timed, with its circuit's turns, whatever the entry says now:
-    /// for the file's laps, those its logger counted, else those from its start gate.
-    private static func read(
-        _ entry: LogbookEntry, by timing: SessionTiming, through mappings: LogbookMappings, _ tracks: TrackLibrary?
+    /// for the file's laps, those its logger counted, else those from its start gate. `turns` are names about to be
+    /// given to the circuit's, in place of those it has.
+    static func read(
+        _ entry: LogbookEntry, by timing: SessionTiming, through mappings: LogbookMappings, _ tracks: TrackLibrary?,
+        turns: [TurnName]? = nil
     ) -> TelemetrySession? {
         guard let url = entry.resolveFile() else { return nil }
         var timed = entry
@@ -153,6 +165,7 @@ extension LogbookReferences {
             settings.turnsSetByHand = definition.turnsSetByHand
             settings.cornerLabels = definition.cornerLabels
         }
+        if let turns { (settings.turnNames, settings.cornerLabels) = (turns, []) }
         guard let session = try? ProjectCompiler.importData(at: url, settings: settings) else { return nil }
         guard timing.source == .file, session.laps.isEmpty else { return session }
         return FileTiming.byGate(of: session) { gate in
@@ -164,25 +177,36 @@ extension LogbookReferences {
     /// Times the entry by `timing`, on the entry alone: its laps and every figure of them are read from its file
     /// again. `.missing` when the file could not be read, `.unreadable` when that gives no whole lap where there
     /// are some, or the car never crossed the line: the entry is then as it was. Written by
-    /// `LogbookFigureWriter`, with the laps.
+    /// `LogbookFigureWriter`, with the laps. `turns` as for `CircuitLineMove`.
     public static func retime(
         _ entry: inout LogbookEntry, by timing: SessionTiming, through mappings: LogbookMappings,
-        tracks: TrackLibrary?
+        tracks: TrackLibrary?, turns: [TurnName]? = nil
     ) -> MappingReadingQueue.Outcome {
-        guard !entry.isRuns else { return .nothingToDo }
-        guard let session = read(entry, by: timing, through: mappings, tracks) else { return .missing }
+        retiming(&entry, by: timing, through: mappings, tracks: tracks, turns: turns).outcome
+    }
+
+    /// `retime`, with the file as it was read for it.
+    static func retiming(
+        _ entry: inout LogbookEntry, by timing: SessionTiming, through mappings: LogbookMappings,
+        tracks: TrackLibrary?, turns: [TurnName]? = nil
+    ) -> (outcome: MappingReadingQueue.Outcome, session: TelemetrySession?) {
+        guard !entry.isRuns else { return (.nothingToDo, nil) }
+        guard let session = read(entry, by: timing, through: mappings, tracks, turns: turns) else {
+            return (.missing, nil)
+        }
         let isTimed = timing.source == .file ? !session.laps.isEmpty : session.crossedItsLine
         let keepsWholeLaps = entry.completeLapCount == 0 || session.laps.contains(where: \.isComplete)
-        guard isTimed, keepsWholeLaps else { return .unreadable }
+        guard isTimed, keepsWholeLaps else { return (.unreadable, session) }
         entry.readLaps(of: session)
         entry.lapTiming = timing
-        return .read
+        return (.read, session)
     }
 
     /// Files the entry under `configuration` of its circuit, on the entry alone, and times it by that one's line
     /// if the circuit's line is what times it (#983). `.nothingToDo` where it stays timed as it is: by its file
     /// or a line of its own, or because that configuration has no line. `.missing` and `.unreadable` as
-    /// `retime` has them; its laps then stay too, and what timed them is noted, so that they are found again.
+    /// `retime` has them; its laps then stay too, and what timed them is noted, so that they are found again. How many
+    /// first crossings it leaves out is the session's, whichever line it is.
     public static func file(
         _ entry: inout LogbookEntry, underConfiguration configuration: String?, through mappings: LogbookMappings,
         tracks: TrackLibrary?
@@ -202,11 +226,12 @@ extension LogbookReferences {
         }
         entry.configuration = configuration
         guard !isUnread else { return .missing }
-        guard let tracks, entry.lapTiming?.source == .circuit,
+        guard let tracks, entry.lapTiming?.source == .circuit, let noted = entry.lapTiming?.line,
             let line = definition(for: entry, in: tracks)?.startFinish
         else { return .nothingToDo }
         let timing = SessionTiming.circuit(
-            line, configuration: configuration, sectors: circuitSectors(for: entry, in: tracks))
+            line.leavingOut(noted.ignoreFirstCrossings), configuration: configuration,
+            sectors: circuitSectors(for: entry, in: tracks))
         return retime(&entry, by: timing, through: mappings, tracks: tracks)
     }
 

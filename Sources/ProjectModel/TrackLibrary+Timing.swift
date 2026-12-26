@@ -1,4 +1,5 @@
 import Foundation
+import TelemetryKit
 
 /// A circuit's start/finish line and sectors, set from the Logbook and put back (#934). They are changed by
 /// themselves, so that the turns, the edges and the plan kept for the circuit stay as they are.
@@ -36,6 +37,28 @@ extension TrackLibrary {
         definition.startFinish = earlier?.startFinish
         definition.sectors = earlier?.sectors ?? SectorSpec()
         try putBack(definition, id: id, existed: earlier != nil)
+    }
+
+    /// Pins `turns` to their bends in place of a list by position, for a line that would have them counted another
+    /// way (`TurnPins`): on the definition filed under `id`, or on `fresh()`. Turns named since are the driver's, and
+    /// stay. `restoreTurns(of:id:)` undoes it.
+    public func pinTurns(_ turns: [TurnName], id: String, fresh: () -> TrackDefinition? = { nil }) throws {
+        guard var definition = definition(id: id) ?? fresh(), definition.turnNames.isEmpty else { return }
+        (definition.turnNames, definition.cornerLabels) = (turns, [])
+        try keepWhole(definition)
+    }
+
+    /// Makes `change` to the definitions filed under `ids`, or, where it throws half-way, none of it.
+    public func whole(_ ids: [String], _ change: () throws -> Void) throws {
+        let before = ids.map { ($0, definition(id: $0)) }
+        do {
+            try change()
+        } catch {
+            for (id, definition) in before where self.definition(id: id) != definition {
+                if let definition { try? keepWhole(definition) } else { try? remove(id: id) }
+            }
+            throw error
+        }
     }
 
     /// Writes the definition filed under `id`, part of which has been put back to what it was. One that did

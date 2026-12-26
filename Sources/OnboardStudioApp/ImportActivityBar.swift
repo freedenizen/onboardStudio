@@ -45,11 +45,12 @@ struct ImportActivityBar: View {
 }
 
 /// What the Logbook is doing on its own, at the foot of its list: sessions read again for a mapping
-/// that changed (#932), and files being added.
+/// that changed (#932) or for a circuit's start/finish line (#934), and files being added.
 struct LogbookActivityBars: View {
     var body: some View {
         VStack(spacing: 0) {
             MappingReadingBar()
+            CircuitTimingBar()
             ImportActivityBar()
         }
     }

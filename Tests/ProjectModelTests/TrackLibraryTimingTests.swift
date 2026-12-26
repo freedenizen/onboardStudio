@@ -164,4 +164,48 @@ struct TrackLibraryTimingTests {
         #expect(library.definition(id: key)?.startFinish == Self.moved)
         #expect(library.definition(id: "Q1")?.startFinish == Self.shipped.startFinish)
     }
+    /// Pinned in place of a list by position; the driver's own names stay, and so does everything else.
+    @Test func turnsArePinnedOnlyWhereNoneAreNamed() throws {
+        let folders = try Folders()
+        let library = folders.library
+        let pins = [TurnName(label: "3", latitude: 47, longitude: 11)]
+        try library.pinTurns(pins, id: "Q1")
+        #expect(library.definition(id: "Q1") == nil, "nothing to pin them on")
+        try library.pinTurns(pins, id: "Q1") { Self.fresh }
+        #expect(library.definition(id: "Q1")?.turnNames == pins)
+        try library.restoreTurns(of: nil, id: "Q1")
+        #expect(library.definition(id: "Q1") == nil)
+        var listed = Self.fresh
+        (listed.startFinish, listed.cornerLabels) = (Self.moved, ["Hairpin"])
+        try library.save(listed)
+        try library.pinTurns(pins, id: "Q1")
+        let pinned = try #require(library.definition(id: "Q1"))
+        #expect(pinned.turnNames == pins && pinned.cornerLabels.isEmpty && pinned.startFinish == Self.moved)
+        try library.pinTurns([], id: "Q1")
+        try library.pinTurns([TurnName(label: "4", latitude: 47, longitude: 11)], id: "Q1")
+        #expect(library.definition(id: "Q1")?.turnNames == pins)
+    }
+
+    /// A change of several definitions of which the last cannot be written leaves the first as it was.
+    @Test func aChangeOfSeveralIsWholeOrNotAtAll() throws {
+        let folders = try Folders()
+        let library = folders.library
+        try library.save(Self.shipped)
+        let club = CircuitKey.make("Q1", configuration: "Club Course")
+        let before = library.definition(id: "Q1")
+        #expect(throws: CocoaError.self) {
+            try library.whole(["Q1", club]) {
+                try library.setTiming(line: Self.moved, id: "Q1")
+                try library.setTiming(line: Self.moved, id: club) {
+                    TrackDefinition(
+                        circuitID: "Q1", configuration: "Club Course", name: "Test", latitude: 47, longitude: 11)
+                }
+                throw CocoaError(.fileWriteUnknown)
+            }
+        }
+        #expect(library.definition(id: "Q1")?.startFinish == before?.startFinish)
+        #expect(library.definition(id: club) == nil)
+        try library.whole(["Q1"]) { try library.setTiming(line: Self.moved, id: "Q1") }
+        #expect(library.definition(id: "Q1")?.startFinish == Self.moved)
+    }
 }

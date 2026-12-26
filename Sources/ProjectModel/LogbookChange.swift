@@ -122,7 +122,8 @@ extension Logbook {
     ///
     /// An attribute mapping is the exception: a row is written only where the change is what last wrote
     /// it. Mappings have an Undo of their own (`LogbookMappingUndo`), so one made since may still be there
-    /// when an edit from before it is taken back (#932). So is what was only noted of the same laps since.
+    /// when an edit from before it is taken back (#932). So is what was only noted of the same laps since, and the
+    /// laps a session was given since while its circuit's sessions were timed again (#934).
     ///
     /// Returns the change with the garage as it was found and left: what the step that takes this one back
     /// is made of.
@@ -140,6 +141,17 @@ extension Logbook {
                         entry.isTimed(as: .init(now))
                     {
                         entry.lapTiming = now.lapTiming
+                    }
+                    // Its circuit's line was tried since, and gave it no laps: it did, whatever is undone.
+                    if pair.before?.circuitLineTried == entry.circuitLineTried {
+                        entry.circuitLineTried = now.circuitLineTried
+                    }
+                    // Timed another way since by its circuit's line, in a step of its own that is still there
+                    // (#934): this edit was not of its laps, so those it has now stay.
+                    if let before = pair.before, before.isTimed(as: .init(entry)), before.lapMarks == entry.lapMarks,
+                        !now.isTimed(as: .init(before))
+                    {
+                        entry = entry.keepingReading(of: now)
                     }
                 }
                 try save(entry, keepingModified: true)

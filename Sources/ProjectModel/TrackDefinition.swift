@@ -223,7 +223,8 @@ public struct TrackLibrary: Sendable {
     /// Whether a definition filed under `id` ships with the app, whether or not the driver has one.
     public func shipsDefinition(id: String) -> Bool { builtInDefinition(id: id) != nil }
 
-    func builtInDefinition(id: String) -> TrackDefinition? {
+    /// The definition filed under `id` as it ships with the app, whatever the driver has.
+    public func builtInDefinition(id: String) -> TrackDefinition? {
         guard let builtIn else { return nil }
         return try? Self.read(
             from: builtIn.appending(path: "\(TrackDefinition.slug(id)).\(Self.fileExtension)"))

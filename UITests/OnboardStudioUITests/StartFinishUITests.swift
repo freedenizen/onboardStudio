@@ -1,7 +1,7 @@
 import XCTest
 
 // ci-shard: 4
-/// J94: place a start/finish line for a session in the Logbook (#934). The line is put where the dot is, moved
+/// J94: place a start/finish line from a session in the Logbook (#934). The line is put where the dot is, moved
 /// with the arrow keys and the pointer, each a step of Undo in the sheet, which says what the laps would be; Done
 /// times the session by it, and one step of the Logbook's Undo has its file's laps back.
 final class StartFinishUITests: OnboardStudioUITestCase {
@@ -18,37 +18,24 @@ final class StartFinishUITests: OnboardStudioUITestCase {
     private var timing: XCUIElement { app.staticTexts["logbook.detail.timing"] }
     private var done: XCUIElement { app.buttons["startFinish.done"] }
 
+    /// What times the session after the first line at Thunderhill: the app ships none there, so it is the circuit's.
+    private let byCircuit = "The circuit's line (Thunderhill Raceway Park)"
+    private let noLine = "The circuit has no line yet. The first one placed is the circuit's."
     private let unchanged = "This session's laps stay as they are: "
 
     /// The Logbook at its default size, with the session that has its circuit and its file's laps chosen.
     @MainActor
     private func showTheSession() {
-        launch(logbook: true)
-        let window = app.windows["Logbook"]
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "No Logbook at launch")
-        let size = window.frame.size
-        addTeardownBlock { @MainActor in self.resize(self.app.windows["Logbook"], to: size) }
+        launch(logbook: true, extraArguments: Self.atFirstLogbookSize)
+        expectLogbookAtFirstSize()
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()
-        resize(window, to: CGSize(width: 1000, height: 620))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No sessions")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         XCTAssertTrue(timing.waitForExistence(timeout: Self.timeout), "The detail does not say what timed the laps")
         expect(timing, toRead: "The file's laps")
-    }
-
-    /// Drags the window's lower right corner until it is `size`.
-    @MainActor
-    private func resize(_ window: XCUIElement, to size: CGSize) {
-        guard window.exists, window.frame.size != size else { return }
-        let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(
-            CGVector(dx: -2, dy: -2))
-        corner.click(
-            forDuration: 0.3,
-            thenDragTo: corner.withOffset(
-                CGVector(dx: size.width - window.frame.width, dy: size.height - window.frame.height)))
     }
 
     @MainActor
@@ -110,6 +97,8 @@ final class StartFinishUITests: OnboardStudioUITestCase {
 
     @MainActor
     private func pressDone() {
+        let counted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: done)
+        XCTAssertEqual(XCTWaiter.wait(for: [counted], timeout: Self.timeout), .completed, "Done cannot be pressed")
         done.click()
         XCTAssertTrue(outcome.waitForNonExistence(timeout: Self.timeout * 2), "Done left the sheet up")
     }
@@ -158,12 +147,19 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         app.typeKey("a", modifierFlags: .command)
         latitude.typeText(typed)
         pressDone()
-        expect(timing, toRead: "A line of its own")
+        expect(timing, toRead: byCircuit)
         openTheSheet()
         XCTAssertTrue(
             line.label.hasPrefix("Start/finish line, \(typed), "), "Done kept another line than \(typed): \(line.label)"
         )
-        app.buttons["startFinish.cancel"].click()
+
+        // The circuit has a line now, so that one placed over the file's laps is the session's own.
+        app.sheets.radioButtons["The File's Laps"].click()
+        XCTAssertTrue(line.waitForNonExistence(timeout: Self.timeout), "The file's laps have a line on the map")
+        _ = placeALine()
+        XCTAssertFalse(app.staticTexts["startFinish.others"].exists, "The session's own line is said to time others")
+        pressDone()
+        expect(timing, toRead: "A line of its own")
     }
 
     /// The Analysis window open on the session lists the laps it has now, and those it had after Undo.
@@ -200,9 +196,14 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         showTheSession()
         let fileLaps = lapTimes()
         XCTAssertTrue(areAllRead(fileLaps), "The lap table does not have its times: \(fileLaps)")
+        let frame = app.windows["Logbook"].frame
         openTheSheet()
         expect(outcome, toContain: unchanged)
         XCTAssertFalse(line.exists, "The file's laps have a line on the map")
+        let placing = app.staticTexts["startFinish.placing"]
+        XCTAssertTrue(
+            placing.waitForExistence(timeout: Self.timeout), "The sheet does not say whose the first line will be")
+        XCTAssertEqual(text(of: placing), noLine)
         XCTAssertTrue(
             done.isHittable && done.frame.maxY <= app.windows["Logbook"].frame.maxY,
             "Done is off the bottom of a 620-point Logbook: \(done.frame) in \(app.windows["Logbook"].frame)")
@@ -236,7 +237,8 @@ final class StartFinishUITests: OnboardStudioUITestCase {
 
         // Done reads the file by it; what it says is on the session, and its laps are in the table.
         pressDone()
-        expect(timing, toRead: "A line of its own")
+        expect(timing, toRead: byCircuit)
+        expectTheSummaryToLeaveTheLogbook(at: frame)
         expectLapTimes(fileLaps, areThere: false, "The lap table has the file's laps")
         openTheSheet()
         expect(outcome, toContain: unchanged)

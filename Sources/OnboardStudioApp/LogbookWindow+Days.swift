@@ -51,13 +51,15 @@ extension LogbookWindow {
     }
 
     /// Above the table when some of its sessions were read before a correction to their laps
-    /// (#498): what they are, and a button that reads their files again.
+    /// (#498): what they are, and a button that reads their files again; and when some are behind their
+    /// circuit's line or sectors (#934).
     @ViewBuilder var lapReadingOffer: some View {
         let stale = shown.filter(\.needsLapReading)
         if !stale.isEmpty {
             LapReadingOffer(entries: stale) { model.reload() }
             Divider()
         }
+        CircuitTimingOffer(entries: shown)
     }
 
     /// The days were read again: the chosen day is still the chosen day when its circuit, and so
@@ -71,6 +73,9 @@ extension LogbookWindow {
         case .trends(let circuit, let title):
             scope = .circuit(id: circuit, title: title)
             view = .trends
+        case .sessions(let circuit, let title):
+            scope = .circuit(id: circuit, title: title)
+            view = .sessions
         case .season:
             view = .season
         }
