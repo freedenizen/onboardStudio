@@ -495,10 +495,10 @@ Whose a first line is, placed while the file's laps or nothing time the session,
 its own nor the usual layout's that it goes by, else the session's. A line that gives no whole lap where the session had some is refused, in the sheet and by `retime`.
 
 **Opening the sheet changes nothing.** It opens on the line that timed the session, also where the circuit's, or
-its configuration's, is another by now (`StartFinishEditor.otherLine`): taking that one is a choice. Moving the one on the map moves the circuit's from where
-it is now, so the sheet says before that how far away that is (`otherLineWords`). The circuit's card opens the sheet on
-a session the circuit's line times, else on one nothing times, with the circuit's line chosen for that one alone
-(`CircuitTimingSession`).
+its configuration's, is another by now (`StartFinishEditor.otherLine`): taking that one is a choice. Moving the one on
+the map moves the circuit's from where it is now, so the sheet says before that how far away that is
+(`whereLineIsNow`). The circuit's card opens the sheet on a session the circuit's line times, else on one nothing
+times, with the circuit's line chosen for that one alone (`CircuitTimingSession`).
 
 **Moving the circuit's line** is `CircuitRetimer` (MediaKit): the session of the sheet is timed first, and if that
 fails nothing is changed; then the line is written (`TrackLibrary.setTiming`), and the other sessions are read one at a

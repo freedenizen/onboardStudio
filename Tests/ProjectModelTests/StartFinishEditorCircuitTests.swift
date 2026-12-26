@@ -168,25 +168,33 @@ struct StartFinishEditorCircuitTests {
         let now = LapLineSpec(latitude: 50 + 30 / 110_540, longitude: 6, headingDegrees: 90)
         let editor = editor(.circuit(Self.circuits), line: now)
         #expect(editor.circuitMove == nil)
-        #expect(
-            editor.otherLineWords
-                == "It has moved since it timed this session. It is now 30 m north of the one on the map. Moving the "
-                + "one on the map puts the circuit's here, for every session timed by it.")
+        let words = "The circuit's line is now 30 m north of this one, and moving this one brings it here."
+        #expect(editor.whereLineIsNow == words)
         editor.takeLineNow(true)
-        #expect(editor.otherLineWords == "It has moved since it timed this session." && editor.circuitMove == nil)
+        #expect(editor.whereLineIsNow == nil && editor.circuitMove == nil)
         editor.takeLineNow(false)
+        #expect(editor.whereLineIsNow == words)
         // Moved, the foot of the sheet says how many sessions it is moved for.
         editor.nudge(east: 0, north: -10)
-        #expect(editor.otherLineWords == nil && editor.circuitMove != nil)
-        // From a session of a configuration it is that one's line, whichever it went by.
-        let short = self.editor(.circuit(Self.circuits), line: now, configuration: "Short")
+        #expect(editor.whereLineIsNow == nil && editor.circuitMove != nil)
+        // Nothing of it where the line is the circuit's of now, or not the circuit's.
+        #expect(self.editor(.circuit(Self.circuits)).whereLineIsNow == nil)
+        #expect(self.editor(.own(Self.circuits), line: now).whereLineIsNow == nil)
+    }
+
+    /// From a session of a configuration it is that one's line that is moved, whichever it goes by.
+    @Test func behindInAConfigurationItSaysWhoseLineMoves() {
+        let now = LapLineSpec(latitude: 50 + 30 / 110_540, longitude: 6, headingDegrees: 90)
+        let borrowed = editor(.circuit(Self.circuits), line: now, configuration: "Short")
         #expect(
-            short.otherLineWords?.hasSuffix(
-                "Moving the one on the map gives Short a line here, for every session of Short timed by the circuit's "
-                    + "line.") == true)
-        // Nothing of it where the line is the circuit's of now.
-        #expect(self.editor(.circuit(Self.circuits)).otherLineWords == nil)
-        #expect(self.editor(.own(Self.circuits), line: now).otherLineWords == nil)
+            borrowed.whereLineIsNow
+                == "The usual layout's line is now 30 m north of this one. Moving this one gives Short a line here.")
+        borrowed.nudge(east: 0, north: -10)
+        #expect(borrowed.givesConfigurationItsLine)
+        let its = editor(
+            .circuit(Self.circuits, configuration: "Short"), line: now, whose: "Short", configuration: "Short")
+        #expect(
+            its.whereLineIsNow == "Short's line is now 30 m north of this one, and moving this one brings it here.")
     }
 
     @Test func whereAnotherLineIsIsSaidByTheCompass() {
@@ -196,11 +204,11 @@ struct StartFinishEditorCircuitTests {
                 headingDegrees: heading)
             return line.words(from: Self.circuits)
         }
-        #expect(words(east: 30, north: 30) == "42 m north-east of the one on the map")
-        #expect(words(east: -20, north: 0) == "20 m west of the one on the map")
-        #expect(words(east: -3, north: 20) == "20 m north of the one on the map")
-        #expect(words(east: 5, north: -5) == "7 m south-east of the one on the map")
-        #expect(words(east: 0, north: 0.2, heading: 40) == "in the same place, with another heading or width")
+        #expect(words(east: 30, north: 30) == "42 m north-east of this one")
+        #expect(words(east: -20, north: 0) == "20 m west of this one")
+        #expect(words(east: -3, north: 20) == "20 m north of this one")
+        #expect(words(east: 5, north: -5) == "7 m south-east of this one")
+        #expect(words(east: 0, north: 0.2, heading: 40) == "where this one is, with another heading or width")
     }
 
     // MARK: - Opened from the circuit's card

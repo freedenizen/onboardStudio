@@ -127,15 +127,16 @@ public final class StartFinishEditor {
     /// then only the one.
     public var offersLineNow: Bool { otherLine != nil && state.choice == .circuit && state.moved == nil }
 
-    /// Said while the line on the map is the one that timed the session and the circuit has another by now: where that
-    /// is, and that moving the one on the map moves the circuit's, or its configuration's, from there to here.
-    public var otherLineWords: String? {
-        guard offersLineNow, let otherLine else { return nil }
-        guard !state.takesLineNow, let lineNow, let line else { return otherLine.words }
-        let moving =
-            configuration.map { "gives \($0) a line here, for every session of \($0) timed by the circuit's line." }
-            ?? "puts the circuit's here, for every session timed by it."
-        return "\(otherLine.words) It is now \(lineNow.words(from: line)). Moving the one on the map \(moving)"
+    /// Said at the foot of the sheet while the line on the map is the one that timed the session and the circuit has
+    /// another by now: where that is, and that moving the one on the map moves the circuit's from there to here, or
+    /// gives the session's configuration one where it goes by the usual layout's.
+    public var whereLineIsNow: String? {
+        guard offersLineNow, !state.takesLineNow, let lineNow, let line else { return nil }
+        let place = lineNow.words(from: line)
+        if let configuration, circuitConfiguration == nil {
+            return "The usual layout's line is now \(place). Moving this one gives \(configuration) a line here."
+        }
+        return "\(configuration ?? "The circuit")'s line is now \(place), and moving this one brings it here."
     }
 
     /// Where Done puts the circuit's line, for every session there that is timed by it; `nil` when it leaves it
@@ -374,14 +375,14 @@ extension SessionTiming {
 }
 
 extension LapLineSpec {
-    /// Where it is, seen from `other`: "42 m north-east of the one on the map".
+    /// Where it is, seen from `other`: "42 m north-east of this one".
     func words(from other: LapLineSpec) -> String {
         let north = (latitude - other.latitude) * 110_540
         let east = (longitude - other.longitude) * 111_320 * cos(other.latitude * .pi / 180)
         let meters = (north * north + east * east).squareRoot()
-        guard meters >= 1 else { return "in the same place, with another heading or width" }
+        guard meters >= 1 else { return "where this one is, with another heading or width" }
         let ways = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"]
         let turn = (atan2(east, north) * 180 / .pi + 360).truncatingRemainder(dividingBy: 360)
-        return "\(Int(meters.rounded())) m \(ways[Int((turn / 45).rounded()) % 8]) of the one on the map"
+        return "\(Int(meters.rounded())) m \(ways[Int((turn / 45).rounded()) % 8]) of this one"
     }
 }

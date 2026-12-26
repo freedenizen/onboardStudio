@@ -106,7 +106,8 @@ final class CircuitTimingUITests: OnboardStudioUITestCase {
 
         // From the card: the circuit's line is chosen, with no other choice to make.
         showTheCard()
-        app.buttons["circuit.card.startFinish"].click()
+        // A button drawn as a link is a link in the tree.
+        app.links["circuit.card.startFinish"].click()
         XCTAssertTrue(outcome.waitForExistence(timeout: Self.timeout * 2), "The sheet did not read the session")
         expect(outcome, toContain: "Click the track to place a start/finish line.")
         placeALine(at: 0.1)

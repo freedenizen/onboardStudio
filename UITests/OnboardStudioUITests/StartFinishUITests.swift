@@ -215,10 +215,10 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         openTheSheet()
         expect(outcome, toContain: unchanged)
         XCTAssertFalse(line.exists, "The file's laps have a line on the map")
-        let words = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", noLine, noLine)
+        let placing = app.staticTexts["startFinish.placing"]
         XCTAssertTrue(
-            app.sheets.descendants(matching: .any).matching(words).firstMatch.waitForExistence(timeout: Self.timeout),
-            "The sheet does not say whose the first line will be")
+            placing.waitForExistence(timeout: Self.timeout), "The sheet does not say whose the first line will be")
+        XCTAssertEqual(text(of: placing), noLine)
         XCTAssertTrue(
             done.isHittable && done.frame.maxY <= app.windows["Logbook"].frame.maxY,
             "Done is off the bottom of a 620-point Logbook: \(done.frame) in \(app.windows["Logbook"].frame)")

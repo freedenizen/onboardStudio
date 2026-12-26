@@ -9,8 +9,12 @@ extension StartFinishSheet {
     /// A line can be kept for the circuit: one the app knows, as for a plan.
     var knowsCircuit: Bool { entry.circuitID.map(LogbookModel.canPlan) ?? false }
 
-    /// Beneath the choice: the session's own line for the circuit, and what moving the circuit's comes with.
+    /// Beneath the choice: whose a line placed now is, the session's own line for the circuit, and what moving the
+    /// circuit's comes with.
     @ViewBuilder func circuitRows(_ editor: StartFinishEditor) -> some View {
+        if let words = editor.wordsBeforePlacing {
+            note(words).accessibilityIdentifier("startFinish.placing")
+        }
         if editor.canUseOwnForCircuit {
             Button("Use This Line for the Circuit") { editor.useOwnForCircuit() }
                 .help("Has the circuit's line be where this one is, for every session timed by it")

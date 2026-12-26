@@ -82,6 +82,9 @@ struct StartFinishSheet: View {
                         if let problem { Text(problem).accessibilityIdentifier("startFinish.problem") }
                         Text(outcome).accessibilityIdentifier("startFinish.outcome")
                         if let others { Text(others).accessibilityIdentifier("startFinish.others") }
+                        if let behind = editor?.whereLineIsNow {
+                            Text(behind).accessibilityIdentifier("startFinish.whereLineIsNow")
+                        }
                     }
                     .font(.callout)
                     .fixedSize(horizontal: false, vertical: true)
@@ -194,11 +197,11 @@ struct StartFinishSheet: View {
                     }
                 } label: {
                     Text("Laps timed by")
-                    if let missing = missing(editor) { Text(missing) }
+                    if !editor.hasFileLaps { Text("The file has no laps of its own.") }
                 }
                 .pickerStyle(.radioGroup)
                 .accessibilityIdentifier("startFinish.choice")
-                if let words = editor.otherLineWords { otherLine(words, editor) }
+                if let other = editor.otherLine, editor.offersLineNow { otherLine(other, editor) }
                 circuitRows(editor)
                 Button("Suggest from the Data") { suggest(editor) }
                     .disabled(isSuggesting)
@@ -230,10 +233,10 @@ struct StartFinishSheet: View {
     }
 
     /// The session is timed by the line the circuit had then: said, and the one it has now offered.
-    private func otherLine(_ words: String, _ editor: StartFinishEditor) -> some View {
+    private func otherLine(_ other: StartFinishEditor.OtherLine, _ editor: StartFinishEditor) -> some View {
         Toggle(isOn: Binding(get: { editor.takesLineNow }, set: { editor.takeLineNow($0) })) {
             Text("Use the circuit's line as it is now")
-            Text(words)
+            Text(other.words)
         }
         .accessibilityIdentifier("startFinish.lineNow")
     }
@@ -242,14 +245,6 @@ struct StartFinishSheet: View {
         entry.circuitID == nil
             ? "The app does not know this circuit, so it keeps no sectors for it"
             : "A session's laps are split the way the circuit has its sectors when they are timed"
-    }
-
-    /// Why a choice is not there.
-    private func missing(_ editor: StartFinishEditor) -> String? {
-        var words: [String] = []
-        if !editor.hasFileLaps { words.append("The file has no laps of its own.") }
-        if let placing = editor.wordsBeforePlacing { words.append(placing) }
-        return words.isEmpty ? nil : words.joined(separator: " ")
     }
 
     private func choice(of editor: StartFinishEditor) -> Binding<SessionTiming.Source?> {
