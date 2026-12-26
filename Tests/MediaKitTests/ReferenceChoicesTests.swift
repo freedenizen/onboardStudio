@@ -90,6 +90,9 @@ struct ReferenceChoicesTests {
         #expect(filed.map(\.reference) == [stored] && filed[0].title.hasSuffix(", lap 3 · Miata"))
         let gone = LogbookReferences.choices(among: [], for: own, stored: stored, entries: [], inVideo: false)
         #expect(gone == [.init(reference: stored, title: "A session no longer in the Logbook")])
+        // Not read yet, as in a video opened on its own: it may well be there.
+        let unread = LogbookReferences.choices(among: [], for: nil, stored: stored, entries: nil, inVideo: true)
+        #expect(unread == [.init(reference: stored, title: "A session in the Logbook")])
         #expect(
             LogbookReferences.choices(among: [], for: own, stored: .sessionBest, entries: [], inVideo: true).isEmpty)
     }

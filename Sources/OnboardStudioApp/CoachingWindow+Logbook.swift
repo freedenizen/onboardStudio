@@ -5,6 +5,13 @@ import TelemetryKit
 
 // Kept out of `CoachingContent`'s body, which SwiftLint holds to 250 lines.
 extension CoachingContent {
+    /// Reads what the window needs. A video opened on its own has not read the Logbook, whose sessions are offered
+    /// here.
+    func load() async {
+        LogbookModel.shared.loadIfNeeded()
+        await source.load()
+    }
+
     // MARK: - Choosing
 
     func setLap(_ number: Int, selection: CoachingSelection) {
@@ -29,9 +36,10 @@ extension CoachingContent {
     /// then every one by date and car, and the one chosen whatever it is. Nothing when there is none.
     @ViewBuilder
     func logbookChoices(selection: CoachingSelection) -> some View {
-        let entries = LogbookModel.shared.entries
+        // Read as the window opens (`load`), which may be after this is first asked for.
+        let entries = LogbookModel.shared.hasLoaded ? LogbookModel.shared.entries : nil
         // The session being coached, when the logbook has it: what the others are to it (#661).
-        let own = source.ownContentHash.flatMap { hash in entries.first { $0.file.contentHash == hash } }
+        let own = source.ownContentHash.flatMap { hash in entries?.first { $0.file.contentHash == hash } }
         let choices = LogbookReferences.choices(
             among: logbookCandidates(for: selection), for: own, stored: selection.reference, entries: entries,
             inVideo: source.editor != nil)

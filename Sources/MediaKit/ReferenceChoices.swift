@@ -14,10 +14,11 @@ extension LogbookReferences {
     /// `stored`, the reference in force, always has a row. It may be none of those (#934): a session's best where
     /// its lap was chosen by a number that a new timing took away, or in a video a lap by its number where the
     /// session's laps are now a line's. It then has one of its own that says what it is, and nothing is written
-    /// for it. `entries` is the whole Logbook, as a session filed at another circuit since is no candidate.
+    /// for it. `entries` is the whole Logbook, as a session filed at another circuit since is no candidate; `nil`
+    /// while it has not been read, when nothing can be said of a session that is not in it.
     public static func choices(
         among candidates: [LogbookEntry], for own: LogbookEntry?, stored: CoachingSettings.Reference,
-        entries: [LogbookEntry], inVideo: Bool
+        entries: [LogbookEntry]?, inVideo: Bool
     ) -> [Choice] {
         // `named` is the lap to say it by, where that is not "best lap".
         func choice(_ entry: LogbookEntry, lap: Int?, named: Int?, standing: String? = nil) -> Choice {
@@ -47,8 +48,9 @@ extension LogbookReferences {
         guard case .logbook(let id, let lap) = stored, !rows.contains(where: { $0.reference == stored }) else {
             return rows
         }
-        guard let entry = entries.first(where: { $0.id == id }) else {
-            return rows + [Choice(reference: stored, title: "A session no longer in the Logbook")]
+        guard let entry = entries?.first(where: { $0.id == id }) else {
+            let title = entries == nil ? "A session in the Logbook" : "A session no longer in the Logbook"
+            return rows + [Choice(reference: stored, title: title)]
         }
         // Beside the session's other row.
         let place = rows.lastIndex { if case .logbook(id, _) = $0.reference { true } else { false } }

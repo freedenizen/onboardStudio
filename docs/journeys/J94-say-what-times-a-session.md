@@ -10,8 +10,8 @@ to another configuration kept the laps of the line it had left.*
    choose **Suggest from the Data**. The line is now this session's own. The circuit's, and the other sessions there,
    stay as they are.
 4. Drag the line to move it and an end to turn it, or use the arrow keys. The foot of the sheet says which laps the
-   session has, and then what it would have: *This session: 17 → 18 laps, best 1:59.00 → 1:58.40.* Where the car does not come round to the line it
-   says so, and **Done** cannot be pressed.
+   session has, and then what it would have: *This session: 17 → 18 laps, best 1:59.00 → 1:58.40.* Where the car does
+   not come round to the line it says so, and **Done** cannot be pressed.
 5. **Edit ▸ Undo** takes back one change at a time while the sheet is open. **Cancel**, or Escape, leaves the session as
    it was.
 6. **Done** takes a number still being typed under **Position**, and reads the file with the line. The lap table, the

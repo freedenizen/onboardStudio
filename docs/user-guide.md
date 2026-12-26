@@ -1355,10 +1355,10 @@ metre, or ten with Shift. **+** and **−** on the map, or a pinch, show it clos
 is the way the car goes.
 
 The foot of the sheet says which laps the session has and, as the line moves, what would become of
-them: *17 → 18 laps, best 1:59.00 → 1:58.40*. **Done** reads the file again with it. The lap table, the best, optimal and rolling
-laps, the sectors and the corners are then all of the new laps, and so are the Coaching, Analysis and
-Replay windows. A line that gives no whole lap cannot be kept. **Edit ▸ Undo** takes back each change
-while the sheet is open, and the whole of it once you have pressed Done.
+them: *17 → 18 laps, best 1:59.00 → 1:58.40*. **Done** reads the file again with it. The lap table, the
+best, optimal and rolling laps, the sectors and the corners are then all of the new laps, and so are the
+Coaching, Analysis and Replay windows. A line that gives no whole lap cannot be kept. **Edit ▸ Undo**
+takes back each change while the sheet is open, and the whole of it once you have pressed Done.
 
 The laps you left out stay left out where the new laps cover the same moment, and the Coaching window
 starts again from the session's best lap, because lap 7 is now another lap. So does another session

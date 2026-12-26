@@ -80,15 +80,23 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         }
     }
 
-    /// Waits for the lap table to have `times`, or others.
+    /// Whether each of `times` is one: a table that is gone, or has fewer rows or blank ones, has other times too.
+    private func areAllRead(_ times: [String]) -> Bool { times.allSatisfy { $0.contains(":") } }
+
+    /// Waits for the lap table to have `times`, or others, a time in every row either way.
     @MainActor
     private func expectLapTimes(
         _ times: [String], areThere: Bool = true, _ message: String, file: StaticString = #filePath,
         line number: UInt = #line
     ) {
         let deadline = Date().addingTimeInterval(Self.timeout)
-        while (lapTimes() == times) != areThere, Date() < deadline { usleep(200_000) }
-        XCTAssertEqual(lapTimes() == times, areThere, "\(message): \(lapTimes())", file: file, line: number)
+        var shown = lapTimes()
+        while (shown == times) != areThere || !areAllRead(shown), Date() < deadline {
+            usleep(200_000)
+            shown = lapTimes()
+        }
+        XCTAssertEqual(shown == times, areThere, "\(message): \(shown)", file: file, line: number)
+        XCTAssertTrue(areAllRead(shown), "The lap table does not have its times: \(shown)", file: file, line: number)
     }
 
     /// Has the dot halfway round the best lap and the line there; its label then.
@@ -175,7 +183,7 @@ final class StartFinishUITests: OnboardStudioUITestCase {
     func testALinePlacedForOneSessionTimesItUntilUndone() throws {
         showTheSession()
         let fileLaps = lapTimes()
-        XCTAssertFalse(fileLaps.contains(""), "The lap table's times cannot be read: \(fileLaps)")
+        XCTAssertTrue(areAllRead(fileLaps), "The lap table does not have its times: \(fileLaps)")
         openTheSheet()
         expect(outcome, toContain: unchanged)
         XCTAssertFalse(line.exists, "The file's laps have a line on the map")
