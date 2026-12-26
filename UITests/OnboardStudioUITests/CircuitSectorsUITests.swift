@@ -1,6 +1,6 @@
 import XCTest
 
-// ci-shard: 4
+// ci-shard: 3
 /// J96: divide a circuit's laps by gates of the driver's own (#934), from a session its file times. The session keeps
 /// its laps, and the change is one step of Undo.
 final class CircuitSectorsUITests: CircuitTimingTestCase {
