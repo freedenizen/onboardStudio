@@ -62,7 +62,7 @@ struct StartFinishEditorTests {
         let moved = editor(timing, undo: undo)
         #expect(moved.choice == .circuit && moved.line == Self.elsewhere && !moved.hasChanged)
         #expect(moved.result == timing && moved.otherLine == .moved)
-        #expect(moved.otherLine?.words == "The circuit's line has moved since it timed this session.")
+        #expect(moved.otherLine?.words == "It has moved since it timed this session.")
         // Another choice and back is no choice of the line there is now.
         moved.choose(.file)
         moved.choose(.circuit)
@@ -87,7 +87,7 @@ struct StartFinishEditorTests {
         #expect(left.line == Self.elsewhere && !left.hasChanged && left.result == timing)
         #expect(left.otherLine == .ofConfiguration("Club"))
         #expect(
-            left.otherLine?.words == "Club has another start/finish line than the one that timed this session.")
+            left.otherLine?.words == "Club has another line than the one that timed this session.")
         left.takeLineNow(true)
         #expect(left.hasChanged && left.result?.configuration == "Club")
         let usual = editor(.circuit(Self.elsewhere, configuration: "Club"))

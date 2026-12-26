@@ -18,7 +18,7 @@ final class StartFinishUITests: OnboardStudioUITestCase {
     private var timing: XCUIElement { app.staticTexts["logbook.detail.timing"] }
     private var done: XCUIElement { app.buttons["startFinish.done"] }
 
-    private let unchanged = "This session's laps stay as they are."
+    private let unchanged = "This session's laps stay as they are: "
 
     /// The Logbook at its default size, with the session that has its circuit and its file's laps chosen.
     @MainActor
@@ -75,7 +75,8 @@ final class StartFinishUITests: OnboardStudioUITestCase {
     private func lapTimes() -> [String] {
         (1...3).map { number in
             let time = app.descendants(matching: .any)["logbook.lap.\(number).time"]
-            return time.waitForExistence(timeout: Self.timeout) ? time.label : "no lap \(number)"
+            // "Lap 1 0:41.20": the cell's words are its value, and it has no label.
+            return time.waitForExistence(timeout: Self.timeout) ? time.value as? String ?? "" : "no lap \(number)"
         }
     }
 
@@ -112,7 +113,15 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         openTheSheet()
         let placed = placeALine()
         expect(outcome, toContain: "This session: ")
-        app.sheets.firstMatch.disclosureTriangles.firstMatch.click()
+        // The form scrolls for the numbers under Position alone: closed, it is there to be clicked.
+        let position = app.sheets.firstMatch.disclosureTriangles.firstMatch
+        XCTAssertTrue(position.waitForExistence(timeout: Self.timeout), "No Position")
+        let form = app.sheets.firstMatch.scrollViews.containing(.disclosureTriangle, identifier: nil).firstMatch
+        XCTAssertTrue(
+            form.exists && form.frame.contains(position.frame),
+            "Position is outside the form: \(position.frame) in \(form.frame)")
+        reveal(position)
+        position.click()
         let latitude = app.textFields["startFinish.latitude"]
         XCTAssertTrue(latitude.waitForExistence(timeout: Self.timeout), "No latitude to type")
         reveal(latitude)
@@ -166,12 +175,14 @@ final class StartFinishUITests: OnboardStudioUITestCase {
     func testALinePlacedForOneSessionTimesItUntilUndone() throws {
         showTheSession()
         let fileLaps = lapTimes()
+        XCTAssertFalse(fileLaps.contains(""), "The lap table's times cannot be read: \(fileLaps)")
         openTheSheet()
-        expect(outcome, toRead: unchanged)
+        expect(outcome, toContain: unchanged)
         XCTAssertFalse(line.exists, "The file's laps have a line on the map")
         XCTAssertTrue(
             done.isHittable && done.frame.maxY <= app.windows["Logbook"].frame.maxY,
             "Done is off the bottom of a 620-point Logbook: \(done.frame) in \(app.windows["Logbook"].frame)")
+        expect(outcome, toContain: "best 0:41.20")
 
         // Halfway round the best lap, where nothing timed it before.
         let placed = placeALine()
@@ -194,7 +205,7 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         expectLine(at: placed, "Undo did not put the dragged line back")
         menu("Edit", "Undo Place Start/Finish")
         XCTAssertTrue(line.waitForNonExistence(timeout: Self.timeout), "Undo Place Start/Finish left the line")
-        expect(outcome, toRead: unchanged)
+        expect(outcome, toContain: unchanged)
         menu("Edit", "Redo Place Start/Finish")
         expectLine(at: placed, "Redo did not place the line again")
         expect(outcome, toContain: "This session: ")
@@ -204,7 +215,7 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         expect(timing, toRead: "A line of its own")
         expectLapTimes(fileLaps, areThere: false, "The lap table has the file's laps")
         openTheSheet()
-        expect(outcome, toRead: unchanged)
+        expect(outcome, toContain: unchanged)
         expectLine(at: placed, "Reopened, the line is not where it was placed")
         app.buttons["startFinish.cancel"].click()
         XCTAssertTrue(outcome.waitForNonExistence(timeout: Self.timeout), "Cancel left the sheet up")

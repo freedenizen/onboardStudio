@@ -30,11 +30,11 @@ public final class StartFinishEditor {
 
         public var words: String {
             switch self {
-            case .moved: "The circuit's line has moved since it timed this session."
+            case .moved: "It has moved since it timed this session."
             case .ofConfiguration(let name?):
-                "\(name) has another start/finish line than the one that timed this session."
+                "\(name) has another line than the one that timed this session."
             case .ofConfiguration(nil):
-                "The usual layout has another start/finish line than the one that timed this session."
+                "The usual layout has another line than the one that timed this session."
             }
         }
     }

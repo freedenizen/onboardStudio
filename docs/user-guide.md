@@ -1354,8 +1354,8 @@ Drag the line to move it, or either end to turn it. With the map focused the arr
 metre, or ten with Shift. **+** and **−** on the map, or a pinch, show it closer. The arrow on the line
 is the way the car goes.
 
-As the line moves, the foot of the sheet says what would become of the session: *17 → 18 laps, best
-1:59.00 → 1:58.40*. **Done** reads the file again with it. The lap table, the best, optimal and rolling
+The foot of the sheet says which laps the session has and, as the line moves, what would become of
+them: *17 → 18 laps, best 1:59.00 → 1:58.40*. **Done** reads the file again with it. The lap table, the best, optimal and rolling
 laps, the sectors and the corners are then all of the new laps, and so are the Coaching, Analysis and
 Replay windows. A line that gives no whole lap cannot be kept. **Edit ▸ Undo** takes back each change
 while the sheet is open, and the whole of it once you have pressed Done.

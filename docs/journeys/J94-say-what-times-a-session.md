@@ -9,13 +9,14 @@ to another configuration kept the laps of the line it had left.*
 3. Click the track where the line should be; or move the dot with the slider and choose **Place Start/Finish Here**; or
    choose **Suggest from the Data**. The line is now this session's own. The circuit's, and the other sessions there,
    stay as they are.
-4. Drag the line to move it and an end to turn it, or use the arrow keys. The foot of the sheet says what the session
-   would have: *This session: 17 → 18 laps, best 1:59.00 → 1:58.40.* Where the car does not come round to the line it
+4. Drag the line to move it and an end to turn it, or use the arrow keys. The foot of the sheet says which laps the
+   session has, and then what it would have: *This session: 17 → 18 laps, best 1:59.00 → 1:58.40.* Where the car does not come round to the line it
    says so, and **Done** cannot be pressed.
 5. **Edit ▸ Undo** takes back one change at a time while the sheet is open. **Cancel**, or Escape, leaves the session as
    it was.
-6. **Done** takes a number still being typed under **Position**, and reads the file with the line. The lap table, the best lap, the sectors and the corners are of the new laps,
-   in the open Coaching, Analysis and Replay windows too. **Edit ▸ Undo Change Start/Finish** has the old ones back.
+6. **Done** takes a number still being typed under **Position**, and reads the file with the line. The lap table, the
+   best lap, the sectors and the corners are of the new laps, in the open Coaching, Analysis and Replay windows
+   too. **Edit ▸ Undo Change Start/Finish** has the old ones back.
 7. Choose **The Circuit's Line** or **The File's Laps** to have the session timed as it was, or as the others are.
    If the circuit's line has moved since it timed the session, the sheet says so and changes nothing by being opened:
    turn on **Use the circuit's line as it is now** to have the session timed by that.

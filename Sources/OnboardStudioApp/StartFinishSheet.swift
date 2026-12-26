@@ -46,8 +46,10 @@ struct StartFinishSheet: View {
 
     enum Phase { case reading, unreadable, noPosition, ready }
 
-    /// As much as lets the sheet fit a Logbook at its default 1000 × 620 under its toolbar, as Track Edges…'s.
-    static let contentHeight: CGFloat = 300
+    /// What the form needs with everything in it but the line's own numbers, so that it scrolls only for those:
+    /// 373 points where the circuit's line is another now. It leaves the sheet, with two lines on how to go about
+    /// it and two at its foot, within a Logbook at its default 1000 × 620 under its toolbar.
+    static let contentHeight: CGFloat = 376
 
     private var entry: LogbookEntry { request.entry }
 
@@ -66,9 +68,12 @@ struct StartFinishSheet: View {
             content
             HStack {
                 if phase == .ready {
-                    Text(outcome).font(.callout)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("startFinish.outcome")
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let problem { Text(problem).accessibilityIdentifier("startFinish.problem") }
+                        Text(outcome).accessibilityIdentifier("startFinish.outcome")
+                    }
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
                 if isSaving {
@@ -87,6 +92,8 @@ struct StartFinishSheet: View {
         .frame(width: 860)
         .task { await read() }
         .task(id: wanted) { await work() }
+        // What went wrong was with the line as it was.
+        .onChange(of: wanted) { problem = nil }
         .environment(typing)
         .onDisappear { editor?.close() }
         .interactiveDismissDisabled(isSaving)
@@ -169,29 +176,30 @@ struct StartFinishSheet: View {
     private func form(_ editor: StartFinishEditor, _ trace: StartFinishTrace) -> some View {
         Form {
             Section {
-                Picker("Laps timed by", selection: choice(of: editor)) {
+                Picker(selection: choice(of: editor)) {
                     ForEach(SessionTiming.Source.allCases.filter(editor.canChoose), id: \.self) { source in
                         Text(SessionTiming.title(of: source)).tag(SessionTiming.Source?.some(source))
                     }
+                } label: {
+                    Text("Laps timed by")
+                    if let missing = missing(editor) { Text(missing) }
                 }
                 .pickerStyle(.radioGroup)
                 .accessibilityIdentifier("startFinish.choice")
-                if let other = editor.otherLine { otherLine(other, editor) }
-                if let missing = missing(editor) { note(missing) }
+                if let other = editor.otherLine, editor.choice == .circuit { otherLine(other, editor) }
                 Button("Suggest from the Data") { suggest(editor) }
                     .disabled(isSuggesting)
                     .help("Places a line where the car's laps come out most alike")
                     .accessibilityIdentifier("startFinish.suggest")
-                LabeledContent("Laps") {
-                    Text(preview?.laps.words ?? "…").accessibilityIdentifier("startFinish.laps")
-                }
-                if let problem { note(problem).accessibilityIdentifier("startFinish.problem") }
             }
             Section {
-                LabeledContent("Sectors") {
+                LabeledContent {
                     Text(basis?.sectors.words ?? "").accessibilityIdentifier("startFinish.sectors")
+                } label: {
+                    Text("Sectors")
+                    if entry.circuitID != nil { Text("The circuit's") }
                 }
-                note(sectorsNote)
+                .help(sectorsHelp)
             }
             if let line = editor.line {
                 DisclosureGroup(isExpanded: $showsPosition) {
@@ -209,22 +217,18 @@ struct StartFinishSheet: View {
     }
 
     /// The session is timed by the line the circuit had then: said, and the one it has now offered.
-    @ViewBuilder private func otherLine(_ other: StartFinishEditor.OtherLine, _ editor: StartFinishEditor) -> some View
-    {
-        note(other.words).accessibilityIdentifier("startFinish.otherLine")
-        if editor.choice == .circuit {
-            Toggle(
-                "Use the circuit's line as it is now",
-                isOn: Binding(get: { editor.takesLineNow }, set: { editor.takeLineNow($0) })
-            )
-            .accessibilityIdentifier("startFinish.lineNow")
+    private func otherLine(_ other: StartFinishEditor.OtherLine, _ editor: StartFinishEditor) -> some View {
+        Toggle(isOn: Binding(get: { editor.takesLineNow }, set: { editor.takeLineNow($0) })) {
+            Text("Use the circuit's line as it is now")
+            Text(other.words)
         }
+        .accessibilityIdentifier("startFinish.lineNow")
     }
 
-    private var sectorsNote: String {
+    private var sectorsHelp: String {
         entry.circuitID == nil
-            ? "The app does not know this circuit, so each lap is split evenly."
-            : "The circuit's, as every session there has them when its laps are timed."
+            ? "The app does not know this circuit, so it keeps no sectors for it"
+            : "A session's laps are split the way the circuit has its sectors when they are timed"
     }
 
     /// Why a choice is not there.
@@ -318,8 +322,11 @@ extension StartFinishSheet {
     private var outcome: String {
         guard let editor else { return "" }
         guard editor.hasChanged else {
-            return editor.choice == nil && hadLaps.isEmpty
-                ? "Choose what times this session's laps." : "This session's laps stay as they are."
+            guard !hadLaps.isEmpty else {
+                return editor.choice == nil
+                    ? "Choose what times this session's laps." : "This session stays as it is, with no whole laps."
+            }
+            return "This session's laps stay as they are: \(hadLaps.words)."
         }
         guard editor.result != nil else { return "Click the track to place a start/finish line." }
         guard let preview, previewed == wanted else { return "Counting the laps…" }
