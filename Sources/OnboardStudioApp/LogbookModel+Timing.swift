@@ -10,11 +10,15 @@ extension LogbookModel {
     enum TimingProblem {
         case fileNotRead
         case noLaps
+        case overtaken
+        case notSaved
 
         var words: String {
             switch self {
             case .fileNotRead: LapsUnavailable.fileNotRead.words
             case .noLaps: "That gives the session no whole laps, so its laps are as they were."
+            case .overtaken: "The session was changed while its file was read, so its laps are as they were. Try again."
+            case .notSaved: "The Logbook could not be written, so the session's laps are as they were."
             }
         }
     }
@@ -35,6 +39,11 @@ extension LogbookModel {
             LogbookReferences.retime(&entry, by: timing, through: mappings, tracks: tracks)
         }
         keep(written, name: name, undo: undo)
+        switch written.notWritten {
+        case .overtaken: return .overtaken
+        case .notSaved: return .notSaved
+        case nil: break
+        }
         switch written.outcome {
         case .missing: return .fileNotRead
         case .unreadable: return .noLaps
@@ -44,19 +53,35 @@ extension LogbookModel {
 
     /// Files a session timed by its circuit's line under another configuration, and times it by that one's
     /// (#983), as one step of Undo. Where that line does not time it, it is filed there with the laps it has.
-    func changeConfiguration(of id: UUID, to configuration: String?, undo: UndoManager?) {
-        Task {
-            let written = await writeTiming(
-                of: id, also: { $0.configuration = configuration },
-                { entry, mappings, tracks in
-                    LogbookReferences.file(&entry, underConfiguration: configuration, through: mappings, tracks: tracks)
-                })
-            keep(written, name: "Change Configuration", undo: undo)
-            // Not written, or overtaken over and over: what the driver chose is kept, with the laps as they are.
-            guard var entry = entry(id: id), entry.configuration != configuration else { return }
-            entry.configuration = configuration
-            edit("Change Configuration", undo: undo) { try $0.save(entry) }
+    /// One at a time for each session: through `configurations`.
+    private func file(_ id: UUID, under configuration: String?, undo: UndoManager?) async {
+        let written = await writeTiming(
+            of: id, also: { $0.configuration = configuration },
+            { entry, mappings, tracks in
+                LogbookReferences.file(&entry, underConfiguration: configuration, through: mappings, tracks: tracks)
+            })
+        keep(written, name: "Change Configuration", undo: undo)
+        // Not written, or overtaken over and over: what the driver chose is kept, with the laps as they are.
+        guard var entry = entry(id: id), entry.configuration != configuration else { return }
+        entry.configuration = configuration
+        edit("Change Configuration", undo: undo) { try $0.save(entry) }
+    }
+
+    /// The driver says which configuration a session drove. Chosen while an earlier choice is being read for, this
+    /// is the one it ends with.
+    func setConfiguration(of id: UUID, to configuration: String?, undo: UndoManager?) {
+        guard var entry = entry(id: id), configurations.configuration(of: entry) != configuration else { return }
+        guard !configurations.takes(entry) else {
+            return configurations.choose(configuration, for: id) { [self] in await file(id, under: $0, undo: undo) }
         }
+        entry.configuration = configuration
+        edit("Change Configuration", undo: undo) { try $0.save(entry) }
+    }
+
+    /// What `save` writes at once of an edited entry; `nil` when nothing is left to write. A configuration that
+    /// may have the session timed by another line takes its turn in `configurations`.
+    func fieldsToSave(of edited: LogbookEntry, over latest: LogbookEntry, undo: UndoManager?) -> LogbookEntry? {
+        configurations.take(edited, over: latest) { [self] in await file(latest.id, under: $0, undo: undo) }
     }
 
     private func writeTiming(
@@ -70,10 +95,17 @@ extension LogbookModel {
     /// Shows what was written and records it as an edit of that session alone: others may have been read again
     /// in the background while its file was.
     private func keep(_ written: LogbookFigureWriter.Written, name: String, undo: UndoManager?) {
+        var changed = [written.replaced].compactMap(\.self)
+        if let before = written.replaced, let now = written.entry, !now.isTimed(as: .init(before)) {
+            // Lap 7 is another lap now, for those coached against it too.
+            changed += (try? AppLogbook.shared.forgetLaps(ofSession: before.id)) ?? []
+            // After Undo, what timed it may have to be found out again.
+            timingSearch[before.id] = nil
+        }
         reload()
-        guard let before = written.replaced, let after = entry(id: before.id) else { return }
+        let after = changed.compactMap { entry(id: $0.id) }
         let change = LogbookChange(
-            from: .init(entries: [before], days: [], cars: []), to: .init(entries: [after], days: [], cars: []))
+            from: .init(entries: changed, days: [], cars: []), to: .init(entries: after, days: [], cars: []))
         register(change, name: name, undo: undo)
     }
 
@@ -81,11 +113,14 @@ extension LogbookModel {
     /// Undo: nothing else on it changes.
     func lookForTiming(of id: UUID) async {
         guard let entry = entry(id: id), entry.lapTiming == nil, !entry.isRuns, !entry.laps.isEmpty,
-            timingsLookedFor.insert(id).inserted
+            timingSearch[id] == nil
         else { return }
+        timingSearch[id] = .underWay
         let written = await figureWriter.write(id, keepingModified: true) { entry, mappings, tracks in
             LogbookReferences.noteTiming(of: &entry, through: mappings, tracks: tracks)
         }
         if let entry = written.entry { replaceEntry(with: entry) }
+        let isMissing = await Task.detached { entry.resolveFile() == nil }.value
+        timingSearch[id] = isMissing ? .fileMissing : .foundNothing
     }
 }

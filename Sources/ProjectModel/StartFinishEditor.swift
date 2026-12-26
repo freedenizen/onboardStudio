@@ -18,10 +18,29 @@ public final class StartFinishEditor {
         var choice: Choice?
         /// The session's own line, kept while another choice is in force, so that choosing it again has it back.
         var own: LapLineSpec?
+        /// The circuit's line is the one kept now, and not the one that timed the session, where that is another.
+        var takesLineNow: Bool
+    }
+
+    /// Why the circuit's line is not the one that timed the session.
+    public enum OtherLine: Hashable, Sendable {
+        case moved
+        /// The session is filed under a configuration, or the usual layout, with another line (#983).
+        case ofConfiguration(String?)
+
+        public var words: String {
+            switch self {
+            case .moved: "The circuit's line has moved since it timed this session."
+            case .ofConfiguration(let name?):
+                "\(name) has another start/finish line than the one that timed this session."
+            case .ofConfiguration(nil):
+                "The usual layout has another start/finish line than the one that timed this session."
+            }
+        }
     }
 
     /// The circuit's line as it is now, or as it was when it timed the session, if none is kept any more.
-    public let circuitLine: LapLineSpec?
+    private let lineNow: LapLineSpec?
     /// Whose it is, of the circuit's configurations.
     private let circuitConfiguration: String?
     /// The file has laps, or a start gate that gives some.
@@ -31,7 +50,15 @@ public final class StartFinishEditor {
     /// What times the session now; `nil` when nothing does, or nobody knows.
     public let timing: SessionTiming?
 
-    private var state: State
+    private var state: State {
+        didSet { changes += 1 }
+    }
+
+    /// Counts what is done to it, Undo's steps and those of a drag too.
+    @ObservationIgnored public private(set) var changes = 0
+
+    /// Cancel or Done has closed the sheet.
+    @ObservationIgnored public private(set) var isClosed = false
 
     /// The sheet's undo manager, set by the sheet when it appears.
     @ObservationIgnored public weak var undoManager: UndoManager?
@@ -44,16 +71,32 @@ public final class StartFinishEditor {
         self.hasFileLaps = hasFileLaps
         self.sectors = sectors
         let noted = timing?.source == .circuit ? timing : nil
-        circuitLine = circuit?.line ?? noted?.line
+        lineNow = circuit?.line ?? noted?.line
         circuitConfiguration = circuit == nil ? noted?.configuration : circuit?.configuration
-        // Nothing times it: the first there is that can, and else a line to be placed.
-        let first: Choice? = hasFileLaps ? .file : circuitLine == nil ? nil : .circuit
-        state = State(choice: timing?.source ?? first, own: timing?.source == .own ? timing?.line : nil)
+        if let circuit, let line = noted?.line, line != circuit.line {
+            otherLine = noted?.configuration == circuit.configuration ? .moved : .ofConfiguration(circuit.configuration)
+        } else {
+            otherLine = nil
+        }
+        // As the session is timed, whatever its circuit has now; nothing chosen for one that nothing times.
+        state = State(
+            choice: timing?.source, own: timing?.source == .own ? timing?.line : nil, takesLineNow: noted == nil)
     }
 
     // MARK: - Reading
 
     public var choice: Choice? { state.choice }
+
+    /// Set where the circuit's line now is another than the one that timed the session, which the sheet opens on:
+    /// timing the session by it is for the driver to choose.
+    public let otherLine: OtherLine?
+
+    /// The circuit's line that choosing the circuit's has: the one that timed the session until the driver says
+    /// to take the one there is now.
+    public var circuitLine: LapLineSpec? { state.takesLineNow ? lineNow : timing?.line ?? lineNow }
+
+    /// Whether the circuit's line is taken as it is now.
+    public var takesLineNow: Bool { state.takesLineNow }
 
     /// The line that times the laps as the sheet stands; `nil` for the file's laps, and before one is placed.
     public var line: LapLineSpec? {
@@ -76,6 +119,8 @@ public final class StartFinishEditor {
     /// What is to time the session, split as its circuit's sectors are now; `nil` while there is no line. One
     /// left as it was says what it said, its sectors too: they are not read again unasked.
     public var result: SessionTiming? {
+        // The line that timed it: nothing of it is the circuit's of now.
+        if state.choice == .circuit, !state.takesLineNow { return timing }
         let made: SessionTiming
         switch (state.choice, line) {
         case (.file, _): made = .file(sectors: sectors)
@@ -87,12 +132,7 @@ public final class StartFinishEditor {
     }
 
     /// Whether Done has anything to do.
-    public var hasChanged: Bool { result != timing }
-
-    /// The circuit's line has been moved since it timed the session.
-    public var circuitLineHasMoved: Bool {
-        timing?.source == .circuit && timing?.line != nil && timing?.line != circuitLine
-    }
+    public var hasChanged: Bool { state.choice != nil && result != timing }
 
     /// What Done is called in Edit ▸ Undo.
     public var editName: String {
@@ -111,6 +151,14 @@ public final class StartFinishEditor {
         change("Change Lap Timing", to: next)
     }
 
+    /// Takes the circuit's line as it is now, or again as it was when it timed the session.
+    public func takeLineNow(_ takes: Bool) {
+        guard otherLine != nil else { return }
+        var next = state
+        next.takesLineNow = takes
+        change("Change Lap Timing", to: next)
+    }
+
     /// Puts the line at `line`'s place and heading, as wide as it was: **Place Start/Finish Here**, a click on
     /// the track, or **Suggest from the Data**.
     public func place(_ line: LapLineSpec, name: String = "Place Start/Finish") {
@@ -120,11 +168,27 @@ public final class StartFinishEditor {
             placed.headingToleranceDegrees = now.headingToleranceDegrees
             placed.ignoreFirstCrossings = now.ignoreFirstCrossings
         }
-        change(name, to: State(choice: .own, own: placed))
+        change(name, to: own(placed))
     }
 
+    private func own(_ line: LapLineSpec) -> State {
+        State(choice: .own, own: line, takesLineNow: state.takesLineNow)
+    }
+
+    /// Places the line that was looked for when `changes` was `asked`, unless something was changed meanwhile or
+    /// the sheet is closed: it is late then.
+    @discardableResult
+    public func placeSuggested(_ line: LapLineSpec, asked: Int) -> Bool {
+        guard !isLate(asked: asked) else { return false }
+        place(line, name: "Suggest Start/Finish")
+        return true
+    }
+
+    /// Whether what was asked for when `changes` was `asked` comes too late to be of any use.
+    public func isLate(asked: Int) -> Bool { isClosed || asked != changes }
+
     /// A field of the line changed, or the line moved by the arrow keys.
-    public func set(_ line: LapLineSpec, name: String) { change(name, to: State(choice: .own, own: line)) }
+    public func set(_ line: LapLineSpec, name: String) { change(name, to: own(line)) }
 
     /// Moves the line `east` and `north`, metres.
     public func nudge(east: Double, north: Double) {
@@ -149,7 +213,7 @@ public final class StartFinishEditor {
     /// Has the line at `line` while it is dragged; `endDrag(name:)` makes the drag one step.
     public func drag(to line: LapLineSpec) {
         if dragStart == nil { dragStart = state }
-        state = State(choice: .own, own: line)
+        state = own(line)
     }
 
     public func endDrag(name: String) {
@@ -179,8 +243,13 @@ public final class StartFinishEditor {
         undoManager.setActionName(name)
     }
 
-    /// Takes the sheet's steps off the Undo stack: on Cancel and on Done.
-    public func forgetUndo() { undoManager?.removeAllActions(withTarget: self) }
+    /// Takes the sheet's steps off the Undo stack, on Cancel and on Done. A field that commits what was typed as
+    /// it goes puts none there after this.
+    public func close() {
+        isClosed = true
+        undoManager?.removeAllActions(withTarget: self)
+        undoManager = nil
+    }
 }
 
 extension SessionTiming {

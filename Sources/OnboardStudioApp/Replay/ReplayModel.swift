@@ -20,6 +20,14 @@ struct ReplayLapChoice: Identifiable, Hashable, Sendable {
     let number: Int
     let seconds: Double?
 
+    /// Those of session `group`, as the windows list them.
+    static func all(_ laps: OfferedLaps, of group: String) -> [ReplayLapChoice] {
+        laps.laps.map {
+            ReplayLapChoice(
+                id: OfferedLaps.id(group, lap: $0.number), groupID: group, number: $0.number, seconds: $0.seconds)
+        }
+    }
+
     var title: String { "Lap \(number)" + (seconds.map { " · \(TimeParsing.lapTimeString($0, decimals: 2))" } ?? "") }
 }
 
@@ -71,7 +79,7 @@ struct ReplayHUD: Equatable {
 
     private(set) var kind: ReplaySourceKind = .frontProject
     var groups: [ReplaySessionGroup] = []
-    private(set) var chosen: [String] = []
+    var chosen: [String] = []
     private(set) var problem: String?
     private(set) var isLoading = false
     var isBuilding = false
@@ -190,27 +198,6 @@ struct ReplayHUD: Equatable {
         }
     }
 
-    /// Another mapping is in force for these Logbook sessions (#931): the ones on show are read again,
-    /// the laps chosen staying chosen and drawn as they were until then. Or they may have their laps now, or
-    /// their file (#981): one that could not be shown is asked for again, by a closed window when it opens.
-    func mappingChanged(of ids: Set<UUID>) {
-        if let entry = entryNotShown, ids.contains(entry.id) { return isWindowClosed ? () : show(entry: entry) }
-        let shown = groups.filter { group in
-            group.session != nil && group.entry.map { ids.contains($0.id) } ?? false
-        }
-        guard !shown.isEmpty else { return }
-        Task { @MainActor in
-            for group in shown {
-                guard let entry = group.entry, let read = await LogbookModel.shared.session(for: entry),
-                    let index = groups.firstIndex(where: { $0.id == group.id })
-                else { continue }
-                groups[index].session = read
-            }
-            track = nil
-            rebuild()
-        }
-    }
-
     /// The Logbook session the window says it cannot show.
     var entryNotShown: LogbookEntry? {
         guard problem != nil, groups.isEmpty, case .logbook(let id) = kind else { return nil }
@@ -237,11 +224,7 @@ struct ReplayHUD: Equatable {
     /// Analysis window offers the same (#556).
     static func logbookGroups(at circuitKey: String, excluding ownHash: String?) -> [ReplaySessionGroup] {
         LogbookReferences.sessions(at: circuitKey, in: LogbookModel.shared.entries, excluding: ownHash).map { entry in
-            let choices = entry.laps.filter(\.isComplete).map { lap in
-                ReplayLapChoice(
-                    id: "\(entry.id.uuidString)#\(lap.number)", groupID: entry.id.uuidString, number: lap.number,
-                    seconds: lap.seconds)
-            }
+            let choices = ReplayLapChoice.all(OfferedLaps(of: entry), of: entry.id.uuidString)
             return ReplaySessionGroup(
                 id: entry.id.uuidString, title: entry.title, subtitle: Self.subtitle(of: entry), session: nil,
                 entry: entry,
@@ -255,9 +238,7 @@ struct ReplayHUD: Equatable {
         id: String, title: String, subtitle: String, session: TelemetrySession, entry: LogbookEntry? = nil,
         lapMarks: [LapMark] = [], isHome: Bool
     ) -> ReplaySessionGroup {
-        let choices = completeLaps(of: session).map { lap in
-            ReplayLapChoice(id: "\(id)#\(lap.number)", groupID: id, number: lap.number, seconds: lap.duration)
-        }
+        let choices = ReplayLapChoice.all(OfferedLaps(of: session), of: id)
         return ReplaySessionGroup(
             id: id, title: title, subtitle: subtitle, session: session, entry: entry, choices: choices, isHome: isHome,
             bestLapNumber: entry?.bestLapNumber ?? BestLapMarks.bestLapNumber(of: session, lapMarks: lapMarks))
@@ -287,12 +268,6 @@ struct ReplayHUD: Equatable {
 
     /// "23 Aug 2026 at 10:42 · Miata".
     static func subtitle(of entry: LogbookEntry) -> String { LogbookReferences.heading(for: entry) }
-
-    nonisolated static func completeLaps(of session: TelemetrySession) -> [Lap] {
-        LapDeltas.demotingShortLaps(session.laps, distance: session[.distance]).filter {
-            $0.isComplete && $0.end != nil
-        }
-    }
 
     /// The home session's three quickest laps, to begin with.
     private func chooseDefaults() {

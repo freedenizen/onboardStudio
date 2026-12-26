@@ -70,9 +70,102 @@ final class StartFinishUITests: OnboardStudioUITestCase {
             line: number)
     }
 
+    /// The times in the session's lap table, by lap.
+    @MainActor
+    private func lapTimes() -> [String] {
+        (1...3).map { number in
+            let time = app.descendants(matching: .any)["logbook.lap.\(number).time"]
+            return time.waitForExistence(timeout: Self.timeout) ? time.label : "no lap \(number)"
+        }
+    }
+
+    /// Waits for the lap table to have `times`, or others.
+    @MainActor
+    private func expectLapTimes(
+        _ times: [String], areThere: Bool = true, _ message: String, file: StaticString = #filePath,
+        line number: UInt = #line
+    ) {
+        let deadline = Date().addingTimeInterval(Self.timeout)
+        while (lapTimes() == times) != areThere, Date() < deadline { usleep(200_000) }
+        XCTAssertEqual(lapTimes() == times, areThere, "\(message): \(lapTimes())", file: file, line: number)
+    }
+
+    /// Has the dot halfway round the best lap and the line there; its label then.
+    @MainActor
+    private func placeALine() -> String {
+        app.sliders["startFinish.position"].adjust(toNormalizedSliderPosition: 0.5)
+        app.buttons["startFinish.placeHere"].click()
+        XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "No line was placed")
+        return line.label
+    }
+
+    @MainActor
+    private func pressDone() {
+        done.click()
+        XCTAssertTrue(outcome.waitForNonExistence(timeout: Self.timeout * 2), "Done left the sheet up")
+    }
+
+    /// A value typed and not yet entered is what Done keeps: a click on it leaves the keyboard in the field.
+    @MainActor
+    func testDoneTakesWhatIsTyped() throws {
+        showTheSession()
+        openTheSheet()
+        let placed = placeALine()
+        expect(outcome, toContain: "This session: ")
+        app.sheets.firstMatch.disclosureTriangles.firstMatch.click()
+        let latitude = app.textFields["startFinish.latitude"]
+        XCTAssertTrue(latitude.waitForExistence(timeout: Self.timeout), "No latitude to type")
+        reveal(latitude)
+        // "Start/finish line, 39.540330, …": two metres north of there.
+        let parts = placed.components(separatedBy: ", ")
+        let old = try XCTUnwrap(parts.count > 1 ? Double(parts[1]) : nil, "No latitude in \(placed)")
+        let typed = String(format: "%.6f", old + 0.00002)
+        latitude.click()
+        expectKeyboardFocus(in: latitude, "the latitude")
+        app.typeKey("a", modifierFlags: .command)
+        latitude.typeText(typed)
+        pressDone()
+        expect(timing, toRead: "A line of its own")
+        openTheSheet()
+        XCTAssertTrue(
+            line.label.hasPrefix("Start/finish line, \(typed), "), "Done kept another line than \(typed): \(line.label)"
+        )
+        app.buttons["startFinish.cancel"].click()
+    }
+
+    /// The Analysis window open on the session lists the laps it has now, and those it had after Undo.
+    @MainActor
+    func testTheAnalysisWindowFollows() throws {
+        showTheSession()
+        menu("Session", "Analyse Laps…")
+        let window = app.windows["Analysis"]
+        let laps = window.checkBoxes.matching(NSPredicate(format: "identifier BEGINSWITH 'analysis.lap.'"))
+        XCTAssertTrue(laps.firstMatch.waitForExistence(timeout: Self.timeout * 2), "No laps in the Analysis window")
+        func listed() -> [String] { laps.allElementsBoundByIndex.map { "\($0.title) \($0.label) \($0.value ?? "")" } }
+        func expectListed(_ wanted: [String], areThere: Bool, _ message: String) {
+            let deadline = Date().addingTimeInterval(Self.timeout * 2)
+            while (listed() == wanted) != areThere, Date() < deadline { usleep(200_000) }
+            XCTAssertEqual(listed() == wanted, areThere, "\(message): \(listed())")
+        }
+        let before = listed()
+        menu("Window", "Logbook")
+        openTheSheet()
+        _ = placeALine()
+        expect(outcome, toContain: "This session: ")
+        pressDone()
+        expectListed(before, areThere: false, "The Analysis window has the laps of before")
+        XCTAssertEqual(
+            laps.allElementsBoundByIndex.filter { ($0.value as? Int) == 1 }.count, 2, "Not two laps chosen: \(listed())"
+        )
+        menu("Edit", "Undo Change Start/Finish")
+        expect(timing, toRead: "The file's laps")
+        expectListed(before, areThere: true, "Undo did not put the Analysis window's laps back")
+    }
+
     @MainActor
     func testALinePlacedForOneSessionTimesItUntilUndone() throws {
         showTheSession()
+        let fileLaps = lapTimes()
         openTheSheet()
         expect(outcome, toRead: unchanged)
         XCTAssertFalse(line.exists, "The file's laps have a line on the map")
@@ -81,11 +174,8 @@ final class StartFinishUITests: OnboardStudioUITestCase {
             "Done is off the bottom of a 620-point Logbook: \(done.frame) in \(app.windows["Logbook"].frame)")
 
         // Halfway round the best lap, where nothing timed it before.
-        app.sliders["startFinish.position"].adjust(toNormalizedSliderPosition: 0.5)
-        app.buttons["startFinish.placeHere"].click()
-        XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "No line was placed")
+        let placed = placeALine()
         expect(outcome, toContain: "This session: ")
-        let placed = line.label
         XCTAssertTrue(placed.hasPrefix("Start/finish line, "), "The line does not say where it is: \(placed)")
 
         // The arrow keys move it, ten metres with Shift, and Undo puts it back.
@@ -109,10 +199,10 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         expectLine(at: placed, "Redo did not place the line again")
         expect(outcome, toContain: "This session: ")
 
-        // Done reads the file by it; what it says is on the session.
-        done.click()
-        XCTAssertTrue(outcome.waitForNonExistence(timeout: Self.timeout * 2), "Done left the sheet up")
+        // Done reads the file by it; what it says is on the session, and its laps are in the table.
+        pressDone()
         expect(timing, toRead: "A line of its own")
+        expectLapTimes(fileLaps, areThere: false, "The lap table has the file's laps")
         openTheSheet()
         expect(outcome, toRead: unchanged)
         expectLine(at: placed, "Reopened, the line is not where it was placed")
@@ -121,5 +211,6 @@ final class StartFinishUITests: OnboardStudioUITestCase {
 
         menu("Edit", "Undo Change Start/Finish")
         expect(timing, toRead: "The file's laps")
+        expectLapTimes(fileLaps, "Undo did not put the file's laps back in the table")
     }
 }

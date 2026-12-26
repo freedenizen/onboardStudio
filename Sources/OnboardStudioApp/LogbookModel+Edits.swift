@@ -53,13 +53,10 @@ extension LogbookModel {
     /// shows it; with the Logbook window's undo manager, as a step of its Undo (#454).
     ///
     /// What was read from its file stays as the Logbook has it now, whenever the window took hold of
-    /// `edited`. Another configuration may have the session timed by another line (`changeConfiguration`).
+    /// `edited`. Another configuration may have the session timed by another line (`fieldsToSave`).
     func save(_ edited: LogbookEntry, undo: UndoManager? = nil) {
         let latest = entry(id: edited.id)
-        if let latest, latest.configuration != edited.configuration, latest.mayBeTimedByItsCircuit {
-            return changeConfiguration(of: latest.id, to: edited.configuration, undo: undo)
-        }
-        let entry = latest.map(edited.keepingReading(of:)) ?? edited
+        guard let entry = latest.map({ fieldsToSave(of: edited, over: $0, undo: undo) }) ?? edited else { return }
         edit(latest.map { LogbookEditName.of($0, entry) } ?? "Change Session", undo: undo) { logbook in
             try logbook.save(entry)
             try logbook.addToGarage(entry.car)

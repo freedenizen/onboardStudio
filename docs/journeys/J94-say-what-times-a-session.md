@@ -14,11 +14,14 @@ to another configuration kept the laps of the line it had left.*
    says so, and **Done** cannot be pressed.
 5. **Edit ▸ Undo** takes back one change at a time while the sheet is open. **Cancel**, or Escape, leaves the session as
    it was.
-6. **Done** reads the file with the line. The lap table, the best lap, the sectors and the corners are of the new laps,
+6. **Done** takes a number still being typed under **Position**, and reads the file with the line. The lap table, the best lap, the sectors and the corners are of the new laps,
    in the open Coaching, Analysis and Replay windows too. **Edit ▸ Undo Change Start/Finish** has the old ones back.
 7. Choose **The Circuit's Line** or **The File's Laps** to have the session timed as it was, or as the others are.
+   If the circuit's line has moved since it timed the session, the sheet says so and changes nothing by being opened:
+   turn on **Use the circuit's line as it is now** to have the session timed by that.
 8. Give a session its circuit's line times another **Configuration**: it is timed by that one's line, in the one step
    **Undo Change Configuration** takes back. With no line there it keeps its laps.
 9. With the data file moved away, or without a position in it, the sheet says why there is nothing to place a line on.
 
-Tests: `StartFinishUITests`. Model: `StartFinishEditorTests`, `RetimingTests`, `LogbookReadingsTests`.
+Tests: `StartFinishUITests`. Model: `StartFinishEditorTests`, `RetimingTests`, `RetimedReferenceTests`,
+`ConfigurationChoicesTests`, `LogbookReadingsTests`.

@@ -42,26 +42,65 @@ public struct TimingPreview: Sendable, Equatable {
 
     /// Of `file` timed by `line`, or by its own laps for `nil`; `marks` are the laps left out.
     public init(of file: TelemetrySession, line: LapLineSpec?, sectors: SectorSpec, marks: [LapMark]) {
+        // Never overtaken, so it is always worked out.
+        self = Self.make(of: file, line: line, sectors: sectors, marks: marks) { false } ?? TimingPreview()
+    }
+
+    /// As `init(of:line:sectors:marks:)`; `nil` once `isOvertaken` says that another line is wanted.
+    static func make(
+        of file: TelemetrySession, line: LapLineSpec?, sectors: SectorSpec, marks: [LapMark],
+        isOvertaken: () -> Bool
+    ) -> TimingPreview? {
+        guard !isOvertaken() else { return nil }
         var session = file
         if let line {
             let laps = LapDetector.detect(
                 in: file, line: ProjectCompiler.finishLine(line), ignoreFirst: line.ignoreFirstCrossings)
+            guard !isOvertaken() else { return nil }
             session.laps = LapDeltas.demotingShortLaps(laps, distance: file[.distance])
         }
         session.lapMarks = marks
+        guard !isOvertaken() else { return nil }
+        return TimingPreview(of: session, sectors: sectors)
+    }
+
+    /// Of `session` with the laps it has.
+    private init(of session: TelemetrySession, sectors: SectorSpec) {
         self.init(laps: TimedLaps(of: session))
-        guard let layout = Sectors.layout(mode: ProjectCompiler.sectorMode(sectors), session: session),
-            let lap = session.laps.first(where: { $0.number == layout.referenceLapNumber && $0.isComplete }),
-            let end = lap.end, let distance = session[.distance], let start = distance.value(at: lap.start)
-        else {
-            // Without a distance there are no sectors to place, but there may be a best lap.
-            bestLap = LapDeltas.sessionBest(in: session).flatMap { lap in lap.end.map { lap.start...$0 } }
-            return
-        }
+        guard let lap = LapDeltas.sessionBest(in: session), let end = lap.end else { return }
         bestLap = lap.start...end
+        // Cut as the file is when it is read, on its quickest lap, one left out too: then put on the best.
+        var unmarked = session
+        unmarked.lapMarks = []
+        guard let layout = Sectors.layout(mode: ProjectCompiler.sectorMode(sectors), session: unmarked),
+            let distance = session[.distance], let start = distance.value(at: lap.start)
+        else { return }
         sectorTimes = layout.boundaryDistances.compactMap { boundary in
             LapComparison.time(atDistance: start + boundary, in: distance, between: lap.start, and: end)
         }
+    }
+}
+
+/// Works out one preview at a time, away from the main actor, for a line that may be dragged on before it is
+/// done (#934): one whose task is cancelled stops at its next step, and those that were waiting are not begun.
+public actor TimingPreviewer {
+    /// How many were begun.
+    private(set) var begun = 0
+    /// Called as each begins: for the tests, to overtake it there.
+    private let begins: @Sendable () -> Void
+
+    public init() { self.init(begins: {}) }
+
+    init(begins: @escaping @Sendable () -> Void) { self.begins = begins }
+
+    /// `nil` when the task that asks is cancelled.
+    public func preview(
+        of file: TelemetrySession, line: LapLineSpec?, sectors: SectorSpec, marks: [LapMark]
+    ) -> TimingPreview? {
+        guard !Task.isCancelled else { return nil }
+        begun += 1
+        begins()
+        return TimingPreview.make(of: file, line: line, sectors: sectors, marks: marks) { Task.isCancelled }
     }
 }
 

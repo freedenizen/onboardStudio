@@ -105,6 +105,49 @@ extension LogbookEntry {
         coaching?.lap = nil
         if case .lap = coaching?.reference { coaching?.reference = .sessionBest }
     }
+
+    /// Has a reference to one lap of session `id`, kept by its number, be to the best of that session.
+    mutating func forgetLap(ofSession id: UUID) {
+        guard case .logbook(let session, _?) = coaching?.reference, session == id else { return }
+        coaching?.reference = .logbook(entryID: id, lap: nil)
+    }
+
+    /// What timed the laps, for the session's row, `search` being how far finding that out has come for one of an
+    /// earlier build.
+    public func timingWords(search: TimingSearch) -> String {
+        if let lapTiming { return lapTiming.words(circuit: title) }
+        return laps.isEmpty ? "Nothing yet" : search.words
+    }
+}
+
+/// Finding out what timed a session of an earlier build, which did not note it (#934).
+public enum TimingSearch: Sendable {
+    case underWay
+    case fileMissing
+    /// Its file is there, and no line there is now gives its laps.
+    case foundNothing
+
+    var words: String {
+        switch self {
+        case .underWay: "Being found out…"
+        case .fileMissing: "Not known: its data file is not where the Logbook has it"
+        case .foundNothing: "Not known: an earlier version did not note it"
+        }
+    }
+}
+
+extension Logbook {
+    /// Session `id` is timed another way: the other sessions coached against a lap of it by its number are
+    /// coached against its best (#934). Returns them as they were.
+    public func forgetLaps(ofSession id: UUID) throws -> [LogbookEntry] {
+        try entries().filter { entry in
+            var changed = entry
+            changed.forgetLap(ofSession: id)
+            guard entry.id != id, changed != entry else { return false }
+            try save(changed, keepingModified: true)
+            return true
+        }
+    }
 }
 
 extension SectorSpec {

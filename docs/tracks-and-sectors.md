@@ -492,9 +492,18 @@ Placing or moving a line there never writes the track library: the circuit's lin
 or not at all. A line that gives no whole lap where the session had some is refused, in the sheet and by
 `retime`.
 
+**Opening the sheet changes nothing.** It opens on the line that timed the session, also where the circuit's, or
+its configuration's, is another by now (`StartFinishEditor.otherLine`): taking that one is a choice.
+
 **Another configuration** (#983) means another line only for a session its circuit's line times:
 `LogbookReferences.file(_:underConfiguration:)` files it and times it by that configuration's own line. With
 none there, or one the car does not come round to, the session keeps its laps and the line they were timed by.
+Each change reads the file, so `ConfigurationChoices` has them take turns, the last one chosen winning.
+
+**What goes by a lap's number** does not survive a new timing. A video reads the file's own laps
+(`loadForVideo`), so it never takes the entry's `bestLapNumber` once a line times the entry
+(`LogbookReferences.bestLapForVideo`). The Analysis and Replay windows find each chosen lap again by when it was
+driven (`OfferedLaps`), and other sessions' coaching references to a lap of this one become its best.
 
 ### A circuit's configurations (#549)
 

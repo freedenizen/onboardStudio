@@ -10,6 +10,8 @@ struct CoachingDataTab: View {
     let laps: [Int]
     /// Another session's lap as the reference, when that is what Coaching reads against (#669).
     var other: AnalysisOtherLap?
+    /// Another when the session's laps are others: the same numbers are then of other laps (#934).
+    let lapsStamp: Int
     @State private var model = LapAnalysisModel()
 
     var body: some View {
@@ -17,6 +19,7 @@ struct CoachingDataTab: View {
             .onAppear(perform: follow)
             .onChange(of: laps) { model.choose(laps, other: other) }
             .onChange(of: other) { model.choose(laps, other: other) }
+            .onChange(of: lapsStamp) { model.choose(laps, other: other) }
     }
 
     private func follow() {
@@ -33,7 +36,7 @@ extension CoachingContent {
     func dataTab(_ selection: CoachingSelection, session: TelemetrySession) -> some View {
         CoachingDataTab(
             source: source, laps: Self.analysisLaps(selection, session: session),
-            other: Self.analysisOther(selection))
+            other: Self.analysisOther(selection), lapsStamp: session.lapsFingerprint)
     }
 
     /// The laps Coaching compares, as the Analysis view takes them: its reference lap of the same

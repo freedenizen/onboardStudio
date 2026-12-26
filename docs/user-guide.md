@@ -1334,7 +1334,9 @@ sectors begins. **Laps timed by** offers what there is:
 - **The File's Laps**: the ones your logger counted. A file that counted none but recorded a start
   gate has that gate's.
 - **The Circuit's Line**: the start/finish kept for the circuit, or for the session's
-  configuration.
+  configuration. If that is another line now than the one that timed this session, the sheet says so
+  and opens on the old one, and the session keeps its laps until you turn on **Use the circuit's line
+  as it is now**.
 - **A Line of Its Own**: one you place for this session alone. The circuit's line stays where it is,
   and so do the other sessions there.
 
@@ -1359,14 +1361,19 @@ Replay windows. A line that gives no whole lap cannot be kept. **Edit ▸ Undo**
 while the sheet is open, and the whole of it once you have pressed Done.
 
 The laps you left out stay left out where the new laps cover the same moment, and the Coaching window
-starts again from the session's best lap, because lap 7 is now another lap. A video made from the
-session keeps the laps it has: its own start/finish is in its data file's inspector
-([Data](#data)).
+starts again from the session's best lap, because lap 7 is now another lap. So does another session
+that was coached against one lap of this one: it is read against this one's best.
+
+**A video does not use the session's line yet**, whether you make it now or saved it before. It has the
+laps of its data file, or of its own start/finish line, which is in that file's inspector
+([Data](#data)). Where it draws a lap of the session as your personal best or as Coaching's reference,
+that is a lap of the file too.
 
 The sectors are the circuit's, for every session there, and are split the way the circuit has them now
-whenever a session's laps are timed. A session from an earlier version says what timed it as soon as the
-app has found that out from its file; where nothing the app keeps gives those laps any more, it says it
-does not know, and the laps stay as they are.
+whenever a session's laps are timed. At a circuit the app does not know, each lap is split into equal
+parts. A session from an earlier version says what timed it as soon as the app has found that out from
+its file. Where the file is not there, or nothing the app keeps gives those laps any more, it says
+which, and the laps stay as they are.
 
 <!-- help-topic -->
 ### Best lap, optimal lap and fastest rolling lap

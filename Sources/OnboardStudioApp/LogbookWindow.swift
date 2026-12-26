@@ -69,7 +69,8 @@ import UniformTypeIdentifiers
     /// looked for what timed them.
     var startFinish: StartFinishRequest?
     var retiming: Set<UUID> = []
-    @ObservationIgnored var timingsLookedFor: Set<UUID> = []
+    var timingSearch: [UUID: TimingSearch] = [:]
+    let configurations = ConfigurationChoices()
     /// Circuits' edges are being measured, one after another (#918), and what this run has tried.
     @ObservationIgnored var isMeasuringEdges = false
     @ObservationIgnored var edgesAttempted: Set<String> = []

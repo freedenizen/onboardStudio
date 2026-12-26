@@ -38,10 +38,15 @@ struct StartFinishEditorTests {
         #expect(!editor.hasChanged && editor.result == .file(), "not the circuit's gates")
     }
 
-    @Test func aSessionNothingTimesBeginsWithWhatThereIs() {
-        #expect(editor(nil).choice == .file)
+    /// Nor one of an earlier build, whose laps nobody knows what timed: Return would have timed it again.
+    @Test func aSessionNothingTimesBeginsWithNothingChosen() {
+        let unknown = editor(nil)
+        #expect(unknown.choice == nil && !unknown.hasChanged && unknown.result == nil)
+        unknown.choose(.file)
+        #expect(unknown.hasChanged)
         let byCircuit = editor(nil, hasFileLaps: false, configuration: "Club")
-        #expect(byCircuit.choice == .circuit && byCircuit.hasChanged)
+        byCircuit.choose(.circuit)
+        #expect(byCircuit.hasChanged)
         #expect(byCircuit.result == .circuit(Self.circuits, configuration: "Club", sectors: Self.gates))
         let nothing = editor(nil, hasFileLaps: false, line: nil)
         #expect(nothing.choice == nil && nothing.line == nil && nothing.result == nil)
@@ -50,13 +55,69 @@ struct StartFinishEditorTests {
         #expect(nothing.choice == nil)
     }
 
-    /// The library may have the line elsewhere now, or none: the session was still timed by one.
-    @Test func aSessionBehindItsCircuitSaysSoAndIsTimedByTheLineNow() {
-        let moved = editor(.circuit(Self.elsewhere))
-        #expect(moved.circuitLineHasMoved && moved.hasChanged && moved.line == Self.circuits)
+    /// The circuit's line has moved since: the session is still timed by the one it had, until the driver says.
+    @Test func aSessionWhoseCircuitsLineMovedOpensAsItIsTimed() {
+        let undo = UndoManager()
+        let timing = SessionTiming.circuit(Self.elsewhere)
+        let moved = editor(timing, undo: undo)
+        #expect(moved.choice == .circuit && moved.line == Self.elsewhere && !moved.hasChanged)
+        #expect(moved.result == timing && moved.otherLine == .moved)
+        #expect(moved.otherLine?.words == "The circuit's line has moved since it timed this session.")
+        // Another choice and back is no choice of the line there is now.
+        moved.choose(.file)
+        moved.choose(.circuit)
+        #expect(!moved.hasChanged)
+        moved.takeLineNow(true)
+        #expect(moved.hasChanged && moved.line == Self.circuits)
+        #expect(moved.result == .circuit(Self.circuits, sectors: Self.gates))
+        undo.undo()
+        #expect(!moved.hasChanged && moved.line == Self.elsewhere)
+        // A line of its own begins with the one on show.
+        moved.choose(.own)
+        #expect(moved.line == Self.elsewhere)
+        let same = editor(.circuit(Self.circuits))
+        same.takeLineNow(false)
+        #expect(same.otherLine == nil && !same.hasChanged && same.line == Self.circuits)
+    }
+
+    /// Filed under a configuration whose line the car never comes round to, it kept the line it had (#983).
+    @Test func aSessionLeftOnAnotherConfigurationsLineOpensAsItIsTimed() {
+        let timing = SessionTiming.circuit(Self.elsewhere)
+        let left = editor(timing, configuration: "Club")
+        #expect(left.line == Self.elsewhere && !left.hasChanged && left.result == timing)
+        #expect(left.otherLine == .ofConfiguration("Club"))
+        #expect(
+            left.otherLine?.words == "Club has another start/finish line than the one that timed this session.")
+        left.takeLineNow(true)
+        #expect(left.hasChanged && left.result?.configuration == "Club")
+        let usual = editor(.circuit(Self.elsewhere, configuration: "Club"))
+        #expect(usual.otherLine?.words.hasPrefix("The usual layout has another") == true)
+    }
+
+    @Test func withNoLineKeptAnyMoreItsOwnIsStillThere() {
         let gone = editor(.circuit(Self.elsewhere, configuration: "Club"), line: nil)
-        #expect(!gone.circuitLineHasMoved && !gone.hasChanged && gone.line == Self.elsewhere)
-        #expect(!editor(.circuit(Self.circuits)).circuitLineHasMoved)
+        #expect(gone.otherLine == nil && !gone.hasChanged && gone.line == Self.elsewhere)
+        gone.choose(.file)
+        gone.choose(.circuit)
+        #expect(!gone.hasChanged)
+    }
+
+    // MARK: - What comes late
+
+    @Test func aLineLookedForIsPlacedOnlyIfNothingWasDoneMeanwhile() {
+        let editor = editor(.file())
+        #expect(editor.placeSuggested(Self.circuits, asked: editor.changes))
+        #expect(editor.line == Self.circuits)
+        for meanwhile: (StartFinishEditor) -> Void in [
+            { $0.place(Self.elsewhere) }, { $0.drag(to: Self.elsewhere) }, { $0.close() },
+        ] {
+            let editor = self.editor(.file())
+            let asked = editor.changes
+            meanwhile(editor)
+            let line = editor.line
+            #expect(!editor.placeSuggested(Self.circuits, asked: asked) && editor.isLate(asked: asked))
+            #expect(editor.line == line)
+        }
     }
 
     // MARK: - A line of its own
@@ -147,8 +208,11 @@ struct StartFinishEditorTests {
         editor.choose(.circuit)
         #expect(!undo.canUndo)
         undo.redo()
-        editor.forgetUndo()
+        editor.close()
         #expect(!undo.canUndo && !undo.canRedo)
+        // A field that commits what was typed as the sheet goes leaves no step behind.
+        editor.set(Self.elsewhere, name: "Change Start/Finish")
+        #expect(!undo.canUndo)
     }
 
     // MARK: - What is said
@@ -178,7 +242,11 @@ struct StartFinishEditorTests {
         #expect(SectorSpec(mode: .manual).words == "None" && SectorSpec(count: 1).words == "None")
     }
 
-    // MARK: - On the entry
+}
+
+// MARK: - On the entry
+
+extension StartFinishEditorTests {
 
     static func entry(_ seconds: [Double], timing: SessionTiming? = nil) -> LogbookEntry {
         var entry = LogbookMappingsTests.entry("a", car: "Red")
@@ -244,6 +312,58 @@ struct StartFinishEditorTests {
             let now = try #require(logbook.entry(id: before.id))
             #expect(now.notes == before.notes && now.laps == before.laps && now.lapTiming == kept)
         }
+    }
+
+    /// Taken back, a new timing leaves nothing behind, though the laps come out the same: the session had nothing
+    /// noted, and has nothing noted again.
+    @Test func undoOfTimingItAnotherWayPutsBackExactlyWhatWasThere() throws {
+        let logbook = Logbook(
+            directory: FileManager.default.temporaryDirectory.appending(path: "exact-\(UUID().uuidString)"))
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        let before = Self.entry([60, 61])
+        try logbook.save(before)
+        let old = try #require(logbook.entry(id: before.id))
+        try logbook.save(LogbookEntry.with(old, timing: .own(Self.elsewhere), laps: old.laps))
+        let new = try #require(logbook.entry(id: before.id))
+        let edit = LogbookChange(
+            from: .init(entries: [old], days: [], cars: []), to: .init(entries: [new], days: [], cars: []))
+        try logbook.apply(edit.reversed)
+        #expect(logbook.entry(id: before.id) == old)
+        try logbook.apply(edit)
+        #expect(logbook.entry(id: before.id) == new)
+    }
+
+    /// Another session coached against one lap of it, by its number, is coached against its best.
+    @Test func othersForgetItsLapsByNumberToo() throws {
+        let logbook = Logbook(
+            directory: FileManager.default.temporaryDirectory.appending(path: "coached-\(UUID().uuidString)"))
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        let timed = UUID()
+        var saved: [LogbookEntry] = []
+        for reference: CoachingSettings.Reference in [
+            .logbook(entryID: timed, lap: 7), .logbook(entryID: timed, lap: nil), .logbook(entryID: UUID(), lap: 7),
+            .lap(7),
+        ] {
+            var entry = Self.entry([60])
+            entry.id = UUID()
+            entry.coaching = CoachingSettings(dataInputID: InputID(entry.id), lap: 1, reference: reference)
+            try logbook.save(entry)
+            saved.append(try #require(logbook.entry(id: entry.id)))
+        }
+        #expect(try logbook.forgetLaps(ofSession: timed) == [saved[0]], "as it was, for Undo")
+        #expect(logbook.entry(id: saved[0].id)?.coaching?.reference == .logbook(entryID: timed, lap: nil))
+        #expect(logbook.entry(id: saved[0].id)?.coaching?.lap == 1)
+        for entry in saved.dropFirst() { #expect(logbook.entry(id: entry.id) == entry) }
+    }
+
+    /// What the session's row says while it is found out, and when that comes to nothing.
+    @Test func whatTimedItIsSaidToBeFoundOutOnlyWhileItIs() {
+        let unknown = Self.entry([60])
+        #expect(unknown.timingWords(search: .underWay) == "Being found out…")
+        #expect(unknown.timingWords(search: .fileMissing).contains("not where the Logbook has it"))
+        #expect(unknown.timingWords(search: .foundNothing).contains("an earlier version did not note it"))
+        #expect(Self.entry([60], timing: .file()).timingWords(search: .underWay) == "The file's laps")
+        #expect(Self.entry([]).timingWords(search: .underWay) == "Nothing yet")
     }
 
     @Test func timedAnotherWayItForgetsTheLapItWasCoachedOn() {

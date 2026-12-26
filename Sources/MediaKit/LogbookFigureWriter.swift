@@ -52,6 +52,15 @@ import TelemetryKit
         public var lines: LapLines?
         /// The entry as it was before this was written on it; `nil` when nothing was. For a step of Undo.
         public var replaced: LogbookEntry?
+        /// Why what was read is not on the entry, when the file is not to blame: the outcome is then `.missing`.
+        public var notWritten: NotWritten?
+    }
+
+    public enum NotWritten: Sendable {
+        /// The session, its circuit or its mapping changed each time while the file was read.
+        case overtaken
+        /// The Logbook's own file could not be written.
+        case notSaved
     }
 
     /// Reads the session `id` with `read` and writes what it says. `keepingModified` leaves the date of its
@@ -85,11 +94,11 @@ import TelemetryKit
             // Nothing read, or read and the same: its file is left as it is.
             guard entry != latest else { return Written(outcome: outcome, entry: latest, lines: lines) }
             guard (try? logbook().save(entry, keepingModified: keepingModified)) != nil else {
-                return Written(outcome: .missing, entry: latest, lines: lines)
+                return Written(outcome: .missing, entry: latest, lines: lines, notWritten: .notSaved)
             }
             return Written(outcome: outcome, entry: logbook().entry(id: id), lines: lines, replaced: latest)
         }
-        return Written(outcome: .missing, entry: logbook().entry(id: id), lines: lines)
+        return Written(outcome: .missing, entry: logbook().entry(id: id), lines: lines, notWritten: .overtaken)
     }
 }
 

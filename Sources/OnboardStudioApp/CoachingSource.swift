@@ -244,6 +244,12 @@ enum CoachingSourceKind: Hashable {
         await read()
     }
 
+    /// Whether the session, or the one it is coached against, is one of `sessions`.
+    func readsAny(of sessions: Set<UUID>) -> Bool {
+        if case .logbook(let other, _) = entry.coaching?.reference, sessions.contains(other) { return true }
+        return sessions.contains(entry.id)
+    }
+
     /// The mapping in force for the session changed (#931): its file is read again, what was read staying
     /// on screen until it has been. A first reading still under way is of the mapping now in force when it
     /// lands (`LogbookModel.session(for:)`).

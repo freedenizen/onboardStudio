@@ -34,9 +34,13 @@ struct StartFinishSheet: View {
     @State private var stretch = 0.0...1.0
     @State private var problem: String?
     @State private var isSuggesting = false
+    /// Done was pressed, and what is typed is being taken and counted first.
+    @State private var isFinishing = false
     @State private var isSaving = false
     @State private var showsPosition = false
     @State private var zoom = 1.0
+    @State private var typing = FieldTyping()
+    @State private var previewer = TimingPreviewer()
     @FocusState private var mapFocused: Bool
     var units = AppUnits()
 
@@ -74,7 +78,7 @@ struct StartFinishSheet: View {
                     .keyboardShortcut(.cancelAction)
                     .disabled(isSaving)
                     .accessibilityIdentifier("startFinish.cancel")
-                Button("Done", action: commit).keyboardShortcut(.defaultAction)
+                Button("Done", action: finish).keyboardShortcut(.defaultAction)
                     .disabled(!canCommit)
                     .accessibilityIdentifier("startFinish.done")
             }
@@ -83,7 +87,8 @@ struct StartFinishSheet: View {
         .frame(width: 860)
         .task { await read() }
         .task(id: wanted) { await work() }
-        .onDisappear { editor?.forgetUndo() }
+        .environment(typing)
+        .onDisappear { editor?.close() }
         .interactiveDismissDisabled(isSaving)
     }
 
@@ -171,6 +176,7 @@ struct StartFinishSheet: View {
                 }
                 .pickerStyle(.radioGroup)
                 .accessibilityIdentifier("startFinish.choice")
+                if let other = editor.otherLine { otherLine(other, editor) }
                 if let missing = missing(editor) { note(missing) }
                 Button("Suggest from the Data") { suggest(editor) }
                     .disabled(isSuggesting)
@@ -188,8 +194,11 @@ struct StartFinishSheet: View {
                 note(sectorsNote)
             }
             if let line = editor.line {
-                DisclosureGroup("Position", isExpanded: $showsPosition) { fields(editor, trace, line: line) }
-                    .accessibilityIdentifier("startFinish.fields")
+                DisclosureGroup(isExpanded: $showsPosition) {
+                    fields(editor, trace, line: line)
+                } label: {
+                    Text("Position").accessibilityIdentifier("startFinish.fields")
+                }
             }
         }
         .formStyle(.grouped)
@@ -199,9 +208,22 @@ struct StartFinishSheet: View {
         Text(words).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
+    /// The session is timed by the line the circuit had then: said, and the one it has now offered.
+    @ViewBuilder private func otherLine(_ other: StartFinishEditor.OtherLine, _ editor: StartFinishEditor) -> some View
+    {
+        note(other.words).accessibilityIdentifier("startFinish.otherLine")
+        if editor.choice == .circuit {
+            Toggle(
+                "Use the circuit's line as it is now",
+                isOn: Binding(get: { editor.takesLineNow }, set: { editor.takeLineNow($0) })
+            )
+            .accessibilityIdentifier("startFinish.lineNow")
+        }
+    }
+
     private var sectorsNote: String {
         entry.circuitID == nil
-            ? "The app does not know this circuit, so there are no sectors kept for it."
+            ? "The app does not know this circuit, so each lap is split evenly."
             : "The circuit's, as every session there has them when its laps are timed."
     }
 
@@ -214,7 +236,6 @@ struct StartFinishSheet: View {
         } else if editor.circuitLine == nil {
             words.append("No start/finish line is kept for this circuit.")
         }
-        if editor.circuitLineHasMoved { words.append("The circuit's line has moved since it timed this session.") }
         return words.isEmpty ? nil : words.joined(separator: " ")
     }
 
@@ -237,7 +258,9 @@ extension StartFinishSheet {
         _ editor: StartFinishEditor, _ trace: StartFinishTrace, line: LapLineSpec
     ) -> some View {
         NumberField(
-            "Latitude", value: field(editor, line, \.latitude), fractionDigits: 6...6, step: 0.00001, range: -90...90)
+            "Latitude", value: field(editor, line, \.latitude), fractionDigits: 6...6, step: 0.00001, range: -90...90
+        )
+        .accessibilityIdentifier("startFinish.latitude")
         NumberField(
             "Longitude", value: field(editor, line, \.longitude), fractionDigits: 6...6, step: 0.00001,
             range: -180...180)
@@ -294,8 +317,11 @@ extension StartFinishSheet {
     /// Before Done, what it will do.
     private var outcome: String {
         guard let editor else { return "" }
+        guard editor.hasChanged else {
+            return editor.choice == nil && hadLaps.isEmpty
+                ? "Choose what times this session's laps." : "This session's laps stay as they are."
+        }
         guard editor.result != nil else { return "Click the track to place a start/finish line." }
-        guard editor.hasChanged else { return "This session's laps stay as they are." }
         guard let preview, previewed == wanted else { return "Counting the laps…" }
         guard !preview.laps.isEmpty else {
             return "The car does not come round to this line twice, so there would be no whole laps."
@@ -304,14 +330,30 @@ extension StartFinishSheet {
     }
 
     private var canCommit: Bool {
-        guard phase == .ready, !isSaving, let editor, editor.result != nil else { return false }
-        guard editor.hasChanged else { return true }
-        return previewed == wanted && preview?.laps.isEmpty == false
+        guard phase == .ready, !isSaving, !isFinishing, let editor else { return false }
+        // What is typed is taken first, and may be what makes the line one the car crosses.
+        guard editor.hasChanged, !typing.isTyping else { return true }
+        return editor.result != nil && previewed == wanted && preview?.laps.isEmpty == false
+    }
+
+    /// Done: a value still being typed is taken and its laps counted, and then the session is timed.
+    private func finish() {
+        guard canCommit, let editor else { return }
+        isFinishing = true
+        Task {
+            await typing.settle()
+            while !editor.isClosed, editor.hasChanged, previewed != wanted {
+                try? await Task.sleep(for: .milliseconds(10))
+            }
+            isFinishing = false
+            if !editor.isClosed { commit() }
+        }
     }
 
     private func commit() {
-        guard canCommit, let editor, let timing = editor.result else { return }
+        guard canCommit, let editor else { return }
         guard editor.hasChanged else { return close() }
+        guard let timing = editor.result else { return }
         let name = editor.editName
         isSaving = true
         problem = nil
@@ -323,7 +365,7 @@ extension StartFinishSheet {
     }
 
     private func close() {
-        editor?.forgetUndo()
+        editor?.close()
         dismiss()
     }
 }
@@ -368,74 +410,34 @@ extension StartFinishSheet {
         guard let editor, let basis else { return }
         let (wanted, line, marks, sectors) = (wanted, editor.line, entry.lapMarks, basis.sectors)
         guard line != nil || editor.choice == .file else {
-            (preview, previewed) = (TimingPreview(), wanted)
+            // Nothing chosen: the laps it has.
+            (preview, previewed) = (TimingPreview(laps: editor.choice == nil ? hadLaps : TimedLaps()), wanted)
             return
         }
-        let made = await Task.detached(priority: .userInitiated) {
-            TimingPreview(of: basis.file, line: line, sectors: sectors, marks: marks)
-        }.value
-        if !Task.isCancelled { (preview, previewed) = (made, wanted) }
+        let made = await previewer.preview(of: basis.file, line: line, sectors: sectors, marks: marks)
+        if let made, !Task.isCancelled { (preview, previewed) = (made, wanted) }
     }
 
     private func suggest(_ editor: StartFinishEditor) {
         guard let file = basis?.file else { return }
         isSuggesting = true
         problem = nil
+        let asked = editor.changes
         Task {
             let found = await Task.detached(priority: .userInitiated) { StartFinishFinder.suggest(in: file) }.value
             isSuggesting = false
+            // Late: a line was placed meanwhile, or Done or Cancel pressed.
+            guard !editor.isLate(asked: asked), !isSaving, !isFinishing else { return }
             guard let found else {
                 problem = "Nothing in this session looks like a lap, so there is no line to suggest."
                 return
             }
-            editor.place(LapLineSpec(suggested: found.line), name: "Suggest Start/Finish")
+            editor.placeSuggested(LapLineSpec(suggested: found.line), asked: asked)
         }
     }
 }
 
-// MARK: - The session's row and the way in
-
-/// *Laps timed by*, in a session's detail (#934): what timed the laps under it, spelt out, and the way to change
-/// it. Belongs inside a `Grid`: its body is one row.
-struct SessionTimingRow: View {
-    let entry: LogbookEntry
-    private var model = LogbookModel.shared
-
-    init(entry: LogbookEntry) { self.entry = entry }
-
-    var body: some View {
-        // Runs have a start and a finish of their own (#552).
-        if !entry.isRuns {
-            GridRow(alignment: .firstTextBaseline) {
-                Text("Laps timed by").foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 2) {
-                    if model.retiming.contains(entry.id) {
-                        HStack(spacing: 6) {
-                            ProgressView().controlSize(.small)
-                            Text("Timing the laps…")
-                        }
-                        .accessibilityElement(children: .combine)
-                    } else {
-                        Text(words).fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("logbook.detail.timing")
-                    }
-                    Button(StartFinishRequest.title) { model.startFinish = StartFinishRequest(entry: entry) }
-                        .buttonStyle(.link)
-                        .help("Say what times this session's laps, and place a start/finish line for it")
-                        .accessibilityIdentifier("logbook.detail.startFinish")
-                }
-            }
-            .task(id: entry.id) { await model.lookForTiming(of: entry.id) }
-        }
-    }
-
-    private var words: String {
-        if let timing = entry.lapTiming { return timing.words(circuit: entry.title) }
-        if entry.laps.isEmpty { return "Nothing yet" }
-        // Its file is not there, or no line there is now gives its laps.
-        return "Not known: an earlier version did not note it"
-    }
-}
+// MARK: - The way in
 
 extension StartFinishRequest {
     /// What it is called in the menus and on the session.

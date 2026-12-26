@@ -46,9 +46,14 @@ extension CoachingContent {
                     Text("Last visit — \(LogbookReferences.phrase(for: last, lap: nil, among: candidates))")
                         .tag(CoachingSettings.Reference.logbook(entryID: last.id, lap: nil))
                 }
+                let listed = [best?.entry.id, LogbookReferences.lastVisit(in: candidates, before: own)?.id]
                 ForEach(candidates) { entry in
-                    Text(Self.candidateTitle(entry, among: candidates))
-                        .tag(CoachingSettings.Reference.logbook(entryID: entry.id, lap: entry.bestLapNumber))
+                    let lap = LogbookReferences.bestLapToKeep(of: entry, inVideo: source.editor != nil)
+                    // With no number it is the choice above already.
+                    if lap != nil || !listed.contains(entry.id) {
+                        Text(Self.candidateTitle(entry, among: candidates))
+                            .tag(CoachingSettings.Reference.logbook(entryID: entry.id, lap: lap))
+                    }
                 }
             }
         }

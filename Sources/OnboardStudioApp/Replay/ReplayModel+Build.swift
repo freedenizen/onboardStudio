@@ -98,11 +98,7 @@ extension ReplayModel {
             groups[index].isLoading = false
             groups[index].session = loaded
             if let loaded {
-                groups[index].choices = Self.completeLaps(of: loaded).map { lap in
-                    ReplayLapChoice(
-                        id: "\(entry.id.uuidString)#\(lap.number)", groupID: entry.id.uuidString,
-                        number: lap.number, seconds: lap.duration)
-                }
+                groups[index].choices = ReplayLapChoice.all(OfferedLaps(of: loaded), of: groups[index].id)
             }
         }
         return true
@@ -170,7 +166,7 @@ extension ReplayModel {
     nonisolated static func road(
         of home: TelemetrySession, bestLapNumber: Int?, profiled: [Int: LapProfile], edges: TrackEdges?
     ) -> TrackModel? {
-        let laps = completeLaps(of: home)
+        let laps = OfferedLaps.wholeLaps(of: home)
         guard
             let best = laps.first(where: { $0.number == bestLapNumber })
                 ?? laps.min(by: { ($0.duration ?? .infinity) < ($1.duration ?? .infinity) }),

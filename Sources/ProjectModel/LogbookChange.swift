@@ -134,8 +134,13 @@ extension Logbook {
                 if let now = self.entry(id: id) {
                     entry.ownMapping = now.ownMapping.changing(
                         pair.before?.ownMapping ?? AttributeMappingTable(), to: entry.ownMapping)
-                    // Noted since what timed laps an earlier build did not say it of (#934): it still did.
-                    if entry.lapTiming == nil, entry.isTimed(as: .init(now)) { entry.lapTiming = now.lapTiming }
+                    // Noted since what timed laps an earlier build did not say it of (#934): it still did. Not
+                    // where this edit is what timed them another way: taken back, all of that is.
+                    if pair.before?.lapTiming == entry.lapTiming, entry.lapTiming == nil,
+                        entry.isTimed(as: .init(now))
+                    {
+                        entry.lapTiming = now.lapTiming
+                    }
                 }
                 try save(entry, keepingModified: true)
             } else {

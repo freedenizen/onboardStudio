@@ -10,8 +10,9 @@ struct SessionConfigurationField: View {
     let entry: LogbookEntry
     /// The configurations already named at this circuit, to choose without retyping.
     let known: [String]
-    let save: (LogbookEntry) -> Void
     @State private var name = ""
+    @Environment(\.undoManager) private var undoManager
+    private var model = LogbookModel.shared
     @FocusState private var focused: Bool
 
     /// A route between two points: a layout of the circuit.
@@ -22,7 +23,15 @@ struct SessionConfigurationField: View {
         "The layout of the circuit driven, such as Club Course: each layout counts as a circuit of its own. "
         + "Empty for the usual layout."
 
-    private var others: [String] { known.filter { $0 != (entry.configuration ?? "") } }
+    init(entry: LogbookEntry, known: [String]) {
+        self.entry = entry
+        self.known = known
+    }
+
+    /// What it is filed under, or is being filed under while its laps are read by that one's line (#934).
+    private var configuration: String? { model.configurations.configuration(of: entry) }
+
+    private var others: [String] { known.filter { $0 != (configuration ?? "") } }
 
     var body: some View {
         // Only for laps at a circuit: a configuration is a layout of one, and a course timed in
@@ -41,19 +50,19 @@ struct SessionConfigurationField: View {
                     .onSubmit(commit)
                     .onAppear(perform: load)
                     .onChange(of: entry.id) { load() }
-                    .onChange(of: entry.configuration) { load() }
+                    .onChange(of: configuration) { load() }
                     .onChange(of: focused) { old, new in if old, !new { commit() } }
                     // Another session chosen: to this session, not the next (#758).
                     .onDisappear(perform: commit)
                     .help(Self.help)
                     .accessibilityLabel("Configuration")
                     .accessibilityIdentifier("logbook.detail.configuration")
-                if !others.isEmpty || entry.configuration != nil {
+                if !others.isEmpty || configuration != nil {
                     Menu {
                         ForEach(others, id: \.self) { known in
                             Button(known) { choose(known) }
                         }
-                        if entry.configuration != nil {
+                        if configuration != nil {
                             if !others.isEmpty { Divider() }
                             Button("The Usual Layout") { choose("") }
                         }
@@ -70,7 +79,7 @@ struct SessionConfigurationField: View {
         }
     }
 
-    private func load() { name = entry.configuration ?? "" }
+    private func load() { name = configuration ?? "" }
 
     private func choose(_ known: String) {
         name = known
@@ -78,9 +87,7 @@ struct SessionConfigurationField: View {
     }
 
     private func commit() {
-        var changed = entry
         let cleaned = CircuitKey.cleaned(name)
-        changed.configuration = cleaned.isEmpty ? nil : cleaned
-        if changed != entry { save(changed) }
+        model.setConfiguration(of: entry.id, to: cleaned.isEmpty ? nil : cleaned, undo: undoManager)
     }
 }
