@@ -185,6 +185,10 @@ extension RCZImporter {
     /// Every recording the archive holds, in the order they were made: the members at its top, then
     /// each `resume_<number>/` folder's (#1002). A session recorded in one go has one.
     ///
+    /// The order is that of their first timestamps, which is the order of the folders' numbers in
+    /// every archive seen. Were the two ever to differ, the table's rows are in order of time, and
+    /// distance has to carry on from the recording before in the rows, or it runs backwards.
+    ///
     /// A later recording says for itself which device is of which type; one it does not name is
     /// what the archive's own `sessionfragment.json` says it is.
     static func recordings(in archive: ZipArchive) throws -> [Recording] {
@@ -194,13 +198,15 @@ extension RCZImporter {
             members[name.recording, default: []].append((entry, name))
         }
         let shared = try deviceTypes(in: archive)
-        return members.keys.sorted().compactMap { number in
+        let found = members.keys.sorted().compactMap { number -> (recording: Recording, began: Int64)? in
             let path = "resume_\(number)/sessionfragment.json"
             let own = number == 0 ? [:] : (try? deviceTypes(in: archive, at: path)) ?? [:]
             let streams = streams(
                 of: members[number] ?? [], in: archive, devices: shared.merging(own) { _, own in own })
-            return streams.isEmpty ? nil : Recording(number: number, streams: streams)
+            let recording = Recording(number: number, streams: streams)
+            return recording.span.map { (recording, $0.lowerBound) }
         }
+        return found.sorted { ($0.began, $0.recording.number) < ($1.began, $1.recording.number) }.map(\.recording)
     }
 
     /// The session's devices, each with its stream from every recording it wrote in.

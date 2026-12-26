@@ -170,7 +170,9 @@ session now give the same laps.
 its first recording, at the top of the zip. Each later one is in a folder of its own — `resume_1/`,
 `resume_2/`, … — holding the same channel members under the same names and a `sessionfragment.json`
 of its own (that recording's devices, first and last timestamp, distance and video). Every
-recording is read, in the order of its number, as one session:
+recording is read, in the order they were made, as one session. That is the order of their first
+timestamps, which in every archive seen is the order of their numbers (`resume_10/` after
+`resume_9/`, and a number may be missing):
 
 - timestamps are the logger's clock in every recording, so each lands where it was recorded and
   the table has nothing for the time between them; `RawTable.recordings` says where each began and
@@ -184,12 +186,22 @@ recording is read, in the order of its number, as one session:
   lap being driven when the session was stopped has a start and no finish: an earlier recording's
   ends where its recording did, as an unfinished lap, and the last one's closes the session as it
   always has. A lap whose finish is not in the recording it began in is unfinished too — nothing is
-  timed across the paddock. A recording can be seconds long with no laps and no vehicle channels.
+  timed across the paddock. A recording can be seconds long with no laps and no vehicle channels:
+  its folder lists the car's reader all the same, and may have members the others do not;
+- laps timed from a start/finish line, and the runs of a point-to-point course, are timed within
+  each recording too (`LapDetector.laps(from:…recordings:)`, `RunDetector`). The lap being driven
+  at a stop ends there, unfinished; the driving before the first crossing of a later recording is
+  no lap, as it is none in the file's own list; and the step from where one recording stopped to
+  where the next began crosses no line. Timed across the stops, the lap each stop cut short took
+  in the paddock and the out-lap, and being the longest of the day made every real lap a short one.
 
 Before, only the members at the top were read, so the later laps were listed with no samples under
 them and every one was partial. A project saved then keeps that reading (`legacyFirstRecordingOnly`,
 `docs/project-format.md`). `Tests/Fixtures/.archives/resumed.rcz` is synthetic: three recordings, the
-middle one a third of a second from the GPS alone.
+middle one a third of a second from the GPS alone. `.archives/resumed-day.rcz` is a whole day laid
+out as the archive this was reported with: five recordings, 32 laps, the quickest in the last
+outing. `RCZResumedReferenceTests` runs the same checks on every real archive of a resumed session
+under `ONBOARD_SAMPLES_DIR`, each against its own `session.json`.
 
 Channel members are named `channel_<deviceType>_<deviceId>_<canId>_<channelId>_<kind>`.
 

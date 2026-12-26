@@ -102,13 +102,62 @@ public enum LapDetector {
         return laps
     }
 
-    /// Convenience: detect laps on a session.
-    public static func detect(in session: TelemetrySession, line: FinishLine, ignoreFirst: Int = 0) -> [Lap] {
+    /// Laps from crossings of a session recorded in more than one stretch (#1002), each stretch a
+    /// range of `recordings` in the session's seconds. No lap runs from one recording into the
+    /// next: the lap being driven when a recording stopped ends there, unfinished, and the next lap
+    /// begins at the first crossing of the recording after. Timed across them, the lap a stop cut
+    /// short took in the time in the paddock and the out-lap, and being the longest lap of the day
+    /// it made every real one a short lap.
+    ///
+    /// The driving before the first crossing is lap 0 in the first recording, as in any session;
+    /// in a later one it is no lap, as it is none in a logger's own list. A crossing between two
+    /// recordings is none: the car did not go from where one stopped to where the next began.
+    public static func laps(
+        from crossings: [Crossing], ignoreFirst: Int, sessionStart: Double, sessionEnd: Double,
+        recordings: [ClosedRange<Double>]
+    ) -> [Lap] {
+        let stretches = recordings.compactMap { recording -> ClosedRange<Double>? in
+            let (start, end) = (max(recording.lowerBound, sessionStart), min(recording.upperBound, sessionEnd))
+            return start < end ? start...end : nil
+        }
+        guard stretches.count > 1 else {
+            return laps(from: crossings, ignoreFirst: ignoreFirst, sessionStart: sessionStart, sessionEnd: sessionEnd)
+        }
+        let recorded = crossings.filter { crossing in stretches.contains { $0.contains(crossing.time) } }
+        let counted = recorded.dropFirst(max(0, ignoreFirst))
+        guard let first = counted.first else {
+            return [Lap(number: 0, start: sessionStart, end: sessionEnd, isComplete: false)]
+        }
+        var laps: [Lap] = []
+        if let opening = stretches.first, first.time > opening.lowerBound {
+            let end = opening.contains(first.time) ? first.time : opening.upperBound
+            laps.append(Lap(number: 0, start: opening.lowerBound, end: end, isComplete: false))
+        }
+        var number = 0
+        for stretch in stretches {
+            let own = counted.filter { stretch.contains($0.time) }
+            for (index, crossing) in own.enumerated() {
+                number += 1
+                let next = index + 1 < own.count ? own[index + 1].time : nil
+                laps.append(
+                    Lap(number: number, start: crossing.time, end: next ?? stretch.upperBound, isComplete: next != nil))
+            }
+        }
+        return laps
+    }
+
+    /// Convenience: detect laps on a session. `recordings` are the stretches it was recorded in,
+    /// when there was more than one (`RawTable.recordings`).
+    public static func detect(
+        in session: TelemetrySession, line: FinishLine, ignoreFirst: Int = 0, recordings: [ClosedRange<Double>] = []
+    ) -> [Lap] {
         guard let lat = session[.latitude], let lon = session[.longitude], let range = session.timeRange else {
             return []
         }
         let found = crossings(latitude: lat, longitude: lon, line: line)
-        return laps(from: found, ignoreFirst: ignoreFirst, sessionStart: range.lowerBound, sessionEnd: range.upperBound)
+        return laps(
+            from: found, ignoreFirst: ignoreFirst, sessionStart: range.lowerBound, sessionEnd: range.upperBound,
+            recordings: recordings)
     }
 
     /// The position and heading at `time`, useful for "use the current position as start/finish".

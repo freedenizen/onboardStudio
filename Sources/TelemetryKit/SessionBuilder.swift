@@ -409,13 +409,15 @@ extension SessionBuilder {
     }
 
     /// Runs between a start and a finish line (#552), laps from crossings of one line, or the
-    /// file's own laps, in that order of what the options ask for.
+    /// file's own laps, in that order of what the options ask for. Timed from a line, a file
+    /// recorded in more than one stretch has no lap and no run across two of them (#1002).
     static func timedLaps(of session: TelemetrySession, table: RawTable, options: Options) -> [Lap] {
         if let start = options.finishLine, let finish = options.runFinishLine {
-            return RunDetector.detect(in: session, start: start, finish: finish)
+            return RunDetector.detect(in: session, start: start, finish: finish, recordings: table.recordings)
         }
         if let line = options.finishLine {
-            return LapDetector.detect(in: session, line: line, ignoreFirst: options.ignoreFirstCrossings)
+            return LapDetector.detect(
+                in: session, line: line, ignoreFirst: options.ignoreFirstCrossings, recordings: table.recordings)
         }
         return deriveLaps(table: table, session: session, legacyFirstLap: options.legacyFirstLap)
     }

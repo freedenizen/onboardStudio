@@ -72,4 +72,120 @@ struct ResumedRecordingTests {
         #expect(whole.readAsFirstRecording().times == whole.times)
         #expect(whole.readAsFirstRecording().lapMarkers == whole.lapMarkers)
     }
+
+    // MARK: - Timed from a start/finish line
+
+    /// Laps of a session of 110 s from the times its line was crossed.
+    func timed(_ crossings: [Double], ignoreFirst: Int = 0, recordings: [ClosedRange<Double>]) -> [String] {
+        LapDetector.laps(
+            from: crossings.map { LapDetector.Crossing(time: $0, headingDegrees: 90) }, ignoreFirst: ignoreFirst,
+            sessionStart: 0, sessionEnd: 110, recordings: recordings
+        ).map { "\($0.number): \($0.start)–\($0.end.map { "\($0)" } ?? "?") \($0.isComplete ? "complete" : "partial")" }
+    }
+
+    static let twoOutings: [ClosedRange<Double>] = [0...10, 100...110]
+
+    /// Timed across the stop, the lap begun at 8 s ended at 103 s: a lap of a minute and a half
+    /// with the paddock in it, and the longest of the day, so every real lap was a short one.
+    @Test func noLapTimedFromALineRunsFromOneRecordingIntoTheNext() {
+        #expect(
+            timed([2, 5, 8, 103, 107], recordings: Self.twoOutings) == [
+                "0: 0.0–2.0 partial", "1: 2.0–5.0 complete", "2: 5.0–8.0 complete", "3: 8.0–10.0 partial",
+                "4: 103.0–107.0 complete", "5: 107.0–110.0 partial",
+            ])
+    }
+
+    /// The step from where one recording stopped to where the next began is no driving, and a
+    /// line it happens to cut was not crossed.
+    @Test func aCrossingBetweenTwoRecordingsIsNone() {
+        #expect(
+            timed([2, 5, 55, 103, 107], recordings: Self.twoOutings) == [
+                "0: 0.0–2.0 partial", "1: 2.0–5.0 complete", "2: 5.0–10.0 partial", "3: 103.0–107.0 complete",
+                "4: 107.0–110.0 partial",
+            ])
+    }
+
+    @Test func aRecordingInWhichTheLineWasNotCrossedHasNoLap() {
+        let recordings: [ClosedRange<Double>] = [0...10, 40...50, 100...110]
+        #expect(
+            timed([2, 5, 103, 107], recordings: recordings) == [
+                "0: 0.0–2.0 partial", "1: 2.0–5.0 complete", "2: 5.0–10.0 partial", "3: 103.0–107.0 complete",
+                "4: 107.0–110.0 partial",
+            ])
+        // Nor is the driving before the first crossing a lap anywhere but in the first recording.
+        #expect(
+            timed([103, 107], recordings: recordings) == [
+                "0: 0.0–10.0 partial", "1: 103.0–107.0 complete", "2: 107.0–110.0 partial",
+            ])
+    }
+
+    /// The warm-up crossings to skip are the session's first, not each recording's.
+    @Test func theCrossingsToSkipAreCountedOnce() {
+        #expect(
+            timed([2, 5, 8, 103, 107], ignoreFirst: 1, recordings: Self.twoOutings) == [
+                "0: 0.0–5.0 partial", "1: 5.0–8.0 complete", "2: 8.0–10.0 partial", "3: 103.0–107.0 complete",
+                "4: 107.0–110.0 partial",
+            ])
+    }
+
+    @Test func aSessionRecordedInOneGoIsTimedAsItAlwaysWas() {
+        let crossings = [2.0, 5, 8, 103, 107]
+        let asEver = [
+            "0: 0.0–2.0 partial", "1: 2.0–5.0 complete", "2: 5.0–8.0 complete", "3: 8.0–103.0 complete",
+            "4: 103.0–107.0 complete", "5: 107.0–110.0 partial",
+        ]
+        #expect(timed(crossings, recordings: []) == asEver)
+        #expect(timed(crossings, recordings: [0...110]) == asEver)
+        #expect(timed([], recordings: Self.twoOutings) == ["0: 0.0–110.0 partial"])
+    }
+
+    /// A table's recordings reach the line's laps: the lap the stop cut short ends with its
+    /// recording, and the one before is still the best.
+    @Test func aTableTimedFromALineKeepsItsLapsInsideItsRecordings() throws {
+        // East along a straight and back round, a lap every 4 s; the line is half-way along it.
+        func place(_ time: Double) -> (latitude: Double, longitude: Double) {
+            let angle = (time - 1) / 4 * 2 * Double.pi
+            return (47 + 0.0005 * cos(angle), 8 + 0.0005 * sin(angle))
+        }
+        let times = Array(stride(from: 0.0, through: 10, by: 0.25)) + Array(stride(from: 100.0, through: 110, by: 0.25))
+        var table = RawTable(
+            info: SessionInfo(sourceFormat: "test"), times: times,
+            columns: [
+                RawColumn(name: "latitude", suggestedRole: .latitude, values: times.map { place($0).latitude }),
+                RawColumn(name: "longitude", suggestedRole: .longitude, values: times.map { place($0).longitude }),
+            ])
+        table.recordings = Self.twoOutings
+        var options = SessionBuilder.Options()
+        options.finishLine = FinishLine(latitude: 47.0005, longitude: 8, headingDegrees: 90)
+        let laps = SessionBuilder.build(table, options: options).laps
+        #expect(laps.allSatisfy { ($0.end ?? 0) <= 10 || $0.start >= 100 }, "none runs across the stop")
+        #expect(laps.filter(\.isComplete).allSatisfy { abs(($0.duration ?? 0) - 4) < 0.01 })
+        #expect(laps.filter(\.isComplete).count == 4)
+
+        // Read as one recording, the lap begun at 9 s ends at 101 s.
+        table.recordings = []
+        let across = SessionBuilder.build(table, options: options).laps
+        #expect(across.contains { $0.start < 10 && ($0.end ?? 0) > 100 })
+    }
+
+    /// A run of a point-to-point course is one recording's too: begun before the logger was
+    /// stopped, it was not finished, and the finish crossed after the resume ends no run.
+    @Test func noRunBeginsInOneRecordingAndFinishesInTheNext() {
+        let session = ScriptedDrive.session(
+            from: (-10, 0),
+            [
+                .stop(seconds: 5), .drive(toX: 200, y: 0, speed: 20), .drive(toX: 200, y: 100, speed: 20),
+                .drive(toX: 50, y: 100, speed: 20), .stop(seconds: 5),
+            ])
+        let (start, finish) = (RunDetectorTests.start, RunDetectorTests.finish)
+        let whole = RunDetector.detect(in: session, start: start, finish: finish).listed
+        #expect(whole.count == 1 && whole.allSatisfy(\.isComplete))
+        let end = session.timeRange?.upperBound ?? 0
+        // The logger stopped 8 s in, on course, and was started again 4 s later.
+        let stopped = RunDetector.detect(
+            in: session, start: start, finish: finish, recordings: [0...8, 12...end]
+        ).listed
+        #expect(stopped.count == 1)
+        #expect(stopped.first?.isComplete == false && stopped.first?.end == 8)
+    }
 }
