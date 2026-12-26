@@ -141,6 +141,9 @@ final class CircuitTimingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(summary.waitForNonExistence(timeout: Self.timeout), "The bar was not dismissed")
         expectTimings([byCircuit, byCircuit, "The file's laps"], "The sessions are timed by something else")
         menu("Edit", "Undo Change Start/Finish")
+        // The last one looked at may be the one its file times, which has no line on the map.
+        choose(index)
+        expect(timing, toRead: byCircuit)
         menu("Session", "Start/Finish and Sectors…")
         XCTAssertTrue(line.waitForExistence(timeout: Self.timeout * 2), "Undo took the circuit's line away")
         XCTAssertEqual(line.label, kept, "Undo did not put the circuit's line back")
