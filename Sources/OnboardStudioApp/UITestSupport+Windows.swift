@@ -33,7 +33,7 @@ extension UITestSupport {
         return domain.filter { $0.key.hasPrefix(framePrefix) }.compactMapValues { $0 as? String }
     }
 
-    /// Called when the Logbook's window appears: `-logbookFrame 1000x620` gives it that size, in code, as a corner
+    /// Called when the Logbook's window appears: `-logbookFrame 1009x620` gives it that size, in code, as a corner
     /// that is off the screen or under a sheet cannot be dragged; and any other is brought onto the screen.
     static func logbookAppeared() {
         guard isActive else { return }

@@ -113,7 +113,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
     /// about the sidebar and sits just beside it, as the other two sit beside what they describe,
     /// off the Getting Started list and off the middle's buttons it names (#761): it used to be
     /// on the far side of the window, on the list. The second is off them too: at the foot of the
-    /// sidebar it hid New Track Day… at the Logbook's first size, 1,000 × 620 (#806). The same in
+    /// sidebar it hid New Track Day… at the Logbook's first size, 1,009 × 620 (#806). The same in
     /// the narrowest window, which is what CI's 1,024-point screen gives.
     @MainActor
     func testTheTourStartsBesideTheSidebar() throws {

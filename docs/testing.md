@@ -144,11 +144,12 @@ its preferences. Each launch also gets its own folder for the user's templates
 (`ONBOARD_TEST_TEMPLATES_DIR`) and for picture-motion measurements (`ONBOARD_TEST_MOTION_DIR`, #288).
 
 **Window frames** (#1005). The app keeps each window's frame in its preferences (`NSWindow Frame logbook`), and a fault
-that made the Logbook taller than the screen in one test left it so for every test after it. Under the UI tests the
-app now puts a saved frame back as soon as it is written (`UITestSupport.keepWindowFrames`), so no launch leaves one
-other than it found it, however it ends. A test that needs a size asks the app for it:
-`launch(logbook: true, extraArguments: Self.atFirstLogbookSize)` and then `expectLogbookAtFirstSize()`, which fails there
-and then if the window does not have it. Do not drag the corner for that: it may be off the screen or under a sheet.
+that made the Logbook taller than the screen in one test left it so for every test after it. Under the UI tests the app
+now puts a saved frame back as soon as it is written (`UITestSupport.keepWindowFrames`), so no launch leaves one other
+than it found it, however it ends. A test that needs a size asks the app for it: `launch(logbook: true, extraArguments:
+Self.atFirstLogbookSize)` and then `expectLogbookAtFirstSize()`, which fails there and then if the window does not have
+it. That size is 1,009 × 620: the app asks for 1,000 points, and the window is never narrower than its columns, which
+take 1,009 before macOS 27. Do not drag the corner for that: it may be off the screen or under a sheet.
 
 **Two queries that fail far from their cause.** A `.buttonStyle(.link)` button is a link in the accessibility tree:
 `app.links["…"]`, not `app.buttons`. And never ask `value CONTAINS` (or `BEGINSWITH`, `MATCHES`) of elements of any type: a

@@ -3,8 +3,10 @@ import XCTest
 // MARK: - The Logbook at its first size
 
 extension OnboardStudioUITestCase {
-    /// What the Logbook opens at with no frame kept, which fits CI's screen: a sheet over it has to fit it too.
-    static let firstLogbookSize = CGSize(width: 1000, height: 620)
+    /// What the Logbook opens at with no frame kept, which fits CI's screen: a sheet over it has to fit it too. The
+    /// app asks for 1,000 points, and its three columns take 1,009 before macOS 27 and less from it
+    /// (`docs/logbook.md`): 1,009 is a width the window can have on both.
+    static let firstLogbookSize = CGSize(width: 1009, height: 620)
 
     /// For `launch(extraArguments:)`: the app gives the window that size itself (`UITestSupport.logbookAppeared`). A
     /// drag of its corner does nothing where the corner is off the screen or a sheet is up (#1005).
@@ -23,14 +25,16 @@ extension OnboardStudioUITestCase {
         let deadline = Date().addingTimeInterval(Self.timeout)
         var frame = window.frame
         func isThere() -> Bool {
-            abs(frame.width - wanted.width) <= 1 && abs(frame.height - wanted.height) <= 1
-                && screen?.contains(frame) != false
+            frame.size == wanted && screen?.contains(frame) != false
         }
         while !isThere(), Date() < deadline {
             usleep(200_000)
             frame = window.frame
         }
-        XCTAssertTrue(isThere(), "The Logbook is not \(wanted) and on the screen: \(frame)", file: file, line: line)
+        XCTAssertTrue(
+            isThere(),
+            "The Logbook is not \(wanted) and on the screen: \(frame). Wider, its columns need more than they did.",
+            file: file, line: line)
         return window
     }
 
