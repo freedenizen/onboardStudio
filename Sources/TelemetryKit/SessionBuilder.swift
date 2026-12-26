@@ -70,6 +70,10 @@ public enum SessionBuilder {
         /// A RaceChrono archive's vehicle channels under the logger's numbers, `canbus_10024` and
         /// `channel_10024`, as before #921. Read by the importer, not the builder.
         public var legacyNumberedChannels = false
+        /// Only the first recording of a file recorded in more than one, as before #1002 a
+        /// RaceChrono archive of a session that was stopped and resumed was read. Read by the
+        /// importer, not the builder.
+        public var legacyFirstRecordingOnly = false
         /// Ignore samples before this point in the file's own time (`nil` = from the beginning).
         ///
         /// Applied before anything else, so the session behaves as if the recording had started
@@ -306,14 +310,18 @@ public enum SessionBuilder {
                 laps.append(
                     Lap(
                         number: marker.number, start: max(own, sessionStart), end: marker.time,
-                        isComplete: own >= sessionStart))
+                        isComplete: marker.isComplete && own >= sessionStart))
             } else {
-                laps.append(Lap(number: marker.number, start: start, end: marker.time, isComplete: true))
+                laps.append(
+                    Lap(number: marker.number, start: start, end: marker.time, isComplete: marker.isComplete))
             }
             start = marker.time
         }
-        if let sessionEnd, sessionEnd > start, let lastNumber = markers.last?.number {
-            laps.append(Lap(number: lastNumber + 1, start: start, end: sessionEnd, isComplete: false))
+        // The lap still being driven when the data ends began where the last one finished. A lap the
+        // file says was never finished (#1002) ended with its recording and not at the line, so no
+        // lap began there.
+        if let sessionEnd, sessionEnd > start, let last = markers.last, last.isComplete {
+            laps.append(Lap(number: last.number + 1, start: start, end: sessionEnd, isComplete: false))
         }
         return laps
     }
@@ -401,13 +409,15 @@ extension SessionBuilder {
     }
 
     /// Runs between a start and a finish line (#552), laps from crossings of one line, or the
-    /// file's own laps, in that order of what the options ask for.
+    /// file's own laps, in that order of what the options ask for. Timed from a line, a file
+    /// recorded in more than one stretch has no lap and no run across two of them (#1002).
     static func timedLaps(of session: TelemetrySession, table: RawTable, options: Options) -> [Lap] {
         if let start = options.finishLine, let finish = options.runFinishLine {
-            return RunDetector.detect(in: session, start: start, finish: finish)
+            return RunDetector.detect(in: session, start: start, finish: finish, recordings: table.recordings)
         }
         if let line = options.finishLine {
-            return LapDetector.detect(in: session, line: line, ignoreFirst: options.ignoreFirstCrossings)
+            return LapDetector.detect(
+                in: session, line: line, ignoreFirst: options.ignoreFirstCrossings, recordings: table.recordings)
         }
         return deriveLaps(table: table, session: session, legacyFirstLap: options.legacyFirstLap)
     }

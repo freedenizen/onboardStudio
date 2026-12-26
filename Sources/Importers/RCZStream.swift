@@ -2,8 +2,12 @@ import Foundation
 import TelemetryKit
 
 extension RCZImporter {
-    /// One device's channels, already read out of the archive and sharing that device's clock.
+    /// One device's channels in one recording, already read out of the archive and sharing that
+    /// device's clock.
     struct Stream {
+        /// The device, and the vehicle channel when it is one: what a stream of a later recording
+        /// has in common with the one it carries on from.
+        let key: String
         let deviceID: Int
         let deviceType: Int
         /// The channel's id, for a vehicle stream: one from a CAN bus or an OBD-II reader. `nil` for
@@ -14,36 +18,71 @@ extension RCZImporter {
         var values: [Int: [Double]] = [:]
         /// Positions, when the device logged them: latitude and longitude in degrees.
         var positions: [RCZImporter.Position] = []
+    }
+
+    /// One recording of the session (#1002): the members at the top of the archive, or those of one
+    /// `resume_<number>/` folder.
+    struct Recording {
+        /// 0 for the first, then the number of the folder.
+        var number: Int
+        var streams: [Stream]
+
+        /// The first and the last time any of its devices wrote, in the logger's milliseconds.
+        var span: ClosedRange<Int64>? {
+            let times = streams.flatMap { [$0.timestamps.min(), $0.timestamps.max()].compactMap(\.self) }
+            guard let first = times.min(), let last = times.max() else { return nil }
+            return first...last
+        }
+    }
+
+    /// One device's channels across the session: its stream in each recording it wrote in, in the
+    /// order they were made. A session recorded in one go has one part.
+    struct Device {
+        let deviceID: Int
+        let deviceType: Int
+        let canID: Int?
+        var parts: [Stream]
+
+        init(_ first: Stream) {
+            deviceID = first.deviceID
+            deviceType = first.deviceType
+            canID = first.canID
+            parts = [first]
+        }
 
         /// Where the CSV export says this device's columns came from: "200: canbus".
         private var source: String? {
             RCZImporter.sourceName(deviceType: deviceType).map { "\(deviceID): \($0)" }
         }
 
-        /// The columns this stream contributes, each aligned to the table's shared axis.
+        /// The columns this device contributes, each aligned to the table's shared axis.
         func columns(rowCount: Int, index: [Int64: Int]) -> [RawColumn] {
             var columns: [RawColumn] = []
-            if !positions.isEmpty {
+            if parts.contains(where: { !$0.positions.isEmpty }) {
                 let latitude = RCZImporter.Meaning(name: "latitude", role: .latitude, unit: .degrees)
                 let longitude = RCZImporter.Meaning(name: "longitude", role: .longitude, unit: .degrees)
-                columns.append(column(latitude, earlier: latitude, positions.map(\.latitude), rowCount, index))
-                columns.append(column(longitude, earlier: longitude, positions.map(\.longitude), rowCount, index))
+                columns.append(column(latitude, earlier: latitude, rowCount, index) { $0.positions.map(\.latitude) })
+                columns.append(column(longitude, earlier: longitude, rowCount, index) { $0.positions.map(\.longitude) })
             }
-            for (channel, samples) in values.sorted(by: { $0.key < $1.key }) {
+            for channel in Set(parts.flatMap(\.values.keys)).sorted() {
                 let numbered = RCZImporter.numberedMeaning(deviceType: deviceType, channel: canID ?? channel)
                 let meaning = canID.map { RCZImporter.vehicleMeaning(deviceType: deviceType, id: $0) } ?? numbered
-                columns.append(column(meaning, earlier: numbered, samples, rowCount, index))
+                columns.append(column(meaning, earlier: numbered, rowCount, index) { $0.values[channel] ?? [] })
             }
             return columns
         }
 
+        /// One column, with what each part recorded of it at that part's own times.
         private func column(
-            _ meaning: RCZImporter.Meaning, earlier: RCZImporter.Meaning, _ samples: [Double], _ rowCount: Int,
-            _ index: [Int64: Int]
+            _ meaning: RCZImporter.Meaning, earlier: RCZImporter.Meaning, _ rowCount: Int, _ index: [Int64: Int],
+            samples: (Stream) -> [Double]
         ) -> RawColumn {
             var values = [Double?](repeating: nil, count: rowCount)
-            for (position, time) in timestamps.enumerated() where position < samples.count {
-                if let row = index[time] { values[row] = samples[position] }
+            for part in parts {
+                let samples = samples(part)
+                for (position, time) in part.timestamps.enumerated() where position < samples.count {
+                    if let row = index[time] { values[row] = samples[position] }
+                }
             }
             var column = RawColumn(
                 name: meaning.name, unit: meaning.unit, source: source, suggestedRole: meaning.role,
@@ -140,14 +179,75 @@ extension RCZImporter {
         }
     }
 
-    /// Reads every channel stream the archive holds, grouped by the device that wrote it.
-    static func streams(in archive: ZipArchive, devices: [Int: Int]) -> [Stream] {
+    /// The GPS device's channel for distance travelled.
+    static let distanceChannel = 2
+
+    /// Every recording the archive holds, in the order they were made: the members at its top, then
+    /// each `resume_<number>/` folder's (#1002). A session recorded in one go has one.
+    ///
+    /// The order is that of their first timestamps, which is the order of the folders' numbers in
+    /// every archive seen. Were the two ever to differ, the table's rows are in order of time, and
+    /// distance has to carry on from the recording before in the rows, or it runs backwards.
+    ///
+    /// A later recording says for itself which device is of which type; one it does not name is
+    /// what the archive's own `sessionfragment.json` says it is.
+    static func recordings(in archive: ZipArchive) throws -> [Recording] {
+        var members: [Int: [(entry: ZipArchive.Entry, name: Name)]] = [:]
+        for entry in archive.entries {
+            guard let name = Name(entry.name) else { continue }
+            members[name.recording, default: []].append((entry, name))
+        }
+        let shared = try deviceTypes(in: archive)
+        let found = members.keys.sorted().compactMap { number -> (recording: Recording, began: Int64)? in
+            let path = "resume_\(number)/sessionfragment.json"
+            let own = number == 0 ? [:] : (try? deviceTypes(in: archive, at: path)) ?? [:]
+            let streams = streams(
+                of: members[number] ?? [], in: archive, devices: shared.merging(own) { _, own in own })
+            let recording = Recording(number: number, streams: streams)
+            return recording.span.map { (recording, $0.lowerBound) }
+        }
+        return found.sorted { ($0.began, $0.recording.number) < ($1.began, $1.recording.number) }.map(\.recording)
+    }
+
+    /// The session's devices, each with its stream from every recording it wrote in.
+    ///
+    /// The GPS device counts its distance from zero in each recording — `session.json`'s
+    /// `lengthDistance` is the sum of them — so each recording's is carried on from where the one
+    /// before ended, and the session's distance never runs backwards. One that already carries on
+    /// is left as it is.
+    static func devices(in recordings: [Recording]) -> [Device] {
+        var devices: [String: Device] = [:]
+        var order: [String] = []
+        var travelled: [String: Double] = [:]
+        for recording in recordings {
+            for var stream in recording.streams {
+                if stream.canID == nil, stream.deviceType == 1, let distance = stream.values[distanceChannel] {
+                    let before = travelled[stream.key] ?? 0
+                    if let first = distance.first, first < before {
+                        stream.values[distanceChannel] = distance.map { $0 + before }
+                    }
+                    travelled[stream.key] = stream.values[distanceChannel]?.last ?? before
+                }
+                if devices[stream.key] == nil {
+                    devices[stream.key] = Device(stream)
+                    order.append(stream.key)
+                } else {
+                    devices[stream.key]?.parts.append(stream)
+                }
+            }
+        }
+        return order.compactMap { devices[$0] }
+    }
+
+    /// Reads the channel streams of one recording, grouped by the device that wrote them.
+    private static func streams(
+        of members: [(entry: ZipArchive.Entry, name: Name)], in archive: ZipArchive, devices: [Int: Int]
+    ) -> [Stream] {
         var byDevice: [String: Stream] = [:]
         var order: [String] = []
         var canValues: [String: [Double]] = [:]
 
-        for entry in archive.entries {
-            guard let parsed = Name(entry.name) else { continue }
+        for (entry, parsed) in members {
             let deviceType = devices[parsed.deviceID] ?? parsed.deviceType
             let key = parsed.canID.map { "\(parsed.deviceID)/\($0)" } ?? "\(parsed.deviceID)"
             guard let data = try? archive.contents(of: entry) else { continue }
@@ -159,20 +259,20 @@ extension RCZImporter {
             }
             if byDevice[key] == nil {
                 byDevice[key] = Stream(
-                    deviceID: parsed.deviceID, deviceType: deviceType, canID: parsed.canID, timestamps: [])
+                    key: key, deviceID: parsed.deviceID, deviceType: deviceType, canID: parsed.canID, timestamps: [])
                 order.append(key)
             }
             switch parsed.channel {
             case 1:
                 byDevice[key]?.timestamps = Self.int64s(data)
-            case 2:
+            case distanceChannel:
                 // Distance travelled, as int64 millimetres rather than one of the int32 scalars.
                 // Every device writes one, but only the GPS device's is its own: the CAN, the
                 // accelerometer's and the gyro's repeat it on their own clocks (#789; on every real
                 // archive tried, the IMU's equal the GPS distance interpolated to their times).
                 // Kept, each gave the column menu another `distance` with nothing to tell it apart.
                 guard deviceType == 1, parsed.canID == nil else { continue }
-                byDevice[key]?.values[2] = Self.int64s(data).map { Double($0) / 1000 }
+                byDevice[key]?.values[distanceChannel] = Self.int64s(data).map { Double($0) / 1000 }
             case 3 where deviceType == 1:
                 byDevice[key]?.positions = Self.positions(data)
             default:
@@ -191,15 +291,28 @@ extension RCZImporter {
     }
 
     /// `channel_<deviceType>_<deviceId>_<canId>_<channelId>_<kind>`, and `channel2_…` for the
-    /// values of a vehicle channel.
+    /// values of a vehicle channel; in a `resume_<number>/` folder when it is of a later recording
+    /// of a session that was resumed (#1002).
     struct Name {
+        /// 0 for a member at the top of the archive, else the number of its folder.
+        var recording: Int
         var deviceType: Int
         var deviceID: Int
         var canID: Int?
         var channel: Int
         var isValues: Bool
 
-        init?(_ name: String) {
+        init?(_ path: String) {
+            let folders = path.split(separator: "/")
+            guard let name = folders.last, folders.count <= 2 else { return nil }
+            if folders.count == 2 {
+                let folder = folders[0]
+                guard folder.hasPrefix("resume_"), let number = Int(folder.dropFirst("resume_".count)), number > 0
+                else { return nil }
+                recording = number
+            } else {
+                recording = 0
+            }
             let isValues = name.hasPrefix("channel2_")
             guard isValues || name.hasPrefix("channel_") else { return nil }
             let parts = name.split(separator: "_").dropFirst().map(String.init)

@@ -61,11 +61,17 @@ public struct RawLapMarker: Sendable, Equatable {
     /// at the start of the log. `nil` for a file that only marks where laps end (RaceRender's
     /// `# Lap N:` tags): then a lap begins where the one before ended, the first with the data.
     public var start: Double?
+    /// `false` for a lap that was never finished and is not the file's last (#1002): the lap being
+    /// driven when a RaceChrono session was stopped, in a file that goes on with the session as it
+    /// was resumed. `time` is then where that recording ended, not a crossing of the line, and no
+    /// lap begins there.
+    public var isComplete: Bool
 
-    public init(number: Int, time: Double, start: Double? = nil) {
+    public init(number: Int, time: Double, start: Double? = nil, isComplete: Bool = true) {
         self.number = number
         self.time = time
         self.start = start
+        self.isComplete = isComplete
     }
 }
 
@@ -83,6 +89,11 @@ public struct RawTable: Sendable {
     /// so, as stretches. Only an importer that knows what its format's fix kinds mean reports them,
     /// and the channels carry those rows as they always did; the Logbook's figures leave them out.
     public var withoutFix: [GPSQuality.Gap] = []
+    /// The stretches of `times` the file was recorded in, in order, when it says there was more
+    /// than one (#1002): a RaceChrono session that was stopped and resumed is one file with a
+    /// recording for each time it ran, and the car sat in the paddock between them. Empty for a
+    /// file that was recorded in one go, or does not say.
+    public var recordings: [ClosedRange<Double>] = []
 
     public init(info: SessionInfo, times: [Double], columns: [RawColumn], lapMarkers: [RawLapMarker] = []) {
         self.info = info
@@ -106,6 +117,25 @@ public struct RawTable: Sendable {
                     name: earlier.name, unit: earlier.unit, suggestedRole: earlier.suggestedRole,
                     values: column.values)
             }
+        return table
+    }
+
+    /// The table as builds before #1002 read a file recorded in more than one stretch, for a
+    /// project saved by one: the first recording and no more of the file, and the laps of the
+    /// later ones listed with nothing recorded in them. A file recorded in one go is as it is.
+    public func readAsFirstRecording() -> RawTable {
+        guard recordings.count > 1, let first = recordings.first else { return self }
+        let keep = times.indices.filter { first.contains(times[$0]) }
+        var table = self
+        table.times = keep.map { times[$0] }
+        table.columns = columns.map { column in
+            var copy = column
+            copy.values = keep.map { $0 < column.values.count ? column.values[$0] : nil }
+            return copy
+        }
+        // The lap each later recording was stopped in was no lap of those builds'.
+        table.lapMarkers = lapMarkers.filter(\.isComplete)
+        table.recordings = []
         return table
     }
 

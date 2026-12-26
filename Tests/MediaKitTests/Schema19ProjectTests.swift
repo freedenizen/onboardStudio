@@ -59,7 +59,7 @@ struct Schema19ProjectTests {
     @Test func itIsReadAndDrawnAsItWas() async throws {
         let now = try Self.location.load()
         #expect(now.schemaVersion == Project.currentSchemaVersion)
-        #expect(try !ProjectCompiler.needsRecompile(from: Self.before(), to: now))
+        #expect(try !ProjectCompiler.needsRecompile(from: Schema18ProjectTests.pinned(Self.before()), to: now))
         let (old, new) = (try await Self.load(try Self.before()), try await Self.load(now))
         try Self.expectTheSameReading(new, as: old)
         try await Schema18ProjectTests.expectTheSameFrames(new, as: old)
