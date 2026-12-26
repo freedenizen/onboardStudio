@@ -422,17 +422,19 @@ extension StartFinishSheet {
         guard let file = basis?.file else { return }
         isSuggesting = true
         problem = nil
-        let asked = editor.changes
         Task {
+            // Typed before this was pressed, and still in its field: taken first, so it is not what makes it late.
+            await typing.settle()
+            let asked = editor.changes
             let found = await Task.detached(priority: .userInitiated) { StartFinishFinder.suggest(in: file) }.value
             isSuggesting = false
-            // Late: a line was placed meanwhile, or Done or Cancel pressed.
-            guard !editor.isLate(asked: asked), !isSaving, !isFinishing else { return }
+            // Late: a line was placed or a number typed meanwhile, or Done or Cancel pressed.
+            guard !editor.isLate(asked: asked, isTyping: typing.isTyping), !isSaving, !isFinishing else { return }
             guard let found else {
                 problem = "Nothing in this session looks like a lap, so there is no line to suggest."
                 return
             }
-            editor.placeSuggested(LapLineSpec(suggested: found.line), asked: asked)
+            editor.placeSuggested(LapLineSpec(suggested: found.line), asked: asked, isTyping: typing.isTyping)
         }
     }
 }

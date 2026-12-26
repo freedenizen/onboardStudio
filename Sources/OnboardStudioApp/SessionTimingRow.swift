@@ -31,14 +31,17 @@ struct SessionTimingRow: View {
                         .accessibilityIdentifier("logbook.detail.startFinish")
                 }
             }
-            // Again when Undo has taken back what was noted of it.
-            .task(id: Looked(id: entry.id, isNoted: entry.lapTiming != nil)) { await model.lookForTiming(of: entry.id) }
+            // Again when Undo has taken back what was noted of it, or its file is somewhere else now.
+            .task(id: Looked(id: entry.id, isNoted: entry.lapTiming != nil, path: entry.file.path)) {
+                await model.lookForTiming(of: entry.id)
+            }
         }
     }
 
     private struct Looked: Hashable {
         var id: UUID
         var isNoted: Bool
+        var path: String
     }
 
     private var words: String { entry.timingWords(search: model.timingSearch[entry.id] ?? .underWay) }

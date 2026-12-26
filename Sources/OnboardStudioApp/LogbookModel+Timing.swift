@@ -110,11 +110,13 @@ extension LogbookModel {
     }
 
     /// Finds out what timed a session of an earlier build, which did not note it, once a run and with no step of
-    /// Undo: nothing else on it changes.
+    /// Undo: nothing else on it changes. One whose file was missing is looked at again once it is back.
     func lookForTiming(of id: UUID) async {
-        guard let entry = entry(id: id), entry.lapTiming == nil, !entry.isRuns, !entry.laps.isEmpty,
-            timingSearch[id] == nil
-        else { return }
+        guard let entry = entry(id: id) else { return }
+        let last = timingSearch[id]
+        let isDue = await Task.detached { TimingSearch.isDue(for: entry, after: last) }.value
+        // Another view may have begun it meanwhile.
+        guard isDue, timingSearch[id] == last else { return }
         timingSearch[id] = .underWay
         let written = await figureWriter.write(id, keepingModified: true) { entry, mappings, tracks in
             LogbookReferences.noteTiming(of: &entry, through: mappings, tracks: tracks)

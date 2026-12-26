@@ -1366,8 +1366,8 @@ that was coached against one lap of this one: it is read against this one's best
 
 **A video does not use the session's line yet**, whether you make it now or saved it before. It has the
 laps of its data file, or of its own start/finish line, which is in that file's inspector
-([Data](#data)). Where it draws a lap of the session as your personal best or as Coaching's reference,
-that is a lap of the file too.
+([Data](#data)). Where the picture shows a lap of the session as your personal best or as Coaching's
+reference, the lap it draws is one of the file's too.
 
 The sectors are the circuit's, for every session there, and are split the way the circuit has them now
 whenever a session's laps are timed. At a circuit the app does not know, each lap is split into equal

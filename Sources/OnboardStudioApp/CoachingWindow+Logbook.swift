@@ -26,35 +26,18 @@ extension CoachingContent {
     }
 
     /// The logbook's sessions at this circuit (#352): the personal best and the last visit first,
-    /// then every one by date and car. Nothing when the logbook has none here.
+    /// then every one by date and car, and the one chosen whatever it is. Nothing when there is none.
     @ViewBuilder
     func logbookChoices(selection: CoachingSelection) -> some View {
-        let candidates = logbookCandidates(for: selection)
-        if !candidates.isEmpty {
-            // The session being coached, when the logbook has it: what the others are to it (#661).
-            let own = source.ownContentHash.flatMap { hash in
-                LogbookModel.shared.entries.first { $0.file.contentHash == hash }
-            }
-            let best = LogbookReferences.best(in: candidates, besides: own)
+        let entries = LogbookModel.shared.entries
+        // The session being coached, when the logbook has it: what the others are to it (#661).
+        let own = source.ownContentHash.flatMap { hash in entries.first { $0.file.contentHash == hash } }
+        let choices = LogbookReferences.choices(
+            among: logbookCandidates(for: selection), for: own, stored: selection.reference, entries: entries,
+            inVideo: source.editor != nil)
+        if !choices.isEmpty {
             Section("Logbook") {
-                if let best {
-                    let label = best.standing == .personalBest ? "Personal best here" : "Next best here"
-                    Text("\(label) — \(LogbookReferences.phrase(for: best.entry, lap: nil, among: candidates))")
-                        .tag(CoachingSettings.Reference.logbook(entryID: best.entry.id, lap: nil))
-                }
-                if let last = LogbookReferences.lastVisit(in: candidates, before: own), last.id != best?.entry.id {
-                    Text("Last visit — \(LogbookReferences.phrase(for: last, lap: nil, among: candidates))")
-                        .tag(CoachingSettings.Reference.logbook(entryID: last.id, lap: nil))
-                }
-                let listed = [best?.entry.id, LogbookReferences.lastVisit(in: candidates, before: own)?.id]
-                ForEach(candidates) { entry in
-                    let lap = LogbookReferences.bestLapToKeep(of: entry, inVideo: source.editor != nil)
-                    // With no number it is the choice above already.
-                    if lap != nil || !listed.contains(entry.id) {
-                        Text(Self.candidateTitle(entry, among: candidates))
-                            .tag(CoachingSettings.Reference.logbook(entryID: entry.id, lap: lap))
-                    }
-                }
+                ForEach(choices, id: \.reference) { Text($0.title).tag($0.reference) }
             }
         }
     }

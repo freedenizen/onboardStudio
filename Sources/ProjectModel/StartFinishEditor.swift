@@ -175,17 +175,17 @@ public final class StartFinishEditor {
         State(choice: .own, own: line, takesLineNow: state.takesLineNow)
     }
 
-    /// Places the line that was looked for when `changes` was `asked`, unless something was changed meanwhile or
-    /// the sheet is closed: it is late then.
+    /// Places the line that was looked for when `changes` was `asked`, unless it is late (`isLate`).
     @discardableResult
-    public func placeSuggested(_ line: LapLineSpec, asked: Int) -> Bool {
-        guard !isLate(asked: asked) else { return false }
+    public func placeSuggested(_ line: LapLineSpec, asked: Int, isTyping: Bool) -> Bool {
+        guard !isLate(asked: asked, isTyping: isTyping) else { return false }
         place(line, name: "Suggest Start/Finish")
         return true
     }
 
-    /// Whether what was asked for when `changes` was `asked` comes too late to be of any use.
-    public func isLate(asked: Int) -> Bool { isClosed || asked != changes }
+    /// Whether what was asked for when `changes` was `asked` comes too late: something was changed meanwhile, or is
+    /// being typed (`isTyping`) and would be put on top of it, or the sheet is closed.
+    public func isLate(asked: Int, isTyping: Bool) -> Bool { isClosed || isTyping || asked != changes }
 
     /// A field of the line changed, or the line moved by the arrow keys.
     public func set(_ line: LapLineSpec, name: String) { change(name, to: own(line)) }

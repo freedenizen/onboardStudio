@@ -127,6 +127,17 @@ public enum TimingSearch: Sendable {
     /// Its file is there, and no line there is now gives its laps.
     case foundNothing
 
+    /// Whether it is to be found out for `entry` now, `last` being what came of it before: once, and again where
+    /// the file was missing and is there now. Looks for the file, so not for the main actor.
+    public static func isDue(for entry: LogbookEntry, after last: TimingSearch?) -> Bool {
+        guard entry.lapTiming == nil, !entry.isRuns, !entry.laps.isEmpty else { return false }
+        return switch last {
+        case nil: true
+        case .fileMissing: entry.resolveFile(mounting: false) != nil
+        case .underWay, .foundNothing: false
+        }
+    }
+
     var words: String {
         switch self {
         case .underWay: "Being found out…"

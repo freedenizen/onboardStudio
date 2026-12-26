@@ -106,7 +106,7 @@ struct StartFinishEditorTests {
 
     @Test func aLineLookedForIsPlacedOnlyIfNothingWasDoneMeanwhile() {
         let editor = editor(.file())
-        #expect(editor.placeSuggested(Self.circuits, asked: editor.changes))
+        #expect(editor.placeSuggested(Self.circuits, asked: editor.changes, isTyping: false))
         #expect(editor.line == Self.circuits)
         for meanwhile: (StartFinishEditor) -> Void in [
             { $0.place(Self.elsewhere) }, { $0.drag(to: Self.elsewhere) }, { $0.close() },
@@ -115,9 +115,13 @@ struct StartFinishEditorTests {
             let asked = editor.changes
             meanwhile(editor)
             let line = editor.line
-            #expect(!editor.placeSuggested(Self.circuits, asked: asked) && editor.isLate(asked: asked))
-            #expect(editor.line == line)
+            #expect(!editor.placeSuggested(Self.circuits, asked: asked, isTyping: false))
+            #expect(editor.isLate(asked: asked, isTyping: false) && editor.line == line)
         }
+        // A number being typed would be put on top of it.
+        let typed = self.editor(.own(Self.elsewhere))
+        #expect(!typed.placeSuggested(Self.circuits, asked: typed.changes, isTyping: true))
+        #expect(typed.line == Self.elsewhere && !typed.hasChanged)
     }
 
     // MARK: - A line of its own
@@ -364,6 +368,23 @@ extension StartFinishEditorTests {
         #expect(unknown.timingWords(search: .foundNothing).contains("an earlier version did not note it"))
         #expect(Self.entry([60], timing: .file()).timingWords(search: .underWay) == "The file's laps")
         #expect(Self.entry([]).timingWords(search: .underWay) == "Nothing yet")
+    }
+
+    /// It is looked at once a run, and again where its file was missing and has been put back.
+    @Test func aMissingFilePutBackIsLookedAtAgain() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID().uuidString).csv")
+        defer { try? FileManager.default.removeItem(at: url) }
+        var entry = Self.entry([60])
+        entry.file.path = url.path
+        #expect(TimingSearch.isDue(for: entry, after: nil))
+        #expect(!TimingSearch.isDue(for: entry, after: .fileMissing), "still missing")
+        try Data("back".utf8).write(to: url)
+        #expect(TimingSearch.isDue(for: entry, after: .fileMissing))
+        #expect(!TimingSearch.isDue(for: entry, after: .underWay))
+        #expect(!TimingSearch.isDue(for: entry, after: .foundNothing))
+        entry.lapTiming = .file()
+        #expect(!TimingSearch.isDue(for: entry, after: nil) && !TimingSearch.isDue(for: entry, after: .fileMissing))
+        #expect(!TimingSearch.isDue(for: Self.entry([]), after: nil))
     }
 
     @Test func timedAnotherWayItForgetsTheLapItWasCoachedOn() {
