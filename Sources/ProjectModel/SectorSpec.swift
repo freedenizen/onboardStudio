@@ -35,6 +35,19 @@ public struct SectorSpec: Hashable, Codable, Sendable {
         self.lines = lines
     }
 
+    /// This with only what its mode goes by, so that two that cut a lap alike are equal: gates left over from
+    /// another mode say nothing of equal parts, nor a count of gates, nor on which crossing one is first used.
+    public var cut: SectorSpec {
+        switch mode {
+        case .equalDistance, .cornerAware:
+            return SectorSpec(mode: mode, count: max(1, count))
+        case .manual:
+            var gates = lines
+            for index in gates.indices { gates[index].ignoreFirstCrossings = 0 }
+            return SectorSpec(mode: .manual, lines: gates)
+        }
+    }
+
     private enum CodingKeys: String, CodingKey { case mode, count, lines }
 
     public init(from decoder: any Decoder) throws {

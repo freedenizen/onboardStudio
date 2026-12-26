@@ -76,6 +76,17 @@ public enum ProjectLogbook {
             if let session = try? ProjectCompiler.importData(at: url, settings: settings) {
                 entry.readRuns(lines, of: session, among: logbook.entries())
             }
+        } else if entry.laps.isEmpty {
+            // Nor were its laps timed by the start gate it recorded (#934), when it counted none.
+            var settings = entry.readingSettings(mapping: logbook.mappings().inForce(for: entry))
+            let timed = FileTiming.byGate(of: request.session) { gate in
+                settings.lapLine = gate
+                return try? ProjectCompiler.importData(at: url, settings: settings)
+            }
+            if let timed {
+                entry.readLaps(of: timed.session)
+                entry.note(.file(sectors: SectorSpec()), of: timed.session)
+            }
         }
         // Onto the day its date and circuit say, as a file added to the logbook itself is (#393).
         try logbook.assignDay(to: &entry)

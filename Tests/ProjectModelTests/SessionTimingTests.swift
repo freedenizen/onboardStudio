@@ -166,4 +166,86 @@ struct SessionTimingTests {
         new.configuration = "Club Course"
         #expect(LogbookEditName.of(old, new) == "Change Configuration")
     }
+
+    // MARK: - Reading by it
+
+    /// A session of one lap of `seconds`, as its file is read.
+    static func session(_ seconds: Double) -> TelemetrySession {
+        var session = TelemetrySession(info: SessionInfo(sourceFormat: "x"), channels: [])
+        session.laps = [Lap(number: 1, start: 0, end: seconds, isComplete: true)]
+        return session
+    }
+
+    @Test func aFileIsReadByWhatIsNoted() {
+        var entry = LogbookMappingsTests.entry("a")
+        func settings() -> DataInputSettings { entry.readingSettings(mapping: AttributeMappingTable()) }
+        #expect(settings().lapLine == nil && settings().sectors == SectorSpec())
+        let (line, sectors) = (LapLineSpec(latitude: 1, longitude: 2), SectorSpec(count: 4))
+        entry.lapTiming = .file(sectors: sectors)
+        #expect(settings().lapLine == nil && settings().sectors == sectors)
+        entry.lapTiming = .circuit(line)
+        #expect(settings().lapLine == line && settings().sectors == SectorSpec())
+        // Runs have their own two lines.
+        let (start, finish) = (LapLineSpec(latitude: 3, longitude: 4), LapLineSpec(latitude: 5, longitude: 6))
+        entry.runLines = RunLines(start: start, finish: finish)
+        entry.lapTiming = .own(line, sectors: sectors)
+        #expect(settings().lapLine == start && settings().runFinishLine == finish)
+        #expect(settings().sectors == SectorSpec())
+    }
+
+    @Test func onlyWhatGivesItsLapsIsNoted() {
+        let line = SessionTiming.circuit(LapLineSpec(latitude: 1, longitude: 2))
+        var entry = LogbookMappingsTests.entry("a")
+        entry.note(line, of: Self.session(60))
+        #expect(entry.lapTiming == nil, "it lists no laps")
+        entry.laps = [.init(number: 1, seconds: 60, isComplete: true)]
+        entry.note(line, of: Self.session(61))
+        #expect(entry.lapTiming == nil, "other laps")
+        entry.note(line, of: Self.session(60))
+        #expect(entry.lapTiming == line)
+        entry.note(.file(), of: Self.session(60))
+        #expect(entry.lapTiming == line, "noted already")
+    }
+
+    @Test func aReadingCarriesWhatItNotedAndIsNotPutOverAnother() {
+        let base = LogbookMappingsTests.entry("a")
+        var read = base
+        read.lapTiming = .file()
+        #expect(base.takingFigures(from: read).lapTiming == .file())
+        #expect(base.takingLaps(from: read).lapTiming == .file())
+        #expect(base.isRead(as: base) && !read.isRead(as: base))
+    }
+
+    @Test func aSessionTimedInRunsOrPutBackToLapsHasNothingNoted() {
+        var entry = LogbookMappingsTests.entry("a")
+        let line = LapLineSpec(latitude: 1, longitude: 2)
+        for lines in [RunLines(start: line, finish: line), nil] {
+            entry.lapTiming = .own(line)
+            entry.readRuns(lines, of: Self.session(60), among: [])
+            #expect(entry.lapTiming == nil && entry.runLines == lines)
+        }
+    }
+
+    /// Two that cut a lap alike are noted alike, however they came to be noted.
+    @Test func sectorsAreNotedByWhatTheyGoBy() throws {
+        var skipping = Self.gates.lines
+        skipping[0].ignoreFirstCrossings = 1
+        let shapes = [
+            (SectorSpec(count: 4, lines: Self.gates.lines), SectorSpec(count: 4)),
+            (SectorSpec(mode: .cornerAware, lines: Self.gates.lines), SectorSpec(mode: .cornerAware)),
+            (SectorSpec(mode: .manual, count: 9, lines: skipping), Self.gates),
+        ]
+        for (spec, plain) in shapes {
+            #expect(spec != plain && spec.cut == plain.cut)
+            #expect(SessionTiming.file(sectors: spec) == .file(sectors: plain))
+            var timing = SessionTiming.own(Self.line)
+            timing.sectors = spec
+            #expect(timing == .own(Self.line, sectors: plain))
+            let json = try #require(String(data: JSONEncoder().encode(spec), encoding: .utf8))
+            let decoded = try Self.decoded(Self.json(timing: "{ \"source\" : \"file\", \"sectors\" : \(json) }"))
+            #expect(decoded.lapTiming == .file(sectors: plain))
+        }
+        #expect(SectorSpec(count: 4).cut != SectorSpec(count: 3).cut)
+        #expect(Self.gates.cut != SectorSpec(mode: .manual).cut)
+    }
 }

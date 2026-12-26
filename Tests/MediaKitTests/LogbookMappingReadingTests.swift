@@ -139,7 +139,10 @@ struct LogbookMappingReadingTests {
         // Cleared, the figures are the file's again.
         try logbook.changeMappings([.init(at: .car("Red"), from: Self.metres, to: .init())])
         #expect(try await readDue(logbook.mappings(allSessions: .init())) == [plain.id])
-        #expect(logbook.entry(id: plain.id) == plain)
+        // But for the note of what timed its laps, which the reading found out (#934).
+        var noted = plain
+        noted.lapTiming = .file(sectors: SectorSpec())
+        #expect(logbook.entry(id: plain.id) == noted)
     }
 
     // MARK: - Files that cannot be read
@@ -212,11 +215,19 @@ extension LogbookMappingReadingTests {
         }
         try setLine(at: 20)
         _ = await TrackDayImport.run([url], into: logbook, tracks: tracks)
-        let entry = try #require(logbook.entries().first)
+        // As an earlier build keeps it, not knowing of what timed it (#934).
+        func forgetTiming() throws -> LogbookEntry {
+            var entry = try #require(logbook.entries().first)
+            entry.lapTiming = nil
+            try logbook.save(entry)
+            return try #require(logbook.entry(id: entry.id))
+        }
+        let entry = try forgetTiming()
         try #require(entry.completeLapCount > 1 && !entry.corners.isEmpty)
         let mappings = LogbookMappings(allSessions: Self.metres)
         #expect(try await readDue(mappings, tracks: tracks) == [entry.id])
-        let read = try #require(logbook.entry(id: entry.id))
+        #expect(logbook.entry(id: entry.id)?.lapTiming?.source == .circuit, "found out by the reading")
+        let read = try forgetTiming()
         #expect(read.laps.map(\.seconds) == entry.laps.map(\.seconds))
         let best = try #require(entry.laps.firstIndex { $0.number == entry.bestLapNumber })
         #expect(try abs(ratio(read.laps[best].topSpeed, entry.laps[best].topSpeed) - 1 / Self.mph) < 1e-6)
@@ -240,6 +251,7 @@ extension LogbookMappingReadingTests {
         #expect(whole.laps.map(\.seconds) == entry.laps.map(\.seconds))
         #expect(try abs(ratio(whole.laps[best].topSpeed, entry.laps[best].topSpeed) - 1 / 3.6 / Self.mph) < 1e-6)
         #expect(LogbookReferences.dueForMapping(in: [whole], through: moved, tracks: tracks).isEmpty)
+        _ = try forgetTiming()
         // Left behind again, and back to the mapping they are from: they are right as they are.
         try setLine(at: 60)
         _ = await readDue(mappings, tracks: tracks)

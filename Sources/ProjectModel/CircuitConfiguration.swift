@@ -74,10 +74,8 @@ public enum ConfigurationMatch {
     public static func configuration(of session: TelemetrySession, among definitions: [TrackDefinition]) -> String? {
         let named = definitions.filter { !$0.turnNames.isEmpty }
         // With nothing to tell apart there is nothing to choose: the unnamed configuration.
-        guard named.contains(where: { $0.configuration != nil }),
-            let best = LapDeltas.sessionBest(in: session), let profile = LapProfile(lap: best, in: session)
+        guard named.contains(where: { $0.configuration != nil }), let corners = bestLapCorners(of: session)
         else { return nil }
-        let corners = session.detectedCorners(of: profile)
         let scored = named.map { definition in
             (definition.configuration, agreement(of: corners, with: definition.turnNames))
         }
@@ -86,6 +84,24 @@ public enum ConfigurationMatch {
         // one — are not a choice the app can make.
         guard scored.filter({ $0.1 == top.1 }).count == 1 else { return nil }
         return top.0
+    }
+
+    /// Whether the session's best lap is one of `definition`'s layout: it drives through every turn named
+    /// there, and through few others. `false` when no turns are named.
+    public static func drives(_ session: TelemetrySession, _ definition: TrackDefinition) -> Bool {
+        guard !definition.turnNames.isEmpty, let corners = bestLapCorners(of: session) else { return false }
+        return isLayout(of: corners, withTurns: definition.turnNames)
+    }
+
+    static func isLayout(of corners: [Corner], withTurns turns: [TurnName]) -> Bool {
+        CornerNaming.match(corners, to: turns).compactMap { $0 }.count == turns.count
+            && agreement(of: corners, with: turns) >= minimumAgreement
+    }
+
+    private static func bestLapCorners(of session: TelemetrySession) -> [Corner]? {
+        guard let best = LapDeltas.sessionBest(in: session), let profile = LapProfile(lap: best, in: session)
+        else { return nil }
+        return session.detectedCorners(of: profile)
     }
 
     /// How well a lap's corners and a configuration's named turns agree, 0…1: the turns matched,

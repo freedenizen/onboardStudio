@@ -72,12 +72,14 @@ struct LogbookReadingsTests {
         let others = read([40, 80, 60], complete: [false, true, false])
         let alike = read([30, 90, 60], complete: [false, true, true])
         let same = read([30, 90, 60], complete: [false, true, false])
-        func chosen(_ readings: [TelemetrySession?]) -> TelemetrySession? {
+        func chosen(_ readings: [TelemetrySession?]) -> (session: TelemetrySession, line: LapLineSpec)? {
             entry.timed(by: Array(lines.prefix(readings.count))) { readings[Int($0.latitude) - 1] }
         }
-        #expect(chosen([others, alike, same])?.laps == same.laps)
-        #expect(chosen([others, alike])?.laps == alike.laps, "still the entry's laps")
-        #expect(chosen([alike, others])?.laps == alike.laps)
+        let best = chosen([others, alike, same])
+        #expect(best?.session.laps == same.laps && best?.line == lines[2])
+        let next = chosen([others, alike])
+        #expect(next?.session.laps == alike.laps && next?.line == lines[1], "still the entry's laps")
+        #expect(chosen([alike, others])?.line == lines[0])
         #expect(chosen([others, nil]) == nil && chosen([]) == nil)
     }
 

@@ -114,4 +114,30 @@ struct SetupComparisonTests {
         #expect(comparison.sectorDifferences.isEmpty)
         #expect(comparison.sectorSentence() == nil)
     }
+
+    /// Two gates of a circuit make as many sectors as three equal parts, and not the same ones (#934). A
+    /// session that does not say how it was cut was cut into equal parts.
+    @Test func asManySectorsCutAnotherWayAreNotCompared() throws {
+        let gates = SectorSpec(
+            mode: .manual, count: 2, lines: [LapLineSpec(latitude: 1, longitude: 2)])
+        func compared(_ after: SectorSpec?, before: SectorSpec? = nil) throws -> Bool {
+            var sessions = Self.sessions
+            for index in sessions.indices {
+                let isAfter = sessions[index].conditions.tyres == "Hoosier"
+                sessions[index].lapTiming = (isAfter ? after : before).map { .file(sectors: $0) }
+            }
+            let comparison = try #require(
+                SetupComparison.compare(.tyres, before: "re-71rs", after: "hoosier", in: sessions, units: Self.units))
+            return !comparison.sectorDifferences.isEmpty
+        }
+        #expect(try compared(nil))
+        #expect(try compared(SectorSpec(count: 2)))
+        #expect(try !compared(gates))
+        #expect(try compared(gates, before: gates))
+        // What the mode does not go by is no difference: gates left from before, or a count of them.
+        #expect(try compared(SectorSpec(count: 2, lines: gates.lines)))
+        #expect(try compared(SectorSpec(count: 2, lines: gates.lines), before: SectorSpec(count: 2)))
+        #expect(try compared(SectorSpec(mode: .manual, count: 7, lines: gates.lines), before: gates))
+        #expect(try !compared(SectorSpec(mode: .cornerAware, count: 2)))
+    }
 }

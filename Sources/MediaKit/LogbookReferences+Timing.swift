@@ -1,0 +1,48 @@
+import Foundation
+import ProjectModel
+import TelemetryKit
+
+/// A session of the Logbook read back with the laps it lists, and what timed them (#934).
+extension LogbookReferences {
+    /// `loadTimed` through the mapping in force for the entry.
+    static func loadTimed(
+        _ entry: LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary?
+    ) -> (session: TelemetrySession, timing: SessionTiming)? {
+        loadTimed(entry, mapping: mappings.inForce(for: entry), tracks: tracks)
+    }
+
+    /// The entry's session as `load` gives it, and what it was timed by: what the entry says, and where it
+    /// says nothing, what was found to time its laps as it lists them (`LogbookEntry.note(_:of:)`).
+    ///
+    /// A file with no laps of its own is read again. Of an entry with nothing noted, by its circuit's lines
+    /// (`lapLines(for:in:)`), which are all an earlier build timed one by, then by the start gate the file
+    /// recorded: a build that does not know of the note leaves it out of an entry it saves. Of one noted to
+    /// have the file's laps, by that gate alone, which comes with the file and needs no `tracks`.
+    static func loadTimed(
+        _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary?, namingTurns: Bool = true
+    ) -> (session: TelemetrySession, timing: SessionTiming)? {
+        guard let url = entry.resolveFile() else { return nil }
+        var settings = entry.readingSettings(mapping: mapping)
+        if namingTurns, let tracks, let definition = definition(for: entry, in: tracks) {
+            settings.turnNames = definition.turnNames
+            settings.turnsSetByHand = definition.turnsSetByHand
+            settings.cornerLabels = definition.cornerLabels
+        }
+        guard let session = try? ProjectCompiler.importData(at: url, settings: settings) else { return nil }
+        // Every build before split the laps into three equal parts, whatever the circuit's sectors.
+        let file = entry.lapTiming ?? .file(sectors: SectorSpec())
+        // Read with the line noted, it has no other to be tried by.
+        guard !entry.isRuns, file.line == nil, entry.listsLaps(missingFrom: session) else {
+            return (session, file)
+        }
+        let lines = tracks.map { lapLines(for: entry, in: $0) } ?? LapLines()
+        let found = entry.timed(by: lines.inOrder + [session.startGate].compactMap(\.self)) { line in
+            settings.lapLine = line
+            return try? ProjectCompiler.importData(at: url, settings: settings)
+        }
+        guard let found else { return (session, file) }
+        guard lines.inOrder.contains(found.line) else { return (found.session, file) }
+        let configuration = found.line == lines.circuit ? nil : entry.configuration
+        return (found.session, .circuit(found.line, configuration: configuration, sectors: file.sectors))
+    }
+}

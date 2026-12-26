@@ -8,7 +8,8 @@ import Testing
 
 /// #981: a file with no laps of its own is timed by its circuit's line when it is added, and has those
 /// laps whenever the Logbook reads it again; where no line times them any more, what is kept of them
-/// stays.
+/// stays. The sessions here are an earlier build's, which did not note the line; one that has it noted is in
+/// `FileTimingTests` (#934).
 @Suite("A session timed by its circuit's line is read back with its laps (#981)", .serialized)
 struct LineTimedSessionTests {
     let directory = FileManager.default.temporaryDirectory.appending(path: "line-timed-\(UUID().uuidString)")
@@ -55,7 +56,12 @@ struct LineTimedSessionTests {
         try #require(try FormatDetector.importSession(at: url).laps.isEmpty)
         try save(lineAt: Self.there)
         _ = await TrackDayImport.run([url], into: logbook, tracks: tracks)
-        let entry = try #require(logbook.entries().first)
+        var entry = try #require(logbook.entries().first)
+        // As an earlier build kept it: without a word of what timed it (#934).
+        entry.lapTiming = nil
+        try logbook.save(entry)
+        // With the date it was saved, which is on the file.
+        entry = try #require(logbook.entry(id: entry.id))
         try #require(entry.completeLapCount > 1 && !entry.corners.isEmpty && entry.grip != nil)
         try #require(entry.laps.contains { $0.topSpeed != nil })
         return entry

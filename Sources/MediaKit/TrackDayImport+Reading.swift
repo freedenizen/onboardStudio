@@ -103,6 +103,19 @@ extension TrackDayImport {
         }
     }
 
+    /// How a file is read as it is added: timed by `line`, and with the turns and the sectors of `definition`.
+    private static func options(line: LapLineSpec?, definition: TrackDefinition? = nil) -> SessionBuilder.Options {
+        var options = SessionBuilder.Options()
+        options.finishLine = line.map(ProjectCompiler.finishLine)
+        options.ignoreFirstCrossings = line?.ignoreFirstCrossings ?? 0
+        guard let definition else { return options }
+        options.turnNames = definition.turnNames
+        options.turnsSetByHand = definition.turnsSetByHand
+        options.cornerLabels = definition.cornerLabels
+        options.sectorMode = ProjectCompiler.sectorMode(definition.sectors)
+        return options
+    }
+
     /// The session as its file alone describes it, unless the logbook has the file or it is not
     /// one this app reads.
     static func read(_ url: URL, in logbook: Logbook, batch: Batch) -> Read<Reading> {
@@ -117,16 +130,6 @@ extension TrackDayImport {
                 return .done(Filed(outcome: .noData))
             }
             let match = CircuitCatalog.identify(session)
-            // A clip or a phone log with no laps of its own, at a circuit whose line is known:
-            // read it again with that line, as adding it to a project would.
-            if session.laps.isEmpty, let match, let line = batch.tracks?.definition(id: match.circuit.id)?.startFinish {
-                var options = SessionBuilder.Options()
-                options.finishLine = FinishLine(
-                    latitude: line.latitude, longitude: line.longitude, headingDegrees: line.headingDegrees,
-                    halfWidthMeters: line.halfWidthMeters, headingToleranceDegrees: line.headingToleranceDegrees)
-                options.ignoreFirstCrossings = line.ignoreFirstCrossings
-                if let again = try? candidate.importer.importSession(at: url, options: options) { session = again }
-            }
             // A file that recorded a start and a finish gate is a point-to-point course: read it
             // again in runs between them (#552), as adding it to a project does.
             let lines = RunLines(session.lapGeometry)
@@ -139,16 +142,23 @@ extension TrackDayImport {
             // the names that configuration keeps for them, so its corners are read by their names.
             // A course timed in runs is a layout of its own, not one of a circuit's configurations.
             let kept = lines == nil ? match.map { batch.tracks?.configurations(of: $0.circuit.id) ?? [] } ?? [] : []
-            let configuration = ConfigurationMatch.configuration(of: session, among: kept)
-            if let definition = kept.first(where: { $0.configuration == configuration }) {
-                session.turnNames = definition.turnNames
-                session.turnsSetByHand = definition.turnsSetByHand
-                session.cornerLabels = definition.cornerLabels
+            var timed: FileTiming?
+            if lines == nil {
+                // A clip or a phone log with no laps of its own is timed by its start gate or its circuit's
+                // line, as adding it to a video would.
+                var timing = FileTiming(of: session, among: kept) { line in
+                    try? candidate.importer.importSession(at: url, options: options(line: line))
+                }
+                timing.take(kept.first { $0.configuration == timing.configuration }) { line, definition in
+                    try? candidate.importer.importSession(at: url, options: options(line: line, definition: definition))
+                }
+                (session, timed) = (timing.session, timing)
             }
             // As the file alone describes it; the day's circuit, car and driver come with the filing.
             var entry = try LogbookEntry.make(
                 session: session, file: url, importerID: candidate.id, circuitID: match?.circuit.id, hashed: hashed)
-            entry.configuration = configuration
+            entry.configuration = timed?.configuration
+            entry.lapTiming = timed?.timing
             if lines != nil { entry.readRuns(lines, of: session, among: logbook.entries()) }
             return .read(Reading(entry: entry, fileDriver: session.info.driverName))
         } catch {

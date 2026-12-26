@@ -1,11 +1,13 @@
 import Foundation
+import TelemetryKit
 
 /// What a session's kept laps were timed with (#934): the laps its file gives, its circuit's start/finish
 /// line or a line of its own, and how the laps were split into sectors.
 ///
 /// It is a copy and not a reference. The circuit's line can be moved in the track library afterwards, or go
 /// with the settings saved there; the laps the entry lists were still timed by this one. Where this and the
-/// circuit differ, the session is behind its circuit. Nothing in the app notes it or reads by it yet.
+/// circuit differ, the session is behind its circuit. The Logbook's own readings of the file go by it; a
+/// video's do not yet.
 ///
 /// Runs have a start and a finish of their own (`LogbookEntry.runLines`) and no timing of this kind.
 public struct SessionTiming: Hashable, Codable, Sendable {
@@ -28,14 +30,15 @@ public struct SessionTiming: Hashable, Codable, Sendable {
     /// Whose line it was, of the circuit's configurations; `nil` for the usual layout, and whenever
     /// `source` is not the circuit.
     public private(set) var configuration: String?
-    /// How the laps were split into sectors; `nil` when that was not noted.
-    public var sectors: SectorSpec?
+    /// How the laps were split into sectors, with only what that goes by (`SectorSpec.cut`), so that two
+    /// sessions split alike say the same; `nil` when it is not known.
+    public var sectors: SectorSpec? { didSet { sectors = sectors?.cut } }
 
     private init(source: Source, line: LapLineSpec?, configuration: String?, sectors: SectorSpec?) {
         self.source = source
         self.line = line
         self.configuration = configuration.map(CircuitKey.cleaned).flatMap { $0.isEmpty ? nil : $0 }
-        self.sectors = sectors
+        self.sectors = sectors?.cut
     }
 
     /// The file's own laps.
@@ -72,6 +75,12 @@ public struct SessionTiming: Hashable, Codable, Sendable {
             self = .own(try c.decode(LapLineSpec.self, forKey: .line), sectors: sectors)
         }
     }
+}
+
+extension TelemetrySession {
+    /// Whether the car crossed the line it is timed by. Laps from a line it never crossed are one, lap 0, that
+    /// is the whole drive: the line timed nothing.
+    public var crossedItsLine: Bool { laps.contains { $0.number > 0 } }
 }
 
 extension LogbookEditName {

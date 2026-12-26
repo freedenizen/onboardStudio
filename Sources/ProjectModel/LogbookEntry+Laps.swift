@@ -114,26 +114,31 @@ extension LogbookEntry {
     /// are counted from where its lap began, which was not the line, so its first sector would be
     /// any length and could pass for the best.
     public mutating func readSplits(of session: TelemetrySession) {
-        let sectors = session.sectors
         let listed = session.laps.listed
+        let times = sectorTimes(in: session)
         // Not from the stretches its GPS cannot be trusted in (#753).
         let speeds = SessionStats.speedRanges(of: listed, in: session, leavingOut: session.unsoundStretches)
-        let unseenStarts = Set(
-            listed.filter { lap in
-                !lap.isComplete && session.timeRange.map { lap.start <= $0.lowerBound + 0.5 } ?? false
-            }
-            .map(\.number))
         for index in laps.indices {
             let number = laps[index].number
-            laps[index].sectors =
-                sectors.map {
-                    unseenStarts.contains(number) ? Array(repeating: nil, count: $0.count) : $0.times(ofLap: number)
-                }
-                ?? []
+            laps[index].sectors = times[index]
             laps[index].topSpeed = speeds[number]?.upperBound
             laps[index].minSpeed = speeds[number]?.lowerBound
         }
         splitsMeasurement = Self.splitsMeasurement
+    }
+
+    /// Each of its laps' sector times in `session`, matched by lap number; none for a session without sectors.
+    func sectorTimes(in session: TelemetrySession) -> [[Double?]] {
+        guard let sectors = session.sectors else { return laps.map { _ in [] } }
+        let unseenStarts = Set(
+            session.laps.listed.filter { lap in
+                !lap.isComplete && session.timeRange.map { lap.start <= $0.lowerBound + 0.5 } ?? false
+            }
+            .map(\.number))
+        return laps.map { lap in
+            unseenStarts.contains(lap.number)
+                ? Array(repeating: nil, count: sectors.count) : sectors.times(ofLap: lap.number)
+        }
     }
 
     /// How many sectors its laps are timed in; 0 when it has none.
@@ -165,7 +170,8 @@ extension LogbookEntry {
 
     /// How to read its file again: with the importer that read it first, and in runs between its
     /// lines when it is timed in runs, so a reference, a personal best or a re-reading of its laps
-    /// sees the same laps the logbook lists.
+    /// sees the same laps the logbook lists. For the same reason laps timed by a line are timed by the
+    /// one noted with them, wherever the circuit's is now, and split into the sectors noted (#934).
     ///
     /// `mapping` is what each attribute is read from: the one in force for the session
     /// (`LogbookMappings.inForce(for:)`), unless the caller wants the file as it is and says so with
@@ -173,8 +179,9 @@ extension LogbookEntry {
     public func readingSettings(mapping: AttributeMappingTable) -> DataInputSettings {
         var settings = DataInputSettings()
         settings.importerID = file.importerID
-        settings.lapLine = runLines?.start
+        settings.lapLine = runLines?.start ?? lapTiming?.line
         settings.runFinishLine = runLines?.finish
+        if !isRuns, let sectors = lapTiming?.sectors { settings.sectors = sectors }
         settings.measuresPerformance = measuresPerformance
         settings.attributeMappings = mapping
         return settings

@@ -67,13 +67,12 @@ logbooks first and analysers second.
   GPS never judged) is read again off the main thread when the Logbook loads
   (`LogbookModel.readFiguresAgain` → `LogbookReferences.readFiguresAgain`), with no step of
   Undo; one whose file cannot be read keeps its figures and is tried at the next launch;
-- **what timed the laps** (#934, `SessionTiming`) — `lapTiming`: the file's own laps, the circuit's
-  start/finish line, or a line of the session's own, with a copy of that line, the configuration it
-  belongs to and the sectors the laps were split into. A copy, because the circuit's line can be
-  moved in the track library afterwards, or go with the settings saved there, and the laps listed
-  were still timed by this one. The key is absent when nothing was noted, as in every entry from before; one a build
-  cannot read counts as absent. Runs have `runLines` instead. Nothing in the app writes or
-  reads it yet: the reading that does comes next in #934;
+- **what timed the laps** (#934, `SessionTiming`) — `lapTiming`: the file's own laps, the circuit's start/finish line,
+  or a line of the session's own, with a copy of that line, the configuration it belongs to and the sectors the laps
+  were split into. A copy, because the circuit's line can be moved in the track library afterwards, or go with the
+  settings saved there, and the laps listed were still timed by this one. The key is absent when nothing was noted, as
+  in every entry from before; one a build cannot read counts as absent. Runs have `runLines` instead. Noted when a
+  file is added and followed when it is read again ("What timed a session's laps", below);
 - **words** — notes and tags now; weather, track condition, temperature, tyres and setup come with
   #348, as optional keys the decoder already tolerates;
 - **the videos** made from it, by path and name (#349 fills them in);
@@ -106,17 +105,15 @@ themselves and leave the laps alone: a correction to a figure (#753, #828) and a
 
 ## Adding a track day (#346)
 
-`TrackDayImport` (`Sources/MediaKit/TrackDayImport.swift`) takes files and folders: folders are
-walked (hidden files and packages left alone) for every importer's extensions plus camera clips;
-each file is hashed first and skipped when the logbook already has those bytes; `FormatDetector`
-names the importer; the session is built with default options and the circuit identified; a file
-with no laps at a circuit whose start/finish the track library knows is read again with that line,
-as adding it to a video would; the car is the batch's, else the last session's at that circuit;
-the driver is the batch's, else the file's, else the last session's. Every file gets a `Report`
-whose `line` is the sentence the sheet and the CLI print. File ▸ Add Files to Logbook… runs
-it off the main thread behind a sheet (`TrackDayImportSheet`); `onboard logbook add` and `list`
-do it on the command line. Under UI tests the app's logbook is a scratch folder
-(`ONBOARD_TEST_LOGBOOK_DIR`), as the templates are.
+`TrackDayImport` (`Sources/MediaKit/TrackDayImport.swift`) takes files and folders: folders are walked (hidden files
+and packages left alone) for every importer's extensions plus camera clips; each file is hashed first and skipped when
+the logbook already has those bytes; `FormatDetector` names the importer; the session is built with default options
+and the circuit identified; a file with no laps is read again with its own start gate or its circuit's line, and any
+file with the circuit's sectors (`FileTiming`, "What timed a session's laps" below); the car is the batch's, else the
+last session's at that circuit; the driver is the batch's, else the file's, else the last session's. Every file gets a
+`Report` whose `line` is the sentence the sheet and the CLI print. File ▸ Add Files to Logbook… runs it off the main
+thread behind a sheet (`TrackDayImportSheet`); `onboard logbook add` and `list` do it on the command line. Under UI
+tests the app's logbook is a scratch folder (`ONBOARD_TEST_LOGBOOK_DIR`), as the templates are.
 
 ## The window (#347)
 
@@ -307,12 +304,12 @@ next reload (`LogbookModel.readForMappings`):
 - the top speed, the distance, the GPS and performance runs; and with the laps their sectors and speeds, the optimal
   and rolling laps, the grip and the best lap's corners. **Never the laps' numbers and times, nor the best lap**: they
   are the file's, and videos draw them (`{pb}`).
-- a session with no laps in its file, timed by its circuit's line, is read with that line (#981, below). **When the
-  line has moved or gone since, the laps are not found in the file again**: the top speed, the distance and the GPS are
-  then the new mapping's, while the laps' sectors and speeds, the optimal and rolling laps, the grip and the corners go on showing
-  what the mapping before gave. `lapFiguresBehind` on the entry says so: which mapping they are from, and the lines the
-  laps were last looked for with. They are read once a line is another one, or the mapping they are from is in force
-  again, and not tried again at every launch before that;
+- a session with no laps in its file is read with the line that timed it (#934, below). **When that was never noted
+  and the circuit's line has moved or gone since, the laps are not found in the file again** (#981): the top speed,
+  the distance and the GPS are then the new mapping's, while the laps' sectors and speeds, the optimal and rolling
+  laps, the grip and the corners go on showing what the mapping before gave. `lapFiguresBehind` on the entry says so:
+  which mapping they are from, and the lines the laps were last looked for with. They are read once a line is another
+  one, or the mapping they are from is in force again, and not tried again at every launch before that;
 - a session entered from a video has the figures the video read, through the video's chain, and is due like any other
   when the Logbook's is another: entering it does not read the file a second time while the window waits;
 - one at a time off the main thread, each written as it is done, so quitting part-way leaves only the rest for the
@@ -334,19 +331,65 @@ edges are measured from are forgotten (`MadeFromSessions`), and an open Coaching
 again. Whoever is waiting for a session when its mapping changes is given it by the new one
 (`LogbookReferences.readCurrent`).
 
-## A session timed by its circuit's line (#981)
+## What timed a session's laps (#934)
 
-A phone's log or a clip with no laps of its own is timed by the circuit's start/finish line when it is added
-(above). The entry keeps the laps and not the line, so **every reading of the file for the Logbook is given the
-track library**: `LogbookReferences.load(_:mapping:tracks:)` has no default for `tracks`, and only what needs no
-laps passes `nil` (a session's performance runs). When the entry lists
-laps and the file has none (`LogbookEntry.listsLaps(missingFrom:)`), the file is read a second time with the line.
+`FileTiming` (`MediaKit/FileTiming.swift`) decides it when a file is added, the first of these that applies:
+
+1. **The laps the file counted**, by markers or a lap number.
+2. **The start gate the file recorded**, when the car was driven a whole lap from it. One with a finish somewhere
+   else is timed in runs instead (#552).
+3. **Its circuit's line, that of the configuration driven** (#983). The configuration shows in the turns, and those
+   only on a lap, so the file is read with the line of every configuration and `ConfigurationMatch` asked of the laps
+   each gives. The configuration found times it by its own line, or without one by the line that was crossed. Turns
+   say nothing of a configuration that names none, so when they find none, such a one is taken if its line is the only
+   one the car came round to and the usual layout has a line it did not. The exception is when those laps drive the
+   usual layout by its turns (`ConfigurationMatch.drives`: every one it names, and those at least three quarters of
+   the lap's corners): then that layout's line is off, and nothing is guessed. Otherwise the usual layout's line times
+   it.
+
+The sectors are the circuit's (its configuration's) as they are then, also for a file with laps or gates of its own:
+sector times that are split differently by session cannot be compared. A line the car never crossed gives one lap 0,
+the whole drive, and nothing is noted: it timed nothing.
+
+**A file entered from a video** (`ProjectLogbook.enter`) is not asked any of this. It has the laps, the turns and the
+sectors the video read it with, which may themselves come from the track library or from the file's own gates, and has
+nothing noted: reading the file twice on the way into a video would hold its window up. A later reading notes what
+timed it. The one exception is a file with no laps yet and a start gate: it is read again by the gate, into three
+equal sectors, and that is noted.
+
+**Which sectors are noted.** Those of the reading, when the sector times kept are the ones it gives, lap by lap; else
+none, so the video's sectors are never noted as three equal ones. The video's stay on the entry until a reading of its
+figures puts three equal ones in their place, as it always did. A note holds only what the sectors go by
+(`SectorSpec.cut`), so that the same cut is always noted the same.
+
+Files added to the Logbook before this stay at three equal sectors until the driver has them read again: an offer that
+comes with the sheet (#934). Until then `SetupComparison.compare` leaves the sector times out where two sessions are
+cut differently: into another number, or into as many by other gates or another mode. It goes by the note. A session
+without noted sectors is taken for equal parts, as all were before, which is a guess: one from a video, cut by the
+circuit's gates, is not compared with a file cut by the same ones, and is compared with one in equal parts.
+
+What was used is noted on the entry as `lapTiming`, and **every reading of the file for the Logbook goes by the note**
+(`LogbookEntry.readingSettings`, `LogbookReferences.loadTimed`), not by what the circuit has now. An entry with
+nothing noted, of an earlier build or saved again by one, is read as #981 has it (below), and into three equal
+sectors. When that finds the laps, the reading notes what timed them (`LogbookEntry.note(_:of:)`), in the background
+writer and so with no step of Undo. No session is read again only to note it. `LogbookFigureWriter` writes no reading
+over an entry whose timing has changed meanwhile.
+
+Videos do not go by the note yet: `loadForVideo` reads a session as it always did.
+
+## A session whose line was not noted (#981)
+
+A phone's log or a clip with no laps of its own is timed by a start/finish line when it is added (above). An entry of
+a build before #934 keeps the laps and not the line, so **every reading of the file for the Logbook is given the track
+library**: `LogbookReferences.load(_:mapping:tracks:)` has no default for `tracks`, and only what needs no laps passes
+`nil` (a session's performance runs). When the entry lists laps and the file has none
+(`LogbookEntry.listsLaps(missingFrom:)`), the file is read a second time with the line.
 
 - **Which line**: `lapLines(for:in:)`, the circuit's and then the configuration's, the first that times the laps as
   the entry has them (`timesLapsAlike`), one that leaves the same laps complete before one that does not
-  (`LogbookEntry.timed(by:reading:)`). It is the circuit's that times a file as it is
-  added, before its configuration is known. Two lines close together can both pass, and the one that timed the
-  laps gives the corners and sectors they came with. The entry does not say which it was; that is #934's.
+  (`LogbookEntry.timed(by:reading:)`). It is the circuit's that timed a file as it was added, before #983. Two lines
+  close together can both pass, and the one that timed the laps gives the corners and sectors they came with. The
+  start gate the file recorded is tried last, for an entry whose note such a build has dropped.
 - **When neither does**, the line having moved or gone: the session comes without laps, never with others than the
   Logbook shows. Nothing that belongs to laps is then written, nor marked as read: the corners after Name Turns…,
   the grip, the laps' sectors and speeds stay as they were (`readCorners`, `readFiguresAgain`, `readWhatIsMissing`,
@@ -698,7 +741,7 @@ every chart, the corner table, Before and After and Car against Car see the same
 tyres, setup, surface, weather or any `SetupItem` of the sheet, offered only when two or more
 sessions differ by it — and reads each side as a `Group`: each session's best averaged (what a
 change does to a session rather than to one lucky lap), the best, the optimal, the spread, the
-quickest time through each sector (only when every session was cut into the same number), and each
+quickest time through each sector (only when every session was cut into the same ones), and each
 corner's minimum speed and time averaged over the sessions' best laps. Its caveats say when one
 side is a single session, or when the surface, weather or tyres also differed wholly between the
 sides.

@@ -1313,8 +1313,9 @@ from the menu beside the field; leave it empty for the circuit's usual layout. E
 a circuit of its own under **Circuits** — *Sonoma Raceway — Club Course* — with its own card,
 personal best, Trends, goals and plan, and its own start/finish, sectors and turn names. Once a
 configuration's turns are named, a file added at that circuit is filed under the configuration whose
-turns it drives; one that matches none goes on the usual layout, for you to move. Sessions added
-before configurations existed are on the usual layout, as they were.
+turns it drives; one that matches none goes on the usual layout, for you to move. A file with no
+laps of its own is timed by that configuration's start/finish line. Sessions added before
+configurations existed are on the usual layout, as they were.
 
 <!-- help-topic -->
 ### Best lap, optimal lap and fastest rolling lap
@@ -1363,11 +1364,14 @@ taken quicker. An unfinished lap's speeds are never the best, and a lap you left
 best time or the best sector.
 
 The sectors are the ones the session's **Optimal lap** is made of. If the session was added from a
-video, they are that video's. Otherwise the lap is divided into three equal distances. A
-session added before the Logbook kept sector times has them read from its file the first time you
-choose it, with a line under the laps while that happens. If the file has moved, the session's laps
-are listed without them. Runs on a point-to-point course keep their list of cones and DNFs
-([Runs and courses](#runs-and-courses)) and show no sector table.
+video, they are that video's until the Logbook reads its file again for new figures, and three equal
+distances from then on. Otherwise they are the ones saved for the circuit's configuration when you
+added the file, or three equal distances where none are. Files you added with an earlier version
+stay at three equal distances, so at a circuit with other sectors saved, their sector times cannot
+be compared with those of a new file. A session added before the Logbook kept sector times has them
+read from its file the first time you choose it, with a line under the laps while that happens. If
+the file has moved, the session's laps are listed without them. Runs on a point-to-point course keep
+their list of cones and DNFs ([Runs and courses](#runs-and-courses)) and show no sector table.
 
 ### How good a session's GPS is
 
@@ -1980,10 +1984,20 @@ filled in, so you set a venue up once rather than once a session. Opening a vide
 earlier never applies them: a video renders the way you left it, whatever the app has learned
 since.
 
-**A session timed by the circuit's line.** A phone's log with no laps of its own is timed by the
-circuit's start/finish line when you add it to the Logbook, and Coaching, Analysis and Replay time it
-by that line again. Save the line somewhere else and the Logbook keeps the lap times and figures it
-has, but those windows can no longer find the laps in the file, and say so.
+**What times a session in the Logbook.** The laps your logger counted, when the file has them. A
+file with none but with a start gate of its own, as a Racelogic VBO can have, is timed by that gate.
+Any other, such as a phone's log, or one you never drove a whole lap from the gate in, is timed by
+the circuit's start/finish line: the one saved for the
+[configuration](#configurations-a-circuits-layouts) you drove, when the turns or the line itself
+show which that was. The laps are split into the sectors saved for the circuit, or three equal ones,
+and not by any sector gates in the file. A session added from a video begins with that video's laps
+and sectors.
+
+The session remembers the line and the sectors, and Coaching, Analysis and Replay go on using them
+if you save others for the circuit. A session added from a video, or with an earlier version, learns
+its line the next time the Logbook reads its file for new figures. If the circuit's line was moved
+before that, the Logbook keeps the lap times and figures it has, but those windows can no longer
+find the laps in the file, and say so.
 
 **Some circuits come set up.** Onboard Studio ships with the start/finish line — and at a few, the
 sectors — of over a hundred European circuits, from [LapViz](https://github.com/lapviz/LapViz.Telemetry),

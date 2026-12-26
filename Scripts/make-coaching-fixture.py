@@ -7,7 +7,9 @@ minimum near each apex), so the numbers the window shows are the ones the unit t
 Also writes .circuit/coaching-laps-at-circuit.csv: the same laps placed at the catalogue's
 coordinate for Thunderhill Raceway Park, so the circuit is recognised and a session can be filed
 under one of its configurations (#549). It is in a hidden folder, which a whole-folder
-import skips, so the UI tests that add every fixture as a track day are unchanged. Deterministic: run it again and the files do not change."""
+import skips, so the UI tests that add every fixture as a track day are unchanged. And
+.circuit/start-gate.vbo: the circuit in the same place, with no laps counted and the gate its logger timed it
+by, half a lap from where the driving begins (#934). Deterministic: run it again and the files do not change."""
 import math
 import os
 
@@ -102,8 +104,53 @@ def main(origin=(37.5, -122.0), name="coaching-laps.csv", note="", drivings=DRIV
     print(f"wrote {out}: {len(rows)} rows, laps at {[round(s, 1) for s in lap_starts]}")
 
 
+def start_gate(origin, name, drivings):
+    """A VBO with a start gate across the far straight, a split gate, and no lap number in its data."""
+    origin_lat, origin_lon = origin
+    m_per_deg_lon = 111_320.0 * math.cos(math.radians(origin_lat))
+
+    def north_minutes(y):
+        return (origin_lat + y / M_PER_DEG_LAT) * 60
+
+    def west_minutes(x):
+        # VBO longitude is west-positive.
+        return -(origin_lon + x / m_per_deg_lon) * 60
+
+    def gate(kind, x, y, label):
+        ends = " ".join(f"{west_minutes(x):+013.6f} {north_minutes(y + side):+012.6f}" for side in (-10, 10))
+        return f"{kind:<12} {ends} ¬  {label}"
+
+    lines = [
+        "File created on 14/11/2026 at 10:00:00", "", "[header]", "satellites", "time", "latitude", "longitude",
+        "velocity kmh", "heading", "height", "", "[laptiming]", gate("Start", 0, -2 * RADIUS, "Start"),
+        gate("Split", 100, 0, "Split 1"), "", "[comments]",
+        "Synthetic OnboardStudio fixture: laps from a start gate (Scripts/make-coaching-fixture.py).",
+        "Log Rate (Hz) : 5.00", "", "[column names]", "sats time lat long velocity heading height", "", "[data]",
+    ]
+    travelled, row = 0.0, 0
+    while travelled < len(drivings) * LAP:
+        lap = int(travelled // LAP)
+        into = travelled - lap * LAP
+        v = speed(into, drivings[lap])
+        (x, y), (ahead_x, ahead_y) = point(into), point(into + 0.5)
+        heading = math.degrees(math.atan2(ahead_x - x, ahead_y - y)) % 360
+        t = 10 * 3600 + row * STEP_SECONDS
+        clock = f"{int(t // 3600):02d}{int(t % 3600 // 60):02d}{t % 60:06.3f}"
+        lines.append(
+            f"012 {clock} {north_minutes(y):+012.6f} {west_minutes(x):+013.6f} "
+            f"{v * 3.6:07.3f} {heading:07.3f} +00100.00")
+        travelled += v * STEP_SECONDS
+        row += 1
+    out = os.path.join(os.path.dirname(__file__), "..", "Tests", "Fixtures", name)
+    with open(out, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    print(f"wrote {out}: {row} rows")
+
+
 if __name__ == "__main__":
     main()
+    start_gate(
+        origin=(39.54033, -122.33069), name=".circuit/start-gate.vbo", drivings=[SLOW, FAST, FAST, SLOW])
     # Thunderhill Raceway Park's coordinate in TelemetryKit's circuits.csv (Wikidata, CC0).
     main(
         origin=(39.54033, -122.33069), name=".circuit/coaching-laps-at-circuit.csv",
