@@ -1,0 +1,120 @@
+import Foundation
+import TelemetryKit
+
+/// How many laps a session has and the best of them: what the sheet says of a line before it is kept (#934).
+public struct TimedLaps: Hashable, Sendable {
+    /// Whole laps.
+    public var count: Int
+    public var best: Double?
+
+    public init(count: Int = 0, best: Double? = nil) {
+        (self.count, self.best) = (count, best)
+    }
+
+    /// Those of `session`, the laps left out not counting for the best.
+    public init(of session: TelemetrySession) {
+        let stats = SessionStats(session: session)
+        self.init(count: stats.completeLaps, best: stats.bestLap?.seconds)
+    }
+
+    /// Those the Logbook lists.
+    public init(of entry: LogbookEntry) { self.init(count: entry.completeLapCount, best: entry.bestLap) }
+
+    /// None is whole.
+    public var isEmpty: Bool { count < 1 }
+
+    /// "18 laps, best 1:58.4".
+    public var words: String {
+        guard !isEmpty else { return "No whole laps" }
+        let laps = count == 1 ? "1 lap" : "\(count) laps"
+        return best.map { "\(laps), best \(TimeParsing.lapTimeString($0))" } ?? laps
+    }
+
+    /// What becomes of them: "17 laps → 18, best 1:59.0 → 1:58.4", only what changes.
+    public func words(changingTo new: TimedLaps) -> String {
+        guard !isEmpty, !new.isEmpty else { return "\(words) → \(new.words.lowercasedFirst)" }
+        let (old, now) = (best.map { TimeParsing.lapTimeString($0) }, new.best.map { TimeParsing.lapTimeString($0) })
+        let laps = count == new.count ? (count == 1 ? "1 lap" : "\(count) laps") : "\(count) → \(new.count) laps"
+        guard let old, let now else { return laps }
+        return laps + (old == now ? ", best \(now) as before" : ", best \(old) → \(now)")
+    }
+}
+
+extension String {
+    fileprivate var lowercasedFirst: String { prefix(1).lowercased() + dropFirst() }
+}
+
+extension SessionTiming {
+    /// What timed the laps, for the session's row (#934): "The circuit's line (Sonoma — Club Course)".
+    /// `circuit` is what the circuit is called, without its configuration.
+    public func words(circuit: String) -> String {
+        switch source {
+        case .file: "The file's laps"
+        case .circuit: "The circuit's line (\(CircuitKey.title(circuit, configuration: configuration)))"
+        case .own: "A line of its own"
+        }
+    }
+
+    /// What a choice is called where it is made.
+    public static func title(of source: Source) -> String {
+        switch source {
+        case .file: "The File's Laps"
+        case .circuit: "The Circuit's Line"
+        case .own: "A Line of Its Own"
+        }
+    }
+}
+
+extension LogbookEntry {
+    /// Its laps are timed by its circuit's line, or may be: nothing is noted of what timed them.
+    public var mayBeTimedByItsCircuit: Bool {
+        !isRuns && !laps.isEmpty && (lapTiming.map { $0.source == .circuit } ?? true)
+    }
+
+    /// Whether it is timed as `other` was: what was read of its file then has the laps it lists now. One that
+    /// was noted meanwhile to be timed as it always was is.
+    public func isTimed(as other: LapsRead) -> Bool {
+        lapTiming == other.timing
+            || ((lapTiming == nil || other.timing == nil) && LapsRead(self).seconds == other.seconds)
+    }
+
+    /// What a reading of its file gives laps by, and the laps it had.
+    public struct LapsRead: Hashable, Sendable {
+        var timing: SessionTiming?
+        var seconds: [Double?]
+
+        public init(_ entry: LogbookEntry) {
+            timing = entry.lapTiming
+            seconds = entry.laps.map(\.seconds)
+        }
+    }
+
+    /// This entry as an edit has it, with everything read from its file as it is on `latest`: the edit is of what
+    /// the driver writes, and the window that made it may have held the entry since before its laps were timed
+    /// another way (#934).
+    public func keepingReading(of latest: LogbookEntry) -> LogbookEntry {
+        guard latest.id == id, !isRuns else { return self }
+        var entry = takingLaps(from: latest)
+        entry.lapMarks = latest.lapMarks
+        return entry
+    }
+
+    /// Forgets the laps the Coaching window was left on, which are kept by number: timed another way, lap 7 is
+    /// another lap.
+    public mutating func forgetCoachedLaps() {
+        coaching?.lap = nil
+        if case .lap = coaching?.reference { coaching?.reference = .sessionBest }
+    }
+}
+
+extension SectorSpec {
+    /// How a lap is split, in a few words (#934): "3, of equal length".
+    public var words: String {
+        switch mode {
+        case .equalDistance: count > 1 ? "\(count), of equal length" : "None"
+        case .cornerAware: count > 1 ? "\(count), divided on the straights" : "None"
+        case .manual:
+            lines.isEmpty ? "None" : "\(lines.count + 1), by \(lines.count == 1 ? "a gate" : "\(lines.count) gates")"
+        }
+    }
+}

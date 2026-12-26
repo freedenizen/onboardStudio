@@ -50,6 +50,8 @@ import TelemetryKit
         /// The lines its laps could be timed by when the file was read (#981), which may be others by the time
         /// the caller looks; `nil` without a track library.
         public var lines: LapLines?
+        /// The entry as it was before this was written on it; `nil` when nothing was. For a step of Undo.
+        public var replaced: LogbookEntry?
     }
 
     /// Reads the session `id` with `read` and writes what it says. `keepingModified` leaves the date of its
@@ -59,10 +61,12 @@ import TelemetryKit
     /// again at the next launch and not over and over in this one.
     ///
     /// Only figures are written, the laps staying the entry's, unless `withLaps`: for the driver who asked
-    /// for the laps to be read again (`readLapsAgain`).
+    /// for the laps to be read again (`readLapsAgain`) or to be timed another way (#934). `also` is what else
+    /// the driver changed with that, made on the entry as it is when it is written, read or not.
     @discardableResult
     public func write(
-        _ id: UUID, keepingModified: Bool, withLaps: Bool = false, _ read: @escaping Read
+        _ id: UUID, keepingModified: Bool, withLaps: Bool = false, also: (inout LogbookEntry) -> Void = { _ in },
+        _ read: @escaping Read
     ) async -> Written {
         var lines: LapLines?
         for _ in 0..<5 {
@@ -76,13 +80,14 @@ import TelemetryKit
             }.value
             guard let latest = logbook().entry(id: id) else { return Written(outcome: .nothingToDo) }
             guard basis == self.basis(of: latest), latest.isRead(as: base) else { continue }
-            let entry = withLaps ? latest.takingLaps(from: figures) : latest.takingFigures(from: figures)
+            var entry = withLaps ? latest.takingLaps(from: figures) : latest.takingFigures(from: figures)
+            also(&entry)
             // Nothing read, or read and the same: its file is left as it is.
             guard entry != latest else { return Written(outcome: outcome, entry: latest, lines: lines) }
             guard (try? logbook().save(entry, keepingModified: keepingModified)) != nil else {
                 return Written(outcome: .missing, entry: latest, lines: lines)
             }
-            return Written(outcome: outcome, entry: logbook().entry(id: id), lines: lines)
+            return Written(outcome: outcome, entry: logbook().entry(id: id), lines: lines, replaced: latest)
         }
         return Written(outcome: .missing, entry: logbook().entry(id: id), lines: lines)
     }

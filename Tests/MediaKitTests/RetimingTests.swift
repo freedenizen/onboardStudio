@@ -1,0 +1,246 @@
+import Foundation
+import Importers
+import ProjectModel
+import TelemetryKit
+import Testing
+
+@testable import MediaKit
+
+/// A session of the Logbook timed another way (#934): by its file's laps, its circuit's line or a line of its
+/// own, and by another configuration's line when it is filed under that (#983).
+@Suite("A session timed another way (#934, #983)", .serialized)
+struct RetimingTests {
+    let files = FileTimingTests()
+    var tracks: TrackLibrary { files.tracks }
+    let mappings = LogbookMappings()
+    static let gates = SectorSpec(mode: .cornerAware, count: 2)
+
+    func retime(_ entry: inout LogbookEntry, by timing: SessionTiming) -> MappingReadingQueue.Outcome {
+        LogbookReferences.retime(&entry, by: timing, through: mappings, tracks: tracks)
+    }
+
+    func basis(_ entry: LogbookEntry) throws -> SessionTimingBasis {
+        try #require(LogbookReferences.timingBasis(of: entry, through: mappings, tracks: tracks))
+    }
+
+    // MARK: - Timing it
+
+    /// By a line of its own, and back: the laps and everything worked out from them each time, and nothing the
+    /// driver wrote.
+    @Test func itsLapsAndFiguresAreReadByWhatTimesItNow() async throws {
+        defer { files.forget() }
+        var entry = try await files.add(FileTimingTests.counted)
+        entry.notes = "Windy"
+        let before = entry
+        let own = try FileTimingTests.line(at: 60)
+        #expect(retime(&entry, by: .own(own, sectors: Self.gates)) == .read)
+        #expect(entry.lapTiming == .own(own, sectors: Self.gates))
+        #expect(try entry.laps.map(\.seconds) == FileTimingTests.seconds(of: FileTimingTests.counted, by: own))
+        #expect(entry.laps.map(\.seconds) != before.laps.map(\.seconds))
+        #expect(entry.sectorCount == 2 && entry.notes == "Windy" && entry.bestLap != nil && !entry.corners.isEmpty)
+        // Whoever reads it finds those laps.
+        #expect(try entry.timesLapsAlike(files.read(entry)))
+        let old = try #require(before.lapTiming)
+        #expect(retime(&entry, by: old) == .read)
+        #expect(entry.laps == before.laps && entry.bestLap == before.bestLap && entry.lapTiming == before.lapTiming)
+    }
+
+    /// A file with no count of laps has its start gate's.
+    @Test func theFilesLapsAreItsGatesWhereItCountedNone() async throws {
+        defer { files.forget() }
+        let added = try await files.add(FileTimingTests.gated)
+        try #require(added.lapTiming?.source == .file && added.completeLapCount > 1)
+        var entry = added
+        #expect(try retime(&entry, by: .own(FileTimingTests.line(at: 60))) == .read)
+        #expect(try entry.laps != added.laps && basis(entry).hasFileLaps)
+        #expect(retime(&entry, by: .file(sectors: SectorSpec())) == .read)
+        #expect(entry.laps == added.laps)
+    }
+
+    /// What gives no laps is not written, and the session is as it was.
+    @Test func aLineThatGivesNoLapsChangesNothing() async throws {
+        defer { files.forget() }
+        var entry = try await files.add(FileTimingTests.counted)
+        let before = entry
+        #expect(try retime(&entry, by: .own(FileTimingTests.uncrossed())) == .unreadable && entry == before)
+        // Crossed, and only once more than it leaves out.
+        var once = try FileTimingTests.line(at: 60)
+        let crossings = try FileTimingTests.seconds(of: FileTimingTests.counted, by: once).count - 1
+        once.ignoreFirstCrossings = crossings - 1
+        #expect(retime(&entry, by: .own(once)) == .unreadable && entry == before)
+        entry.file.path = "/nowhere/gone.csv"
+        entry.file.bookmark = nil
+        #expect(try retime(&entry, by: .own(FileTimingTests.line(at: 60))) == .missing)
+        #expect(LogbookReferences.timingBasis(of: entry, through: mappings, tracks: tracks) == nil)
+        // Nor one without laps by its file's, when that has none.
+        let other = FileTimingTests()
+        defer { other.forget() }
+        var bare = try await other.add(other.lapless())
+        #expect(retime(&bare, by: .file()) == .unreadable && bare.lapTiming == nil)
+    }
+
+    // MARK: - What the sheet is opened with
+
+    @Test func theSheetHasTheFileTheCircuitsLineAndWhatTimesIt() async throws {
+        defer { files.forget() }
+        let line = try FileTimingTests.line(at: 20)
+        try files.save(line: line, sectors: Self.gates)
+        var entry = try await files.add(files.lapless())
+        try #require(entry.lapTiming?.source == .circuit)
+        var basis = try basis(entry)
+        #expect(basis.timing == entry.lapTiming && basis.circuitLine == line && basis.circuitConfiguration == nil)
+        #expect(!basis.hasFileLaps && basis.hasPosition && basis.sectors == Self.gates)
+        #expect(entry.timesLapsAlike(basis.session))
+        // An earlier build's: found out.
+        entry.lapTiming = nil
+        #expect(try self.basis(entry).timing?.line == line)
+        #expect(LogbookReferences.noteTiming(of: &entry, through: mappings, tracks: tracks) == .read)
+        #expect(entry.lapTiming?.line == line)
+        // The configuration's line, once it has one.
+        entry.configuration = "Club"
+        #expect(try self.basis(entry).circuitLine == line)
+        let clubs = try FileTimingTests.line(at: 60)
+        try files.save("Club", line: clubs)
+        basis = try self.basis(entry)
+        #expect(basis.circuitLine == clubs && basis.circuitConfiguration == "Club")
+        // Its line gone, nothing says what timed an earlier build's.
+        entry.lapTiming = nil
+        entry.configuration = nil
+        try files.save(line: clubs)
+        #expect(try self.basis(entry).timing == nil)
+        #expect(LogbookReferences.noteTiming(of: &entry, through: mappings, tracks: tracks) == .unreadable)
+    }
+
+    /// The laps the sheet counts while the line moves are the ones Done reads.
+    @Test(arguments: [20, 45, 60, 100]) func thePreviewIsWhatIsRead(at index: Int) async throws {
+        defer { files.forget() }
+        var entry = try await files.add(FileTimingTests.counted)
+        var line = try FileTimingTests.line(at: index)
+        line.ignoreFirstCrossings = index == 45 ? 1 : 0
+        let basis = try basis(entry)
+        // Its best lap left out, which is then not the best.
+        let all = TimingPreview(of: basis.file, line: line, sectors: Self.gates, marks: [])
+        entry.lapMarks = [LapMark(time: try #require(all.bestLap).lowerBound + 1, reason: .other)]
+        let preview = TimingPreview(of: basis.file, line: line, sectors: Self.gates, marks: entry.lapMarks)
+        try #require(retime(&entry, by: .own(line, sectors: Self.gates)) == .read)
+        #expect(preview.laps == TimedLaps(of: entry) && preview.laps.best != all.laps.best)
+        #expect(preview.sectorTimes.count == 1 && preview.bestLap?.contains(preview.sectorTimes[0]) == true)
+        // And for the file's own.
+        try #require(retime(&entry, by: .file()) == .read)
+        let own = TimingPreview(of: basis.file, line: nil, sectors: SectorSpec(), marks: entry.lapMarks)
+        #expect(own.laps == TimedLaps(of: entry) && own.sectorTimes.count == 2)
+        let uncrossed = try FileTimingTests.uncrossed()
+        #expect(
+            TimingPreview(of: basis.file, line: uncrossed, sectors: SectorSpec(), marks: []) == TimingPreview())
+    }
+
+    /// Three laps of a circle and then a small one from the same place, as through the pits: no lap to be the best.
+    @Test func aShortLapIsNotCounted() throws {
+        var times: [Double] = []
+        var latitudes: [Double] = []
+        var longitudes: [Double] = []
+        var distances: [Double] = []
+        for (lap, radius) in [200.0, 200, 200, 40, 200].enumerated() {
+            for step in 0..<100 {
+                // Clockwise from the west side, where every circle touches the line heading north.
+                let angle = Double(step) / 100 * 2 * .pi
+                let (east, north) = (radius * (1 - cos(angle)), radius * sin(angle))
+                times.append(Double(lap * 100 + step))
+                latitudes.append(50 + north / 110_540)
+                longitudes.append(6 + east / (111_320 * cos(50 * .pi / 180)))
+                distances.append((distances.last ?? 0) + (step == 0 ? 0 : 2 * .pi * radius / 100))
+            }
+        }
+        let session = TelemetrySession(
+            info: SessionInfo(sourceFormat: "test"),
+            channels: [
+                Channel(role: .latitude, name: "latitude", unit: .degrees, times: times, values: latitudes),
+                Channel(role: .longitude, name: "longitude", unit: .degrees, times: times, values: longitudes),
+                Channel(role: .distance, name: "distance", unit: .meters, times: times, values: distances),
+            ])
+        let line = LapLineSpec(latitude: 50.00001, longitude: 6, headingDegrees: 0)
+        let preview = TimingPreview(of: session, line: line, sectors: SectorSpec(), marks: [])
+        #expect(preview.laps.count == 3 && (preview.laps.best ?? 0) > 95, "\(preview.laps)")
+    }
+
+    // MARK: - Another configuration (#983)
+
+    @Test func filedUnderAnotherConfigurationItIsTimedByThatOnesLine() async throws {
+        defer { files.forget() }
+        let (usual, clubs) = (try FileTimingTests.line(at: 20), try FileTimingTests.line(at: 60))
+        try files.save(line: usual)
+        var entry = try await files.add(files.lapless())
+        try files.save("Club", line: clubs, sectors: Self.gates)
+        // Whether or not it was noted what timed it.
+        for noted in [true, false] {
+            var filed = entry
+            if !noted { filed.lapTiming = nil }
+            let outcome = LogbookReferences.file(
+                &filed, underConfiguration: "Club", through: mappings, tracks: tracks)
+            #expect(outcome == .read && filed.configuration == "Club")
+            #expect(filed.lapTiming == .circuit(clubs, configuration: "Club", sectors: Self.gates))
+            #expect(try filed.laps.map(\.seconds) == FileTimingTests.seconds(of: files.lapless(), by: clubs))
+            // And back, by the configuration it is filed under now.
+            if !noted { filed.lapTiming = nil }
+            #expect(LogbookReferences.file(&filed, underConfiguration: nil, through: mappings, tracks: tracks) == .read)
+            #expect(filed.laps == entry.laps && filed.lapTiming == entry.lapTiming)
+        }
+        // Without a line, or with one it does not cross, it keeps its laps and what timed them.
+        for line in [nil, try FileTimingTests.uncrossed()] {
+            try files.save("Club", line: line)
+            var filed = entry
+            filed.lapTiming = nil
+            let outcome = LogbookReferences.file(
+                &filed, underConfiguration: "Club", through: mappings, tracks: tracks)
+            #expect(outcome == (line == nil ? .nothingToDo : .unreadable) && filed.configuration == "Club")
+            #expect(filed.laps == entry.laps && filed.lapTiming?.line == usual)
+            #expect(try filed.timesLapsAlike(files.read(filed)))
+        }
+        // Its file away, it is filed there all the same.
+        entry.file.path = "/nowhere/gone.csv"
+        entry.file.bookmark = nil
+        let laps = entry.laps
+        #expect(
+            LogbookReferences.file(&entry, underConfiguration: "Club", through: mappings, tracks: tracks) != .read)
+        #expect(entry.configuration == "Club" && entry.laps == laps)
+    }
+
+    @Test func aSessionTimedByItsFileOrItsOwnLineStaysSo() async throws {
+        defer { files.forget() }
+        try files.save("Club", line: try FileTimingTests.line(at: 60))
+        var entry = try await files.add(FileTimingTests.counted)
+        let first = try #require(entry.lapTiming)
+        for timing in [first, .own(try FileTimingTests.line(at: 100))] {
+            try #require(retime(&entry, by: timing) == .read)
+            var filed = entry
+            #expect(!filed.mayBeTimedByItsCircuit)
+            let outcome = LogbookReferences.file(
+                &filed, underConfiguration: "Club", through: mappings, tracks: tracks)
+            #expect(outcome == .nothingToDo && filed.laps == entry.laps && filed.lapTiming == entry.lapTiming)
+        }
+    }
+
+    /// Written by the one writer, with the configuration the driver chose, whatever else was edited meanwhile,
+    /// and with what it was for a step of Undo.
+    @MainActor @Test func theWriterMakesTheEditWithTheLaps() async throws {
+        defer { files.forget() }
+        try files.save(line: try FileTimingTests.line(at: 20))
+        try files.save("Club", line: try FileTimingTests.line(at: 60))
+        let entry = try await files.add(files.lapless())
+        let (logbook, tracks, mappings) = (files.logbook, tracks, mappings)
+        let writer = LogbookFigureWriter(logbook: { logbook }, mappings: { mappings }, tracks: { tracks })
+        let before = try #require(logbook.entry(id: entry.id))
+        let written = await writer.write(
+            entry.id, keepingModified: false, withLaps: true, also: { $0.configuration = "Club" },
+            { entry, mappings, tracks in
+                LogbookReferences.file(&entry, underConfiguration: "Club", through: mappings, tracks: tracks)
+            })
+        let kept = try #require(logbook.entry(id: entry.id))
+        #expect(written.outcome == .read && written.replaced == before)
+        #expect(kept.configuration == "Club" && kept.lapTiming?.configuration == "Club" && kept.laps != before.laps)
+        #expect(LogbookEditName.of(before, kept) == "Change Configuration")
+        // Nothing to write, nothing replaced.
+        let again = await writer.write(entry.id, keepingModified: false, withLaps: true) { _, _, _ in .nothingToDo }
+        #expect(again.replaced == nil)
+    }
+}

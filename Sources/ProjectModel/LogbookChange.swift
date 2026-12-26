@@ -122,7 +122,7 @@ extension Logbook {
     ///
     /// An attribute mapping is the exception: a row is written only where the change is what last wrote
     /// it. Mappings have an Undo of their own (`LogbookMappingUndo`), so one made since may still be there
-    /// when an edit from before it is taken back (#932).
+    /// when an edit from before it is taken back (#932). So is what was only noted of the same laps since.
     ///
     /// Returns the change with the garage as it was found and left: what the step that takes this one back
     /// is made of.
@@ -134,6 +134,8 @@ extension Logbook {
                 if let now = self.entry(id: id) {
                     entry.ownMapping = now.ownMapping.changing(
                         pair.before?.ownMapping ?? AttributeMappingTable(), to: entry.ownMapping)
+                    // Noted since what timed laps an earlier build did not say it of (#934): it still did.
+                    if entry.lapTiming == nil, entry.isTimed(as: .init(now)) { entry.lapTiming = now.lapTiming }
                 }
                 try save(entry, keepingModified: true)
             } else {
