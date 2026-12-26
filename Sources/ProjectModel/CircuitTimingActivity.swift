@@ -7,6 +7,8 @@ public struct CircuitTimingActivity: Sendable, Equatable {
     public enum Work: Sendable, Equatable {
         case line
         case sectors
+        /// Some timed again, and others only split again.
+        case both
     }
 
     public var work: Work
@@ -30,6 +32,9 @@ public struct CircuitTimingActivity: Sendable, Equatable {
     /// Whether trying that again can help.
     public var canTryAgain = false
 
+    /// Whether it is a step that can be undone: not sessions brought up to what an Undo left the circuit with.
+    public var canUndo = true
+
     public init(_ work: Work, title: String, total: Int, done: Int = 0) {
         (self.work, self.title, self.total, self.done) = (work, title, total, done)
     }
@@ -39,7 +44,11 @@ public struct CircuitTimingActivity: Sendable, Equatable {
     /// While it goes on: "Timing 3 of 5 sessions at Sonoma again…".
     public var line: String {
         let which = "\(min(done + 1, total)) of \(total) session\(total == 1 ? "" : "s")\(place)"
-        return work == .line ? "Timing \(which) again…" : "Reading the sectors of \(which) again…"
+        return switch work {
+        case .line: "Timing \(which) again…"
+        case .sectors: "Reading the sectors of \(which) again…"
+        case .both: "Reading \(which) again…"
+        }
     }
 
     /// Whether two lap times read the same: to the hundredth, as they are shown.
@@ -59,11 +68,23 @@ public struct CircuitTimingActivity: Sendable, Equatable {
         func sessions(_ count: Int) -> String { "\(count) session\(count == 1 ? "" : "s")" }
         func kept(_ count: Int, _ one: String, _ more: String) -> String? {
             guard count > 0 else { return nil }
-            let what = work == .line ? "laps" : "sectors"
-            return "\(sessions(count)) kept \(count == 1 ? "its" : "their") \(what): \(count == 1 ? one : more)."
+            let whose = count == 1 ? "its" : "their"
+            let what =
+                switch work {
+                case .line: "\(whose) laps"
+                case .sectors: "\(whose) sectors"
+                case .both: "what \(count == 1 ? "it" : "they") had"
+                }
+            return "\(sessions(count)) kept \(what): \(count == 1 ? one : more)."
         }
         let timed = max(0, done - missing - withoutLaps - notWritten)
-        var parts = ["\(sessions(timed)) \(work == .line ? "timed" : "split into the circuit's sectors") again."]
+        let isDone =
+            switch work {
+            case .line: "timed"
+            case .sectors: "split into the circuit's sectors"
+            case .both: "timed or split"
+            }
+        var parts = ["\(sessions(timed)) \(isDone) again."]
         var personal: String?
         if isBestChanged, let bestNow {
             personal =
@@ -79,8 +100,8 @@ public struct CircuitTimingActivity: Sendable, Equatable {
         parts += [
             kept(missing, "its file is not there", "their files are not there"),
             kept(
-                withoutLaps, work == .line ? "the line gives it none" : "its file gives other laps now",
-                work == .line ? "the line gives them none" : "their files give other laps now"),
+                withoutLaps, work == .sectors ? "its file gives other laps now" : "the line gives it none",
+                work == .sectors ? "their files give other laps now" : "the line gives them none"),
             kept(notWritten, "it could not be written", "they could not be written"),
         ].compactMap(\.self)
         return parts.joined(separator: " ")

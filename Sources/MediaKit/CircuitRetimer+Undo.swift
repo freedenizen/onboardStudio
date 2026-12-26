@@ -8,17 +8,23 @@ import ProjectModel
     /// What it is called where it was taken back from the bar, and Edit ▸ Undo puts it forward again.
     let backName: String
     /// `nil` for sessions only brought up to their circuit.
-    let kept: KeptLine?
-    /// The sessions it is to read, but for the one the line was placed on.
+    let kept: KeptCircuit?
+    /// The sessions it is to read, with the one of the sheet, which is read before the others.
     var due: [UUID]
     var waiting: [UUID] = []
     var sessions = RetimedSessions()
     /// Read after the step was taken back, and to be put back too.
     var late = RetimedSessions()
     var isTakenBack = false
-    /// The line it moved was moved again while its sessions were being read.
+    /// What it changed was changed again while its sessions were being read.
     var isOvertaken = false
     var activity: CircuitTimingActivity
+    /// What its sessions are read for, and what the bar calls that when all of its change is made.
+    var work: CircuitTimingActivity.Work
+    let wording: CircuitTimingActivity.Work
+    /// The parts of its change that were made the last time, none where that failed, and those it took back.
+    var made: KeptCircuit.Parts
+    var takenBack: KeptCircuit.Parts = []
     /// The sessions that stay as they were, by why.
     var unread: [UUID: Unread] = [:] {
         didSet {
@@ -57,9 +63,13 @@ import ProjectModel
         case notWritten
     }
 
-    init(name: String, backName: String, kept: KeptLine?, due: [UUID], activity: CircuitTimingActivity) {
+    init(name: String, backName: String, kept: KeptCircuit?, due: [UUID], activity: CircuitTimingActivity) {
         (self.name, self.backName, self.kept, self.due, self.activity) = (name, backName, kept, due, activity)
+        (work, wording, made) = (activity.work, activity.work, kept?.change.parts ?? [])
     }
+
+    /// What it changed of the circuit, for what could not be written.
+    var keptWords: String { kept?.change.what ?? "line" }
 
     /// Has it not read those of `ids` that wait for it.
     func drop(_ ids: Set<UUID>) {
@@ -67,55 +77,6 @@ import ProjectModel
         due.removeAll(where: dropped.contains)
         waiting.removeAll(where: dropped.contains)
         activity.total -= dropped.count
-    }
-}
-
-/// What a move changed in the track library: the line, and the turns pinned with it.
-struct KeptLine {
-    let move: CircuitLineMove
-    /// The definitions it changed as they were.
-    private let earlier: [String: TrackDefinition]
-
-    init(_ move: CircuitLineMove, in tracks: TrackLibrary) {
-        self.move = move
-        earlier = Dictionary(
-            move.keys.compactMap { key in tracks.definition(id: key).map { (key, $0) } },
-            uniquingKeysWith: { first, _ in first })
-    }
-
-    private var lineBefore: LapLineSpec? { earlier[move.key]?.startFinish }
-
-    /// Whether the circuit has the line it was moved to, and no other since.
-    func isThere(in tracks: TrackLibrary) -> Bool {
-        tracks.definition(id: move.key)?.startFinish?.isSameLine(as: move.line) == true
-    }
-
-    /// Moves the line and pins the turns, all or nothing.
-    func make(in tracks: TrackLibrary) throws {
-        try tracks.whole(move.keys) {
-            // Before the line, so that nothing counts them from it meanwhile.
-            for pins in move.pinned { try tracks.pinTurns(pins.turns, id: pins.key) { pins.fresh } }
-            try tracks.setTiming(line: move.line.forCircuit(inPlaceOf: lineBefore), id: move.key) { move.fresh }
-            // With no definition and none to begin, nothing was written: the others would be read for a line not there.
-            guard isThere(in: tracks) else { throw CocoaError(.fileWriteUnknown) }
-        }
-    }
-
-    /// Whether the circuit has the line it was moved from, and none placed since.
-    func canBeMadeAgain(in tracks: TrackLibrary) -> Bool {
-        guard let now = tracks.definition(id: move.key)?.startFinish else { return lineBefore == nil }
-        return lineBefore.map(now.isSameLine) == true
-    }
-
-    /// Puts the line and the turns back, all or nothing. A line placed since stays, and so do turns named since.
-    func takeBack(in tracks: TrackLibrary) throws {
-        guard isThere(in: tracks) else { return }
-        try tracks.whole(move.keys) {
-            try tracks.restoreTiming(of: earlier[move.key], id: move.key)
-            for pins in move.pinned where tracks.definition(id: pins.key)?.turnNames == pins.turns {
-                try tracks.restoreTurns(of: earlier[pins.key], id: pins.key)
-            }
-        }
     }
 }
 
@@ -185,11 +146,10 @@ extension CircuitRetimer {
     /// **Undo** in the bar: takes back what the bar is about, whatever was done since, and Edit ▸ Undo puts it forward
     /// again. Not over a line placed since, which is said.
     public func undoShown() {
-        guard let step = onShow, !step.isTakenBack else { return }
-        guard step.kept?.isThere(in: tracks()) != false else {
+        guard let step = onShow, !step.isTakenBack, step.activity.canUndo else { return }
+        if let kept = step.kept, step.partsThere(in: tracks()).isEmpty {
             withdraw { $0 === step }
-            return say(
-                step, "The circuit's line has been placed elsewhere since, so this can no longer be undone here.")
+            return say(step, "\(KeptCircuit.changedSince(kept.change.parts)), so this can no longer be undone here.")
         }
         if takeBack(step) == .done { registerAnew(step, name: step.backName) }
     }
@@ -197,37 +157,47 @@ extension CircuitRetimer {
     /// **Try Again** in the bar, for what could not be written.
     public func tryAgain() { onShow?.trouble?.again?() }
 
-    /// The line where it was, the turns called what they were, and the laps from before, from memory. A session that
-    /// is being read is put back when it is done (`take`).
+    /// The line and the sectors where they were, the turns called what they were, and the laps from before, from memory.
+    /// A session that is being read is put back when it is done (`take`).
     private func takeBack(_ step: CircuitTimingStep) -> CircuitTimingStep.Outcome {
         let named = besides(step)
-        guard change(step.sessions, { try step.kept?.takeBack(in: tracks()) }) else {
-            say(step, "The Logbook or the circuit's line could not be written, so nothing was undone.") {
+        let split = Split(before: step, applying: step.sessions, in: self)
+        let parts = step.partsThere(in: tracks())
+        guard write(step.sessions, { try step.kept?.takeBack(parts, in: tracks()) }) else {
+            say(step, "The Logbook or the circuit's \(step.keptWords) could not be written, so nothing was undone.") {
                 [weak self] in
                 guard let self, takeBack(step) == .done else { return }
                 registerAnew(step, name: step.backName)
             }
             return .failed
         }
-        step.isTakenBack = true
+        // A step that could not change the circuit does all of it with Redo.
+        (step.isTakenBack, step.takenBack) = (true, step.made.isEmpty ? step.kept?.change.parts ?? [] : parts)
         step.waiting = []
         nameTurns(of: named)
         settle(step)
         withdraw { $0 === step }
         show()
+        splitAgain(split)
         return .done
     }
 
-    /// Redo: the line where it was moved to, the laps it gave, and the rest read.
+    /// Redo: the line where it was moved to, the laps it gave, and the rest read. Of a step of both, one that was changed
+    /// since is not made again, and the bar says so.
     private func putForward(_ step: CircuitTimingStep) -> CircuitTimingStep.Outcome {
-        guard step.kept?.canBeMadeAgain(in: tracks()) != false else {
-            say(step, "The circuit's line has been placed elsewhere since, so nothing was redone.")
+        let parts = step.partsToMakeAgain(in: tracks())
+        if let kept = step.kept, parts.isEmpty {
+            say(step, KeptCircuit.words(notRedone: kept.change.parts, redone: []))
             return .gone
         }
+        // The laps by its line went back even where the line did not, and are not put forward without it.
+        let changed = step.takenBack.union(step.made.intersection(.line)).subtracting(parts)
         // Laps by a line that is the circuit's no more are not put forward: those sessions are read again.
-        let current = step.sessions.leaving(out: outdated(step))
-        guard change(current.reversed, { try step.kept?.make(in: tracks()) }) else {
-            say(step, "The Logbook or the circuit's line could not be written, so nothing was redone.") {
+        let current =
+            step.kept == nil ? step.sessions.leaving(out: outdated(step)) : step.sessions(toPutForwardWith: parts)
+        let split = Split(before: step, applying: current.reversed, in: self)
+        guard write(current.reversed, { try step.kept?.make(parts, in: tracks()) }) else {
+            say(step, "The Logbook or the circuit's \(step.keptWords) could not be written, so nothing was redone.") {
                 [weak self] in
                 guard let self else { return }
                 switch putForward(step) {
@@ -239,6 +209,7 @@ extension CircuitRetimer {
             return .failed
         }
         step.sessions = current
+        step.isMade(parts)
         // What could not be put back has what is put forward already.
         step.sessions.add(step.late)
         step.late = RetimedSessions()
@@ -246,7 +217,49 @@ extension CircuitRetimer {
         nameTurns(of: besides(step))
         settle(step)
         begin(step)
+        // Laps from memory have the sectors the step gave them, which may not be the circuit's now.
+        splitAgain(split, besides: step.kept?.change.sectors == nil ? [] : current.ids)
+        if !changed.isEmpty { say(step, KeptCircuit.words(notRedone: changed, redone: parts)) }
         return .done
+    }
+
+    /// The sectors of the sessions a step reaches, as they are before it is taken back or put forward again.
+    private struct Split {
+        let key: String?
+        /// The circuit's.
+        let sectors: SectorSpec?
+        /// Sessions split another way since the step wrote them.
+        let since: Set<UUID>
+
+        @MainActor init(before step: CircuitTimingStep, applying sessions: RetimedSessions, in retimer: CircuitRetimer)
+        {
+            key = step.kept?.change.key
+            sectors = key.map { retimer.tracks().definition(id: $0)?.sectors.cut ?? SectorSpec() }
+            let logbook = retimer.logbook()
+            since = sessions.ids.filter { id in
+                logbook.entry(id: id).map { $0.lapTiming?.sectors != sessions.made(id)?.lapTiming?.sectors } ?? false
+            }
+        }
+    }
+
+    /// Reads the sectors again of sessions that a step taken back, or put forward again, left split otherwise than their
+    /// circuit is: those split another way since the step wrote them, whose laps went back with sectors from before that;
+    /// and where the step's sectors went back, those split into them that it did not split itself. Not one that was
+    /// behind its circuit before the step: that is offered. `written` are those a step of the sectors has just put
+    /// forward. With no step of Undo, as it follows from one.
+    private func splitAgain(_ split: Split, besides written: Set<UUID> = []) {
+        guard let key = split.key, let before = split.sectors else { return }
+        let now = tracks().definition(id: key)?.sectors.cut ?? SectorSpec()
+        let due = logbook().entries().filter { entry in
+            guard LogbookFilter.circuitKey(of: entry) == key, !entry.isRuns, entry.completeLapCount > 0,
+                !pending.contains(entry.id), let its = entry.lapTiming?.sectors, its != now
+            else { return false }
+            return split.since.contains(entry.id) || written.contains(entry.id) || (before != now && its == before)
+        }
+        guard !due.isEmpty else { return }
+        var activity = CircuitTimingActivity(.sectors, title: "", total: due.count)
+        activity.canUndo = false
+        begin(CircuitTimingStep(name: "", backName: "", kept: nil, due: due.map(\.id), activity: activity))
     }
 
     /// The sessions `step` only brought up to their circuit and that it left with a line, or sectors, that are not the
@@ -267,7 +280,7 @@ extension CircuitRetimer {
 
     /// A session that was being read when its step was taken back.
     func takeBackLate(_ step: CircuitTimingStep) {
-        guard change(step.late, {}) else { return sayLate(step) }
+        guard write(step.late, {}) else { return sayLate(step) }
         step.late = RetimedSessions()
         settle(step)
         show()
@@ -295,7 +308,7 @@ extension CircuitRetimer {
 
     /// Takes `sessions` back in the Logbook and makes the change of the track library that goes with it; neither
     /// where one cannot be written, or the laps would be by another line than the circuit's with nothing said.
-    func change(_ sessions: RetimedSessions, _ library: () throws -> Void) -> Bool {
+    func write(_ sessions: RetimedSessions, _ library: () throws -> Void) -> Bool {
         let logbook = logbook()
         var before: [LogbookEntry] = []
         do {
@@ -317,7 +330,7 @@ extension CircuitRetimer {
 
     /// The sessions whose turns `step` pinned and that it does not time again: their corners have other names.
     func besides(_ step: CircuitTimingStep) -> [UUID] {
-        let keys = Set(step.kept?.move.pinned.map(\.key) ?? [])
+        let keys = Set(step.kept?.change.pinned.map(\.key) ?? [])
         guard !keys.isEmpty else { return [] }
         let read = Set(step.due).union(step.sessions.ids)
         return logbook().entries()

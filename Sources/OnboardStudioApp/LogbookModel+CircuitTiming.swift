@@ -15,7 +15,7 @@ extension CircuitRetimer.Problem {
         case .noLaps: "That gives the session no whole laps, so its laps are as they were."
         case .overtaken: "The session was changed while its file was read, so its laps are as they were. Try again."
         case .notSaved: "The Logbook could not be written, so the session's laps are as they were."
-        case .lineNotKept: "The circuit's line could not be saved, so everything is as it was."
+        case .notKept(let what): "The circuit's \(what) could not be saved, so everything is as it was."
         case .lapsNotPutBack:
             "The circuit's line could not be saved, nor the session's laps put back: they are by the line placed here. "
                 + "Undo in the Edit menu puts them back."
@@ -48,56 +48,63 @@ extension LogbookModel {
 
     /// The circuit's line of `entry` moved to `line`, for `configuration`, with the turns that `reach` found to be
     /// pinned; `nil` at a place the app does not know.
-    func circuitMove(
-        of entry: LogbookEntry, to line: LapLineSpec, configuration: String?, reach: CircuitReach? = nil
-    ) -> CircuitLineMove? {
+    func circuitChange(
+        of entry: LogbookEntry, to edit: StartFinishEditor.CircuitEdit, configuration: String?,
+        reach: CircuitReach? = nil
+    ) -> CircuitChange? {
         guard let circuit = entry.circuitID.flatMap(CircuitCatalog.circuit(id:)) else { return nil }
         func fresh(_ configuration: String?) -> TrackDefinition {
             TrackDefinition(
                 circuitID: circuit.id, configuration: configuration, name: circuit.name, latitude: circuit.latitude,
                 longitude: circuit.longitude)
         }
-        return CircuitLineMove(
+        return CircuitChange(
             key: CircuitKey.make(circuit.id, configuration: configuration),
-            title: CircuitKey.title(entry.title, configuration: configuration), line: line,
+            title: CircuitKey.title(entry.title, configuration: configuration), line: edit.line, sectors: edit.sectors,
             pinned: (reach?.pins ?? [:]).map { key, pins in
                 .init(key: key, turns: pins.names, fresh: fresh(CircuitKey.configuration(of: key)))
             }, fresh: fresh(configuration))
     }
 
-    /// What `move` does beside timing the session it is made from: which others it reaches, and the turns it would
+    /// What `change` does beside timing the session it is made from: which others it reaches, and the turns it would
     /// have counted another way under a goal or the plan, of its configuration and of those that go by its line.
-    func reach(of move: CircuitLineMove, from id: UUID, basis: SessionTimingBasis) async -> CircuitReach {
-        let (retiming, missing) = await circuitRetimer.reach(moving: move.key, to: move.line, besides: id)
+    func reach(of change: CircuitChange, from id: UUID, basis: SessionTimingBasis) async -> CircuitReach {
+        let (retiming, missing) = await circuitRetimer.reach(of: change, besides: id)
+        var reach = CircuitReach(
+            edit: .init(line: change.line, sectors: change.sectors), words: retiming.words(missing: missing),
+            key: change.key)
+        guard let line = change.line else { return reach }
         let kept = TurnPins.Kept(
-            definition: TrackLibrary.app.definition(id: move.key), key: move.key, goals: goals, plan: plans[move.key])
-        var pins = await circuitRetimer.pins(moving: move.key, to: move.line, goals: goals) { plans[$0] }
+            definition: TrackLibrary.app.definition(id: change.key), key: change.key, goals: goals,
+            plan: plans[change.key])
+        reach.pins = await circuitRetimer.pins(moving: change.key, to: line, goals: goals) { plans[$0] }
         if let kept {
-            pins[move.key] =
+            reach.pins[change.key] =
                 await Task.detached(priority: .userInitiated) {
-                    TurnPins(kept, before: basis.session, after: basis.file.timed(by: move.line))
+                    TurnPins(kept, before: basis.session, after: basis.file.timed(by: line))
                 }.value
         }
-        return CircuitReach(line: move.line, words: retiming.words(missing: missing), key: move.key, pins: pins)
+        return reach
     }
 
-    /// Moves the circuit's line, with the session it was moved from timed first; the others follow in the background.
-    func move(
-        _ move: CircuitLineMove, from id: UUID, by timing: SessionTiming, name: String, undo: UndoManager?
+    /// Changes the circuit, with the session it was changed from timed first where that is timed another way; the
+    /// others follow in the background.
+    func make(
+        _ change: CircuitChange, from id: UUID, by timing: SessionTiming?, name: String, undo: UndoManager?
     ) async -> TimingProblem? {
-        await circuitRetimer.move(move, timing: id, by: timing, name: name, undo: undo)
+        await circuitRetimer.make(change, timing: id, by: timing, name: name, undo: undo)
     }
 }
 
-/// What moving a circuit's line does to its other sessions and its turns, said before Done.
+/// What changing a circuit's line or sectors does to its other sessions and its turns, said before Done.
 struct CircuitReach: Equatable {
-    /// The line it was worked out for.
-    var line: LapLineSpec
+    /// What it was worked out for.
+    var edit: StartFinishEditor.CircuitEdit
     var words: String
     /// The circuit's key, of the configuration it is moved for.
     var key: String
     /// The turns to be pinned, by whose they are.
-    var pins: [String: TurnPins]
+    var pins: [String: TurnPins] = [:]
 
     /// What is said of them, those of the line's own configuration first.
     var pinWords: [String] {
@@ -157,9 +164,11 @@ struct CircuitTimingBar: View {
             .help("Show the sessions at \(activity.title)")
             .accessibilityIdentifier("logbook.circuitTiming.show")
         }
-        Button("Undo") { model.circuitRetimer.undoShown() }
-            .help("Puts back the laps these sessions had, and the circuit's line if it was moved")
-            .accessibilityIdentifier("logbook.circuitTiming.undo")
+        if activity.canUndo {
+            Button("Undo") { model.circuitRetimer.undoShown() }
+                .help("Puts back what these sessions had, and the circuit's line or sectors if they were changed")
+                .accessibilityIdentifier("logbook.circuitTiming.undo")
+        }
         dismiss
     }
 
@@ -257,7 +266,7 @@ struct CircuitTimingRow: View {
                 Button(StartFinishRequest.title, action: open)
                     .buttonStyle(.link)
                     .fixedSize()
-                    .help("Place or move the circuit's start/finish line on the map of a session here")
+                    .help("Place or move the circuit's start/finish line and its sectors on the map of a session here")
                     .accessibilityIdentifier("circuit.card.startFinish")
             }
         }

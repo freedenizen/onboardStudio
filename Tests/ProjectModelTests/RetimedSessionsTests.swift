@@ -46,6 +46,38 @@ struct RetimedSessionsTests {
         #expect(step.takingBack(Reach.entry(.file())) == nil)
     }
 
+    /// Split another way since the line was moved: its laps still go back, with their sectors from before. A step that
+    /// only split it leaves it, as it is not split that way any more; and other laps than its own it never touches.
+    @Test func lapsGoBackWhateverTheySplitIntoSince() throws {
+        let before = Reach.entry(.circuit(Reach.old, sectors: SectorSpec()))
+        var after = Self.retimed(before, seconds: 88)
+        after.lapTiming?.sectors = SectorSpec()
+        var line = RetimedSessions()
+        line.note(before, after)
+        var now = after
+        now.lapTiming?.sectors = Reach.gates
+        #expect(now.hasSameLaps(as: .init(after)) && !now.isTimed(as: .init(after)))
+        #expect(line.takingBack(now)?.lapTiming == before.lapTiming && line.takingBack(now)?.laps == before.laps)
+        var sectors = RetimedSessions()
+        sectors.note(after, now)
+        #expect(sectors.takingBack(now)?.lapTiming == after.lapTiming)
+        now.lapTiming?.sectors = SectorSpec(mode: .equalDistance, count: 5)
+        #expect(sectors.takingBack(now) == nil)
+        now.lapTiming = .own(Reach.clubs, sectors: Reach.gates)
+        #expect(line.takingBack(now)?.lapTiming == nil && sectors.takingBack(now)?.lapTiming == nil)
+    }
+
+    /// Lap 2 is the same lap, however it is split.
+    @Test func theLapCoachedOnStaysThroughOtherSectors() {
+        var entry = Reach.entry(.circuit(Reach.old, sectors: SectorSpec()))
+        entry.coaching = CoachingSettings(dataInputID: InputID(UUID()), lap: 2)
+        var read = entry
+        read.lapTiming?.sectors = Reach.gates
+        #expect(entry.takingLaps(from: read).coaching?.lap == 2)
+        read.lapTiming = .circuit(Reach.new, sectors: SectorSpec())
+        #expect(entry.takingLaps(from: read).coaching?.lap == nil)
+    }
+
     /// Written twice in the step — its reference forgotten, then timed itself — it goes back to what it was first.
     @Test func oneWrittenTwiceGoesBackToTheFirst() throws {
         var first = Reach.entry(.circuit(Reach.old))

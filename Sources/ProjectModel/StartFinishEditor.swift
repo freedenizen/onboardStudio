@@ -7,14 +7,14 @@ import TelemetryKit
 ///
 /// The choice says whose line is on the map, and so whose is placed or moved: with the circuit's chosen it is the
 /// circuit's (`circuitMove`), which its other sessions are timed by too, and with a line of its own this session's
-/// alone. Each change is a step of the sheet's Undo. Cancel and Done take those steps away again, and Done is one
+/// alone. The sectors are always the circuit's (`StartFinishEditor+Sectors.swift`). Each change is a step of the sheet's Undo. Cancel and Done take those steps away again, and Done is one
 /// step of the Logbook's.
 @MainActor @Observable
 public final class StartFinishEditor {
     public typealias Choice = SessionTiming.Source
 
     /// What a step of Undo puts back.
-    private struct State: Equatable {
+    struct State: Equatable {
         /// `nil` until something is chosen, for a session nothing times yet.
         var choice: Choice?
         /// The session's own line, kept while another choice is in force, so that choosing it again has it back.
@@ -25,9 +25,18 @@ public final class StartFinishEditor {
         var moved: LapLineSpec?
         /// How many first crossings of the circuit's line this session leaves out: its own, whoever's the line.
         var crossings: Int
+        /// The circuit's sectors, with gates placed for them kept while they are cut another way.
+        var sectors: SectorSpec
 
         mutating func move(to line: LapLineSpec) {
             (moved, crossings) = (line, line.ignoreFirstCrossings)
+        }
+
+        /// Whether it times the session, and the circuit, as `other` does, however either is split.
+        func times(as other: State) -> Bool {
+            var same = self
+            same.sectors = other.sectors
+            return same == other
         }
     }
 
@@ -53,21 +62,21 @@ public final class StartFinishEditor {
     /// Whose it is, of the circuit's configurations.
     private let circuitConfiguration: String?
     /// The configuration the session is filed under, which gets the circuit's line that is moved here.
-    private let configuration: String?
+    let configuration: String?
     /// The app knows the circuit, so a line can be kept for it.
     public let knowsCircuit: Bool
     /// The file has laps, or a start gate that gives some.
     public let hasFileLaps: Bool
-    /// The circuit's sectors as they are now, which a session timed again takes.
-    private let sectors: SectorSpec
     /// What times the session now; `nil` when nothing does, or nobody knows.
     public let timing: SessionTiming?
 
-    private var state: State {
+    var state: State {
         didSet { changes += 1 }
     }
-    /// How the sheet opened.
-    private let opened: State
+    /// How the sheet opened, the circuit's sectors as they are now with it.
+    let opened: State
+    /// What the arrow keys move on the map.
+    public var selected = Selection.line
 
     /// Counts what is done to it, Undo's steps and those of a drag too.
     @ObservationIgnored public private(set) var changes = 0
@@ -87,7 +96,6 @@ public final class StartFinishEditor {
     ) {
         self.timing = timing
         self.hasFileLaps = hasFileLaps
-        self.sectors = sectors
         self.configuration = configuration
         self.knowsCircuit = knowsCircuit
         let noted = timing?.source == .circuit ? timing : nil
@@ -101,7 +109,8 @@ public final class StartFinishEditor {
         // As the session is timed, whatever its circuit has now; nothing chosen for one that nothing times.
         let opened = State(
             choice: choosing ?? timing?.source, own: timing?.source == .own ? timing?.line : nil,
-            takesLineNow: noted == nil, crossings: (noted?.line ?? circuit?.line)?.ignoreFirstCrossings ?? 0)
+            takesLineNow: noted == nil, crossings: (noted?.line ?? circuit?.line)?.ignoreFirstCrossings ?? 0,
+            sectors: sectors)
         self.opened = opened
         state = opened
     }
@@ -146,7 +155,22 @@ public final class StartFinishEditor {
         return lineNow.map(line.isSameLine) == true ? nil : line
     }
 
-    /// Whose of the circuit's configurations `circuitMove` is kept for; `nil` for the usual layout.
+    /// What Done changes of the circuit, which its other sessions go by; `nil` when it leaves it as it is.
+    public var circuitEdit: CircuitEdit? {
+        let edit = CircuitEdit(line: circuitMove, sectors: changedSectors)
+        return edit == CircuitEdit() ? nil : edit
+    }
+
+    public struct CircuitEdit: Hashable, Sendable {
+        public var line: LapLineSpec?
+        public var sectors: SectorSpec?
+
+        public init(line: LapLineSpec? = nil, sectors: SectorSpec? = nil) {
+            (self.line, self.sectors) = (line, sectors)
+        }
+    }
+
+    /// Whose of the circuit's configurations `circuitEdit` is kept for; `nil` for the usual layout.
     public var movedConfiguration: String? { configuration }
 
     /// Whether moving the line gives the session's configuration one of its own, the usual layout's staying.
@@ -179,17 +203,20 @@ public final class StartFinishEditor {
         }
     }
 
-    /// What is to time the session, split as its circuit's sectors are now; `nil` while there is no line. One
-    /// left as it was says what it said, its sectors too: they are not read again unasked.
+    /// What is to time the session, split as its circuit's sectors are, or are made here; `nil` while there is no line.
+    /// One left as it was says what it said, its sectors too: they are not read again unasked. But where Done moves the
+    /// circuit's line and changes its sectors, the session is read for both, though that line timed it already.
     public var result: SessionTiming? {
         let made: SessionTiming
+        let sectors = state.sectors
         switch (state.choice, line) {
         case (.file, _): made = .file(sectors: sectors)
         case (.circuit, let line?): made = .circuit(line, configuration: whose, sectors: sectors)
         case (.own, let line?): made = .own(line, sectors: sectors)
         default: return nil
         }
-        return made.timesAs(timing) ? timing : made
+        guard made.timesAs(timing), circuitMove == nil || changedSectors == nil else { return made }
+        return timing
     }
 
     /// Whose of the circuit's configurations the line it has is.
@@ -200,11 +227,19 @@ public final class StartFinishEditor {
     }
 
     /// Whether Done has anything to do.
-    public var hasChanged: Bool { state.choice != nil && state != opened && (result != timing || circuitMove != nil) }
+    public var hasChanged: Bool { changesTiming || changedSectors != nil }
+
+    /// Whether Done times the session another way, or moves its circuit's line.
+    public var changesTiming: Bool {
+        state.choice != nil && !state.times(as: opened) && (result != timing || circuitMove != nil)
+    }
 
     /// What Done is called in Edit ▸ Undo.
     public var editName: String {
-        state.choice == .own || circuitMove != nil
+        guard changedSectors == nil else {
+            return LogbookEditName.changingTiming(line: changesTiming, sectors: true)
+        }
+        return state.choice == .own || circuitMove != nil
             ? LogbookEditName.changingTiming(line: true, sectors: false) : "Change Lap Timing"
     }
 
@@ -248,6 +283,7 @@ public final class StartFinishEditor {
             placed.ignoreFirstCrossings = now.ignoreFirstCrossings
         }
         change(name, to: having(placed))
+        selected = .line
     }
 
     /// The line on the map at `line`: the circuit's or the session's own, whichever is chosen. While neither is,
@@ -307,18 +343,14 @@ public final class StartFinishEditor {
 
     /// Moves the line `east` and `north`, metres.
     public func nudge(east: Double, north: Double) {
-        guard var moved = line else { return }
-        moved.latitude += north / 110_540
-        moved.longitude += east / (111_320 * max(cos(moved.latitude * .pi / 180), 1e-9))
-        set(moved, name: "Move Start/Finish")
+        guard let line else { return }
+        set(line.moved(east: east, north: north), name: "Move Start/Finish")
     }
 
     /// Turns the line by `degrees`, clockwise, from `heading` where it has none of its own.
     public func turn(by degrees: Double, from heading: Double) {
-        guard var turned = line else { return }
-        let now = (turned.headingDegrees ?? heading) + degrees
-        turned.headingDegrees = (now.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
-        set(turned, name: "Turn Start/Finish")
+        guard let line else { return }
+        set(line.turned(by: degrees, from: heading), name: "Turn Start/Finish")
     }
 
     // MARK: - Dragging: one step of Undo for the whole drag
@@ -326,9 +358,11 @@ public final class StartFinishEditor {
     @ObservationIgnored private var dragStart: State?
 
     /// Has the line at `line` while it is dragged; `endDrag(name:)` makes the drag one step.
-    public func drag(to line: LapLineSpec) {
+    public func drag(to line: LapLineSpec) { drag(to: having(line)) }
+
+    func drag(to next: State) {
         if dragStart == nil { dragStart = state }
-        state = having(line)
+        state = next
     }
 
     public func endDrag(name: String) {
@@ -336,10 +370,12 @@ public final class StartFinishEditor {
         dragStart = nil
         if start != state { registerUndo(back: start, name: name) }
     }
+}
 
-    // MARK: - Undo
+// MARK: - Undo
 
-    private func change(_ name: String, to next: State) {
+extension StartFinishEditor {
+    func change(_ name: String, to next: State) {
         guard next != state else { return }
         let before = state
         state = next
@@ -350,8 +386,10 @@ public final class StartFinishEditor {
         guard let undoManager else { return }
         undoManager.registerUndo(withTarget: self) { editor in
             MainActor.assumeIsolated {
-                let now = editor.state
+                let (now, gates) = (editor.state, editor.gates.count)
                 editor.state = to
+                // A gate chosen is known by its place, which is another's once there are more or fewer.
+                if editor.gates.count != gates { editor.selected = .line }
                 editor.registerUndo(back: now, name: name)
             }
         }
@@ -375,6 +413,22 @@ extension SessionTiming {
 }
 
 extension LapLineSpec {
+    /// This `east` and `north` of where it is, metres.
+    func moved(east: Double, north: Double) -> LapLineSpec {
+        var moved = self
+        moved.latitude += north / 110_540
+        moved.longitude += east / (111_320 * max(cos(moved.latitude * .pi / 180), 1e-9))
+        return moved
+    }
+
+    /// This turned by `degrees`, clockwise, from `heading` where it has none of its own.
+    func turned(by degrees: Double, from heading: Double) -> LapLineSpec {
+        var turned = self
+        let now = (turned.headingDegrees ?? heading) + degrees
+        turned.headingDegrees = (now.truncatingRemainder(dividingBy: 360) + 360).truncatingRemainder(dividingBy: 360)
+        return turned
+    }
+
     /// Where it is, seen from `other`: "42 m north-east of this one".
     func words(from other: LapLineSpec) -> String {
         let north = (latitude - other.latitude) * 110_540

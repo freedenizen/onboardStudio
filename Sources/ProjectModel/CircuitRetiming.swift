@@ -45,17 +45,26 @@ extension LogbookEntry {
         !isRuns && measuresPerformance != true && lapTiming == nil && completeLapCount == 0
     }
 
+    /// Whether its laps are split into `sectors`. With nothing noted they are split as every earlier build did, into
+    /// three equal parts.
+    func isSplit(into sectors: SectorSpec) -> Bool {
+        (lapTiming == nil ? SectorSpec() : lapTiming?.sectors) == sectors.cut
+    }
+
     /// Whether its laps have not been noted to be timed by anything, by an earlier build.
     public var isTimingUnknown: Bool { !isRuns && lapTiming == nil && completeLapCount > 0 }
 }
 
-/// What becomes of a circuit's sessions when its start/finish line is placed or moved (#934).
+/// What becomes of a circuit's sessions when its start/finish line is placed or moved, or it is given other sectors
+/// (#934).
 public struct CircuitRetiming: Sendable, Equatable {
     /// Timed by the circuit's line, which is another for them now.
     public var again: [UUID] = []
     /// Timed by nothing yet: the line is tried on them.
     public var untimed: [UUID] = []
-    /// Those that stay as they are, by why.
+    /// Split into other sectors than the circuit's new ones, and not timed again. Whatever times their laps.
+    public var split: [UUID] = []
+    /// Those that keep their laps, by why.
     public var keepingFileLaps = 0
     public var keepingOwnLine = 0
     /// Nothing says what timed them.
@@ -63,44 +72,70 @@ public struct CircuitRetiming: Sendable, Equatable {
 
     public init() {}
 
-    /// Of `entries`, but for `session`, when the line under `key` becomes `line`; `kept` gives the one kept
-    /// under a circuit's key now. A session is reached when its circuit's line is another after it: one of a
-    /// configuration with none of its own goes by the usual layout's, and no other configuration's moves it.
+    private var isOfLine = true
+    private var isOfSectors = false
+
+    /// Of `entries`, but for `session`, when the line under `key` becomes `line`, and its sectors `sectors`; `nil` for
+    /// what stays as it is. `kept` gives the line kept under a circuit's key now. A session is reached when its
+    /// circuit's line is another after it: one of a configuration with none of its own goes by the usual layout's, and
+    /// no other configuration's moves it. Sectors are borrowed from no other configuration.
     public init(
-        of entries: [LogbookEntry], besides session: UUID? = nil, moving key: String, to line: LapLineSpec,
-        kept: (String) -> LapLineSpec?
+        of entries: [LogbookEntry], besides session: UUID? = nil, moving key: String, to line: LapLineSpec?,
+        sectors: SectorSpec? = nil, kept: (String) -> LapLineSpec?
     ) {
+        (isOfLine, isOfSectors) = (line != nil, sectors != nil)
         for entry in entries where entry.id != session && !entry.isRuns {
-            guard let after = entry.circuitLine(keptAs: { $0 == key ? line : kept($0) })?.line else { continue }
-            if let before = entry.circuitLine(keptAs: kept)?.line, before.isSameLine(as: after) { continue }
-            switch entry.lapTiming?.source {
-            case .circuit:
-                // One that was behind, and that the line has come back to, is timed by it already.
-                if entry.lapTiming?.line?.isSameLine(as: after) != true { again.append(entry.id) }
-            case .file: keepingFileLaps += 1
-            case .own: keepingOwnLine += 1
-            case nil:
-                if entry.isUntimed { untimed.append(entry.id) }
-                if entry.isTimingUnknown { unknown.append(entry.id) }
-            }
+            if let line { time(entry, moving: key, to: line, kept: kept) }
+            // Its laps are to be put right first, which is asked about on its own (#498).
+            guard let sectors, LogbookFilter.circuitKey(of: entry) == key, entry.completeLapCount > 0,
+                !entry.needsLapReading, again.last != entry.id
+            else { continue }
+            if !entry.isSplit(into: sectors) { split.append(entry.id) }
+        }
+    }
+
+    private mutating func time(
+        _ entry: LogbookEntry, moving key: String, to line: LapLineSpec, kept: (String) -> LapLineSpec?
+    ) {
+        guard let after = entry.circuitLine(keptAs: { $0 == key ? line : kept($0) })?.line else { return }
+        if let before = entry.circuitLine(keptAs: kept)?.line, before.isSameLine(as: after) { return }
+        switch entry.lapTiming?.source {
+        case .circuit:
+            // One that was behind, and that the line has come back to, is timed by it already.
+            if entry.lapTiming?.line?.isSameLine(as: after) != true { again.append(entry.id) }
+        case .file: keepingFileLaps += 1
+        case .own: keepingOwnLine += 1
+        case nil:
+            if entry.isUntimed { untimed.append(entry.id) }
+            if entry.isTimingUnknown { unknown.append(entry.id) }
         }
     }
 
     /// The sessions to read, the ones that have laps first.
-    public var due: [UUID] { again + untimed }
+    public var due: [UUID] { toTime + split }
+    /// Those the line is for.
+    public var toTime: [UUID] { again + untimed }
 
-    /// What Done will do to the other sessions, said before it: "Also times 4 other sessions here again; 5 keep
-    /// their file's laps; 1 keeps its laps, as its file is not there." `missing` are those due whose file is not
-    /// there.
-    public func words(missing: Int = 0) -> String {
+    /// What Done will do to the other sessions, said before it: "Also times 4 other sessions here again and splits 2
+    /// more into these sectors; 5 keep their file's laps; 1 keeps its laps, as its file is not there." `missing` are
+    /// those to be timed whose file is not there, and `missingSplit` those only to be split.
+    public func words(missing: Int = 0, missingSplit: Int = 0) -> String {
         func keep(_ count: Int, _ one: String, _ more: String) -> String? {
             count > 0 ? (count == 1 ? "1 keeps \(one)" : "\(count) keep \(more)") : nil
         }
-        let timed = max(0, due.count - missing)
-        let others = "\(timed) other session\(timed == 1 ? "" : "s") here"
+        func others(_ count: Int) -> String { "\(count) other session\(count == 1 ? "" : "s") here" }
+        let timed = max(0, toTime.count - missing)
+        let cut = max(0, split.count - missingSplit)
         let first =
-            timed == 0
-            ? "No other session here is timed again" : "Also times \(others)" + (untimed.isEmpty ? " again" : "")
+            switch (timed, cut) {
+            case (0, 0) where isOfLine && isOfSectors: "No other session here is timed or split again"
+            case (0, 0): "No other session here is \(isOfLine ? "timed" : "split") again"
+            case (0, _): "Also splits \(others(cut)) into these sectors"
+            case (_, 0): "Also times \(others(timed))" + (untimed.isEmpty ? " again" : "")
+            default:
+                "Also times \(others(timed))\(untimed.isEmpty ? " again" : "") and splits \(cut) more into these "
+                    + "sectors"
+            }
         let rest = [
             keep(keepingFileLaps, "its file's laps", "their file's laps"),
             keep(keepingOwnLine, "a line of its own", "lines of their own"),
@@ -108,8 +143,15 @@ public struct CircuitRetiming: Sendable, Equatable {
             keep(
                 unknown.count, "its laps, as nothing says what timed them",
                 "their laps, as nothing says what timed them"),
+            keep(
+                missingSplit, "its sectors, as its file is not there", "their sectors, as their files are not there"),
         ].compactMap(\.self)
         return ([first] + rest).joined(separator: "; ") + "."
+    }
+
+    /// The same, `missing` being the sessions due whose file is not there.
+    public func words(missing: Set<UUID>) -> String {
+        words(missing: toTime.count(where: missing.contains), missingSplit: split.count(where: missing.contains))
     }
 }
 
@@ -156,9 +198,7 @@ public struct TimingsBehind: Sendable, Equatable {
             }
             guard entry.completeLapCount > 0 else { continue }
             let now = kept[LogbookFilter.circuitKey(of: entry)]?.sectors.cut ?? SectorSpec()
-            // With nothing noted it was split as every earlier build did, into three equal parts.
-            let noted = entry.lapTiming == nil ? SectorSpec() : entry.lapTiming?.sectors
-            if noted != now { sectors.append(entry.id) }
+            if !entry.isSplit(into: now) { sectors.append(entry.id) }
         }
     }
     /// "3 sessions here are timed by the circuit's line as it was; 1 has no laps, and that line has not been tried on

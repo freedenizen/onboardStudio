@@ -21,6 +21,15 @@ public struct SectorSpec: Hashable, Codable, Sendable {
             case .manual: "Gates I place"
             }
         }
+
+        /// What it is called in the Logbook's sheet.
+        public var title: String {
+            switch self {
+            case .equalDistance: "Equal Distances"
+            case .cornerAware: "On the Straights"
+            case .manual: "Gates I Place"
+            }
+        }
     }
 
     public var mode: Mode

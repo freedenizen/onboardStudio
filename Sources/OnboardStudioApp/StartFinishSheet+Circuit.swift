@@ -27,12 +27,12 @@ extension StartFinishSheet {
 
     /// Whose the moved line is, where that needs saying, and the turns that keep their numbers.
     private func circuitWords(_ editor: StartFinishEditor) -> String? {
-        guard let line = editor.circuitMove else { return nil }
+        guard editor.circuitEdit != nil else { return nil }
         var words: [String] = []
         if editor.givesConfigurationItsLine, let configuration = editor.movedConfiguration {
             words.append("Kept for \(configuration). The usual layout's stays where it is.")
         }
-        if let reached, reached.line == line { words += reached.pinWords }
+        if let reached, reached.edit == editor.circuitEdit { words += reached.pinWords }
         return words.isEmpty ? nil : words.joined(separator: " ")
     }
 
@@ -47,27 +47,27 @@ extension StartFinishSheet {
             + "session's alone."
     }
 
-    /// Before Done, what it does to the circuit's other sessions; `nil` where the circuit's line stays.
+    /// Before Done, what it does to the circuit's other sessions; `nil` where the circuit stays as it is.
     var others: String? {
-        guard let line = editor?.circuitMove else { return nil }
-        if let reached, reached.line == line { return reached.words }
+        guard let edit = editor?.circuitEdit else { return nil }
+        if let reached, reached.edit == edit { return reached.words }
         let count = looking()
         return count > 0
             ? "Looking at \(count) other session\(count == 1 ? "" : "s") here…" : "Counting the other sessions here…"
     }
 
-    var isReachKnown: Bool { editor?.circuitMove == reached?.line }
+    var isReachKnown: Bool { editor?.circuitEdit == reached?.edit }
 
-    /// Works out what the circuit's line does where it is; one dragged on meanwhile cancels this.
+    /// Works out what the circuit's line and sectors do as they are; one dragged on meanwhile cancels this.
     func count() async {
-        guard let editor, let basis, let line = editor.circuitMove else {
+        guard let editor, let basis, let edit = editor.circuitEdit else {
             reached = nil
             return
         }
         // Not for every step of a drag.
         try? await Task.sleep(for: .milliseconds(200))
-        guard !Task.isCancelled, let move = circuitMove(line, editor.movedConfiguration, nil) else { return }
-        let made = await reach(move, basis)
+        guard !Task.isCancelled, let change = circuitChange(edit, editor.movedConfiguration, nil) else { return }
+        let made = await reach(change, basis)
         if !Task.isCancelled { reached = made }
     }
 }
@@ -83,11 +83,14 @@ extension LogbookWindow {
     func startFinishSheet(_ request: StartFinishRequest) -> some View {
         StartFinishSheet(
             request: request, load: { await model.timingBasis(of: request.id) },
-            save: { timing, move, name in
-                guard let move else { return await model.retime(request.id, by: timing, name: name, undo: undoManager) }
-                return await model.move(move, from: request.id, by: timing, name: name, undo: undoManager)
+            save: { timing, change, name in
+                if let change {
+                    return await model.make(change, from: request.id, by: timing, name: name, undo: undoManager)
+                }
+                guard let timing else { return nil }
+                return await model.retime(request.id, by: timing, name: name, undo: undoManager)
             },
-            circuitMove: { model.circuitMove(of: request.entry, to: $0, configuration: $1, reach: $2) },
+            circuitChange: { model.circuitChange(of: request.entry, to: $0, configuration: $1, reach: $2) },
             reach: { await model.reach(of: $0, from: request.id, basis: $1) },
             looking: { model.circuitRetimer.looking })
     }

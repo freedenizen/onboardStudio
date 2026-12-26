@@ -35,6 +35,8 @@ public struct TimingPreview: Sendable, Equatable {
     public var bestLap: ClosedRange<Double>?
     /// When the best lap comes to each boundary between its sectors.
     public var sectorTimes: [Double]
+    /// When it comes to each of the gates, in their order; `nil` for one it does not cross, which divides nothing.
+    public var gateTimes: [Double?] = []
 
     public init(laps: TimedLaps = TimedLaps(), bestLap: ClosedRange<Double>? = nil, sectorTimes: [Double] = []) {
         (self.laps, self.bestLap, self.sectorTimes) = (laps, bestLap, sectorTimes)
@@ -70,11 +72,16 @@ public struct TimingPreview: Sendable, Equatable {
         // Cut as the file is when it is read, on its quickest lap, one left out too: then put on the best.
         var unmarked = session
         unmarked.lapMarks = []
-        guard let layout = Sectors.layout(mode: ProjectCompiler.sectorMode(sectors), session: unmarked),
+        let mode = ProjectCompiler.sectorMode(sectors)
+        guard let layout = Sectors.layout(mode: mode, session: unmarked),
             let distance = session[.distance], let start = distance.value(at: lap.start)
         else { return }
-        sectorTimes = layout.boundaryDistances.compactMap { boundary in
-            LapComparison.time(atDistance: start + boundary, in: distance, between: lap.start, and: end)
+        func time(_ into: Double) -> Double? {
+            LapComparison.time(atDistance: start + into, in: distance, between: lap.start, and: end)
+        }
+        sectorTimes = layout.boundaryDistances.compactMap(time)
+        if case .manual(let gates) = mode {
+            gateTimes = Sectors.gateDistances(of: gates, session: unmarked).map { $0.flatMap(time) }
         }
     }
 }

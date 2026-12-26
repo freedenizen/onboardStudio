@@ -19,11 +19,13 @@ struct StartFinishSheet: View {
     let request: StartFinishRequest
     /// The session's file and what there is to time it by; `nil` when it cannot be read.
     let load: () async -> SessionTimingBasis?
-    /// Times the session, and says why when it could not.
-    let save: (SessionTiming, CircuitLineMove?, _ name: String) async -> TimingProblem?
-    /// The circuit's line moved to one placed here, and what that does; `nil` where the app knows no circuit.
-    var circuitMove: (LapLineSpec, _ configuration: String?, CircuitReach?) -> CircuitLineMove? = { _, _, _ in nil }
-    var reach: (CircuitLineMove, SessionTimingBasis) async -> CircuitReach
+    /// Times the session, where it is timed another way, and changes the circuit; says why when it could not.
+    let save: (SessionTiming?, CircuitChange?, _ name: String) async -> TimingProblem?
+    /// The circuit with the line and sectors given to it here, and what that does; `nil` where the app knows no circuit.
+    var circuitChange: (StartFinishEditor.CircuitEdit, _ configuration: String?, CircuitReach?) -> CircuitChange? = {
+        _, _, _ in nil
+    }
+    var reach: (CircuitChange, SessionTimingBasis) async -> CircuitReach
     /// Sessions being looked at for what timed them, before the others can be counted.
     var looking: () -> Int = { 0 }
     @Environment(\.dismiss) private var dismiss
@@ -33,13 +35,13 @@ struct StartFinishSheet: View {
     @State var editor: StartFinishEditor?
     @State var basis: SessionTimingBasis?
     @State private var trace: StartFinishTrace?
-    @State private var preview: TimingPreview?
-    /// What the circuit's line where it is does to the other sessions; Done waits for it.
+    @State var preview: TimingPreview?
+    /// What the circuit's line and sectors as they are do to the other sessions; Done waits for it.
     @State var reached: CircuitReach?
     /// What `preview` was worked out for: Done waits for that of the line as it is.
     @State private var previewed: Wanted?
     /// The moment the Position slider is at, in the file's time.
-    @State private var position = 0.0
+    @State var position = 0.0
     /// The stretch the slider goes along: the best lap as the session is, else the whole drive.
     @State private var stretch = 0.0...1.0
     @State private var problem: String?
@@ -106,7 +108,7 @@ struct StartFinishSheet: View {
         .frame(width: 860)
         .task { await read() }
         .task(id: wanted) { await work() }
-        .task(id: editor?.circuitMove) { await count() }
+        .task(id: editor?.circuitEdit) { await count() }
         // What went wrong was with the line as it was.
         .onChange(of: wanted) { problem = nil }
         .environment(typing)
@@ -117,6 +119,11 @@ struct StartFinishSheet: View {
     private var explanation: String {
         let when = entry.date.map { ", \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""
         guard phase == .ready else { return "What times the laps of \(entry.circuitTitle)\(when)." }
+        guard editor?.clickAddsGate != true else {
+            return "What times the laps of \(entry.circuitTitle)\(when). Click the track to add a gate. Drag a gate or "
+                + "the start/finish line to move it, or an end to turn it. The arrow keys move the one last clicked, "
+                + "and Space goes to the next."
+        }
         return "What times the laps of \(entry.circuitTitle)\(when). Click the track to place a start/finish line, "
             + "drag it to move it, and drag an end to turn it. From the keyboard, the arrow keys move it a metre, or "
             + "ten with Shift."
@@ -164,20 +171,29 @@ struct StartFinishSheet: View {
     }
 
     private func positionRow(_ editor: StartFinishEditor, _ trace: StartFinishTrace) -> some View {
-        HStack(spacing: 8) {
-            Slider(value: $position, in: stretch) { Text("Position") }
-                .labelsHidden()
-                .help("Moves the dot along the drive")
-                .accessibilityLabel("Position")
-                .accessibilityValue(positionWords(trace))
-                .accessibilityIdentifier("startFinish.position")
-            Text(positionWords(trace)).font(.callout).monospacedDigit().foregroundStyle(.secondary)
-                .frame(minWidth: 120, alignment: .leading)
-            Button("Place Start/Finish Here") {
-                if let line = trace.line(at: position) { editor.place(line) }
+        // The slider and two buttons do not fit beside each other.
+        let layout =
+            editor.sectors.mode == .manual
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
+            HStack(spacing: 8) {
+                Slider(value: $position, in: stretch) { Text("Position") }
+                    .labelsHidden()
+                    .help("Moves the dot along the drive")
+                    .accessibilityLabel("Position")
+                    .accessibilityValue(positionWords(trace))
+                    .accessibilityIdentifier("startFinish.position")
+                Text(positionWords(trace)).font(.callout).monospacedDigit().foregroundStyle(.secondary)
+                    .frame(minWidth: 120, alignment: .leading)
             }
-            .help("Puts the line at the dot, across the way the car was going")
-            .accessibilityIdentifier("startFinish.placeHere")
+            HStack(spacing: 8) {
+                Button("Place Start/Finish Here") {
+                    if let line = trace.line(at: position) { editor.place(line) }
+                }
+                .help("Puts the line at the dot, across the way the car was going")
+                .accessibilityIdentifier("startFinish.placeHere")
+                if editor.sectors.mode == .manual { addGateButton(editor, trace) }
+            }
         }
     }
 
@@ -208,15 +224,7 @@ struct StartFinishSheet: View {
                     .help("Places a line where the car's laps come out most alike")
                     .accessibilityIdentifier("startFinish.suggest")
             }
-            Section {
-                LabeledContent {
-                    Text(basis?.sectors.words ?? "").accessibilityIdentifier("startFinish.sectors")
-                } label: {
-                    Text("Sectors")
-                    if entry.circuitID != nil { Text("The circuit's") }
-                }
-                .help(sectorsHelp)
-            }
+            sectorsSection(editor, trace)
             if let line = editor.line {
                 DisclosureGroup(isExpanded: $showsPosition) {
                     fields(editor, trace, line: line)
@@ -239,12 +247,6 @@ struct StartFinishSheet: View {
             Text(other.words)
         }
         .accessibilityIdentifier("startFinish.lineNow")
-    }
-
-    private var sectorsHelp: String {
-        entry.circuitID == nil
-            ? "The app does not know this circuit, so it keeps no sectors for it"
-            : "A session's laps are split the way the circuit has its sectors when they are timed"
     }
 
     private func choice(of editor: StartFinishEditor) -> Binding<SessionTiming.Source?> {
@@ -325,6 +327,7 @@ extension StartFinishSheet {
     /// Before Done, what it will do.
     private var outcome: String {
         guard let editor else { return "" }
+        guard editor.changesTiming || editor.changedSectors == nil else { return splitWords(laps: hadLaps) }
         if editor.choice != .file, editor.choice != nil, editor.line == nil {
             return "Click the track to place a start/finish line."
         }
@@ -339,13 +342,15 @@ extension StartFinishSheet {
         guard !preview.laps.isEmpty else {
             return "The car does not come round to this line twice, so there would be no whole laps."
         }
-        return "This session: \(hadLaps.words(changingTo: preview.laps))."
+        let laps = "This session: \(hadLaps.words(changingTo: preview.laps))"
+        return editor.changedSectors == nil ? laps + "." : "\(laps), \(splitInto(preview))."
     }
 
     private var canCommit: Bool {
         guard phase == .ready, !isSaving, !isFinishing, let editor else { return false }
         // What is typed is taken first, and may be what makes the line one the car crosses.
         guard editor.hasChanged, !typing.isTyping else { return true }
+        guard editor.changesTiming else { return isCounted }
         return editor.result != nil && isCounted && preview?.laps.isEmpty == false
     }
 
@@ -366,13 +371,14 @@ extension StartFinishSheet {
     private func commit() {
         guard canCommit, let editor else { return }
         guard editor.hasChanged else { return close() }
-        guard let timing = editor.result else { return }
+        let timing = editor.changesTiming ? editor.result : nil
         let name = editor.editName
-        let move = editor.circuitMove.flatMap { circuitMove($0, editor.movedConfiguration, reached) }
+        let change = editor.circuitEdit.flatMap { circuitChange($0, editor.movedConfiguration, reached) }
+        guard timing != nil || change != nil else { return }
         isSaving = true
         problem = nil
         Task {
-            let failed = await save(timing, move, name)
+            let failed = await save(timing, change, name)
             isSaving = false
             if let failed { problem = failed.words } else { close() }
         }
@@ -392,10 +398,11 @@ extension StartFinishSheet {
         var isReady: Bool
         var line: LapLineSpec?
         var choice: SessionTiming.Source?
+        var sectors: SectorSpec?
     }
 
     fileprivate var wanted: Wanted {
-        Wanted(isReady: phase == .ready, line: editor?.line, choice: editor?.choice)
+        Wanted(isReady: phase == .ready, line: editor?.line, choice: editor?.choice, sectors: editor?.sectors)
     }
 
     private func read() async {
@@ -421,12 +428,12 @@ extension StartFinishSheet {
     }
 
     /// Whether the laps of the line as it is now are counted, and the sessions it reaches with it.
-    private var isCounted: Bool { previewed == wanted && isReachKnown }
+    var isCounted: Bool { previewed == wanted && isReachKnown }
 
     /// Works out the laps of the line as it is now; one dragged on meanwhile cancels this.
     private func work() async {
         guard let editor, let basis else { return }
-        let (wanted, line, marks, sectors) = (wanted, editor.line, entry.lapMarks, basis.sectors)
+        let (wanted, line, marks, sectors) = (wanted, editor.line, entry.lapMarks, editor.sectors)
         guard line != nil || editor.choice == .file else {
             // Nothing chosen: the laps it has.
             (preview, previewed) = (TimingPreview(laps: editor.choice == nil ? hadLaps : TimedLaps()), wanted)
