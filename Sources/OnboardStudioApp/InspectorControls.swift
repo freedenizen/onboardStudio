@@ -19,7 +19,10 @@ struct NumberField: View {
 
     @State private var draft: Double
     @State private var pending = false
+    @State private var id = UUID()
     @FocusState private var focused: Bool
+    /// Told when something is typed, in a sheet whose Done has to take it first.
+    @Environment(FieldTyping.self) private var typing: FieldTyping?
 
     /// `step` is how far one press of ↑/↓ moves the value. It defaults to 1, which suits the
     /// percentages, degrees and counts most of these fields hold — pass a smaller step for a
@@ -48,7 +51,11 @@ struct NumberField: View {
         .onChange(of: draft) { _, new in if focused, new != value { pending = true } }
         .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
         .onChange(of: value) { _, new in if !pending { draft = new } }
-        .onDisappear(perform: commit)
+        .onChange(of: pending) { _, isPending in typing?.set(id, isTyping: isPending) }
+        .onDisappear {
+            commit()
+            typing?.set(id, isTyping: false)
+        }
         // Bare ↑/↓ only. Inside a text field ⇧↑/⇧↓ extend the selection, which is the standard
         // macOS gesture and belongs to the field editor; `onKeyPress(keys:)` does not match a
         // modified key anyway, so they are left alone on purpose rather than by accident.

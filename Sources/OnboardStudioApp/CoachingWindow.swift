@@ -59,7 +59,7 @@ struct CoachingContent: View {
                 }
             }
         }
-        .task(id: source.id) { await source.load() }
+        .task(id: source.id) { await load() }
     }
 
     // MARK: - What is being read
@@ -416,7 +416,7 @@ extension CoachingContent {
         {
             other = OtherReference(session: session, label: input.label, lap: number)
         } else if case .logbook(let entryID, let number) = selection.reference,
-            let entry = LogbookModel.shared.entries.first(where: { $0.id == entryID })
+            let entry = LogbookModel.shared.entry(id: entryID)
         {
             // Read in on demand, once; a session the logbook has lost reads as nothing to compare.
             if let loaded = await LogbookModel.shared.session(for: entry) {

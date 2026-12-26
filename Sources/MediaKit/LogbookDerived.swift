@@ -61,7 +61,7 @@ public enum LogbookDerived {
             result.holders[input.id] = previous.personalBestHolders[input.id]
             return result
         }
-        guard let best, let entry = holder else { return result }
+        guard let entry = holder else { return result }
         // The personal best is this very session: the session best already measures it.
         if let own = try? LogbookEntry.hash(of: url).hex, own == entry.file.contentHash { return result }
         // As the project reads its own data: one saved before an archive's channels had names draws
@@ -78,7 +78,7 @@ public enum LogbookDerived {
         // Though this mapping may give no distance to draw its laps by: another may.
         result.holders[input.id] = entry.id
         guard
-            let lap = other.laps.first(where: { $0.number == best.lapNumber }) ?? LapDeltas.sessionBest(in: other),
+            let lap = LogbookReferences.bestLapForVideo(of: entry, in: other),
             let profile = LapProfile(lap: lap, in: other)
         else { return result }
         result.personalBests[input.id] = profile

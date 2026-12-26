@@ -94,7 +94,7 @@ enum CoachingTracks {
                 }
                 track = CoachingTrack.make(
                     session: session, reference: profile,
-                    referencePhrase: LogbookReferences.phrase(for: held.entry, lap: number), sameSession: false,
+                    referencePhrase: LogbookReferences.phrase(for: held.entry, lap: held.named), sameSession: false,
                     units: units, options: options)
             }
             if let track { tracks[input.id] = track }
@@ -110,6 +110,15 @@ enum CoachingTracks {
         return CoachingUnits.following(appSpeedUnit, legacyAutomatic: project.settings.legacyAutomaticUnits)
     }
 
+    /// A lap of a Logbook session a video is read against.
+    private struct HeldLap {
+        var entry: LogbookEntry
+        /// The lap to name it by, where that is not the entry's best.
+        var named: Int?
+        /// `nil` where this mapping gives no distance to draw the session's laps by.
+        var profile: LapProfile?
+    }
+
     /// A lap of a Logbook session, read as the input it is compared with is (#921): through its own
     /// session's chain when that input follows the Logbook's mapping (#933), and with none, as every video
     /// drew it before, when it does not.
@@ -118,7 +127,7 @@ enum CoachingTracks {
     /// no `profile` it has laps, and this mapping gives no distance to draw them by.
     private static func logbookLap(
         _ number: Int?, of entryID: UUID, for input: Input, as reading: LogbookLapReading?
-    ) -> (entry: LogbookEntry, profile: LapProfile?)? {
+    ) -> HeldLap? {
         let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
         let numbered = input.dataSettings?.legacyNumberedChannels ?? false
         guard let entry = logbook.entry(id: entryID),
@@ -126,6 +135,9 @@ enum CoachingTracks {
                 entry, mapping: reading?.mapping ?? AttributeMappingTable(), numberedChannels: numbered),
             !other.laps.isEmpty
         else { return nil }
-        return (entry, LogbookReferences.profile(of: entry, lap: number, session: other))
+        let lap = LogbookReferences.lapForVideo(number, of: entry, in: other)
+        // Named as it is numbered there: the entry's own numbers are of other laps once a line times it (#934).
+        let named = number ?? (entry.lapTiming?.line == nil ? nil : lap?.number)
+        return HeldLap(entry: entry, named: named, profile: lap.flatMap { LapProfile(lap: $0, in: other) })
     }
 }

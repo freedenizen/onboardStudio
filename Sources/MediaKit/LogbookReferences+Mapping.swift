@@ -120,7 +120,8 @@ extension LogbookReferences {
             let (entry, mapping) = inForce()
             let read = await read(entry, mapping)
             let now = inForce()
-            guard now.mapping.readingKey == mapping.readingKey else { continue }
+            // Or timed another way meanwhile (#934).
+            guard now.mapping.readingKey == mapping.readingKey, now.entry.isTimed(as: .init(entry)) else { continue }
             if let tried = read.tried, tried != lines(now.entry) { continue }
             return read.session
         }

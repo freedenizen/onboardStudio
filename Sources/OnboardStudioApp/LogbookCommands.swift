@@ -18,6 +18,8 @@ struct LogbookCommandContext {
     var hasProject: Bool
     var hasClips: Bool
     var comparisons: [(title: String, entry: LogbookEntry)]
+    /// Start/Finish and Sectors… (#934).
+    var startFinish: (LogbookEntry) -> Void
     /// Name Turns… for the circuit on show (#819): the one whose card is showing, else the one the
     /// session on show was driven at; `nil` when it has no lap to name its turns on.
     var nameTurns: (() -> Void)?
@@ -184,6 +186,9 @@ private struct SessionMenuItems: View {
         Button("Export Coaching Debrief…") { act { logbook?.debrief($0) } }
             .disabled(session == nil || logbook?.hasClips != true)
         Divider()
+        // What times the session's laps (#934); runs have a start and a finish of their own.
+        Button(StartFinishRequest.title) { act { logbook?.startFinish($0) } }
+            .disabled(session?.isRuns != false)
         // The circuit's card's button, here too (#819): someone looking for it under the session
         // they drove did not meet it on the card. No key; it is not done often.
         Button("Name Turns…") { logbook?.nameTurns?() }

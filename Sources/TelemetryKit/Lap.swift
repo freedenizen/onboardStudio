@@ -131,4 +131,16 @@ extension TelemetrySession {
         hasher.combine(duration)
         return hasher.finalize()
     }
+
+    /// Changes when the laps are cut elsewhere, so that the same numbers are of other laps, and for nothing else:
+    /// not when one is left out or no longer long enough to be complete, nor for another mapping that leaves the
+    /// laps where they were. For this launch alone.
+    public var lapCutsFingerprint: Int {
+        var hasher = Hasher()
+        for lap in laps {
+            hasher.combine(lap.number)
+            hasher.combine(lap.start)
+        }
+        return hasher.finalize()
+    }
 }

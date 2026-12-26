@@ -8,6 +8,8 @@ public enum GuideTopic: String, CaseIterable, Sendable {
     /// *Best lap, optimal lap and fastest rolling lap*, where the three are first met, in the
     /// chapter on the Logbook: the **?** beside a session's best lap (#761).
     case lapTerms = "best-lap-optimal-lap-and-fastest-rolling-lap"
+    /// *Start/finish and sectors*: the **?** in the Logbook's sheet of that name (#934).
+    case startFinish = "startfinish-and-sectors"
     /// *With Gyroflow*: **How to Install Gyroflow** in the Stabilisation inspector.
     case gyroflow = "with-gyroflow"
     /// *Attributes: what your channels mean*: the **?** at the foot of the Attributes window (#932).

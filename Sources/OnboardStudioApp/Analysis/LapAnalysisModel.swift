@@ -13,7 +13,7 @@ import TelemetryKit
     private(set) var kind: ReplaySourceKind = .frontProject
     var groups: [ReplaySessionGroup] = []
     /// Lap ids in order; the first is the reference.
-    private(set) var chosen: [String] = []
+    var chosen: [String] = []
     private(set) var problem: String?
     private(set) var isLoading = false
     private(set) var isBuilding = false
@@ -51,12 +51,21 @@ import TelemetryKit
     var lineUp: ClipLineUpControl?
     /// The home session's laps to begin with, in order, when they are known: Coaching's reference
     /// and lap. Empty is the quickest two.
-    private var preferredLaps: [Int] = []
+    var preferredLaps: [Int] = []
     /// Another session's lap to begin with as the reference, ahead of `preferredLaps`.
-    private var preferredOther: AnalysisOtherLap?
+    var preferredOther: AnalysisOtherLap?
 
     init() {
         layout = AnalysisLayout(preferenceText: UserDefaults.standard.value(for: Preferences.analysisLayout))
+        Self.all.add(self)
+    }
+
+    /// Every one there is: the Analysis window's, the Logbook's view's and Coaching's Data view's.
+    private static let all = NSHashTable<LapAnalysisModel>.weakObjects()
+
+    /// These Logbook sessions are read or timed another way now: whichever shows one follows.
+    static func sessionsChanged(_ ids: Set<UUID>) {
+        for model in all.allObjects { model.sessionsChanged(ids) }
     }
 
     var hasSource: Bool { !groups.isEmpty || isLoading || problem != nil }
@@ -145,7 +154,7 @@ import TelemetryKit
 
     /// The laps asked for, else the home session's best lap as the reference and its next quickest
     /// against it.
-    private func chooseDefaults() {
+    func chooseDefaults() {
         guard let home = groups.first(where: \.isHome) else { return }
         let quickest = home.choices.sorted { ($0.seconds ?? .infinity) < ($1.seconds ?? .infinity) }.prefix(2)
         // Lining a clip up, laps the clip shows (#929).
@@ -262,12 +271,7 @@ import TelemetryKit
                 groups[index].isLoading = false
                 groups[index].session = loaded
                 if let loaded {
-                    groups[index].choices = ReplayModel.completeLaps(of: loaded).map { lap in
-                        ReplayLapChoice(
-                            id: "\(entry.id.uuidString)#\(lap.number)", groupID: entry.id.uuidString,
-                            number: lap.number,
-                            seconds: lap.duration)
-                    }
+                    groups[index].choices = ReplayLapChoice.all(OfferedLaps(of: loaded), of: groups[index].id)
                 }
             }
             let picks = chosen.compactMap { id -> ReplayPick? in
@@ -453,32 +457,6 @@ extension LapAnalysisModel {
                 }
             let sessionHasClips = !LogbookModel.shared.clips(of: entry).isEmpty
             return MissingPicture(lineUp: lineUp, sessionHasClips: sessionHasClips).line(lap: trace.label)
-        }
-    }
-}
-
-extension LapAnalysisModel {
-    /// Another mapping is in force for these Logbook sessions (#931): the ones on show are read again,
-    /// the laps chosen staying chosen and drawn as they were until then. Or they may have their laps now, or
-    /// their file (#981): one that could not be shown is asked for again.
-    func mappingChanged(of ids: Set<UUID>) {
-        if problem != nil, groups.isEmpty, case .logbook(let id) = kind, ids.contains(id),
-            let entry = LogbookModel.shared.entry(id: id)
-        {
-            return show(entry: entry, laps: preferredLaps, other: preferredOther)
-        }
-        let shown = groups.filter { group in
-            group.session != nil && group.entry.map { ids.contains($0.id) } ?? false
-        }
-        guard !shown.isEmpty else { return }
-        Task { @MainActor in
-            for group in shown {
-                guard let entry = group.entry, let read = await LogbookModel.shared.session(for: entry),
-                    let index = groups.firstIndex(where: { $0.id == group.id })
-                else { continue }
-                groups[index].session = read
-            }
-            rebuild()
         }
     }
 }

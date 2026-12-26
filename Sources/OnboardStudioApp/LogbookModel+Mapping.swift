@@ -76,8 +76,10 @@ extension LogbookModel {
                 let loaded = LogbookReferences.load(entry, mapping: mapping, tracks: tracks)
                 return (loaded, loaded.flatMap { entry.listsLaps(missingFrom: $0) ? lines : nil })
             }.value
-            // Not over one of the mapping in force now, when this is no longer it.
-            if let loaded, readingKeys(of: [entry.id]).values.allSatisfy({ $0 == loaded.mappingKey }) {
+            // Not over one of the mapping in force now, or timed as it is now (#934), when this is no longer it.
+            if let loaded, readingKeys(of: [entry.id]).values.allSatisfy({ $0 == loaded.mappingKey }),
+                self.entry(id: entry.id)?.isTimed(as: .init(entry)) ?? true
+            {
                 sessions[entry.id] = loaded
                 sessionLines.note(tried, for: entry.id)
             }
@@ -136,16 +138,17 @@ extension LogbookModel {
                     first: first, firstCar: firstCar, second: second, secondCar: secondCar, through: mappings,
                     tracks: tracks, units: units)
             }.value
-            // Another mapping came into force meanwhile: compared again.
-            guard asked == readingKeys(of: ids) else { continue }
+            // Another mapping came into force meanwhile, or one was timed another way (#934): compared again.
+            let isCurrent = [first, second].allSatisfy { entry(id: $0.id)?.isTimed(as: .init($0)) ?? true }
+            guard asked == readingKeys(of: ids), isCurrent else { continue }
             if let made { carComparisons.keep(made, for: key, from: ids) }
             return made
         }
     }
 
-    /// Forgets everything made from the sessions another mapping has come into force for, and from those held
-    /// without their laps that have other lines to be timed by now (#981), and has the windows that show one
-    /// read it again.
+    /// Forgets everything made from the sessions another mapping has come into force for or that are timed
+    /// another way (#934), and from those held without their laps that have other lines to be timed by now
+    /// (#981), and has the windows that show one read it again.
     func dropReadings() {
         // Before the Logbook has been read, a video's window reads single sessions of it.
         let known = hasLoaded ? entries : readings.sessions.compactMap { AppLogbook.shared.entry(id: $0) }
@@ -156,11 +159,11 @@ extension LogbookModel {
         carComparisons.forget(from: reached)
         edgeLaps.forget(from: reached)
         readingsDropped += 1
-        if let source = CoachingTarget.shared.logbookSource, reached.contains(source.entry.id) {
+        if let source = CoachingTarget.shared.logbookSource, source.readsAny(of: reached) {
             source.mappingChanged()
         }
-        LapAnalysisModel.shared.mappingChanged(of: reached)
-        ReplayModel.shared.mappingChanged(of: reached)
+        LapAnalysisModel.sessionsChanged(reached)
+        ReplayModel.shared.sessionsChanged(reached)
     }
 
     // MARK: - Reading the figures again

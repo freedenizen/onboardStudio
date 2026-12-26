@@ -1,12 +1,17 @@
 import Foundation
 import TelemetryKit
 
-/// The mapping each session of the Logbook was last known to be read with (#931), and so which sessions
-/// a change of mapping reaches. Worked out from the mappings before and after, for every session, and
-/// not from what happens to be held in memory: two cars compared, or a circuit's edges measured, come
-/// from sessions that were read and not kept.
+/// The mapping each session of the Logbook was last known to be read with (#931) and what timed its laps
+/// (#934), and so which sessions a change of either reaches. Worked out from the mappings before and after,
+/// for every session, and not from what happens to be held in memory: two cars compared, or a circuit's
+/// edges measured, come from sessions that were read and not kept.
 public struct LogbookReadings: Sendable, Equatable {
-    private var keys: [UUID: String] = [:]
+    private struct Reading: Sendable, Equatable {
+        var key: String
+        var laps: LogbookEntry.LapsRead
+    }
+
+    private var keys: [UUID: Reading] = [:]
 
     public init() {}
 
@@ -16,16 +21,24 @@ public struct LogbookReadings: Sendable, Equatable {
     /// Knows of `entry`, about to be read, when it does not yet: before the Logbook has been read, a
     /// video's window reads single sessions of it.
     public mutating func note(_ entry: LogbookEntry, mappings: LogbookMappings) {
-        if keys[entry.id] == nil { keys[entry.id] = mappings.inForce(for: entry).readingKey }
+        guard keys[entry.id] == nil else { return }
+        keys[entry.id] = Reading(key: mappings.inForce(for: entry).readingKey, laps: .init(entry))
     }
 
-    /// Those of `entries` with another mapping in force for them than when last asked: what was read of
-    /// them, and whatever was made from that, is to be made again. A session not known before is not one.
+    /// Those of `entries` with another mapping in force for them than when last asked, or timed another way:
+    /// what was read of them, and whatever was made from that, is to be made again. A session not known before
+    /// is not one, nor one that was only noted to be timed as it was (`LogbookEntry.isTimed(as:)`).
     public mutating func reached(in entries: [LogbookEntry], by mappings: LogbookMappings) -> Set<UUID> {
         let now = mappings.readingKeys(of: entries)
-        let reached = now.filter { id, key in keys[id].map { $0 != key } ?? false }
-        keys.merge(now) { _, new in new }
-        return Set(reached.keys)
+        var reached: Set<UUID> = []
+        for entry in entries {
+            guard let key = now[entry.id] else { continue }
+            if let known = keys[entry.id], known.key != key || !entry.isTimed(as: known.laps) {
+                reached.insert(entry.id)
+            }
+            keys[entry.id] = Reading(key: key, laps: .init(entry))
+        }
+        return reached
     }
 }
 
@@ -132,6 +145,8 @@ public enum LapsUnavailable: Sendable, Equatable {
     case fileNotRead
     /// Its file was read, and no line kept for its circuit times the laps the Logbook has.
     case notTimed
+    /// Its file was read, and the line that is noted to have timed it (#934) gives no laps now.
+    case notTimedByItsLine
 
     /// `nil` when `session`, what came of reading the entry's file, has its laps.
     public init?(_ entry: LogbookEntry, readAs session: TelemetrySession?) {
@@ -140,7 +155,7 @@ public enum LapsUnavailable: Sendable, Equatable {
             return
         }
         guard entry.listsLaps(missingFrom: session) else { return nil }
-        self = .notTimed
+        self = entry.lapTiming?.line == nil ? .notTimed : .notTimedByItsLine
     }
 
     public var words: String {
@@ -149,7 +164,12 @@ public enum LapsUnavailable: Sendable, Equatable {
             "The session's file could not be read. It may have moved: Show in Finder in the Logbook says where it was."
         case .notTimed:
             "The file has no laps of its own, and the start/finish line saved for the circuit now does not time the "
-                + "laps the Logbook has for it. The Logbook keeps their times and figures."
+                + "laps the Logbook has for it. The Logbook keeps their times and figures. Start/Finish and "
+                + "Sectors… in the Session menu times it by a line."
+        case .notTimedByItsLine:
+            "The start/finish line this session was timed by gives no laps with its positions read as they are now. "
+                + "Map Attributes… in the Session menu says which columns they are read from. The Logbook keeps the "
+                + "laps' times and figures."
         }
     }
 }

@@ -362,8 +362,8 @@ none, so the video's sectors are never noted as three equal ones. The video's st
 figures puts three equal ones in their place, as it always did. A note holds only what the sectors go by
 (`SectorSpec.cut`), so that the same cut is always noted the same.
 
-Files added to the Logbook before this stay at three equal sectors until the driver has them read again: an offer that
-comes with the sheet (#934). Until then `SetupComparison.compare` leaves the sector times out where two sessions are
+Files added to the Logbook before this stay at three equal sectors until the driver has them timed again: by hand, or
+by an offer still to come (#934). Until then `SetupComparison.compare` leaves the sector times out where two sessions are
 cut differently: into another number, or into as many by other gates or another mode. It goes by the note. A session
 without noted sectors is taken for equal parts, as all were before, which is a guess: one from a video, cut by the
 circuit's gates, is not compared with a file cut by the same ones, and is compared with one in equal parts.
@@ -372,8 +372,24 @@ What was used is noted on the entry as `lapTiming`, and **every reading of the f
 (`LogbookEntry.readingSettings`, `LogbookReferences.loadTimed`), not by what the circuit has now. An entry with
 nothing noted, of an earlier build or saved again by one, is read as #981 has it (below), and into three equal
 sectors. When that finds the laps, the reading notes what timed them (`LogbookEntry.note(_:of:)`), in the background
-writer and so with no step of Undo. No session is read again only to note it. `LogbookFigureWriter` writes no reading
-over an entry whose timing has changed meanwhile.
+writer and so with no step of Undo. A session is read only to note it when its detail is shown, once a run, for its
+**Laps timed by** (`LogbookModel.lookForTiming`). `LogbookFigureWriter` writes no reading over an entry whose timing has
+changed meanwhile.
+
+**Timed another way**, in **Start/Finish and Sectors…** (`StartFinishSheet`; how the line is edited is in
+`docs/tracks-and-sectors.md`) or by another configuration, the session is read again by the new timing
+(`LogbookReferences.retime`, `file(_:underConfiguration:)`) and written with its laps and its note by
+`LogbookFigureWriter`, which says what the entry was: that is the step of Undo, of that session alone, whatever was
+read of others meanwhile. What nothing is read for, a line that gives no whole lap or a file that is not there, leaves
+the entry as it was.
+
+- `LogbookReadings` keeps what timed each session beside its mapping's key, so what was read of one timed another way,
+  by the sheet or by Undo, is dropped and read again by the windows that show it. Being noted is no change
+  (`LogbookEntry.isTimed(as:)`), and Undo of an older edit does not take a note away.
+- The laps left out are kept by moment and stay. The lap the Coaching window was left on, and a reference lap of the
+  same session, are kept by number and are forgotten.
+- A window may hold an entry from before. `LogbookModel.save` therefore takes only what the driver edits from it, and
+  everything read, with its note, from the entry as it is (`keepingReading(of:)`).
 
 Videos do not go by the note yet: `loadForVideo` reads a session as it always did.
 

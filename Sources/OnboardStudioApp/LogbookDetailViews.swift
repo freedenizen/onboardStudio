@@ -249,7 +249,7 @@ struct LogbookDetail: View {
                     // What was driven and by whom first, as the day's header has them, in the same
                     // columns as the numbers under them (#453).
                     SessionCarFields(entry: entry, knownCars: knownCars, save: save)
-                    SessionConfigurationField(entry: entry, known: knownConfigurations, save: save)
+                    SessionConfigurationField(entry: entry, known: knownConfigurations)
                     if let course = entry.course {
                         SessionCourseField(
                             entry: entry, course: course, otherCourses: otherCourses, rename: renameCourse,
@@ -284,6 +284,7 @@ struct LogbookDetail: View {
                         GripGridRow(use: use, limit: gripLimit, farBelow: entry.gripFarBelow(gripLimit))
                     }
                     SessionMappingRow(entry: entry)
+                    SessionTimingRow(entry: entry)
                 }
                 .font(.callout)
                 if entry.isRuns, !entry.laps.isEmpty {

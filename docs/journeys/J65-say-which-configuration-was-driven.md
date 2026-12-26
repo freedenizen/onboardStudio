@@ -8,6 +8,8 @@ one start/finish and one set of turn names, whichever layout they were for.*
    beside the field. Leave it empty for the circuit's usual layout.
 2. The session moves to its own row under **Circuits**, *Sonoma Raceway — Club Course*, with its own
    card: personal best, last visit, goals, plan and Trends, none of them mixed with the usual layout.
+   If its circuit's start/finish line timed it, it is timed by that configuration's line, where it has one
+   ([J94](J94-say-what-times-a-session.md)).
 3. **Edit ▸ Undo Change Configuration** puts it back.
 4. In a video, the data file's **Track** section has the same **Configuration** field. Choosing
    one uses the start/finish, sectors and turn names saved for that configuration, and **Save

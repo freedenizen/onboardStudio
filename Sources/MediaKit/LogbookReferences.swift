@@ -264,4 +264,32 @@ public enum LogbookReferences {
         else { return nil }
         return LapProfile(lap: chosen, in: session)
     }
+
+    /// The best lap of the entry in `session`, which is its file as a video reads it (`loadForVideo`): of the
+    /// laps that reading has. The number the entry gives its best lap by is of the laps the entry lists, so it
+    /// counts only while those are the file's. Timed by a line since (#934), the file's lap 4 may be the
+    /// entry's lap 5: the best is then found among the file's laps, without those left out, which are kept by
+    /// moment. It is the lap a saved video drew before.
+    static func bestLapForVideo(of entry: LogbookEntry, in session: TelemetrySession) -> Lap? {
+        guard entry.lapTiming?.line != nil else {
+            return session.laps.first { $0.number == entry.bestLapNumber } ?? LapDeltas.sessionBest(in: session)
+        }
+        let best = BestLapMarks.bestLapNumber(of: session, lapMarks: entry.lapMarks)
+        return session.laps.first { $0.number == best } ?? LapDeltas.sessionBest(in: session)
+    }
+
+    /// The lap a video is read against, of `session` as `loadForVideo` reads it: `lap` of the file's laps, else
+    /// the best of them.
+    static func lapForVideo(_ lap: Int?, of entry: LogbookEntry, in session: TelemetrySession) -> Lap? {
+        let chosen = lap.map { number in session.laps.first { $0.number == number } }
+        return (chosen ?? bestLapForVideo(of: entry, in: session)).flatMap { $0.isComplete ? $0 : nil }
+            ?? LapDeltas.sessionBest(in: session)
+    }
+
+    /// The reference a session is coached against when `lap` is picked in a video: a lap of the file's by its
+    /// number, or no number for the best of a session whose laps are timed by a line, as those are not the laps
+    /// a video reads.
+    public static func bestLapToKeep(of entry: LogbookEntry, inVideo: Bool) -> Int? {
+        inVideo && entry.lapTiming?.line != nil ? nil : entry.bestLapNumber
+    }
 }

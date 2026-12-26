@@ -219,7 +219,8 @@ enum CoachingSourceKind: Hashable {
     var settings: CoachingSettings? { entry.coaching }
 
     func setSettings(_ settings: CoachingSettings, undoName: String) {
-        var changed = entry
+        // On the entry as it is: this one may be from before its laps were timed another way (#934).
+        var changed = LogbookModel.shared.entry(id: entry.id) ?? entry
         changed.coaching = settings
         entry = changed
         LogbookModel.shared.save(changed)
@@ -243,6 +244,12 @@ enum CoachingSourceKind: Hashable {
         await read()
     }
 
+    /// Whether the session, or the one it is coached against, is one of `sessions`.
+    func readsAny(of sessions: Set<UUID>) -> Bool {
+        if case .logbook(let other, _) = entry.coaching?.reference, sessions.contains(other) { return true }
+        return sessions.contains(entry.id)
+    }
+
     /// The mapping in force for the session changed (#931): its file is read again, what was read staying
     /// on screen until it has been. A first reading still under way is of the mapping now in force when it
     /// lands (`LogbookModel.session(for:)`).
@@ -261,7 +268,7 @@ enum CoachingSourceKind: Hashable {
             mapping = logbook.mappings.inForce(for: entry)
             // A clip given to the session by hand and not lined up yet is, from now (#751).
             ClipLineUps.shared.lineUpIfNeeded(entry, session: session)
-        } else if read.problem == .notTimed {
+        } else if read.problem != nil, read.problem != .fileNotRead {
             loaded = nil
         }
     }

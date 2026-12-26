@@ -65,6 +65,12 @@ import UniformTypeIdentifiers
     var turnNaming: TurnNamingRequest?
     /// The circuit whose edges are on show in Track Edges… (#918).
     var trackEdges: TrackEdgesRequest?
+    /// The session whose start/finish is being set (#934), those being timed again, and those this run has
+    /// looked for what timed them.
+    var startFinish: StartFinishRequest?
+    var retiming: Set<UUID> = []
+    var timingSearch: [UUID: TimingSearch] = [:]
+    let configurations = ConfigurationChoices()
     /// Circuits' edges are being measured, one after another (#918), and what this run has tried.
     @ObservationIgnored var isMeasuringEdges = false
     @ObservationIgnored var edgesAttempted: Set<String> = []
@@ -132,16 +138,6 @@ import UniformTypeIdentifiers
         readForMappings()
         readFiguresAgain()
         readClipTimesAgain()
-    }
-
-    /// Writes an edited entry — its car and driver (#453), its conditions and notes (#348) — and
-    /// shows it; with the Logbook window's undo manager, as a step of its Undo (#454).
-    func save(_ entry: LogbookEntry, undo: UndoManager? = nil) {
-        let name = entries.first { $0.id == entry.id }.map { LogbookEditName.of($0, entry) } ?? "Change Session"
-        edit(name, undo: undo) { logbook in
-            try logbook.save(entry)
-            try logbook.addToGarage(entry.car)
-        }
     }
 
     // MARK: - Into a project
@@ -280,6 +276,7 @@ struct LogbookWindow: View {
             .modifier(carSheets)
             .sheet(item: $model.turnNaming) { request in turnNamingSheet(request) }
             .sheet(item: $model.trackEdges, onDismiss: model.measureNewEdges, content: trackEdgesSheet)
+            .sheet(item: $model.startFinish, content: startFinishSheet)
             .sheet(item: $exportingTelemetry) { entry in
                 ExportTelemetrySheet(entry: entry) { message = $0 }
             }

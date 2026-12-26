@@ -94,5 +94,21 @@ extension CornerPictureTests {
         #expect(session.lapsFingerprint == session.lapsFingerprint)
         #expect(moved.laps.count == session.laps.count && moved.duration == session.duration)
         #expect(moved.lapsFingerprint != session.lapsFingerprint)
+        #expect(moved.lapCutsFingerprint != session.lapCutsFingerprint)
+    }
+
+    /// The laps ticked in Coaching's Data view are let go for another timing alone (#934).
+    @Test func theSameLapsReadOtherwiseAreTheSameCuts() throws {
+        let session = RacingLineCircuit.stadium().session(laps: 3)
+        // Read with one more channel, which ends later; one lap left out, one no longer complete by its distance.
+        let end = try #require(session.timeRange).upperBound
+        let rpm = Channel(role: .rpm, name: "rpm", unit: .rpm, times: [0, end + 5], values: [1000, 1000])
+        var other = TelemetrySession(
+            info: session.info, channels: Array(session.channels.values) + [rpm], laps: session.laps)
+        other.lapMarks = session.lapMarks.marking(session.laps[1], as: .other)
+        let first = session.laps[0]
+        other.laps[0] = Lap(number: first.number, start: first.start, end: first.end, isComplete: !first.isComplete)
+        #expect(other.duration != session.duration && other.lapsFingerprint != session.lapsFingerprint)
+        #expect(other.lapCutsFingerprint == session.lapCutsFingerprint)
     }
 }
