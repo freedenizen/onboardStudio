@@ -26,5 +26,7 @@ of the line before.*
    menu, also after the bar is dismissed. Where it says that a session kept laps that were undone, the rest was undone:
    that session was being read meanwhile, and **Try Again** puts its laps back.
 
+To take the line from a file, or go back to the app's, see [J97](J97-hand-on-a-circuits-definition.md).
+
 Tests: `CircuitTimingUITests`. Model: `CircuitRetimingTests`, `CircuitRetimerTests` (its bar in `CircuitBarTests.swift`), `RetimedSessionsTests`,
 `StartFinishEditorCircuitTests`, `TurnPinsTests`.

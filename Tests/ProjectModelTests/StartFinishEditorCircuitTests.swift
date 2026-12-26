@@ -182,6 +182,29 @@ struct StartFinishEditorCircuitTests {
         #expect(self.editor(.own(Self.circuits), line: now).whereLineIsNow == nil)
     }
 
+    /// The line that timed the session was taken off the circuit since: the sheet says that there is none, and what
+    /// moving this one does.
+    @Test func aLineTheCircuitHasNoMoreIsSaidToBeGone() {
+        func editor(_ configuration: String? = nil, knows: Bool = true) -> StartFinishEditor {
+            StartFinishEditor(
+                timing: .circuit(Self.circuits), hasFileLaps: false, circuit: nil, configuration: configuration,
+                knowsCircuit: knows)
+        }
+        let alone = editor()
+        alone.choose(.own)
+        #expect(alone.whereLineIsNow == nil, "nothing is asked of the circuit")
+        let usual = editor()
+        #expect(
+            usual.whereLineIsNow
+                == "The circuit has no line now. This is the one that timed the session, and moving it gives the "
+                + "circuit one again, here.")
+        #expect(editor("Short").whereLineIsNow?.hasPrefix("Short has no line now.") == true)
+        usual.nudge(east: 0, north: 10)
+        #expect(usual.whereLineIsNow == nil && usual.circuitMove != nil)
+        usual.choose(.own)
+        #expect(usual.whereLineIsNow == nil && editor(knows: false).whereLineIsNow == nil)
+    }
+
     /// From a session of a configuration it is that one's line that is moved, whichever it goes by.
     @Test func behindInAConfigurationItSaysWhoseLineMoves() {
         let now = LapLineSpec(latitude: 50 + 30 / 110_540, longitude: 6, headingDegrees: 90)

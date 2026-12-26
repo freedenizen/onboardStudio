@@ -3,45 +3,6 @@ import Observation
 import ProjectModel
 import TelemetryKit
 
-/// A circuit's start/finish line placed or moved, its sectors changed, or both (#934).
-public struct CircuitChange: Sendable {
-    /// The turns of the circuit, or of one of its configurations, pinned to their bends in the same step, where the
-    /// line would have them counted another way.
-    public struct Pinned: Sendable {
-        /// `LogbookFilter.circuitKey`, of the configuration whose turns they are.
-        public var key: String
-        public var turns: [TurnName]
-        /// The definition to begin, where there is none.
-        public var fresh: TrackDefinition?
-
-        public init(key: String, turns: [TurnName], fresh: TrackDefinition? = nil) {
-            (self.key, self.turns, self.fresh) = (key, turns, fresh)
-        }
-    }
-
-    /// `LogbookFilter.circuitKey`, of the configuration it is kept for.
-    public var key: String
-    /// What the circuit is called, with its configuration.
-    public var title: String
-    /// `nil` for what stays as it is.
-    public var line: LapLineSpec?
-    public var sectors: SectorSpec?
-    public var pinned: [Pinned]
-    /// The definition to begin, for a circuit with none.
-    public var fresh: TrackDefinition?
-
-    public init(
-        key: String, title: String, line: LapLineSpec? = nil, sectors: SectorSpec? = nil, pinned: [Pinned] = [],
-        fresh: TrackDefinition? = nil
-    ) {
-        (self.key, self.title, self.line, self.sectors) = (key, title, line, sectors)
-        (self.pinned, self.fresh) = (pinned, fresh)
-    }
-
-    /// The definitions it writes.
-    var keys: [String] { [key] + pinned.map(\.key).filter { $0 != key } }
-}
-
 /// Changes a circuit's start/finish line and sectors and reads the sessions they reach again (#934), and brings
 /// sessions that were left behind up to them, in the background and one at a time through `LogbookFigureWriter`. Each is one step of the
 /// Logbook's Undo, whole however far the reading has come.
@@ -117,7 +78,7 @@ public final class CircuitRetimer {
     ) async -> Problem? {
         guard let timing else { return split(change, from: session, name: name, undo: undo) }
         // Those that go by the line wait for it: each belongs to the step that timed it.
-        let here = (change.line == nil ? [] : goingBy(change.key)).union([session])
+        let here = (change.changesLine ? goingBy(change.key) : []).union([session])
         await hold(here)
         defer {
             release(here)
@@ -153,6 +114,31 @@ public final class CircuitRetimer {
         return nil
     }
 
+    /// Changes the circuit from its card, with no session in hand: every one it reaches is read in the background.
+    public func make(_ change: CircuitChange, name: String, undo: UndoManager?) async -> Problem? {
+        let here = change.changesLine ? goingBy(change.key) : []
+        await hold(here)
+        defer {
+            release(here)
+            show()
+        }
+        _ = await reach(of: change, besides: nil)
+        let best = PersonalBests.best(in: logbook().entries(), circuitKey: change.key)?.seconds
+        let retiming = retiming(change, besides: nil)
+        let step = step(change, reading: retiming.due, isSplitting: !retiming.split.isEmpty, name: name)
+        step.activity.bestBefore = best
+        do {
+            try step.kept?.make(change.parts, in: tracks())
+        } catch {
+            return .notKept(change.what)
+        }
+        drop(Set(retiming.toTime), overtaking: change)
+        nameTurns(of: besides(step))
+        register(step, undo, name: step.name)
+        begin(step)
+        return nil
+    }
+
     /// Changes the sectors alone. A session still to be timed by an earlier step is split by that one as they are now,
     /// and has nothing left to do here.
     private func split(_ change: CircuitChange, from session: UUID, name: String, undo: UndoManager?) -> Problem? {
@@ -174,12 +160,14 @@ public final class CircuitRetimer {
     ) -> CircuitTimingStep {
         // What the bar calls it. One the line times is split with it, or where it gives no laps all the same.
         let work: CircuitTimingActivity.Work =
-            change.line == nil ? .sectors : change.sectors == nil || !isSplitting ? .line : .both
+            !change.changesLine ? .sectors : change.sectors == nil || !isSplitting ? .line : .both
         var activity = CircuitTimingActivity(work, title: change.title, total: due.count)
         activity.circuitKey = change.key
-        let line = change.line != nil
+        let line = change.changesLine
         let step = CircuitTimingStep(
-            name: name, backName: LogbookEditName.puttingBack(line: line, sectors: change.sectors != nil),
+            name: name,
+            backName: LogbookEditName.puttingBack(
+                line: line, sectors: change.sectors != nil, turns: change.changesTurns, edges: change.changesEdges),
             kept: KeptCircuit(change, in: tracks()), due: due, activity: activity)
         step.isMade(change.parts)
         return step
@@ -212,7 +200,7 @@ public final class CircuitRetimer {
 
     func begin(_ step: CircuitTimingStep) {
         step.isSaid = false
-        step.waiting = step.due.filter { !step.sessions.ids.contains($0) }
+        step.waiting = step.unreadSessions
         for id in step.waiting { (left[id], step.unread[id]) = (nil, nil) }
         step.activity.done = step.activity.total - step.waiting.count
         guard !step.waiting.isEmpty else {

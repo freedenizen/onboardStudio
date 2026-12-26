@@ -36,7 +36,7 @@ extension LogbookWindow {
             exportLogbook: { exportLogbook(includingFiles: $0) },
             exportCSV: { exportCSV(laps: $0) },
             exportMarkdown: exportMarkdown,
-            importLogbook: importLogbook)
+            importLogbook: importLogbook, definition: definitionActionsOnShow)
     }
 
     /// The list's column at its narrowest: never narrower than its toolbar (#803). On macOS 26.7 a

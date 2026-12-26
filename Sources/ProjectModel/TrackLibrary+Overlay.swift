@@ -12,6 +12,8 @@ extension TrackLibrary {
         guard var definition = shipped, !stored.hasGeometry else { return stored }
         definition.plan = stored.plan
         definition.edges = stored.edges ?? definition.edges
+        // Whose those edges are, beside who the shipped definition is owed to (#934).
+        definition.credit = TrackCredit.joined(definition.credit, stored.credit)
         return definition
     }
 
@@ -35,26 +37,29 @@ extension TrackLibrary {
         if after != before { try saveOver(shipped, after) }
     }
 
-    /// Keeps `definition`, which is `shipped` but for its plan and its edges, as those alone.
+    /// Keeps `definition`, which is `shipped` but for its plan, its edges and who those are owed to, as those alone.
     ///
     /// Having no edges where the shipped definition has some cannot be said that way: that is the driver's
     /// decision against the shipped file, and makes a definition of their own.
     func saveOver(_ shipped: TrackDefinition, _ definition: TrackDefinition) throws {
         guard definition.edges != nil || shipped.edges == nil else { return try save(definition) }
         let edges = definition.edges == shipped.edges ? nil : definition.edges
-        guard definition.plan != nil || edges != nil else { return try remove(id: definition.id) }
-        try save(
-            TrackDefinition(
-                circuitID: shipped.circuitID, configuration: shipped.configuration, name: shipped.name,
-                latitude: shipped.latitude, longitude: shipped.longitude, plan: definition.plan, edges: edges))
+        let credit = TrackCredit.leaving(out: shipped.credit, of: definition.credit)
+        guard definition.plan != nil || edges != nil || credit != nil else { return try remove(id: definition.id) }
+        var over = TrackDefinition(
+            circuitID: shipped.circuitID, configuration: shipped.configuration, name: shipped.name,
+            latitude: shipped.latitude, longitude: shipped.longitude, plan: definition.plan, edges: edges)
+        over.credit = credit
+        try save(over)
     }
 
-    /// The shipped definition `definition` is, if it is one but for its plan and its edges.
+    /// The shipped definition `definition` is, if it is one but for its plan, its edges and who it is owed to.
     func shippedDefinition(under definition: TrackDefinition) -> TrackDefinition? {
         guard let shipped = builtInDefinition(id: definition.id) else { return nil }
         var other = definition
         other.plan = shipped.plan
         other.edges = shipped.edges
+        other.credit = shipped.credit
         other.modified = shipped.modified
         return other == shipped ? shipped : nil
     }

@@ -140,6 +140,11 @@ public final class StartFinishEditor {
     /// another by now: where that is, and that moving the one on the map moves the circuit's from there to here, or
     /// gives the session's configuration one where it goes by the usual layout's.
     public var whereLineIsNow: String? {
+        // Taken away since (#934).
+        if state.choice == .circuit, lineNow == nil, state.moved == nil, timing?.source == .circuit, knowsCircuit {
+            return "\(configuration ?? "The circuit") has no line now. This is the one that timed the session, and "
+                + "moving it gives \(configuration ?? "the circuit") one again, here."
+        }
         guard offersLineNow, !state.takesLineNow, let lineNow, let line else { return nil }
         let place = lineNow.words(from: line)
         if let configuration, circuitConfiguration == nil {
@@ -324,7 +329,9 @@ public final class StartFinishEditor {
     /// Whose a first line is, placed while the file's laps or nothing time the session: the circuit's where no line
     /// times that configuration's sessions, neither its own nor the usual layout's, so that it changes no laps there
     /// are; else the session's. The one place that says so.
-    private var choiceOfFirstLine: Choice { knowsCircuit && lineNow == nil ? .circuit : .own }
+    private var choiceOfFirstLine: Choice {
+        .ofFirstLine(knowsCircuit: knowsCircuit, circuitHasLine: lineNow != nil)
+    }
 
     /// Places the line that was looked for when `changes` was `asked`, unless it is late (`isLate`).
     @discardableResult

@@ -104,13 +104,22 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
         startFinish != nil || sectors != SectorSpec() || !cornerLabels.isEmpty || !turnNames.isEmpty
     }
 
+    /// Whether the circuit's turns are called anything.
+    public var hasTurns: Bool { !cornerLabels.isEmpty || !turnNames.isEmpty }
+
+    public func hasSameTurns(as other: TrackDefinition) -> Bool {
+        turnNames == other.turnNames && cornerLabels == other.cornerLabels && turnsSetByHand == other.turnsSetByHand
+    }
+
+    /// Whether there is anything in it for another driver: the plan is the driver's own.
+    public var isWorthSharing: Bool { hasGeometry || edges?.mayBeHandedOn == true }
+
     /// What of it a new file is given, said once it is (#934): "start/finish and sectors", or for a circuit kept with no
     /// line, "sectors", "turn names" or both.
     public var setupWords: String {
         if startFinish != nil { return "start/finish and sectors" }
-        let named = !cornerLabels.isEmpty || !turnNames.isEmpty
-        guard sectors.cut != SectorSpec() else { return named ? "turn names" : "sectors" }
-        return named ? "sectors and turn names" : "sectors"
+        guard sectors.cut != SectorSpec() else { return hasTurns ? "turn names" : "sectors" }
+        return hasTurns ? "sectors and turn names" : "sectors"
     }
 
     /// Lowercased, accents folded, and runs of anything else collapsed to a single `-`, so the
@@ -309,12 +318,13 @@ public struct TrackLibrary: Sendable {
         try save(definition)
     }
 
-    /// `setup`, made from a project, as a file to hand to someone: with the edges kept for the
+    /// `setup`, made from a project or kept for a circuit, as a file to hand to someone: with the edges kept for the
     /// circuit, and who the definition is owed to. The plan is the driver's own and stays here, and so do edges
     /// measured on a company's satellite picture (#942).
     public func forSharing(_ setup: TrackDefinition) -> TrackDefinition {
         let kept = definition(id: setup.id)
         var definition = setup
+        definition.plan = nil
         definition.credit = kept?.credit
         definition.edges = kept?.edges.flatMap { $0.mayBeHandedOn ? $0 : nil }
         return definition
@@ -339,10 +349,12 @@ public struct TrackLibrary: Sendable {
 
     // MARK: - The file itself
 
-    public static func read(from url: URL) throws -> TrackDefinition {
+    public static func read(from url: URL) throws -> TrackDefinition { try read(Data(contentsOf: url)) }
+
+    static func read(_ data: Data) throws -> TrackDefinition {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        return try decoder.decode(TrackDefinition.self, from: Data(contentsOf: url))
+        return try decoder.decode(TrackDefinition.self, from: data)
     }
 
     public static func write(_ definition: TrackDefinition, to url: URL) throws {

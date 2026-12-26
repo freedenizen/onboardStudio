@@ -11,7 +11,7 @@ extension StartFinishEditor {
     }
 
     /// The most sectors a lap can be asked to be divided into.
-    public static let sectorCounts = 1...12
+    public static let sectorCounts = SectorSpec.counts
 
     /// Whether they can be changed: at a circuit the app knows, which they are kept for.
     public var canChangeSectors: Bool { knowsCircuit }

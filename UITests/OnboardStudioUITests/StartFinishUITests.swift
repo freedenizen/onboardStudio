@@ -1,6 +1,6 @@
 import XCTest
 
-// ci-shard: 4
+// ci-shard: 3
 /// J94: place a start/finish line from a session in the Logbook (#934). The line is put where the dot is, moved
 /// with the arrow keys and the pointer, each a step of Undo in the sheet, which says what the laps would be; Done
 /// times the session by it, and one step of the Logbook's Undo has its file's laps back.
