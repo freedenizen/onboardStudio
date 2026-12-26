@@ -29,15 +29,32 @@ public enum RunDetector {
     }
 
     /// The session's runs and the transit between them, or `[]` without a position trace.
+    ///
+    /// `recordings` are the stretches the session was recorded in, when there was more than one
+    /// (#1002, `RawTable.recordings`). A stop of the logger separates runs as a stop of the car
+    /// does: no run begins in one recording and finishes in the next, and neither line is crossed
+    /// between two.
     public static func detect(
-        in session: TelemetrySession, start: FinishLine, finish: FinishLine, options: Options = Options()
+        in session: TelemetrySession, start: FinishLine, finish: FinishLine, options: Options = Options(),
+        recordings: [ClosedRange<Double>] = []
     ) -> [Lap] {
         guard let lat = session[.latitude], let lon = session[.longitude], let range = session.timeRange else {
             return []
         }
-        let starts = crossings(of: start, latitude: lat, longitude: lon)
-        let finishes = crossings(of: finish, latitude: lat, longitude: lon)
-        let moving = movingStretches(speed: session[.speed], in: range, options: options)
+        var starts = crossings(of: start, latitude: lat, longitude: lon)
+        var finishes = crossings(of: finish, latitude: lat, longitude: lon)
+        var moving = movingStretches(speed: session[.speed], in: range, options: options)
+        if recordings.count > 1 {
+            starts.removeAll { time in !recordings.contains { $0.contains(time) } }
+            finishes.removeAll { time in !recordings.contains { $0.contains(time) } }
+            moving = moving.flatMap { stretch in
+                recordings.compactMap { recording -> ClosedRange<Double>? in
+                    let begin = max(stretch.lowerBound, recording.lowerBound)
+                    let end = min(stretch.upperBound, recording.upperBound)
+                    return begin < end ? begin...end : nil
+                }
+            }
+        }
         return runs(starts: starts, finishes: finishes, moving: moving, session: range)
     }
 
