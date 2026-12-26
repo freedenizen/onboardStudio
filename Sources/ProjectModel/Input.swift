@@ -315,6 +315,12 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// that had no data starts to draw. Set by `Project.migrateIfNeeded()` on the inputs of a
     /// project saved at schema 16 or earlier; `false` for every input since.
     public var legacyNumberedChannels = false
+    /// A RaceChrono archive of a session that was stopped and resumed is read as its first
+    /// recording alone, with the laps of the later ones listed and nothing recorded in them, as
+    /// builds before #1002 read it, so the best lap, the lap count and the distance its objects
+    /// show stay what they were. Set by `Project.migrateIfNeeded()` on the inputs of a project saved
+    /// at schema 20 or earlier; `false` for every input since.
+    public var legacyFirstRecordingOnly = false
     /// The longest stretch of unsound GPS, in seconds, whose speed is bridged from the sound
     /// readings either side (#780); a longer one shows no reading. Read only when
     /// `legacyUnsoundSpeedShown` is off.
@@ -370,7 +376,7 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
             legacyCornersOnlyDropped,
             legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
-            legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels
+            legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels, legacyFirstRecordingOnly
         case measuresPerformance, unsoundBridgeSeconds
     }
 
@@ -440,6 +446,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         legacyGripTurnsAsRecorded = try c.decodeIfPresent(Bool.self, forKey: .legacyGripTurnsAsRecorded) ?? false
         // Absent before schema 17; the migration sets it on an older project.
         legacyNumberedChannels = try c.decodeIfPresent(Bool.self, forKey: .legacyNumberedChannels) ?? false
+        // Absent before schema 21; the migration sets it on an older project.
+        legacyFirstRecordingOnly = try c.decodeIfPresent(Bool.self, forKey: .legacyFirstRecordingOnly) ?? false
         // Absent before schema 10, where the flag above keeps every reading, so it is never read.
         unsoundBridgeSeconds =
             try c.decodeIfPresent(Double.self, forKey: .unsoundBridgeSeconds) ?? Self.defaultUnsoundBridgeSeconds

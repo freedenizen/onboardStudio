@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 20
+    public static let currentSchemaVersion = 21
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -410,6 +410,12 @@ public struct Project: Hashable, Codable, Sendable {
             // Settings, whatever the Logbook had for its session or its car.
             onEveryDataInput { $0.logbookMapping = nil }
             schemaVersion = 20
+        }
+        if schemaVersion < 21 {
+            // 20 → 21 (#1002): a RaceChrono archive of a session that was stopped and resumed was read
+            // as its first recording alone, and the later laps were listed with nothing in them.
+            onEveryDataInput { $0.legacyFirstRecordingOnly = true }
+            schemaVersion = 21
         }
     }
 

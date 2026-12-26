@@ -69,9 +69,13 @@ struct LogbookClipLinkTests {
                 SyncSettings(startPositionInInput: 1_767_150_797.75, offsetInProject: 0.25),
             ])
         #expect(opened.followedSessions.isEmpty)
-        // Nothing but the version is changed by opening it.
+        // Nothing but the version is changed by opening it, and a data file is pinned to the reading its
+        // build had of a RaceChrono session that was resumed (#1002).
         var expected = raw
         expected.schemaVersion = Project.currentSchemaVersion
+        for index in expected.inputs.indices {
+            expected.inputs[index].changeDataSettings { $0.legacyFirstRecordingOnly = true }
+        }
         #expect(opened == expected)
     }
 

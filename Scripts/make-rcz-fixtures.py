@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the RaceChrono archive fixtures (#68, #921), every value of them invented.
+"""Writes the RaceChrono archive fixtures (#68, #921, #1002), every value of them invented.
 
 Tests/Fixtures/session.rcz: a GPS, an accelerometer, a gyro and a CAN-bus logger whose two channels
 are of types RaceChronoChannelTypes does not know, so they come in as numbers: one that climbs as
@@ -10,6 +10,12 @@ Tests/Fixtures/.archives/named-channels.rcz: vehicle channels whose types are kn
 that are not, from a CAN-bus logger (device type 12), an OBD-II reader (5) and a device of a type
 not met yet (7). The CAN bus comes before the GPS in the zip. In a hidden folder, as .circuit is,
 so tests that add every fixture as a track day are unchanged.
+
+Tests/Fixtures/.archives/resumed.rcz: a session that was stopped twice and resumed twice (#1002), so
+three recordings: the members at the top of the zip, then resume_1/ and resume_2/. The first and
+the last have two timed laps and the lap being driven when the session was stopped; the middle
+one is a third of a second from the GPS alone, as when the logger is started by mistake. Distance
+starts from zero in each, and session.json lists the laps of all three.
 
 A channel's id is its type + (position << 15) + (number << 20); docs/formats.md has the layout.
 Deterministic: run it again and the files do not change."""
@@ -174,5 +180,78 @@ def named_channels():
     return members
 
 
+def resumed():
+    devices = [
+        {"id": 100, "model": 121, "type": 1}, {"id": 101, "model": 121, "type": 2},
+        {"id": 200, "model": 404, "type": 12},
+    ]
+    half_hour = 30 * 60 * 1000
+    # (folder, when it began, GPS samples, whether the car's devices were logging too)
+    recordings = [("", START, 120, True), ("resume_1/", START + half_hour, 10, False),
+                  ("resume_2/", START + 2 * half_hour, 120, True)]
+
+    def recording(folder, start, count, car):
+        """25 positions a second at 30 m/s, north from the same place each time."""
+        steps = range(count)
+        gps_prefix = folder + "channel_1_100_0_"
+        members = [
+            (gps_prefix + "1_1", int64s([start + 40 * i for i in steps])),
+            (gps_prefix + "2_1", int64s([1200 * i for i in steps])),
+            (gps_prefix + "3_1", int32s([v for i in steps for v in (228966150 + 65 * i, -734724000)])),
+            (gps_prefix + "4_0", int32s([30000] * count)),
+        ]
+        if not car:
+            return members
+        # The accelerometer has one more record than the GPS, and so ends the recording.
+        members += [
+            (folder + "channel_2_101_0_1_1", int64s([start + 40 * i for i in range(count + 1)])),
+            (folder + "channel_2_101_0_9_0", int32s([4000 * math.sin(i / 6) for i in range(count + 1)])),
+        ]
+        rpm = channel_id(10024)
+        revs = [4100.0 + 40 * i for i in range(count * 2 // 5)]
+        members += [
+            (folder + "channel_12_200_%d_1_1" % rpm, int64s([start + 100 * i for i in range(len(revs))])),
+            (folder + "channel_12_200_%d_2_1" % rpm, int64s([3000 * i for i in range(len(revs))])),
+            (folder + "channel2_12_200_%d_%d_3" % (rpm, rpm), packed("d", revs)),
+        ]
+        return members
+
+    def fragment(start, count, car):
+        return {
+            "version": 1, "firstTimestamp": start, "latestTimestamp": start + 40 * (count if car else count - 1),
+            "lengthDistance": 1200 * (count - 1), "primaryGpsDeviceIndex": 100, "imuAccDevice": 101,
+            "devices": {"items": devices},
+        }
+
+    def laps(first, resume, start):
+        """Two laps of 1.6 s from the first crossing of the line, and the one the stop cut short."""
+        crossings = [start + 800, start + 2400, start + 4000]
+        timed = [
+            {"number": first + i, "sessionResume": resume, "startTimestamp": crossings[i],
+             "finishTimestamp": crossings[i + 1], "isInvalid": False}
+            for i in range(2)
+        ]
+        return timed + [
+            {"number": first + 2, "sessionResume": resume, "startTimestamp": crossings[2], "isInvalid": True}]
+
+    last = recordings[-1]
+    session = {
+        "version": 1, "trackId": 301, "trackName": "Synthetic", "firstTimestamp": START,
+        "latestTimestamp": last[1] + 40 * last[2], "lengthDistance": sum(1200 * (r[2] - 1) for r in recordings),
+        "lengthTime": sum(40 * (r[2] if r[3] else r[2] - 1) for r in recordings), "bestLaptime": 1600,
+        "optimalLaptime": 1600, "lapCount": 6, "firstPositionLatitude": 228966150,
+        "firstPositionLongitude": -734724000, "laps": laps(1, 0, START) + laps(4, 2, last[1]),
+    }
+    members = [
+        ("session.json", json.dumps(session).encode()),
+        ("trackId.json", json.dumps({"id": 301}).encode()),
+    ]
+    for folder, start, count, car in recordings:
+        members.append((folder + "sessionfragment.json", json.dumps(fragment(start, count, car)).encode()))
+        members += recording(folder, start, count, car)
+    return members
+
+
 write(os.path.join(FIXTURES, "session.rcz"), session())
 write(os.path.join(FIXTURES, ".archives", "named-channels.rcz"), named_channels())
+write(os.path.join(FIXTURES, ".archives", "resumed.rcz"), resumed())

@@ -299,6 +299,13 @@ them is still one session — the sheet's line names the file the logbook has it
 app exported from one of the sessions is left out, and the sheet says so: it is the finished
 overlay, not a recording.
 
+A RaceChrono session that was stopped after each outing and resumed for the next is one `.rcz`
+archive, and one session in the logbook with the laps of every outing: the best lap is the day's,
+and the distance is all of them together. The lap you were on each time you stopped the session was
+never finished, and is listed as an unfinished lap. An earlier version read the first outing alone
+and listed the later laps as partial, with no sector times; a session added by one keeps those
+laps, so choose **Remove from Logbook** and add its file again to have the whole day.
+
 **Add Files…** with no day chosen (or **File ▸ Add Files to Logbook…**) takes a whole day's folders
 at once: each file goes on the day its date and circuit say, made if need be, and the sheet's line
 says which. Files added with no day chosen take the car of an earlier session at the same circuit,
@@ -2536,6 +2543,13 @@ session reads the same whether you add its `.rcz` archive or its CSV export. Vid
 before this was put right keep the laps they had — the archive's lap 1 with the out-lap in it, the
 CSV's lap 1 marked partial — so nothing in a finished video moves; add the data file again to
 have it read afresh.
+
+**A RaceChrono session that was resumed is read whole.** Stop a session in RaceChrono and resume
+it later and the `.rcz` archive holds every stretch it ran for. All of them are read, as one
+session: the laps of each outing, with the time in the paddock between them, and the lap being
+driven at each stop as an unfinished lap. Distance carries on from one outing to the next. A video
+saved by a version that read only the first outing keeps reading only that — its best lap and its
+lap count are what its gauges show — so add the data file again to have the rest.
 
 There is no separate "split at marker" or "trim to marker": jump to the marker with **⇧↑** /
 **⇧↓**, which puts the playhead on it, then split or trim. That is how Resolve works too, and one
