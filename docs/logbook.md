@@ -362,8 +362,8 @@ none, so the video's sectors are never noted as three equal ones. The video's st
 figures puts three equal ones in their place, as it always did. A note holds only what the sectors go by
 (`SectorSpec.cut`), so that the same cut is always noted the same.
 
-Files added to the Logbook before this stay at three equal sectors until the driver has them timed again: by hand, or
-by an offer still to come (#934). Until then `SetupComparison.compare` leaves the sector times out where two sessions are
+Files added to the Logbook before this stay at three equal sectors until the driver has them timed again, by hand or
+by the offer above the list (#934). Until then `SetupComparison.compare` leaves the sector times out where two sessions are
 cut differently: into another number, or into as many by other gates or another mode. It goes by the note. A session
 without noted sectors is taken for equal parts, as all were before, which is a guess: one from a video, cut by the
 circuit's gates, is not compared with a file cut by the same ones, and is compared with one in equal parts.

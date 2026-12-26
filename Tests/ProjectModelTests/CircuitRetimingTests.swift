@@ -252,13 +252,62 @@ struct CircuitRetimingTests {
         let short = CircuitKey.make("Q1", configuration: "Short")
         let usual = Self.definition(Self.new, Self.gates)
         #expect(
-            CircuitTimingLine.make(key: "Q1", definitions: [usual]) == "Start/finish line kept; sectors: 2, by a gate.")
+            CircuitTimingLine.make(key: "Q1", definitions: [usual]) == "Start/finish line kept; sectors: by a gate.")
         #expect(
             CircuitTimingLine.make(key: short, definitions: [usual])
                 == "Start/finish line of the usual layout; sectors: 3, of equal length.")
         #expect(
             CircuitTimingLine.make(key: "Q1", definitions: [])
                 == "No start/finish line yet; sectors: 3, of equal length.")
+    }
+}
+
+// MARK: - Sectors
+
+extension CircuitRetimingTests {
+    /// Whatever times a session's laps, they are split as its own configuration is; one the line times again is with it.
+    @Test func sectorsReachWhateverHasLapsOfThatConfiguration() {
+        let quarters = SectorSpec(mode: .equalDistance, count: 4)
+        let timed = Self.entry(.circuit(Self.old))
+        let own = Self.entry(.own(Self.clubs, sectors: SectorSpec()))
+        let file = Self.entry(.file(sectors: SectorSpec()))
+        let there = Self.entry(.file(sectors: quarters))
+        var (noted, short, untimed) = (file, file, file)
+        (noted.id, noted.lapTiming) = (UUID(), nil)
+        (short.id, short.configuration) = (UUID(), "Short")
+        (untimed.id, untimed.lapTiming, untimed.laps) = (UUID(), nil, [])
+        let all = [timed, own, file, there, noted, short, untimed]
+        let sectors = CircuitRetiming(of: all, moving: "Q1", to: nil, sectors: quarters) { _ in Self.old }
+        #expect(sectors.split == [timed, own, file, noted].map(\.id) && sectors.toTime.isEmpty)
+        #expect(sectors.words() == "Also splits 4 other sessions here into these sectors.")
+        #expect(
+            sectors.words(missing: [own.id, UUID()])
+                == "Also splits 3 other sessions here into these sectors; 1 keeps its sectors, as its file is "
+                + "not there."
+        )
+        // Its laps are to be put right first, which it is asked about for.
+        var wrong = file
+        wrong.lapMeasurement = 0
+        wrong.laps[0].isComplete = false
+        #expect(
+            wrong.needsLapReading
+                && CircuitRetiming(of: [wrong], moving: "Q1", to: nil, sectors: quarters) { _ in nil }.due.isEmpty)
+        let same = CircuitRetiming(of: all, moving: "Q1", to: nil, sectors: SectorSpec()) { _ in Self.old }
+        #expect(!same.split.contains(noted.id) && same.split.contains(there.id))
+        let both = CircuitRetiming(of: all, moving: "Q1", to: Self.new, sectors: quarters) { key in
+            key == "Q1" ? Self.old : nil
+        }
+        #expect(both.again == [timed.id] && both.split == [own, file, noted].map(\.id))
+        #expect(both.untimed == [untimed.id] && both.due == both.toTime + both.split)
+        #expect(
+            both.words(missing: [timed.id])
+                .hasPrefix("Also times 1 other session here and splits 3 more into these sectors;"))
+        #expect(
+            CircuitRetiming(of: [there], moving: "Q1", to: Self.old, sectors: quarters) { _ in Self.old }.words()
+                == "No other session here is timed or split again.")
+        #expect(
+            CircuitRetiming(of: [there], moving: "Q1", to: nil, sectors: quarters) { _ in Self.old }.words()
+                == "No other session here is split again.")
     }
 
     // MARK: - The bar
@@ -292,5 +341,12 @@ struct CircuitRetimingTests {
         #expect(!activity.hasSummary)
         activity = CircuitTimingActivity(.sectors, title: "", total: 1)
         #expect(activity.line == "Reading the sectors of 1 of 1 session again…")
+        activity = CircuitTimingActivity(.both, title: "Sonoma", total: 4, done: 4)
+        #expect(activity.line == "Reading 4 of 4 sessions at Sonoma again…" && !activity.hasSummary)
+        (activity.missing, activity.withoutLaps) = (2, 1)
+        #expect(
+            activity.summary
+                == "1 session timed or split again. 2 sessions kept what they had: their files are not there. 1 "
+                + "session kept what it had: the line gives it none.")
     }
 }

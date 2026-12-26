@@ -30,6 +30,17 @@ public struct RetimedSessions: Sendable, Equatable {
     /// Session `id` as this step left it.
     public func made(_ id: UUID) -> LogbookEntry? { pairs[id]?.after }
 
+    /// Those it split another way and left as they were in all else. One coached on a lap of a session that the line
+    /// timed is not: it forgot that lap with the line.
+    public var onlySplit: Set<UUID> {
+        Set(
+            pairs.values.filter { pair in
+                guard var timing = pair.before.lapTiming, timing != pair.after.lapTiming else { return false }
+                timing.sectors = pair.after.lapTiming?.sectors
+                return timing == pair.after.lapTiming && pair.before.coaching == pair.after.coaching
+            }.map(\.after.id))
+    }
+
     /// Without the sessions `ids`, as if it had not written them.
     public func leaving(out ids: Set<UUID>) -> RetimedSessions {
         var result = self
@@ -52,11 +63,16 @@ public struct RetimedSessions: Sendable, Equatable {
     }
 
     /// `entry` as it is now with what this step wrote taken back; `nil` where nothing of it is there any more,
-    /// or it was timed yet another way since.
+    /// or it was timed yet another way since. Laps this step timed go back whatever sectors they were split into
+    /// since: its sectors are then those from before, and are to be read again.
     public func takingBack(_ entry: LogbookEntry) -> LogbookEntry? {
         guard let pair = pairs[entry.id] else { return nil }
         var result = entry
-        if pair.before.lapTiming != pair.after.lapTiming, entry.isTimed(as: .init(pair.after)) {
+        let after = LogbookEntry.LapsRead(pair.after)
+        let isRetimed = !pair.before.hasSameLaps(as: after)
+        if pair.before.lapTiming != pair.after.lapTiming,
+            entry.isTimed(as: after) || (isRetimed && entry.hasSameLaps(as: after))
+        {
             result = entry.takingLaps(from: pair.before)
         }
         // Not given laps by the line, it is as if that had not been tried.

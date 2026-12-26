@@ -104,6 +104,15 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
         startFinish != nil || sectors != SectorSpec() || !cornerLabels.isEmpty || !turnNames.isEmpty
     }
 
+    /// What of it a new file is given, said once it is (#934): "start/finish and sectors", or for a circuit kept with no
+    /// line, "sectors", "turn names" or both.
+    public var setupWords: String {
+        if startFinish != nil { return "start/finish and sectors" }
+        let named = !cornerLabels.isEmpty || !turnNames.isEmpty
+        guard sectors.cut != SectorSpec() else { return named ? "turn names" : "sectors" }
+        return named ? "sectors and turn names" : "sectors"
+    }
+
     /// Lowercased, accents folded, and runs of anything else collapsed to a single `-`, so the
     /// key is a safe file name and the same name always produces the same one.
     public static func slug(_ name: String) -> String {

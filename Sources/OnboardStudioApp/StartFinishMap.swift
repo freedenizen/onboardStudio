@@ -37,6 +37,15 @@ nonisolated struct StartFinishTrace: Sendable {
             .headingDegrees
     }
 
+    /// When the car was nearest to the middle of `line` in `range`.
+    func time(nearest line: LapLineSpec, in range: ClosedRange<Double>) -> Double? {
+        let across = cos(line.latitude * .pi / 180)
+        func distance(_ index: Int) -> Double {
+            hypot(points[index].latitude - line.latitude, (points[index].longitude - line.longitude) * across)
+        }
+        return times.indices.filter { range.contains(times[$0]) }.min { distance($0) < distance($1) }.map { times[$0] }
+    }
+
     func point(at time: Double) -> GeoPoint? {
         guard let latitude = session[.latitude]?.value(at: time), let longitude = session[.longitude]?.value(at: time)
         else { return nil }
@@ -53,9 +62,9 @@ extension LapLineSpec {
     }
 }
 
-/// The drive from above with the start/finish line on it (#934): a click on the track places the line there, a
-/// drag moves it, a drag of either end turns it, and with the map focused the arrow keys move it a metre, ten
-/// with Shift. The best lap is drawn over the drive as the line stands, with where its sectors begin.
+/// The drive from above with the start/finish line and the circuit's gates on it (#934): a click on the track places
+/// the line there, or a gate where those divide the lap, a drag moves one, a drag of either end turns it, and with the
+/// map focused the arrow keys move the one last clicked a metre, ten with Shift. The best lap is drawn over the drive as the line stands, with where its sectors begin.
 ///
 /// The geometry is the video editor's (`TrackMapEditing`), which draws a line exactly as wide as the one that
 /// times the laps.
@@ -73,7 +82,7 @@ struct StartFinishMap: View {
     @State private var pinchStart: Double?
 
     private enum Gesture {
-        case line(TrackMapEditing.Handle, moved: Bool)
+        case mark(StartFinishEditor.Selection, TrackMapEditing.Handle, moved: Bool)
         case pan(from: MapZoom)
         case press
     }
@@ -92,21 +101,26 @@ struct StartFinishMap: View {
             ZStack {
                 Canvas { context, _ in draw(in: context, view: view) }
                 sectorElements(view: view)
+                gateElements(view: view)
                 lineElement(view: view)
             }
             .contentShape(Rectangle())
             .gesture(drag(view: view))
             .simultaneousGesture(pinch)
             .onChange(of: zoom) { old, new in
-                // Zooming in goes to the line, which is what there is to place precisely.
-                if new <= 1 { focus = nil } else if old <= 1, let line = editor.line { focus = view.base(of: line) }
+                // Zooming in goes to what the arrow keys move, which is what there is to place precisely.
+                if new <= 1 {
+                    focus = nil
+                } else if old <= 1, let line = editor.mark(editor.selected) ?? editor.line {
+                    focus = view.base(of: line)
+                }
             }
         }
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
         .clipShape(RoundedRectangle(cornerRadius: 8))
         .overlay(alignment: .topTrailing) {
             MapZoomButtons(
-                zoom: $zoom, range: Self.zoomRange, help: "Shows the start/finish line closer, to place it precisely",
+                zoom: $zoom, range: Self.zoomRange, help: "Shows what you are placing closer, to place it precisely",
                 identifier: "startFinish"
             )
             .padding(6)
@@ -114,20 +128,27 @@ struct StartFinishMap: View {
         .focusable()
         .focused(isFocused)
         .onKeyPress(keys: [.leftArrow, .rightArrow, .upArrow, .downArrow]) { press in
-            guard editor.line != nil else { return .ignored }
+            guard editor.mark(editor.selected) != nil else { return .ignored }
             let metres = press.modifiers.contains(.shift) ? 10.0 : 1.0
             switch press.key {
-            case .leftArrow: editor.nudge(east: -metres, north: 0)
-            case .rightArrow: editor.nudge(east: metres, north: 0)
-            case .upArrow: editor.nudge(east: 0, north: metres)
-            default: editor.nudge(east: 0, north: -metres)
+            case .leftArrow: editor.nudge(editor.selected, east: -metres, north: 0)
+            case .rightArrow: editor.nudge(editor.selected, east: metres, north: 0)
+            case .upArrow: editor.nudge(editor.selected, east: 0, north: metres)
+            default: editor.nudge(editor.selected, east: 0, north: -metres)
             }
             return .handled
         }
+        .onKeyPress(.space) {
+            guard !editor.gates.isEmpty else { return .ignored }
+            editor.selectNext(order)
+            return .handled
+        }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Map of the drive with its start/finish line")
+        .accessibilityLabel("Map of the drive with its start/finish line and sectors")
         .accessibilityIdentifier("startFinish.map")
     }
+
+    private var order: GateOrder { GateOrder(editor.gates, preview: preview) }
 
     // MARK: - Drawing
 
@@ -145,7 +166,15 @@ struct StartFinishMap: View {
             drive, with: .color(.secondary.opacity(preview.bestLap == nil ? 0.9 : 0.35)),
             style: StrokeStyle(lineWidth: 1.5, lineJoin: .round))
         context.stroke(best, with: .color(.secondary), style: StrokeStyle(lineWidth: 3, lineJoin: .round))
-        for time in preview.sectorTimes { drawTick(at: time, in: context, view: view) }
+        if editor.sectors.mode == .manual {
+            let order = order
+            for (index, gate) in editor.gates.enumerated() {
+                draw(
+                    gate, numbered: order.number(of: index), isSelected: editor.selected == .gate(index), context, view)
+            }
+        } else {
+            for time in preview.sectorTimes { drawTick(at: time, in: context, view: view) }
+        }
         if let here = trace.point(at: position) {
             let dot = Path(ellipseIn: CGRect(origin: view.place(here), size: .zero).insetBy(dx: -5, dy: -5))
             context.fill(dot, with: .color(.primary))
@@ -163,21 +192,43 @@ struct StartFinishMap: View {
         context.stroke(tick, with: .color(.primary), style: StrokeStyle(lineWidth: 1.5, lineCap: .round))
     }
 
-    /// The line at its true width, its two ends to turn it by, and an arrow the way the car goes.
-    private func draw(_ line: TrackMapEditing.Line, in context: GraphicsContext) {
+    /// A line at its true width, with its two ends to turn it by, filled where the arrow keys move it.
+    private func draw(
+        across line: TrackMapEditing.Line, in context: GraphicsContext, color: Color, width: Double, isSelected: Bool
+    ) {
         var reach = Path()
         reach.move(to: line.leftHandle)
         reach.addLine(to: line.rightHandle)
-        context.stroke(reach, with: .color(.accentColor), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
-        var width = Path()
-        width.move(to: line.left)
-        width.addLine(to: line.right)
-        context.stroke(width, with: .color(.accentColor), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+        context.stroke(reach, with: .color(color), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
+        var drawn = Path()
+        drawn.move(to: line.left)
+        drawn.addLine(to: line.right)
+        context.stroke(drawn, with: .color(color), style: StrokeStyle(lineWidth: width, lineCap: .round))
         for end in [line.leftHandle, line.rightHandle] {
             let knob = Path(ellipseIn: CGRect(origin: end, size: .zero).insetBy(dx: -4, dy: -4))
-            context.fill(knob, with: .color(Color(nsColor: .controlBackgroundColor)))
-            context.stroke(knob, with: .color(.accentColor), lineWidth: 1.5)
+            context.fill(knob, with: .color(isSelected ? color : Color(nsColor: .controlBackgroundColor)))
+            context.stroke(knob, with: .color(color), lineWidth: 1.5)
         }
+    }
+
+    private func draw(
+        _ gate: LapLineSpec, numbered number: Int, isSelected: Bool, _ context: GraphicsContext, _ view: Viewport
+    ) {
+        let line = view.drawn(gate)
+        draw(across: line, in: context, color: .primary, width: 3, isSelected: isSelected)
+        // Beyond the right-hand end, clear of the knob.
+        let (dx, dy) = (line.rightHandle.x - line.centre.x, line.rightHandle.y - line.centre.y)
+        let length = max(hypot(dx, dy), 1)
+        let place = CGPoint(x: line.rightHandle.x + dx / length * 12, y: line.rightHandle.y + dy / length * 12)
+        context.draw(Text("\(number)").font(.caption.weight(.semibold)).foregroundStyle(.primary), at: place)
+    }
+
+    /// The start/finish line, with an arrow the way the car goes.
+    private func draw(_ line: TrackMapEditing.Line, in context: GraphicsContext) {
+        // With no gates it is the only thing there is to move.
+        draw(
+            across: line, in: context, color: .accentColor, width: 4,
+            isSelected: !editor.gates.isEmpty && editor.selected == .line)
         // North is up, so a heading is an angle clockwise from straight up.
         let heading = line.headingDegrees * .pi / 180
         func along(_ length: Double, _ side: Double = 0) -> CGPoint {
@@ -193,9 +244,11 @@ struct StartFinishMap: View {
         arrow.addLine(to: along(12, 4))
         context.stroke(arrow, with: .color(.accentColor), style: StrokeStyle(lineWidth: 2, lineCap: .round))
     }
+}
 
-    // MARK: - For VoiceOver and the UI tests
+// MARK: - For VoiceOver and the UI tests
 
+extension StartFinishMap {
     @ViewBuilder private func lineElement(view: Viewport) -> some View {
         if let line = editor.line {
             let drawn = view.drawn(line)
@@ -222,8 +275,40 @@ struct StartFinishMap: View {
         }
     }
 
+    private func gateElements(view: Viewport) -> some View {
+        let order = order
+        return ForEach(Array(editor.gates.enumerated()), id: \.offset) { index, gate in
+            let drawn = view.drawn(gate)
+            Color.clear
+                .frame(width: 20, height: 20)
+                .position(drawn.centre)
+                .allowsHitTesting(false)
+                .accessibilityElement()
+                .accessibilityLabel(
+                    String(
+                        format: "Gate %d, %.6f, %.6f, heading %.0f degrees", order.number(of: index), gate.latitude,
+                        gate.longitude, drawn.headingDegrees)
+                )
+                .accessibilityAdjustableAction { direction in
+                    let metres = direction == .increment ? 1.0 : -1.0
+                    let heading = drawn.headingDegrees * .pi / 180
+                    editor.nudgeGate(index, east: sin(heading) * metres, north: cos(heading) * metres)
+                }
+                .accessibilityAction(named: "Turn Clockwise") {
+                    editor.turnGate(index, by: 5, from: drawn.headingDegrees)
+                }
+                .accessibilityAction(named: "Turn Anticlockwise") {
+                    editor.turnGate(index, by: -5, from: drawn.headingDegrees)
+                }
+                .accessibilityAddTraits(editor.selected == .gate(index) ? .isSelected : [])
+                .accessibilityAction(named: "Remove") { editor.removeGate(at: index) }
+                .accessibilityIdentifier("startFinish.gate.\(order.number(of: index))")
+        }
+    }
+
+    /// Where the sectors begin; a gate says that itself.
     private func sectorElements(view: Viewport) -> some View {
-        ForEach(Array(preview.sectorTimes.enumerated()), id: \.offset) { index, time in
+        ForEach(Array((editor.gates.isEmpty ? preview.sectorTimes : []).enumerated()), id: \.offset) { index, time in
             if let here = trace.point(at: time) {
                 Color.clear
                     .frame(width: 14, height: 14)
@@ -238,27 +323,40 @@ struct StartFinishMap: View {
 
     // MARK: - Pointer
 
+    /// What a press at `point` takes: the one the arrow keys move before the others, which may lie under it.
+    private func mark(
+        at point: CGPoint, view: Viewport
+    ) -> (mark: StartFinishEditor.Selection, handle: TrackMapEditing.Handle)? {
+        for mark in [editor.selected, .line] + editor.gates.indices.map(StartFinishEditor.Selection.gate) {
+            if let line = editor.mark(mark),
+                let handle = TrackMapEditing.handle(at: point, of: view.drawn(line), tolerance: Self.reach)
+            {
+                return (mark, handle)
+            }
+        }
+        return nil
+    }
+
     private func drag(view: Viewport) -> some SwiftUI.Gesture {
         DragGesture(minimumDistance: 0)
             .onChanged { value in
                 let isMoved = hypot(value.translation.width, value.translation.height) >= 3
                 switch gesture {
                 case nil:
-                    if let line = editor.line,
-                        let handle = TrackMapEditing.handle(
-                            at: value.startLocation, of: view.drawn(line), tolerance: Self.reach)
-                    {
-                        gesture = .line(handle, moved: false)
+                    if let (mark, handle) = mark(at: value.startLocation, view: view) {
+                        gesture = .mark(mark, handle, moved: false)
+                        editor.selected = mark
                     } else {
                         gesture = zoom > 1 ? .pan(from: view.camera) : .press
                     }
                     isFocused.wrappedValue = true
-                case .line(let handle, let moved):
-                    guard isMoved || moved, let line = editor.line else { return }
+                case .mark(let mark, let handle, let moved):
+                    guard isMoved || moved, let line = editor.mark(mark) else { return }
                     editor.drag(
+                        mark,
                         to: TrackMapEditing.dragged(
                             line, handle: handle, to: value.location, projection: trace.projection, in: view.bounds))
-                    gesture = .line(handle, moved: true)
+                    gesture = .mark(mark, handle, moved: true)
                 case .pan(let from): focus = from.panned(by: value.translation)
                 case .press: break
                 }
@@ -266,15 +364,20 @@ struct StartFinishMap: View {
             .onEnded { value in
                 defer { gesture = nil }
                 switch gesture {
-                case .line(let handle, let moved):
-                    if moved { editor.endDrag(name: handle == .body ? "Move Start/Finish" : "Turn Start/Finish") }
+                case .mark(let mark, let handle, let moved):
+                    guard moved else { return }
+                    let what = mark == .line ? "Start/Finish" : "Gate"
+                    editor.endDrag(name: "\(handle == .body ? "Move" : "Turn") \(what)")
                 case .pan, .press:
                     guard hypot(value.translation.width, value.translation.height) < 3,
                         let index = LineReach.index(
-                            near: value.location, on: trace.points.map(view.place), within: Self.reach),
-                        let line = trace.line(at: trace.times[index])
+                            near: value.location, on: trace.points.map(view.place), within: Self.reach)
                     else { return }
-                    editor.place(line)
+                    if editor.clickAddsGate {
+                        editor.addGate(at: trace.times[index], on: trace, preview: preview)
+                    } else if let line = trace.line(at: trace.times[index]) {
+                        editor.place(line)
+                    }
                 case nil: break
                 }
             }

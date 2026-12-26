@@ -7,7 +7,7 @@ import Testing
 
 /// What the bar at the foot of the Logbook's list says and when, and what the Edit menu keeps meanwhile (#934).
 extension CircuitRetimerTests {
-    private var logbookFolder: URL { files.directory.appending(path: "Logbook") }
+    var logbookFolder: URL { files.directory.appending(path: "Logbook") }
 
     /// `count` sessions of another circuit that are behind its line.
     private func elsewhere(_ count: Int, of entry: LogbookEntry) throws -> [LogbookEntry] {
@@ -143,7 +143,7 @@ extension CircuitRetimerTests {
         // As if it had been read while the step was undone.
         try logbook.save(landed)
         let step = try CircuitTimingStep(
-            name: "", backName: "", kept: KeptLine(move(all[0], to: first), in: tracks), due: [],
+            name: "", backName: "", kept: KeptCircuit(move(all[0], to: first), in: tracks), due: [],
             activity: CircuitTimingActivity(.line, title: "", total: 1))
         step.isTakenBack = true
         step.late.note(all[1], landed)
@@ -193,7 +193,7 @@ extension CircuitRetimerTests {
         try #require(undo.groupingLevel == 0, "the run loop closed the group")
         let retimer = retimer()
         #expect(
-            try await retimer.move(
+            try await retimer.make(
                 move(entry, to: line), timing: entry.id, by: .circuit(line, sectors: SectorSpec()),
                 name: "Change Start/Finish", undo: undo) == nil)
         try await turn()
@@ -309,7 +309,7 @@ extension CircuitRetimerTests {
             writer: LogbookFigureWriter(logbook: { logbook }, mappings: meanwhile, tracks: { tracks }),
             logbook: { logbook }, mappings: { LogbookMappings() }, tracks: { tracks })
         retimer = made
-        let problem = try await made.move(
+        let problem = try await made.make(
             move(entry, to: uncrossed), timing: entry.id, by: .circuit(uncrossed), name: "", undo: nil)
         #expect(problem == .noLaps && wasPending && made.pending.isEmpty)
         try tracks.setTiming(line: FileTimingTests.line(at: 60), id: LogbookFilter.circuitKey(of: entry))

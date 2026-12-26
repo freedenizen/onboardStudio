@@ -512,9 +512,9 @@ for, and only once it is moved do they leave that step for this one.
 - It is one step of Undo, registered before the others are read, which gathers what each was (`RetimedSessions`). Undo
   half-way drops the rest, and a reading that lands after it is put back. What the driver wrote since stays, and so
   does a line placed since.
-- The sessions and the definitions go back together or not at all (`CircuitRetimer.change`, `TrackLibrary.whole`): where
+- The sessions and the definitions go back together or not at all (`CircuitRetimer.write`, `TrackLibrary.whole`): where
   one cannot be written, what was is put back, and the bar says so with **Try Again**. The step keeps its place in the
-  Edit menu, so nothing hangs on the bar. Redo over a line placed since does nothing, and says so.
+  Edit menu, so nothing hangs on the bar. Redo of a line over one placed since does nothing, and says so.
 - The bar says what could not be written over everything else, then what is being read, then what came of what was read:
   only of a step with something to say, and of one that was over while another was read, when that one is.
 - Numbered turns with a goal or the plan on them are pinned as names to their bends in the same step, where the line would
@@ -530,6 +530,26 @@ for, and only once it is moved do they leave that step for this one.
   its file was read, from its day or from the driver, has no note either, and nothing on it says which build read it. It
   is not offered the line that came with the app, though that was never tried on it; **Start/Finish and Sectors…** on
   the session times it. One measured in a straight line is offered none.
+
+**The circuit's sectors**, in the same sheet, are the circuit's whatever times the session
+(`StartFinishEditor+Sectors.swift`). A line and sectors changed together are one `CircuitChange`, and one step.
+
+- Changed alone, no session's laps are timed again, that of the sheet no more than the others: each is only read to be
+  split (`CircuitRetimer.make` with no timing, `LogbookReferences.followSectors`). With the line, a session it times
+  gets both in one reading (`followBoth`), and the others there are split.
+- Gates are kept in the order they are placed and numbered as the best lap comes to them (`GateOrder`), with the time it
+  does (`TimingPreview.gateTimes`). One it does not cross divides nothing, as in `Sectors.manualBoundaries`. Gates begin
+  where the sectors before them did, and stay in the sheet while another division is tried.
+- **What Undo puts back** (`KeptCircuit`): the line, with the turns pinned for it, and the sectors are each put back only
+  where they are still as the step left them. A session's laps go back from memory whichever of the two was changed
+  since; if that leaves it split otherwise than its circuit is, it is read once more for its sectors, in the background
+  and with no step of its own. A session that was behind its circuit before the step is behind it again, and offered.
+- **What Redo makes again** (`CircuitTimingStep.partsToMakeAgain`): each part that the step itself took back, where the
+  circuit still has what was there before the step. Laps by a line that is the circuit's no more are never put forward.
+  Where the line is not made again, the step's sessions keep the laps they have and are only read for their sectors.
+  Where the sectors are not, the sessions the line times go forward from memory and are then read once for the sectors
+  the circuit has. The bar says which part was not redone; with neither, nothing is, and it says that. The limit:
+  a part is known by what it is, so one changed since and then set to the very same again counts as unchanged.
 
 **Another configuration** (#983) means another line only for a session its circuit's line times:
 `LogbookReferences.file(_:underConfiguration:)` files it and times it by that configuration's own line. With

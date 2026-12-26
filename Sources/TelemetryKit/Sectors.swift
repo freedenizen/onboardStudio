@@ -238,11 +238,22 @@ public enum Sectors {
     static func manualBoundaries(
         lines: [FinishLine], lap: Lap, session: TelemetrySession, length: Double
     ) -> [Double] {
+        gateDistances(of: lines, lap: lap, session: session).compactMap(\.self)
+    }
+
+    /// How far into the reference lap each of `lines` is crossed; `nil` for one that lap never crosses, which divides
+    /// nothing.
+    public static func gateDistances(of lines: [FinishLine], session: TelemetrySession) -> [Double?] {
+        guard let lap = referenceLap(in: session) else { return lines.map { _ in nil } }
+        return gateDistances(of: lines, lap: lap, session: session)
+    }
+
+    private static func gateDistances(of lines: [FinishLine], lap: Lap, session: TelemetrySession) -> [Double?] {
         guard let latitude = session[.latitude], let longitude = session[.longitude],
             let distance = session[.distance], let end = lap.end,
             let startDistance = distance.value(at: lap.start)
-        else { return [] }
-        return lines.compactMap { line in
+        else { return lines.map { _ in nil } }
+        return lines.map { line in
             let crossing = LapDetector.crossings(latitude: latitude, longitude: longitude, line: line)
                 .first { $0.time > lap.start && $0.time < end }
             guard let crossing, let at = distance.value(at: crossing.time) else { return nil }

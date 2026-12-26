@@ -31,11 +31,14 @@ extension TrackLibrary {
 
     /// Puts the line and the sectors of the definition filed under `id` back to those of `earlier`, the
     /// definition as it was before they were set: the undo of `setTiming`. Whatever else has been kept for
-    /// the circuit since stays; with no `earlier`, a definition that was only its line and sectors goes.
-    public func restoreTiming(of earlier: TrackDefinition?, id: String) throws {
+    /// the circuit since stays; with no `earlier`, a definition that was only its line and sectors goes. Either of
+    /// the two can be left as it is, where that one was not set, or was set again since.
+    public func restoreTiming(
+        of earlier: TrackDefinition?, id: String, line: Bool = true, sectors: Bool = true
+    ) throws {
         guard var definition = definition(id: id) ?? earlier else { return }
-        definition.startFinish = earlier?.startFinish
-        definition.sectors = earlier?.sectors ?? SectorSpec()
+        if line { definition.startFinish = earlier?.startFinish }
+        if sectors { definition.sectors = earlier?.sectors ?? SectorSpec() }
         try putBack(definition, id: id, existed: earlier != nil)
     }
 

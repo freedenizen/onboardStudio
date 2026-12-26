@@ -80,6 +80,22 @@ struct TrackLibraryTimingTests {
         #expect(now.turnNames == since.turnNames && now.edges == Self.edges && now.plan == Self.plan)
     }
 
+    /// Undo of one of the two leaves the other as it was set since.
+    @Test func eitherGoesBackWithoutTheOther() throws {
+        let folders = try Folders()
+        let library = folders.library
+        try library.setTiming(line: Self.moved, id: "Q1") { Self.fresh }
+        let withLine = try #require(library.definition(id: "Q1"))
+        try library.setTiming(sectors: Self.gates, id: "Q1")
+        try library.restoreTiming(of: nil, id: "Q1", sectors: false)
+        #expect(library.definition(id: "Q1")?.startFinish == nil)
+        #expect(library.definition(id: "Q1")?.sectors == Self.gates)
+        try library.setTiming(line: Self.shipped.startFinish, id: "Q1")
+        try library.restoreTiming(of: withLine, id: "Q1", line: false)
+        #expect(library.definition(id: "Q1")?.startFinish == Self.shipped.startFinish)
+        #expect(library.definition(id: "Q1")?.sectors == SectorSpec())
+    }
+
     @Test func aCircuitNothingWasKeptForIsMadeAndGoesAgain() throws {
         let folders = try Folders()
         let library = folders.library
@@ -207,5 +223,18 @@ struct TrackLibraryTimingTests {
         #expect(library.definition(id: club) == nil)
         try library.whole(["Q1"]) { try library.setTiming(line: Self.moved, id: "Q1") }
         #expect(library.definition(id: "Q1")?.startFinish == Self.moved)
+    }
+
+    /// What a new file at the circuit is told it was given.
+    @Test func aDefinitionSaysWhatOfItIsUsed() {
+        var definition = TrackDefinition(circuitID: "Q1", name: "Test", latitude: 50, longitude: 6)
+        definition.sectors = SectorSpec(mode: .equalDistance, count: 4)
+        #expect(definition.setupWords == "sectors")
+        definition.turnNames = [TurnName(label: "1", latitude: 50, longitude: 6)]
+        #expect(definition.setupWords == "sectors and turn names")
+        definition.sectors = SectorSpec()
+        #expect(definition.setupWords == "turn names")
+        definition.startFinish = LapLineSpec(latitude: 50, longitude: 6)
+        #expect(definition.setupWords == "start/finish and sectors")
     }
 }

@@ -93,6 +93,11 @@ extension LogbookEditName {
         }
     }
 
+    /// What such a change is called once it was taken back from the bar, and Edit ▸ Undo makes it again.
+    public static func puttingBack(line: Bool, sectors: Bool) -> String {
+        changingTiming(line: line, sectors: sectors).replacing("Change ", with: "Put Back ", maxReplacements: 1)
+    }
+
     /// What an edit of a session's timing alone is called: for the line or the sectors where one was placed
     /// or moved, and for the timing where the driver chose the file's laps or the circuit's line instead.
     static func timing(_ old: SessionTiming?, _ new: SessionTiming?) -> String {

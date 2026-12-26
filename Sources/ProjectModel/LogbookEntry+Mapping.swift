@@ -151,7 +151,7 @@ extension LogbookEntry {
     /// another way (#934), it forgets the lap it was last coached on.
     public func takingLaps(from read: LogbookEntry) -> LogbookEntry {
         var entry = takingFigures(from: read)
-        if !isTimed(as: LapsRead(read)) { entry.forgetCoachedLaps() }
+        if !hasSameLaps(as: LapsRead(read)) { entry.forgetCoachedLaps() }
         let now = Dictionary(laps.map { ($0.number, $0) }, uniquingKeysWith: { first, _ in first })
         entry.laps = read.laps.map { lap in
             var lap = lap
