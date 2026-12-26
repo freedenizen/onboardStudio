@@ -219,7 +219,8 @@ enum CoachingSourceKind: Hashable {
     var settings: CoachingSettings? { entry.coaching }
 
     func setSettings(_ settings: CoachingSettings, undoName: String) {
-        var changed = entry
+        // On the entry as it is: this one may be from before its laps were timed another way (#934).
+        var changed = LogbookModel.shared.entry(id: entry.id) ?? entry
         changed.coaching = settings
         entry = changed
         LogbookModel.shared.save(changed)
@@ -261,7 +262,7 @@ enum CoachingSourceKind: Hashable {
             mapping = logbook.mappings.inForce(for: entry)
             // A clip given to the session by hand and not lined up yet is, from now (#751).
             ClipLineUps.shared.lineUpIfNeeded(entry, session: session)
-        } else if read.problem == .notTimed {
+        } else if read.problem != nil, read.problem != .fileNotRead {
             loaded = nil
         }
     }

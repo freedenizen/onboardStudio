@@ -284,6 +284,7 @@ struct LogbookDetail: View {
                         GripGridRow(use: use, limit: gripLimit, farBelow: entry.gripFarBelow(gripLimit))
                     }
                     SessionMappingRow(entry: entry)
+                    SessionTimingRow(entry: entry)
                 }
                 .font(.callout)
                 if entry.isRuns, !entry.laps.isEmpty {

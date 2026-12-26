@@ -49,6 +49,23 @@ extension LogbookModel {
 
     // MARK: - The edits
 
+    /// Writes an edited entry — its car and driver (#453), its conditions and notes (#348) — and
+    /// shows it; with the Logbook window's undo manager, as a step of its Undo (#454).
+    ///
+    /// What was read from its file stays as the Logbook has it now, whenever the window took hold of
+    /// `edited`. Another configuration may have the session timed by another line (`changeConfiguration`).
+    func save(_ edited: LogbookEntry, undo: UndoManager? = nil) {
+        let latest = entry(id: edited.id)
+        if let latest, latest.configuration != edited.configuration, latest.mayBeTimedByItsCircuit {
+            return changeConfiguration(of: latest.id, to: edited.configuration, undo: undo)
+        }
+        let entry = latest.map(edited.keepingReading(of:)) ?? edited
+        edit(latest.map { LogbookEditName.of($0, entry) } ?? "Change Session", undo: undo) { logbook in
+            try logbook.save(entry)
+            try logbook.addToGarage(entry.car)
+        }
+    }
+
     /// Writes an edited day — its car, driver, conditions, notes, clips — and shows it. A change
     /// of car or driver goes to the sessions that took them from the day (#453). One step of Undo
     /// in the Logbook window, named for the field (#454). With `noteSetup`, the day's setup goes

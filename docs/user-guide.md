@@ -1314,8 +1314,59 @@ a circuit of its own under **Circuits** — *Sonoma Raceway — Club Course* —
 personal best, Trends, goals and plan, and its own start/finish, sectors and turn names. Once a
 configuration's turns are named, a file added at that circuit is filed under the configuration whose
 turns it drives; one that matches none goes on the usual layout, for you to move. A file with no
-laps of its own is timed by that configuration's start/finish line. Sessions added before
-configurations existed are on the usual layout, as they were.
+laps of its own is timed by that configuration's start/finish line, and so is a session you move to
+another configuration, if its circuit's line is what times it: its laps are read again, in the same
+step of Undo. Where that configuration has no line, or the car did not come round to it, the session
+keeps the laps it has. Sessions added before configurations existed are on the usual layout, as they
+were.
+
+<!-- help-topic -->
+### Start/finish and sectors
+
+**Laps timed by**, in a session's detail, says what its lap times come from: the file's laps, the
+circuit's line, or a line of its own. **Start/Finish and Sectors…** under it changes that. It is also
+in the **Session** menu and in the menu a right-click on the session opens. (A course timed in runs
+has a start and a finish of its own, and has neither.)
+
+The sheet draws the whole drive from above, the best lap over it, and a tick where each of that lap's
+sectors begins. **Laps timed by** offers what there is:
+
+- **The File's Laps**: the ones your logger counted. A file that counted none but recorded a start
+  gate has that gate's.
+- **The Circuit's Line**: the start/finish kept for the circuit, or for the session's
+  configuration.
+- **A Line of Its Own**: one you place for this session alone. The circuit's line stays where it is,
+  and so do the other sessions there.
+
+There are four ways to place a line, and each makes it the session's own:
+
+1. **Click the track** on the map.
+2. Move the dot along the best lap with the slider and choose **Place Start/Finish Here**. The time
+   and the speed at the dot are beside the slider.
+3. **Suggest from the Data** finds the place where the laps come out most alike.
+4. Type it, under **Position**: the latitude and longitude, the heading the car crosses it on, its
+   half width, how far off that heading a crossing still counts, and how many crossings to ignore
+   before the first lap, such as a warm-up lap's.
+
+Drag the line to move it, or either end to turn it. With the map focused the arrow keys move it a
+metre, or ten with Shift. **+** and **−** on the map, or a pinch, show it closer. The arrow on the line
+is the way the car goes.
+
+As the line moves, the foot of the sheet says what would become of the session: *17 → 18 laps, best
+1:59.00 → 1:58.40*. **Done** reads the file again with it. The lap table, the best, optimal and rolling
+laps, the sectors and the corners are then all of the new laps, and so are the Coaching, Analysis and
+Replay windows. A line that gives no whole lap cannot be kept. **Edit ▸ Undo** takes back each change
+while the sheet is open, and the whole of it once you have pressed Done.
+
+The laps you left out stay left out where the new laps cover the same moment, and the Coaching window
+starts again from the session's best lap, because lap 7 is now another lap. A video made from the
+session keeps the laps it has: its own start/finish is in its data file's inspector
+([Data](#data)).
+
+The sectors are the circuit's, for every session there, and are split the way the circuit has them now
+whenever a session's laps are timed. A session from an earlier version says what timed it as soon as the
+app has found that out from its file; where nothing the app keeps gives those laps any more, it says it
+does not know, and the laps stay as they are.
 
 <!-- help-topic -->
 ### Best lap, optimal lap and fastest rolling lap

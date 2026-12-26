@@ -111,6 +111,7 @@ the M14 audit. ✅ done, ◐ partial, ❌ not implemented.
 | GoPro GPMF embedded GPS | ✅ | Own MP4/GPMF reader (AVFoundation hides the track) |
 | Sony / DJI / Garmin camera metadata | ◐ | DJI SRT and Garmin FIT sidecars, Sony XML clock; Sony `rtmd` embedded GPS not read |
 | How good the GPS data is | ➕ | The import report rates a file's positions Good, Fair or Poor — rate, dropouts, jumps, the logger's accuracy, HDOP and satellites, a missed start/finish line — and says how close its distances are; the Logbook rates every session in a GPS column; Coaching rounds its distances to what the GPS supports; thresholds in Settings; a **GPS rate** channel (#555). RaceRender shows none of it |
+| Start/finish line per session | ➕ | Set in the Logbook for one session, on a map of the drive, with the laps it would give said before it is kept: its file's laps, its circuit's line or one of its own (#934). A video has its own as well |
 
 ## Performance (M14 measurements, M2 MacBook-class Apple silicon, HERO13 4K source)
 

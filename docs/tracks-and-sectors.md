@@ -478,6 +478,24 @@ under CC0, so the app can ship it and anyone can reuse it. Only what you can ded
 A contributed definition of a layout LapViz also covers replaces LapViz's file, and the importer
 does not write that layout again while it is there.
 
+### A session's line, set in the Logbook (#934)
+
+**Start/Finish and Sectors…** (`StartFinishSheet`) says what times one session: its file, its circuit's line or
+a line of its own (`SessionTiming`, `docs/logbook.md`). What is edited is `StartFinishEditor` (ProjectModel), a
+model with the sheet's own Undo; the map (`StartFinishMap`) draws and drags the line with the video editor's
+`TrackMapEditing`. The laps said while the line moves are worked out from the file already read
+(`TimingPreview`): crossings by `LapDetector`, short laps demoted, the laps left out not counted, which is what
+reading the file with that line does, and a test holds the two to each other. Done reads the file again
+(`LogbookReferences.retime`), as nothing else says what every figure of the new laps is.
+
+Placing or moving a line there never writes the track library: the circuit's line is moved for all its sessions
+or not at all. A line that gives no whole lap where the session had some is refused, in the sheet and by
+`retime`.
+
+**Another configuration** (#983) means another line only for a session its circuit's line times:
+`LogbookReferences.file(_:underConfiguration:)` files it and times it by that configuration's own line. With
+none there, or one the car does not come round to, the session keeps its laps and the line they were timed by.
+
 ### A circuit's configurations (#549)
 
 Most circuits run more than one layout. They share some corners and not others, number their turns
