@@ -71,6 +71,7 @@ import UniformTypeIdentifiers
     var retiming: Set<UUID> = []
     var timingSearch: [UUID: TimingSearch] = [:]
     let configurations = ConfigurationChoices()
+    @ObservationIgnored lazy var circuitRetimer = makeCircuitRetimer()
     /// Circuits' edges are being measured, one after another (#918), and what this run has tried.
     @ObservationIgnored var isMeasuringEdges = false
     @ObservationIgnored var edgesAttempted: Set<String> = []

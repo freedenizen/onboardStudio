@@ -488,12 +488,29 @@ model with the sheet's own Undo; the map (`StartFinishMap`) draws and drags the 
 reading the file with that line does, and a test holds the two to each other. Done reads the file again
 (`LogbookReferences.retime`), as nothing else says what every figure of the new laps is.
 
-Placing or moving a line there never writes the track library: the circuit's line is moved for all its sessions
-or not at all. A line that gives no whole lap where the session had some is refused, in the sheet and by
-`retime`.
+The choice says whose line is on the map. With the circuit's chosen, a line placed or moved is the circuit's
+(`StartFinishEditor.circuitMove`), and Done moves it for all its sessions; else the track library is not written.
+Whose a first line is, placed while the file's laps or nothing time the session, is said in one place
+(`FirstLine.standard`): the circuit's where none is kept for it, or for the session's configuration of it, else the
+session's. A line that gives no whole lap where the session had some is refused, in the sheet and by `retime`.
 
 **Opening the sheet changes nothing.** It opens on the line that timed the session, also where the circuit's, or
 its configuration's, is another by now (`StartFinishEditor.otherLine`): taking that one is a choice.
+
+**Moving the circuit's line** is `CircuitRetimer` (MediaKit): the session of the sheet is timed first, and if that
+fails nothing is changed; then the line is written (`TrackLibrary.setTiming`), and the other sessions are read one at a
+time in the background.
+
+- Which sessions: those timed by the circuit's line whose line is another after the move (`CircuitRetiming`). That is asked
+  of each session, as a configuration with no line of its own goes by the usual layout's. One of an earlier build is
+  noted before the line goes, or its laps would not be found again.
+- How many first crossings are left out is each session's own. The library keeps the count it had.
+- It is one step of Undo, registered before the others are read, which gathers what each was (`RetimedSessions`). Undo
+  half-way drops the rest, and a reading that lands after it is put back. What the driver wrote since stays.
+- Numbered turns with a goal or the plan on them are pinned as names to their bends in the same step, where the line would
+  have some of them counted another way (`TurnPins`).
+- A session timed by the line as it was, or split into other sectors than the circuit has now, is told by its note
+  (`TimingsBehind`) and offered to be read again, never unasked. Reading the sectors again leaves the laps alone.
 
 **Another configuration** (#983) means another line only for a session its circuit's line times:
 `LogbookReferences.file(_:underConfiguration:)` files it and times it by that configuration's own line. With

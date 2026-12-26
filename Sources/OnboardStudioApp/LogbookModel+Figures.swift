@@ -77,6 +77,8 @@ extension LogbookModel {
     func trackDefinitionsChanged() {
         guard hasLoaded else { return dropReadings() }
         reloadPlans()
+        // What could not be brought up to a circuit's line as it was may be by the one there is now (#934).
+        circuitRetimer.definitionsChanged()
         // A line put back may find the laps whose figures were left behind (#931).
         readForMappings()
         readFiguresAgain()

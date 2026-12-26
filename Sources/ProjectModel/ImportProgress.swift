@@ -44,6 +44,7 @@ public struct ImportProgress: Sendable, Equatable {
     /// Where the logbook shows more.
     public enum Destination: Sendable, Equatable {
         case trends(circuit: String, title: String)
+        case sessions(circuit: String, title: String)
         case season
     }
 

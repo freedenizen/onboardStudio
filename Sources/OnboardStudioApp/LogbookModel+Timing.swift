@@ -6,23 +6,6 @@ import TelemetryKit
 // MARK: - What times a session's laps (#934)
 
 extension LogbookModel {
-    /// Why a session was not timed another way.
-    enum TimingProblem {
-        case fileNotRead
-        case noLaps
-        case overtaken
-        case notSaved
-
-        var words: String {
-            switch self {
-            case .fileNotRead: LapsUnavailable.fileNotRead.words
-            case .noLaps: "That gives the session no whole laps, so its laps are as they were."
-            case .overtaken: "The session was changed while its file was read, so its laps are as they were. Try again."
-            case .notSaved: "The Logbook could not be written, so the session's laps are as they were."
-            }
-        }
-    }
-
     /// What **Start/Finish and Sectors…** needs of a session; `nil` when its file cannot be read.
     func timingBasis(of id: UUID) async -> SessionTimingBasis? {
         guard let entry = entry(id: id) else { return nil }

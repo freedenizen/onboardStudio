@@ -7,8 +7,10 @@ to another configuration kept the laps of the line it had left.*
 2. **Start/Finish and Sectors…** under it, in the **Session** menu or in the session's right-click menu opens the sheet:
    the whole drive from above, the best lap over it, and where its sectors begin.
 3. Click the track where the line should be; or move the dot with the slider and choose **Place Start/Finish Here**; or
-   choose **Suggest from the Data**. The line is now this session's own. The circuit's, and the other sessions there,
-   stay as they are.
+   choose **Suggest from the Data**. With the file's laps chosen, or nothing, a line you place is the circuit's if the
+   circuit has none yet ([J95](J95-move-a-circuits-line.md)). If it has one, the line is this session's own, and the
+   circuit's and the other sessions there stay as they are. The sheet says which it will be, and the choice
+   above which it became.
 4. Drag the line to move it and an end to turn it, or use the arrow keys. The foot of the sheet says which laps the
    session has, and then what it would have: *This session: 17 → 18 laps, best 1:59.00 → 1:58.40.* Where the car does
    not come round to the line it says so, and **Done** cannot be pressed.

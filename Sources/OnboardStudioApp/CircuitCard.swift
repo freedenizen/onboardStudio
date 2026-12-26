@@ -21,6 +21,8 @@ struct CircuitCard: View {
     var trackEdges: (() -> Void)?
     /// What the circuit's turns are (#819): how many, how many named, whether set by hand.
     var turns: String?
+    /// Its start/finish and sectors (#934); `nil` where none are kept.
+    var timing: CircuitTimingRow?
     /// What there is of the circuit's aerial photo (#918); `nil` where no photo can be had.
     var aerial: CircuitAerialRow?
     /// Where the circuit's edges come from and how many stretches are to be checked (#918).
@@ -72,6 +74,7 @@ struct CircuitCard: View {
                     .accessibilityLabel(turns)
                     .accessibilityIdentifier("circuit.card.turns")
             }
+            timing
             aerial
             if let edges {
                 Label(edges, systemImage: "road.lanes")

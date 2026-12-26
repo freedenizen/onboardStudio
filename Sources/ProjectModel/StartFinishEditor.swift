@@ -5,9 +5,10 @@ import TelemetryKit
 /// What **Start/Finish and Sectors…** edits (#934): what times one session's laps — the laps its file has,
 /// its circuit's line, or a line of its own — and where that last one is.
 ///
-/// Placing or moving a line makes it the session's own: the circuit's stays where it is, and with it every
-/// other session there. Each change is a step of the sheet's Undo. Cancel and Done take those steps away
-/// again, and Done is one step of the Logbook's.
+/// The choice says whose line is on the map, and so whose is placed or moved: with the circuit's chosen it is the
+/// circuit's (`circuitMove`), which its other sessions are timed by too, and with a line of its own this session's
+/// alone. Each change is a step of the sheet's Undo. Cancel and Done take those steps away again, and Done is one
+/// step of the Logbook's.
 @MainActor @Observable
 public final class StartFinishEditor {
     public typealias Choice = SessionTiming.Source
@@ -20,6 +21,25 @@ public final class StartFinishEditor {
         var own: LapLineSpec?
         /// The circuit's line is the one kept now, and not the one that timed the session, where that is another.
         var takesLineNow: Bool
+        /// The circuit's line where it was placed or moved to here.
+        var moved: LapLineSpec?
+        /// How many first crossings of the circuit's line this session leaves out: its own, whoever's the line.
+        var crossings: Int
+
+        mutating func move(to line: LapLineSpec) {
+            (moved, crossings) = (line, line.ignoreFirstCrossings)
+        }
+    }
+
+    /// Whose a first line is, placed while the file's laps or nothing time the session.
+    public enum FirstLine: Sendable, CaseIterable {
+        case session
+        case circuit
+        /// The circuit's where none is kept for it, or for the session's configuration of it, else the session's.
+        case circuitWithoutOne
+
+        /// What a click on the map does then. The one place that says so.
+        public static let standard = FirstLine.circuitWithoutOne
     }
 
     /// Why the circuit's line is not the one that timed the session.
@@ -39,10 +59,15 @@ public final class StartFinishEditor {
         }
     }
 
-    /// The circuit's line as it is now, or as it was when it timed the session, if none is kept any more.
+    /// The circuit's line as it is now; `nil` where none is kept.
     private let lineNow: LapLineSpec?
     /// Whose it is, of the circuit's configurations.
     private let circuitConfiguration: String?
+    /// The configuration the session is filed under, which gets the circuit's line that is moved here.
+    private let configuration: String?
+    /// The app knows the circuit, so a line can be kept for it.
+    public let knowsCircuit: Bool
+    private let firstLine: FirstLine
     /// The file has laps, or a start gate that gives some.
     public let hasFileLaps: Bool
     /// The circuit's sectors as they are now, which a session timed again takes.
@@ -53,6 +78,8 @@ public final class StartFinishEditor {
     private var state: State {
         didSet { changes += 1 }
     }
+    /// How the sheet opened.
+    private let opened: State
 
     /// Counts what is done to it, Undo's steps and those of a drag too.
     @ObservationIgnored public private(set) var changes = 0
@@ -63,24 +90,33 @@ public final class StartFinishEditor {
     /// The sheet's undo manager, set by the sheet when it appears.
     @ObservationIgnored public weak var undoManager: UndoManager?
 
+    /// `choosing` is what is chosen already, for a sheet opened to see to the circuit's line: nothing has changed
+    /// by it until something else has.
     public init(
         timing: SessionTiming?, hasFileLaps: Bool, circuit: (line: LapLineSpec, configuration: String?)?,
-        sectors: SectorSpec = SectorSpec()
+        sectors: SectorSpec = SectorSpec(), configuration: String? = nil, knowsCircuit: Bool = false,
+        choosing: Choice? = nil, firstLine: FirstLine = .standard
     ) {
         self.timing = timing
         self.hasFileLaps = hasFileLaps
         self.sectors = sectors
+        self.configuration = configuration
+        self.knowsCircuit = knowsCircuit
+        self.firstLine = firstLine
         let noted = timing?.source == .circuit ? timing : nil
-        lineNow = circuit?.line ?? noted?.line
-        circuitConfiguration = circuit == nil ? noted?.configuration : circuit?.configuration
-        if let circuit, let line = noted?.line, line != circuit.line {
+        lineNow = circuit?.line
+        circuitConfiguration = circuit?.configuration
+        if let circuit, let line = noted?.line, !line.isSameLine(as: circuit.line) {
             otherLine = noted?.configuration == circuit.configuration ? .moved : .ofConfiguration(circuit.configuration)
         } else {
             otherLine = nil
         }
         // As the session is timed, whatever its circuit has now; nothing chosen for one that nothing times.
-        state = State(
-            choice: timing?.source, own: timing?.source == .own ? timing?.line : nil, takesLineNow: noted == nil)
+        let opened = State(
+            choice: choosing ?? timing?.source, own: timing?.source == .own ? timing?.line : nil,
+            takesLineNow: noted == nil, crossings: (noted?.line ?? circuit?.line)?.ignoreFirstCrossings ?? 0)
+        self.opened = opened
+        state = opened
     }
 
     // MARK: - Reading
@@ -91,12 +127,39 @@ public final class StartFinishEditor {
     /// timing the session by it is for the driver to choose.
     public let otherLine: OtherLine?
 
-    /// The circuit's line that choosing the circuit's has: the one that timed the session until the driver says
-    /// to take the one there is now.
-    public var circuitLine: LapLineSpec? { state.takesLineNow ? lineNow : timing?.line ?? lineNow }
+    /// The circuit's line that choosing the circuit's has: where it was moved to here, else the one that timed the
+    /// session until the driver says to take the one there is now.
+    public var circuitLine: LapLineSpec? {
+        (state.moved ?? (state.takesLineNow ? lineNow : timing?.line ?? lineNow))?.leavingOut(state.crossings)
+    }
 
     /// Whether the circuit's line is taken as it is now.
     public var takesLineNow: Bool { state.takesLineNow }
+
+    /// Whether taking the line there is now is to be offered: not once the circuit's is moved here, as there is
+    /// then only the one.
+    public var offersLineNow: Bool { otherLine != nil && state.choice == .circuit && state.moved == nil }
+
+    /// Where Done puts the circuit's line, for every session there that is timed by it; `nil` when it leaves it
+    /// where it is.
+    public var circuitMove: LapLineSpec? {
+        guard state.choice == .circuit, state.moved != nil, let line = circuitLine else { return nil }
+        return lineNow.map(line.isSameLine) == true ? nil : line
+    }
+
+    /// Whose of the circuit's configurations `circuitMove` is kept for; `nil` for the usual layout.
+    public var movedConfiguration: String? { configuration }
+
+    /// Whether moving the line gives the session's configuration one of its own, the usual layout's staying.
+    public var givesConfigurationItsLine: Bool {
+        circuitMove != nil && configuration != nil && lineNow != nil && circuitConfiguration == nil
+    }
+
+    /// Whether the circuit can be given the session's own line: **Use This Line for the Circuit**.
+    public var canUseOwnForCircuit: Bool {
+        guard state.choice == .own, knowsCircuit, let own = state.own else { return false }
+        return lineNow.map(own.isSameLine) != true
+    }
 
     /// The line that times the laps as the sheet stands; `nil` for the file's laps, and before one is placed.
     public var line: LapLineSpec? {
@@ -107,11 +170,12 @@ public final class StartFinishEditor {
         }
     }
 
-    /// Whether `choice` can be made: a line of its own always can, being placed on the map.
+    /// Whether `choice` can be made: a line of its own always can, being placed on the map, and so can the
+    /// circuit's where the app knows the circuit.
     public func canChoose(_ choice: Choice) -> Bool {
         switch choice {
         case .file: hasFileLaps
-        case .circuit: circuitLine != nil
+        case .circuit: knowsCircuit || circuitLine != nil
         case .own: true
         }
     }
@@ -119,36 +183,52 @@ public final class StartFinishEditor {
     /// What is to time the session, split as its circuit's sectors are now; `nil` while there is no line. One
     /// left as it was says what it said, its sectors too: they are not read again unasked.
     public var result: SessionTiming? {
-        // The line that timed it: nothing of it is the circuit's of now.
-        if state.choice == .circuit, !state.takesLineNow { return timing }
         let made: SessionTiming
         switch (state.choice, line) {
         case (.file, _): made = .file(sectors: sectors)
-        case (.circuit, let line?): made = .circuit(line, configuration: circuitConfiguration, sectors: sectors)
+        case (.circuit, let line?): made = .circuit(line, configuration: whose, sectors: sectors)
         case (.own, let line?): made = .own(line, sectors: sectors)
         default: return nil
         }
         return made.timesAs(timing) ? timing : made
     }
 
+    /// Whose of the circuit's configurations the line it has is.
+    private var whose: String? {
+        if circuitMove != nil { return configuration }
+        // The line that timed it, which may be another's than the circuit has now.
+        return state.moved == nil && !state.takesLineNow ? timing?.configuration : circuitConfiguration
+    }
+
     /// Whether Done has anything to do.
-    public var hasChanged: Bool { state.choice != nil && result != timing }
+    public var hasChanged: Bool { state.choice != nil && state != opened && (result != timing || circuitMove != nil) }
 
     /// What Done is called in Edit ▸ Undo.
     public var editName: String {
-        state.choice == .own ? LogbookEditName.changingTiming(line: true, sectors: false) : "Change Lap Timing"
+        state.choice == .own || circuitMove != nil
+            ? LogbookEditName.changingTiming(line: true, sectors: false) : "Change Lap Timing"
     }
 
     // MARK: - Changing it, each undoable
 
-    /// Has `choice` time the session. A line of its own begins where the line in force is, else where
-    /// `proposed` says.
+    /// Has `choice` time the session. A line of its own begins where the line in force is, and one for a circuit
+    /// that has none where the session's own is; else where `proposed` says.
     public func choose(_ choice: Choice, proposed: LapLineSpec? = nil) {
         guard canChoose(choice), choice != state.choice else { return }
         var next = state
         next.choice = choice
         if choice == .own, next.own == nil { next.own = line ?? proposed }
+        if choice == .circuit, circuitLine == nil, let first = state.own ?? proposed { next.move(to: first) }
         change("Change Lap Timing", to: next)
+    }
+
+    /// **Use This Line for the Circuit**: the circuit's line goes where the session's own is, and times it.
+    public func useOwnForCircuit() {
+        guard canUseOwnForCircuit, let own = state.own else { return }
+        var next = state
+        next.choice = .circuit
+        next.move(to: own)
+        change("Use This Line for the Circuit", to: next)
     }
 
     /// Takes the circuit's line as it is now, or again as it was when it timed the session.
@@ -163,16 +243,60 @@ public final class StartFinishEditor {
     /// the track, or **Suggest from the Data**.
     public func place(_ line: LapLineSpec, name: String = "Place Start/Finish") {
         var placed = line
-        if let now = self.line {
+        if let now = self.line ?? (choiceOfFirstLine == .circuit ? circuitLine : nil) {
             placed.halfWidthMeters = now.halfWidthMeters
             placed.headingToleranceDegrees = now.headingToleranceDegrees
             placed.ignoreFirstCrossings = now.ignoreFirstCrossings
         }
-        change(name, to: own(placed))
+        change(name, to: having(placed))
     }
 
-    private func own(_ line: LapLineSpec) -> State {
-        State(choice: .own, own: line, takesLineNow: state.takesLineNow)
+    /// The line on the map at `line`: the circuit's or the session's own, whichever is chosen. While neither is,
+    /// it is a first line (`FirstLine`).
+    private func having(_ line: LapLineSpec) -> State {
+        var next = state
+        next.choice = choiceOfNextChange
+        guard next.choice == .circuit else {
+            next.own = line
+            return next
+        }
+        // Another count alone leaves the circuit's line where it is.
+        if circuitLine.map(line.isSameLine) == true {
+            next.crossings = line.ignoreFirstCrossings
+        } else {
+            next.move(to: line)
+        }
+        return next
+    }
+
+    /// Whose line the next change on the map is of: the one chosen, or a first line's.
+    public var choiceOfNextChange: Choice { state.choice.flatMap { $0 == .file ? nil : $0 } ?? choiceOfFirstLine }
+
+    /// Whether a line is kept for the session's configuration itself: not the usual layout's, which it goes by.
+    private var hasLineKept: Bool { lineNow != nil && circuitConfiguration == configuration }
+
+    /// Whose a line placed now is, while there is none on the map to say it.
+    public var wordsBeforePlacing: String? {
+        guard line == nil else { return nil }
+        guard knowsCircuit else {
+            return "The app does not know this circuit, so a line placed here is this session's alone."
+        }
+        guard choiceOfNextChange == .circuit else {
+            return "A line placed here is this session's alone. The circuit's stays where it is."
+        }
+        let name = configuration ?? "The circuit"
+        guard !hasLineKept else { return "A line placed here is \(configuration ?? "the circuit")'s." }
+        return lineNow == nil
+            ? "\(name) has no line yet. The first one placed is \(configuration ?? "the circuit")'s."
+            : "\(name) has no line of its own yet and goes by the usual layout's. One placed here is \(name)'s."
+    }
+
+    private var choiceOfFirstLine: Choice {
+        switch firstLine {
+        case .session: .own
+        case .circuit: knowsCircuit ? .circuit : .own
+        case .circuitWithoutOne: knowsCircuit && !hasLineKept ? .circuit : .own
+        }
     }
 
     /// Places the line that was looked for when `changes` was `asked`, unless it is late (`isLate`).
@@ -188,7 +312,7 @@ public final class StartFinishEditor {
     public func isLate(asked: Int, isTyping: Bool) -> Bool { isClosed || isTyping || asked != changes }
 
     /// A field of the line changed, or the line moved by the arrow keys.
-    public func set(_ line: LapLineSpec, name: String) { change(name, to: own(line)) }
+    public func set(_ line: LapLineSpec, name: String) { change(name, to: having(line)) }
 
     /// Moves the line `east` and `north`, metres.
     public func nudge(east: Double, north: Double) {
@@ -213,7 +337,7 @@ public final class StartFinishEditor {
     /// Has the line at `line` while it is dragged; `endDrag(name:)` makes the drag one step.
     public func drag(to line: LapLineSpec) {
         if dragStart == nil { dragStart = state }
-        state = own(line)
+        state = having(line)
     }
 
     public func endDrag(name: String) {

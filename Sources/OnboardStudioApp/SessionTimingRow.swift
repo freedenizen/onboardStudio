@@ -15,7 +15,7 @@ struct SessionTimingRow: View {
             GridRow(alignment: .firstTextBaseline) {
                 Text("Laps timed by").foregroundStyle(.secondary)
                 VStack(alignment: .leading, spacing: 2) {
-                    if model.retiming.contains(entry.id) {
+                    if model.retiming.contains(entry.id) || model.circuitRetimer.reading.contains(entry.id) {
                         HStack(spacing: 6) {
                             ProgressView().controlSize(.small)
                             Text("Timing the laps…")
@@ -27,7 +27,7 @@ struct SessionTimingRow: View {
                     }
                     Button(StartFinishRequest.title) { model.startFinish = StartFinishRequest(entry: entry) }
                         .buttonStyle(.link)
-                        .help("Say what times this session's laps, and place a start/finish line for it")
+                        .help("Say what times this session's laps, and place a start/finish line")
                         .accessibilityIdentifier("logbook.detail.startFinish")
                 }
             }

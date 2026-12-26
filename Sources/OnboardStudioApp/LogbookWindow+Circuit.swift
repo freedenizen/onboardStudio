@@ -97,7 +97,7 @@ extension LogbookWindow {
             },
             makePlan: lastVisitSession(at: key).map { entry in { coach(entry) } },
             nameTurns: nameTurns(at: key, title: title), trackEdges: trackEdges(at: key, title: title),
-            turns: turnsLine(at: key), aerial: aerialRow(at: key),
+            turns: turnsLine(at: key), timing: circuitTimingRow(at: key), aerial: aerialRow(at: key),
             edges: CircuitEdgesLine.make(model.trackDefinitions.first { $0.id == key }?.edges),
             savePlan: { try? model.savePlan($0, for: key, name: $1, undo: undoManager) },
             goals: model.goals(at: key).map { GoalProgress.make($0, entries: model.entries) },

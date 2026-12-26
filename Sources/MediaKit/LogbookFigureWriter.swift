@@ -33,13 +33,20 @@ import TelemetryKit
         var mappingKey: String
         var turns: String?
         var lines: LapLines?
+        /// Its circuit's line and sectors as they are now, which are not the ones noted on it when they were changed
+        /// since (#934): a reading by the line before may not land over one by the line after.
+        var circuitLine: LapLineSpec?
+        var sectors: SectorSpec?
     }
 
     private func basis(of entry: LogbookEntry) -> Basis {
-        let definition = tracks().flatMap { LogbookReferences.definition(for: entry, in: $0) }
+        let tracks = tracks()
+        let definition = tracks.flatMap { LogbookReferences.definition(for: entry, in: $0) }
         return Basis(
             mappingKey: mappings().inForce(for: entry).readingKey, turns: definition?.turnsKey,
-            lines: tracks().map { LogbookReferences.lapLines(for: entry, in: $0) })
+            lines: tracks.map { LogbookReferences.lapLines(for: entry, in: $0) },
+            circuitLine: tracks.flatMap { LogbookReferences.circuitLine(for: entry, in: $0)?.line },
+            sectors: definition?.sectors.cut)
     }
 
     /// What came of a reading.

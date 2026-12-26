@@ -1334,13 +1334,18 @@ sectors begins. **Laps timed by** offers what there is:
 - **The File's Laps**: the ones your logger counted. A file that counted none but recorded a start
   gate has that gate's.
 - **The Circuit's Line**: the start/finish kept for the circuit, or for the session's
-  configuration. If that is another line now than the one that timed this session, the sheet says so
-  and opens on the old one, and the session keeps its laps until you turn on **Use the circuit's line
-  as it is now**.
+  configuration. While this is chosen, a line you place or move is the circuit's, for every session
+  there that is timed by it. If the circuit has another line now than the one that timed this
+  session, the sheet says so and opens on the old one, and the session keeps its laps until you turn
+  on **Use the circuit's line as it is now**.
 - **A Line of Its Own**: one you place for this session alone. The circuit's line stays where it is,
   and so do the other sessions there.
 
-There are four ways to place a line, and each makes it the session's own:
+The choice always says whose line is on the map. While **The File's Laps** is chosen, or nothing yet,
+the first line you place is the circuit's if none is kept for it, and the session's own if one is. For a
+session with a configuration it is that configuration's, if that has no line of its own yet. The sheet
+says which it will be before you place it, and you can choose the other afterwards. There are four ways
+to place one:
 
 1. **Click the track** on the map.
 2. Move the dot along the best lap with the slider and choose **Place Start/Finish Here**. The time
@@ -1360,6 +1365,32 @@ best, optimal and rolling laps, the sectors and the corners are then all of the 
 Coaching, Analysis and Replay windows. A line that gives no whole lap cannot be kept. **Edit ▸ Undo**
 takes back each change while the sheet is open, and the whole of it once you have pressed Done.
 
+**Moving the circuit's line** times its other sessions again too. Before you press Done the sheet says
+how many: *Also times 4 other sessions here again; 5 keep their file's laps; 1 keeps its laps, as its
+file is not there.* Sessions timed by their file or by a line of their own stay as they are, and each
+session goes on leaving out its own number of first crossings. If you have not timed a session
+because its logger counts no laps, the circuit's first line times it. A configuration that went by the
+usual layout's line gets one of its own when you move it from one of its sessions; the usual layout's
+stays where it is. To keep the place you found for this session only, choose **A Line of Its Own**; to
+give the circuit the line this session has, **Use This Line for the Circuit**.
+
+The other sessions are read after the sheet has closed, while you go on working. The bar at the foot of
+the list says how far that is, with **Stop**. If a best lap changed, or a session could not be read, the
+bar then says which, with **Show** and **Undo**. **Edit ▸ Undo Change Start/Finish** puts back the line
+and every session's laps, also half-way.
+
+**Your goals stay on their turns.** At a circuit whose turns you have not named, a turn's number is its
+place after the line. If you have a goal or a plan on a numbered turn and the line moves past one, the
+turns keep the numbers they had, and the sheet says so. **Name Turns…** changes them.
+
+**On the circuit's card**, a line says whether a start/finish is kept and how the laps are split, and
+**Start/Finish and Sectors…** beside it opens the sheet on one of the sessions there.
+
+**Sessions left as they were.** After Stop, with a file that was not there, or when the line or the
+sectors were saved from a video, some sessions have laps or sectors from before. The Logbook says so
+above the list and offers **Time Them Again**, or **Read Sectors Again**, which leaves the laps alone.
+It never does either without being asked.
+
 The laps you left out stay left out where the new laps cover the same moment, and the Coaching window
 starts again from the session's best lap, because lap 7 is now another lap. So does another session
 that was coached against one lap of this one: it is read against this one's best.
@@ -1370,7 +1401,7 @@ laps of its data file, or of its own start/finish line, which is in that file's 
 reference, the lap it draws is one of the file's too.
 
 The sectors are the circuit's, for every session there, and are split the way the circuit has them now
-whenever a session's laps are timed. At a circuit the app does not know, each lap is split into equal
+whenever a session's laps are timed, or its sectors read again. At a circuit the app does not know, each lap is split into equal
 parts. A session from an earlier version says what timed it as soon as the app has found that out from
 its file. Where the file is not there, or nothing the app keeps gives those laps any more, it says
 which, and the laps stay as they are.

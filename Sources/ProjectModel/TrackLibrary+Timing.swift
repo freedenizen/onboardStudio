@@ -1,4 +1,5 @@
 import Foundation
+import TelemetryKit
 
 /// A circuit's start/finish line and sectors, set from the Logbook and put back (#934). They are changed by
 /// themselves, so that the turns, the edges and the plan kept for the circuit stay as they are.
@@ -13,13 +14,18 @@ extension TrackLibrary {
     ///
     /// A line or sectors other than the shipped definition's make a definition of the driver's own, as naming
     /// its turns does. Ones that are the shipped definition's again leave no copy of it behind.
+    ///
+    /// `turns` are names pinned to the bends in the same step, in place of a list by position: for a line that
+    /// would have them counted another way (`TurnPins`).
     public func setTiming(
-        line: LapLineSpec? = nil, sectors: SectorSpec? = nil, id: String, fresh: () -> TrackDefinition? = { nil }
+        line: LapLineSpec? = nil, sectors: SectorSpec? = nil, turns: [TurnName]? = nil, id: String,
+        fresh: () -> TrackDefinition? = { nil }
     ) throws {
         let kept = definition(id: id)
         guard var definition = kept ?? fresh() else { return }
         if let line { definition.startFinish = line }
         if let sectors { definition.sectors = sectors }
+        if let turns { (definition.turnNames, definition.cornerLabels) = (turns, []) }
         if let kept {
             guard definition != kept else { return }
         } else {
@@ -31,10 +37,16 @@ extension TrackLibrary {
     /// Puts the line and the sectors of the definition filed under `id` back to those of `earlier`, the
     /// definition as it was before they were set: the undo of `setTiming`. Whatever else has been kept for
     /// the circuit since stays; with no `earlier`, a definition that was only its line and sectors goes.
-    public func restoreTiming(of earlier: TrackDefinition?, id: String) throws {
+    /// `withTurns` puts the turns back too, where they were pinned with the line.
+    public func restoreTiming(of earlier: TrackDefinition?, withTurns: Bool = false, id: String) throws {
         guard var definition = definition(id: id) ?? earlier else { return }
         definition.startFinish = earlier?.startFinish
         definition.sectors = earlier?.sectors ?? SectorSpec()
+        if withTurns {
+            definition.turnNames = earlier?.turnNames ?? []
+            definition.turnsSetByHand = earlier?.turnsSetByHand ?? false
+            definition.cornerLabels = earlier?.cornerLabels ?? []
+        }
         try putBack(definition, id: id, existed: earlier != nil)
     }
 

@@ -348,6 +348,8 @@ struct UITestCommands: Commands {
                 // A third visit to the coaching fixture's circuit, cut short after two laps: too
                 // few flying laps for a spread, so Trends ▸ Consistency has no bar for it (#760).
                 Button("Add Fixture Short Visit") { UITestSupport.addShortVisit(to: editor) }
+                // Three sessions at a circuit with no line, two of them without laps of their own (#934).
+                Button("Add Fixture Day Timed by a Line") { UITestSupport.addDayTimedByALine() }
                 // The session at a circuit, at one in Denmark, whose photos want a key (#942).
                 Button("Add Fixture Session at a Danish Circuit") { UITestSupport.addMovedSession(to: .djursland) }
                 // And at one nobody has open photos of, for a satellite picture (#942).

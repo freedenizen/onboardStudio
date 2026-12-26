@@ -68,8 +68,10 @@ struct StartFinishEditorTests {
         moved.choose(.circuit)
         #expect(!moved.hasChanged)
         moved.takeLineNow(true)
-        #expect(moved.hasChanged && moved.line == Self.circuits)
-        #expect(moved.result == .circuit(Self.circuits, sectors: Self.gates))
+        // How many crossings are left out is the session's, whichever line it is.
+        let now = Self.circuits.leavingOut(0)
+        #expect(moved.hasChanged && moved.line == now)
+        #expect(moved.result == .circuit(now, sectors: Self.gates))
         undo.undo()
         #expect(!moved.hasChanged && moved.line == Self.elsewhere)
         // A line of its own begins with the one on show.
@@ -126,8 +128,8 @@ struct StartFinishEditorTests {
 
     // MARK: - A line of its own
 
-    @Test func aLinePlacedIsTheSessionsOwnAndAsWideAsItWas() throws {
-        let editor = editor(.circuit(Self.circuits))
+    @Test func aLinePlacedIsAsWideAsItWas() throws {
+        let editor = editor(.own(Self.circuits))
         editor.place(Self.elsewhere)
         let line = try #require(editor.line)
         #expect(editor.choice == .own && line.latitude == 50.01 && line.headingDegrees == 180)
@@ -296,8 +298,8 @@ extension StartFinishEditorTests {
         #expect(held.keepingReading(of: held) == held)
     }
 
-    /// Undo of an edit from before a session of an earlier build was noted does not take the note away; Undo of
-    /// timing it another way takes that back.
+    /// Undo of an edit from before a session of an earlier build was noted does not take the note away, nor the laps
+    /// it was given since when its circuit's line was moved: that is a step of its own.
     @Test func undoKeepsWhatWasOnlyNoted() throws {
         let logbook = Logbook(
             directory: FileManager.default.temporaryDirectory.appending(path: "noted-\(UUID().uuidString)"))
@@ -309,12 +311,12 @@ extension StartFinishEditorTests {
             from: .init(entries: [before], days: [], cars: []), to: .init(entries: [after], days: [], cars: []))
         for (timing, laps, kept) in [
             (SessionTiming.circuit(Self.circuits), after.laps, SessionTiming?.some(.circuit(Self.circuits))),
-            (.own(Self.elsewhere), Self.entry([59]).laps, nil),
+            (.circuit(Self.elsewhere), Self.entry([59]).laps, .circuit(Self.elsewhere)),
         ] {
             try logbook.save(LogbookEntry.with(after, timing: timing, laps: laps))
             try logbook.apply(edit.reversed)
             let now = try #require(logbook.entry(id: before.id))
-            #expect(now.notes == before.notes && now.laps == before.laps && now.lapTiming == kept)
+            #expect(now.notes == before.notes && now.laps == laps && now.lapTiming == kept)
         }
     }
 

@@ -1,0 +1,191 @@
+import Foundation
+import TelemetryKit
+import Testing
+
+@testable import ProjectModel
+
+/// #934: which sessions a circuit's start/finish line reaches when it is placed or moved, and which are behind it.
+@Suite("Which sessions a circuit's line reaches (#934)")
+struct CircuitRetimingTests {
+    static let old = LapLineSpec(latitude: 50, longitude: 6, headingDegrees: 90)
+    static let new = LapLineSpec(latitude: 50.01, longitude: 6.01, headingDegrees: 180)
+    static let clubs = LapLineSpec(latitude: 50.02, longitude: 6.02)
+    static let gates = SectorSpec(mode: .manual, lines: [clubs])
+
+    static func entry(
+        _ timing: SessionTiming?, laps: Int = 3, configuration: String? = nil, circuit: String? = "Q1"
+    ) -> LogbookEntry {
+        var entry = LogbookEntry(
+            file: .init(path: "/a.csv", contentHash: UUID().uuidString, byteCount: 1, importerID: "generic"),
+            circuitID: circuit, laps: (0..<laps).map { .init(number: $0 + 1, seconds: 90, isComplete: true) })
+        entry.configuration = configuration
+        entry.lapTiming = timing
+        entry.lapMeasurement = LogbookEntry.lapMeasurement
+        return entry
+    }
+
+    static func retiming(
+        _ entries: [LogbookEntry], moving key: String = "Q1", to line: LapLineSpec = new,
+        kept: [String: LapLineSpec] = ["Q1": old], besides: UUID? = nil
+    ) -> CircuitRetiming {
+        CircuitRetiming(of: entries, besides: besides, moving: key, to: line) { kept[$0] }
+    }
+
+    @Test func thoseTimedByTheCircuitsLineAreTimedAgainAndNoOthers() {
+        let (own, file) = (Self.entry(.own(Self.clubs)), Self.entry(.file()))
+        let (timed, itself) = (Self.entry(.circuit(Self.old)), Self.entry(.circuit(Self.old)))
+        let (untimed, unknown) = (Self.entry(nil, laps: 0), Self.entry(nil))
+        let elsewhere = Self.entry(.circuit(Self.old), circuit: "Q2")
+        let nowhere = Self.entry(.own(Self.old), circuit: nil)
+        var runs = Self.entry(nil)
+        runs.runLines = RunLines(start: Self.old, finish: Self.clubs)
+        let found = Self.retiming(
+            [own, file, timed, itself, untimed, unknown, elsewhere, nowhere, runs], besides: itself.id)
+        #expect(found.again == [timed.id] && found.untimed == [untimed.id] && found.unknown == [unknown.id])
+        #expect(found.keepingFileLaps == 1 && found.keepingOwnLine == 1 && found.due == [timed.id, untimed.id])
+        // Placed where it is: nobody's laps change.
+        #expect(Self.retiming([own, file, timed, unknown], to: Self.old) == CircuitRetiming())
+    }
+
+    /// The usual layout's line is that of every configuration with none of its own, whatever each has noted; a
+    /// configuration's is its own sessions' alone.
+    @Test func aLineReachesTheConfigurationsThatGoByIt() {
+        let usual = Self.entry(.circuit(Self.old))
+        let lent = Self.entry(.circuit(Self.old), configuration: "Short")
+        let club = Self.entry(.circuit(Self.clubs, configuration: "Club"), configuration: "Club")
+        let kept = ["Q1": Self.old, CircuitKey.make("Q1", configuration: "Club"): Self.clubs]
+        #expect(Self.retiming([usual, lent, club], kept: kept).due == [usual.id, lent.id])
+        let toClub = CircuitKey.make("Q1", configuration: "Club")
+        #expect(Self.retiming([usual, lent, club], moving: toClub, kept: kept).due == [club.id])
+        // The first line of a configuration that went by the usual layout's.
+        let toShort = CircuitKey.make("Q1", configuration: "Short")
+        #expect(Self.retiming([usual, lent, club], moving: toShort, kept: kept).due == [lent.id])
+    }
+
+    /// How many first crossings are left out is each session's own, and moves no line.
+    @Test func aCountOfCrossingsMakesNoSessionDue() {
+        let three = Self.entry(.circuit(Self.old.leavingOut(3)))
+        #expect(Self.retiming([three], to: Self.old.leavingOut(1)) == CircuitRetiming())
+        #expect(Self.retiming([three]).due == [three.id])
+        // One left behind, that the line comes back to.
+        let behind = Self.entry(.circuit(Self.new.leavingOut(2)))
+        #expect(Self.retiming([behind]).due.isEmpty)
+        #expect(TimingsBehind(in: [three], definitions: [Self.definition(Self.old)]).line.isEmpty)
+    }
+
+    @Test func aCircuitsFirstLineIsTriedOnWhatNothingTimes() {
+        let (untimed, file) = (Self.entry(nil, laps: 0), Self.entry(.file()))
+        let found = Self.retiming([untimed, file], kept: [:])
+        #expect(found.due == [untimed.id] && found.keepingFileLaps == 1)
+        #expect(found.words() == "Also times 1 other session here; 1 keeps its file's laps.")
+    }
+
+    @Test func whatDoneWillDoIsSaid() {
+        var found = CircuitRetiming()
+        #expect(found.words() == "No other session here is timed again.")
+        found.again = (0..<5).map { _ in UUID() }
+        found.keepingFileLaps = 5
+        #expect(
+            found.words(missing: 1)
+                == "Also times 4 other sessions here again; 5 keep their file's laps; 1 keeps its laps, as its file is "
+                + "not there.")
+        found = CircuitRetiming()
+        found.again = [UUID()]
+        found.keepingOwnLine = 2
+        found.unknown = [UUID(), UUID()]
+        #expect(
+            found.words()
+                == "Also times 1 other session here again; 2 keep lines of their own; 2 keep their laps, as nothing "
+                + "says what timed them.")
+        #expect(found.words(missing: 1).hasPrefix("No other session here is timed again; "))
+    }
+
+    // MARK: - Behind the circuit
+
+    static func definition(
+        _ line: LapLineSpec?, _ sectors: SectorSpec = SectorSpec(), configuration: String? = nil
+    ) -> TrackDefinition {
+        TrackDefinition(
+            circuitID: "Q1", configuration: configuration, name: "Test", latitude: 50, longitude: 6, startFinish: line,
+            sectors: sectors)
+    }
+
+    @Test func aSessionIsBehindByWhatItHasNoted() {
+        let equal = SectorSpec()
+        let moved = Self.entry(.circuit(Self.old, sectors: Self.gates))
+        let current = Self.entry(.circuit(Self.new, sectors: Self.gates))
+        let threeEqual = Self.entry(.file(sectors: equal))
+        // A video's, or nobody knows: noted as such.
+        let unsaid = Self.entry(.own(Self.old))
+        // Every earlier build made three equal parts.
+        let earlier = Self.entry(nil)
+        let all = [moved, current, threeEqual, unsaid, earlier]
+        var behind = TimingsBehind(in: all, definitions: [Self.definition(Self.new, Self.gates)])
+        #expect(behind.line == [moved.id] && behind.sectors == [threeEqual.id, unsaid.id, earlier.id])
+        // At a circuit split as they are, the ones that say so are not, nor those of an earlier build.
+        behind = TimingsBehind(in: [threeEqual, unsaid, earlier], definitions: [Self.definition(nil)])
+        #expect(behind.line.isEmpty && behind.sectors == [unsaid.id])
+        // Nor are those with no laps to split, or at no circuit.
+        let none = [Self.entry(nil, laps: 0), Self.entry(nil, circuit: nil)]
+        #expect(TimingsBehind(in: none, definitions: [Self.definition(Self.new, Self.gates)]).isEmpty)
+    }
+
+    /// A configuration without a line goes by the usual layout's, and never by its sectors.
+    @Test func aConfigurationIsBehindTheLineItGoesBy() {
+        let short = Self.entry(.circuit(Self.old, sectors: SectorSpec()), configuration: "Short")
+        let usual = Self.definition(Self.new, Self.gates)
+        #expect(TimingsBehind(in: [short], definitions: [usual]).line == [short.id])
+        let current = Self.entry(.circuit(Self.new, sectors: SectorSpec()), configuration: "Short")
+        #expect(TimingsBehind(in: [current], definitions: [usual]).isEmpty)
+        let its = Self.definition(Self.old, configuration: "Short")
+        #expect(TimingsBehind(in: [short], definitions: [usual, its]).isEmpty)
+    }
+
+    @Test func whatIsBehindAndWhatIsKeptIsSaid() {
+        #expect(TimingsBehind.words(line: 1) == "1 session here is timed by the circuit's line as it was.")
+        #expect(TimingsBehind.words(line: 3) == "3 sessions here are timed by the circuit's line as it was.")
+        #expect(
+            TimingsBehind.words(sectors: 2)
+                == "2 sessions here are split into other sectors than their circuit has now.")
+        let short = CircuitKey.make("Q1", configuration: "Short")
+        let usual = Self.definition(Self.new, Self.gates)
+        #expect(
+            CircuitTimingLine.make(key: "Q1", definitions: [usual]) == "Start/finish line kept; sectors: 2, by a gate.")
+        #expect(
+            CircuitTimingLine.make(key: short, definitions: [usual])
+                == "Start/finish line of the usual layout; sectors: 3, of equal length.")
+        #expect(
+            CircuitTimingLine.make(key: "Q1", definitions: [])
+                == "No start/finish line yet; sectors: 3, of equal length.")
+    }
+
+    // MARK: - The bar
+
+    @Test func theBarSaysHowFarItIsAndWhatCameOfIt() {
+        var activity = CircuitTimingActivity(.line, title: "Sonoma", total: 5, done: 2)
+        #expect(activity.line == "Timing 3 of 5 sessions at Sonoma again…")
+        activity.done = 5
+        #expect(!activity.hasSummary && activity.line == "Timing 5 of 5 sessions at Sonoma again…")
+        activity.bestsChanged = 2
+        (activity.bestBefore, activity.bestNow) = (119, 118.4)
+        #expect(
+            activity.summary
+                == "5 sessions timed again. The best lap changed in 2, and your personal best at Sonoma is now 1:58.40 "
+                + "(was 1:59.00).")
+        activity.bestNow = 119
+        (activity.missing, activity.withoutLaps) = (1, 2)
+        #expect(
+            activity.summary
+                == "2 sessions timed again. The best lap changed in 2. 1 session kept its laps: its file is not there. "
+                + "2 sessions kept their laps: the line gives them none.")
+        // The first laps there are: no session's best is another than it was.
+        activity = CircuitTimingActivity(.line, title: "Sonoma", total: 1, done: 1)
+        activity.bestNow = 118.4
+        #expect(activity.summary == "1 session timed again. Your personal best at Sonoma is now 1:58.40.")
+        // The same to the hundredth is the same.
+        activity.bestBefore = 118.4001
+        #expect(!activity.hasSummary)
+        activity = CircuitTimingActivity(.sectors, title: "", total: 1)
+        #expect(activity.line == "Reading the sectors of 1 of 1 session again…")
+    }
+}
