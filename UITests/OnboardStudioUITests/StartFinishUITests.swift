@@ -26,32 +26,16 @@ final class StartFinishUITests: OnboardStudioUITestCase {
     /// The Logbook at its default size, with the session that has its circuit and its file's laps chosen.
     @MainActor
     private func showTheSession() {
-        launch(logbook: true)
-        let window = app.windows["Logbook"]
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "No Logbook at launch")
-        let size = window.frame.size
-        addTeardownBlock { @MainActor in self.resize(self.app.windows["Logbook"], to: size) }
+        launch(logbook: true, extraArguments: Self.atFirstLogbookSize)
+        expectLogbookAtFirstSize()
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()
-        resize(window, to: CGSize(width: 1000, height: 620))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No sessions")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         XCTAssertTrue(timing.waitForExistence(timeout: Self.timeout), "The detail does not say what timed the laps")
         expect(timing, toRead: "The file's laps")
-    }
-
-    /// Drags the window's lower right corner until it is `size`.
-    @MainActor
-    private func resize(_ window: XCUIElement, to size: CGSize) {
-        guard window.exists, window.frame.size != size else { return }
-        let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(
-            CGVector(dx: -2, dy: -2))
-        corner.click(
-            forDuration: 0.3,
-            thenDragTo: corner.withOffset(
-                CGVector(dx: size.width - window.frame.width, dy: size.height - window.frame.height)))
     }
 
     @MainActor
@@ -212,6 +196,7 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         showTheSession()
         let fileLaps = lapTimes()
         XCTAssertTrue(areAllRead(fileLaps), "The lap table does not have its times: \(fileLaps)")
+        let frame = app.windows["Logbook"].frame
         openTheSheet()
         expect(outcome, toContain: unchanged)
         XCTAssertFalse(line.exists, "The file's laps have a line on the map")
@@ -253,6 +238,7 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         // Done reads the file by it; what it says is on the session, and its laps are in the table.
         pressDone()
         expect(timing, toRead: byCircuit)
+        expectTheSummaryToLeaveTheLogbook(at: frame)
         expectLapTimes(fileLaps, areThere: false, "The lap table has the file's laps")
         openTheSheet()
         expect(outcome, toContain: unchanged)

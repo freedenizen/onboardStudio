@@ -18,8 +18,11 @@ of the line before.*
 7. The same from a session: open the sheet on one its circuit's line times and move the line. For a session with a line
    of its own, **Use This Line for the Circuit** gives the circuit that one.
 8. A session left with the laps of the line before, without laps, or with other sectors than the circuit's, is counted
-   above the list: **Time Them Again** and **Read Sectors Again** bring it up to its circuit. One that the line gave no
-   laps is not offered again until the line is another.
+   above the list. **Time Them Again** (**Time It Again** for one) brings those timed by the line before up to the one
+   there is now; where none of them has laps the button is **Time Them** or **Time It**. **Read Sectors Again** splits
+   the laps as the circuit is split now. One that the line gave no laps is not offered again until the line is another.
+9. If something cannot be undone, or redone, as the disk is full, the bar says so with **Try Again**, over whatever else
+   it is saying. Nothing has changed then, and the step is still in the Edit menu, also after the bar is dismissed.
 
-Tests: `CircuitTimingUITests`. Model: `CircuitRetimingTests`, `CircuitRetimerTests`, `RetimedSessionsTests`,
+Tests: `CircuitTimingUITests`. Model: `CircuitRetimingTests`, `CircuitRetimerTests` (its bar in `CircuitBarTests.swift`), `RetimedSessionsTests`,
 `StartFinishEditorCircuitTests`, `TurnPinsTests`.

@@ -24,8 +24,8 @@ final class CircuitTimingUITests: OnboardStudioUITestCase {
     /// The three sessions entered and their circuit chosen, with its card above them.
     @MainActor
     private func showTheCircuit() {
-        launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        launch(logbook: true, extraArguments: Self.atFirstLogbookSize)
+        expectLogbookAtFirstSize()
         testing("More Fixtures", "Add Fixture Day Timed by a Line")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -106,6 +106,7 @@ final class CircuitTimingUITests: OnboardStudioUITestCase {
 
         // From the card: the circuit's line is chosen, with no other choice to make.
         showTheCard()
+        let frame = app.windows["Logbook"].frame
         // A button drawn as a link is a link in the tree.
         app.links["circuit.card.startFinish"].click()
         XCTAssertTrue(outcome.waitForExistence(timeout: Self.timeout * 2), "The sheet did not read the session")
@@ -133,8 +134,8 @@ final class CircuitTimingUITests: OnboardStudioUITestCase {
         XCTAssertNotEqual(line.label, kept, "The line did not move")
         expect(others, toContain: "Also times 1 other session here again; 1 keeps its file's laps.")
         pressDone()
+        expectTheSummaryToLeaveTheLogbook(at: frame)
         let summary = app.staticTexts["logbook.circuitTiming.summary"]
-        XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout * 2), "Nothing is said of what changed")
         expect(summary, toContain: "2 sessions timed again. The best lap changed in 2")
         app.buttons["logbook.circuitTiming.dismiss"].click()
         XCTAssertTrue(summary.waitForNonExistence(timeout: Self.timeout), "The bar was not dismissed")

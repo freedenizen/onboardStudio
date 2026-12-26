@@ -7,7 +7,7 @@ extension LogbookReferences {
     /// Times the entry by its circuit's line as `tracks` has it, on the entry alone, when it is timed by the circuit's
     /// line and that has moved since, or when nothing has timed it yet. It goes on leaving out as many first
     /// crossings as it did. `.nothingToDo` for one timed by its file or a line of its own, or by this line already;
-    /// `.missing` and `.unreadable` as `retime` has them; a line that gives it no laps is noted as tried. Written by
+    /// `.missing` and `.unreadable` as `retime` has them; a line that gives its positions no laps is noted as tried. Written by
     /// `LogbookFigureWriter`, with the laps.
     public static func followLine(
         of entry: inout LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary?
@@ -22,8 +22,9 @@ extension LogbookReferences {
         }
         let timing = SessionTiming.circuit(
             line, configuration: circuit.configuration, sectors: circuitSectors(for: entry, in: tracks))
-        let outcome = retime(&entry, by: timing, through: mappings, tracks: tracks)
-        if outcome == .unreadable { entry.circuitLineTried = circuit.line }
+        let (outcome, session) = retiming(&entry, by: timing, through: mappings, tracks: tracks)
+        // Not of a file that gives no position, as one mapped otherwise may.
+        if outcome == .unreadable, session?.hasPosition == true { entry.circuitLineTried = circuit.line }
         return outcome
     }
 

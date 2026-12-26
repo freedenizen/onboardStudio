@@ -16,6 +16,9 @@ extension CircuitRetimer.Problem {
         case .overtaken: "The session was changed while its file was read, so its laps are as they were. Try again."
         case .notSaved: "The Logbook could not be written, so the session's laps are as they were."
         case .lineNotKept: "The circuit's line could not be saved, so everything is as it was."
+        case .lapsNotPutBack:
+            "The circuit's line could not be saved, nor the session's laps put back: they are by the line placed here. "
+                + "Undo in the Edit menu puts them back."
         }
     }
 }
@@ -116,7 +119,7 @@ struct CircuitTimingBar: View {
                 Divider()
                 HStack(spacing: 10) {
                     if let trouble = activity.trouble {
-                        self.trouble(trouble)
+                        self.trouble(trouble, canTryAgain: activity.canTryAgain)
                     } else if activity.isReading {
                         reading(activity)
                     } else {
@@ -144,8 +147,7 @@ struct CircuitTimingBar: View {
     }
 
     @ViewBuilder private func summary(_ activity: CircuitTimingActivity) -> some View {
-        Text(activity.summary).font(.callout)
-            .fixedSize(horizontal: false, vertical: true)
+        LogbookBarWords(words: activity.summary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityIdentifier("logbook.circuitTiming.summary")
         if !activity.circuitKey.isEmpty {
@@ -161,15 +163,20 @@ struct CircuitTimingBar: View {
         dismiss
     }
 
-    @ViewBuilder private func trouble(_ words: String) -> some View {
-        Label(words, systemImage: "exclamationmark.triangle").font(.callout)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(words)
-            .accessibilityIdentifier("logbook.circuitTiming.trouble")
-        Button("Try Again") { model.circuitRetimer.tryAgain() }
-            .accessibilityIdentifier("logbook.circuitTiming.tryAgain")
+    @ViewBuilder private func trouble(_ words: String, canTryAgain: Bool) -> some View {
+        Label {
+            LogbookBarWords(words: words)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(words)
+        .accessibilityIdentifier("logbook.circuitTiming.trouble")
+        if canTryAgain {
+            Button("Try Again") { model.circuitRetimer.tryAgain() }
+                .accessibilityIdentifier("logbook.circuitTiming.tryAgain")
+        }
         dismiss
     }
 

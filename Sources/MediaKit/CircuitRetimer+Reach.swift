@@ -96,6 +96,15 @@ extension CircuitRetimer {
     /// being read, nor those this run could not read.
     public func behind(in entries: [LogbookEntry], definitions: [TrackDefinition]) -> TimingsBehind {
         TimingsBehind(
-            in: entries.filter { !pending.contains($0.id) && left[$0.id] == nil }, definitions: definitions)
+            in: entries.filter { !pending.contains($0.id) && left[$0.id] == nil }, definitions: definitions,
+            shipped: shippedLine)
+    }
+
+    /// The line that came with the app for the circuit `id`, read once: it is asked for whenever the list is drawn.
+    private func shippedLine(_ id: String) -> LapLineSpec? {
+        if let known = shipped[id] { return known }
+        let line = tracks().builtInDefinition(id: id)?.startFinish
+        shipped[id] = .some(line)
+        return line
     }
 }

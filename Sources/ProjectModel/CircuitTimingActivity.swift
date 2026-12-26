@@ -27,6 +27,8 @@ public struct CircuitTimingActivity: Sendable, Equatable {
     public var notWritten = 0
     /// What could not be written of taking it back or putting it forward again; nothing else is said then.
     public var trouble: String?
+    /// Whether trying that again can help.
+    public var canTryAgain = false
 
     public init(_ work: Work, title: String, total: Int, done: Int = 0) {
         (self.work, self.title, self.total, self.done) = (work, title, total, done)

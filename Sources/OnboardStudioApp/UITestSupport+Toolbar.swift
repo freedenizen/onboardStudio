@@ -9,11 +9,7 @@ extension UITestSupport {
     /// labels were shown, once the minimum has come down.
     @MainActor
     static func showLogbookToolbar(_ mode: NSToolbar.DisplayMode) {
-        guard
-            let window = NSApp.windows.first(where: {
-                $0.identifier?.rawValue.hasPrefix(LogbookWindow.windowID) == true || $0.title == "Logbook"
-            }), let toolbar = window.toolbar
-        else { return }
+        guard let window = logbookWindow, let toolbar = window.toolbar else { return }
         if mode == .iconOnly {
             toolbar.displayMode = mode
             guard let frame = logbookFrameBeforeLabels else { return }

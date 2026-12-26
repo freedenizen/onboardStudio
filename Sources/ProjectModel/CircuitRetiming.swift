@@ -39,8 +39,11 @@ extension LogbookEntry {
         return its == key || (circuitID == key && line(its) == nil)
     }
 
-    /// Whether nothing has timed it: no whole lap, and nothing noted. A line its circuit is given is then tried.
-    public var isUntimed: Bool { !isRuns && lapTiming == nil && completeLapCount == 0 }
+    /// Whether nothing has timed it: no whole lap, and nothing noted. A line its circuit is given is then tried. Not
+    /// one measured in a straight line, which has no laps to have.
+    public var isUntimed: Bool {
+        !isRuns && measuresPerformance != true && lapTiming == nil && completeLapCount == 0
+    }
 
     /// Whether its laps have not been noted to be timed by anything, by an earlier build.
     public var isTimingUnknown: Bool { !isRuns && lapTiming == nil && completeLapCount > 0 }
@@ -77,7 +80,8 @@ public struct CircuitRetiming: Sendable, Equatable {
             case .file: keepingFileLaps += 1
             case .own: keepingOwnLine += 1
             case nil:
-                if entry.isUntimed { untimed.append(entry.id) } else { unknown.append(entry.id) }
+                if entry.isUntimed { untimed.append(entry.id) }
+                if entry.isTimingUnknown { unknown.append(entry.id) }
             }
         }
     }
@@ -114,7 +118,7 @@ public struct CircuitRetiming: Sendable, Equatable {
 public struct TimingsBehind: Sendable, Equatable {
     /// Timed by the circuit's line as it was.
     public var line: [UUID] = []
-    /// Without laps, and the circuit's line not tried on them.
+    /// Without laps, and the circuit's line not known to have been tried on them.
     public var untimed: [UUID] = []
     /// Split into other sectors than the circuit's, or into nobody knows which. Not one in `line`, which is split
     /// as the circuit is now when it is timed again.
@@ -124,21 +128,29 @@ public struct TimingsBehind: Sendable, Equatable {
     /// To be timed by the circuit's line as it is now, the ones that have laps first.
     public var toTime: [UUID] { line + untimed }
 
-    public init(in entries: [LogbookEntry], definitions: [TrackDefinition]) {
+    /// `shipped` gives the line that came with the app for a circuit. Every import tried the usual layout's on a file
+    /// with no laps of its own, before that was noted too: with nothing noted, only another is offered.
+    public init(
+        in entries: [LogbookEntry], definitions: [TrackDefinition], shipped: (String) -> LapLineSpec? = { _ in nil }
+    ) {
         let kept = Dictionary(definitions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         for entry in entries where entry.circuitID != nil && !entry.isRuns {
             // Its laps are to be put right first, which is asked about on its own (#498).
             guard !entry.needsLapReading else { continue }
             // Tried already, and it gave the session no laps: another line may, and this one is not offered again.
-            if let now = entry.circuitLine(keptAs: { kept[$0]?.startFinish })?.line,
+            if let (now, configuration) = entry.circuitLine(keptAs: { kept[$0]?.startFinish }),
                 entry.circuitLineTried?.isSameLine(as: now) != true
             {
                 if entry.lapTiming?.source == .circuit, let line = entry.lapTiming?.line, !now.isSameLine(as: line) {
                     self.line.append(entry.id)
                     continue
                 }
-                // One measured as a straight-line run has none to have.
-                if entry.isUntimed, entry.measuresPerformance != true { untimed.append(entry.id) }
+                if entry.isUntimed {
+                    let isImports = entry.circuitLineTried == nil && configuration == nil
+                    if !isImports || entry.circuitID.flatMap(shipped)?.isSameLine(as: now) != true {
+                        untimed.append(entry.id)
+                    }
+                }
             }
             guard entry.completeLapCount > 0 else { continue }
             let now = kept[LogbookFilter.circuitKey(of: entry)]?.sectors.cut ?? SectorSpec()
@@ -177,7 +189,9 @@ public struct CircuitTimingSession: Sendable, Equatable {
     /// One its line times shows what moving it does, and one nothing times what placing one does; else the best
     /// session there. `nil` where there is none.
     public init?(in entries: [LogbookEntry], at key: String) {
-        let here = entries.filter { LogbookFilter.circuitKey(of: $0) == key && !$0.isRuns }
+        let here = entries.filter {
+            LogbookFilter.circuitKey(of: $0) == key && !$0.isRuns && $0.measuresPerformance != true
+        }
         let shown = [here.filter { $0.lapTiming?.source == .circuit }, here.filter(\.isUntimed), here]
             .first { !$0.isEmpty }
         guard let entry = shown?.min(by: { ($0.bestLap ?? .infinity) < ($1.bestLap ?? .infinity) }) else { return nil }

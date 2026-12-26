@@ -15,6 +15,7 @@ struct OnboardStudioApp: App {
         // Under UI tests the compile reads the scratch logbook the tests fill, never the user's.
         ProjectCompiler.logbookDirectory = UITestSupport.logbookDirectory
         UITestSupport.resetGettingStarted()
+        UITestSupport.keepWindowFrames()
     }
 
     var body: some Scene {
@@ -107,7 +108,7 @@ struct OnboardStudioApp: App {
         // listing is in its view.
         // And the window at launch (#395): where a track day begins, and every project after it.
         Window("Logbook", id: LogbookWindow.windowID) {
-            LogbookWindow()
+            LogbookWindow().onAppear { UITestSupport.logbookAppeared() }
         }
         .defaultSize(width: 1000, height: 620)
         .keyboardShortcut("l", modifiers: [.command, .control])

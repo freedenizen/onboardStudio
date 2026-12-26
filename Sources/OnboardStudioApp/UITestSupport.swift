@@ -236,11 +236,7 @@ enum UITestSupport {
             guard let screen = NSScreen.main else { return }
             let visible = screen.visibleFrame
             for window in NSApp.windows where window.isVisible && !(window is NSPanel) {
-                var frame = window.frame
-                frame.size.width = min(frame.width, visible.width)
-                frame.size.height = min(frame.height, visible.height)
-                frame.origin.x = max(visible.minX, min(frame.minX, visible.maxX - frame.width))
-                frame.origin.y = max(visible.minY, min(frame.minY, visible.maxY - frame.height))
+                let frame = fit(window.frame, in: visible)
                 if frame != window.frame { window.setFrame(frame, display: true) }
             }
             NSApp.windows.last { $0.isVisible && !($0 is NSPanel) }?.makeKeyAndOrderFront(nil)

@@ -27,6 +27,16 @@ public struct RetimedSessions: Sendable, Equatable {
         for pair in other.pairs.values { note(pair.before, pair.after) }
     }
 
+    /// Session `id` as this step left it.
+    public func made(_ id: UUID) -> LogbookEntry? { pairs[id]?.after }
+
+    /// Without the sessions `ids`, as if it had not written them.
+    public func leaving(out ids: Set<UUID>) -> RetimedSessions {
+        var result = self
+        for id in ids { result.pairs[id] = nil }
+        return result
+    }
+
     /// The other way round: what putting them forward again puts back.
     public var reversed: RetimedSessions {
         var result = self

@@ -27,13 +27,28 @@ import ProjectModel
             activity.notWritten = unread.values.count { $0 == .notWritten }
         }
     }
-    /// What could not be written, and how to try that again.
-    var trouble: Trouble? { didSet { activity.trouble = trouble?.words } }
+    /// The bar has said what came of it.
+    var isSaid = false
+    /// What could not be done, and how to try that again, where that can help.
+    var trouble: Trouble? {
+        didSet { (activity.trouble, activity.canTryAgain) = (trouble?.words, trouble?.again != nil) }
+    }
     weak var undo: UndoManager?
+    /// It is on its way back to its place in the Edit menu (`keepPlace`).
+    var isOutOfPlace = false
 
     struct Trouble {
         var words: String
-        var again: () -> Void
+        var again: (() -> Void)?
+    }
+
+    /// What came of taking a step back or putting it forward again.
+    enum Outcome {
+        case done
+        /// Nothing could be written, and the step is as it was.
+        case failed
+        /// There is nothing left to do it with.
+        case gone
     }
 
     enum Unread {
@@ -86,11 +101,10 @@ struct KeptLine {
         }
     }
 
-    /// Redo. A line placed since it was taken back stays.
-    func makeAgain(in tracks: TrackLibrary) throws {
-        let now = tracks.definition(id: move.key)?.startFinish
-        guard now == lineBefore || now.flatMap({ line in lineBefore.map(line.isSameLine) }) == true else { return }
-        try make(in: tracks)
+    /// Whether the circuit has the line it was moved from, and none placed since.
+    func canBeMadeAgain(in tracks: TrackLibrary) -> Bool {
+        guard let now = tracks.definition(id: move.key)?.startFinish else { return lineBefore == nil }
+        return lineBefore.map(now.isSameLine) == true
     }
 
     /// Puts the line and the turns back, all or nothing. A line placed since stays, and so do turns named since.
@@ -115,81 +129,156 @@ extension CircuitRetimer {
         // An undo manager does not keep its target: nothing but this has the step once it is read.
         undo.registerUndo(withTarget: step) { [weak self, step] _ in
             MainActor.assumeIsolated {
-                // One that could not be written is tried again from the bar.
-                guard let self, step.isTakenBack ? self.putForward(step) : self.takeBack(step) else { return }
+                guard let self else { return }
+                switch step.isTakenBack ? self.putForward(step) : self.takeBack(step) {
                 // Registered while undoing, so it is Redo's.
-                self.register(step, step.undo, name: name)
+                case .done: self.register(step, step.undo, name: name)
+                case .failed: self.keepPlace(step, name: name)
+                case .gone: self.forget(step)
+                }
             }
         }
         undo.setActionName(name)
     }
 
-    /// **Undo** in the bar: takes back what the bar is about, whatever was done since. That is then an edit like
-    /// any other, and Edit ▸ Undo puts it forward again. Not over a line placed since.
-    public func undoShown() {
-        guard let step = onShow, !step.isTakenBack, step.kept?.isThere(in: tracks()) != false else { return dismiss() }
+    /// Leaves a step that could not be undone, or redone, where it is in the Edit menu. An undo manager has let go of
+    /// it by now, and what it is told meanwhile goes to the other of Undo and Redo: there the step waits until this is
+    /// over, and going back over that puts it where it was, with what is before and after it untouched.
+    private func keepPlace(_ step: CircuitTimingStep, name: String) {
+        guard let undo = step.undo else { return }
+        let isUndoing = undo.isUndoing
+        step.isOutOfPlace = true
+        undo.registerUndo(withTarget: step) { [weak self, step] _ in
+            MainActor.assumeIsolated {
+                step.isOutOfPlace = false
+                self?.register(step, step.undo, name: name)
+            }
+        }
+        undo.setActionName(name)
+        Task {
+            // Tried again and done already, or something else was done since.
+            guard step.isOutOfPlace, (isUndoing ? undo.redoActionName : undo.undoActionName) == name else { return }
+            if isUndoing { undo.redo() } else { undo.undo() }
+        }
+    }
+
+    /// Takes a step with nothing left to do out of the menu. What an undo manager is told nothing in the place of stays
+    /// there as an empty one, called what the step was; one with something to remove goes with it.
+    private func forget(_ step: CircuitTimingStep) {
+        guard let undo = step.undo else { return }
+        undo.registerUndo(withTarget: step) { _ in }
+        Task { undo.removeAllActions(withTarget: step) }
+    }
+
+    /// Done from the bar, whatever was done since: that is an edit like any other, in place of the one in the menu.
+    private func registerAnew(_ step: CircuitTimingStep, name: String) {
+        step.isOutOfPlace = false
         step.undo?.removeAllActions(withTarget: step)
-        if takeBack(step) { register(step, step.undo, name: step.backName) }
+        register(step, step.undo, name: name)
+    }
+
+    /// **Undo** in the bar: takes back what the bar is about, whatever was done since, and Edit ▸ Undo puts it forward
+    /// again. Not over a line placed since, which is said.
+    public func undoShown() {
+        guard let step = onShow, !step.isTakenBack else { return }
+        guard step.kept?.isThere(in: tracks()) != false else {
+            withdraw { $0 === step }
+            return say(
+                step, "The circuit's line has been placed elsewhere since, so this can no longer be undone here.")
+        }
+        if takeBack(step) == .done { registerAnew(step, name: step.backName) }
     }
 
     /// **Try Again** in the bar, for what could not be written.
-    public func tryAgain() { onShow?.trouble?.again() }
+    public func tryAgain() { onShow?.trouble?.again?() }
 
     /// The line where it was, the turns called what they were, and the laps from before, from memory. A session that
-    /// is being read is put back when it is done (`take`). `false` when that could not be written, and nothing was.
-    private func takeBack(_ step: CircuitTimingStep) -> Bool {
+    /// is being read is put back when it is done (`take`).
+    private func takeBack(_ step: CircuitTimingStep) -> CircuitTimingStep.Outcome {
         let named = besides(step)
         guard change(step.sessions, { try step.kept?.takeBack(in: tracks()) }) else {
-            fail(step, "The Logbook or the circuit's line could not be written, so nothing was undone.") {
+            say(step, "The Logbook or the circuit's line could not be written, so nothing was undone.") {
                 [weak self] in
-                guard let self, takeBack(step) else { return }
-                register(step, step.undo, name: step.backName)
+                guard let self, takeBack(step) == .done else { return }
+                registerAnew(step, name: step.backName)
             }
-            return false
+            return .failed
         }
         step.isTakenBack = true
         step.waiting = []
-        step.trouble = nil
         nameTurns(of: named)
-        if shown === step { shown = nil }
+        settle(step)
+        withdraw { $0 === step }
         show()
-        return true
+        return .done
     }
 
     /// Redo: the line where it was moved to, the laps it gave, and the rest read.
-    private func putForward(_ step: CircuitTimingStep) -> Bool {
-        guard change(step.sessions.reversed, { try step.kept?.makeAgain(in: tracks()) }) else {
-            fail(step, "The Logbook or the circuit's line could not be written, so nothing was redone.") {
-                [weak self] in
-                guard let self, putForward(step) else { return }
-                register(step, step.undo, name: step.name)
-            }
-            return false
+    private func putForward(_ step: CircuitTimingStep) -> CircuitTimingStep.Outcome {
+        guard step.kept?.canBeMadeAgain(in: tracks()) != false else {
+            say(step, "The circuit's line has been placed elsewhere since, so nothing was redone.")
+            return .gone
         }
+        // Laps by a line that is the circuit's no more are not put forward: those sessions are read again.
+        let current = step.sessions.leaving(out: outdated(step))
+        guard change(current.reversed, { try step.kept?.make(in: tracks()) }) else {
+            say(step, "The Logbook or the circuit's line could not be written, so nothing was redone.") {
+                [weak self] in
+                guard let self, putForward(step) == .done else { return }
+                registerAnew(step, name: step.name)
+            }
+            return .failed
+        }
+        step.sessions = current
+        // What could not be put back has what is put forward already.
+        step.sessions.add(step.late)
+        step.late = RetimedSessions()
         (step.isTakenBack, step.isOvertaken) = (false, false)
-        step.trouble = nil
         nameTurns(of: besides(step))
+        settle(step)
         begin(step)
-        return true
+        return .done
+    }
+
+    /// The sessions `step` only brought up to their circuit and that it left with a line, or sectors, that are not the
+    /// circuit's now.
+    private func outdated(_ step: CircuitTimingStep) -> Set<UUID> {
+        guard step.kept == nil else { return [] }
+        let tracks = tracks()
+        return Set(
+            step.due.filter { id in
+                guard let made = step.sessions.made(id) else { return false }
+                guard step.activity.work == .line else {
+                    return made.lapTiming?.sectors != LogbookReferences.circuitSectors(for: made, in: tracks)
+                }
+                guard let line = made.lapTiming?.line ?? made.circuitLineTried else { return false }
+                return LogbookReferences.circuitLine(for: made, in: tracks)?.line.isSameLine(as: line) != true
+            })
     }
 
     /// A session that was being read when its step was taken back.
     func takeBackLate(_ step: CircuitTimingStep) {
         guard change(step.late, {}) else {
-            return fail(step, "The Logbook could not be written, so a session kept laps that were undone.") {
+            return say(step, "The Logbook could not be written, so a session kept laps that were undone.") {
                 [weak self] in self?.takeBackLate(step)
             }
         }
         step.late = RetimedSessions()
-        step.trouble = nil
-        if shown === step { shown = nil }
+        settle(step)
         show()
     }
 
-    private func fail(_ step: CircuitTimingStep, _ words: String, again: @escaping () -> Void) {
+    /// Says over everything else what could not be done of `step`, until it is, or is dismissed.
+    private func say(_ step: CircuitTimingStep, _ words: String, again: (() -> Void)? = nil) {
+        settle(step)
         step.trouble = .init(words: words, again: again)
-        shown = step
+        troubled.append(step)
         show()
+    }
+
+    func settle(_ step: CircuitTimingStep) {
+        step.trouble = nil
+        troubled.removeAll { $0 === step }
     }
 
     /// Takes `sessions` back in the Logbook and makes the change of the track library that goes with it; neither

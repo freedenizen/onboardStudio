@@ -182,14 +182,24 @@ extension LogbookReferences {
         _ entry: inout LogbookEntry, by timing: SessionTiming, through mappings: LogbookMappings,
         tracks: TrackLibrary?, turns: [TurnName]? = nil
     ) -> MappingReadingQueue.Outcome {
-        guard !entry.isRuns else { return .nothingToDo }
-        guard let session = read(entry, by: timing, through: mappings, tracks, turns: turns) else { return .missing }
+        retiming(&entry, by: timing, through: mappings, tracks: tracks, turns: turns).outcome
+    }
+
+    /// `retime`, with the file as it was read for it.
+    static func retiming(
+        _ entry: inout LogbookEntry, by timing: SessionTiming, through mappings: LogbookMappings,
+        tracks: TrackLibrary?, turns: [TurnName]? = nil
+    ) -> (outcome: MappingReadingQueue.Outcome, session: TelemetrySession?) {
+        guard !entry.isRuns else { return (.nothingToDo, nil) }
+        guard let session = read(entry, by: timing, through: mappings, tracks, turns: turns) else {
+            return (.missing, nil)
+        }
         let isTimed = timing.source == .file ? !session.laps.isEmpty : session.crossedItsLine
         let keepsWholeLaps = entry.completeLapCount == 0 || session.laps.contains(where: \.isComplete)
-        guard isTimed, keepsWholeLaps else { return .unreadable }
+        guard isTimed, keepsWholeLaps else { return (.unreadable, session) }
         entry.readLaps(of: session)
         entry.lapTiming = timing
-        return .read
+        return (.read, session)
     }
 
     /// Files the entry under `configuration` of its circuit, on the entry alone, and times it by that one's line

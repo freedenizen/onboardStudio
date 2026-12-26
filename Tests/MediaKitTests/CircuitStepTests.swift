@@ -89,18 +89,21 @@ extension CircuitRetimerTests {
         let (first, second) = try (FileTimingTests.line(at: 60), FileTimingTests.line(at: 100))
         let retimer = retimer()
         #expect(try await run(retimer, entry, to: first) == nil)
-        let earlier = retimer.shown
-        try #require(earlier != nil)
+        let earlier = try #require(retimer.onShow)
         #expect(try await run(retimer, now(entry), to: second) == nil)
-        #expect(retimer.shown !== earlier && retimer.onShow !== earlier)
+        #expect(retimer.onShow !== earlier)
         // Placed in another window: the Logbook hears of it a moment later.
-        retimer.shown = earlier
+        retimer.summaries = [earlier]
         undo.beginUndoGrouping()
         retimer.undoShown()
         undo.endUndoGrouping()
-        #expect(kept(entry) == second && retimer.activity == nil)
+        #expect(kept(entry) == second)
+        #expect(retimer.activity?.trouble?.contains("can no longer be undone here") == true)
+        #expect(retimer.activity?.canTryAgain == false, "it would not help")
         #expect(try now(entry).lapTiming?.line == second)
-        retimer.shown = earlier
+        retimer.dismiss()
+        #expect(retimer.activity == nil)
+        retimer.summaries = [earlier]
         retimer.show()
         try #require(retimer.activity != nil)
         retimer.definitionsChanged()
@@ -123,7 +126,7 @@ extension CircuitRetimerTests {
         #expect(retimer.activity?.isReading == true)
         undo.undo()
         await retimer.finished()
-        #expect(retimer.activity == nil && retimer.shown == nil)
+        #expect(retimer.activity == nil && retimer.summaries.isEmpty)
     }
 
     /// The menu's Undo of a move whose line is not there any more leaves the one that is.
@@ -200,7 +203,7 @@ extension CircuitRetimerTests {
 /// What cannot be written, what a move of one configuration's line leaves, and the turns of the others (#934).
 extension CircuitRetimerTests {
     /// Has nothing be written in `folder` while `body` runs.
-    private func locked<T>(_ folder: URL, _ body: () async throws -> T) async throws -> T {
+    func locked<T>(_ folder: URL, _ body: () async throws -> T) async throws -> T {
         try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder.path) }
         return try await body()

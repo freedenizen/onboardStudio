@@ -513,15 +513,19 @@ for, and only once it is moved do they leave that step for this one.
   half-way drops the rest, and a reading that lands after it is put back. What the driver wrote since stays, and so
   does a line placed since.
 - The sessions and the definitions go back together or not at all (`CircuitRetimer.change`, `TrackLibrary.whole`): where
-  one cannot be written, what was is put back, and the bar says so with **Try Again**.
+  one cannot be written, what was is put back, and the bar says so with **Try Again**. The step keeps its place in the
+  Edit menu, so nothing hangs on the bar. Redo over a line placed since does nothing, and says so.
+- The bar says what could not be written over everything else, then what is being read, then what came of what was read:
+  only of a step with something to say, and of one that was over while another was read, when that one is.
 - Numbered turns with a goal or the plan on them are pinned as names to their bends in the same step, where the line would
   have some of them counted another way (`TurnPins`). So are those of each configuration that goes by the line, from one
   of its own sessions (`CircuitRetimer.pins`); where none of them can be read, its turns are counted from the new line.
 - A session timed by the line as it was, or split into other sectors than the circuit has now, is told by its note
   (`TimingsBehind`) and offered to be read again, never unasked. Reading the sectors again leaves the laps alone.
 - So is a session with no laps, unless the line there is now was tried on it and gave it none. That is noted on the entry
-  as the line that was tried (`circuitLineTried`), by an import and by the retimer. One of an earlier build has no such
-  note, and is offered until it has been tried once.
+  as the line that was tried (`circuitLineTried`), by an import and by the retimer, where the file gave a position to try
+  it on. One of an earlier build has no such note, but its import tried the usual layout's line as it came with the app:
+  it is offered another, until that has been tried once. One measured in a straight line is offered none.
 
 **Another configuration** (#983) means another line only for a session its circuit's line times:
 `LogbookReferences.file(_:underConfiguration:)` files it and times it by that configuration's own line. With

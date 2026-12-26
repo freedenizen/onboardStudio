@@ -45,14 +45,9 @@ final class TurnSettingUITests: OnboardStudioUITestCase {
     /// The fixture session entered in the Logbook, and its circuit chosen under Circuits.
     @MainActor
     private func showThunderhill() {
-        launch(logbook: true)
-        let logbook = app.windows["Logbook"]
-        XCTAssertTrue(logbook.waitForExistence(timeout: Self.timeout), "No Logbook at launch")
-        // The Logbook's default size, which fits CI's screen: the sheet has to fit it, buttons and
-        // all. Window frames are kept in the real preferences, so the size is put back afterwards.
-        let original = logbook.frame.size
-        resize(logbook, to: CGSize(width: 1000, height: 620))
-        addTeardownBlock { [self] in MainActor.assumeIsolated { resize(logbook, to: original) } }
+        // The Logbook's default size, which fits CI's screen: the sheet has to fit it, buttons and all.
+        launch(logbook: true, extraArguments: Self.atFirstLogbookSize)
+        expectLogbookAtFirstSize()
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -74,18 +69,6 @@ final class TurnSettingUITests: OnboardStudioUITestCase {
         // Each added turn's field is named by the turn before it, not just "Added".
         let addedFields = fields.allElementsBoundByIndex.map(\.label).filter { $0.hasPrefix("Added turn after") }
         XCTAssertEqual(Set(addedFields).count, 2, "The added turns' fields are not told apart: \(addedFields)")
-    }
-
-    /// Drags the window's lower right corner until it is `size`.
-    @MainActor
-    private func resize(_ window: XCUIElement, to size: CGSize) {
-        guard window.exists, window.frame.size != size else { return }
-        let corner = window.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 1)).withOffset(
-            CGVector(dx: -2, dy: -2))
-        corner.click(
-            forDuration: 0.3,
-            thenDragTo: corner.withOffset(
-                CGVector(dx: size.width - window.frame.width, dy: size.height - window.frame.height)))
     }
 
     /// Metres into the lap, read from a marker's label: "Turn 1a, 412 metres into the lap, added".

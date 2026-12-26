@@ -1381,7 +1381,8 @@ the list says how far that is, with **Stop**. If a best lap changed, or a sessio
 bar then says how many, with **Show** and **Undo**. **Edit ▸ Undo Change Start/Finish** puts back the line
 and every session's laps, also half-way. After **Undo** in the bar, the Edit menu has **Undo Put Back
 Start/Finish**, for the line you had moved it to. If the line and the laps cannot be written, on a disk
-that is full for example, neither goes back, and the bar says so with **Try Again**.
+that is full for example, neither goes back, and the bar says so with **Try Again**; the step stays in
+the Edit menu too. **Redo** does nothing where the circuit was given another line meanwhile, and says so.
 
 **Your goals stay on their turns.** At a circuit whose turns you have not named, a turn's number is its
 place after the line. If you have a goal or a plan on a numbered turn and the line moves past one, the
@@ -1395,8 +1396,8 @@ line times, or else one that has no laps yet, or else the one with the best lap.
 
 **Sessions left as they were.** After Stop, with a file that was not there, or when the line or the
 sectors were saved from a video, some sessions have laps or sectors from before, or no laps yet. The
-Logbook says so above the list and offers **Time Them Again** (**Time Them** if none has laps), or **Read
-Sectors Again**, which leaves the laps alone. It never does either without being asked, and it does not
+Logbook says so above the list and offers **Time Them Again** (**Time Them** if none has laps, and **Time
+It** for a single session), or **Read Sectors Again**, which leaves the laps alone. It never does either without being asked, and it does not
 offer again a session that the line there is now gave no laps.
 
 The laps you left out stay left out where the new laps cover the same moment, and the Coaching window

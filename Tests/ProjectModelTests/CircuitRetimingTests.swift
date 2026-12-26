@@ -150,6 +150,7 @@ struct CircuitRetimingTests {
         var straight = Self.entry(nil, laps: 0)
         straight.measuresPerformance = true
         #expect(TimingsBehind(in: [straight], definitions: circuit).isEmpty)
+        #expect(Self.retiming([straight]) == CircuitRetiming(), "nor is a line tried on it when one is placed")
         let elsewhere = Self.entry(nil, laps: 0, circuit: nil)
         #expect(TimingsBehind(in: [elsewhere], definitions: circuit).isEmpty)
     }
@@ -189,6 +190,36 @@ struct CircuitRetimingTests {
         session = opened([own, file])
         #expect(session?.entry == file)
         #expect(opened([Self.entry(nil, configuration: "Short"), Self.entry(nil, circuit: "Q2")]) == nil)
+        // One measured in a straight line is not to be timed by the circuit's line.
+        var straight = untimed
+        straight.measuresPerformance = true
+        #expect(opened([straight]) == nil && opened([straight, file])?.entry == file)
+    }
+
+    /// With nothing noted, the line an import tried is not offered: the usual layout's as it came with the app.
+    @Test func theLineThatCameWithTheAppIsNotOfferedToOneWithNothingNoted() {
+        func offered(_ entry: LogbookEntry, _ definitions: [TrackDefinition], shipped: LapLineSpec? = Self.new) -> Bool
+        {
+            TimingsBehind(in: [entry], definitions: definitions) { $0 == "Q1" ? shipped : nil }.untimed == [entry.id]
+        }
+        var untimed = Self.entry(nil, laps: 0)
+        #expect(!offered(untimed, [Self.definition(Self.new)]))
+        #expect(!offered(untimed, [Self.definition(Self.new.leavingOut(1))]))
+        #expect(
+            offered(untimed, [Self.definition(Self.clubs)])
+                && offered(untimed, [Self.definition(Self.new)], shipped: nil))
+        untimed.circuitLineTried = Self.clubs
+        #expect(offered(untimed, [Self.definition(Self.new)]), "another was tried on it, and that is noted")
+        // A configuration's own was not among those tried; the usual layout's was, for it too.
+        let short = Self.entry(nil, laps: 0, configuration: "Short")
+        var its = Self.definition(Self.new)
+        #expect(!offered(short, [its]))
+        its.configuration = "Short"
+        #expect(offered(short, [its]))
+        // One that is timed is behind whichever line moved.
+        let moved = Self.entry(.circuit(Self.old))
+        let behind = TimingsBehind(in: [moved], definitions: [Self.definition(Self.new)]) { _ in Self.new }
+        #expect(behind.line == [moved.id])
     }
 
     /// A configuration without a line goes by the usual layout's, and never by its sectors.

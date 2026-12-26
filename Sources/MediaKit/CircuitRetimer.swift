@@ -48,6 +48,8 @@ public final class CircuitRetimer {
         case overtaken
         case notSaved
         case lineNotKept
+        /// Nor could the session's laps be put back: it is timed by the line that was placed, and Undo has them.
+        case lapsNotPutBack
     }
 
     @ObservationIgnored let writer: LogbookFigureWriter
@@ -60,10 +62,14 @@ public final class CircuitRetimer {
     @ObservationIgnored private var task: Task<Void, Never>?
     /// The steps with sessions still to read, in their order.
     @ObservationIgnored var steps: [CircuitTimingStep] = []
-    /// The step that is over and that `activity` is of, when nothing is being read.
-    @ObservationIgnored var shown: CircuitTimingStep?
+    /// The steps that are over and have something to say, in the order they are said once nothing is being read.
+    @ObservationIgnored var summaries: [CircuitTimingStep] = []
+    /// Those of which something could not be written, said over everything else, the last first.
+    @ObservationIgnored var troubled: [CircuitTimingStep] = []
     /// Sessions nothing was found to have timed, looked at once.
     @ObservationIgnored var lookedAt: Set<UUID> = []
+    /// The lines that came with the app, by their circuit.
+    @ObservationIgnored var shipped: [String: LapLineSpec?] = [:]
     /// Those not to be read while the line they go by is being moved.
     @ObservationIgnored private var held: Set<UUID> = []
     /// Told whenever a session has been read.
@@ -102,7 +108,10 @@ public final class CircuitRetimer {
         // Those that go by the line wait for it: each belongs to the step that timed it.
         let here = goingBy(move.key).union([session])
         await hold(here)
-        defer { release(here) }
+        defer {
+            release(here)
+            show()
+        }
         _ = await reach(moving: move.key, to: move.line, besides: session)
         let best = PersonalBests.best(in: logbook().entries(), circuitKey: move.key)?.seconds
         reading.insert(session)
@@ -123,8 +132,9 @@ public final class CircuitRetimer {
         do {
             try step.kept?.make(in: tracks())
         } catch {
-            _ = change(step.sessions) {}
-            return .lineNotKept
+            if change(step.sessions, {}) { return .lineNotKept }
+            register(step, undo, name: step.name)
+            return .lapsNotPutBack
         }
         // Read for this step now, and not for one that was going on.
         drop(Set(due).union([session]), overtaking: move.key)
@@ -138,6 +148,7 @@ public final class CircuitRetimer {
     public func follow(_ work: CircuitTimingActivity.Work, of ids: [UUID], title: String, undo: UndoManager?) {
         let due = ids.filter { !pending.contains($0) }
         guard !due.isEmpty else { return }
+        withdraw { !$0.sessions.ids.isDisjoint(with: due) }
         let step = CircuitTimingStep(
             name: work == .line ? "Time Sessions Again" : "Read Sectors Again",
             backName: work == .line ? "Put Back Laps" : "Put Back Sectors", kept: nil, due: due,
@@ -159,6 +170,7 @@ public final class CircuitRetimer {
     // MARK: - Reading the sessions
 
     func begin(_ step: CircuitTimingStep) {
+        step.isSaid = false
         step.waiting = step.due.filter { !step.sessions.ids.contains($0) }
         for id in step.waiting { (left[id], step.unread[id]) = (nil, nil) }
         step.activity.done = step.activity.total - step.waiting.count
@@ -248,29 +260,42 @@ public final class CircuitRetimer {
         if let key = step.kept?.move.key {
             step.activity.bestNow = PersonalBests.best(in: logbook().entries(), circuitKey: key)?.seconds
         }
-        // One a later move overtook says nothing over it, nor one that was taken back.
-        if step.trouble == nil, step.isOvertaken || step.isTakenBack { return show() }
-        shown = step.trouble != nil || step.activity.hasSummary ? step : nil
+        // One a later move overtook says nothing over it, nor one that was taken back or whose line is there no more.
+        let isOver = step.isOvertaken || step.isTakenBack || step.kept?.isThere(in: tracks()) == false
+        if !isOver, step.activity.hasSummary {
+            // In place of what was read already, and after what waits to be.
+            withdraw { $0.isSaid || $0 === step }
+            summaries.append(step)
+        }
         show()
     }
 
     // MARK: - The bar
 
-    /// What the bar is about: what is being read, else what was.
+    /// What the bar is about: what could not be written, else what is being read, else what was.
     var onShow: CircuitTimingStep? {
-        (steps + [shown].compactMap(\.self)).first { !$0.isTakenBack || $0.trouble != nil }
+        troubled.last ?? steps.first { !$0.isTakenBack } ?? summaries.first
     }
 
     func show() {
         pending = Set(steps.flatMap(\.waiting)).union(reading)
-        activity = onShow?.activity
+        let step = onShow
+        if let step, step === summaries.first, step.trouble == nil { step.isSaid = true }
+        activity = step?.activity
     }
 
+    /// Takes what is on show off the bar. What could not be undone or redone can still be from the Edit menu.
     public func dismiss() {
-        onShow?.trouble = nil
-        shown = nil
+        if let step = troubled.last {
+            settle(step)
+        } else if let step = onShow, !step.activity.isReading {
+            withdraw { $0 === step }
+        }
         show()
     }
+
+    /// Has the bar say no more of those of the steps that are over that `isOver` picks.
+    func withdraw(_ isOver: (CircuitTimingStep) -> Bool) { summaries.removeAll(where: isOver) }
 
     /// **Stop**: the sessions not read yet stay as they are, and are offered to be brought up to the line.
     public func stop() {
@@ -298,17 +323,17 @@ public final class CircuitRetimer {
             step.drop(ids)
             if step.kept?.move.key == key { step.isOvertaken = true }
         }
-        if shown?.kept?.move.key == key { shown = nil }
+        withdraw { $0.kept?.move.key == key || !$0.sessions.ids.isDisjoint(with: ids) }
+        // What could not be undone of the line before is no more to be tried again: that would be over this one.
+        for step in troubled where step.kept?.move.key == key { settle(step) }
     }
 
     /// The lines or sectors kept for the circuits are others now: what could not be read by the ones before may be,
     /// and what the bar says of a line that is there no more is over.
     public func definitionsChanged() {
         if !left.isEmpty { left = [:] }
-        if let step = shown, step.trouble == nil, step.kept?.isThere(in: tracks()) == false {
-            shown = nil
-            show()
-        }
+        withdraw { $0.kept?.isThere(in: tracks()) == false }
+        show()
     }
 
     /// Returns when nothing is being read.
