@@ -240,6 +240,25 @@ struct MeasuringPictureTests {
         #expect(bench.companies.count(Self.mapTiler) == 0)
     }
 
+    /// Closed with every tile already on its way, when nothing is left to be asked for that would notice (#1000).
+    /// The account was spent and the answer is true, so what it says of the key is noted all the same.
+    @Test(arguments: [(nil, AerialPhotoKeys.Standing.works), (403, .refused)])
+    func nobodyIsHandedAPictureTheyNoLongerWaitFor(refusal: Int?, standing: AerialPhotoKeys.Standing) async throws {
+        let bench = Bench()
+        let companies = bench.companies
+        // On the main actor, as this test is, so it asks for nothing before the reply is there.
+        let task = Task { @MainActor in try await bench.picture([Self.mapbox]) }
+        companies.reply(Self.mapbox) { _, _ in
+            guard companies.count(Self.mapbox) == AerialPhotoAsker.tilesAtOnce else { return nil }
+            task.cancel()
+            return refusal.map { (Data("Invalid key".utf8), $0) }
+        }
+        await #expect(throws: CancellationError.self) { try await task.value }
+        #expect(companies.count(Self.mapbox) == AerialPhotoAsker.tilesAtOnce, "all of the picture, asked for at once")
+        #expect(bench.keys.standing(of: Self.mapbox) == standing)
+        #expect(bench.keys.known.refused == (standing == .refused ? [Self.mapbox.id] : []))
+    }
+
     // MARK: - Where the picture is not
 
     /// What a request for a photo to keep may never do, whoever writes it.
