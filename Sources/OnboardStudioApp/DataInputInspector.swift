@@ -153,11 +153,8 @@ struct DataInputInspector: View {
     @ViewBuilder var sectorsSection: some View {
         Section("Sectors") {
             if sectorsAreTheLogbooks {
-                LabeledContent("Split into") {
-                    Text(settings.sectors.words).multilineTextAlignment(.trailing)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("data.sectorsSplitInto")
+                logbookRow("Split into", settings.sectors.words)
+                    .accessibilityIdentifier("data.sectorsSplitInto")
             } else {
                 sectorControls
             }

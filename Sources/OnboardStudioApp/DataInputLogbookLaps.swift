@@ -26,11 +26,8 @@ extension DataInputInspector {
                     caption(isCircuitUnreadable ? LapsFollowingWording.unreadable : LapsFollowingWording.followsRuns)
                 }
             } else if let session = lapsSession {
-                LabeledContent("Laps timed by") {
-                    Text(session.timingWords(search: .foundNothing)).multilineTextAlignment(.trailing)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("data.lapsTimedBy")
+                logbookRow("Laps timed by", session.timingWords(search: .foundNothing))
+                    .accessibilityIdentifier("data.lapsTimedBy")
                 EditTimingInLogbookButton(session: session.id)
                 caption(isCircuitUnreadable ? LapsFollowingWording.unreadable : LapsFollowingWording.followsHere)
             } else {
@@ -44,6 +41,14 @@ extension DataInputInspector {
             lapList
             performanceToggle
         }
+    }
+
+    /// What the Logbook says of the file, read as one. A `LabeledContent` combined into one element is read by its
+    /// title alone on macOS 27, so the row is given its words.
+    func logbookRow(_ title: String, _ words: String) -> some View {
+        LabeledContent(title) { Text(words).multilineTextAlignment(.trailing) }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(title): \(words)")
     }
 
     /// Runs keep the split they have here, as the Logbook keeps none for them.

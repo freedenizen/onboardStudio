@@ -4,7 +4,7 @@ import XCTest
 /// J98: a video has its session's laps and sectors, and follows when they are changed in the Logbook (#934). The three
 /// sessions of the fixture day are at one circuit, one timed by its file and two by nothing.
 final class VideoLapsFollowUITests: CircuitTimingTestCase {
-    // A row combined into one element is no static text: it is found by its identifier alone.
+    // A row read as one element is no static text: it is found by its identifier alone.
     private var timedBy: XCUIElement { app.descendants(matching: .any)["data.lapsTimedBy"].firstMatch }
     private var splitInto: XCUIElement { app.descendants(matching: .any)["data.sectorsSplitInto"].firstMatch }
     /// One of the controls that set the laps in the video, which only a file with laps of its own has.
