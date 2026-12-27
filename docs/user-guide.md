@@ -153,8 +153,8 @@ video:
    right one.
 
    Adding a data file is one step of **Edit ▸ Undo**, *Undo Add Data*, with everything Onboard
-   Studio does to it by itself once it has read it: the line-up, the start/finish and sectors from
-   your saved definition of the circuit, the details it fills in, the gauges that take its
+   Studio does to it by itself once it has read it: the line-up, the laps, the sectors and the turn
+   names of its session in the Logbook, the details it fills in, the gauges that take its
    channels. One Undo takes the file out with all of it, and **Edit ▸ Redo** puts it all back. A
    clip dropped with the file is part of the same step, except its crop to fill the frame, which
    comes after it as **Undo Fill the Frame**. The line-up that asks whether the file is the clip's
@@ -1473,14 +1473,25 @@ The laps you left out stay left out where the new laps cover the same moment, an
 starts again from the session's best lap, because lap 7 is now another lap. So does another session
 that was coached against one lap of this one: it is read against this one's best.
 
-**A video does not use the session's line yet**, whether you make it now or saved it before. It has the
-laps of its data file, or of its own start/finish line, which is in that file's inspector
-([Data](#data)). Where the picture shows a lap of the session as your personal best or as Coaching's
-reference, the lap it draws is one of the file's too.
+**A video you make now has the session's laps**: its line, its sectors and its turn names, and it follows
+when you change them here ([The laps are the session's](#the-laps-are-the-sessions)). A video saved with an
+earlier version keeps the laps it had, whatever you change here. So do its personal best and Coaching's
+reference: each is a lap of its session's data file.
 
 The sectors are the circuit's, for every session there, and are split the way the circuit has them now
 whenever a session's laps are timed, or its sectors read again. At a circuit the app does not know, each lap is split into equal
-parts. A session from an earlier version says what timed it as soon as the app has found that out from
+parts.
+
+**A file with sector gates of its own is the exception.** A Racelogic VBO can record where its sectors
+end. At a circuit nobody has chosen the sectors of, and at a place the app does not know, a file you add
+now is split by its own gates, in the Logbook and in a video alike. Choose the circuit's sectors, three
+equal ones too, and the circuit's count: the sheet says that the session is read again with the others.
+While a session is split by its file's gates, its sector times are not compared with those of sessions
+split another way. A file with a gate that no lap comes by, as a logger can keep from its last track,
+is split like any other. A session you added with an earlier version keeps the sectors it has. If you
+had chosen three equal sectors with one, choose them again for them to count before a file's gates.
+
+A session from an earlier version says what timed it as soon as the app has found that out from
 its file. Where the file is not there, or nothing the app keeps gives those laps any more, it says
 which, and the laps stay as they are.
 
@@ -2105,8 +2116,9 @@ matter of course, and nothing is judged while the car stands.
 
 **A file that knows where the line is.** Racelogic VBO files record the start/finish line, and
 any sector gates, as actual geometry — the only format that does. Add one and the line and sectors
-come with it, and the app says so rather than guessing from the trace. Opening a video you saved
-earlier never changes its line, whatever the file says.
+come with it rather than being guessed from the trace, until you choose the circuit's own in the
+Logbook ([Start/finish and sectors](#startfinish-and-sectors)). Opening a video you saved with an
+earlier version never changes its line, whatever the file says.
 
 **The circuit.** Onboard Studio recognises where you were driving from the GPS trace, against a
 bundled list of 1,290 motorsport venues — nothing is fetched and nothing is sent anywhere for it
@@ -2145,24 +2157,27 @@ A circuit with more than one layout keeps each one's settings apart: the **Confi
 under the circuit says which this file drove, and choosing one uses the start/finish, sectors and
 turn names saved for it ([Configuration](#configurations-a-circuits-layouts) in the Logbook).
 
-**Save Start/Finish, Sectors and Corner Names for This Track** files them all against that
-circuit and configuration. The next data file you *add* from the same place starts with them already
-filled in, so you set a venue up once rather than once a session. Opening a video you saved
-earlier never applies them: a video renders the way you left it, whatever the app has learned
-since.
+In a video that has its laps from the Logbook the *Track* and *Corners* sections only show these: the
+circuit, the configuration and the names are the session's, and are changed there
+([The laps are the session's](#the-laps-are-the-sessions)).
+
+For a data file with laps of its own, **Save Start/Finish, Sectors and Corner Names for This Track**
+files them all against that circuit and configuration. The next data file you *add* from the same
+place starts with them already filled in, so you set a venue up once rather than once a session.
+Opening a video you saved with an earlier version never applies them: it renders the way you left it,
+whatever the app has learned since.
 
 **What times a session in the Logbook.** The laps your logger counted, when the file has them. A
 file with none but with a start gate of its own, as a Racelogic VBO can have, is timed by that gate.
 Any other, such as a phone's log, or one you never drove a whole lap from the gate in, is timed by
 the circuit's start/finish line: the one saved for the
 [configuration](#configurations-a-circuits-layouts) you drove, when the turns or the line itself
-show which that was. The laps are split into the sectors saved for the circuit, or three equal ones,
-and not by any sector gates in the file. A session added from a video begins with that video's laps
-and sectors.
+show which that was. The laps are split into the sectors saved for the circuit; where nobody has
+chosen any, by the sector gates in the file, else into three equal ones. It is the same whether you add
+the file to the Logbook or to a video.
 
 The session remembers the line and the sectors, and Coaching, Analysis and Replay go on using them
-if you save others for the circuit. A session added from a video, or with an earlier version, learns
-its line the next time the Logbook reads its file for new figures. If the circuit's line was moved
+if you save others for the circuit. A session added with an earlier version learns its line the next time the Logbook reads its file for new figures. If the circuit's line was moved
 before that, the Logbook keeps the lap times and figures it has, but those windows can no longer
 find the laps in the file, and say so.
 
@@ -2255,12 +2270,21 @@ The map's other settings work on the road:
   to see how much of it was used.
 - **Sector boundary ticks** go from edge to edge, and **Corner numbers** stand clear of the road.
 
-When the circuit's edges change in the Logbook — measured again, put right by hand or removed — a video keeps
-the ones it has, so a video you have made does not change by itself. The **Road** section, and the data file's
-**Track** section, say so and offer **Use the Circuit's Edges**, or **Remove This Video's Edges** where the
-Logbook has none. Either is one step, and **Edit ▸ Undo** takes it back. **Import Track Definition…** changes
-a video's edges when the file you choose has some, and otherwise leaves them. A video saved by an earlier
-version has no edges and draws what it always drew, until you take the circuit's the same way.
+When the circuit's edges change in the Logbook — measured again, put right by hand or removed — what a video does
+depends on where it has its laps from. The data file's **Laps** section says which: **Laps timed by** and **Edit in
+Logbook…** are there for a file that has its session's.
+
+- **A video that has its laps from the Logbook takes the new edges by itself**, at once or when you next open it, and the
+  status line says so: *This video followed the Logbook, where the track's edges changed.* It is not a step of Undo in
+  the video. To have the old edges back, choose **Edit ▸ Undo** in the Logbook, and the video follows that too.
+- **Any other video keeps the edges it has**: one saved by an earlier version, or one whose session nothing times yet.
+  The **Road** section, and the data file's **Track** section, say that they differ and offer **Use the Circuit's
+  Edges**, or **Remove This Video's Edges** where the Logbook has none. Either is one step, and **Edit ▸ Undo** takes it
+  back. **Import Track Definition…** changes such a video's edges when the file you choose has some, and otherwise
+  leaves them.
+
+A video saved before there were track edges has none and draws what it always drew, until you take the circuit's the
+same way.
 
 #### A track map saved with an Apple Maps picture
 
@@ -2683,6 +2707,41 @@ does. The bar ends there too: a log that runs on after the camera stopped, or on
 longer recording, shows the part of the file that the picture covers, with its laps under the
 times on the ruler.
 
+#### The laps are the session's
+
+A data file you add to a video becomes a session in the Logbook, and the video has that session's laps:
+what times them, the circuit and its configuration, the sectors, and what the turns are called. So a
+circuit is set up once, and every video of the session agrees with the Logbook on which lap was lap 7
+and what it took. The same goes for a video you make from a session. With the inspector on the data
+file, **Laps timed by** and **Split into** say what they are, and **Edit in Logbook…** opens
+**Start/Finish and Sectors…** on the session, where they are changed
+([Start/finish and sectors](#startfinish-and-sectors)).
+
+**When you change them there, the video follows**, at once if it is open, else when you open it. The
+status line says what changed: *This video followed the Logbook, where the sectors changed.* It is no
+step of the video's Undo; undo it in the Logbook, and the video follows that too. If the laps are other
+laps now, the one you coach, the one it is read against, the two of Compare Laps and the laps you export
+are found again by when they were driven. Where a lap is not there any more, Coaching goes back to the lap
+at the playhead and to the session's best, Compare Laps to the best lap, and the export to the laps that are
+left, or the whole project. With no whole lap left, Compare Laps is turned off. A lap of *another* session that you picked by
+its number keeps that number.
+
+**A session nothing times yet** has no laps to give. The video then proposes a start/finish line from the
+driving, for this video only, and you can set one in the inspector as below. Nothing of that is written to the
+Logbook. Once you place a line there, with **Edit in Logbook…** or from the circuit's card, the video uses
+that one instead.
+
+**Runs are the other way round.** Their start and finish are placed in the video
+([Runs](#runs-autocross-hill-climbs-and-stages)) and kept on the session; another video of the session gets them.
+
+These have laps of their own, which you set in the inspector under **Laps** and **Sectors**:
+
+- every data file in a video saved with an earlier version, which opens as you left it;
+- another logger's file for the same session, and another app's export of a session the Logbook has;
+- a file added while **Settings ▸ Logbook** keeps added files out of the Logbook;
+- a data file you relink to a different file: it keeps the laps' line, the sectors and the turns it had, and says that
+  it no longer has them from the Logbook.
+
 #### Runs: autocross, hill climbs and stages
 
 A circuit is timed in laps, from one line round to the same line. An autocross, a hill climb or a
@@ -2714,7 +2773,9 @@ entry in the Logbook follows, on its course ([Runs and courses](#runs-and-course
 #### Sectors
 
 A lap split into parts tells you *where* the time went, not just how much. Select the data file
-and open **Sectors** in the inspector:
+and open **Sectors** in the inspector. A video that has its laps from the Logbook is split as the session is
+there ([The laps are the session's](#the-laps-are-the-sessions)), and the inspector says how; for a file with laps of its
+own, choose:
 
 - **Equal distances** (the default) cuts the fastest lap's distance into three. It needs no setup
   and works anywhere — a circuit, an autocross, a hill climb.
@@ -3406,11 +3467,11 @@ happens to find is no longer a turn, so every session at the circuit has the sam
 in Coaching, Trends and goals, and on a new video's track map. Until you add or move one, corners
 are found on each session's laps as before. A turn left blank is not one of the circuit's turns.
 
-A video you saved before keeps the turns it had, so it draws what it always drew. When the
-circuit's turns have changed since — set or renamed in the Logbook — its **Track Map** inspector
+A video that has its laps from the Logbook has the circuit's turns, and takes them again when they are set or renamed
+there; the status line says so. A video saved by an earlier version, or one whose session nothing times yet, keeps the
+turns it has, so it draws what it always drew. When the circuit's turns have changed since, its **Track Map** inspector
 (and the data file's **Corners**) says so and offers **Use the Circuit's Turns**, which gives the
 video the circuit's list in one step; **Edit ▸ Undo Use the Circuit's Turns** puts its own back.
-A video made afterwards starts with the circuit's turns.
 
 ### The track's edges
 

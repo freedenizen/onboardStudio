@@ -21,6 +21,7 @@ struct LogbookFollower: View {
         Color.clear
             .onChange(of: Key(clips: logbook.days.map(\.clips), finished: lineUps.finished)) { editor.logbookChanged() }
             .onChange(of: editor.mappingsDue) { editor.logbookMappingsChanged() }
+            .onChange(of: editor.lapsDue) { editor.logbookLapsChanged() }
             .alert(
                 "Follow the Logbook's line-up?",
                 isPresented: Binding(

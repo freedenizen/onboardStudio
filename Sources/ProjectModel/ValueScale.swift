@@ -1,5 +1,18 @@
 import Foundation
 
+/// What the text of a number field says of its value.
+public enum TypedNumber {
+    /// Whether `draft`, read from the field's text, was typed over `value`. The field shows `fractionDigits` decimals
+    /// at most and reads its text back when it is left, so a value with more comes back rounded with nothing typed:
+    /// that is no edit. What it shows is found as the field finds it, so a value halfway between two has one of them.
+    public static func isTyped(_ draft: Double?, over value: Double?, fractionDigits: Int) -> Bool {
+        guard let draft, let value, draft != value else { return draft != value }
+        let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...fractionDigits))
+            .grouping(.never)
+        return draft != (try? Double(style.format(value), format: style))
+    }
+}
+
 /// How a slider's stored value reads in the box beside it (#266): a crop stored as 0.12 is shown
 /// and typed as 12 %, a stabilisation zoom of 1.08 as 8 %.
 ///

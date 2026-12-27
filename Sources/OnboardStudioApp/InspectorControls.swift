@@ -48,7 +48,11 @@ struct NumberField: View {
         )
         .focused($focused)
         .onSubmit(commit)
-        .onChange(of: draft) { _, new in if focused, new != value { pending = true } }
+        .onChange(of: draft) { _, new in
+            if focused, TypedNumber.isTyped(new, over: value, fractionDigits: fractionDigits.upperBound) {
+                pending = true
+            }
+        }
         .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
         .onChange(of: value) { _, new in if !pending { draft = new } }
         .onChange(of: pending) { _, isPending in typing?.set(id, isTyping: isPending) }
@@ -255,6 +259,8 @@ struct OptionalNumberField: View {
     /// Told whether the field holds typing not yet written.
     var typing: ((Bool) -> Void)?
 
+    private static let fractionDigits = 3
+
     @State private var draft: Double?
     @State private var pending = false
     @FocusState private var focused: Bool
@@ -271,12 +277,14 @@ struct OptionalNumberField: View {
         TextField(
             title,
             value: $draft,
-            format: .number.precision(.fractionLength(0...3)),
+            format: .number.precision(.fractionLength(0...Self.fractionDigits)),
             prompt: Text(placeholder)
         )
         .focused($focused)
         .onSubmit(commit)
-        .onChange(of: draft) { _, new in if focused, new != value { pending = true } }
+        .onChange(of: draft) { _, new in
+            if focused, TypedNumber.isTyped(new, over: value, fractionDigits: Self.fractionDigits) { pending = true }
+        }
         .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
         .onChange(of: value) { _, new in if !pending { draft = new } }
         .onChange(of: pending) { _, now in typing?(now) }

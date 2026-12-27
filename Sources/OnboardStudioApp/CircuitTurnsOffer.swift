@@ -4,7 +4,7 @@ import SwiftUI
 /// **Use the Circuit's Turns** (#794): offered where a project's turns show — its track map and its
 /// data file's corners — when the circuit's turns, set or named in the Logbook, are not the ones
 /// the project has. A saved project keeps its own until the driver takes the circuit's, as one step
-/// of Undo.
+/// of Undo. A file that has its laps from its session takes them by itself (#934).
 struct CircuitTurnsOffer: View {
     let editor: EditorModel
     let input: InputID

@@ -83,7 +83,16 @@ can fetch again, and one photo serves every configuration. `AerialPhotoStore` ke
 definitions, in `OnboardStudio/Aerial` ([logbook.md](logbook.md)). It comes from the public mapping agency
 of the circuit's country (`AerialPhotoSource`, #942), whose credit its record and any edges measured on it name.
 
-**When it is applied, and when it is emphatically not.** `EditorModel.applyPendingTrackDefinition`
+**`sectorsChosen`** (#934) is `true` where the driver chose three equal parts. `sectors` says the same three of
+a circuit nobody has chosen any for, and there a file's own gates count (`TrackDefinition.hasChosenSectors`,
+[logbook.md](logbook.md)). It is written for nothing else: any other `sectors` were chosen, and a definition of an
+earlier build reads as not saying, though three equal parts may have been chosen with it. An earlier build ignores the
+key and drops it when it saves the definition. A file imported over a circuit chooses three equal parts only where it
+has the key; without it the circuit is left with none chosen.
+
+**When it is applied, and when it is emphatically not.** A data file added to a video has its session's
+setup from the Logbook (#934, `EditorModel.setUpLaps`). Where nothing times that session, or the file is
+none, `EditorModel.applyPendingTrackDefinition`
 runs after a compile, and only for a data file the user has just *added*: it names the circuit and,
 if that circuit has a saved definition, fills in the start/finish line and sectors. Opening a saved
 project does none of this and never will. A definition saved last week must not change how a
@@ -123,7 +132,9 @@ writes the edges and nothing else ([below](#definitions-that-ship-with-the-app-5
 **A project has its own copy** (#918): `DataInputSettings.trackEdges`, taken when a file is bound to its circuit
 (`takeEdges(of:)`), as the turns are, so a video renders the same without this Mac's track library. When the
 library's differ (`edgesDiffer(from:)`: other places, or other stretches that are uncertain; a new date or
-source alone is no difference) the inspector offers them (`CircuitEdgesOffer`), and nothing takes them unasked.
+source alone is no difference) the inspector offers them (`CircuitEdgesOffer`), and nothing takes them unasked. A file
+that has its laps from its session in the Logbook (`followsLogbookLaps`, #934) is the exception: it takes them with
+the laps, and is offered nothing.
 An import takes the file's edges when it has some and leaves the project's otherwise (`takeImported`), and
 choosing the circuit a file is already at changes none (`setCircuit`); a move to another circuit or
 configuration takes that one's.

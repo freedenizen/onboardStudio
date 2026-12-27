@@ -106,6 +106,7 @@ struct EditorView: View {
         .background(DocumentNamer(name: editor.untitledName, editor: editor))
         .onAppear {
             editor.undoManager = undoManager
+            editor.followDocument()
             // The attribute window is its own scene, so `@FocusedValue` cannot reach this editor
             // from it; this is how it follows whichever project is in front.
             ActiveEditor.shared.editor = editor

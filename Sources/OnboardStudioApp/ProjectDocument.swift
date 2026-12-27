@@ -80,6 +80,10 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
     private var dataEnrolments = DataEnrolments()
     private var moment = 0
     var relinked: Set<InputID> = []
+    /// Starts and finishes of runs taken from the Logbook since the window opened (#934), and those an Undo has put
+    /// back from before that, for the editor to take again.
+    private var takenRuns = TakenRunLines()
+    var outOfDateRuns: [InputID: RunLines?] = [:]
 
     /// Lets clips follow the Logbook, with no step in Undo: the driver added them, and it is part of that.
     func enrol(_ links: [InputID: LogbookClipLink]) {
@@ -93,6 +97,14 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
         dataEnrolments.record(link, of: id, in: project, at: moment)
         moment += 1
         apply(nil, name: "Enter in Logbook") { $0.link(id, to: link) }
+    }
+
+    /// Has the project be `after`, with what its files took from the Logbook (#934): no step in Undo, as it is the
+    /// Logbook that changed.
+    func follow(_ after: Project, name: String) {
+        takenRuns.record(from: project, to: after, at: moment)
+        moment += 1
+        apply(nil, name: name) { $0 = after }
     }
 
     /// Applies an edit and registers its inverse with the undo manager.
@@ -122,6 +134,7 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
                 let kept = document.enrolments.restoring(
                     document.dataEnrolments.restoring(before, from: moment), from: moment)
                 document.relinked.formUnion(kept.relinked)
+                document.outOfDateRuns.merge(document.takenRuns.outOfDate(in: kept.project, from: moment)) { $1 }
                 document.apply(undoManager, name: name) { $0 = kept.project.keepingRecords(of: $0) }
             }
         }

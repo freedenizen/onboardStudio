@@ -38,7 +38,15 @@ public struct SessionTiming: Hashable, Codable, Sendable {
     public private(set) var configuration: String?
     /// How the laps were split into sectors, with only what that goes by (`SectorSpec.cut`), so that two
     /// sessions split alike say the same; `nil` when it is not known.
-    public var sectors: SectorSpec? { didSet { sectors = sectors?.cut } }
+    public var sectors: SectorSpec? {
+        didSet {
+            sectors = sectors?.cut
+            hasFileSectors = false
+        }
+    }
+    /// The sectors are those of the gates its file recorded, and not its circuit's, which had none chosen when the
+    /// file was added: the session keeps them until the driver chooses the circuit's.
+    public private(set) var hasFileSectors = false
 
     private init(source: Source, line: LapLineSpec?, configuration: String?, sectors: SectorSpec?) {
         self.source = source
@@ -64,7 +72,31 @@ public struct SessionTiming: Hashable, Codable, Sendable {
         SessionTiming(source: .own, line: line, configuration: nil, sectors: sectors)
     }
 
-    private enum CodingKeys: String, CodingKey { case source, line, configuration, sectors }
+    /// This, split by `gates`, which its file recorded.
+    public func split(byFileGates gates: SectorSpec) -> SessionTiming {
+        var timing = self
+        timing.sectors = gates
+        timing.hasFileSectors = true
+        return timing
+    }
+
+    /// This in place of `noted`: sectors that are still those of the file say so.
+    public func keepingFileSectors(of noted: SessionTiming?) -> SessionTiming {
+        guard let noted, noted.hasFileSectors, let gates = noted.sectors, gates == sectors else { return self }
+        return split(byFileGates: gates)
+    }
+
+    private enum CodingKeys: String, CodingKey { case source, line, configuration, sectors, sectorsFrom }
+
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(source, forKey: .source)
+        try c.encodeIfPresent(line, forKey: .line)
+        try c.encodeIfPresent(configuration, forKey: .configuration)
+        try c.encodeIfPresent(sectors, forKey: .sectors)
+        // Absent, they are the circuit's, as in every note made before.
+        if hasFileSectors { try c.encode(Source.file, forKey: .sectorsFrom) }
+    }
 
     /// Throws for laps timed by a line that is not there: which laps they are could not be said.
     public init(from decoder: any Decoder) throws {
@@ -80,6 +112,7 @@ public struct SessionTiming: Hashable, Codable, Sendable {
         case .own:
             self = .own(try c.decode(LapLineSpec.self, forKey: .line), sectors: sectors)
         }
+        hasFileSectors = sectors != nil && (try? c.decode(Source.self, forKey: .sectorsFrom)) == .file
     }
 }
 

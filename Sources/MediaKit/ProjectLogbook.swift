@@ -31,6 +31,9 @@ public enum ProjectLogbook {
         /// under that car — none, when they left it blank — and not under the car of the last
         /// session at the circuit, which they were never shown.
         public var carIsChosen: Bool
+        /// The file timed as one added to the Logbook itself is, for one that has its laps
+        /// from the Logbook. Without it, laps the file has not counted are looked for by its start gate alone.
+        public var timed: TimedFile?
 
         public init(
             url: URL, session: TelemetrySession, importerID: String? = nil, circuitID: String? = nil,
@@ -76,6 +79,8 @@ public enum ProjectLogbook {
             if let session = try? ProjectCompiler.importData(at: url, settings: settings) {
                 entry.readRuns(lines, of: session, among: logbook.entries())
             }
+        } else if let timed = request.timed {
+            timed.time(&entry)
         } else if entry.laps.isEmpty {
             // Nor were its laps timed by the start gate it recorded (#934), when it counted none.
             var settings = entry.readingSettings(mapping: logbook.mappings().inForce(for: entry))

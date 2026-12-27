@@ -21,7 +21,8 @@ extension LogbookReferences {
             guard entry.isUntimed else { return .nothingToDo }
         }
         let timing = SessionTiming.circuit(
-            line, configuration: circuit.configuration, sectors: circuitSectors(for: entry, in: tracks))
+            line, configuration: circuit.configuration, sectors: circuitSectors(for: entry, in: tracks)
+        ).keepingFileSectors(of: entry.lapTiming)
         let (outcome, session) = retiming(&entry, by: timing, through: mappings, tracks: tracks)
         // Not of a file that gives no position, as one mapped otherwise may.
         if outcome == .unreadable, session?.hasPosition == true { entry.circuitLineTried = circuit.line }

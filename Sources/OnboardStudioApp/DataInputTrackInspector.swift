@@ -13,6 +13,16 @@ extension DataInputInspector {
     /// The match is only ever shown, never insisted on: the driver can correct it or clear it,
     /// and nothing is applied to a project that is merely opened.
     @ViewBuilder var trackSection: some View {
+        if let session = lapsSession {
+            Section("Track") { logbookTrack(session) }
+            Section("Corners") { logbookCorners }
+        } else {
+            ownTrackSection
+            cornerSection
+        }
+    }
+
+    @ViewBuilder private var ownTrackSection: some View {
         Section("Track") {
             if let match = editor.circuit(for: input.id) {
                 LabeledContent("Circuit") {
@@ -45,7 +55,6 @@ extension DataInputInspector {
             }
             sharingRow
         }
-        cornerSection
     }
 
     /// What is kept for the circuit, and whose it is: the driver's own, which can be forgotten, or
@@ -118,13 +127,17 @@ extension DataInputInspector {
     /// The point of a file rather than a private library: no licence anywhere covers sector
     /// geometry or corner numbering, so what one driver works out is the only source there is.
     @ViewBuilder var sharingRow: some View {
-        Button("Export Track Definition…") { editor.exportTrackDefinition(for: input.id) }
-            .accessibilityIdentifier("data.exportTrack")
-            .disabled(editor.trackDefinition(for: input.id) == nil)
+        exportTrackButton
         Button("Import Track Definition…") { editor.importTrackDefinition(for: input.id) }
             .accessibilityIdentifier("data.importTrack")
         Text("The start/finish line, the sectors and the corner names, in one file to pass on.")
             .font(.caption).foregroundStyle(.secondary)
+    }
+
+    var exportTrackButton: some View {
+        Button("Export Track Definition…") { editor.exportTrackDefinition(for: input.id) }
+            .accessibilityIdentifier("data.exportTrack")
+            .disabled(editor.trackDefinition(for: input.id) == nil)
     }
 
     /// Names for the corners the detector found, in driving order.

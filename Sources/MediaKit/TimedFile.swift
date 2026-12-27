@@ -1,0 +1,88 @@
+import Foundation
+import ProjectModel
+import TelemetryKit
+
+/// A file added to a video, timed as one added to the Logbook itself is (#934): by the laps it counted, else by its
+/// start gate, else by the line of its circuit, and split as that circuit is.
+///
+/// It may read the file several times, so it is made off the main actor, before the file is entered.
+public struct TimedFile: Sendable {
+    let timing: FileTiming
+    /// What the file was read with, which can change before it is entered.
+    private let settings: DataInputSettings
+    private let mappings: AttributeMappingResolver
+    /// The definitions its circuit has.
+    private let kept: [TrackDefinition]
+
+    /// Of `session`, the file at `url` as `settings` and `mappings` read it, with no line; `nil` for a course it
+    /// recorded a start and a finish of, which is timed in runs.
+    public init?(
+        of session: TelemetrySession, at url: URL, settings: DataInputSettings, mappings: AttributeMappingResolver,
+        tracks: TrackLibrary
+    ) {
+        guard RunLines(session.lapGeometry) == nil else { return nil }
+        (self.settings, self.mappings) = (settings, mappings)
+        kept = CircuitCatalog.identify(session).map { tracks.configurations(of: $0.circuit.id) } ?? []
+        func read(_ line: LapLineSpec?, _ sectors: SectorSpec = SectorSpec(), _ turns: TrackDefinition? = nil)
+            -> TelemetrySession?
+        {
+            var settings = settings
+            (settings.lapLine, settings.sectors, settings.followsLogbookLaps) = (line, sectors, false)
+            if let turns { settings.takeTurns(of: turns) }
+            return try? ProjectCompiler.importData(at: url, settings: settings, mappings: mappings)
+        }
+        var timing = FileTiming(of: session, among: kept) { read($0) }
+        let definition = kept.first { $0.configuration == timing.configuration }
+        timing.take(definition) { read($0, $1, definition) }
+        self.timing = timing
+    }
+
+    /// Whether it is the file as `settings` and `mappings` read it.
+    public func isOf(_ settings: DataInputSettings, _ mappings: AttributeMappingResolver) -> Bool {
+        self.settings == settings && self.mappings == mappings
+    }
+
+    /// Gives the entry the laps, and what timed them; nothing for one that nothing times but the circuit it is at.
+    func time(_ entry: inout LogbookEntry) {
+        entry.configuration = timing.configuration
+        entry.readLaps(of: timing.session)
+        entry.lapTiming = timing.timing
+        // Its circuit's line was just tried, and gave it nothing: it is not offered to be timed by it.
+        guard entry.isUntimed, timing.session.hasPosition else { return }
+        entry.circuitLineTried = entry.circuitLine { key in kept.first { $0.id == key }?.startFinish }?.line
+    }
+}
+
+extension SessionLapSetup {
+    /// The same for a video that `file` has just been added to. The Logbook keeps no way of splitting runs, so a course
+    /// in runs is split by the gates its file recorded, where it did.
+    public func forAdding(_ file: TelemetrySession) -> SessionLapSetup {
+        guard runFinishLine != nil, sectors == nil, let gates = file.recordedSectors else { return self }
+        var setup = self
+        setup.sectors = gates
+        return setup
+    }
+}
+
+extension ProjectLogbook {
+    /// Puts the entry in runs between the lines of `settings`, or back to laps where they have none, as a video that
+    /// has its laps from the Logbook has just been timed: `session` is the file read with them. Back in laps, what times them is noted, or the
+    /// video would have nothing to follow.
+    public static func keep(
+        runsOf settings: DataInputSettings, read session: TelemetrySession, on entry: inout LogbookEntry,
+        in logbook: Logbook, tracks: TrackLibrary
+    ) {
+        let lines = RunLines(settings)
+        entry.readRuns(lines, of: session, among: logbook.entries())
+        guard lines == nil, !session.laps.isEmpty, session.crossedItsLine || settings.lapLine == nil else { return }
+        let sectors = settings.sectors
+        guard let line = settings.lapLine else {
+            entry.lapTiming = .file(sectors: sectors)
+            return
+        }
+        let circuit = LogbookReferences.circuitLine(for: entry, in: tracks)
+        entry.lapTiming =
+            circuit?.line.isSameLine(as: line) == true
+            ? .circuit(line, configuration: circuit?.configuration, sectors: sectors) : .own(line, sectors: sectors)
+    }
+}

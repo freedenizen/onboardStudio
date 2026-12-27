@@ -67,8 +67,14 @@ public struct DataEnrolments: Equatable, Sendable {
         public var entryID: UUID?
         public var joinedEntryID: UUID?
         public var mapping: AttributeMappingTable?
+        /// It has its laps from the session (#934).
+        public var followsLaps: Bool
 
-        public init(entryID: UUID? = nil, joinedEntryID: UUID? = nil, mapping: AttributeMappingTable? = nil) {
+        public init(
+            entryID: UUID? = nil, joinedEntryID: UUID? = nil, mapping: AttributeMappingTable? = nil,
+            followsLaps: Bool = false
+        ) {
+            self.followsLaps = followsLaps
             self.entryID = entryID
             self.joinedEntryID = joinedEntryID
             self.mapping = mapping
@@ -109,6 +115,7 @@ extension Project {
         inputs[index].changeDataSettings {
             if let entry = link.entryID { $0.logbookEntryID = entry }
             if let joined = link.joinedEntryID { $0.joinedLogbookEntryID = joined }
+            if link.followsLaps { $0.followsLogbookLaps = true }
             // Mapped by the driver meanwhile, it keeps that.
             if let mapping = link.mapping, newDataFollowsLogbook, !$0.hasOwnMapping { $0.logbookMapping = mapping }
         }

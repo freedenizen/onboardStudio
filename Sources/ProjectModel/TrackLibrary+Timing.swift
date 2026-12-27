@@ -5,8 +5,9 @@ import TelemetryKit
 /// themselves, so that the turns, the edges and the plan kept for the circuit stay as they are.
 extension TrackLibrary {
     /// Keeps `line` and `sectors` on the definition filed under `id`, or on `fresh()` when there is none.
-    /// Either left out stays as it is. Nothing is written that is as it was, nor a new definition that
-    /// would have neither a line nor sectors of its own.
+    /// Either left out stays as it is. `sectors` were chosen, three equal parts too (`sectorsChosen`);
+    /// `removingSectors` leaves the circuit with none chosen. Nothing is written that is as it was, nor a new
+    /// definition that would have neither a line nor sectors of its own.
     ///
     /// A line can be placed and moved this way and not taken off. A session that the line should not time
     /// says so itself, by its file's laps or a line of its own; and a copy of a shipped definition with
@@ -15,16 +16,21 @@ extension TrackLibrary {
     /// A line or sectors other than the shipped definition's make a definition of the driver's own, as naming
     /// its turns does. Ones that are the shipped definition's again leave no copy of it behind.
     public func setTiming(
-        line: LapLineSpec? = nil, sectors: SectorSpec? = nil, id: String, fresh: () -> TrackDefinition? = { nil }
+        line: LapLineSpec? = nil, sectors: SectorSpec? = nil, removingSectors: Bool = false, id: String,
+        fresh: () -> TrackDefinition? = { nil }
     ) throws {
         let kept = definition(id: id)
         guard var definition = kept ?? fresh() else { return }
         if let line { definition.startFinish = line }
-        if let sectors { definition.sectors = sectors }
+        if removingSectors {
+            definition.choose(nil)
+        } else if let sectors {
+            definition.choose(sectors)
+        }
         if let kept {
             guard definition != kept else { return }
         } else {
-            guard definition.startFinish != nil || definition.sectors != SectorSpec() else { return }
+            guard definition.startFinish != nil || definition.hasChosenSectors else { return }
         }
         try keepWhole(definition)
     }
@@ -38,7 +44,10 @@ extension TrackLibrary {
     ) throws {
         guard var definition = definition(id: id) ?? earlier else { return }
         if line { definition.startFinish = earlier?.startFinish }
-        if sectors { definition.sectors = earlier?.sectors ?? SectorSpec() }
+        if sectors {
+            definition.sectors = earlier?.sectors ?? SectorSpec()
+            definition.sectorsChosen = earlier?.sectorsChosen
+        }
         try putBack(definition, id: id, existed: earlier != nil)
     }
 

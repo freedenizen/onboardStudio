@@ -37,6 +37,8 @@ import TelemetryKit
         /// since (#934): a reading by the line before may not land over one by the line after.
         var circuitLine: LapLineSpec?
         var sectors: SectorSpec?
+        /// Three equal parts are also those of a circuit that has none chosen, where a file's own gates count.
+        var hasChosenSectors: Bool
     }
 
     private func basis(of entry: LogbookEntry) -> Basis {
@@ -46,7 +48,7 @@ import TelemetryKit
             mappingKey: mappings().inForce(for: entry).readingKey, turns: definition?.turnsKey,
             lines: tracks.map { LogbookReferences.lapLines(for: entry, in: $0) },
             circuitLine: tracks.flatMap { LogbookReferences.circuitLine(for: entry, in: $0)?.line },
-            sectors: definition?.sectors.cut)
+            sectors: definition?.sectors.cut, hasChosenSectors: definition?.hasChosenSectors == true)
     }
 
     /// What came of a reading.

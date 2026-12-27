@@ -272,6 +272,11 @@ extension EditorModel {
         if project.newDataFollowsLogbook {
             settings.logbookMapping = entryID.flatMap(logbookEntry).flatMap(mappingInForce(for:))
         }
+        // And has its laps from there (#934), before it is read once without them.
+        if let entry = entryID.flatMap(logbookEntry) {
+            settings.followsLogbookLaps = true
+            if let setup = lapSetup(ofSession: entry.id) { settings.takeLaps(setup) }
+        }
         let input = Input(
             label: url.deletingPathExtension().lastPathComponent,
             source: MediaReference.make(for: url, relativeTo: fileURL), kind: .data(settings))

@@ -103,16 +103,18 @@ extension TrackDayImport {
         }
     }
 
-    /// How a file is read as it is added: timed by `line`, and with the turns and the sectors of `definition`.
-    private static func options(line: LapLineSpec?, definition: TrackDefinition? = nil) -> SessionBuilder.Options {
+    /// How a file is read as it is added: timed by `line`, split into `sectors`, and with the turns of `definition`.
+    private static func options(
+        line: LapLineSpec?, sectors: SectorSpec? = nil, definition: TrackDefinition? = nil
+    ) -> SessionBuilder.Options {
         var options = SessionBuilder.Options()
         options.finishLine = line.map(ProjectCompiler.finishLine)
         options.ignoreFirstCrossings = line?.ignoreFirstCrossings ?? 0
+        if let sectors { options.sectorMode = ProjectCompiler.sectorMode(sectors) }
         guard let definition else { return options }
         options.turnNames = definition.turnNames
         options.turnsSetByHand = definition.turnsSetByHand
         options.cornerLabels = definition.cornerLabels
-        options.sectorMode = ProjectCompiler.sectorMode(definition.sectors)
         return options
     }
 
@@ -149,8 +151,10 @@ extension TrackDayImport {
                 var timing = FileTiming(of: session, among: kept) { line in
                     try? candidate.importer.importSession(at: url, options: options(line: line))
                 }
-                timing.take(kept.first { $0.configuration == timing.configuration }) { line, definition in
-                    try? candidate.importer.importSession(at: url, options: options(line: line, definition: definition))
+                let definition = kept.first { $0.configuration == timing.configuration }
+                timing.take(definition) { line, sectors in
+                    let options = options(line: line, sectors: sectors, definition: definition)
+                    return try? candidate.importer.importSession(at: url, options: options)
                 }
                 (session, timed) = (timing.session, timing)
             }

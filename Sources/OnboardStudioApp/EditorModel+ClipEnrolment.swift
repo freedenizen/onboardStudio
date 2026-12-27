@@ -10,9 +10,10 @@ extension EditorModel {
     /// entry in the Logbook, the data's before the clips'.
     func finishAddingFiles() {
         applyPendingAutoSync()
-        applyPendingTrackDefinition()
         applyPendingDetails()
+        // With the laps of each (#934); those the Logbook is not asked about have theirs from the video.
         enterPendingInLogbook()
+        applyPendingTrackDefinition()
         lookForMappingOffers()
         askForClips()
     }

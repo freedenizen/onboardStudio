@@ -75,6 +75,12 @@ struct ExportOptionsTests {
         let second = ProjectCompiler.exportRange(.laps(first: 2, last: 2), in: loaded, duration: 3)
         #expect(second?.lowerBound == 1.75 && second?.upperBound == 2.75)
         #expect(ProjectCompiler.exportRange(.laps(first: 7, last: 9), in: loaded, duration: 3) == nil)
+        // Timed another way, they are the first file's with laps still, or nobody's (#934).
+        let input = try #require(loaded.lapsInput)
+        #expect(loaded.exportedLaps(from: loaded)?.range(from: 1, to: 2) == 1...2)
+        var none = loaded
+        none.sessions[input.id]?.laps = []
+        #expect(none.lapsInput == nil && none.exportedLaps(from: loaded) == nil)
         #expect(ProjectCompiler.exportRange(.span(start: 1, end: 10), in: loaded, duration: 3) == 1...3)
         #expect(ProjectCompiler.exportRange(.whole, in: loaded, duration: 3) == nil)
     }

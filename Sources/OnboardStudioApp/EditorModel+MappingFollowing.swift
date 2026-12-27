@@ -142,12 +142,16 @@ extension EditorModel {
             }
             let inForce = session.flatMap(logbookEntry).flatMap(mappingInForce(for:))
             var outcome = RelinkedMapping.unchanged
+            let hadItsLaps = now.dataSettings?.followsLogbookLaps == true
             updateInput(input.id, name: "Relink Input") {
                 $0.source = MediaReference.make(for: url, relativeTo: self.fileURL)
                 outcome = $0.relinkMapping(match, inForce: inForce)
             }
+            let stopsLaps = hadItsLaps && project.input(input.id)?.dataSettings?.followsLogbookLaps != true
+            if stopsLaps { laps.runs.forget(input.id) }
             statusMessage =
-                MappingWording.relinked(input.label, outcome) ?? "Relinked to \(url.lastPathComponent)."
+                LapsFollowingWording.relinked(input.label, outcome, stopsLaps: stopsLaps)
+                ?? "Relinked to \(url.lastPathComponent)."
         }
     }
 

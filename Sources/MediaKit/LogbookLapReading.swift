@@ -2,6 +2,30 @@ import Foundation
 import ProjectModel
 import TelemetryKit
 
+/// What the laps of a session are in the Logbook, and which of them is its best: with another of these, a lap of the
+/// session is another lap (#934).
+public struct ListedLaps: Hashable, Sendable {
+    var runLines: RunLines?
+    var timing: SessionTiming?
+    /// The lines its laps are found by, for a session whose timing is not noted.
+    var lines: LapLines?
+    var laps: [Double?]
+    var best: Int?
+    var marks: [LapMark]
+    /// The circuit's turns, by which the lap's corners are named.
+    var turns: String?
+
+    /// `definition` gives what the track library has under a circuit's key.
+    public init(_ entry: LogbookEntry, definition: (String) -> TrackDefinition?) {
+        (runLines, timing) = (entry.runLines, entry.lapTiming)
+        laps = entry.laps.map(\.seconds)
+        (best, marks) = (entry.bestLapNumber, entry.lapMarks)
+        guard entry.circuitID != nil else { return }
+        if timing == nil { lines = LogbookReferences.lapLines(for: [entry]) { definition($0)?.startFinish }[entry.id] }
+        turns = definition(LogbookFilter.circuitKey(of: entry))?.turnsKey
+    }
+}
+
 /// Which session of the Logbook a lap drawn in a video was read from, through which attribute mapping (#933)
 /// and as timed by what (#934). Kept beside the lap, so a compile knows when the one it has is no longer the one
 /// it would read: both are the Logbook's, and nothing in the video changes with them.
@@ -15,32 +39,9 @@ struct LogbookLapReading: Hashable, Sendable {
     /// input with a mapping of its own: that is not for another session's file, so it is read with none.
     var following: AttributeMappingTable?
     /// `nil` for an input whose laps are its own: the lap is one of those the file has.
-    var listed: Listed?
+    var listed: ListedLaps?
 
     var mapping: AttributeMappingTable { following ?? AttributeMappingTable() }
-
-    /// What the laps of a session are in the Logbook, and which of them is its best.
-    struct Listed: Hashable, Sendable {
-        var runLines: RunLines?
-        var timing: SessionTiming?
-        /// The lines its laps are found by, for a session whose timing is not noted.
-        var lines: LapLines?
-        var laps: [Double?]
-        var best: Int?
-        var marks: [LapMark]
-        /// The circuit's turns, by which the lap's corners are named.
-        var turns: String?
-
-        init(_ entry: LogbookEntry, tracks: TrackLibrary?) {
-            (runLines, timing) = (entry.runLines, entry.lapTiming)
-            laps = entry.laps.map(\.seconds)
-            (best, marks) = (entry.bestLapNumber, entry.lapMarks)
-            if let tracks {
-                if timing == nil { lines = LogbookReferences.lapLines(for: entry, in: tracks) }
-                turns = LogbookReferences.definition(for: entry, in: tracks)?.turnsKey
-            }
-        }
-    }
 
     init?(
         of entry: LogbookEntry, for input: Input, in logbook: Logbook, allSessions: AttributeMappingTable,
@@ -51,7 +52,9 @@ struct LogbookLapReading: Hashable, Sendable {
         guard followsMapping || settings.followsLogbookLaps else { return nil }
         entryID = entry.id
         if followsMapping { following = logbook.mappings(allSessions: allSessions).inForce(for: entry) }
-        if settings.followsLogbookLaps { listed = Listed(entry, tracks: tracks) }
+        if settings.followsLogbookLaps {
+            listed = ListedLaps(entry) { key in tracks?.definition(id: key) }
+        }
     }
 
     /// The same when both read the same lap out of the file, whatever unit it is shown in.
@@ -117,6 +120,15 @@ extension ProjectCompiler.LoadedProject {
         let readings = Array(coachingReadings.values) + Array(personalBestReadings.values)
         let keys = readings.compactMap { reading in reading.following.map { (reading.entryID, $0.readingKey) } }
         return Dictionary(keys) { first, _ in first }
+    }
+
+    /// The sessions of the Logbook this video draws a lap of as they list it, each with the laps it had. When it has
+    /// others the video is to be compiled again, which reads the lap again (#934).
+    public var logbookListedLaps: [UUID: ListedLaps] {
+        let readings = Array(coachingReadings.values) + Array(personalBestReadings.values)
+        return Dictionary(readings.compactMap { reading in reading.listed.map { (reading.entryID, $0) } }) { first, _ in
+            first
+        }
     }
 
     /// The sessions a lap set against `id` is drawn from, which would be read another way if that file followed
