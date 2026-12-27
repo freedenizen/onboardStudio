@@ -468,7 +468,7 @@ under CC0, so the app can ship it and anyone can reuse it. Only what you can ded
    `edges.source` has to say which photo, as the app writes it (`"kind": "aerialPhoto", "detail": "USGS NAIP,
    2022"`, or `"detail": "PNOA CC-BY 4.0 scne.es"`). **Leave that credit in the file**: it is what the licence
    asks for, and it stays with the edges, which CC0 does not cover where the photo's licence wants a credit.
-2. **Export it** from the editor's Track section (*Export Track Definition…*).
+2. **Export it** from the circuit's card in the Logbook (the More menu, *Export Track Definition…*) or from the editor's Track section.
 3. **Open a pull request** adding it to `Sources/ProjectModel/Resources/Tracks`, named by its id as
    the app names it, with a row in that folder's README saying who made it and how, and a line in
    the pull request dedicating it to CC0. `TrackLibraryBundleTests` checks that it reads, is filed
@@ -512,9 +512,9 @@ for, and only once it is moved do they leave that step for this one.
 - It is one step of Undo, registered before the others are read, which gathers what each was (`RetimedSessions`). Undo
   half-way drops the rest, and a reading that lands after it is put back. What the driver wrote since stays, and so
   does a line placed since.
-- The sessions and the definitions go back together or not at all (`CircuitRetimer.change`, `TrackLibrary.whole`): where
+- The sessions and the definitions go back together or not at all (`CircuitRetimer.write`, `TrackLibrary.whole`): where
   one cannot be written, what was is put back, and the bar says so with **Try Again**. The step keeps its place in the
-  Edit menu, so nothing hangs on the bar. Redo over a line placed since does nothing, and says so.
+  Edit menu, so nothing hangs on the bar. Redo of a line over one placed since does nothing, and says so.
 - The bar says what could not be written over everything else, then what is being read, then what came of what was read:
   only of a step with something to say, and of one that was over while another was read, when that one is.
 - Numbered turns with a goal or the plan on them are pinned as names to their bends in the same step, where the line would
@@ -531,6 +531,26 @@ for, and only once it is moved do they leave that step for this one.
   is not offered the line that came with the app, though that was never tried on it; **Start/Finish and Sectors…** on
   the session times it. One measured in a straight line is offered none.
 
+**The circuit's sectors**, in the same sheet, are the circuit's whatever times the session
+(`StartFinishEditor+Sectors.swift`). A line and sectors changed together are one `CircuitChange`, and one step.
+
+- Changed alone, no session's laps are timed again, that of the sheet no more than the others: each is only read to be
+  split (`CircuitRetimer.make` with no timing, `LogbookReferences.followSectors`). With the line, a session it times
+  gets both in one reading (`followBoth`), and the others there are split.
+- Gates are kept in the order they are placed and numbered as the best lap comes to them (`GateOrder`), with the time it
+  does (`TimingPreview.gateTimes`). One it does not cross divides nothing, as in `Sectors.manualBoundaries`. Gates begin
+  where the sectors before them did, and stay in the sheet while another division is tried.
+- **What Undo puts back** (`KeptCircuit`): the line, with the turns pinned for it, and the sectors are each put back only
+  where they are still as the step left them. A session's laps go back from memory whichever of the two was changed
+  since; if that leaves it split otherwise than its circuit is, it is read once more for its sectors, in the background
+  and with no step of its own. A session that was behind its circuit before the step is behind it again, and offered.
+- **What Redo makes again** (`CircuitTimingStep.partsToMakeAgain`): each part that the step itself took back, where the
+  circuit still has what was there before the step. Laps by a line that is the circuit's no more are never put forward.
+  Where the line is not made again, the step's sessions keep the laps they have and are only read for their sectors.
+  Where the sectors are not, the sessions the line times go forward from memory and are then read once for the sectors
+  the circuit has. The bar says which part was not redone; with neither, nothing is, and it says that. The limit:
+  a part is known by what it is, so one changed since and then set to the very same again counts as unchanged.
+
 **Another configuration** (#983) means another line only for a session its circuit's line times:
 `LogbookReferences.file(_:underConfiguration:)` files it and times it by that configuration's own line. With
 none there, or one the car does not come round to, the session keeps its laps and the line they were timed by.
@@ -540,6 +560,36 @@ Each change reads the file, so `ConfigurationChoices` has them take turns, the l
 (`loadForVideo`), so it never takes the entry's `bestLapNumber` once a line times the entry
 (`LogbookReferences.bestLapForVideo`). The Analysis and Replay windows find each chosen lap again by when it was
 driven (`OfferedLaps`), and other sessions' coaching references to a lap of this one become its best.
+
+### A circuit's definition from its card (#934)
+
+The card's More menu and File (`CircuitDefinitionItems`) import a definition, export it, and put back the line and sectors the app
+came with. Each makes one `CircuitChange`, the change the sheet makes, with more parts and no session in hand
+(`CircuitRetimer.make(_:name:undo:)`): every session it reaches is read in the background.
+
+- **Import** (`CircuitChange.importing`) takes from the file what is there and is not so already. A file with no turns or no edges
+  leaves the driver's. One with no `sectors` key says nothing of sectors (`ReceivedDefinition.saysSectors`), nor does one with no line and
+  three equal ones, as those are nobody's choice. The plan is the driver's own. Unlike the sheet, the line brings its count of first crossings,
+  which new sessions begin with; a session that has laps keeps its own count.
+- **`credit`** comes with whatever part of a file is taken, and none is ever erased by an import: two are both kept, "LapViz, MIT; Someone"
+  (`TrackCredit`). Undo puts back the one from before, unless it was changed since: the step remembers the credit it left
+  (`KeptCircuit.creditLeft`), as a definition that becomes the shipped one is laid over that and gets its credit too. Edges over a shipped definition are laid over it with
+  whose they are, so the shipped credit and its corrections still come through.
+- **The built-in** (`usingBuiltIn`) is the shipped line and sectors; turns and edges stay. Where the app ships none it is **Remove**
+  (`removing`): the line goes, and the sectors are three equal parts. The sessions the line timed keep their laps and the note of the line
+  that gave them, as a session does whose circuit is given another, and are not offered to be read again: there is no line to read them by.
+  A configuration's sessions are timed by the usual layout's line, if there is one.
+- **Undo** puts back each part, the turns and the edges among them, only where it is still as the step left it.
+- **Whose a file is** is told by its circuit and configuration (`CircuitDefinitionFile`), never by where its line is. It is for the one the
+  library would file it as, whatever its case, accents and punctuation, and is taken under the name kept here, which the sessions
+  carry (`ReceivedDefinition.filed(as:)`).
+- A question is asked where a session is timed or split again; else it is done. A file for elsewhere and Remove always
+  ask, and there Return is Cancel (`CircuitQuestionKind`).
+- **Set Start/Finish…** in the import report opens the sheet with the choice a first line has (`SessionTiming.Source.ofFirstLine`, which
+  the editor goes by too): the circuit's where the app knows it and it has no line, else the session's own. The card opens it on the circuit's.
+- With no session in hand a circuit whose numbered turns have a goal on them has them pinned from one of its own sessions
+  (`CircuitRetimer.pins`, `includingItsOwn`), unless the file says what the turns are called.
+- An export is `TrackLibrary.forSharing`, as a video's is: no plan, and no edges measured on a company's picture (#942).
 
 ### A circuit's configurations (#549)
 

@@ -31,11 +31,14 @@ extension TrackLibrary {
 
     /// Puts the line and the sectors of the definition filed under `id` back to those of `earlier`, the
     /// definition as it was before they were set: the undo of `setTiming`. Whatever else has been kept for
-    /// the circuit since stays; with no `earlier`, a definition that was only its line and sectors goes.
-    public func restoreTiming(of earlier: TrackDefinition?, id: String) throws {
+    /// the circuit since stays; with no `earlier`, a definition that was only its line and sectors goes. Either of
+    /// the two can be left as it is, where that one was not set, or was set again since.
+    public func restoreTiming(
+        of earlier: TrackDefinition?, id: String, line: Bool = true, sectors: Bool = true
+    ) throws {
         guard var definition = definition(id: id) ?? earlier else { return }
-        definition.startFinish = earlier?.startFinish
-        definition.sectors = earlier?.sectors ?? SectorSpec()
+        if line { definition.startFinish = earlier?.startFinish }
+        if sectors { definition.sectors = earlier?.sectors ?? SectorSpec() }
         try putBack(definition, id: id, existed: earlier != nil)
     }
 
@@ -45,6 +48,52 @@ extension TrackLibrary {
     public func pinTurns(_ turns: [TurnName], id: String, fresh: () -> TrackDefinition? = { nil }) throws {
         guard var definition = definition(id: id) ?? fresh(), definition.turnNames.isEmpty else { return }
         (definition.turnNames, definition.cornerLabels) = (turns, [])
+        try keepWhole(definition)
+    }
+
+    /// Takes the turns and the edges of `imported`, a file someone handed the driver. The plan and
+    /// what is left out here stay. `giveBack` undoes it.
+    public func take(
+        _ imported: TrackDefinition, turns: Bool, edges: Bool, id: String, fresh: () -> TrackDefinition? = { nil }
+    ) throws {
+        guard turns || edges, var definition = definition(id: id) ?? fresh() else { return }
+        if turns {
+            (definition.turnNames, definition.cornerLabels) = (imported.turnNames, imported.cornerLabels)
+            definition.turnsSetByHand = imported.turnsSetByHand
+        }
+        if edges { definition.edges = imported.edges }
+        try keepWhole(definition)
+    }
+
+    /// Puts back the turns and the edges that `earlier` had before `imported` was taken.
+    public func giveBack(
+        _ imported: TrackDefinition, to earlier: TrackDefinition?, turns: Bool, edges: Bool, id: String
+    ) throws {
+        guard turns || edges, var definition = definition(id: id) else { return }
+        if turns {
+            (definition.turnNames, definition.cornerLabels) = (earlier?.turnNames ?? [], earlier?.cornerLabels ?? [])
+            definition.turnsSetByHand = earlier?.turnsSetByHand ?? false
+        }
+        if edges { definition.edges = earlier?.edges }
+        try putBack(definition, id: id, existed: earlier != nil)
+    }
+
+    /// Says that some of the definition filed under `id` is owed to `credit` too. Who the rest is owed to stays.
+    public func addCredit(_ credit: String?, id: String) throws {
+        guard var definition = definition(id: id) else { return }
+        let joined = TrackCredit.joined(definition.credit, credit)
+        guard joined != definition.credit else { return }
+        definition.credit = joined
+        try keepWhole(definition)
+    }
+
+    /// Puts back who the definition was owed to in `earlier`, where it is owed to those in `left` and to no one else
+    /// since, in whatever order the library has them.
+    public func takeBackCredit(_ left: String?, to earlier: TrackDefinition?, id: String) throws {
+        guard var definition = definition(id: id), definition.credit != earlier?.credit,
+            TrackCredit.areSame(definition.credit, left)
+        else { return }
+        definition.credit = earlier?.credit
         try keepWhole(definition)
     }
 
@@ -71,8 +120,8 @@ extension TrackLibrary {
         }
     }
 
-    /// Writes `definition` as the driver's own; or, when it is the shipped one but for a plan and edges, as
-    /// those laid over it.
+    /// Writes `definition` as the driver's own; or, when it is the shipped one but for a plan, edges and who those are owed
+    /// to, as those laid over it.
     private func keepWhole(_ definition: TrackDefinition) throws {
         if let shipped = shippedDefinition(under: definition) {
             try saveOver(shipped, definition)

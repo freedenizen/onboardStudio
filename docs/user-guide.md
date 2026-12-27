@@ -1370,6 +1370,24 @@ Drag the line to move it, or either end to turn it. With the map focused the arr
 metre, or ten with Shift. **+** and **−** on the map, or a pinch, show it closer. The arrow on the line
 is the way the car goes.
 
+**Sectors** says what divides a lap at this circuit, or at the session's configuration of it:
+
+- **Equal Distances**: as many parts as you ask for, all of one length.
+- **On the Straights**: the same, with each boundary moved to the nearest straight, so that no sector
+  ends in a corner.
+- **Gates I Place**: lines across the track, where you want them. They begin where the sectors were, so
+  there is something to move. **Click the track** to add one, or move the dot and choose **Add Gate
+  Here**; drag a gate, or an end of it, as you do the start/finish line. The arrow keys move the one you
+  last clicked, and **Space** goes to the next. The gates are numbered in the order the car comes to
+  them. The list says how far into the best lap each one is, or *Not crossed* for one that lap
+  misses, which divides nothing, and has **Remove** for each. A gate on the start/finish line divides
+  nothing either. So the circuit's card only says how many gates there are: *sectors: by 3 gates.*
+
+The sectors are always the circuit's, whatever times this session, so changing them splits every
+session there again. The sheet says how many before you press Done: *Also splits 4 other sessions here
+into these sectors.* It never changes a lap time, a best lap or what times a session. At a circuit
+the app does not know there is nothing to keep them for, and a lap is three equal parts.
+
 The foot of the sheet says which laps the session has and, as the line moves, what would become of
 them: *17 → 18 laps, best 1:59.00 → 1:58.40*. **Done** reads the file again with it. The lap table, the
 best, optimal and rolling laps, the sectors and the corners are then all of the new laps, and so are the
@@ -1391,7 +1409,16 @@ bar then says how many, with **Show** and **Undo**. **Edit ▸ Undo Change Start
 and every session's laps, also half-way. After **Undo** in the bar, the Edit menu has **Undo Put Back
 Start/Finish**, for the line you had moved it to. If the line and the laps cannot be written, on a disk
 that is full for example, neither goes back, and the bar says so with **Try Again**; the step stays in
-the Edit menu too. **Redo** does nothing where the circuit was given another line meanwhile, and says so.
+the Edit menu too. **Redo** does nothing where what you changed was changed again meanwhile, and says so.
+
+The line and the sectors are each put back only while they are as you left them in that step. If you
+move the line, then change the sectors, and then take the move back from the bar, the line and the lap
+times go back and the new sectors stay: the laps are read again to be split into them.
+
+**Redo** goes by the same rule after a step that changed both, and the bar says what was not redone. If the
+circuit's line was placed elsewhere meanwhile, from a video for example, only the sectors come again, and
+the sessions keep the lap times they have. If the sectors were changed meanwhile, the line and its lap
+times come again, split into the sectors there are now.
 
 **Your goals stay on their turns.** At a circuit whose turns you have not named, a turn's number is its
 place after the line. If you have a goal or a plan on a numbered turn and the line moves past one, the
@@ -1402,6 +1429,39 @@ them.
 **On the circuit's card**, a line says whether a start/finish is kept and how the laps are split, and
 **Start/Finish and Sectors…** beside it opens the sheet on one of the sessions there: one the circuit's
 line times, or else one that has no laps yet, or else the one with the best lap.
+
+**From the import report.** A file that came in with no laps has **Set Start/Finish…** beside it in the
+report. It closes the report and opens the sheet on that session, ready for a click on the track. The
+line you place is the circuit's if the circuit has none yet. If it has one, and that line gave this
+session no laps, the line you place is for this session alone, so the others there are not touched.
+
+#### A circuit's track definition
+
+A circuit's track definition is what the Logbook keeps of the place itself: its start/finish, its
+sectors, what its turns are called and where the track ends. The **More** button (three dots) on the
+circuit's card hands it on, takes one from someone else, or goes back to the one the app came with. The
+**File** menu has the same three, for the circuit whose card is showing.
+
+- **Export Track Definition…** writes it to one file (`.onboardtrack`) to give to another driver. Your
+  plan for next time stays with you, and so do edges measured on a company's satellite picture; the
+  Logbook says so when it leaves edges out.
+- **Import Track Definition…** reads such a file. The line, the sectors, the turns and the edges in it
+  take the place of yours. What the file has none of stays as you have it: with no turns in it, yours
+  keep their names. Your plan always stays, and so does the credit of whoever your definition is owed
+  to, with the file's beside it. Edges that cannot be a circuit's are left out, and the app says so. A lap
+  can have 12 sectors at most: a file that asks for more is not taken. If the file is for another circuit, or another of the
+  circuit's configurations, the app says which and asks first: **Import** keeps it for that one, and
+  **Cancel** changes nothing. A file for a place the app does not know is not taken.
+- **Use the Built-In Line and Sectors** goes back to the ones that came with the app. At a circuit it
+  came with none for, the item is **Remove Start/Finish and Sectors**: the sessions there keep the laps
+  the line gave them, and the sectors are three equal parts again. A configuration goes by the usual
+  layout's line then, if there is one. Turns, edges and your plan stay either way. **Start/Finish and
+  Sectors…** on a session the removed line timed says that the circuit has none now; moving that line
+  gives it one again.
+
+Where any of these times or splits sessions again, the app says how many before it does it, as the
+sheet does: *Times 4 sessions here again; 5 keep their file's laps.* Otherwise it is done at once, except that
+**Remove** and a file for another circuit always ask, and there Return is **Cancel**. Each is one step of **Edit ▸ Undo**, and none changes a video you have saved.
 
 **Sessions left as they were.** After Stop, with a file that was not there, or when the line or the
 sectors were saved from a video, some sessions have laps or sectors from before, or no laps yet. The

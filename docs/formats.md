@@ -458,10 +458,15 @@ Definition…** makes. Every key is optional on the way in:
 | `edges` | Where the tarmac ends (#918), below; absent when nobody has measured it |
 | `modified` | When it was last written |
 
+Imported in the Logbook, a file is taken for the circuit and configuration it would be named for, whatever the case,
+accents and punctuation of its `configuration`. With no `sectors` key it leaves the driver's as they are. One that asks for
+more than 12 sectors, or has more than 11 gates, is refused, and edges that cannot be a circuit's are left out; both are said.
+Its `credit` is added to the one there is, with `; ` between them.
+
 The file is named for its circuit and configuration (`q112563.onboardtrack`), which is how it is found.
 In the driver's folder, one with none of `startFinish`, `sectors`, `cornerLabels` and `turnNames` at a circuit the
-app ships a definition of is laid over that definition: its `plan` and `edges` count, and the rest is
-the shipped file's.
+app ships a definition of is laid over that definition: its `plan` and `edges` count, its `credit` is
+beside the shipped one's, and the rest is the shipped file's.
 
 `edges` is `{ left, right, source, uncertain, adjustedByHand, measured }`:
 

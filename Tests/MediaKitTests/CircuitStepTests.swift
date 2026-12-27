@@ -32,7 +32,7 @@ extension CircuitRetimerTests {
         let retimer = retimer()
         #expect(try await run(retimer, all[0], to: line) == nil)
         let uncrossed = try FileTimingTests.uncrossed()
-        let problem = try await retimer.move(
+        let problem = try await retimer.make(
             move(all[0], to: uncrossed), timing: all[0].id, by: .circuit(uncrossed), name: "", undo: nil)
         #expect(problem == .noLaps)
         #expect(retimer.activity?.line.hasSuffix("of 4 sessions at Test again…") == true)
@@ -283,13 +283,13 @@ extension CircuitRetimerTests {
         let other = try copy(of: short, named: "other")
         let line = try FileTimingTests.line(at: 60)
         let key = LogbookFilter.circuitKey(of: short)
-        let move = CircuitLineMove(
+        let move = CircuitChange(
             key: key, title: "Test, Short", line: line,
             fresh: TrackDefinition(
                 circuitID: short.circuitID, configuration: "Short", name: "Test", latitude: 0, longitude: 0))
         let retimer = retimer()
         undo.beginUndoGrouping()
-        let problem = await retimer.move(
+        let problem = await retimer.make(
             move, timing: short.id, by: .circuit(line, configuration: "Short", sectors: SectorSpec()),
             name: "Change Start/Finish", undo: undo)
         undo.endUndoGrouping()
@@ -334,7 +334,7 @@ extension CircuitRetimerTests {
                     circuitID: short.circuitID, configuration: "Short", name: "Test", latitude: 0, longitude: 0))
         ]
         undo.beginUndoGrouping()
-        let problem = await retimer.move(
+        let problem = await retimer.make(
             move, timing: usual.id, by: .circuit(line, sectors: SectorSpec()), name: "Change Start/Finish", undo: undo)
         undo.endUndoGrouping()
         await retimer.finished()

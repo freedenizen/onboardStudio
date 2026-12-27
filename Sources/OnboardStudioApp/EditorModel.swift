@@ -260,7 +260,12 @@ final class EditorModel {
             $0.kind = .data(settings)
         }
         let place = CircuitKey.title(definition.name, configuration: configuration)
-        statusMessage = "Recognised \(place) and used your saved start/finish and sectors."
+        // One kept for its sectors or its turns alone (#934) gives a file without laps nothing to time it by.
+        if definition.startFinish == nil, session.laps.isEmpty, suggestStartFinish(for: id) {
+            statusMessage = "Recognised \(place). " + (statusMessage ?? "")
+            return
+        }
+        statusMessage = "Recognised \(place) and used your saved \(definition.setupWords)."
     }
 
     /// The circuit a data input is at: what the project recorded, else what the file looks like.

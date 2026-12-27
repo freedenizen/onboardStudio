@@ -25,6 +25,8 @@ struct CircuitCard: View {
     var timing: CircuitTimingRow?
     /// What there is of the circuit's aerial photo (#918); `nil` where no photo can be had.
     var aerial: CircuitAerialRow?
+    /// Its track definition imported, exported, or as it came with the app (#934).
+    var definition: CircuitDefinitionActions?
     /// Where the circuit's edges come from and how many stretches are to be checked (#918).
     var edges: String?
     /// The plan as changed, and the name of the change for Edit ▸ Undo.
@@ -123,6 +125,7 @@ struct CircuitCard: View {
                 .help("See where the track ends on the aerial photo, and put it right by hand")
                 .accessibilityIdentifier("circuit.card.trackEdges")
         }
+        if let definition { CircuitDefinitionMenu(actions: definition) }
     }
 
     @ViewBuilder private var newDayButton: some View {

@@ -74,7 +74,9 @@ struct TrackDayImportSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.title2)
             if let run = held ?? runs.run(for: request) {
-                TrackDayImportReport(run: run, show: { show($0, run) }, close: { dismiss() })
+                TrackDayImportReport(
+                    run: run, show: { show($0, run) }, setStartFinish: { setStartFinish($0, run) },
+                    close: { dismiss() })
             } else {
                 ProgressView("Looking for files…")
             }
@@ -92,6 +94,20 @@ struct TrackDayImportSheet: View {
             ?? request.day.map { "Add Sessions to \($0.label)" } ?? "Add Files to Logbook"
     }
 
+    /// Start/Finish and Sectors… on a session the import put in the Logbook with no laps (#934).
+    private func setStartFinish(_ entry: LogbookEntry, _ run: TrackDayImportRun) {
+        run.close()
+        let request = StartFinishRequest(placingFor: entry)
+        // A window shows one sheet at a time: over the Logbook, once this one is away.
+        if home == .logbook {
+            LogbookModel.shared.startFinishNext = request
+        } else {
+            LogbookModel.shared.startFinish = request
+            openWindow(id: LogbookWindow.windowID)
+        }
+        dismiss()
+    }
+
     /// The Logbook, brought forward, on the circuit's Trends or on the Season.
     private func show(_ destination: ImportProgress.Destination, _ run: TrackDayImportRun) {
         run.close()
@@ -106,6 +122,8 @@ struct TrackDayImportSheet: View {
 private struct TrackDayImportReport: View {
     @Bindable var run: TrackDayImportRun
     let show: (ImportProgress.Destination) -> Void
+    /// Closes the report, and opens Start/Finish and Sectors… on a session (#934).
+    let setStartFinish: (LogbookEntry) -> Void
     let close: () -> Void
 
     var body: some View {
@@ -130,6 +148,12 @@ private struct TrackDayImportReport: View {
                     .foregroundStyle(report.isAdded || report.isClip || report.isWaiting ? .primary : .secondary)
                 if run.phase == .done, let added = report.addedEntry {
                     Spacer()
+                    if let untimed = LogbookModel.shared.untimed(added) {
+                        Button(StartFinishRequest.importTitle) { setStartFinish(untimed) }
+                            .controlSize(.small)
+                            .help("The file has no laps. Place the line that times them; this report closes")
+                            .accessibilityIdentifier("trackday.startFinish")
+                    }
                     MapAddedSessionButton(added: added)
                 }
             }

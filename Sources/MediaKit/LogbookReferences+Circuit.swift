@@ -28,6 +28,18 @@ extension LogbookReferences {
         return outcome
     }
 
+    /// Has the entry follow its circuit's line and its sectors: `followLine`, and `followSectors` for one that the line
+    /// does not time. Written with the laps.
+    public static func followBoth(
+        of entry: inout LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary?
+    ) -> MappingReadingQueue.Outcome {
+        let timed = followLine(of: &entry, through: mappings, tracks: tracks)
+        guard timed != .missing else { return timed }
+        // One the line gives no laps keeps those it has, and they are split as the circuit is.
+        let split = followSectors(of: &entry, through: mappings, tracks: tracks)
+        return timed == .nothingToDo ? split : timed
+    }
+
     /// Splits the entry's laps as its circuit's sectors are now, on the entry alone: the sectors noted, their times
     /// and the optimal lap they make. Never the laps: `.unreadable`, with the entry as it was, when its file does not
     /// give them as they are listed. Written by `LogbookFigureWriter`.

@@ -5,13 +5,13 @@ import TelemetryKit
 // MARK: - Before the line is moved
 
 extension CircuitRetimer {
-    /// What moving the line under `key` to `line` does to the sessions there, but for `session`, and how many of
-    /// those have no file to be read from. Those of an earlier build say nothing of what timed them: that is noted
-    /// first, while the line is where it was, or their laps would not be found again after it.
+    /// What `change` does to the sessions there, but for `session`, and which of those have no file to be read from.
+    /// Those of an earlier build say nothing of what timed them: that is noted before a line is moved, while it is where
+    /// it was, or their laps would not be found again after it.
     public func reach(
-        moving key: String, to line: LapLineSpec, besides session: UUID
-    ) async -> (retiming: CircuitRetiming, missing: Int) {
-        let unknown = retiming(moving: key, to: line, besides: session).unknown.filter { !lookedAt.contains($0) }
+        of change: CircuitChange, besides session: UUID?
+    ) async -> (retiming: CircuitRetiming, missing: Set<UUID>) {
+        let unknown = retiming(change, besides: session).unknown.filter { !lookedAt.contains($0) }
         // One that is overtaken may still be looking while the next begins.
         looking += unknown.count
         defer { looking -= unknown.count }
@@ -24,17 +24,19 @@ extension CircuitRetimer {
             if written.outcome == .unreadable { lookedAt.insert(id) }
             if written.replaced != nil { wrote([id]) }
         }
-        let retiming = retiming(moving: key, to: line, besides: session)
+        let retiming = retiming(change, besides: session)
         let due = Set(retiming.due)
         let entries = logbook().entries().filter { due.contains($0.id) }
         let missing = await Task.detached(priority: .userInitiated) {
-            entries.filter { $0.resolveFile(mounting: false) == nil }.count
+            Set(entries.filter { $0.resolveFile(mounting: false) == nil }.map(\.id))
         }.value
         return (retiming, missing)
     }
 
-    func retiming(moving key: String, to line: LapLineSpec, besides session: UUID) -> CircuitRetiming {
-        CircuitRetiming(of: logbook().entries(), besides: session, moving: key, to: line, kept: keptLines())
+    func retiming(_ change: CircuitChange, besides session: UUID?) -> CircuitRetiming {
+        CircuitRetiming(
+            of: logbook().entries(), besides: session, moving: change.key, to: change.line,
+            removingLine: change.removesLine, isFromCard: session == nil, sectors: change.sectors, kept: keptLines())
     }
 
     /// The sessions whose circuit's line is the one under `key`.
@@ -57,14 +59,19 @@ extension CircuitRetimer {
 
     /// The turns of the circuit's configurations that go by the usual layout's line, kept on their bends as those of
     /// the layout are (`TurnPins`), where that line is moved to `line`: their own sessions say which bend is which
-    /// number there. Nothing for a configuration none of whose sessions can be read.
+    /// number there. Nothing for a configuration none of whose sessions can be read. With no session in hand the turns
+    /// under `key` are kept too, from its own (`includingItsOwn`).
     public func pins(
-        moving key: String, to line: LapLineSpec, goals: [Goal], plan: (String) -> NextSessionPlan?
+        moving key: String, to line: LapLineSpec, goals: [Goal], includingItsOwn: Bool = false,
+        plan: (String) -> NextSessionPlan?
     ) async -> [String: TurnPins] {
-        guard CircuitKey.base(of: key) == key else { return [:] }
+        let isUsual = CircuitKey.base(of: key) == key
+        guard isUsual || includingItsOwn else { return [:] }
         let kept = keptLines()
-        let borrowing = logbook().entries().filter {
-            $0.configuration != nil && $0.completeLapCount > 0 && $0.goesBy(lineUnder: key, kept: kept)
+        let borrowing = logbook().entries().filter { entry in
+            guard entry.completeLapCount > 0 else { return false }
+            if LogbookFilter.circuitKey(of: entry) == key { return includingItsOwn }
+            return isUsual && entry.configuration != nil && entry.goesBy(lineUnder: key, kept: kept)
         }
         var result: [String: TurnPins] = [:]
         for (its, entries) in Dictionary(grouping: borrowing, by: LogbookFilter.circuitKey(of:)) {

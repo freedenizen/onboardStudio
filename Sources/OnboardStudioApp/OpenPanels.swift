@@ -106,7 +106,9 @@ enum OpenPanels {
     /// driver works out and hands to another is the only route there is to a shared library.
     static let trackType = UTType(exportedAs: "com.freedenizen.onboardstudio.track", conformingTo: .json)
 
+    /// Under UI tests, the one written last into `ONBOARD_TEST_EXPORT_DIR`.
     static func chooseTrack() -> URL? {
+        if let directory = UITestSupport.exportDirectory { return newestTrack(in: directory) }
         let panel = NSOpenPanel()
         panel.title = "Import Track Definition"
         panel.allowedContentTypes = [trackType, .json]
@@ -114,7 +116,18 @@ enum OpenPanels {
         return panel.runModal() == .OK ? panel.url : nil
     }
 
+    private static func newestTrack(in directory: URL) -> URL? {
+        func written(_ url: URL) -> Date {
+            (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+        }
+        let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
+        return files?.filter { $0.pathExtension == TrackLibrary.fileExtension }.max { written($0) < written($1) }
+    }
+
     static func chooseTrackDestination(suggestedName: String) -> URL? {
+        if let directory = UITestSupport.exportDirectory {
+            return directory.appending(path: suggestedName).appendingPathExtension(TrackLibrary.fileExtension)
+        }
         let panel = NSSavePanel()
         panel.title = "Export Track Definition"
         panel.allowedContentTypes = [trackType]

@@ -78,6 +78,12 @@ extension LogbookEntry {
             || ((lapTiming == nil || other.timing == nil) && LapsRead(self).seconds == other.seconds)
     }
 
+    /// Whether its laps are those `other` had, whatever sectors either is split into.
+    public func hasSameLaps(as other: LapsRead) -> Bool {
+        guard let lapTiming, let timing = other.timing else { return LapsRead(self).seconds == other.seconds }
+        return lapTiming.timesAs(timing)
+    }
+
     /// What a reading of its file gives laps by, and the laps it had.
     public struct LapsRead: Hashable, Sendable {
         var timing: SessionTiming?
@@ -162,13 +168,14 @@ extension Logbook {
 }
 
 extension SectorSpec {
-    /// How a lap is split, in a few words (#934): "3, of equal length".
+    /// How a lap is split, in a few words (#934): "3, of equal length". Of gates only how many there are: one that a
+    /// lap does not cross, or that is on the start/finish line, makes no sector, and which do is for the lap to say.
     public var words: String {
         switch mode {
         case .equalDistance: count > 1 ? "\(count), of equal length" : "None"
         case .cornerAware: count > 1 ? "\(count), divided on the straights" : "None"
         case .manual:
-            lines.isEmpty ? "None" : "\(lines.count + 1), by \(lines.count == 1 ? "a gate" : "\(lines.count) gates")"
+            lines.isEmpty ? "None" : lines.count == 1 ? "By a gate" : "By \(lines.count) gates"
         }
     }
 }

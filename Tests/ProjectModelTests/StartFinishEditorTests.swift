@@ -244,7 +244,7 @@ struct StartFinishEditorTests {
     @Test func theSectorsAreSaidInAFewWords() {
         #expect(SectorSpec().words == "3, of equal length")
         #expect(SectorSpec(mode: .cornerAware, count: 4).words == "4, divided on the straights")
-        #expect(Self.gates.words == "2, by a gate")
+        #expect(Self.gates.words == "By a gate")
         #expect(SectorSpec(mode: .manual).words == "None" && SectorSpec(count: 1).words == "None")
     }
 

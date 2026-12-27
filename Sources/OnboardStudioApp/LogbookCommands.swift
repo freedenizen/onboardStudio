@@ -51,6 +51,8 @@ struct LogbookCommandContext {
     var exportCSV: (_ laps: Bool) -> Void
     var exportMarkdown: () -> Void
     var importLogbook: () -> Void
+    /// The circuit chosen, whose track definition File imports and exports (#934); `nil` with none chosen.
+    var definition: CircuitDefinitionActions?
 }
 
 struct LogbookCommandsKey: FocusedValueKey {
@@ -95,6 +97,8 @@ struct LogbookCommands: Commands {
                 Button("Export Laps as CSV…") { logbook.exportCSV(true) }
                 Button("Export Logbook as Markdown…", action: logbook.exportMarkdown)
                 Button("Import Logbook Export…", action: logbook.importLogbook)
+                Divider()
+                CircuitDefinitionItems(actions: logbook.definition, saysWhere: true)
             }
         }
         CommandGroup(after: .textEditing) {

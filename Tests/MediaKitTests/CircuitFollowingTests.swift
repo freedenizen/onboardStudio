@@ -129,12 +129,12 @@ extension CircuitRetimerTests {
         // Given one of its own, the usual layout's sessions stay as they are.
         let own = try FileTimingTests.line(at: 100)
         let before = try now(usual)
-        let move = CircuitLineMove(
+        let move = CircuitChange(
             key: LogbookFilter.circuitKey(of: short), title: "Test", line: own,
             fresh: TrackDefinition(
                 circuitID: short.circuitID ?? "", configuration: "Short", name: "Test", latitude: 0,
                 longitude: 0))
-        let problem = await retimer.move(
+        let problem = await retimer.make(
             move, timing: short.id, by: .circuit(own, configuration: "Short"), name: "Change Start/Finish", undo: nil)
         await retimer.finished()
         #expect(try problem == nil && now(usual) == before && kept(usual) == line && kept(short) == own)

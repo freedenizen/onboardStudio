@@ -68,10 +68,15 @@ import UniformTypeIdentifiers
     /// The session whose start/finish is being set (#934), those being timed again, and those this run has
     /// looked for what timed them.
     var startFinish: StartFinishRequest?
+    /// The one to be set once the import's report is off the window.
+    var startFinishNext: StartFinishRequest?
     var retiming: Set<UUID> = []
     var timingSearch: [UUID: TimingSearch] = [:]
     let configurations = ConfigurationChoices()
     @ObservationIgnored lazy var circuitRetimer = makeCircuitRetimer()
+    /// What a circuit's card or the File menu is to do to its definition, asked about first (#934).
+    var circuitQuestion: CircuitQuestion?
+    @ObservationIgnored var circuitDefinitions = CircuitDefinitionAsking()
     /// Circuits' edges are being measured, one after another (#918), and what this run has tried.
     @ObservationIgnored var isMeasuringEdges = false
     @ObservationIgnored var edgesAttempted: Set<String> = []
@@ -261,7 +266,7 @@ struct LogbookWindow: View {
             .background(WindowsMenuListing())
             // The session, the view and the window's actions, for the menu bar (#450).
             .focusedSceneValue(\.logbook, commandContext)
-            .sheet(item: $model.trackDayRequest) { request in
+            .sheet(item: $model.trackDayRequest, onDismiss: model.showStartFinishNext) { request in
                 TrackDayImportSheet(editor: active.editor, request: request, undo: undoManager, home: .logbook)
                     .onDisappear { model.reload() }
             }
@@ -275,9 +280,7 @@ struct LogbookWindow: View {
                 }
             )
             .modifier(carSheets)
-            .sheet(item: $model.turnNaming) { request in turnNamingSheet(request) }
-            .sheet(item: $model.trackEdges, onDismiss: model.measureNewEdges, content: trackEdgesSheet)
-            .sheet(item: $model.startFinish, content: startFinishSheet)
+            .modifier(circuitSheets)
             .sheet(item: $exportingTelemetry) { entry in
                 ExportTelemetrySheet(entry: entry) { message = $0 }
             }

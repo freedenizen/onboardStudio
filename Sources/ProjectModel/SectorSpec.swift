@@ -21,7 +21,19 @@ public struct SectorSpec: Hashable, Codable, Sendable {
             case .manual: "Gates I place"
             }
         }
+
+        /// What it is called in the Logbook's sheet.
+        public var title: String {
+            switch self {
+            case .equalDistance: "Equal Distances"
+            case .cornerAware: "On the Straights"
+            case .manual: "Gates I Place"
+            }
+        }
     }
+
+    /// How many a lap can be divided into: with gates, one more than there are of those.
+    public static let counts = 1...12
 
     public var mode: Mode
     /// Sectors per lap for `equalDistance` and `cornerAware`. Three is the convention.

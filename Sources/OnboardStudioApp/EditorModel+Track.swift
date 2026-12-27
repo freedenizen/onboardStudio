@@ -114,13 +114,8 @@ extension EditorModel {
         guard let url = OpenPanels.chooseTrackDestination(suggestedName: definition.name) else { return }
         do {
             try TrackLibrary.write(trackLibrary.forSharing(definition), to: url)
-            // Edges measured on a company's satellite picture are the driver's alone (#942).
-            let company = trackLibrary.definition(id: definition.id)?.edges?.measuringCompany
-            statusMessage =
-                "Exported \(definition.name)."
-                + (company.map {
-                    " Its track edges were measured on a picture from \($0), for your own use, and are left out."
-                } ?? "")
+            let edges = trackLibrary.definition(id: definition.id)?.edges
+            statusMessage = "Exported \(definition.name).\(edges?.leftOutOfExport ?? "")"
         } catch {
             statusMessage = "Could not export the track: \(error.localizedDescription)"
         }

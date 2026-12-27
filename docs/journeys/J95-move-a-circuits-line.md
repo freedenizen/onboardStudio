@@ -3,7 +3,7 @@
 of the line before.*
 
 1. In the Logbook, choose a circuit in the sidebar. Its card says whether a start/finish line is kept, and how the laps
-   are split: *No start/finish line yet; sectors: 3, of equal length.*
+   are split ([J96](J96-divide-a-circuits-laps.md)): *No start/finish line yet; sectors: 3, of equal length.*
 2. **Start/Finish and Sectors…** beside it opens the sheet on a session there, with **The Circuit's Line** chosen if that
    times one or if one has no laps. Place the line as in [J94](J94-say-what-times-a-session.md), or drag the one there is.
 3. The foot says what happens to this session, and to the others: *Also times 4 other sessions here again; 5 keep their
@@ -25,6 +25,8 @@ of the line before.*
    it is saying. Where it says that nothing was undone, or redone, nothing has changed, and the step is still in the Edit
    menu, also after the bar is dismissed. Where it says that a session kept laps that were undone, the rest was undone:
    that session was being read meanwhile, and **Try Again** puts its laps back.
+
+To take the line from a file, or go back to the app's, see [J97](J97-hand-on-a-circuits-definition.md).
 
 Tests: `CircuitTimingUITests`. Model: `CircuitRetimingTests`, `CircuitRetimerTests` (its bar in `CircuitBarTests.swift`), `RetimedSessionsTests`,
 `StartFinishEditorCircuitTests`, `TurnPinsTests`.

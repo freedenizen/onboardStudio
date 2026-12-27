@@ -68,8 +68,8 @@ struct CircuitRetimerTests {
 
     func now(_ entry: LogbookEntry) throws -> LogbookEntry { try #require(logbook.entry(id: entry.id)) }
 
-    func move(_ entry: LogbookEntry, to line: LapLineSpec, turns: [TurnName]? = nil) throws -> CircuitLineMove {
-        CircuitLineMove(
+    func move(_ entry: LogbookEntry, to line: LapLineSpec, turns: [TurnName]? = nil) throws -> CircuitChange {
+        CircuitChange(
             key: LogbookFilter.circuitKey(of: entry), title: "Test", line: line,
             pinned: turns.map { [.init(key: LogbookFilter.circuitKey(of: entry), turns: $0)] } ?? [])
     }
@@ -79,7 +79,7 @@ struct CircuitRetimerTests {
     {
         undo.beginUndoGrouping()
         defer { undo.endUndoGrouping() }
-        return try await retimer.move(
+        return try await retimer.make(
             move(entry, to: line, turns: turns), timing: entry.id, by: .circuit(line, sectors: SectorSpec()),
             name: "Change Start/Finish", undo: undo)
     }
@@ -171,12 +171,12 @@ struct CircuitRetimerTests {
         let own = try await counted(named: "own")
         let line = try FileTimingTests.line(at: 60)
         let key = LogbookFilter.circuitKey(of: entry)
-        let move = CircuitLineMove(
+        let move = CircuitChange(
             key: key, title: "Test", line: line,
             fresh: TrackDefinition(circuitID: key, name: "Test", latitude: 0, longitude: 0))
         let retimer = retimer()
         undo.beginUndoGrouping()
-        let problem = await retimer.move(
+        let problem = await retimer.make(
             move, timing: entry.id, by: .circuit(line), name: "Change Start/Finish", undo: undo)
         undo.endUndoGrouping()
         await retimer.finished()
@@ -196,8 +196,8 @@ struct CircuitRetimerTests {
             .write(toFile: all[2].file.path, atomically: true, encoding: .utf8)
         let retimer = retimer()
         let line = try FileTimingTests.line(at: 60)
-        let reach = await retimer.reach(moving: LogbookFilter.circuitKey(of: all[0]), to: line, besides: all[0].id)
-        #expect(reach.missing == 1 && Set(reach.retiming.due) == Set(all[1...].map(\.id)))
+        let reach = try await retimer.reach(of: move(all[0], to: line), besides: all[0].id)
+        #expect(reach.missing == [all[1].id] && Set(reach.retiming.due) == Set(all[1...].map(\.id)))
         #expect(try await run(retimer, all[0], to: line) == nil)
         await retimer.finished()
         var tried = all[2]
