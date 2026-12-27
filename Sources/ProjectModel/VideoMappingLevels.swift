@@ -110,7 +110,8 @@ extension DataInputSettings {
 }
 
 extension Input {
-    mutating func changeDataSettings(_ change: (inout DataInputSettings) -> Void) {
+    /// Edits a data file's settings as they are now; nothing for a clip.
+    public mutating func changeDataSettings(_ change: (inout DataInputSettings) -> Void) {
         guard case .data(var settings) = kind else { return }
         change(&settings)
         kind = .data(settings)

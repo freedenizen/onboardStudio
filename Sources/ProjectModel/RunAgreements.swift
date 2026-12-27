@@ -33,6 +33,18 @@ public struct RunAgreements: Equatable, Sendable {
     public mutating func forget(_ input: InputID) { agreed[input] = nil }
 }
 
+extension DataInputSettings {
+    /// Edits the line at `path`; nothing where there is none any more. What was typed for the finish of runs can arrive
+    /// when the file has just been put back to laps, and is not to put it in runs again.
+    public mutating func editLine(
+        _ path: WritableKeyPath<DataInputSettings, LapLineSpec?>, _ change: (inout LapLineSpec) -> Void
+    ) {
+        guard var line = self[keyPath: path] else { return }
+        change(&line)
+        self[keyPath: path] = line
+    }
+}
+
 /// The starts and finishes a video took from the Logbook since it was opened (#934). Taking them is no step of Undo,
 /// and a step from before restores the whole project, with the lines the session had then. Those are not to go to the
 /// Logbook as if they had just been placed: the video takes the session's again, as it does its other laps.

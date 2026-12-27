@@ -138,4 +138,64 @@ struct RunAgreementsTests {
         #expect(project.followLaps { _ in setup }.map(\.parts).first?.contains(.laps) == true)
         #expect(RunLines(project.dataInputs[0].dataSettings ?? settings) == Self.runs)
     }
+
+    // MARK: - Out of runs, by the driver
+
+    /// The project and its session as the editor has them: what was changed here goes to the session, and the file
+    /// then takes what the session has.
+    private struct Walk {
+        var agreements = RunAgreements()
+        var project: Project
+        var entry: LogbookEntry
+        let id: InputID
+
+        var settings: DataInputSettings { project.dataInputs[0].dataSettings ?? DataInputSettings() }
+
+        /// Returns what became of the lines.
+        mutating func settle() -> RunAgreements.Step {
+            let step = agreements.step(of: id, video: RunLines(settings), session: entry)
+            if step == .write {
+                entry.runLines = RunLines(settings)
+                entry.lapTiming = settings.runFinishLine == nil ? settings.lapLine.map { .own($0) } : nil
+            }
+            let setup = SessionLapSetup(of: entry, definition: nil)
+            _ = project.followLaps { _ in setup }
+            agreements.agree(on: RunLines(settings), of: id)
+            return step
+        }
+    }
+
+    /// Added, entered in the Logbook in runs, followed, and put back to laps. The finish field writes what was typed
+    /// in it as it goes, after the choice that takes it away.
+    @Test func aFileTakenOutOfRunsStaysOut() {
+        var walk = Walk(project: project(nil, of: UUID()), entry: Self.session(Self.runs), id: id)
+        #expect(walk.settle() == .take)
+        #expect(RunLines(walk.settings) == Self.runs)
+        walk.project.inputs[0].changeDataSettings { $0.runFinishLine = nil }
+        walk.project.inputs[0].changeDataSettings { $0.editLine(\.runFinishLine) { $0.latitude = 11 } }
+        #expect(walk.settle() == .write)
+        #expect(!walk.entry.isRuns)
+        #expect(walk.settle() == .none)
+        #expect(!walk.settings.timesRuns)
+        #expect(walk.settings.lapLine == Self.line)
+    }
+
+    /// The same for an Undo of the step that put it in runs, with no line left to edit.
+    @Test func undoingRunsLeavesNone() {
+        let before = project(nil, of: UUID())
+        var walk = Walk(project: before, entry: VideoLapFollowingTests.entry(nil), id: id)
+        walk.project.inputs[0].changeDataSettings {
+            ($0.lapLine, $0.runFinishLine) = (Self.runs.start, Self.runs.finish)
+        }
+        #expect(walk.settle() == .write)
+        #expect(walk.entry.runLines == Self.runs)
+        walk.project = before
+        for path in [\DataInputSettings.lapLine, \.runFinishLine] {
+            walk.project.inputs[0].changeDataSettings { $0.editLine(path) { $0.longitude = 21 } }
+        }
+        #expect(walk.settle() == .write)
+        #expect(walk.settle() == .none)
+        #expect(walk.settings.lapLine == nil)
+        #expect(!walk.settings.timesRuns && !walk.entry.isRuns)
+    }
 }

@@ -64,9 +64,18 @@ struct DataInputInspector: View {
         Section("Calculated Fields") {
             ForEach(Array(settings.calculatedFields.enumerated()), id: \.offset) { index, spec in
                 CalculatedFieldRow(spec: spec, valid: (try? Expression(spec.expression)) != nil) { newSpec in
-                    update("Edit Calculated Field") { $0.calculatedFields[index] = newSpec }
+                    update("Edit Calculated Field") {
+                        // What was typed for a field taken away meanwhile is not another's.
+                        guard $0.calculatedFields.indices.contains(index), $0.calculatedFields[index] == spec else {
+                            return
+                        }
+                        $0.calculatedFields[index] = newSpec
+                    }
                 } remove: {
-                    update("Remove Calculated Field") { $0.calculatedFields.remove(at: index) }
+                    update("Remove Calculated Field") {
+                        guard $0.calculatedFields.indices.contains(index) else { return }
+                        $0.calculatedFields.remove(at: index)
+                    }
                 }
             }
             Button("Add Calculated Field") {
@@ -184,7 +193,12 @@ struct DataInputInspector: View {
                     HStack {
                         Text(String(format: "%.5f, %.5f", line.latitude, line.longitude))
                             .monospacedDigit().foregroundStyle(.secondary)
-                        Button("Remove") { updateSectors { $0.lines.remove(at: index) } }
+                        Button("Remove") {
+                            updateSectors {
+                                guard $0.lines.indices.contains(index) else { return }
+                                $0.lines.remove(at: index)
+                            }
+                        }
                     }
                 }
             }
@@ -262,17 +276,13 @@ struct DataInputInspector: View {
     }
 
     func updateLine(_ change: (inout LapLineSpec) -> Void) {
-        update("Edit Start/Finish") { settings in
-            guard var line = settings.lapLine else { return }
-            change(&line)
-            settings.lapLine = line
-        }
+        update("Edit Start/Finish") { $0.editLine(\.lapLine, change) }
     }
 
     func update(_ name: String, _ change: (inout DataInputSettings) -> Void) {
-        var new = settings
-        change(&new)
-        editor.updateInput(input.id, name: name) { $0.kind = .data(new) }
+        // As they are now, not as this view was drawn with: a field writes what was typed when it goes, and the edit
+        // it goes for would be taken back with the rest.
+        editor.updateInput(input.id, name: name) { $0.changeDataSettings(change) }
     }
 }
 

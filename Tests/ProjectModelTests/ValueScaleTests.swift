@@ -39,3 +39,30 @@ import Testing
         #expect(GraphParams.middlePlayheadPosition == 0.5)
     }
 }
+
+/// A number field reads its own text back when it is left (#934).
+@Suite struct TypedNumberTests {
+    @Test func aValueShownWithFewerDecimalsIsNotTyped() {
+        #expect(!TypedNumber.isTyped(47.000905, over: 47.000_904_6, fractionDigits: 6))
+        #expect(!TypedNumber.isTyped(-122.460_417, over: -122.460_416_667, fractionDigits: 6))
+        #expect(!TypedNumber.isTyped(10.071, over: 10.071_428, fractionDigits: 3))
+        #expect(!TypedNumber.isTyped(3, over: 3.4, fractionDigits: 0))
+        // Halfway, whichever way it was rounded.
+        #expect(!TypedNumber.isTyped(2, over: 2.5, fractionDigits: 0))
+        #expect(!TypedNumber.isTyped(3, over: 2.5, fractionDigits: 0))
+        #expect(!TypedNumber.isTyped(90, over: 90, fractionDigits: 3))
+    }
+
+    @Test func anotherNumberIs() {
+        #expect(TypedNumber.isTyped(47.000906, over: 47.000_904_6, fractionDigits: 6))
+        #expect(TypedNumber.isTyped(-1, over: 1, fractionDigits: 0))
+        // More decimals than are shown can only have been typed.
+        #expect(TypedNumber.isTyped(10.0712, over: 10.0714, fractionDigits: 3))
+    }
+
+    @Test func clearingAFieldAndFillingAnEmptyOneAre() {
+        #expect(TypedNumber.isTyped(nil, over: 2, fractionDigits: 3))
+        #expect(TypedNumber.isTyped(2, over: nil, fractionDigits: 3))
+        #expect(!TypedNumber.isTyped(nil, over: nil, fractionDigits: 3))
+    }
+}
