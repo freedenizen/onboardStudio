@@ -77,6 +77,20 @@ struct VideoLapFollowingTests {
         #expect(RunLines(settings) == runs)
     }
 
+    /// Noted without its sectors: the times it keeps are cut in a way nobody wrote down, a video's as a rule. Three
+    /// equal parts would be a guess, and would take that cut out of the video that has it.
+    @Test func sectorsThatAreNotNotedAreLeftAsTheyAre() throws {
+        let setup = try Self.setup(.circuit(Self.line))
+        #expect(setup.sectors == nil)
+        var project = Project(inputs: [Self.input { $0.sectors = Self.gates }])
+        #expect(project.followLaps { _ in setup }.map(\.parts) == [[.laps, .circuit]])
+        #expect(project.dataInputs[0].dataSettings?.sectors == Self.gates)
+        // Once they are, they are taken; three equal parts too.
+        let noted = try Self.setup(.circuit(Self.line, sectors: SectorSpec()))
+        #expect(project.followLaps { _ in noted }.map(\.parts) == [[.sectors]])
+        #expect(project.dataInputs[0].dataSettings?.sectors == SectorSpec())
+    }
+
     // MARK: - Taking it
 
     @Test func aFollowerTakesEachPartOnce() throws {
@@ -182,10 +196,16 @@ struct VideoLapFollowingTests {
         let settings = opened.dataInputs.compactMap(\.dataSettings)
         #expect(settings.count == 2 && settings.allSatisfy { $0.logbookEntryID != nil && !$0.followsLogbookLaps })
         #expect(settings[0].lapLine != nil && settings[0].sectors.mode == .manual && !settings[0].turnNames.isEmpty)
-        // Nothing but the version is changed by opening it.
+        // Nothing but the version is changed by opening it, and the step does it: a file that said otherwise is
+        // the same project.
         var expected = raw
         expected.schemaVersion = Project.currentSchemaVersion
         #expect(opened == expected)
+        let following = try #require(String(bytes: saved, encoding: .utf8))
+            .replacing("\"logbookEntryID\"", with: "\"followsLogbookLaps\" : true, \"logbookEntryID\"")
+        let read = try JSONDecoder().decode(Project.self, from: Data(following.utf8))
+        #expect(read.dataInputs.compactMap { $0.dataSettings?.followsLogbookLaps } == [true, true])
+        #expect(try Project.decode(Data(following.utf8)) == expected)
         // Whatever its sessions are given in the Logbook, and after it was saved again.
         var again = try Project.decode(try opened.encoded())
         let setup = try Self.setup(.circuit(Self.line, sectors: Self.gates), Self.definition(["1"]))

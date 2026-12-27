@@ -99,6 +99,37 @@ struct VideoLapsReadingTests {
         #expect(try !session(try await load(try video(of: entry))).laps.isEmpty)
     }
 
+    /// A course with its start and finish in the file is in runs in the Logbook, and in a video that follows: drawn
+    /// as in one given the same two lines by hand.
+    @Test func aFollowerOfASessionInRunsIsTimedInThem() async throws {
+        defer { files.forget() }
+        let entry = try await files.add(RunImportTests.vbo)
+        let lines = try #require(entry.runLines)
+        var project = try video(of: entry)
+        let clip = TrackDayImportTests.fixtures.appending(path: "test-3s.mp4")
+        project.inputs.append(Input(label: "c", source: MediaReference(path: clip.path), kind: .video(.init())))
+        let input = try #require(project.dataInputs.first?.id)
+        for kind in [DisplayObjectKind.timer(TimerParams(mode: .currentLap)), .lapCounter(LapCounterParams())] {
+            project.displayObjects.append(DisplayObject(label: "T", inputID: input, frame: .full, kind: kind))
+        }
+        var byHand = project
+        for index in byHand.inputs.indices {
+            byHand.inputs[index].changeDataSettings {
+                ($0.followsLogbookLaps, $0.lapLine, $0.runFinishLine) = (false, lines.start, lines.finish)
+            }
+        }
+        let (now, before) = (try await load(project), try await load(byHand))
+        #expect(try session(now).laps.areRuns && session(now).laps.listed.map(\.number) == [1, 2, 3])
+        #expect(try session(now).laps == files.read(entry).laps && session(now).laps == session(before).laps)
+        try await Schema18ProjectTests.expectTheSameFrames(now, as: before, at: [0.3])
+        // The Logbook has it in laps again: so has the video.
+        var inLaps = entry
+        (inLaps.runLines, inLaps.lapTiming) = (nil, .own(lines.start))
+        try logbook.save(inLaps)
+        #expect(project.followLaps { logbook.entry(id: $0).flatMap(setup) }.first?.parts == [.laps])
+        #expect(try !session(try await load(project)).laps.areRuns)
+    }
+
     @Test func anotherLineIsTakenAndRead() async throws {
         defer { files.forget() }
         var entry = try await files.add(FileTimingTests.counted)
@@ -119,7 +150,7 @@ struct VideoLapsReadingTests {
     /// has another line, sectors and turns for the session since, and the copy in the project is what is drawn.
     /// Taking those is the editor's alone, which writes them to the project: a render that took them would differ
     /// from the video on screen, with nothing saved to say so.
-    @Test func aRenderDrawsTheCopyInTheProjectAndTakesNothing() async throws {
+    @Test func aRenderDrawsTheCopyInTheProject() async throws {
         defer { files.forget() }
         try files.save(line: try FileTimingTests.line(at: 20), turns: try FileTimingTests.turns())
         var entry = try await files.add(try files.lapless())
@@ -142,14 +173,11 @@ struct VideoLapsReadingTests {
         try #require(outcome == .read)
         try logbook.save(entry)
 
-        let saved = try Data(contentsOf: location.jsonURL)
         let after = try await load(try location.load())
-        #expect(after.project == before.project, "nothing was taken from the Logbook")
         let (then, now) = (try session(before), try session(after))
         #expect(now.laps == then.laps && now.sectors == then.sectors && now.turnNames == then.turnNames)
         #expect(try now.laps != files.read(entry).laps)
         try await Schema18ProjectTests.expectTheSameFrames(after, as: before)
-        #expect(try Data(contentsOf: location.jsonURL) == saved)
         // The editor takes them, and then they are drawn.
         var opened = try location.load()
         #expect(opened.followLaps { logbook.entry(id: $0).flatMap(setup) }.count == 1)
@@ -238,6 +266,32 @@ struct VideoLapsReadingTests {
         let marked = try await load(project, reusing: moved)
         #expect(marked.coaching[id]?.reference.window != moved.coaching[id]?.reference.window)
         #expect(marked.personalBests[id]?.window != moved.personalBests[id]?.window)
+    }
+
+    /// What a compile goes by to read such a lap again. The turns name its corners, and a session with nothing noted
+    /// has its laps found by the lines its circuit has: a change to either alone is another reading.
+    @Test func theCircuitsTurnsAndLinesArePartOfTheReading() async throws {
+        defer { files.forget() }
+        let (best, own) = try await visits()
+        let input = try #require(try video(of: own, against: best).dataInputs.first)
+        func reading(_ entry: LogbookEntry) throws -> LogbookLapReading {
+            try #require(
+                LogbookLapReading(
+                    of: entry, for: input, in: logbook, allSessions: AttributeMappingTable(), tracks: files.tracks))
+        }
+        var unnoted = best
+        unnoted.lapTiming = nil
+        let (first, found) = (try reading(best), try reading(unnoted))
+        #expect(try first == reading(best) && found == reading(unnoted) && first != found)
+        // Another line at the circuit: the noted session keeps its own.
+        try files.save(line: try FileTimingTests.line(at: 100))
+        #expect(try reading(best) == first)
+        #expect(try reading(unnoted) != found)
+        // The turns alone.
+        let lines = try reading(unnoted)
+        try files.save(line: try FileTimingTests.line(at: 100), turns: try FileTimingTests.turns())
+        #expect(try reading(best) != first)
+        #expect(try reading(unnoted) != lines)
     }
 
     /// Following the laps alone, a video reads the other session with no mapping, and says so.

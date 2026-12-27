@@ -7,7 +7,8 @@ public struct SessionLapSetup: Hashable, Sendable {
     /// The line, or for runs the start; `nil` for laps that come with the file.
     public var lapLine: LapLineSpec?
     public var runFinishLine: LapLineSpec?
-    /// `nil` for runs: the Logbook keeps no way of splitting them.
+    /// `nil` where the Logbook does not say: for runs, which it keeps no way of splitting, and for a session whose
+    /// timing is noted without them. A file then keeps the sectors it has.
     public var sectors: SectorSpec?
     public var circuitID: String?
     public var configuration: String?
@@ -23,7 +24,8 @@ public struct SessionLapSetup: Hashable, Sendable {
         guard entry.isRuns || entry.lapTiming != nil else { return nil }
         lapLine = entry.runLines?.start ?? entry.lapTiming?.line
         runFinishLine = entry.runLines?.finish
-        sectors = entry.isRuns ? nil : entry.lapTiming?.sectors ?? SectorSpec()
+        // Not noted are not three equal parts: the sector times kept are of another cut, such as a video's own.
+        sectors = entry.isRuns ? nil : entry.lapTiming?.sectors
         circuitID = entry.circuitID
         configuration = entry.configuration
         cornerLabels = definition?.cornerLabels ?? []

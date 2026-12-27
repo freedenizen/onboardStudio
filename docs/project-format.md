@@ -475,15 +475,18 @@ the project says. Only the editor replaces the copy.
 
 - With no `lapLine` the laps are the file's own, or, where it counted none, those of the start gate it recorded, as
   the Logbook times it. A file that does not follow is not timed by its gate.
-- A session in runs keeps the `sectors` the input had: runs have none in the Logbook.
+- The input keeps the `sectors` it had where the Logbook does not say how the session is split: a session in runs has
+  none, and one noted without them has sector times cut another way than three equal parts, which is not known.
 - A session whose timing the Logbook has not noted changes nothing, and nor does one it does not have.
-- What such an input draws of *another* session of the Logbook, a personal best or a coaching reference, is one of
-  the laps the Logbook lists for that session, by the number it has there, so a lap that a circuit's line times is
-  one too (#994). It is read when the video is compiled, and again when that session is timed another way or a
-  lap of it is left out. For an input that does not follow it is a lap of the file's own, as before, and a session
+- What such an input draws of *another* session of the Logbook, a personal best or a coaching reference, is read
+  as the Logbook reads that session: by the timing noted with it, with the numbers its laps have there, so a lap that
+  a circuit's line times can be drawn too (#994). A session whose timing is not noted is tried by its circuit's lines
+  and its file's start gate. When none of them gives the laps the Logbook lists, it is read by the file's own laps, and
+  a lap's number is then the file's. The lap is read when the video is compiled: a compile after that session was
+  timed another way, or a lap of it left out, reads it again. For an input that does not follow it is a lap of the file's own, as before, and a session
   whose file has none gives none. Neither is a copy: the lap is read from this Mac's Logbook at every compile, by
-  the command line too. That knows the circuits that come with the app and not the lines saved on this Mac, so a
-  session whose timing the Logbook has not noted may have no laps there.
+  the command line too, with the circuits and lines saved on this Mac as the app has them. On another Mac it is that
+  Mac's Logbook, and a session it does not have gives no lap.
 - An input relinked to a file with other bytes stops following and keeps its copy as its own.
 
 No build sets `followsLogbookLaps` yet: the format and its reading come first, and the editor follows in the next

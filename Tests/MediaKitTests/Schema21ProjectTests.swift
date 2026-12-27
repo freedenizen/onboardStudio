@@ -87,6 +87,28 @@ struct Schema21ProjectTests {
         #expect(sessions[0].turnNames.map(\.label) == ["V1", "V2"])
     }
 
+    /// The numbers were printed by the build at schema 21 (main at 454792b4) for this project and `fillLogbook`:
+    /// the lap each file is read against, and its laps, to the hundredth. The fixture's data is invented.
+    @Test func itIsReadAgainstTheLapsThatBuildReadItAgainst() async throws {
+        defer { files.forget() }
+        _ = try fillLogbook()
+        let loaded = try await load(try Self.location.load())
+        let ids = loaded.project.dataInputs.map(\.id)
+        try #require(ids.count == 2)
+        func near(_ window: LapProfile.Window?, _ start: Double, _ end: Double) -> Bool {
+            window.map { abs($0.start - start) < 0.01 && abs($0.end - end) < 0.01 } ?? false
+        }
+        let starts = ids.map { loaded.sessions[$0]?.laps.map { ($0.start * 100).rounded() / 100 } }
+        #expect(starts == [[0, 12, 53.14, 95.1, 138.89], [0, 41.2, 85.8, 127]])
+        // The lap of the third session, by its number in the file, and its best.
+        let coached = ids.map { loaded.coaching[$0] }
+        #expect(coached.map { $0?.referencePhrase } == ["Thunderhill Raceway Park, lap 2", "your session best"])
+        #expect(near(coached[0]?.reference.window, 41.2, 82.4) && near(coached[1]?.reference.window, 127, 168.2))
+        #expect(abs((coached[0]?.reference.elapsed.last ?? 0) - 41.2) < 0.01)
+        #expect(near(loaded.personalBests[ids[0]]?.window, 127, 168.2) && loaded.personalBests[ids[1]] == nil)
+        #expect(abs((loaded.personalBests[ids[0]]?.elapsed.last ?? 0) - 41.2) < 0.01)
+    }
+
     @Test func itIsTimedAndDrawnAsItWas() async throws {
         defer { files.forget() }
         _ = try fillLogbook()
