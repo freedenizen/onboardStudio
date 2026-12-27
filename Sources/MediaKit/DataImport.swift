@@ -29,7 +29,21 @@ extension ProjectCompiler {
             at: url, settings: settings, mappings: AttributeMappingResolver(input: settings.attributeMappings))
     }
 
+    /// A file that follows its session's laps in the Logbook (#934) and has none of its own is timed by the start
+    /// gate it recorded, as the Logbook times it: that comes with the file, so no line is copied for it.
     static func importData(
+        at url: URL, settings: DataInputSettings, mappings: AttributeMappingResolver
+    ) throws -> TelemetrySession {
+        let session = try readData(at: url, settings: settings, mappings: mappings)
+        guard settings.followsLogbookLaps, settings.lapLine == nil, session.laps.isEmpty else { return session }
+        return FileTiming.byGate(of: session) { gate in
+            var timed = settings
+            timed.lapLine = gate
+            return try? readData(at: url, settings: timed, mappings: mappings)
+        }?.session ?? session
+    }
+
+    private static func readData(
         at url: URL, settings: DataInputSettings, mappings: AttributeMappingResolver
     ) throws -> TelemetrySession {
         var overrides: [String: ChannelRole] = [:]

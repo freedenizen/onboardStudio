@@ -556,8 +556,8 @@ for, and only once it is moved do they leave that step for this one.
 none there, or one the car does not come round to, the session keeps its laps and the line they were timed by.
 Each change reads the file, so `ConfigurationChoices` has them take turns, the last one chosen winning.
 
-**What goes by a lap's number** does not survive a new timing. A video reads the file's own laps
-(`loadForVideo`), so it never takes the entry's `bestLapNumber` once a line times the entry
+**What goes by a lap's number** does not survive a new timing. A video whose data does
+not follow the Logbook's laps reads the file's own (`loadForVideo`), so it never takes the entry's `bestLapNumber` once a line times the entry
 (`LogbookReferences.bestLapForVideo`). The Analysis and Replay windows find each chosen lap again by when it was
 driven (`OfferedLaps`), and other sessions' coaching references to a lap of this one become its best.
 

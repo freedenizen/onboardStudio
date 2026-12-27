@@ -18,11 +18,15 @@ extension LogbookReferences {
     /// (`lapLines(for:in:)`), which are all an earlier build timed one by, then by the start gate the file
     /// recorded: a build that does not know of the note leaves it out of an entry it saves. Of one noted to
     /// have the file's laps, by that gate alone, which comes with the file and needs no `tracks`.
+    ///
+    /// `numberedChannels` is as for `loadForVideo`.
     static func loadTimed(
-        _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary?, namingTurns: Bool = true
+        _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary?, namingTurns: Bool = true,
+        numberedChannels: Bool = false
     ) -> (session: TelemetrySession, timing: SessionTiming)? {
         guard let url = entry.resolveFile() else { return nil }
         var settings = entry.readingSettings(mapping: mapping)
+        settings.legacyNumberedChannels = numberedChannels
         if namingTurns, let tracks, let definition = definition(for: entry, in: tracks) {
             settings.turnNames = definition.turnNames
             settings.turnsSetByHand = definition.turnsSetByHand

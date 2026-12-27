@@ -429,7 +429,9 @@ library**: `LogbookReferences.load(_:mapping:tracks:)` has no default for `track
   has never had its laps and draws without them (`loadForVideo`, `LogbookDerived.make`): with them, a saved video
   would change. That goes for one whose data follows the Logbook's mapping too: it has the session's mapping and
   not the line. So the question whether to follow, which names the sessions whose laps would be read anew
-  (`LoadedProject.lapsReadAnew`), does not name such a session: no mapping gives a video its laps.
+  (`LoadedProject.lapsReadAnew`), does not name such a session: no mapping gives a video its laps. A data file that
+  follows the Logbook's *laps* (`followsLogbookLaps`, schema 22, #934) is the exception: it is read against the laps
+  the Logbook lists, the line's too (#994, `LogbookLap`).
 
 ## Conditions and notes (#348)
 

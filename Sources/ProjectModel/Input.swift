@@ -260,6 +260,11 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// and is this video's now, which the Logbook's no longer replaces. It is about the mapping and nothing else:
     /// whatever else asks which session the file is goes by `logbookEntryID`, as for any relinked file. `false` for every file that was never relinked so.
     public var mappingDetached = false
+    /// The file's laps are its session's in the Logbook (#934): `lapLine`, `runFinishLine`, `sectors`, the circuit,
+    /// the turns and the edges above are the video's copy of what that session has, replaced when it changes
+    /// (`Project.followLaps(_:)`), and other sessions' laps are read as the Logbook lists them. `false` is a file
+    /// with a setup of its own, as every one had before schema 22.
+    public var followsLogbookLaps = false
     /// The file's first lap is read as builds before schema 4 read it (#477): a RaceChrono
     /// archive's first lap runs from the start of the log, out-lap and all, and a lap column
     /// that is blank until the first crossing gives an incomplete first lap. Set by
@@ -372,9 +377,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case deriveSpeedFromPosition, deriveHeadingFromPosition
         case resampleHertz, smoothingSeconds, calculatedFields, lapLine, runFinishLine, sectors, circuitID
         case cornerLabels, turnNames, turnsSetByHand, trackEdges, configuration, trim
-        case logbookEntryID, joinedLogbookEntryID, logbookMapping, mappingDetached, legacyFirstLap, legacyCornersPerLap,
-            legacyCornersOnlyDropped,
-            legacyExactDistances,
+        case logbookEntryID, joinedLogbookEntryID, logbookMapping, mappingDetached, followsLogbookLaps, legacyFirstLap,
+            legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
             legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels, legacyFirstRecordingOnly
         case measuresPerformance, unsoundBridgeSeconds
@@ -424,6 +428,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         logbookMapping = try c.decodeIfPresent(AttributeMappingTable.self, forKey: .logbookMapping)
         // Absent before a relinked file could keep its copy: one that has a copy follows, as it did.
         mappingDetached = try c.decodeIfPresent(Bool.self, forKey: .mappingDetached) ?? false
+        // Absent before schema 22, when none did; the migration says so on an older project.
+        followsLogbookLaps = try c.decodeIfPresent(Bool.self, forKey: .followsLogbookLaps) ?? false
         // Absent before schema 4. This decoder cannot see the schema, so it does not decide: the
         // migration sets it on the inputs of a project saved by an earlier build.
         legacyFirstLap = try c.decodeIfPresent(Bool.self, forKey: .legacyFirstLap) ?? false
