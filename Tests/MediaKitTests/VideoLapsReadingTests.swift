@@ -115,6 +115,47 @@ struct VideoLapsReadingTests {
         #expect(try session(second).laps != session(first).laps)
     }
 
+    /// What `onboard render` does with a saved video, and any Mac before the editor has opened it: the Logbook
+    /// has another line, sectors and turns for the session since, and the copy in the project is what is drawn.
+    /// Taking those is the editor's alone, which writes them to the project: a render that took them would differ
+    /// from the video on screen, with nothing saved to say so.
+    @Test func aRenderDrawsTheCopyInTheProjectAndTakesNothing() async throws {
+        defer { files.forget() }
+        try files.save(line: try FileTimingTests.line(at: 20), turns: try FileTimingTests.turns())
+        var entry = try await files.add(try files.lapless())
+        var project = try video(of: entry)
+        let input = try #require(project.dataInputs.first?.id)
+        for kind in [DisplayObjectKind.timer(TimerParams(mode: .currentLap)), .sectorPanel(SectorPanelParams())] {
+            project.displayObjects.append(DisplayObject(label: "T", inputID: input, frame: .full, kind: kind))
+        }
+        let clip = TrackDayImportTests.fixtures.appending(path: "test-3s.mp4")
+        project.inputs.append(Input(label: "c", source: MediaReference(path: clip.path), kind: .video(.init())))
+        let location = ProjectLocation(files.directory.appending(path: "saved.onboardproj"))
+        try location.save(project)
+        let before = try await load(try location.load())
+        #expect(try session(before).laps == files.read(entry).laps)
+
+        let (line, sectors) = (try FileTimingTests.line(at: 60), SectorSpec(mode: .equalDistance, count: 5))
+        try files.save(line: line, sectors: sectors)
+        let outcome = LogbookReferences.retime(
+            &entry, by: .circuit(line, sectors: sectors), through: LogbookMappings(), tracks: files.tracks)
+        try #require(outcome == .read)
+        try logbook.save(entry)
+
+        let saved = try Data(contentsOf: location.jsonURL)
+        let after = try await load(try location.load())
+        #expect(after.project == before.project, "nothing was taken from the Logbook")
+        let (then, now) = (try session(before), try session(after))
+        #expect(now.laps == then.laps && now.sectors == then.sectors && now.turnNames == then.turnNames)
+        #expect(try now.laps != files.read(entry).laps)
+        try await Schema18ProjectTests.expectTheSameFrames(after, as: before)
+        #expect(try Data(contentsOf: location.jsonURL) == saved)
+        // The editor takes them, and then they are drawn.
+        var opened = try location.load()
+        #expect(opened.followLaps { logbook.entry(id: $0).flatMap(setup) }.count == 1)
+        #expect(try session(try await load(opened)).laps == files.read(entry).laps)
+    }
+
     // MARK: - A lap of another session (#994)
 
     /// Two visits: one with the best lap at the circuit, from a file without laps that the circuit's line times,

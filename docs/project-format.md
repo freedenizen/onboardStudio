@@ -469,7 +469,9 @@ the video, in the Attributes window. The command line never changes it.
 its own, the circuit's sectors, or the start and finish of its runs (`docs/tracks-and-sectors.md`). A data input
 with `followsLogbookLaps` has a copy of that in the fields a file timed in the video has: `lapLine` and
 `runFinishLine`, `sectors`, `circuitID`, `configuration`, the turns and the measured edges. A render reads the
-copy, so the command line, and a Mac without that Logbook, draw what was saved.
+copy, so the command line, and a Mac without that Logbook, draw what was saved. `onboard render` never takes the
+Logbook's own for it, even where they differ by now: it does not write the project, so its video would not be the one
+the project says. Only the editor replaces the copy.
 
 - With no `lapLine` the laps are the file's own, or, where it counted none, those of the start gate it recorded, as
   the Logbook times it. A file that does not follow is not timed by its gate.
@@ -479,7 +481,9 @@ copy, so the command line, and a Mac without that Logbook, draw what was saved.
   the laps the Logbook lists for that session, by the number it has there, so a lap that a circuit's line times is
   one too (#994). It is read when the video is compiled, and again when that session is timed another way or a
   lap of it is left out. For an input that does not follow it is a lap of the file's own, as before, and a session
-  whose file has none gives none. Neither is a copy: the lap is read from this Mac's Logbook at every compile.
+  whose file has none gives none. Neither is a copy: the lap is read from this Mac's Logbook at every compile, by
+  the command line too. That knows the circuits that come with the app and not the lines saved on this Mac, so a
+  session whose timing the Logbook has not noted may have no laps there.
 - An input relinked to a file with other bytes stops following and keeps its copy as its own.
 
 No build sets `followsLogbookLaps` yet: the format and its reading come first, and the editor follows in the next
