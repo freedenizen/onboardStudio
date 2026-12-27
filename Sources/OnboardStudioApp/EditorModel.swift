@@ -110,16 +110,12 @@ final class EditorModel {
     /// is copied here and triggers a recompile.
     private(set) var project: Project
 
+    /// Takes no part in the document until `followDocument()`: SwiftUI makes an editor each time it makes the window's
+    /// view again, and keeps the first.
     init(document: ProjectDocument, fileURL: URL?) {
         self.document = document
         self.fileURL = fileURL
         project = document.project
-        documentSubscription = document.objectWillChange
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] _ in
-                // objectWillChange fires before the mutation; read the new value on the next turn.
-                DispatchQueue.main.async { self?.syncFromDocument() }
-            }
         preview.onTimeChange = { [weak self] _ in self?.playheadDidMove() }
         followPlayhead()
     }
@@ -318,6 +314,20 @@ final class EditorModel {
 
 // Kept out of the class body, which SwiftLint holds to 250 lines.
 extension EditorModel {
+    /// Called when the window shows this editor: from now on it follows the document's changes, and answers them. One
+    /// that is in no window must not. It knows nothing of what was done in this one, so it took the runs of a session
+    /// back from the Logbook as soon as the driver had put the file in laps (#934).
+    func followDocument() {
+        guard documentSubscription == nil else { return }
+        documentSubscription = document.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                // objectWillChange fires before the mutation; read the new value on the next turn.
+                DispatchQueue.main.async { self?.syncFromDocument() }
+            }
+        syncFromDocument()
+    }
+
     /// Holds compiles back while `work` reads what the next one needs; it begins with what `work` gives.
     func holdCompile(
         reading files: Project,
