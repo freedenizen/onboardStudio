@@ -68,3 +68,12 @@ custom_rules:
     regex: "\\.press\\(\\s*forDuration"
     message: "Use click(forDuration:thenDragTo:), the mouse call: on macOS 27 a press does not drag (#509)"
     severity: error
+  # `let lineUps = clip.map { lineUps(of: $0) }` builds on CI's Swift 6.4 and not on the 6.3 the
+  # weekly CodeQL scan has, which then scans nothing (#914, #1013). Its cases are in
+  # Scripts/test-swiftlint-rules.sh. The first pattern leaves out a condition that goes on from the
+  # line before, whose `{` opens the body; the second is a closure in parentheses, as conditions have.
+  call_shadowed_by_own_constant:
+    name: "Call shadowed by its own constant"
+    regex: "(?:(?<=[^,]\\n)[ \\t]*(?:let|var) +(\\w+)\\b[^=\\n{]*=[^\\n{]*\\{[^{}]*(?<![.\\w])\\1\\(|\\b(?:let|var) +(\\w+)\\b[^=\\n{]*=[^\\n{]*\\(\\{[^{}]*(?<![.\\w])\\2\\()"
+    message: "Call it through self. or Self.: Swift 6.3, which the CodeQL scan builds with, takes the name for the constant (#1013)"
+    severity: error

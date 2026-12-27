@@ -236,7 +236,7 @@ extension Project {
     ) {
         guard let index = inputs.firstIndex(where: { $0.id == id }) else { return }
         let before = inputs[index]
-        let lineUps = before.logbookClip.map { lineUps(ofSession: $0.sessionID) }
+        let lineUps = before.logbookClip.map { self.lineUps(ofSession: $0.sessionID) }
         change(&inputs[index])
         guard let lineUps, inputs[index].logbookClip == before.logbookClip,
             inputs[index].playedSync != before.playedSync

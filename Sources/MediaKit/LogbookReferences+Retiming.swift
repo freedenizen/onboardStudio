@@ -167,7 +167,7 @@ extension LogbookReferences {
         var timed = entry
         timed.lapTiming = timing
         var settings = timed.readingSettings(mapping: mappings.inForce(for: entry))
-        if let definition = tracks.flatMap({ definition(for: entry, in: $0) }) {
+        if let definition = tracks.flatMap({ Self.definition(for: entry, in: $0) }) {
             settings.turnNames = definition.turnNames
             settings.turnsSetByHand = definition.turnsSetByHand
             settings.cornerLabels = definition.cornerLabels
