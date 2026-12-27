@@ -4,14 +4,12 @@ import Foundation
 public enum TypedNumber {
     /// Whether `draft`, read from the field's text, was typed over `value`. The field shows `fractionDigits` decimals
     /// at most and reads its text back when it is left, so a value with more comes back rounded with nothing typed:
-    /// that is no edit.
+    /// that is no edit. What it shows is found as the field finds it, so a value halfway between two has one of them.
     public static func isTyped(_ draft: Double?, over value: Double?, fractionDigits: Int) -> Bool {
-        guard let draft, let value else { return draft != value }
-        guard draft != value else { return false }
-        let places = pow(10, Double(fractionDigits))
-        let steps = draft * places
-        let isWhatIsShown = abs(steps - steps.rounded()) < 1e-3 && abs(steps - value * places) <= 0.5 + 1e-3
-        return !isWhatIsShown
+        guard let draft, let value, draft != value else { return draft != value }
+        let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...fractionDigits))
+            .grouping(.never)
+        return draft != (try? Double(style.format(value), format: style))
     }
 }
 
