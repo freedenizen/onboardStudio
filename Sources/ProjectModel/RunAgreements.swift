@@ -25,13 +25,19 @@ public struct RunAgreements: Equatable, Sendable {
     /// Takes in the video's files after each change of the document, the opening included. Lines a file with laps of its
     /// own is opened with were not placed in this window; nor were those it has when it begins or stops to follow the
     /// Logbook, which taking the Logbook's laps, an Undo of that and another file in its place do.
-    public mutating func look(at project: Project) {
+    ///
+    /// Returns whether a file has begun or stopped to follow since the last look.
+    @discardableResult
+    public mutating func look(at project: Project) -> Bool {
+        var turned = false
         for input in project.dataInputs {
             guard let settings = input.dataSettings else { continue }
             let follows = settings.followsLogbookLaps
             let before = followed.updateValue(follows, forKey: input.id)
             if before.map({ $0 != follows }) ?? !follows { agree(on: RunLines(settings), of: input.id) }
+            if let before, before != follows { turned = true }
         }
+        return turned
     }
 
     /// Whether the lines of a file with laps of its own, `video` now, were changed since.

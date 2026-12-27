@@ -20,6 +20,10 @@ extension DataInputInspector {
     @ViewBuilder var lapsSection: some View {
         Section("Laps") {
             timingPicker
+                // On a row that is always there: a section hands its modifiers on to each of its rows.
+                .task(id: editor.lapsOfferKey(of: input)) {
+                    await editor.lookForLapsOffer(editor.lapsOfferKey(of: input))
+                }
             if settings.timesRuns {
                 runLines
                 if lapsSession != nil {
@@ -38,6 +42,7 @@ extension DataInputInspector {
                         .accessibilityIdentifier("data.nothingTimesIt")
                 }
             }
+            UseLogbookLapsRows(editor: editor, input: input)
             lapList
             performanceToggle
         }

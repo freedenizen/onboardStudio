@@ -1475,8 +1475,8 @@ that was coached against one lap of this one: it is read against this one's best
 
 **A video you make now has the session's laps**: its line, its sectors and its turn names, and it follows
 when you change them here ([The laps are the session's](#the-laps-are-the-sessions)). A video saved with an
-earlier version keeps the laps it had, whatever you change here. So do its personal best and Coaching's
-reference: each is a lap of its session's data file.
+earlier version keeps the laps it had, whatever you change here, until you choose **Use the Logbook's Laps and
+Sectors…** in it. So do its personal best and Coaching's reference: each is a lap of its session's data file.
 
 The sectors are the circuit's, for every session there, and are split the way the circuit has them now
 whenever a session's laps are timed, or its sectors read again. At a circuit the app does not know, each lap is split into equal
@@ -2733,14 +2733,30 @@ that one instead.
 
 **Runs are the other way round.** Their start and finish are placed in the video
 ([Runs](#runs-autocross-hill-climbs-and-stages)) and kept on the session; another video of the session gets them.
+Opening a video changes nothing on its session: only a start or a finish that you change in a video goes there.
 
 These have laps of their own, which you set in the inspector under **Laps** and **Sectors**:
 
-- every data file in a video saved with an earlier version, which opens as you left it;
+- every data file in a video saved with an earlier version, which opens as you left it until you ask for the
+  session's (below);
 - another logger's file for the same session, and another app's export of a session the Logbook has;
 - a file added while **Settings ▸ Logbook** keeps added files out of the Logbook;
 - a data file you relink to a different file: it keeps the laps' line, the sectors and the turns it had, and says that
   it no longer has them from the Logbook.
+
+**To have such a file follow its session**, choose **Use the Logbook's Laps and Sectors…** under **Laps** in the
+inspector. It is there when the file is the very one the Logbook has the session from and the Logbook says what times
+that session: so for a video from an earlier version, and for a file you relinked and have relinked back. The app reads
+the file both ways and tells you what the video would show otherwise before it does anything: how many laps there are
+and what times them, the best lap, which numbers the laps you coach, compare or export would have, how each lap is
+divided, the corners and their names, the track's edges, and the laps of other sessions that it is read against. What
+stays the same is not mentioned, and with nothing to mention it just begins to follow. **Use the Logbook's** does it,
+and **Cancel** leaves the video as it is.
+
+Afterwards the video follows the Logbook as a new one does. **Edit ▸ Undo Use the Logbook's Laps** gives back all that
+it had. Turn names you typed in the video go, if the circuit does not have them: to keep them, choose **Save
+Start/Finish, Sectors and Corner Names for This Track** first. That saves the start/finish and sectors of the video for
+the circuit as well.
 
 #### Runs: autocross, hill climbs and stages
 
@@ -2768,7 +2784,8 @@ current lap reads **RUN**, and the export sheet offers **Runs** and **Every run,
 (*Autocross – Run 2.mp4*), finished runs only unless you say otherwise. Compare Laps and the Coaching
 window list runs too; the fastest rolling lap is not offered, because an open course has nothing to
 roll into. **Timing ▸ Laps** goes back to laps, and Edit ▸ Undo undoes either choice. The session's
-entry in the Logbook follows, on its course ([Runs and courses](#runs-and-courses)).
+entry in the Logbook follows when you change either line, on its course ([Runs and courses](#runs-and-courses)).
+Opening an older video of the session does not put back the lines that video has.
 
 #### Sectors
 

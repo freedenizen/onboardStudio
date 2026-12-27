@@ -86,18 +86,7 @@ struct LogbookLap {
         _ number: Int?, of entry: LogbookEntry, for input: Input, as reading: LogbookLapReading?,
         isPersonalBest: Bool = false
     ) {
-        let numbered = input.dataSettings?.legacyNumberedChannels ?? false
-        let mapping = reading?.mapping ?? AttributeMappingTable()
-        let session: TelemetrySession?
-        if reading?.listed != nil {
-            session =
-                LogbookReferences.loadTimed(
-                    entry, mapping: mapping, tracks: ProjectCompiler.effectiveTrackLibrary, numberedChannels: numbered
-                )?.session
-        } else {
-            session = LogbookReferences.loadForVideo(entry, mapping: mapping, numberedChannels: numbered)
-        }
-        guard var session, !session.laps.isEmpty else { return nil }
+        guard var session = Self.session(of: entry, for: input, as: reading), !session.laps.isEmpty else { return nil }
         if reading?.listed != nil {
             session.lapMarks = entry.lapMarks
             let wanted = number ?? entry.bestLapNumber
@@ -109,6 +98,31 @@ struct LogbookLap {
                 : LogbookReferences.lapForVideo(number, of: entry, in: session)
         }
         profile = lap.flatMap { LapProfile(lap: $0, in: session) }
+    }
+
+    /// The entry's file with the laps a video numbers: those the Logbook lists for an input that follows those.
+    private static func session(
+        of entry: LogbookEntry, for input: Input, as reading: LogbookLapReading?
+    ) -> TelemetrySession? {
+        let numbered = input.dataSettings?.legacyNumberedChannels ?? false
+        let mapping = reading?.mapping ?? AttributeMappingTable()
+        guard reading?.listed != nil else {
+            return LogbookReferences.loadForVideo(entry, mapping: mapping, numberedChannels: numbered)
+        }
+        return LogbookReferences.loadTimed(
+            entry, mapping: mapping, tracks: ProjectCompiler.effectiveTrackLibrary, numberedChannels: numbered
+        )?.session
+    }
+
+    /// Which laps of the entry as `other` numbers them those are that `input` does; `nil` where its file cannot be read.
+    static func carry(
+        of entry: LogbookEntry, for input: Input, as reading: LogbookLapReading?, to other: Input,
+        as otherReading: LogbookLapReading?
+    ) -> LapCarry? {
+        guard let was = session(of: entry, for: input, as: reading),
+            let now = session(of: entry, for: other, as: otherReading)
+        else { return nil }
+        return LapCarry(from: was, to: now)
     }
 }
 

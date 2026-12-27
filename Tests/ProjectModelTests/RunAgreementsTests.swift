@@ -78,9 +78,11 @@ struct RunAgreementsTests {
     /// Relinked to another file it has the lines it had, as its own.
     @Test func aFileThatStopsFollowingHasPlacedNoLine() {
         var agreements = RunAgreements()
-        agreements.look(at: project(Self.runs, follows: true))
+        var turned = [agreements.look(at: project(Self.runs, follows: true))]
         #expect(!agreements.isChanged(id, video: Self.runs), "a follower is asked about by `step`")
-        agreements.look(at: project(Self.runs, follows: false))
+        turned.append(agreements.look(at: project(Self.runs, follows: false)))
+        turned.append(agreements.look(at: project(Self.runs, follows: false)))
+        #expect(turned == [false, true, false], "only when it begins or stops")
         #expect(!agreements.isChanged(id, video: Self.runs) && agreements.isChanged(id, video: nil))
     }
 

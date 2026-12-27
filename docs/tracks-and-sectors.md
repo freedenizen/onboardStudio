@@ -99,6 +99,14 @@ project does none of this and never will. A definition saved last week must not 
 project made last month renders — a project-wide rule, and the reason
 `DataInputSettings.circuitID` is left as it was found rather than recomputed on open.
 
+**A file with laps of its own takes its session's when the driver asks** (#934). `Project.canTakeLaps` says whether that is
+offered: the file does not follow, it is the one of the session it is linked to by its bytes, the Logbook says what times
+that session, and what is kept for its circuit can be read. `LapsTaking.read` loads the project both ways and gives the
+project as it would be (`Project.useLogbookLaps`), with the laps it names carried over, and a `LapsQuestion` of what the
+two readings differ in. That is found by comparing the readings, not the settings, as a flag of an earlier build changes
+laps and corners with the same line. A difference that no line of the question is about fails `LapsTakingReadingTests`, so
+a new thing that a follower takes from the Logbook needs its line there.
+
 **A definition also remembers the plan** (#330): `TrackDefinition.plan` is the next-session plan
 the Coaching window last made at that circuit, written whenever the plan in a project changes and
 the circuit is recognised (`EditorModel.rememberPlan`), and read — never applied — when a project
