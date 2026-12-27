@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 21
+    public static let currentSchemaVersion = 22
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -416,6 +416,12 @@ public struct Project: Hashable, Codable, Sendable {
             // as its first recording alone, and the later laps were listed with nothing in them.
             onEveryDataInput { $0.legacyFirstRecordingOnly = true }
             schemaVersion = 21
+        }
+        if schemaVersion < 22 {
+            // 21 → 22 (#934): the line, the sectors and the turns of every data file were the project's own,
+            // whatever its session had in the Logbook, and a lap of another session was the file's.
+            onEveryDataInput { $0.followsLogbookLaps = false }
+            schemaVersion = 22
         }
     }
 

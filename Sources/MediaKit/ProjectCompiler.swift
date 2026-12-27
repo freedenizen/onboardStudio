@@ -46,7 +46,7 @@ public enum ProjectCompiler {
         public var personalBests: [InputID: LapProfile] = [:]
         public var derivedDetails: [String: String] = [:]
         /// How the laps above that come from the Logbook were read, for the inputs that follow its
-        /// attribute mapping (#933): the coaching reference and the personal best of each.
+        /// attribute mapping (#933) or its laps (#934): the coaching reference and the personal best of each.
         var coachingReadings: [InputID: LogbookLapReading] = [:]
         var personalBestReadings: [InputID: LogbookLapReading] = [:]
         /// The session of the Logbook the coaching reference and the personal best of each input are from,
@@ -90,6 +90,18 @@ public enum ProjectCompiler {
 
     /// The logbook a compile reads: the scoped one, else the process-wide one.
     public static var effectiveLogbookDirectory: URL? { scopedLogbookDirectory ?? logbookDirectory }
+
+    /// The circuits' definitions, for a lap of another session read as the Logbook lists it (#934): the user's
+    /// unless the app points elsewhere, as it does under UI tests. Set once, at launch.
+    nonisolated(unsafe) public static var trackLibrary = TrackLibrary(builtIn: TrackLibrary.bundled)
+
+    /// Those of the work running inside `$scopedTrackLibrary.withValue` only.
+    @TaskLocal static var scopedTrackLibrary: TrackLibrary?
+
+    /// The definitions a compile reads. A Logbook of its own has none of the user's with it.
+    static var effectiveTrackLibrary: TrackLibrary? {
+        scopedTrackLibrary ?? (scopedLogbookDirectory == nil ? trackLibrary : nil)
+    }
 
     /// Reads the project file and imports every data input.
     public static func load(_ url: URL) async throws -> LoadedProject {

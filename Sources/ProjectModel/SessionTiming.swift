@@ -6,8 +6,8 @@ import TelemetryKit
 ///
 /// It is a copy and not a reference. The circuit's line can be moved in the track library afterwards, or go
 /// with the settings saved there; the laps the entry lists were still timed by this one. Where this and the
-/// circuit differ, the session is behind its circuit. The Logbook's own readings of the file go by it; a
-/// video's do not yet.
+/// circuit differ, the session is behind its circuit. The Logbook's own readings of the file go by it, and so
+/// does a video's data file that follows the Logbook's laps (`SessionLapSetup`).
 ///
 /// Runs have a start and a finish of their own (`LogbookEntry.runLines`) and no timing of this kind.
 public struct SessionTiming: Hashable, Codable, Sendable {

@@ -10,7 +10,7 @@ public enum LogbookDerived {
     struct Result: Sendable {
         var details: [String: String] = [:]
         var personalBests: [InputID: LapProfile] = [:]
-        /// How each of them was read, for an input that follows the Logbook's mapping (#933).
+        /// How each of them was read, for an input that follows the Logbook (#933, #934).
         var readings: [InputID: LogbookLapReading] = [:]
         /// The session with the best lap of each input it has been looked for, when the file read for the
         /// video has laps: whether one could be drawn is up to the mapping.
@@ -66,21 +66,15 @@ public enum LogbookDerived {
         if let own = try? LogbookEntry.hash(of: url).hex, own == entry.file.contentHash { return result }
         // As the project reads its own data: one saved before an archive's channels had names draws
         // the personal best without them, as it did (#921).
-        // And without the Logbook's attribute mapping, as every video drew it, unless the input follows
-        // that: then the best lap is read through its own session's chain, as the Logbook reads it (#933).
-        // Never with its circuit's line, which no video had (#981).
-        guard
-            let other = LogbookReferences.loadForVideo(
-                entry, mapping: reading?.mapping ?? AttributeMappingTable(),
-                numberedChannels: input.dataSettings?.legacyNumberedChannels ?? false),
-            !other.laps.isEmpty
-        else { return result }
+        // And without the Logbook's attribute mapping and its circuit's line, as every video drew it, unless the
+        // input follows those: then the best lap is read through its own session's chain (#933), and is the one
+        // the Logbook lists, by its line (#994).
+        guard let read = LogbookLap(nil, of: entry, for: input, as: reading, isPersonalBest: true) else {
+            return result
+        }
         // Though this mapping may give no distance to draw its laps by: another may.
         result.holders[input.id] = entry.id
-        guard
-            let lap = LogbookReferences.bestLapForVideo(of: entry, in: other),
-            let profile = LapProfile(lap: lap, in: other)
-        else { return result }
+        guard let profile = read.profile else { return result }
         result.personalBests[input.id] = profile
         result.readings[input.id] = reading
         return result

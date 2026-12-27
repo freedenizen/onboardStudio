@@ -232,8 +232,10 @@ extension EditorModel {
             case .data: OpenPanels.chooseData()
             }
         guard let url else { return }
-        // Another data file than the Logbook's session has no mapping there (#933).
-        if let settings = input.dataSettings, settings.logbookMapping != nil, settings.logbookEntryID != nil {
+        // Another data file than the Logbook's session has no mapping (#933) and no laps (#934) there.
+        if let settings = input.dataSettings, settings.logbookEntryID != nil,
+            settings.logbookMapping != nil || settings.followsLogbookLaps
+        {
             return relinkFollower(input, to: url)
         }
         // Another recording than the Logbook's clip has no line-up there (#930).

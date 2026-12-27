@@ -157,6 +157,13 @@ resolves to the old values.
   and its length are what a timer, a delta or a stat card shows, so every data input of a project at
   schema 20 or earlier is given `legacyFirstRecordingOnly` true and reads such an archive as it did.
   An archive recorded in one go, and every other format, reads the same either way.
+- **Schema 22 (#934).** A data file can follow its session's laps in the Logbook (`followsLogbookLaps`,
+  below). Before, every data file was timed by its own laps, or by the line, the sectors and the turns set
+  in the video, whatever the Logbook said of the same session. No data file of a project at schema 21 or
+  earlier follows: each is given `followsLogbookLaps` false, whatever the file says, and keeps its laps,
+  their numbers, its sectors and its turns. A `logbookEntryID` does not say that it follows, so a line
+  chosen for the session or its circuit later never reaches it. A build before this one does not open a
+  project at schema 22, so it cannot change a file's line and leave it marked as following.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and
@@ -386,6 +393,7 @@ Data input settings (all optional):
 | `configuration` | Which of the circuit's configurations the file drove (#549): `"Club Course"`. Absent for the circuit's usual layout, which is every file added before configurations existed. It says which of the circuit's `.onboardtrack` definitions belong to the file — saved under `<circuitID>|<configuration>` beside the circuit's own, which also gain a `configuration` field — and is set when a file is added (matched from where its turns are, against each configuration's `turnNames`) or by the driver. Changing it is an edit, so never applied on open |
 | `logbookMapping` | an attribute mapping table (optional, #933): the file's copy of the Logbook's mapping for the session in `logbookEntryID`, and all the input is read with. See [Following the Logbook](#following-the-logbook). Absent for an input with a chain of its own, which is every one in a project saved before schema 20 |
 | `mappingDetached` | `true` when the file was relinked to another than its session's (#933): its `logbookMapping` is still all it is read with, but is the video's own, which the Logbook's does not replace. It says nothing else: the `logbookEntryID` stays, and the data's place in the video and all else that asks for the session go by that, as for any relinked file. Absent or `false`, a file with a `logbookMapping` follows. There is no schema step for it: a file without it means what it meant, and no released build opens schema 20 without knowing it |
+| `followsLogbookLaps` | `true` when the file is timed as its session in the Logbook is (#934): its `lapLine`, `runFinishLine`, `sectors`, `circuitID`, `configuration`, turns and `trackEdges` are then copies of what the Logbook has for the session in `logbookEntryID`. See [Following the Logbook](#following-the-logbook). `false` for a file timed in the video, which is every one in a project saved before schema 22 |
 
 Video input settings (all optional; older files decode as neutral):
 
@@ -456,6 +464,26 @@ relinked to a file with other bytes keeps its `logbookMapping` and gets `mapping
 read with, is not replaced any more and is edited in the video. When the
 Logbook does not have the session, or its cars cannot be read, the copy stays, and in the first case it is edited in
 the video, in the Attributes window. The command line never changes it.
+
+**The laps.** What times a session is the Logbook's as well: its file's own laps, its circuit's line or a line of
+its own, the circuit's sectors, or the start and finish of its runs (`docs/tracks-and-sectors.md`). A data input
+with `followsLogbookLaps` has a copy of that in the fields a file timed in the video has: `lapLine` and
+`runFinishLine`, `sectors`, `circuitID`, `configuration`, the turns and the measured edges. A render reads the
+copy, so the command line, and a Mac without that Logbook, draw what was saved.
+
+- With no `lapLine` the laps are the file's own, or, where it counted none, those of the start gate it recorded, as
+  the Logbook times it. A file that does not follow is not timed by its gate.
+- A session in runs keeps the `sectors` the input had: runs have none in the Logbook.
+- A session whose timing the Logbook has not noted changes nothing, and nor does one it does not have.
+- What such an input draws of *another* session of the Logbook, a personal best or a coaching reference, is one of
+  the laps the Logbook lists for that session, by the number it has there, so a lap that a circuit's line times is
+  one too (#994). It is read when the video is compiled, and again when that session is timed another way or a
+  lap of it is left out. For an input that does not follow it is a lap of the file's own, as before, and a session
+  whose file has none gives none. Neither is a copy: the lap is read from this Mac's Logbook at every compile.
+- An input relinked to a file with other bytes stops following and keeps its copy as its own.
+
+No build sets `followsLogbookLaps` yet: the format and its reading come first, and the editor follows in the next
+change of #934.
 
 Containers macOS cannot open (MTS/M2TS, MKV, some AVI) are converted with `ffmpeg` if it is
 installed (`brew install ffmpeg`, or set `ONBOARD_FFMPEG`); the converted copy lives in

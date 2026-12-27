@@ -7,12 +7,13 @@ import TelemetryKit
 /// chosen one; a reference from another input is read across sessions.
 enum CoachingTracks {
     /// How the Logbook's lap an input is read against is read, for the input that follows the Logbook's
-    /// mapping (#933); empty when the reference is not from the Logbook.
+    /// mapping (#933) or its laps (#934); empty when the reference is not from the Logbook.
     static func readings(
         for project: Project, allSessions: AttributeMappingTable
     ) -> [InputID: LogbookLapReading] {
         guard let settings = project.coaching, case .logbook(let entryID, _) = settings.reference,
-            let input = project.input(settings.dataInputID), input.dataSettings?.logbookMapping != nil
+            let input = project.input(settings.dataInputID), let data = input.dataSettings,
+            data.logbookMapping != nil || data.followsLogbookLaps
         else { return [:] }
         let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
         guard let entry = logbook.entry(id: entryID),
@@ -119,25 +120,23 @@ enum CoachingTracks {
         var profile: LapProfile?
     }
 
-    /// A lap of a Logbook session, read as the input it is compared with is (#921): through its own
-    /// session's chain when that input follows the Logbook's mapping (#933), and with none, as every video
-    /// drew it before, when it does not.
+    /// A lap of a Logbook session, read as the input it is compared with is (#921): as the Logbook lists it when
+    /// that input follows the Logbook's laps (#994), through its own session's chain when it follows the
+    /// Logbook's mapping (#933), and as every video drew it before when it follows neither.
     ///
-    /// Without its circuit's line either way (#981), so `nil` for a session whose laps are that line's. With
-    /// no `profile` it has laps, and this mapping gives no distance to draw them by.
+    /// `nil` for a session without laps: one whose laps are its circuit's line's (#981), unless the input
+    /// follows the Logbook's. With no `profile` it has laps, and this mapping gives no distance to draw them by.
     private static func logbookLap(
         _ number: Int?, of entryID: UUID, for input: Input, as reading: LogbookLapReading?
     ) -> HeldLap? {
         let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
-        let numbered = input.dataSettings?.legacyNumberedChannels ?? false
         guard let entry = logbook.entry(id: entryID),
-            let other = LogbookReferences.loadForVideo(
-                entry, mapping: reading?.mapping ?? AttributeMappingTable(), numberedChannels: numbered),
-            !other.laps.isEmpty
+            let read = LogbookLap(number, of: entry, for: input, as: reading)
         else { return nil }
-        let lap = LogbookReferences.lapForVideo(number, of: entry, in: other)
-        // Named as it is numbered there: the entry's own numbers are of other laps once a line times it (#934).
-        let named = number ?? (entry.lapTiming?.line == nil ? nil : lap?.number)
-        return HeldLap(entry: entry, named: named, profile: lap.flatMap { LapProfile(lap: $0, in: other) })
+        // Named as it is numbered there. A video that does not follow the Logbook's laps draws one of the
+        // file's, whose numbers are not the entry's once a line times it (#934).
+        let isListed = reading?.listed != nil
+        let named = isListed ? read.lap?.number : number ?? (entry.lapTiming?.line == nil ? nil : read.lap?.number)
+        return HeldLap(entry: entry, named: named, profile: read.profile)
     }
 }

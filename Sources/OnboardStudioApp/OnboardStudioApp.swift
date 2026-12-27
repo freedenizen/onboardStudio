@@ -14,6 +14,7 @@ struct OnboardStudioApp: App {
         LaunchOptions.registerDefaults()
         // Under UI tests the compile reads the scratch logbook the tests fill, never the user's.
         ProjectCompiler.logbookDirectory = UITestSupport.logbookDirectory
+        ProjectCompiler.trackLibrary = .app
         UITestSupport.resetGettingStarted()
         UITestSupport.keepWindowFrames()
     }
