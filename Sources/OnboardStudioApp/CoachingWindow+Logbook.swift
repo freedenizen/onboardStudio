@@ -32,6 +32,11 @@ extension CoachingContent {
         source.setSettings(settings, undoName: "Change Coaching Alignment")
     }
 
+    /// Whether the video coached has its laps from the Logbook, whose numbers then stand for the same laps in it (#934).
+    private func followsLaps(_ selection: CoachingSelection) -> Bool {
+        source.editor?.project.input(selection.settings.dataInputID)?.dataSettings?.followsLogbookLaps == true
+    }
+
     /// The logbook's sessions at this circuit (#352): the personal best and the last visit first,
     /// then every one by date and car, and the one chosen whatever it is. Nothing when there is none.
     @ViewBuilder
@@ -42,7 +47,7 @@ extension CoachingContent {
         let own = source.ownContentHash.flatMap { hash in entries?.first { $0.file.contentHash == hash } }
         let choices = LogbookReferences.choices(
             among: logbookCandidates(for: selection), for: own, stored: selection.reference, entries: entries,
-            inVideo: source.editor != nil)
+            inVideo: source.editor != nil && !followsLaps(selection))
         if !choices.isEmpty {
             Section("Logbook") {
                 ForEach(choices, id: \.reference) { Text($0.title).tag($0.reference) }

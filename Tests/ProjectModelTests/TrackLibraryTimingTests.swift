@@ -57,7 +57,7 @@ struct TrackLibraryTimingTests {
         try library.setTiming(line: Self.moved, id: "Q1")
         #expect(Self.hasFile(library) && library.source(of: "Q1") == .yours)
         #expect(library.definition(id: "Q1")?.startFinish == Self.moved)
-        try library.setTiming(line: Self.shipped.startFinish, sectors: Self.shipped.sectors, id: "Q1")
+        try library.setTiming(line: Self.shipped.startFinish, removingSectors: true, id: "Q1")
         #expect(!Self.hasFile(library) && library.source(of: "Q1") == .builtIn)
     }
 
@@ -115,7 +115,7 @@ struct TrackLibraryTimingTests {
         let folders = try Folders()
         let library = folders.library
         try folders.ship(Self.shipped)
-        try library.setTiming(line: Self.shipped.startFinish, sectors: Self.shipped.sectors, id: "Q1")
+        try library.setTiming(line: Self.shipped.startFinish, removingSectors: true, id: "Q1")
         #expect(!Self.hasFile(library))
         // The driver's own, which is stamped each time it is written.
         try library.setTiming(line: Self.moved, sectors: Self.gates, id: "Q1")
@@ -134,7 +134,7 @@ struct TrackLibraryTimingTests {
     @Test func aNewDefinitionIsWrittenWhenItSaysSomething() throws {
         let folders = try Folders()
         let library = folders.library
-        try library.setTiming(sectors: SectorSpec(), id: "Q1") { Self.fresh }
+        try library.setTiming(removingSectors: true, id: "Q1") { Self.fresh }
         #expect(!Self.hasFile(library))
         var withLine = Self.fresh
         withLine.startFinish = Self.moved

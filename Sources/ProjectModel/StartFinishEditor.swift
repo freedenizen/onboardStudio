@@ -220,7 +220,10 @@ public final class StartFinishEditor {
         case (.own, let line?): made = .own(line, sectors: sectors)
         default: return nil
         }
-        guard made.timesAs(timing), circuitMove == nil || changedSectors == nil else { return made }
+        guard made.timesAs(timing), circuitMove == nil || changedSectors == nil else {
+            // The gates of its file stay that until others are chosen here.
+            return changedSectors == nil ? made.keepingFileSectors(of: timing) : made
+        }
         return timing
     }
 

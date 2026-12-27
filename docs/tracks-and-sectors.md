@@ -83,7 +83,14 @@ can fetch again, and one photo serves every configuration. `AerialPhotoStore` ke
 definitions, in `OnboardStudio/Aerial` ([logbook.md](logbook.md)). It comes from the public mapping agency
 of the circuit's country (`AerialPhotoSource`, #942), whose credit its record and any edges measured on it name.
 
-**When it is applied, and when it is emphatically not.** `EditorModel.applyPendingTrackDefinition`
+**`sectorsChosen`** (#934) is `true` where the driver chose three equal parts. `sectors` says the same three of
+a circuit nobody has chosen any for, and there a file's own gates count (`TrackDefinition.hasChosenSectors`,
+[logbook.md](logbook.md)). It is written for nothing else: any other `sectors` were chosen, and a definition of an
+earlier build reads as not saying. An earlier build ignores the key and drops it when it saves the definition.
+
+**When it is applied, and when it is emphatically not.** A data file added to a video has its session's
+setup from the Logbook (#934, `EditorModel.setUpLaps`). Where nothing times that session, or the file is
+none, `EditorModel.applyPendingTrackDefinition`
 runs after a compile, and only for a data file the user has just *added*: it names the circuit and,
 if that circuit has a saved definition, fills in the start/finish line and sectors. Opening a saved
 project does none of this and never will. A definition saved last week must not change how a

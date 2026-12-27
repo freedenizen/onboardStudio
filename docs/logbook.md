@@ -347,15 +347,22 @@ again. Whoever is waiting for a session when its mapping changes is given it by 
    the lap's corners): then that layout's line is off, and nothing is guessed. Otherwise the usual layout's line times
    it.
 
-The sectors are the circuit's (its configuration's) as they are then, also for a file with laps or gates of its own:
-sector times that are split differently by session cannot be compared. A line the car never crossed gives one lap 0,
+The sectors are the circuit's (its configuration's) as they are then, also for a file with laps of its own: sector
+times that are split differently by session cannot be compared. **Where nobody has chosen the circuit's, a file that
+recorded sector gates is split by those** (`TelemetrySession.recordedSectors`), and the note says so
+(`"sectorsFrom": "file"`, `SessionTiming.hasFileSectors`). Such a session keeps them through every reading until the
+circuit's are chosen (`LogbookEntry.sectorsToHave(from:)`): only then is it behind and offered the others. An entry
+without that key, as every one of an earlier build is, has three equal parts there, as it did: it is not told anything
+new. That three equal parts were *chosen* is `sectorsChosen` on the circuit's definition
+(`docs/tracks-and-sectors.md`). A line the car never crossed gives one lap 0,
 the whole drive, and nothing is noted: it timed nothing.
 
-**A file entered from a video** (`ProjectLogbook.enter`) is not asked any of this. It has the laps, the turns and the
-sectors the video read it with, which may themselves come from the track library or from the file's own gates, and has
-nothing noted: reading the file twice on the way into a video would hold its window up. A later reading notes what
-timed it. The one exception is a file with no laps yet and a start gate: it is read again by the gate, into three
-equal sectors, and that is noted.
+**A file added to a video is timed in the same way** (`TimedFile`), and what times it is noted. That may read the file
+several times, so the editor makes it off the main actor, after the compile that first reads the file and before the
+file is entered (`EditorModel.timeAddedFiles`). Without one, `ProjectLogbook.enter` keeps the laps it is given and notes
+nothing, except for a file with no laps and a start gate, which it reads again by the gate into three equal sectors. An
+earlier build entered every file from a video so, with the video's own laps and sectors; a later reading notes what
+timed those.
 
 **Which sectors are noted.** Those of the reading, when the sector times kept are the ones it gives, lap by lap; else
 none, so the video's sectors are never noted as three equal ones. The video's stay on the entry until a reading of its
@@ -397,7 +404,13 @@ writes, so a reading by the line before does not land over one by the line after
 - A window may hold an entry from before. `LogbookModel.save` therefore takes only what the driver edits from it, and
   everything read, with its note, from the entry as it is (`keepingReading(of:)`).
 
-Videos do not go by the note yet: `loadForVideo` reads a session as it always did.
+**A video follows the note** (#934, `docs/project-format.md`, *Following the Logbook*): `SessionLapSetup` is what a
+session has for it, `nil` while nothing times the session and while the circuit's definition is there and cannot be read
+(`TrackLibrary.definitionIfReadable`), as that is not a circuit with no turns. `EditorModel.followLaps` takes it before a
+compile. `LogbookFollower` compiles again when it changes, or when the laps of another session that a video draws one of
+do (`ListedLaps`). `LapCarry` finds the laps a video names by number again. A start and a finish of runs go from the video
+to the session, when they are not what the two last agreed on (`RunAgreements`). A video that does not follow reads a
+session with `loadForVideo`, as it always did.
 
 ## A session whose line was not noted (#981)
 

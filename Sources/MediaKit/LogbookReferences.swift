@@ -171,10 +171,15 @@ public enum LogbookReferences {
     /// Those of each of `entries`, by its id. Each definition is read from its file once, however many
     /// sessions are at the circuit.
     public static func lapLines(for entries: [LogbookEntry], in tracks: TrackLibrary) -> [UUID: LapLines] {
+        lapLines(for: entries) { tracks.definition(id: $0)?.startFinish }
+    }
+
+    /// The same, `kept` giving the line kept under a circuit's key.
+    static func lapLines(for entries: [LogbookEntry], kept: (String) -> LapLineSpec?) -> [UUID: LapLines] {
         var read: [String: LapLineSpec?] = [:]
         func line(under key: String) -> LapLineSpec? {
             if let known = read[key] { return known }
-            let line = tracks.definition(id: key)?.startFinish
+            let line = kept(key)
             read[key] = .some(line)
             return line
         }

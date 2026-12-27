@@ -124,8 +124,8 @@ struct FileTimingTests {
         #expect(entry.completeLapCount == 3)
         #expect(try entry.laps.map(\.seconds) == Self.seconds(of: Self.gated, by: gate))
         #expect(try entry.laps.map(\.seconds) != Self.seconds(of: Self.gated, by: line))
-        // The sectors are the circuit's, not the file's one split.
-        #expect(entry.lapTiming == .file(sectors: SectorSpec()) && entry.sectorCount == 3)
+        // The sectors are the file's too, with its one split, as nobody chose the circuit's.
+        #expect(entry.lapTiming?.source == .file && entry.sectorCount == 2)
         // Read back by the gate, whatever the circuit has.
         #expect(entry.timesLapsAlike(try read(entry)))
         try save(line: nil)

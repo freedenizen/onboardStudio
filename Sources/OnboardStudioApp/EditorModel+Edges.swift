@@ -10,7 +10,7 @@ import TelemetryKit
 
     /// Steps when a definition is saved or removed.
     private var changes = 0
-    @ObservationIgnored private var read: [String: TrackDefinition?] = [:]
+    @ObservationIgnored private var read: [String: Result<TrackDefinition?, any Error>] = [:]
     @ObservationIgnored private var observer: (any NSObjectProtocol)?
 
     private init() {
@@ -25,11 +25,17 @@ import TelemetryKit
     }
 
     func definition(id: String) -> TrackDefinition? {
+        // One that cannot be read leaves the one that ships with the app.
+        do { return try definitionIfReadable(id: id) } catch { return TrackLibrary.app.builtInDefinition(id: id) }
+    }
+
+    /// Throws for one that is there and cannot be read, which is not to be taken for a circuit with none (#934).
+    func definitionIfReadable(id: String) throws -> TrackDefinition? {
         _ = changes
-        if let kept = read[id] { return kept }
-        let definition = TrackLibrary.app.definition(id: id)
+        if let kept = read[id] { return try kept.get() }
+        let definition = Result { try TrackLibrary.app.definitionIfReadable(id: id) }
         read[id] = definition
-        return definition
+        return try definition.get()
     }
 }
 

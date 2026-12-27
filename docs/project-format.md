@@ -489,8 +489,19 @@ the project says. Only the editor replaces the copy.
   Mac's Logbook, and a session it does not have gives no lap.
 - An input relinked to a file with other bytes stops following and keeps its copy as its own.
 
-No build sets `followsLogbookLaps` yet: the format and its reading come first, and the editor follows in the next
-change of #934.
+The editor sets `followsLogbookLaps` on a data file that New Video or **Add to Current Video** brings from a
+session, and on one added by hand that becomes a session or is one's own file, unless its laps were set in the video
+before that. Not on another logger's file kept on a session, nor on another export of one, whose laps are numbered by
+themselves. It replaces the copy as it does that of the mapping: before the file is read, and while the project is
+open, with no step of Undo, marking the document edited only when a copy changed. Where the laps are timed another way,
+the laps that the video names by number (`coaching.lap`, its `lap` and `otherInput` references, both sides of
+`lapComparison`) are changed with them to the laps that have the middle of the ones they named. One that is gone becomes
+no lap, the session's best, or the number of the best. The lap of a `logbook` reference is the other session's own
+number and is not changed.
+
+While nothing times its session such an input has the fields the editor gave it: a line suggested from the driving, say.
+They are the video's own, and are replaced when the Logbook has something. `lapLine` and `runFinishLine` of a session in
+runs go the other way: they are placed in the video and written to the session when they were changed there.
 
 Containers macOS cannot open (MTS/M2TS, MKV, some AVI) are converted with `ffmpeg` if it is
 installed (`brew install ffmpeg`, or set `ONBOARD_FFMPEG`); the converted copy lives in

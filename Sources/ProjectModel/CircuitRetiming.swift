@@ -60,6 +60,16 @@ extension LogbookEntry {
         (lapTiming == nil ? SectorSpec() : lapTiming?.sectors) == sectors.cut
     }
 
+    /// How its laps are to be split: as `definition`, its circuit's, says. While nobody has chosen that circuit's
+    /// sectors, one split by the gates of its file stays so.
+    public func sectorsToHave(from definition: TrackDefinition?) -> SectorSpec {
+        if definition?.hasChosenSectors != true, let lapTiming, lapTiming.hasFileSectors, let gates = lapTiming.sectors
+        {
+            return gates
+        }
+        return definition?.sectors.cut ?? SectorSpec()
+    }
+
     /// Whether its laps have not been noted to be timed by anything, by an earlier build.
     public var isTimingUnknown: Bool { !isRuns && lapTiming == nil && completeLapCount > 0 }
 }
@@ -213,7 +223,7 @@ public struct TimingsBehind: Sendable, Equatable {
                 }
             }
             guard entry.completeLapCount > 0 else { continue }
-            let now = kept[LogbookFilter.circuitKey(of: entry)]?.sectors.cut ?? SectorSpec()
+            let now = entry.sectorsToHave(from: kept[LogbookFilter.circuitKey(of: entry)])
             if !entry.isSplit(into: now) { sectors.append(entry.id) }
         }
     }
