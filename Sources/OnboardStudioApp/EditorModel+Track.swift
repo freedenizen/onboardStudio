@@ -182,7 +182,7 @@ extension EditorModel {
         guard let id = startFinishEditing, id == selectedInputID, let session = sessions[id] else { return nil }
         guard case .data(let settings) = project.input(id)?.kind, let line = settings.lapLine else { return nil }
         // The Logbook's line is moved there (#934); only the start of runs is placed here.
-        guard settings.timesRuns || lapSetup(of: id) == nil else { return nil }
+        guard settings.timesRuns || lapsSession(of: id) == nil else { return nil }
         // It has to be a map of *this* input's trace. A map bound to another input is somewhere
         // else entirely, and a map bound to none draws nothing at all to point at.
         guard

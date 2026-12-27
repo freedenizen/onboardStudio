@@ -32,7 +32,75 @@ struct LapNumbersTests {
     @Test func aLapThatIsNotThereAnyMoreIsNone() {
         #expect(Self.carry.number(of: 9) == nil, "it stood for none")
         let gone = LapCarry(from: Self.session([0, 90, 180]), to: Self.session([]))
-        #expect(gone.number(of: 1) == nil && gone.numberOrBest(of: 1) == 1)
+        #expect(gone.number(of: 1) == nil && gone.numberOrBest(of: 1) == nil)
+    }
+
+    static func lap(_ start: Double, _ end: Double?, _ isComplete: Bool, kind: Lap.Kind = .lap) -> Lap {
+        Lap(number: 0, start: start, end: end, isComplete: isComplete, kind: kind)
+    }
+
+    /// `laps`, numbered from 0.
+    static func parts(_ laps: [Lap]) -> TelemetrySession {
+        let laps = laps.enumerated().map { number, lap in
+            Lap(number: number, start: lap.start, end: lap.end, isComplete: lap.isComplete, kind: lap.kind)
+        }
+        return TelemetrySession(info: SessionInfo(sourceFormat: "test"), channels: [], laps: laps)
+    }
+
+    /// The way out of the pits and the way back in are laps with a number too.
+    @Test func aWholeLapIsNeverAPartOfOneNow() {
+        let old = Self.parts([
+            Self.lap(0, 30, false), Self.lap(30, 120, true), Self.lap(120, 210, true), Self.lap(210, nil, false),
+        ])
+        let new = Self.parts([
+            Self.lap(0, 80, false), Self.lap(80, 170, true), Self.lap(170, 255, true), Self.lap(255, nil, false),
+        ])
+        let carry = LapCarry(from: old, to: new)
+        #expect(carry.number(of: 1) == nil && carry.numberOrBest(of: 1) == 2, "its middle is in the way out")
+        #expect(carry.number(of: 2) == 1)
+        // What was a part of a lap may be one still.
+        #expect(carry.number(of: 0) == 0 && carry.number(of: 3) == 2)
+        let none = LapCarry(from: old, to: Self.parts([Self.lap(0, nil, false)]))
+        #expect(none.numberOrBest(of: 1) == nil && none.number(of: 0) == 0)
+    }
+
+    @Test func twoLapsThatAreOneNowAreBothThatOneAndRunsAreCarriedToo() {
+        let halves = LapCarry(from: Self.session([0, 45, 90, 180]), to: Self.session([0, 90, 180]))
+        #expect([1, 2, 3].map(halves.number(of:)) == [1, 1, 2])
+        let runs = LapCarry(
+            from: Self.parts([
+                Self.lap(0, 40, true, kind: .run), Self.lap(100, 140, true, kind: .run),
+                Self.lap(200, 215, false, kind: .run),
+            ]),
+            to: Self.parts([Self.lap(90, 138, true, kind: .run), Self.lap(190, 215, false, kind: .run)]))
+        #expect([0, 1, 2].map(runs.number(of:)) == [nil, 0, 1], "a run that never finished is one still")
+    }
+
+    @Test func theLapsOfAnExportAreTheSameOnes() {
+        var project = Self.project(lap: nil, .sessionBest)
+        #expect(!project.namesLap(of: Self.file))
+        project.export.range = .laps(first: 1, last: 3)
+        #expect(project.namesLap(of: Self.file) && project.namesLap(of: Self.other), "of either, until they are read")
+        project.carryExportedLaps(by: Self.onward)
+        #expect(project.export.range == .laps(first: 1, last: 2), "the first is not there any more")
+        project.export.range = .laps(first: 1, last: 1)
+        project.carryExportedLaps(by: Self.onward)
+        #expect(project.export.range == .whole)
+        project.export.range = .laps(first: 1, last: 3)
+        project.carryExportedLaps(by: nil)
+        #expect(project.export.range == .whole, "another file's laps now")
+        project.export.range = .span(start: 1, end: 3)
+        project.carryExportedLaps(by: Self.onward)
+        #expect(project.export.range == .span(start: 1, end: 3))
+    }
+
+    /// A number that stands for nothing would stand for another lap once there is one.
+    @Test func withNoWholeLapLeftNothingIsNamed() {
+        let gone = LapCarry(from: Self.session([0, 90, 180]), to: Self.parts([Self.lap(0, nil, false)]))
+        var project = Self.project(lap: 1, .otherInput(dataInputID: Self.other, lap: 1), comparing: (1, 1))
+        project.carryLaps(of: Self.other, by: gone)
+        #expect(project.coaching?.reference == .sessionBest && project.lapComparison == nil)
+        #expect(project.coaching?.lap == 1, "of the file that is as it was")
     }
 
     static func project(
@@ -100,59 +168,6 @@ struct LapNumbersTests {
     }
 }
 
-/// Runs are set in the video and kept on the session (#934): which of the two is behind.
-@Suite("The start and finish of runs, in a video and in the Logbook (#934)")
-struct RunAgreementsTests {
-    static let line = LapLineSpec(latitude: 10, longitude: 20)
-    static let runs = RunLines(start: line, finish: LapLineSpec(latitude: 10.01, longitude: 20))
-    static let moved = RunLines(start: line, finish: LapLineSpec(latitude: 10.02, longitude: 20))
-    let id = InputID()
-
-    @Test func aVideoJustOpenedTakesTheLogbooks() {
-        let agreements = RunAgreements()
-        #expect(agreements.step(of: id, video: nil, logbook: Self.runs) == .take)
-        #expect(agreements.step(of: id, video: Self.moved, logbook: Self.runs) == .take)
-        #expect(agreements.step(of: id, video: Self.runs, logbook: Self.runs) == .none)
-        #expect(agreements.step(of: id, video: nil, logbook: nil) == .none)
-    }
-
-    @Test func onlyWhatWasChangedInTheVideoSinceGoesToTheLogbook() {
-        var agreements = RunAgreements()
-        agreements.agree(on: Self.runs, of: id)
-        #expect(agreements.step(of: id, video: Self.moved, logbook: Self.runs) == .write)
-        #expect(agreements.step(of: id, video: nil, logbook: Self.runs) == .write, "back to laps")
-        #expect(agreements.step(of: id, video: Self.runs, logbook: Self.moved) == .take)
-        #expect(agreements.step(of: id, video: Self.runs, logbook: nil) == .take)
-        // Timed in laps is something to agree on too.
-        agreements.agree(on: nil, of: id)
-        #expect(agreements.step(of: id, video: Self.runs, logbook: nil) == .write)
-        #expect(agreements.step(of: id, video: nil, logbook: Self.runs) == .take)
-    }
-
-    @Test func anotherFileInItsPlaceHasAgreedOnNothing() {
-        var agreements = RunAgreements()
-        agreements.agree(on: nil, of: id)
-        agreements.forget(id)
-        #expect(agreements.step(of: id, video: Self.runs, logbook: nil) == .take)
-    }
-
-    @Test func aFileWithLinesStillToGoToTheLogbookDoesNotTakeThem() {
-        let session = UUID()
-        var settings = DataInputSettings()
-        (settings.logbookEntryID, settings.followsLogbookLaps) = (session, true)
-        (settings.lapLine, settings.runFinishLine) = (Self.moved.start, Self.moved.finish)
-        let input = Input(id: id, label: "d", source: MediaReference(path: "x.csv"), kind: .data(settings))
-        var project = Project(inputs: [input])
-        var entry = VideoLapFollowingTests.entry(nil, runs: Self.runs)
-        entry.id = session
-        let setup = SessionLapSetup(of: entry, definition: nil)
-        #expect(project.followLaps(changedHere: [id]) { _ in setup }.isEmpty)
-        #expect(RunLines(project.dataInputs[0].dataSettings ?? settings) == Self.moved)
-        #expect(project.followLaps { _ in setup }.map(\.parts).first?.contains(.laps) == true)
-        #expect(RunLines(project.dataInputs[0].dataSettings ?? settings) == Self.runs)
-    }
-}
-
 @Suite("What a video says of having its laps from the Logbook (#934)")
 struct LapsFollowingWordingTests {
     typealias Words = LapsFollowingWording
@@ -161,7 +176,7 @@ struct LapsFollowingWordingTests {
         let id = InputID()
         #expect(
             Words.followed([LapsRefresh(input: id, parts: [.laps])])
-                == "This video followed the Logbook, where what times the laps changed.")
+                == "This video followed the Logbook, where the lap timing changed.")
         #expect(
             Words.followed([LapsRefresh(input: id, parts: [.turns]), LapsRefresh(input: id, parts: [.sectors])])
                 == "This video followed the Logbook, where the sectors and the turn names changed.")

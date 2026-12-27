@@ -112,6 +112,7 @@ struct CircuitSheets: ViewModifier {
             .sheet(item: $model.trackEdges, onDismiss: model.measureNewEdges) { window.trackEdgesSheet($0) }
             .sheet(item: $model.startFinish) { window.startFinishSheet($0) }
             .onChange(of: RequestedTiming.shared.session, initial: true) { window.showRequestedTiming() }
+            .onChange(of: window.hasASheetUp) { window.showRequestedTiming() }
             .modifier(
                 CircuitQuestionAlert(question: $model.circuitQuestion) { question in
                     Task { await window.make(question) }

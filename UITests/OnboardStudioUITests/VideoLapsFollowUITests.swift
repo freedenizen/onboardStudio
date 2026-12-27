@@ -4,8 +4,11 @@ import XCTest
 /// J98: a video has its session's laps and sectors, and follows when they are changed in the Logbook (#934). The three
 /// sessions of the fixture day are at one circuit, one timed by its file and two by nothing.
 final class VideoLapsFollowUITests: CircuitTimingTestCase {
-    private var timedBy: XCUIElement { app.staticTexts["data.lapsTimedBy"] }
-    private var splitInto: XCUIElement { app.staticTexts["data.sectorsSplitInto"] }
+    // A row combined into one element is no static text: it is found by its identifier alone.
+    private var timedBy: XCUIElement { app.descendants(matching: .any)["data.lapsTimedBy"].firstMatch }
+    private var splitInto: XCUIElement { app.descendants(matching: .any)["data.sectorsSplitInto"].firstMatch }
+    /// One of the controls that set the laps in the video, which only a file with laps of its own has.
+    private var suggest: XCUIElement { app.buttons["data.suggestStartFinish"] }
     private var edit: XCUIElement { app.buttons["data.editInLogbook"] }
 
     /// A new video of the first session that is, or is not, timed by its file, with its data file in the inspector.
@@ -15,6 +18,8 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
         showTheSessions()
         let index = (0..<3).first { index in
             choose(index)
+            // The detail can still be of the row before.
+            usleep(500_000)
             return (text(of: timing) == "The file's laps") == ofOneItsFileTimes
         }
         XCTAssertNotNil(index, "No such session in the fixture day")
@@ -44,8 +49,8 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
     func testAVideoFollowsItsSessionsSectors() throws {
         makeAVideo(ofOneItsFileTimes: true)
         expect(timedBy, toContain: "The file's laps")
-        expect(splitInto, toContain: "3")
-        XCTAssertFalse(app.popUpButtons["Split into"].exists, "The sectors can be set in the video too")
+        expect(splitInto, toContain: "3, of equal length")
+        XCTAssertFalse(suggest.exists, "The laps can be set in the video too")
 
         openTheSheet()
         choose("Gates I Place", inPopUpShowing: "Equal Distances")
@@ -65,7 +70,13 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
     @MainActor
     func testAVideoTakesTheLineOnceItsSessionHasOne() throws {
         makeAVideo(ofOneItsFileTimes: false)
+        XCTAssertTrue(suggest.waitForExistence(timeout: Self.timeout), "The video cannot set laps the Logbook has not")
         XCTAssertFalse(timedBy.exists, "The Logbook times a session it has no line for")
+        // The video has proposed a line, for itself: without one there is none to place on the map.
+        XCTAssertTrue(
+            app.descendants(matching: .any)["data.placeStartFinish"].firstMatch.waitForExistence(timeout: Self.timeout),
+            "The video proposed no line")
+        expect(app.staticTexts["data.nothingTimesIt"], toContain: "Nothing times this session in the Logbook yet")
 
         openTheSheet()
         app.sliders["startFinish.position"].adjust(toNormalizedSliderPosition: 0.1)
@@ -74,5 +85,6 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
         pressDone()
         backToTheVideo()
         expect(timedBy, toContain: "The circuit's line")
+        XCTAssertFalse(suggest.exists, "The laps can still be set in the video")
     }
 }

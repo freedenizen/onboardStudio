@@ -1,9 +1,9 @@
 import Foundation
-import ProjectModel
 import TelemetryKit
 import Testing
 
 @testable import MediaKit
+@testable import ProjectModel
 
 /// A circuit's definition imported, put back to the app's or taken away from its card (#934): with no session in hand,
 /// in one step of Undo, and no session's laps changed by anything but its line.
@@ -282,12 +282,37 @@ extension CircuitRetimerTests {
         let line = try FileTimingTests.line(at: 60)
         let lined = try #require(importing(file(for: entry, line: line)))
         #expect(lined.line == line && lined.sectors == SectorSpec() && lined.imported == nil)
+        // Nobody chose those, as in every file of an earlier build: the circuit is left with none chosen.
+        #expect(lined.removesSectors)
+        var chosen = try file(for: entry, line: line)
+        chosen.choose(SectorSpec())
+        #expect(importing(chosen).map { $0.sectors == SectorSpec() && !$0.removesSectors } == true)
         let silent = CircuitChange.importing(
             try file(for: entry, line: line), saysSectors: false, over: kept, title: "Test", fresh: kept)
         #expect(silent?.line == line && silent?.sectors == nil, "a file with no word of sectors leaves the driver's")
         var counting = try #require(kept.startFinish)
         counting.ignoreFirstCrossings = 2
         #expect(try importing(file(for: entry, line: counting, sectors: Self.quarters))?.line == counting)
+    }
+
+    @Test func threeEqualSectorsAreChosenByAFileOnlyWhereSomebodyChoseThem() async throws {
+        defer { files.forget() }
+        let entry = try await sessions(1)[0]
+        let key = LogbookFilter.circuitKey(of: entry)
+        let retimer = retimer()
+        for isChosen in [false, true] {
+            try tracks.setTiming(line: nil, sectors: Self.quarters, id: key)
+            var given = try file(for: entry, line: FileTimingTests.line(at: 60))
+            if isChosen { given.choose(SectorSpec()) }
+            #expect(await change(retimer, try importing(given)) == nil)
+            let now = try #require(definition(of: entry))
+            #expect(now.sectors == SectorSpec() && now.hasChosenSectors == isChosen)
+        }
+        // None chosen again, by the circuit's card.
+        let kept = try #require(definition(of: entry))
+        let removal = try #require(CircuitChange.removing(from: kept, title: "Test"))
+        #expect(await change(retimer, removal) == nil)
+        #expect(definition(of: entry)?.hasChosenSectors != true)
     }
 
     @Test func aFileForAPlaceWithNothingKeptBeginsItAndUndoLeavesNothing() async throws {

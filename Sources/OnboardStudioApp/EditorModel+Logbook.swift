@@ -102,10 +102,10 @@ extension EditorModel {
                 name = "Add \(url.lastPathComponent) to Session"
                 link(id, to: .init(joinedEntryID: session.id))
             }
-            setUpLaps(of: id)
+            let lapsLine = setUpLaps(of: id)
             let file = url.lastPathComponent
             if let line = filing.statusLine(of: file, fromLogbook: fromLogbook, title: Self.sessionTitle) {
-                statusMessage = line
+                statusMessage = [line, lapsLine].compactMap(\.self).joined(separator: " ")
             }
             fillDetails(fromEntry: entry)
             if case .joined = filing { model.reload() }

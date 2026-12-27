@@ -350,11 +350,13 @@ again. Whoever is waiting for a session when its mapping changes is given it by 
 The sectors are the circuit's (its configuration's) as they are then, also for a file with laps of its own: sector
 times that are split differently by session cannot be compared. **Where nobody has chosen the circuit's, a file that
 recorded sector gates is split by those** (`TelemetrySession.recordedSectors`), and the note says so
-(`"sectorsFrom": "file"`, `SessionTiming.hasFileSectors`). Such a session keeps them through every reading until the
+(`"sectorsFrom": "file"`, `SessionTiming.hasFileSectors`). That takes a lap that comes by every one of them, and no
+more of them than a circuit can have (`SectorSpec.counts`): a logger can still hold another track's. Such a session keeps them through every reading until the
 circuit's are chosen (`LogbookEntry.sectorsToHave(from:)`): only then is it behind and offered the others. An entry
 without that key, as every one of an earlier build is, has three equal parts there, as it did: it is not told anything
 new. That three equal parts were *chosen* is `sectorsChosen` on the circuit's definition
-(`docs/tracks-and-sectors.md`). A line the car never crossed gives one lap 0,
+(`docs/tracks-and-sectors.md`). An earlier build that saves such an entry drops the key: the session then counts as
+split otherwise than its circuit, and is offered three equal parts. A line the car never crossed gives one lap 0,
 the whole drive, and nothing is noted: it timed nothing.
 
 **A file added to a video is timed in the same way** (`TimedFile`), and what times it is noted. That may read the file
@@ -408,8 +410,11 @@ writes, so a reading by the line before does not land over one by the line after
 session has for it, `nil` while nothing times the session and while the circuit's definition is there and cannot be read
 (`TrackLibrary.definitionIfReadable`), as that is not a circuit with no turns. `EditorModel.followLaps` takes it before a
 compile. `LogbookFollower` compiles again when it changes, or when the laps of another session that a video draws one of
-do (`ListedLaps`). `LapCarry` finds the laps a video names by number again. A start and a finish of runs go from the video
-to the session, when they are not what the two last agreed on (`RunAgreements`). A video that does not follow reads a
+do (`ListedLaps`). `LapCarry` finds the laps a video names by number again, for which its file is read both ways first:
+one that cannot be read keeps the laps it had until it can. A start and a finish of runs go from the video
+to the session, when they are not what the two last agreed on (`RunAgreements`). Lines that an Undo brings back from
+before the video took the session's are not a change made in it (`TakenRunLines`). Runs take neither the circuit's
+edges nor its sectors; added to a video, a course in runs is split by the gates its file recorded. A video that does not follow reads a
 session with `loadForVideo`, as it always did.
 
 ## A session whose line was not noted (#981)

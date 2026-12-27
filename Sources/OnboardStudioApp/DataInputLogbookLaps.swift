@@ -6,9 +6,10 @@ import TelemetryKit
 /// to where they are changed. Controls that set them here would be put back by the next change there.
 extension DataInputInspector {
     /// The session whose laps the file has; `nil` for one with laps of its own, also while nothing times its session.
-    var lapsSession: LogbookEntry? {
-        editor.lapSetup(of: input.id) == nil ? nil : settings.logbookEntryID.flatMap(editor.logbookEntry)
-    }
+    var lapsSession: LogbookEntry? { editor.lapsSession(of: input.id) }
+
+    /// Whether the video keeps the copy it has, as what is kept for the session's circuit cannot be read.
+    private var isCircuitUnreadable: Bool { lapsSession != nil && editor.lapSetup(of: input.id) == nil }
 
     /// The session that is to time the file and that nothing times yet.
     private var untimedSession: LogbookEntry? {
@@ -21,7 +22,9 @@ extension DataInputInspector {
             timingPicker
             if settings.timesRuns {
                 runLines
-                if lapsSession != nil { caption(LapsFollowingWording.followsRuns) }
+                if lapsSession != nil {
+                    caption(isCircuitUnreadable ? LapsFollowingWording.unreadable : LapsFollowingWording.followsRuns)
+                }
             } else if let session = lapsSession {
                 LabeledContent("Laps timed by") {
                     Text(session.timingWords(search: .foundNothing)).multilineTextAlignment(.trailing)
@@ -29,12 +32,13 @@ extension DataInputInspector {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("data.lapsTimedBy")
                 EditTimingInLogbookButton(session: session.id)
-                caption(LapsFollowingWording.followsHere)
+                caption(isCircuitUnreadable ? LapsFollowingWording.unreadable : LapsFollowingWording.followsHere)
             } else {
                 lapLineControls
                 if let session = untimedSession {
                     EditTimingInLogbookButton(session: session.id)
-                    caption(LapsFollowingWording.nothingYet)
+                    caption(session.isTimingUnknown ? LapsFollowingWording.unknown : LapsFollowingWording.nothingYet)
+                        .accessibilityIdentifier("data.nothingTimesIt")
                 }
             }
             lapList
@@ -75,7 +79,10 @@ extension DataInputInspector {
                 }
             }
         }
-        caption("The names are the circuit's, given to its turns with Name Turns… on its card in the Logbook.")
+        caption(
+            corners.isEmpty
+                ? "No corners were found in this file."
+                : "The names are the circuit's, given to its turns with Name Turns… on its card in the Logbook.")
     }
 
     func caption(_ words: String) -> some View {

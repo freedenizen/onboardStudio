@@ -14,21 +14,33 @@ public struct LapCarry: Sendable {
     }
 
     /// `nil` where there is no such lap any more: it was driven before the line was first crossed, or the number
-    /// stood for none.
+    /// stood for none. A whole lap is never a part of one now, such as the way out of the pits.
     public func number(of lap: Int) -> Int? {
         guard let was = old.first(where: { $0.number == lap }) else { return nil }
         let middle = LapMark(lap: was, reason: .other).time
-        return new.first { $0.contains(middle) }?.number
+        return new.first { $0.contains(middle) && ($0.isComplete || !was.isComplete) }?.number
     }
 
-    /// For what has to name a lap: the best, where the one it named is not there any more.
-    func numberOrBest(of lap: Int) -> Int { number(of: lap) ?? best ?? lap }
+    /// For what has to name a lap: the best, where the one it named is not there any more; `nil` where there is
+    /// no whole lap now.
+    func numberOrBest(of lap: Int) -> Int? { number(of: lap) ?? best }
+
+    /// The laps from `first` to `last` as they are numbered now, of those that are still there; `nil` for none.
+    public func range(from first: Int, to last: Int) -> ClosedRange<Int>? {
+        let still = old.map(\.number).filter { (min(first, last)...max(first, last)).contains($0) }
+            .compactMap(number(of:))
+        guard let low = still.min(), let high = still.max() else { return nil }
+        return low...high
+    }
 }
 
 extension Project {
     /// Whether the video names a lap of `input` by its number: the lap coached, the one it is coached against,
-    /// or a side of Compare Laps. Those are the laps `carryLaps(of:by:)` carries over.
+    /// a side of Compare Laps, or the laps it was exported from. Those are the laps `carryLaps(of:by:)` and
+    /// `carryExportedLaps(by:)` carry over. Which file's laps an export is of shows only once the files are read: a range
+    /// of laps may be of any.
     public func namesLap(of input: InputID) -> Bool {
+        if case .laps = export.range { return true }
         if let coaching {
             switch coaching.reference {
             case .lap where coaching.dataInputID == input: return true
@@ -53,16 +65,30 @@ extension Project {
                 }
             }
             if case .otherInput(input, let number) = coaching.reference {
-                coaching.reference = .otherInput(dataInputID: input, lap: carry.numberOrBest(of: number))
+                coaching.reference =
+                    carry.numberOrBest(of: number).map { .otherInput(dataInputID: input, lap: $0) } ?? .sessionBest
             }
             self.coaching = coaching
         }
         if var comparison = lapComparison {
             for side in [\LapComparisonSettings.lap, \.comparedLap] where comparison[keyPath: side].dataInputID == input
             {
-                comparison[keyPath: side].lap = carry.numberOrBest(of: comparison[keyPath: side].lap)
+                // With no whole lap left there is nothing to compare.
+                guard let lap = carry.numberOrBest(of: comparison[keyPath: side].lap) else {
+                    lapComparison = nil
+                    return
+                }
+                comparison[keyPath: side].lap = lap
             }
             lapComparison = comparison
         }
+    }
+
+    /// Has an export of a range of laps be of the same ones, by `carry` of the file whose laps they are; `nil` where
+    /// another file's would be counted now. With none of them left it is of the whole project, as a new one.
+    public mutating func carryExportedLaps(by carry: LapCarry?) {
+        guard case .laps(let first, let last) = export.range else { return }
+        export.range =
+            carry?.range(from: first, to: last).map { .laps(first: $0.lowerBound, last: $0.upperBound) } ?? .whole
     }
 }

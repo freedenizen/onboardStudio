@@ -6,7 +6,7 @@ public enum LapsFollowingWording {
     public static func followed(_ changes: [LapsRefresh]) -> String {
         let parts = changes.reduce(into: Set<LapsRefresh.Part>()) { $0.formUnion($1.parts) }
         let names: [(LapsRefresh.Part, String)] = [
-            (.laps, "what times the laps"), (.sectors, "the sectors"), (.circuit, "the circuit"),
+            (.laps, "the lap timing"), (.sectors, "the sectors"), (.circuit, "the circuit"),
             (.turns, "the turn names"), (.edges, "the track's edges"),
         ]
         let changed = names.filter { parts.contains($0.0) }.map(\.1)
@@ -53,4 +53,12 @@ public enum LapsFollowingWording {
     public static let nothingYet =
         "Nothing times this session in the Logbook yet. What you set here is for this video, until a start/finish line "
         + "is placed there."
+    /// Of one whose laps an earlier build kept with nothing noted, and nothing there is now gives them.
+    public static let unknown =
+        "The Logbook has laps of this session from an earlier version, and cannot tell what timed them. What you set "
+        + "here is for this video, until a start/finish is chosen there."
+    /// Of one whose circuit has a definition that cannot be read.
+    public static let unreadable =
+        "The settings the Logbook keeps for this circuit cannot be read, so the video keeps the laps, the sectors and "
+        + "the turn names it had."
 }

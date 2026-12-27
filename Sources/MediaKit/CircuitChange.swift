@@ -73,6 +73,8 @@ extension CircuitChange {
                 || (file.sectorsChosen == true && kept?.hasChosenSectors != true)
         {
             change.sectors = file.sectors.cut
+            // Three equal parts that nobody chose, as in a file of an earlier build, are none chosen here either.
+            change.removesSectors = !file.hasChosenSectors
         }
         var rest = file
         if kept?.hasSameTurns(as: file) == true { (rest.turnNames, rest.cornerLabels) = ([], []) }

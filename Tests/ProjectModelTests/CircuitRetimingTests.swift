@@ -125,6 +125,12 @@ struct CircuitRetimingTests {
         // At a circuit split as they are, the ones that say so are not, nor those of an earlier build.
         behind = TimingsBehind(in: [threeEqual, unsaid, earlier], definitions: [Self.definition(nil)])
         #expect(behind.line.isEmpty && behind.sectors == [unsaid.id])
+        // One split by the gates of its file is behind only once the circuit's sectors are chosen, three equal ones too.
+        let gated = Self.entry(SessionTiming.file().split(byFileGates: Self.gates))
+        var definition = Self.definition(nil)
+        #expect(TimingsBehind(in: [gated], definitions: [definition]).isEmpty)
+        definition.choose(equal)
+        #expect(TimingsBehind(in: [gated], definitions: [definition]).sectors == [gated.id])
         // Nor is one at no circuit, nor one with no laps to split where there is no line to give it some.
         let none = [Self.entry(nil, laps: 0), Self.entry(nil, circuit: nil)]
         #expect(TimingsBehind(in: none, definitions: [Self.definition(nil, Self.gates)]).isEmpty)

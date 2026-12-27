@@ -32,6 +32,86 @@ extension FileTimingTests {
         let line = SessionTiming.own(try Self.line(at: 20), sectors: kept)
         #expect(LogbookReferences.retime(&again, by: line, through: LogbookMappings(), tracks: tracks) == .read)
         #expect(again.sectorCount == gates.count)
+        // And says whose they are when the app itself has it follow the circuit's line, or files it elsewhere.
+        for moved in [40, 60] {
+            again.lapTiming = SessionTiming.circuit(try Self.line(at: 20)).split(byFileGates: gates)
+            try tracks.setTiming(line: try Self.line(at: moved), id: LogbookFilter.circuitKey(of: again))
+            let outcome =
+                moved == 40
+                ? LogbookReferences.followLine(of: &again, through: LogbookMappings(), tracks: tracks)
+                : LogbookReferences.file(
+                    &again, underConfiguration: nil, through: LogbookMappings(), tracks: tracks)
+            #expect(outcome == .read && again.lapTiming?.hasFileSectors == true && again.lapTiming?.source == .circuit)
+        }
+    }
+
+    /// A logger can still hold the gates of the last track: with one that no lap comes by, none count.
+    @Test func gatesTheCarDoesNotComeByArePassedOver() throws {
+        let file = try FormatDetector.importSession(at: Self.gated)
+        func timing(_ splits: [LapGate], _ definition: TrackDefinition? = nil) throws -> SessionTiming? {
+            func read(_ line: LapLineSpec?, _ sectors: SectorSpec) -> TelemetrySession? {
+                let settings = DataInputSettings(lapLine: line, sectors: sectors)
+                var session = try? ProjectCompiler.importData(at: Self.gated, settings: settings)
+                session?.lapGeometry.gates.removeAll { $0.kind == .split }
+                session?.lapGeometry.gates += splits
+                return session
+            }
+            var timed = FileTiming(of: try #require(read(nil, SectorSpec())), among: []) { read($0, SectorSpec()) }
+            timed.take(definition, reading: read)
+            return timed.timing
+        }
+        let own = file.lapGeometry.splits
+        #expect(try timing(own)?.hasFileSectors == true)
+        var elsewhere = try #require(own.first)
+        elsewhere.startLatitude += 1
+        elsewhere.endLatitude += 1
+        #expect(try timing(own + [elsewhere]) == .file(sectors: SectorSpec()))
+        // More of them than a circuit can have, all crossed.
+        #expect(
+            try timing(Array(repeating: own[0], count: SectorSpec.counts.upperBound)) == .file(sectors: SectorSpec()))
+    }
+
+    /// The Logbook keeps no way of splitting runs, so a video of one is split by the gates its file recorded.
+    @Test func aCourseInRunsAddedToAVideoIsSplitByItsFilesGates() throws {
+        var file = try FormatDetector.importSession(at: RunImportTests.vbo)
+        #expect(file.recordedSectors == nil)
+        file.lapGeometry.gates += try FormatDetector.importSession(at: Self.gated).lapGeometry.splits
+        let runs = try #require(RunLines(file.lapGeometry))
+        let gates = try #require(file.recordedSectors)
+        var entry = LogbookEntry(
+            file: .init(path: "/x.vbo", contentHash: "", byteCount: 0, importerID: "vbo"))
+        entry.runLines = runs
+        let setup = try #require(SessionLapSetup(of: entry, definition: nil))
+        var settings = DataInputSettings()
+        settings.takeLaps(setup.forAdding(file))
+        #expect(RunLines(settings) == runs && settings.sectors.cut == gates.cut)
+        // Following keeps them, and laps have what the Logbook says.
+        settings.takeLaps(setup)
+        #expect(settings.sectors.cut == gates.cut)
+        entry.runLines = nil
+        entry.lapTiming = .file(sectors: SectorSpec())
+        let laps = try #require(SessionLapSetup(of: entry, definition: nil))
+        #expect(laps.forAdding(file) == laps)
+    }
+
+    /// With any of these other than it was, a lap a video draws of another session is read again.
+    @Test func aLapOfAnotherSessionIsAnotherOnceItIsTimedAnotherWay() async throws {
+        defer { forget() }
+        try save(line: try Self.line(at: 20))
+        let entry = try await add(Self.counted)
+        func listed(_ change: (inout LogbookEntry) -> Void) -> ListedLaps {
+            var changed = entry
+            change(&changed)
+            return ListedLaps(changed) { tracks.definition(id: $0) }
+        }
+        let was = listed { _ in }
+        #expect(was == listed { $0.car = "Another car" })
+        let line = try Self.line(at: 40)
+        #expect(was != listed { $0.lapTiming = .own(line) })
+        #expect(was != listed { $0.lapMarks = [LapMark(time: 100, reason: .traffic)] })
+        #expect(was != listed { $0.bestLapNumber = 0 })
+        try save(line: try Self.line(at: 20), turns: try Self.turns())
+        #expect(was != listed { _ in }, "its turns are called something else")
     }
 
     @Test func theCircuitsChosenSectorsAreTheFilesToo() async throws {

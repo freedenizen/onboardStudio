@@ -9,6 +9,9 @@ struct LapFollowingState {
     var runs = RunAgreements()
     /// Files just added, timed as the Logbook times them, until they are entered there.
     var timed: [InputID: TimedFile] = [:]
+    /// Files that could not be read to have the laps the video names renumbered: they take nothing at the compile
+    /// that follows, and are asked about again at the one after.
+    var held: Set<InputID> = []
 }
 
 // MARK: - Following the Logbook's laps, sectors and turns
@@ -29,6 +32,13 @@ extension EditorModel {
         return settings.logbookEntryID.flatMap(lapSetup(ofSession:))
     }
 
+    /// The session a data file has its laps from: what it has is not set in the video, also while what is kept for the
+    /// circuit cannot be read. `nil` for a file whose laps are the video's own.
+    func lapsSession(of id: InputID) -> LogbookEntry? {
+        guard let settings = project.input(id)?.dataSettings, settings.followsLogbookLaps else { return nil }
+        return settings.logbookEntryID.flatMap(logbookEntry).flatMap { $0.saysWhatTimesIt ? $0 : nil }
+    }
+
     /// Files that follow, with a start and a finish changed here that are still to go to the Logbook.
     private var runsChangedHere: Set<InputID> {
         Set(
@@ -36,13 +46,16 @@ extension EditorModel {
                 guard let settings = input.dataSettings, settings.followsLogbookLaps,
                     let entry = settings.logbookEntryID.flatMap(logbookEntry)
                 else { return false }
-                return laps.runs.step(of: input.id, video: RunLines(settings), logbook: entry.runLines) == .write
+                return laps.runs.step(of: input.id, video: RunLines(settings), session: entry) == .write
             }.map(\.id))
     }
 
-    private func followingLaps(in project: Project) -> (project: Project, changes: [LapsRefresh]) {
+    /// `held` are files that take nothing now.
+    private func followingLaps(in project: Project, besides held: Set<InputID> = [])
+        -> (project: Project, changes: [LapsRefresh])
+    {
         var project = project
-        let changes = project.followLaps(changedHere: runsChangedHere) { lapSetup(ofSession: $0) }
+        let changes = project.followLaps(changedHere: runsChangedHere.union(held)) { lapSetup(ofSession: $0) }
         return (project, changes)
     }
 
@@ -51,15 +64,24 @@ extension EditorModel {
     ///
     /// As with the mapping it is no step of Undo, and leaves the document clean where it has them already. A lap that
     /// the video names by its number has another once its file is timed another way: the file is then read both ways
-    /// first, and the numbers change with the laps.
+    /// first, and the numbers change with the laps. One that cannot be read then, as when it was moved, keeps the laps
+    /// it had until it can.
     func followLaps() -> Bool {
+        // Lines that an Undo brought back from before the session had others are not the driver's change.
+        for (id, lines) in document.outOfDateRuns { laps.runs.agree(on: lines, of: id) }
+        document.outOfDateRuns = [:]
+        let held = laps.held
+        laps.held = []
         guard document.project.dataInputs.contains(where: { $0.dataSettings?.followsLogbookLaps == true }) else {
             return false
         }
         let before = document.project
-        let (after, changes) = followingLaps(in: before)
+        let (after, changes) = followingLaps(in: before, besides: held)
         guard !changes.isEmpty else { return false }
-        let renumbered = changes.filter { $0.parts.contains(.laps) && before.namesLap(of: $0.input) }.map(\.input)
+        let remembersLaps = exportRangeChoice?.mode == "laps"
+        let renumbered = changes.filter {
+            $0.parts.contains(.laps) && (remembersLaps || before.namesLap(of: $0.input))
+        }.map(\.input)
         guard !renumbered.isEmpty else {
             takeLaps(after, changes)
             return true
@@ -72,22 +94,40 @@ extension EditorModel {
             }.value
             // Something was changed meanwhile: the compile about to begin asks again.
             guard self.document.project.inputs == before.inputs,
-                self.followingLaps(in: self.document.project).project.inputs == after.inputs
+                self.followingLaps(in: self.document.project, besides: held).project.inputs == after.inputs
             else { return new }
-            var project = self.document.project
-            project.inputs = after.inputs
+            let unread = renumbered.filter { old?.sessions[$0] == nil || new?.sessions[$0] == nil }
+            self.laps.held = held.union(unread)
+            var (project, changes) = self.followingLaps(in: self.document.project, besides: self.laps.held)
+            guard let old, let new, !changes.isEmpty else { return new }
             for id in renumbered {
-                guard let was = old?.sessions[id], let now = new?.sessions[id] else { continue }
+                guard let was = old.sessions[id], let now = new.sessions[id] else { continue }
                 project.carryLaps(of: id, by: LapCarry(from: was, to: now))
             }
+            self.carryExportedLaps(in: &project, from: old, to: new)
             self.takeLaps(project, changes)
             return new
         }
         return true
     }
 
+    /// The laps the video was exported from last, in the file and as the export sheet remembers them.
+    private func carryExportedLaps(
+        in project: inout Project, from old: ProjectCompiler.LoadedProject, to new: ProjectCompiler.LoadedProject
+    ) {
+        // Of a file that could not be read, they stay with it.
+        let first = project.dataInputs.first { laps.held.contains($0.id) || $0.id == old.lapsInput?.id }
+        guard let first, !laps.held.contains(first.id) else { return }
+        let carry = new.exportedLaps(from: old)
+        project.carryExportedLaps(by: carry)
+        guard var choice = exportRangeChoice, choice.mode == "laps" else { return }
+        let range = carry?.range(from: choice.firstLap, to: choice.lastLap)
+        if let range { (choice.firstLap, choice.lastLap) = (range.lowerBound, range.upperBound) }
+        exportRangeChoice = range == nil ? nil : choice
+    }
+
     private func takeLaps(_ project: Project, _ changes: [LapsRefresh]) {
-        document.apply(nil, name: "Follow the Logbook's Laps") { $0 = project }
+        document.follow(project, name: "Follow the Logbook's Laps")
         if changes.marksEdited(added: following.added.clips(saves: document.saves)) { mapping.owesEditedMark = true }
         statusMessage = LapsFollowingWording.followed(changes)
         syncFromDocument()
@@ -131,13 +171,16 @@ extension EditorModel {
     func timeAddedFiles(in read: ProjectCompiler.LoadedProject) async {
         guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd) else { return }
         let global = AttributeMappingTable.inSettings()
-        let due = pendingLogbook.filter { laps.timed[$0.id] == nil && !$0.isKeptOnSession }.compactMap { pending in
+        let due = pendingLogbook.filter { !$0.isKeptOnSession }.compactMap { pending in
             guard let session = read.sessions[pending.id], let input = read.project.input(pending.id),
                 let settings = input.dataSettings, !(pending.fromLogbook && settings.followsLogbookLaps)
             else { return nil as UntimedFile? }
+            let mappings = read.project.mappingResolver(for: settings, allSessions: global)
+            // Trimmed or mapped another way while it was being timed, it is timed again.
+            guard laps.timed[pending.id]?.isOf(settings, mappings) != true else { return nil }
             return UntimedFile(
                 id: pending.id, session: session, url: read.mediaURLs[pending.id] ?? dataFileURL(of: input),
-                settings: settings, mappings: read.project.mappingResolver(for: settings, allSessions: global))
+                settings: settings, mappings: mappings)
         }
         guard !due.isEmpty else { return }
         let tracks = trackLibrary
@@ -160,20 +203,32 @@ extension EditorModel {
 
     /// Has a file just added laps: those of its session, where it follows it and something times that; else what the
     /// video finds for itself, as for a file the Logbook does not have. It is part of adding the file.
-    func setUpLaps(of id: InputID) {
+    ///
+    /// Returns what the status line says of laps that are the session's; `nil` where the video looks for its own.
+    @discardableResult
+    func setUpLaps(of id: InputID) -> String? {
         guard let settings = project.input(id)?.dataSettings, settings.followsLogbookLaps,
             let entry = settings.logbookEntryID.flatMap(logbookEntry)
-        else { return applyPendingTrackDefinition() }
+        else {
+            applyPendingTrackDefinition()
+            return nil
+        }
         if let setup = lapSetup(ofSession: entry.id) {
             if pendingTrackLookup == id { pendingTrackLookup = nil }
             asPartOfAdding([id]) {
-                updateInput(id, name: "Use the Logbook's Laps") { $0.takeLaps(setup) }
+                updateInput(id, name: "Use the Logbook's Laps") {
+                    $0.takeLaps(sessions[id].map(setup.forAdding) ?? setup)
+                }
             }
             laps.runs.agree(on: entry.runLines, of: id)
-            statusMessage = LapsFollowingWording.added(at: entry.circuitID == nil ? nil : entry.circuitTitle, setup)
-            return
+            let line = LapsFollowingWording.added(at: entry.circuitID == nil ? nil : entry.circuitTitle, setup)
+            statusMessage = line
+            return line
         }
-        guard entry.isTimingUnknown, pendingTrackLookup == id else { return applyPendingTrackDefinition() }
+        guard entry.isTimingUnknown, pendingTrackLookup == id else {
+            applyPendingTrackDefinition()
+            return nil
+        }
         // An earlier build did not note what timed it: found out first, and only then guessed at here.
         pendingTrackLookup = nil
         Task { [weak self] in
@@ -182,9 +237,10 @@ extension EditorModel {
             await logbook.lookForTiming(of: entry.id)
             guard let self, project.input(id)?.dataSettings?.followsLogbookLaps == true else { return }
             guard lapSetup(ofSession: entry.id) == nil else { return scheduleCompile() }
-            pendingTrackLookup = id
-            applyPendingTrackDefinition()
+            // Not by way of `pendingTrackLookup`: another file may have been added meanwhile.
+            lookUpTrack(ofAdded: id)
         }
+        return nil
     }
 }
 
@@ -203,11 +259,11 @@ extension EditorModel {
             let lines = RunLines(settings)
             // Read as it is set now: a file whose lines have just been given to it is about to be read by them.
             guard let read = loaded?.project.input(input.id)?.dataSettings, RunLines(read) == lines else { continue }
-            switch laps.runs.step(of: input.id, video: lines, logbook: entry.runLines) {
+            switch laps.runs.step(of: input.id, video: lines, session: entry) {
             case .none: break
-            // What the Logbook says is taken before a compile; where it says nothing, the video's is all there is.
-            case .take where lapSetup(ofSession: entry.id) != nil: continue
-            case .take, .write:
+            // Taken before the next compile, once its circuit's definition can be read.
+            case .take: continue
+            case .write:
                 ProjectLogbook.keep(runsOf: settings, read: session, on: &entry, in: logbook, tracks: trackLibrary)
                 guard (try? logbook.save(entry)) != nil else { continue }
                 changed = true

@@ -495,13 +495,17 @@ before that. Not on another logger's file kept on a session, nor on another expo
 themselves. It replaces the copy as it does that of the mapping: before the file is read, and while the project is
 open, with no step of Undo, marking the document edited only when a copy changed. Where the laps are timed another way,
 the laps that the video names by number (`coaching.lap`, its `lap` and `otherInput` references, both sides of
-`lapComparison`) are changed with them to the laps that have the middle of the ones they named. One that is gone becomes
-no lap, the session's best, or the number of the best. The lap of a `logbook` reference is the other session's own
+`lapComparison`, the `laps` of `export.range`) are changed with them to the laps that have the middle of the ones they
+named, a whole lap only to a whole one. One that is gone becomes no lap, the session's best, or the number of the best;
+a range has the laps that are left, or is `whole`. With no whole lap left there is no `lapComparison`. A file that cannot
+be read then, as one that was moved, keeps its copy until it can. The lap of a `logbook` reference is the other session's own
 number and is not changed.
 
 While nothing times its session such an input has the fields the editor gave it: a line suggested from the driving, say.
 They are the video's own, and are replaced when the Logbook has something. `lapLine` and `runFinishLine` of a session in
-runs go the other way: they are placed in the video and written to the session when they were changed there.
+runs go the other way: they are placed in the video and written to the session when they were changed there. An Undo of
+another step is no such change. For runs `sectors` and `trackEdges` are not taken: the Logbook keeps no way of splitting
+them, and their course is not the circuit.
 
 Containers macOS cannot open (MTS/M2TS, MKV, some AVI) are converted with `ffmpeg` if it is
 installed (`brew install ffmpeg`, or set `ONBOARD_FFMPEG`); the converted copy lives in

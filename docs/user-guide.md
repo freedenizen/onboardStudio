@@ -1487,8 +1487,11 @@ end. At a circuit nobody has chosen the sectors of, and at a place the app does 
 now is split by its own gates, in the Logbook and in a video alike. Choose the circuit's sectors, three
 equal ones too, and the circuit's count: the sheet says that the session is read again with the others.
 While a session is split by its file's gates, its sector times are not compared with those of sessions
-split another way. A session you added with an earlier version keeps the sectors it has.
- A session from an earlier version says what timed it as soon as the app has found that out from
+split another way. A file with a gate that no lap comes by, as a logger can keep from its last track,
+is split like any other. A session you added with an earlier version keeps the sectors it has. If you
+had chosen three equal sectors with one, choose them again for them to count before a file's gates.
+
+A session from an earlier version says what timed it as soon as the app has found that out from
 its file. Where the file is not there, or nothing the app keeps gives those laps any more, it says
 which, and the laps stay as they are.
 
@@ -2708,9 +2711,10 @@ file, **Laps timed by** and **Split into** say what they are, and **Edit in Logb
 **When you change them there, the video follows**, at once if it is open, else when you open it. The
 status line says what changed: *This video followed the Logbook, where the sectors changed.* It is no
 step of the video's Undo; undo it in the Logbook, and the video follows that too. If the laps are other
-laps now, the one you coach, the one it is read against and the two of Compare Laps are found again by
-when they were driven. Where a lap is not there any more, Coaching goes back to the lap at the playhead
-and to the session's best, and Compare Laps to the best lap. A lap of *another* session that you picked by
+laps now, the one you coach, the one it is read against, the two of Compare Laps and the laps you export
+are found again by when they were driven. Where a lap is not there any more, Coaching goes back to the lap
+at the playhead and to the session's best, Compare Laps to the best lap, and the export to the laps that are
+left, or the whole project. With no whole lap left, Compare Laps is turned off. A lap of *another* session that you picked by
 its number keeps that number.
 
 **A session nothing times yet** has no laps to give. The video then proposes a start/finish line from the

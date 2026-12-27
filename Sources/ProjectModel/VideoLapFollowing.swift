@@ -15,13 +15,14 @@ public struct SessionLapSetup: Hashable, Sendable {
     public var cornerLabels: [String]
     public var turnNames: [TurnName]
     public var turnsSetByHand: Bool
+    /// Not taken for runs: their course is laid out at a venue, and is not the circuit.
     public var trackEdges: TrackEdges?
 
     /// That of `entry`, with `definition` what the track library has for its circuit and configuration. `nil` while
     /// the entry does not say what times its laps: nothing does yet, or an earlier build did not note it. A
     /// video then has nothing to copy, and keeps what it has.
     public init?(of entry: LogbookEntry, definition: TrackDefinition?) {
-        guard entry.isRuns || entry.lapTiming != nil else { return nil }
+        guard entry.saysWhatTimesIt else { return nil }
         lapLine = entry.runLines?.start ?? entry.lapTiming?.line
         runFinishLine = entry.runLines?.finish
         // Not noted are not three equal parts: the sector times kept are of another cut, such as a video's own.
@@ -31,7 +32,8 @@ public struct SessionLapSetup: Hashable, Sendable {
         cornerLabels = definition?.cornerLabels ?? []
         turnNames = definition?.turnNames ?? []
         turnsSetByHand = definition?.turnsSetByHand ?? false
-        trackEdges = definition?.edges?.sanitised()
+        // Sound as they are read from their file. Asked for at every redraw, so not looked through again here.
+        trackEdges = definition?.edges
     }
 
     /// The same, with `definitions` to ask for what is kept under a circuit's key. One that is there and cannot be
@@ -108,7 +110,7 @@ extension DataInputSettings {
             case (let mine?, let kept?): mine.isSamePlaces(as: kept)
             default: false
             }
-        if !isSameRoad {
+        if !isSameRoad, setup.runFinishLine == nil {
             trackEdges = setup.trackEdges
             parts.insert(.edges)
         }

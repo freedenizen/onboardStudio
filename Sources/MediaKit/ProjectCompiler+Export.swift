@@ -2,6 +2,22 @@ import Foundation
 import ProjectModel
 import TelemetryKit
 
+extension ProjectCompiler.LoadedProject {
+    /// The data file whose laps an export goes by: the first that has any.
+    public var lapsInput: Input? {
+        project.dataInputs.first { sessions[$0.id]?.laps.isEmpty == false }
+    }
+
+    /// Which laps of now those of an export are that `before` had, the same files with some timed another way (#934);
+    /// `nil` where they would be another file's.
+    public func exportedLaps(from before: Self) -> LapCarry? {
+        guard let input = lapsInput, input.id == before.lapsInput?.id, let was = before.sessions[input.id],
+            let now = sessions[input.id]
+        else { return nil }
+        return LapCarry(from: was, to: now)
+    }
+}
+
 extension ProjectCompiler {
     // MARK: - Export helpers
 
@@ -18,8 +34,7 @@ extension ProjectCompiler {
             let e = min(max(end, s), duration)
             return e > s ? s...e : nil
         case .laps(let first, let last):
-            for input in loaded.project.dataInputs {
-                guard let session = loaded.sessions[input.id], !session.laps.isEmpty else { continue }
+            if let input = loaded.lapsInput, let session = loaded.sessions[input.id] {
                 let laps = session.laps.filter { $0.number >= min(first, last) && $0.number <= max(first, last) }
                 guard let start = laps.map(\.start).min() else { return nil }
                 let end = laps.compactMap { $0.end ?? session.timeRange?.upperBound }.max() ?? start

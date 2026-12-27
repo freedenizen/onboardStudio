@@ -8,6 +8,9 @@ import TelemetryKit
 /// It may read the file several times, so it is made off the main actor, before the file is entered.
 public struct TimedFile: Sendable {
     let timing: FileTiming
+    /// What the file was read with, which can change before it is entered.
+    private let settings: DataInputSettings
+    private let mappings: AttributeMappingResolver
     /// The definitions its circuit has.
     private let kept: [TrackDefinition]
 
@@ -18,6 +21,7 @@ public struct TimedFile: Sendable {
         tracks: TrackLibrary
     ) {
         guard RunLines(session.lapGeometry) == nil else { return nil }
+        (self.settings, self.mappings) = (settings, mappings)
         kept = CircuitCatalog.identify(session).map { tracks.configurations(of: $0.circuit.id) } ?? []
         func read(_ line: LapLineSpec?, _ sectors: SectorSpec = SectorSpec(), _ turns: TrackDefinition? = nil)
             -> TelemetrySession?
@@ -33,6 +37,11 @@ public struct TimedFile: Sendable {
         self.timing = timing
     }
 
+    /// Whether it is the file as `settings` and `mappings` read it.
+    public func isOf(_ settings: DataInputSettings, _ mappings: AttributeMappingResolver) -> Bool {
+        self.settings == settings && self.mappings == mappings
+    }
+
     /// Gives the entry the laps, and what timed them; nothing for one that nothing times but the circuit it is at.
     func time(_ entry: inout LogbookEntry) {
         entry.configuration = timing.configuration
@@ -41,6 +50,17 @@ public struct TimedFile: Sendable {
         // Its circuit's line was just tried, and gave it nothing: it is not offered to be timed by it.
         guard entry.isUntimed, timing.session.hasPosition else { return }
         entry.circuitLineTried = entry.circuitLine { key in kept.first { $0.id == key }?.startFinish }?.line
+    }
+}
+
+extension SessionLapSetup {
+    /// The same for a video that `file` has just been added to. The Logbook keeps no way of splitting runs, so a course
+    /// in runs is split by the gates its file recorded, where it did.
+    public func forAdding(_ file: TelemetrySession) -> SessionLapSetup {
+        guard runFinishLine != nil, sectors == nil, let gates = file.recordedSectors else { return self }
+        var setup = self
+        setup.sectors = gates
+        return setup
     }
 }
 

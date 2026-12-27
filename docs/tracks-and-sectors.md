@@ -86,7 +86,9 @@ of the circuit's country (`AerialPhotoSource`, #942), whose credit its record an
 **`sectorsChosen`** (#934) is `true` where the driver chose three equal parts. `sectors` says the same three of
 a circuit nobody has chosen any for, and there a file's own gates count (`TrackDefinition.hasChosenSectors`,
 [logbook.md](logbook.md)). It is written for nothing else: any other `sectors` were chosen, and a definition of an
-earlier build reads as not saying. An earlier build ignores the key and drops it when it saves the definition.
+earlier build reads as not saying, though three equal parts may have been chosen with it. An earlier build ignores the
+key and drops it when it saves the definition. A file imported over a circuit chooses three equal parts only where it
+has the key; without it the circuit is left with none chosen.
 
 **When it is applied, and when it is emphatically not.** A data file added to a video has its session's
 setup from the Logbook (#934, `EditorModel.setUpLaps`). Where nothing times that session, or the file is

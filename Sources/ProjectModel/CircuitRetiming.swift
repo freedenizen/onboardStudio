@@ -70,6 +70,9 @@ extension LogbookEntry {
         return definition?.sectors.cut ?? SectorSpec()
     }
 
+    /// Whether it says what times it: runs have their lines, and laps what they were timed by.
+    public var saysWhatTimesIt: Bool { isRuns || lapTiming != nil }
+
     /// Whether its laps have not been noted to be timed by anything, by an earlier build.
     public var isTimingUnknown: Bool { !isRuns && lapTiming == nil && completeLapCount > 0 }
 }

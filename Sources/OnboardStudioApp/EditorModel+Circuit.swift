@@ -13,9 +13,14 @@ extension EditorModel {
     /// definition saved last week would silently change how a project renders today.
     func applyPendingTrackDefinition() {
         // One about to be entered in the Logbook has its laps from there (`setUpLaps(of:)`).
-        guard let id = pendingTrackLookup, let session = sessions[id], !pendingLogbook.contains(where: { $0.id == id })
+        guard let id = pendingTrackLookup, sessions[id] != nil, !pendingLogbook.contains(where: { $0.id == id })
         else { return }
         pendingTrackLookup = nil
+        lookUpTrack(ofAdded: id)
+    }
+
+    func lookUpTrack(ofAdded id: InputID) {
+        guard let session = sessions[id] else { return }
         // Part of adding the file, in its step of Undo (#867).
         asPartOfAdding([id]) { applyTrackDefinition(to: id, session: session) }
         asPartOfAdding([id]) { bindCircuitEdges(to: id) }
