@@ -38,11 +38,50 @@ struct RunAgreementsTests {
         #expect(agreements.step(of: id, video: nil, session: Self.session(Self.runs)) == .take)
     }
 
-    @Test func anotherFileInItsPlaceHasAgreedOnNothing() {
+    // MARK: - A file with laps of its own (#1014)
+
+    /// The project with its file following the Logbook's laps or not.
+    func project(_ runs: RunLines?, follows: Bool) -> Project {
+        var project = project(runs, of: UUID())
+        project.inputs[0].changeDataSettings { $0.followsLogbookLaps = follows }
+        return project
+    }
+
+    @Test(arguments: [runs, nil])
+    func whatAFileIsOpenedWithIsNoChange(lines: RunLines?) {
         var agreements = RunAgreements()
+        #expect(!agreements.isChanged(id, video: lines), "not looked at yet")
+        agreements.look(at: project(lines, follows: false))
+        #expect(!agreements.isChanged(id, video: lines))
+        #expect(agreements.isChanged(id, video: Self.moved))
+        // Nor is looking again an agreement: a line moved while the file is read still goes to the session.
+        agreements.look(at: project(Self.moved, follows: false))
+        #expect(agreements.isChanged(id, video: Self.moved))
+        agreements.agree(on: Self.moved, of: id)
+        #expect(!agreements.isChanged(id, video: Self.moved) && agreements.isChanged(id, video: lines))
+    }
+
+    /// The Logbook's laps are taken, which gives the file the session's lines, and that is undone and done again.
+    @Test func takingTheLogbooksLapsAndUndoingItPlacesNoLine() {
+        var agreements = RunAgreements()
+        agreements.look(at: project(Self.runs, follows: false))
+        agreements.look(at: project(Self.moved, follows: true))
+        // The session changed once more meanwhile: that is taken, and what the video took is not written over it.
+        #expect(agreements.step(of: id, video: Self.moved, session: Self.session(nil)) == .take)
         agreements.agree(on: nil, of: id)
-        agreements.forget(id)
-        #expect(agreements.step(of: id, video: Self.runs, session: Self.session(nil)) == .take)
+        agreements.look(at: project(Self.runs, follows: false))
+        #expect(!agreements.isChanged(id, video: Self.runs))
+        agreements.look(at: project(Self.moved, follows: true))
+        #expect(agreements.step(of: id, video: Self.moved, session: Self.session(nil)) == .take)
+    }
+
+    /// Relinked to another file it has the lines it had, as its own.
+    @Test func aFileThatStopsFollowingHasPlacedNoLine() {
+        var agreements = RunAgreements()
+        agreements.look(at: project(Self.runs, follows: true))
+        #expect(!agreements.isChanged(id, video: Self.runs), "a follower is asked about by `step`")
+        agreements.look(at: project(Self.runs, follows: false))
+        #expect(!agreements.isChanged(id, video: Self.runs) && agreements.isChanged(id, video: nil))
     }
 
     @Test func changedInBothTheVideoOnScreenHasItsWay() {

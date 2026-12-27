@@ -123,6 +123,7 @@ final class EditorModel {
     func syncFromDocument() {
         guard document.project != project else { return }
         project = document.project
+        laps.runs.look(at: project)
         // An undo can take away an object that is still selected; a selection naming objects
         // that no longer exist would group or delete nothing, or a group of one (#90).
         if let id = selectedObjectID, project.displayObject(id) == nil { selectedObjectID = nil }
@@ -319,6 +320,7 @@ extension EditorModel {
     /// back from the Logbook as soon as the driver had put the file in laps (#934).
     func followDocument() {
         guard documentSubscription == nil else { return }
+        laps.runs.look(at: project)
         documentSubscription = document.objectWillChange
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in

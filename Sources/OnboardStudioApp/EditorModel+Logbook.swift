@@ -130,7 +130,8 @@ extension EditorModel {
     /// Called after every compile: a start and a finish of runs that changed here are kept on the session, for a file
     /// with laps of its own. One that has them from the Logbook is another matter (`keepRunsInLogbook`).
     func syncRunsToLogbook() {
-        guard ProjectLogbook.keepRuns(of: project, read: sessions, in: AppLogbook.shared) else { return }
+        guard let loaded, ProjectLogbook.keepRuns(of: project, read: loaded, agreed: &laps.runs, in: AppLogbook.shared)
+        else { return }
         LogbookModel.shared.reload()
     }
 
