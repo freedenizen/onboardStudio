@@ -27,6 +27,8 @@ public struct CircuitChange: Sendable {
     public var sectors: SectorSpec?
     /// Takes the line away, with none in its place.
     public var removesLine = false
+    /// `sectors` are three equal parts because none are chosen any more.
+    public var removesSectors = false
     /// The line says how many first crossings to leave out too, and is not a place alone.
     public var isLineWhole = false
     /// The turns and the edges of a file that was imported, and whose it is; those it has none of stay.
@@ -68,8 +70,11 @@ extension CircuitChange {
         if let line = file.startFinish, line != kept?.startFinish { change.line = line }
         if saysSectors, file.startFinish != nil || file.sectors.cut != SectorSpec(),
             file.sectors.cut != (kept?.sectors.cut ?? SectorSpec())
+                || (file.sectorsChosen == true && kept?.hasChosenSectors != true)
         {
             change.sectors = file.sectors.cut
+            // Three equal parts that nobody chose, as in a file of an earlier build, are none chosen here either.
+            change.removesSectors = !file.hasChosenSectors
         }
         var rest = file
         if kept?.hasSameTurns(as: file) == true { (rest.turnNames, rest.cornerLabels) = ([], []) }
@@ -88,7 +93,10 @@ extension CircuitChange {
         var change = CircuitChange(key: shipped.id, title: title)
         (change.isLineWhole, change.credit) = (true, shipped.credit)
         if line != kept?.startFinish { change.line = line }
-        if shipped.sectors.cut != kept?.sectors.cut { change.sectors = shipped.sectors }
+        if shipped.sectors.cut != kept?.sectors.cut || shipped.hasChosenSectors != kept?.hasChosenSectors {
+            change.sectors = shipped.sectors
+            change.removesSectors = !shipped.hasChosenSectors
+        }
         return change.changesLine || change.sectors != nil ? change : nil
     }
 
@@ -96,7 +104,7 @@ extension CircuitChange {
     public static func removing(from kept: TrackDefinition, title: String) -> CircuitChange? {
         var change = CircuitChange(key: kept.id, title: title)
         change.removesLine = kept.startFinish != nil
-        if kept.sectors.cut != SectorSpec() { change.sectors = SectorSpec() }
+        if kept.hasChosenSectors { (change.sectors, change.removesSectors) = (SectorSpec(), true) }
         return change.changesLine || change.sectors != nil ? change : nil
     }
 }

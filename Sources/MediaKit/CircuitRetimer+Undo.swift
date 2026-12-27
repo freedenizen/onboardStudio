@@ -250,10 +250,13 @@ extension CircuitRetimer {
     /// forward. With no step of Undo, as it follows from one.
     private func splitAgain(_ split: Split, besides written: Set<UUID> = []) {
         guard let key = split.key, let before = split.sectors else { return }
-        let now = tracks().definition(id: key)?.sectors.cut ?? SectorSpec()
+        let definition = tracks().definition(id: key)
+        let now = definition?.sectors.cut ?? SectorSpec()
         let due = logbook().entries().filter { entry in
+            // The gates of its file are what it is to have, while the circuit has none chosen.
             guard LogbookFilter.circuitKey(of: entry) == key, !entry.isRuns, entry.completeLapCount > 0,
-                !pending.contains(entry.id), let its = entry.lapTiming?.sectors, its != now
+                !pending.contains(entry.id), let its = entry.lapTiming?.sectors,
+                its != entry.sectorsToHave(from: definition)
             else { return false }
             return split.since.contains(entry.id) || written.contains(entry.id) || (before != now && its == before)
         }

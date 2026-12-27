@@ -23,6 +23,9 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
     public var longitude: Double
     public var startFinish: LapLineSpec?
     public var sectors: SectorSpec
+    /// `true` where the driver chose three equal parts, which is also what `sectors` says of a circuit nobody has
+    /// chosen any for; `nil` otherwise, and in every file saved before (#934).
+    public internal(set) var sectorsChosen: Bool?  // swiftlint:disable:this discouraged_optional_boolean
     /// What the circuit calls its corners, in driving order from the start/finish.
     ///
     /// The reason a definition is worth sharing: no source publishes corner numbering, so one
@@ -93,6 +96,15 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
 
     public var id: String { CircuitKey.make(circuitID ?? Self.slug(name), configuration: configuration) }
 
+    /// Whether somebody chose the circuit's sectors: a session goes by the gates of its own file until then.
+    public var hasChosenSectors: Bool { sectorsChosen == true || sectors.cut != SectorSpec() }
+
+    /// Has the circuit split into `sectors`, which were chosen for it, or into none (`nil`).
+    mutating func choose(_ sectors: SectorSpec?) {
+        self.sectors = sectors ?? SectorSpec()
+        sectorsChosen = sectors?.cut == SectorSpec() ? true : nil
+    }
+
     /// Whether the definition says anything about the circuit's shape: a start/finish line,
     /// sectors or corner names. One that only keeps a plan — made from the Logbook, or from a file
     /// that brought its own laps — says nothing, and a new file at the circuit is set up as if
@@ -101,7 +113,8 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
     /// Edges alone do not count either (#918). None of what is applied to a file comes from them, so a
     /// circuit with edges and no line would have its new files left with no line suggested.
     public var hasGeometry: Bool {
-        startFinish != nil || sectors != SectorSpec() || !cornerLabels.isEmpty || !turnNames.isEmpty
+        startFinish != nil || sectors != SectorSpec() || sectorsChosen == true || !cornerLabels.isEmpty
+            || !turnNames.isEmpty
     }
 
     /// Whether the circuit's turns are called anything.
@@ -141,8 +154,8 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case circuitID, configuration, name, latitude, longitude, startFinish, sectors, cornerLabels, turnNames,
-            turnsSetByHand, modified, plan, credit, edges
+        case circuitID, configuration, name, latitude, longitude, startFinish, sectors, sectorsChosen, cornerLabels,
+            turnNames, turnsSetByHand, modified, plan, credit, edges
     }
 
     public init(from decoder: any Decoder) throws {
@@ -154,6 +167,7 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
         longitude = try c.decodeIfPresent(Double.self, forKey: .longitude) ?? 0
         startFinish = try c.decodeIfPresent(LapLineSpec.self, forKey: .startFinish)
         sectors = try c.decodeIfPresent(SectorSpec.self, forKey: .sectors) ?? SectorSpec()
+        sectorsChosen = try c.decodeIfPresent(Bool.self, forKey: .sectorsChosen)
         cornerLabels = try c.decodeIfPresent([String].self, forKey: .cornerLabels) ?? []
         turnNames = try c.decodeIfPresent([TurnName].self, forKey: .turnNames) ?? []
         // Absent before #794, when every list of turns only named the corners a lap found.
@@ -209,6 +223,14 @@ public struct TrackLibrary: Sendable {
     public func definition(id: String) -> TrackDefinition? {
         let shipped = builtInDefinition(id: id)
         return (try? Self.read(from: url(for: id))).map { Self.composed($0, over: shipped) } ?? shipped
+    }
+
+    /// The same, but throwing where the driver has a file under `id` that cannot be read, for one who would take
+    /// that for a circuit with nothing kept (#934).
+    public func definitionIfReadable(id: String) throws -> TrackDefinition? {
+        let shipped = builtInDefinition(id: id)
+        guard FileManager.default.fileExists(atPath: url(for: id).path) else { return shipped }
+        return Self.composed(try Self.read(from: url(for: id)), over: shipped)
     }
 
     /// Where the definition filed under `id` comes from.
@@ -304,6 +326,8 @@ public struct TrackLibrary: Sendable {
         definition.plan = kept?.plan
         definition.credit = kept?.credit
         definition.edges = kept?.edges
+        // What a project has says nothing of whether three equal parts were chosen; the circuit's file does.
+        if setup.sectors.cut == SectorSpec() { definition.sectorsChosen = kept?.hasChosenSectors == true ? true : nil }
         try save(definition)
     }
 

@@ -86,7 +86,8 @@ public enum TrackRoadStanding: Equatable, Sendable {
 }
 
 /// What a project is offered when the track edges it has are not the ones kept for its circuit (#918). They
-/// are never changed without asking: that would change a video already made.
+/// are never changed without asking, as that would change a video already made, but for a file that follows its
+/// session's laps: it takes the circuit's edges with them (#934), and is offered nothing.
 public struct CircuitEdgesOffer: Equatable, Sendable {
     public enum Change: Equatable, Sendable {
         /// The circuit has edges and the project none.

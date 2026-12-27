@@ -363,7 +363,9 @@ extension OnboardStudioUITestCase {
     /// Stops when two scrolls in a row move nothing — the end of the content, or an element that is
     /// not in this scroll view at all. A scroll goes where the pointer is, so it waits for the
     /// pointer to reach the scroll view first: two scrolls sent while it was still crossing the
-    /// preview moved nothing, and were taken for the end of the content (#883).
+    /// preview moved nothing, and were taken for the end of the content (#883). A scroll that has not
+    /// moved the element yet is given a second to: two read too soon were taken for the end as well,
+    /// with the element still 1,500 points further down (#934).
     private func scroll(_ scrollView: XCUIElement, toShow element: XCUIElement) {
         var last = element.frame
         var stalls = 0
@@ -379,9 +381,15 @@ extension OnboardStudioUITestCase {
             if shown { return }
             movePointer(onto: scrollView, "the scroll view")
             scrollView.scroll(byDeltaX: 0, deltaY: frame.midY < view.midY ? 120 : -120)
-            stalls = element.frame == last ? stalls + 1 : 0
+            let arrival = Date(timeIntervalSinceNow: 1)
+            var now = element.frame
+            while now == last, Date() < arrival {
+                usleep(100_000)
+                now = element.frame
+            }
+            stalls = now == last ? stalls + 1 : 0
             if stalls == 2 { return }
-            last = element.frame
+            last = now
         }
     }
 }

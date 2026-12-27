@@ -53,7 +53,7 @@ struct RetimingTests {
         var entry = added
         #expect(try retime(&entry, by: .own(FileTimingTests.line(at: 60))) == .read)
         #expect(try entry.laps != added.laps && basis(entry).hasFileLaps)
-        #expect(retime(&entry, by: .file(sectors: SectorSpec())) == .read)
+        #expect(retime(&entry, by: .file(sectors: added.lapTiming?.sectors)) == .read)
         #expect(entry.laps == added.laps)
     }
 

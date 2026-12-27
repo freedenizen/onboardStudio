@@ -133,9 +133,10 @@ extension LogbookReferences {
         entry.circuitLine { tracks.definition(id: $0)?.startFinish }
     }
 
-    /// How the laps of the entry's circuit are split now.
+    /// How the laps of the entry's circuit are split now; for one split by the gates of its file, by those until the
+    /// circuit's sectors are chosen.
     static func circuitSectors(for entry: LogbookEntry, in tracks: TrackLibrary) -> SectorSpec {
-        definition(for: entry, in: tracks)?.sectors.cut ?? SectorSpec()
+        entry.sectorsToHave(from: definition(for: entry, in: tracks))
     }
 
     /// What the sheet needs of the entry; `nil` when its file cannot be read.
@@ -238,7 +239,8 @@ extension LogbookReferences {
         else { return .nothingToDo }
         let timing = SessionTiming.circuit(
             line.leavingOut(noted.ignoreFirstCrossings), configuration: configuration,
-            sectors: circuitSectors(for: entry, in: tracks))
+            sectors: circuitSectors(for: entry, in: tracks)
+        ).keepingFileSectors(of: entry.lapTiming)
         return retime(&entry, by: timing, through: mappings, tracks: tracks)
     }
 

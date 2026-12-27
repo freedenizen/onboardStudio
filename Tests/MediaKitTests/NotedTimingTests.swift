@@ -163,7 +163,8 @@ struct NotedTimingTests {
         var entry = try forgotten(try await made.add(FileTimingTests.gated))
         #expect(entry.timesLapsAlike(try made.read(entry)))
         #expect(LogbookReferences.readCorners(of: &entry, through: mappings, tracks: tracks) == .read)
-        #expect(entry.lapTiming == .file(sectors: SectorSpec()))
+        // Split by the file's gate when it was added, which that build's note did not outlive.
+        #expect(entry.lapTiming == .file() && entry.sectorCount == 2)
     }
 
     /// The gate comes with the file, and is found without a track library.

@@ -49,7 +49,12 @@ struct KeptCircuit {
         var parts: Parts = []
         if let line = change.line, now?.startFinish?.isSameLine(as: line) == true { parts.insert(.line) }
         if change.removesLine, now?.startFinish == nil { parts.insert(.line) }
-        if let given = change.sectors, sectors(in: tracks) == given.cut { parts.insert(.sectors) }
+        // Three equal parts that were chosen are not those of a circuit that has none.
+        if let given = change.sectors, sectors(in: tracks) == given.cut,
+            now?.hasChosenSectors ?? false != change.removesSectors
+        {
+            parts.insert(.sectors)
+        }
         if change.changesTurns, let imported = change.imported, now?.hasSameTurns(as: imported) == true {
             parts.insert(.turns)
         }
@@ -63,7 +68,11 @@ struct KeptCircuit {
         let (now, before) = (tracks.definition(id: change.key), earlier[change.key])
         let isBefore = now?.startFinish.map { now in lineBefore.map(now.isSameLine) == true } ?? (lineBefore == nil)
         if change.changesLine, isBefore { parts.insert(.line) }
-        if change.sectors != nil, sectors(in: tracks) == sectorsBefore { parts.insert(.sectors) }
+        if change.sectors != nil, sectors(in: tracks) == sectorsBefore,
+            now?.hasChosenSectors ?? false == before?.hasChosenSectors ?? false
+        {
+            parts.insert(.sectors)
+        }
         if change.changesTurns, (now?.turnNames ?? []) == (before?.turnNames ?? []),
             (now?.cornerLabels ?? []) == (before?.cornerLabels ?? []),
             (now?.turnsSetByHand ?? false) == (before?.turnsSetByHand ?? false)
@@ -89,7 +98,8 @@ struct KeptCircuit {
             try tracks.setTiming(
                 line: parts.contains(.line)
                     ? change.isLineWhole ? change.line : change.line?.forCircuit(inPlaceOf: lineBefore) : nil,
-                sectors: parts.contains(.sectors) ? change.sectors : nil, id: change.key
+                sectors: parts.contains(.sectors) ? change.sectors : nil,
+                removingSectors: parts.contains(.sectors) && change.removesSectors, id: change.key
             ) { change.fresh }
             if parts.contains(.line), change.removesLine {
                 try tracks.restoreTiming(of: nil, id: change.key, sectors: false)

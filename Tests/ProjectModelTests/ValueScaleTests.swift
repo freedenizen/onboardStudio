@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 
 @testable import ProjectModel
@@ -37,5 +38,40 @@ import Testing
     @Test func newGraphsPutNowInTheMiddle() {
         #expect(GraphParams(series: []).playheadPosition == GraphParams.middlePlayheadPosition)
         #expect(GraphParams.middlePlayheadPosition == 0.5)
+    }
+}
+
+/// A number field reads its own text back when it is left (#934).
+@Suite struct TypedNumberTests {
+    @Test func aValueShownWithFewerDecimalsIsNotTyped() {
+        #expect(!TypedNumber.isTyped(47.000905, over: 47.000_904_6, fractionDigits: 6))
+        #expect(!TypedNumber.isTyped(-122.460_417, over: -122.460_416_667, fractionDigits: 6))
+        #expect(!TypedNumber.isTyped(10.071, over: 10.071_428, fractionDigits: 3))
+        #expect(!TypedNumber.isTyped(3, over: 3.4, fractionDigits: 0))
+        #expect(!TypedNumber.isTyped(90, over: 90, fractionDigits: 3))
+    }
+
+    @Test func anotherNumberIs() {
+        #expect(TypedNumber.isTyped(47.000906, over: 47.000_904_6, fractionDigits: 6))
+        #expect(TypedNumber.isTyped(-1, over: 1, fractionDigits: 0))
+        // More decimals than are shown can only have been typed.
+        #expect(TypedNumber.isTyped(10.0712, over: 10.0714, fractionDigits: 3))
+    }
+
+    /// A field shows one of the two numbers beside a value halfway between them; the other can only have been typed.
+    @Test(arguments: [(2.5, 0), (3.5, 0), (-2.5, 0), (0.125, 2), (0.375, 2)])
+    func halfwayOnlyTheOneShownIsNot(value: Double, digits: Int) throws {
+        let style = FloatingPointFormatStyle<Double>.number.precision(.fractionLength(0...digits))
+        let shown = try Double(style.format(value), format: style)
+        let other = 2 * value - shown
+        #expect(shown != value)
+        #expect(!TypedNumber.isTyped(shown, over: value, fractionDigits: digits))
+        #expect(TypedNumber.isTyped(other, over: value, fractionDigits: digits))
+    }
+
+    @Test func clearingAFieldAndFillingAnEmptyOneAre() {
+        #expect(TypedNumber.isTyped(nil, over: 2, fractionDigits: 3))
+        #expect(TypedNumber.isTyped(2, over: nil, fractionDigits: 3))
+        #expect(!TypedNumber.isTyped(nil, over: nil, fractionDigits: 3))
     }
 }

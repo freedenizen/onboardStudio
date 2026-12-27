@@ -3,7 +3,7 @@ import SwiftUI
 
 /// **Use the Circuit's Edges** (#918), beside **Use the Circuit's Turns** and for the same reason: offered
 /// where a project's track shows — its map and its data file — when the edges kept for the circuit are not the
-/// ones the project has.
+/// ones the project has. A file that has its laps from its session takes them by itself (#934).
 struct CircuitEdgesOfferView: View {
     let editor: EditorModel
     let input: InputID

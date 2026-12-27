@@ -13,6 +13,14 @@ struct PendingLogbookEntry {
     let owner: ProjectLogbook.Owner?
     /// The file is a Logbook session's own, added from the Logbook (#869).
     let fromLogbook: Bool
+
+    /// It goes to a session as another of its loggers, whose laps are not from it.
+    var isKeptOnSession: Bool {
+        switch owner {
+        case .thisSession, .session: true
+        case .newSession, nil: false
+        }
+    }
 }
 
 extension EditorModel {
@@ -36,6 +44,7 @@ extension EditorModel {
             guard UserDefaults.standard.value(for: Preferences.logbookAutoAdd), input.dataSettings != nil else {
                 // It is a session all the same when the Logbook handed it over.
                 notePassedOver(id)
+                setUpLaps(of: id)
                 continue
             }
             // The details it fills in are part of adding the file (#867).
@@ -58,15 +67,17 @@ extension EditorModel {
         // up by its bytes it was entered a second time, and the video's clips lost their session (#930).
         if fromLogbook, let entry = settings.logbookEntryID.flatMap({ logbook.entry(id: $0) }) {
             notePassedOver(id)
+            setUpLaps(of: id)
             return fillDetails(fromEntry: entry)
         }
         // A file the user was asked about is one step of the Logbook window's Undo (#454): its
         // keeping on a session, or the session it became. Unasked, it is bookkeeping, as it was.
         let before = owner == nil ? nil : logbook.snapshot()
         do {
-            let request = ProjectLogbook.Request(
+            var request = ProjectLogbook.Request(
                 url: url, session: session, importerID: settings.importerID, circuitID: circuit(for: id)?.circuit.id,
                 car: project.details.car, driver: project.details.driver, runLines: RunLines(settings))
+            request.timed = laps.timed.removeValue(forKey: id)
             let filing = try ProjectLogbook.file(
                 request, as: owner, thisSession: owner == .thisSession ? thisSessionEntryID(excluding: id) : nil,
                 into: logbook)
@@ -80,22 +91,28 @@ extension EditorModel {
                 // Its session's mapping with it (#933), unless its columns may have other names.
                 let follows = !enrolment.isOtherExport && project.takesMappingFromLogbook(id)
                 let mapping = follows ? logbook.mappingsIfReadable()?.inForce(for: entry) : nil
-                link(id, to: .init(entryID: entry.id, mapping: mapping))
+                // And its laps (#934), as they are the session's own file's.
+                let followsLaps = !enrolment.isOtherExport && !settings.hasOwnLaps
+                // The glance may have read the Logbook before the session was in it.
+                model.reload()
+                link(id, to: .init(entryID: entry.id, mapping: mapping, followsLaps: followsLaps))
                 if !enrolment.isOtherExport { notePassedOver(id) }
             case .joined(let session, _):
                 entry = session
                 name = "Add \(url.lastPathComponent) to Session"
                 link(id, to: .init(joinedEntryID: session.id))
             }
+            let lapsLine = setUpLaps(of: id)
             let file = url.lastPathComponent
             if let line = filing.statusLine(of: file, fromLogbook: fromLogbook, title: Self.sessionTitle) {
-                statusMessage = line
+                statusMessage = [line, lapsLine].compactMap(\.self).joined(separator: " ")
             }
             fillDetails(fromEntry: entry)
-            model.reload()
+            if case .joined = filing { model.reload() }
             if let before { model.record(name, since: before, undo: model.windowUndo) }
         } catch {
             model.reload()
+            setUpLaps(of: id)
             statusMessage =
                 "Could not enter \(url.lastPathComponent) in the logbook: \(error.localizedDescription)"
         }
@@ -118,7 +135,9 @@ extension EditorModel {
         let logbook = AppLogbook.shared
         var changed = false
         for input in project.dataInputs {
-            guard let settings = input.dataSettings, let id = settings.logbookEntryID, let session = sessions[input.id],
+            // One that has its laps from the Logbook is another matter (`keepRunsInLogbook`).
+            guard let settings = input.dataSettings, !settings.followsLogbookLaps,
+                let id = settings.logbookEntryID, let session = sessions[input.id],
                 var entry = logbook.entry(id: id)
             else { continue }
             let lines = RunLines(settings)

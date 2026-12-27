@@ -40,22 +40,32 @@ struct FileTiming {
     }
 
     /// Takes the turns and the sectors of `definition`, that of the configuration the file was driven on, and
-    /// says which sectors its laps are split into. Without one they are three equal parts, as ever.
+    /// says which sectors its laps are split into: the circuit's, else those of the gates the file recorded,
+    /// which are not the circuit's and are noted as the file's, else three equal parts. Gates that a lap does not come
+    /// by are passed over, all of them: a logger can still hold those of another track.
     ///
-    /// `reading` reads the file with a line and a definition: only sectors other than those ask for it.
+    /// `reading` reads the file with a line and sectors: only sectors other than three equal parts ask for it.
     mutating func take(
-        _ definition: TrackDefinition?, reading: (LapLineSpec?, TrackDefinition) -> TelemetrySession?
+        _ definition: TrackDefinition?, reading: (LapLineSpec?, SectorSpec) -> TelemetrySession?
     ) {
         timing?.sectors = SectorSpec()
-        guard let definition else { return }
-        session.turnNames = definition.turnNames
-        session.turnsSetByHand = definition.turnsSetByHand
-        session.cornerLabels = definition.cornerLabels
-        guard timing != nil, definition.sectors.cut != SectorSpec(),
-            let again = reading(timing?.line ?? gate, definition)
-        else { return }
-        session = again
-        timing?.sectors = definition.sectors
+        if let definition {
+            session.turnNames = definition.turnNames
+            session.turnsSetByHand = definition.turnsSetByHand
+            session.cornerLabels = definition.cornerLabels
+        }
+        guard timing != nil else { return }
+        if definition?.hasChosenSectors != true, let gates = session.recordedSectors, session.drives(gates),
+            let again = reading(timing?.line ?? gate, gates)
+        {
+            session = again
+            timing = timing?.split(byFileGates: gates)
+        } else if let sectors = definition?.sectors, sectors.cut != SectorSpec(),
+            let again = reading(timing?.line ?? gate, sectors)
+        {
+            session = again
+            timing?.sectors = sectors
+        }
     }
 
     /// The file timed by the start gate it recorded; `nil` when it has none, or was never driven a whole
@@ -110,6 +120,20 @@ extension TelemetrySession {
     /// finish somewhere else, which is timed in runs.
     var startGate: LapLineSpec? {
         lapGeometry.finish == nil ? lapGeometry.start.map(LapLineSpec.init(gate:)) : nil
+    }
+
+    /// The sectors between the gates its file recorded on the way round; `nil` for a file with none.
+    var recordedSectors: SectorSpec? {
+        let gates = lapGeometry.splits
+        guard !gates.isEmpty else { return nil }
+        return SectorSpec(mode: .manual, count: gates.count + 1, lines: gates.map(LapLineSpec.init(gate:)))
+    }
+
+    /// Whether a lap comes by every one of `gates`, of which there are as many as a circuit can have.
+    fileprivate func drives(_ gates: SectorSpec) -> Bool {
+        guard SectorSpec.counts.contains(gates.lines.count + 1) else { return false }
+        return Sectors.gateDistances(of: gates.lines.map(ProjectCompiler.finishLine), session: self)
+            .allSatisfy { $0 != nil }
     }
 
     fileprivate var hasACompleteLap: Bool { laps.contains(where: \.isComplete) }

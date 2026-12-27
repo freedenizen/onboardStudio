@@ -14,15 +14,16 @@ extension EditorModel {
     func applyPendingDetails() {
         guard let id = pendingDetails, sessions[id] != nil else { return }
         pendingDetails = nil
-        asPartOfAdding([id]) { fillDetails(from: id) }
+        // Its circuit is looked up after this, once it is in the Logbook (#934).
+        asPartOfAdding([id]) { fillDetails(from: id, at: circuit(for: id)?.circuit.id) }
     }
 
     /// Fills the blank details from data input `id`, never overwriting one already entered, and
     /// returns the names of those it filled.
     @discardableResult
-    func fillDetails(from id: InputID) -> [String] {
+    func fillDetails(from id: InputID, at circuitID: String? = nil) -> [String] {
         guard let session = sessions[id] else { return [] }
-        let circuitName = project.input(id)?.dataSettings?.circuitID.flatMap { circuitID in
+        let circuitName = (project.input(id)?.dataSettings?.circuitID ?? circuitID).flatMap { circuitID in
             trackLibrary.definition(id: circuitID)?.name ?? CircuitCatalog.circuit(id: circuitID)?.name
         }
         let suggested = ProjectDetails.suggested(by: session, circuitName: circuitName)
