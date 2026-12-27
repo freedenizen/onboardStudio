@@ -97,6 +97,9 @@ public struct LapsQuestion: Hashable, Sendable {
 
     public enum Edges: Hashable, Sendable { case taken, replaced, gone }
 
+    /// The start and the finish that the video has for its runs.
+    public enum RunLinesSetHere: Hashable, Sendable { case replaced, gone }
+
     /// A lap of another session that the video is read against.
     public struct OtherLap: Hashable, Sendable {
         public var number: Int?
@@ -109,6 +112,7 @@ public struct LapsQuestion: Hashable, Sendable {
     public var same: Same?
     /// What times the session: `nil` for runs.
     public var timing: SessionTiming.Source?
+    public var runLines: RunLinesSetHere?
     public var named: [NamedLap] = []
     /// `now` is `nil` where none of them is left.
     public var exported: Change<ClosedRange<Int>?>?
@@ -129,7 +133,8 @@ public struct LapsQuestion: Hashable, Sendable {
 
     /// Whether the video reads the same either way, and need not be asked about.
     public var isEmpty: Bool {
-        laps == nil && named.isEmpty && exported == nil && !readsOn && sectors == nil && circuit == nil && turns == nil
+        laps == nil && runLines == nil && named.isEmpty && exported == nil && !readsOn && sectors == nil
+            && circuit == nil && turns == nil
             && edges == nil && reference == nil && personalBest == nil
     }
 }

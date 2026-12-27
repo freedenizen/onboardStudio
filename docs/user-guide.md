@@ -2733,7 +2733,8 @@ that one instead.
 
 **Runs are the other way round.** Their start and finish are placed in the video
 ([Runs](#runs-autocross-hill-climbs-and-stages)) and kept on the session; another video of the session gets them.
-Opening a video changes nothing on its session: only a start or a finish that you change in a video goes there.
+A file with laps of its own changes nothing on its session when you open the video: only a start or a finish that you
+change there goes to it.
 
 These have laps of their own, which you set in the inspector under **Laps** and **Sectors**:
 
@@ -2748,15 +2749,16 @@ These have laps of their own, which you set in the inspector under **Laps** and 
 inspector. It is there when the file is the very one the Logbook has the session from and the Logbook says what times
 that session: so for a video from an earlier version, and for a file you relinked and have relinked back. The app reads
 the file both ways and tells you what the video would show otherwise before it does anything: how many laps there are
-and what times them, the best lap, which numbers the laps you coach, compare or export would have, how each lap is
-divided, the corners and their names, the track's edges, and the laps of other sessions that it is read against. What
-stays the same is not mentioned, and with nothing to mention it just begins to follow. **Use the Logbook's** does it,
+and what times them, the best lap, whether a start and finish of runs that you set in the video go, whether what was
+recorded after a pause is read too, which numbers the laps you coach, compare or export would have, how each lap is
+divided, the circuit, the corners and their names, the track's edges, and the laps of other sessions that it is read
+against. What stays the same is not mentioned, and with nothing to mention it just begins to follow. **Use the Logbook's** does it,
 and **Cancel** leaves the video as it is.
 
 Afterwards the video follows the Logbook as a new one does. **Edit ▸ Undo Use the Logbook's Laps** gives back all that
-it had. Turn names you typed in the video go, if the circuit does not have them: to keep them, choose **Save
-Start/Finish, Sectors and Corner Names for This Track** first. That saves the start/finish and sectors of the video for
-the circuit as well.
+it had. Turn names you typed in the video go, if the circuit does not have them. Where the video and the session are at
+the same circuit and configuration, the question says how to keep them: choose **Save Start/Finish, Sectors and Corner
+Names for This Track** first. That saves the start/finish and sectors of the video for the circuit as well.
 
 #### Runs: autocross, hill climbs and stages
 
@@ -2785,7 +2787,7 @@ current lap reads **RUN**, and the export sheet offers **Runs** and **Every run,
 window list runs too; the fastest rolling lap is not offered, because an open course has nothing to
 roll into. **Timing ▸ Laps** goes back to laps, and Edit ▸ Undo undoes either choice. The session's
 entry in the Logbook follows when you change either line, on its course ([Runs and courses](#runs-and-courses)).
-Opening an older video of the session does not put back the lines that video has.
+Opening an older video of the session, whose file has laps of its own, does not put back the lines that video has.
 
 #### Sectors
 

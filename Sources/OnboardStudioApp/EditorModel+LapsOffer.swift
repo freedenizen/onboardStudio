@@ -80,8 +80,10 @@ extension EditorModel {
             lookForMappingOffers()
         }
         // The look for the mapping's offer may be at the same file.
-        for _ in 0..<600 where mapping.contents.compare(stamp, with: known) == .reading {
+        var waits = 0
+        while mapping.contents.compare(stamp, with: known) == .reading, waits < 600 {
             guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+            waits += 1
         }
         guard !Task.isCancelled else { return }
         laps.ownFiles[key.input] = mapping.contents.compare(stamp, with: known) == .same ? known : nil

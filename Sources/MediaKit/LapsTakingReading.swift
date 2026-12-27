@@ -147,6 +147,8 @@ extension LapsQuestion {
         else { return }
         self.timing = new.timesRuns ? nil : timing?.source
         compareLaps(was, now)
+        // Placed by hand, they are gone from the inspector and the map even where the laps come out alike.
+        if let mine = RunLines(old), mine != RunLines(new) { runLines = RunLines(new) == nil ? .gone : .replaced }
         nameLaps(of: id, in: before.project, after.project, by: LapCarry(from: was, to: now))
         if let end = was.timeRange?.upperBound, let later = now.timeRange?.upperBound { readsOn = later > end + 0.001 }
         if Self.dividesOtherwise(was, now, old.sectors, new.sectors) {

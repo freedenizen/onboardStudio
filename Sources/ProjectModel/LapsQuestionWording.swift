@@ -35,6 +35,7 @@ extension LapsFollowingWording {
     public static func words(_ question: LapsQuestion, file: String, session: String) -> String {
         let changes = [
             question.laps.map { laps($0, same: question.same, by: question.timing) },
+            question.runLines.map(runLines),
             question.readsOn ? "What was recorded after the pause is read too." : nil,
             numbers(question), exported(question.exported, question.laps),
             question.sectors.map(sectors), question.circuit.map(circuit), question.turns.map(turns),
@@ -87,6 +88,13 @@ extension LapsFollowingWording {
         case .renumbered: start + ", with other numbers."
         case .besidesWholeOnes: start + ". What is driven before, between or after them is counted otherwise."
         case .otherMoments: start + ", and they begin at other moments."
+        }
+    }
+
+    private static func runLines(_ lines: LapsQuestion.RunLinesSetHere) -> String {
+        switch lines {
+        case .gone: "The start and finish set in this video go."
+        case .replaced: "The session's start and finish take the place of those set in this video."
         }
     }
 

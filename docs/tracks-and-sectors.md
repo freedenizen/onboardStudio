@@ -104,8 +104,9 @@ offered: the file does not follow, it is the one of the session it is linked to 
 that session, and what is kept for its circuit can be read. `LapsTaking.read` loads the project both ways and gives the
 project as it would be (`Project.useLogbookLaps`), with the laps it names carried over, and a `LapsQuestion` of what the
 two readings differ in. That is found by comparing the readings, not the settings, as a flag of an earlier build changes
-laps and corners with the same line. A difference that no line of the question is about fails `LapsTakingReadingTests`, so
-a new thing that a follower takes from the Logbook needs its line there.
+laps and corners with the same line. `LapsReadBothWays`, in the tests, finds the differences again without that code, and
+`LapsQuestionReadingTests` fails on one the question has no line for, and on a line that nothing differs in. A new thing
+that a follower takes from the Logbook needs its line in `LapsQuestion`, its topic there, and a case that reaches it.
 
 **A definition also remembers the plan** (#330): `TrackDefinition.plan` is the next-session plan
 the Coaching window last made at that circuit, written whenever the plan in a project changes and

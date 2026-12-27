@@ -32,8 +32,6 @@ final class LogbookLapsOfferUITests: CircuitTimingTestCase {
     @MainActor
     func testAnEarlierVideoTakesItsSessionsSectorsWhenAsked() throws {
         makeAVideo(ofOneItsFileTimes: true)
-        XCTAssertFalse(offer.exists, "A video that follows is offered to")
-
         testing("More Fixtures", "Reopen as an Earlier Version Saved It")
         // The title has the file's extension on a Mac that shows them.
         let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
@@ -43,6 +41,15 @@ final class LogbookLapsOfferUITests: CircuitTimingTestCase {
         data.click()
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 2), "The earlier video is offered nothing")
         XCTAssertTrue(suggest.exists, "The earlier video lost its own controls")
+
+        // Timed and divided alike so far: there is nothing to ask about.
+        reveal(offer)
+        offer.click()
+        expectStatus(containing: "is timed and divided the same in the Logbook")
+        XCTAssertTrue(splitInto.waitForExistence(timeout: Self.timeout), "It does not follow")
+        XCTAssertFalse(app.sheets.firstMatch.exists, "It asked about nothing")
+        menu("Edit", "Undo Use the Logbook's Laps")
+        XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 2), "Undo did not take that back")
 
         // Changed in the Logbook, which does not reach it.
         menu("Window", "Logbook")
@@ -71,5 +78,8 @@ final class LogbookLapsOfferUITests: CircuitTimingTestCase {
         menu("Edit", "Undo Use the Logbook's Laps")
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 2), "Undo did not give back the video's own")
         XCTAssertTrue(splitInto.waitForNonExistence(timeout: Self.timeout), "Undo left the session's sectors")
+        menu("Edit", "Redo Use the Logbook's Laps")
+        expect(splitInto, toContain: "3 gates")
+        XCTAssertTrue(offer.waitForNonExistence(timeout: Self.timeout), "Redo did not have it follow again")
     }
 }

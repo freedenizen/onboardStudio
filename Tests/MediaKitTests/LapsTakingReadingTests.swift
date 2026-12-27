@@ -6,159 +6,21 @@ import Testing
 @testable import MediaKit
 @testable import ProjectModel
 
-/// A file with laps of its own takes its session's, read both ways (#934): that the question names all that changes
-/// and nothing that does not, and what the video has once it is done.
-@Suite("Reading a file both ways for its session's laps (#934)", .serialized)
+/// A file with laps of its own takes its session's (#934): what the video has once it is done, and what the question
+/// says of it. That it says all there is to say is `LapsQuestionReadingTests`.
+@Suite("A file that takes its session's laps (#934)", .serialized)
 struct LapsTakingReadingTests {
-    enum Flag: CaseIterable { case none, firstLap, cornersPerLap, cornersOnlyDropped, all }
-
     let saved = Schema21ProjectTests()
     var files: FileTimingTests { saved.files }
 
-    func inPlace<Value: Sendable>(_ body: () async throws -> Value) async throws -> Value {
-        try await ProjectCompiler.$scopedLogbookDirectory.withValue(files.logbook.directory) {
-            try await ProjectCompiler.$scopedTrackLibrary.withValue(files.tracks) { try await body() }
-        }
-    }
-
-    func take(
+    private func take(
         _ input: InputID, in project: Project, at location: ProjectLocation, remembered: ClosedRange<Int>? = nil
     ) async throws -> (before: ProjectCompiler.LoadedProject, taking: LapsTaking) {
-        let id = try #require(project.input(input)?.dataSettings?.logbookEntryID)
-        let entry = try #require(files.logbook.entry(id: id))
-        let setup = try #require(
-            SessionLapSetup(of: entry, definition: LogbookReferences.definition(for: entry, in: files.tracks)))
-        return try await inPlace {
-            let before = try await ProjectCompiler.load(
-                project, location: location, globalAttributeMappings: AttributeMappingTable())
-            let request = LapsTaking.Request(input, setup: setup, timing: entry.lapTiming, remembered: remembered)
-            let taking = try await LapsTaking.read(
-                request, in: project, location: location, reusing: before,
-                globalAttributeMappings: AttributeMappingTable())
-            return (before, try #require(taking))
-        }
-    }
-
-    static func set(_ flag: Flag, on input: InputID, in project: inout Project) {
-        guard let index = project.inputs.firstIndex(where: { $0.id == input }) else { return }
-        project.inputs[index].changeDataSettings {
-            if flag == .firstLap || flag == .all { $0.legacyFirstLap = true }
-            if flag == .cornersPerLap || flag == .all { $0.legacyCornersPerLap = true }
-            if flag == .cornersOnlyDropped || flag == .all { $0.legacyCornersOnlyDropped = true }
-        }
-    }
-
-    // MARK: - All that changes
-
-    /// Every difference between two readings, by the word for the line of the question that is to name it. One that
-    /// none of the lines is about has a word of its own, which no question has.
-    static func differences(
-        _ was: ProjectCompiler.LoadedProject, _ now: ProjectCompiler.LoadedProject, _ id: InputID
-    ) throws -> Set<String> {
-        let (old, new) = (try #require(was.sessions[id]), try #require(now.sessions[id]))
-        var found: Set<String> = []
-        func note(_ word: String, _ differs: Bool) { if differs { found.insert(word) } }
-        note("laps", old.laps.map(LapMoments.init) != new.laps.map(LapMoments.init))
-        note("laps", old.laps.map(\.number) != new.laps.map(\.number))
-        note("pause", (new.timeRange?.upperBound ?? 0) > (old.timeRange?.upperBound ?? 0) + 0.001)
-        // Of the laps that both have: a lap that is another one is named with the laps.
-        let (ends, newEnds) = (LapsQuestion.sectorEnds(of: old), LapsQuestion.sectorEnds(of: new))
-        note("sectors", ends.contains { lap, times in newEnds[lap].map { $0 != times } ?? false })
-        note("sectors", old.sectors?.count != new.sectors?.count)
-        func labels(_ session: TelemetrySession) -> [String] { LapsQuestion.corners(of: session).map(\.label) }
-        note("turns", labels(old) != labels(new))
-        note("turns", old.turnNames.map(\.label) != new.turnNames.map(\.label) || old.cornerLabels != new.cornerLabels)
-        for (other, session) in was.sessions where other != id {
-            note("another file", session.laps != now.sessions[other]?.laps)
-        }
-        for (other, best) in was.personalBests { note("best", best.moments != now.personalBests[other]?.moments) }
-        note("best", Set(was.personalBests.keys) != Set(now.personalBests.keys))
-
-        let (mine, taken) = (try #require(was.project.input(id)?.dataSettings), now.project.input(id)?.dataSettings)
-        let its = try #require(taken)
-        let areSameEdges =
-            switch (mine.trackEdges, its.trackEdges) {
-            case (nil, nil): true
-            case (let one?, let other?): one.isSamePlaces(as: other)
-            default: false
-            }
-        note("edges", !areSameEdges)
-        note("circuit", LapsQuestion.circuit(mine, old) != LapsQuestion.circuit(its, new))
-        // The settings that are none of the laps', the sectors' or the circuit's.
-        var rest = its
-        rest.takeLaps(mine)
-        note("a setting", rest != mine)
-        let (coached, coaching) = (was.project.coaching, now.project.coaching)
-        note("named", coached?.lap != coaching?.lap)
-        if case .logbook = coached?.reference, coached?.dataInputID == id {
-            let windows = [was, now].map { $0.coaching[id]?.reference.window }
-            note("reference", windows[0]?.start != windows[1]?.start || windows[0]?.end != windows[1]?.end)
-        } else {
-            note("named", coached?.reference != coaching?.reference)
-        }
-        note("named", was.project.lapComparison != now.project.lapComparison)
-        note("export", was.project.export != now.project.export)
-        note("an object", was.project.displayObjects != now.project.displayObjects)
-        return found
-    }
-
-    /// What the question has a line about.
-    static func named(_ question: LapsQuestion) -> Set<String> {
-        let lines: [(String, Bool)] = [
-            ("laps", question.laps != nil), ("pause", question.readsOn), ("sectors", question.sectors != nil),
-            ("turns", question.turns != nil), ("edges", question.edges != nil), ("circuit", question.circuit != nil),
-            ("named", !question.named.isEmpty), ("export", question.exported != nil),
-            ("reference", question.reference != nil), ("best", question.personalBest != nil),
-        ]
-        return Set(lines.filter(\.1).map(\.0))
-    }
-
-    /// Both of the files of the project saved at schema 21, with each of the flags: one's session is timed as its file
-    /// counts, or by the circuit's line and its gates with named turns.
-    @Test(arguments: Flag.allCases, [false, true])
-    func theQuestionNamesAllThatChanges(flag: Flag, byTheCircuit: Bool) async throws {
-        defer { files.forget() }
-        let entries = try saved.fillLogbook()
-        if byTheCircuit { try retime(entries) }
-        for index in 0...1 {
-            var project = try Schema21ProjectTests.location.load()
-            let id = project.dataInputs[index].id
-            Self.set(flag, on: id, in: &project)
-            let (before, taking) = try await take(id, in: project, at: Schema21ProjectTests.location)
-            let unsaid = try Self.differences(before, taking.loaded, id).subtracting(Self.named(taking.question))
-            #expect(unsaid.isEmpty, "file \(index), \(flag)")
-        }
-    }
-
-    @Test(arguments: Flag.allCases)
-    func soItDoesForTheProjectSavedAtSchema18(flag: Flag) async throws {
-        defer { files.forget() }
-        try FileManager.default.createDirectory(at: files.directory, withIntermediateDirectories: true)
-        var project = try Schema18ProjectTests.location.load()
-        let input = try #require(project.dataInputs.first)
-        let url = TrackDayImportTests.fixtures.appending(path: "racechrono-v3.csv")
-        let session = try FormatDetector.importSession(at: url)
-        var entry = try LogbookEntry.make(
-            session: session, file: url, importerID: "racechrono-csv", circuitID: nil, car: "Red")
-        entry.id = try #require(input.dataSettings?.logbookEntryID)
-        entry.lapTiming = .file(sectors: SectorSpec(mode: .equalDistance, count: 2))
-        try files.logbook.save(entry)
-        Self.set(flag, on: input.id, in: &project)
-        let (before, taking) = try await take(input.id, in: project, at: Schema18ProjectTests.location)
-        let unsaid = try Self.differences(before, taking.loaded, input.id).subtracting(Self.named(taking.question))
-        #expect(unsaid.isEmpty)
+        try await LapsReadBothWays(files: files).take(input, in: project, at: location, remembered: remembered)
     }
 
     private func retime(_ entries: [LogbookEntry]) throws {
-        let line = try FileTimingTests.line(at: 90)
-        let sectors = SectorSpec(mode: .manual, lines: [try FileTimingTests.line(at: 160)])
-        try files.save(line: line, turns: try FileTimingTests.turns(), sectors: sectors)
-        for var entry in entries {
-            let outcome = LogbookReferences.retime(
-                &entry, by: .circuit(line, sectors: sectors), through: LogbookMappings(), tracks: files.tracks)
-            try #require(outcome == .read)
-            try files.logbook.save(entry)
-        }
+        try LapsQuestionReadingTests.retime(entries, in: files)
     }
 
     // MARK: - Once taken
@@ -275,17 +137,55 @@ struct LapsTakingReadingTests {
         #expect(taking.question.isEmpty, "\(taking.question)")
         #expect(taking.project.input(id)?.dataSettings?.followsLogbookLaps == true)
     }
-}
 
-extension DataInputSettings {
-    /// With all that `takeLaps` and the offer change as `other` has it.
-    fileprivate mutating func takeLaps(_ other: DataInputSettings) {
-        followsLogbookLaps = other.followsLogbookLaps
-        (lapLine, runFinishLine, sectors) = (other.lapLine, other.runFinishLine, other.sectors)
-        (circuitID, configuration) = (other.circuitID, other.configuration)
-        (cornerLabels, turnNames, turnsSetByHand) = (other.cornerLabels, other.turnNames, other.turnsSetByHand)
-        trackEdges = other.trackEdges
-        (legacyFirstLap, legacyFirstRecordingOnly) = (other.legacyFirstLap, other.legacyFirstRecordingOnly)
-        (legacyCornersPerLap, legacyCornersOnlyDropped) = (other.legacyCornersPerLap, other.legacyCornersOnlyDropped)
+    /// A video made today and saved as schema 19 did, which is what `LogbookLapsOfferUITests` opens: the same.
+    @Test func aVideoOfTodaySavedAsAnEarlierVersionReadsAlike() async throws {
+        defer { files.forget() }
+        try files.save(line: nil)
+        let entry = try await files.add(FileTimingTests.counted)
+        let setup = try #require(
+            SessionLapSetup(of: entry, definition: LogbookReferences.definition(for: entry, in: files.tracks)))
+        var settings = DataInputSettings()
+        (settings.importerID, settings.logbookEntryID) = (entry.file.importerID, entry.id)
+        let input = Input(label: "d", source: MediaReference(path: entry.file.path), kind: .data(settings))
+        var project = Project(inputs: [input])
+        project.useLogbookLaps(input.id, setup: setup)
+        project.schemaVersion = 19
+        let earlier = try Project.decode(try project.encoded())
+        #expect(earlier.input(input.id)?.dataSettings?.followsLogbookLaps != true)
+        let location = ProjectLocation(files.directory.appending(path: "x.onboardproj"))
+        let (_, taking) = try await take(input.id, in: earlier, at: location)
+        #expect(taking.question.isEmpty, "\(taking.question)")
+    }
+
+    /// Undo and Redo put a whole project back. Neither starts to follow or to stop by itself, neither writes the
+    /// session, and each reads as it did.
+    @Test func undoAndRedoOfItAreWholeProjects() async throws {
+        defer { files.forget() }
+        let entries = try saved.fillLogbook()
+        try retime(entries)
+        let own = try Schema21ProjectTests.location.load()
+        let id = own.dataInputs[0].id
+        let (before, taking) = try await take(id, in: own, at: Schema21ProjectTests.location)
+        var agreed = RunAgreements()
+        agreed.look(at: own)
+        for (project, read) in [(taking.project, taking.loaded), (own, before), (taking.project, taking.loaded)] {
+            // What the export sheet remembers is by the numbers before.
+            let turned = agreed.look(at: project)
+            #expect(turned)
+            var opened = try Project.decode(try project.encoded())
+            #expect(opened == project)
+            let changes = opened.followLaps { session in
+                files.logbook.entry(id: session).flatMap {
+                    SessionLapSetup(of: $0, definition: LogbookReferences.definition(for: $0, in: files.tracks))
+                }
+            }
+            #expect(changes.isEmpty && opened == project)
+            let wrote = ProjectLogbook.keepRuns(of: project, read: read, agreed: &agreed, in: files.logbook)
+            #expect(!wrote)
+            let again = try await saved.load(project)
+            #expect(again.sessions[id]?.laps == read.sessions[id]?.laps)
+            #expect(again.sessions[id]?.sectors == read.sessions[id]?.sectors)
+        }
     }
 }

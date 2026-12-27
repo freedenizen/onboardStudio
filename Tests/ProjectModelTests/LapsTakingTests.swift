@@ -182,6 +182,133 @@ struct LapsQuestionWordingTests {
                 == ["The personal best it draws is 1:30.00. It had none."])
     }
 
+    /// One change, and the line that says it.
+    struct Case: Sendable, CustomTestStringConvertible {
+        let words: String
+        let change: @Sendable (inout LapsQuestion) -> Void
+        var testDescription: String { words }
+
+        init(_ words: String, _ change: @escaping @Sendable (inout LapsQuestion) -> Void) {
+            (self.words, self.change) = (words, change)
+        }
+
+        /// Laps or runs as many as `was` and as `now`, each with a best of 1:30.
+        static func laps(
+            _ words: String, _ was: Int, _ now: Int, runs: (was: Bool, now: Bool) = (false, false),
+            by timing: SessionTiming.Source?, same: LapsQuestion.Same? = nil
+        ) -> Case {
+            Case(words) {
+                func some(_ count: Int, _ areRuns: Bool) -> LapsQuestion.Laps {
+                    .init(TimedLaps(count: count, best: count == 0 ? nil : 90), areRuns: areRuns)
+                }
+                ($0.timing, $0.same) = (timing, same)
+                $0.laps = .init(was: some(was, runs.was), now: some(now, runs.now))
+            }
+        }
+
+        static func named(_ words: String, _ laps: LapsQuestion.NamedLap...) -> Case {
+            Case(words) { $0.named = laps }
+        }
+    }
+
+    static let ofTheLaps: [Case] = [
+        .laps("It has 3 laps in place of 2, counted by the file.", 2, 3, by: .file),
+        .laps("It has 3 laps in place of 2, timed by the circuit's line.", 2, 3, by: .circuit),
+        .laps("It has 3 laps in place of 2, timed by the session's own line.", 2, 3, by: .own),
+        .laps(
+            "It has 1 run in place of 3 laps, timed between the session's start and finish.", 3, 1, runs: (false, true),
+            by: nil),
+        .laps("It has 3 laps in place of 3 runs, counted by the file.", 3, 3, runs: (true, false), by: .file),
+        .laps(
+            "It has 3 runs in place of 2, timed between the session's start and finish.", 2, 3, runs: (true, true),
+            by: nil),
+        .laps("It still has no whole laps, counted by the file.", 0, 0, by: .file),
+        .laps(
+            "It has 3 laps as before, counted by the file. What is driven before, between or after them is counted "
+                + "otherwise.", 3, 3, by: .file, same: .besidesWholeOnes),
+        Case("The start and finish set in this video go.") { $0.runLines = .gone },
+        Case("The session's start and finish take the place of those set in this video.") { $0.runLines = .replaced },
+    ]
+
+    static let ofTheLapsItNames: [Case] = [
+        .named("Lap 2 is lap 3.", .init(use: .coached, was: 2, now: 3), .init(use: .compared, was: 2, now: 3)),
+        .named(
+            "Lap 1 is lap 2 and lap 2 is lap 3.", .init(use: .coached, was: 2, now: 3),
+            .init(use: .reference, was: 1, now: 2)),
+        .named(
+            "Lap 2 is not there any more, so Coaching goes by the lap at the playhead.",
+            .init(use: .coached, was: 2, now: nil)),
+        .named(
+            "Lap 2 is not there any more, so Coaching reads against the best lap.",
+            .init(use: .reference, was: 2, now: nil)),
+        .named(
+            "Lap 2 is not there any more, so there is no Compare Laps any more.",
+            .init(use: .compared, was: 2, now: nil, hasBest: false)),
+        Case("The export is of lap 3 in place of lap 2.") { $0.exported = .init(was: 2...2, now: 3...3) },
+        Case("The export was of laps 2 to 3, not there any more, and is of the whole video.") {
+            $0.exported = .init(was: 2...3, now: nil)
+        },
+    ]
+
+    static let ofTheCircuit: [Case] = [
+        Case("Its circuit is Spa in place of Sonoma.") { $0.circuit = .init(was: "Sonoma", now: "Spa") },
+        Case("Its circuit is Spa.") { $0.circuit = .init(was: nil, now: "Spa") },
+        Case("The Logbook has it at no circuit the app knows, in place of Spa.") {
+            $0.circuit = .init(was: "Spa", now: nil)
+        },
+        Case("The track's edges are the circuit's.") { $0.edges = .taken },
+        Case("The circuit's track edges take the place of those this video has.") { $0.edges = .replaced },
+        Case("Its turns have the circuit's names.") {
+            $0.turns = .init(count: .init(was: 9, now: 9), namesTaken: 9)
+        },
+        Case("The circuit's names take the place of 2 this video has.") {
+            $0.turns = .init(count: .init(was: 9, now: 9), namesGone: 2, namesTaken: 9)
+        },
+        Case("The map numbers no corners in place of 9.") {
+            $0.turns = .init(count: .init(was: 9, now: 0), namesTaken: 9)
+        },
+        Case("The map numbers a corner at another place.") {
+            $0.turns = .init(count: .init(was: 9, now: 9), elsewhere: 1)
+        },
+        Case("The map numbers 2 corners at another place.") {
+            $0.turns = .init(count: .init(was: 9, now: 9), elsewhere: 2)
+        },
+        Case("The map gives its corners other numbers.") { $0.turns = .init(count: .init(was: 9, now: 9)) },
+        Case("Each lap is divided into 3 parts on the straights in place of no gate.") {
+            $0.sectors = .init(was: SectorSpec(mode: .manual), now: SectorSpec(mode: .cornerAware, count: 3))
+        },
+    ]
+
+    static let ofOtherSessions: [Case] = [
+        Case("Coaching reads it against its own best lap, as the Logbook gives none of S.") {
+            ($0.referenceSession, $0.reference) = ("S", .init(was: .init(number: 2, seconds: 90), now: nil))
+        },
+        Case("Coaching reads it against lap 2 (1:30.00) of S.") {
+            ($0.referenceSession, $0.reference) = ("S", .init(was: nil, now: .init(number: 2, seconds: 90)))
+        },
+        Case("Coaching reads it against lap 2 (1:30.00) of S as the Logbook times that.") {
+            let lap = LapsQuestion.OtherLap(number: 2, seconds: 90)
+            ($0.referenceSession, $0.reference) = ("S", .init(was: lap, now: lap))
+        },
+        Case("It has no personal best to draw any more.") {
+            $0.personalBest = .init(was: .init(seconds: 90), now: nil)
+        },
+        Case("The personal best it draws is 1:29.00 in place of 1:30.00.") {
+            $0.personalBest = .init(was: .init(seconds: 90), now: .init(seconds: 89))
+        },
+        Case("The personal best it draws is the lap of 1:30.00 as the Logbook times it.") {
+            $0.personalBest = .init(was: .init(seconds: 90), now: .init(seconds: 90))
+        },
+    ]
+
+    @Test(arguments: [ofTheLaps, ofTheLapsItNames, ofTheCircuit, ofOtherSessions].joined())
+    func eachChangeHasItsLine(_ one: Case) {
+        var question = LapsQuestion()
+        one.change(&question)
+        #expect(!question.isEmpty)
+        #expect(lines(one.change) == [one.words])
+    }
+
     @Test func aQuestionWithNothingInItIsNotAsked() {
         #expect(LapsQuestion().isEmpty)
         var question = LapsQuestion()
