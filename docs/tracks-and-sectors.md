@@ -132,7 +132,9 @@ writes the edges and nothing else ([below](#definitions-that-ship-with-the-app-5
 **A project has its own copy** (#918): `DataInputSettings.trackEdges`, taken when a file is bound to its circuit
 (`takeEdges(of:)`), as the turns are, so a video renders the same without this Mac's track library. When the
 library's differ (`edgesDiffer(from:)`: other places, or other stretches that are uncertain; a new date or
-source alone is no difference) the inspector offers them (`CircuitEdgesOffer`), and nothing takes them unasked.
+source alone is no difference) the inspector offers them (`CircuitEdgesOffer`), and nothing takes them unasked. A file
+that has its laps from its session in the Logbook (`followsLogbookLaps`, #934) is the exception: it takes them with
+the laps, and is offered nothing.
 An import takes the file's edges when it has some and leaves the project's otherwise (`takeImported`), and
 choosing the circuit a file is already at changes none (`setCircuit`); a move to another circuit or
 configuration takes that one's.

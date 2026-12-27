@@ -62,9 +62,12 @@ extension EditorModel {
         circuitID.flatMap { trackLibrary.definition(id: CircuitKey.make($0, configuration: configuration)) }
     }
 
-    /// What **Use the Circuit's Edges** offers `id`; `nil` when the project's are the circuit's.
+    /// What **Use the Circuit's Edges** offers `id`; `nil` when the project's are the circuit's, and for a file that
+    /// has its session's: it takes those by itself, and would give up any other at the next change (#934).
     func circuitEdgesOffer(for id: InputID) -> CircuitEdgesOffer? {
-        guard case .data(let settings) = project.input(id)?.kind, let match = circuit(for: id) else { return nil }
+        guard case .data(let settings) = project.input(id)?.kind, lapsSession(of: id) == nil,
+            let match = circuit(for: id)
+        else { return nil }
         let key = CircuitKey.make(match.circuit.id, configuration: settings.configuration)
         return CircuitEdgesOffer(
             circuit: CircuitKey.title(match.circuit.name, configuration: settings.configuration), settings: settings,

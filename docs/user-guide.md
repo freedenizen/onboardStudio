@@ -2270,12 +2270,21 @@ The map's other settings work on the road:
   to see how much of it was used.
 - **Sector boundary ticks** go from edge to edge, and **Corner numbers** stand clear of the road.
 
-When the circuit's edges change in the Logbook — measured again, put right by hand or removed — a video keeps
-the ones it has, so a video you have made does not change by itself. The **Road** section, and the data file's
-**Track** section, say so and offer **Use the Circuit's Edges**, or **Remove This Video's Edges** where the
-Logbook has none. Either is one step, and **Edit ▸ Undo** takes it back. **Import Track Definition…** changes
-a video's edges when the file you choose has some, and otherwise leaves them. A video saved by an earlier
-version has no edges and draws what it always drew, until you take the circuit's the same way.
+When the circuit's edges change in the Logbook — measured again, put right by hand or removed — what a video does
+depends on where it has its laps from. The data file's **Laps** section says which: **Laps timed by** and **Edit in
+Logbook…** are there for a file that has its session's.
+
+- **A video that has its laps from the Logbook takes the new edges by itself**, at once or when you next open it, and the
+  status line says so: *This video followed the Logbook, where the track's edges changed.* It is not a step of Undo in
+  the video. To have the old edges back, choose **Edit ▸ Undo** in the Logbook, and the video follows that too.
+- **Any other video keeps the edges it has**: one saved by an earlier version, or one whose session nothing times yet.
+  The **Road** section, and the data file's **Track** section, say that they differ and offer **Use the Circuit's
+  Edges**, or **Remove This Video's Edges** where the Logbook has none. Either is one step, and **Edit ▸ Undo** takes it
+  back. **Import Track Definition…** changes such a video's edges when the file you choose has some, and otherwise
+  leaves them.
+
+A video saved before there were track edges has none and draws what it always drew, until you take the circuit's the
+same way.
 
 #### A track map saved with an Apple Maps picture
 
@@ -3458,11 +3467,11 @@ happens to find is no longer a turn, so every session at the circuit has the sam
 in Coaching, Trends and goals, and on a new video's track map. Until you add or move one, corners
 are found on each session's laps as before. A turn left blank is not one of the circuit's turns.
 
-A video you saved before keeps the turns it had, so it draws what it always drew. When the
-circuit's turns have changed since — set or renamed in the Logbook — its **Track Map** inspector
+A video that has its laps from the Logbook has the circuit's turns, and takes them again when they are set or renamed
+there; the status line says so. A video saved by an earlier version, or one whose session nothing times yet, keeps the
+turns it has, so it draws what it always drew. When the circuit's turns have changed since, its **Track Map** inspector
 (and the data file's **Corners**) says so and offers **Use the Circuit's Turns**, which gives the
 video the circuit's list in one step; **Edit ▸ Undo Use the Circuit's Turns** puts its own back.
-A video made afterwards starts with the circuit's turns.
 
 ### The track's edges
 

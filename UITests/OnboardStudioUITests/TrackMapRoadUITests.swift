@@ -2,8 +2,8 @@ import XCTest
 
 // ci-shard: 5
 /// J89: draw the Track Map as a road at its real width (#918). The switch says why it cannot be used where the
-/// circuit's edges are not measured; a project keeps its own copy of the edges and is offered the circuit's when
-/// they change in the Logbook.
+/// circuit's edges are not measured. A video that has its laps from the Logbook takes the edges changed there (#934);
+/// one that an earlier version saved keeps its own, and is offered them.
 final class TrackMapRoadUITests: OnboardStudioUITestCase {
     @MainActor private var road: XCUIElement { app.switches["trackMap.road"] }
     @MainActor private var note: XCUIElement { app.staticTexts["trackMap.roadNote"] }
@@ -22,7 +22,7 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
     }
 
     @MainActor
-    func testTheRoadIsSwitchedOnAndFollowsTheCircuitsEdgesOnlyWhenAsked() throws {
+    func testTheRoadIsSwitchedOnAndFollowsTheCircuitsEdges() throws {
         makeAProjectAtThunderhill()
         toolbarMenu("toolbar.addObject", "Track Map")
         XCTAssertTrue(road.waitForExistence(timeout: Self.timeout), "No Road section in the map's inspector")
@@ -39,10 +39,42 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
         menu("Edit", "Redo Change Road")
         expectRoad(on: true)
 
-        // An edge put right in the Logbook leaves the project as it was, and is offered to it.
+        // An edge put right in the Logbook is the video's too, with nothing to press.
         let project = projectWindows.firstMatch.title
         moveAnEdgeInTheLogbook()
         menu("Window", project)
+        expectStatus(containing: "This video followed the Logbook, where the track's edges changed.")
+        XCTAssertFalse(offer.exists, "The edges the video has taken are offered")
+        expect(note, toContain: "The tarmac between the circuit's measured edges")
+        expectRoad(on: true)
+        // It is no step of the video's Undo, whose last is the road's still.
+        menu("Edit", "Undo Change Road")
+        expectRoad(on: false)
+    }
+
+    /// A video that follows no session keeps the edges it was saved with until its driver asks for the circuit's.
+    @MainActor
+    func testAnEarlierVideoIsOfferedTheCircuitsEdges() throws {
+        makeAProjectAtThunderhill()
+        toolbarMenu("toolbar.addObject", "Track Map")
+        XCTAssertTrue(road.waitForExistence(timeout: Self.timeout), "No Road section in the map's inspector")
+        XCTAssertTrue(road.isEnabled, "The project did not take the circuit's edges: \(text(of: note))")
+        reveal(road)
+        road.click()
+        expectRoad(on: true)
+        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        // The title has the file's extension on a Mac that shows them.
+        let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
+        XCTAssertTrue(earlier.waitForExistence(timeout: Self.timeout * 2), "Not reopened")
+        let map = earlier.staticTexts["object.Track Map"].firstMatch
+        XCTAssertTrue(map.waitForExistence(timeout: Self.timeout), "The map is not in the reopened video")
+        map.click()
+        expectRoad(on: true)
+        XCTAssertFalse(offer.exists, "The edges the video has are offered")
+
+        let title = earlier.title
+        moveAnEdgeInTheLogbook()
+        menu("Window", title)
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout), "The changed edges are not offered")
         expect(offer, toContain: "have changed in the Logbook since this video copied them")
         let use = app.buttons["trackMap.useCircuitEdges"]

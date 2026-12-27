@@ -294,9 +294,11 @@ extension EditorModel {
     }
 
     /// The circuit's definition, when its turns are not the ones `id` has (#794): what **Use the
-    /// Circuit's Turns** offers. Never applied on its own — opening a project changes nothing.
+    /// Circuit's Turns** offers. Never applied on its own — opening a project changes nothing. `nil` too for a
+    /// file that has its session's, which takes them by itself (#934).
     func circuitTurns(for id: InputID) -> TrackDefinition? {
-        guard case .data(let settings) = project.input(id)?.kind, let key = trackKey(for: id),
+        guard case .data(let settings) = project.input(id)?.kind, lapsSession(of: id) == nil,
+            let key = trackKey(for: id),
             let definition = trackLibrary.definition(id: key), settings.turnsDiffer(from: definition)
         else { return nil }
         return definition
