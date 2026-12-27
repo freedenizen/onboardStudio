@@ -186,7 +186,8 @@ import ProjectModel
 
     /// A company's satellite picture of `box`, to measure a circuit's edges on (#942): the first of the `sources`, in
     /// order, that has one, with the key it wants. It is in memory alone and goes when whoever asked lets go of it.
-    /// Throws `NoMeasuringPicture`, which says what each of them answered.
+    /// Throws `NoMeasuringPicture`, which says what each of them answered, or `CancellationError` to a caller that
+    /// was cancelled, however far the asking had come.
     public func measuringPicture(
         of box: GeoBox, for circuit: String, from sources: [AerialPhotoSource], pause: Duration = .seconds(2),
         now: Date = Date()
@@ -212,6 +213,9 @@ import ProjectModel
             case .unanswered, .tooMany, .keyNotRead: break
             }
         }
+        // The asking looks for a cancel before each request, so not once the last ones are on their way (#1000). What
+        // they said of the keys is true whoever waits for it, and is noted above; the picture is for nobody.
+        try Task.checkCancellation()
         guard let photo = said.photo else { throw NoMeasuringPicture(answers: said.answers) }
         return photo
     }
