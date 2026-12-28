@@ -115,6 +115,11 @@ its source; the new-user review holds every release to it, so ask them before th
   slider has an empty title (`""`, or no label) and the modifier. The hint of a field in a form is
   its `prompt:`; as the title it is drawn beside the field as a second label (#457, #1026). Hold a
   new one to `expect(_:isNamedOnce:)`. Measured on macOS 26.7.
+- **An empty label is no name.** `Picker("", …)` is read as its value alone, with or without
+  `.labelsHidden()`, unless a form row puts words beside it (#1030). A text field's hint is no
+  name either, and goes once something is typed. An `NSTextField` in an alert needs
+  `setAccessibilityLabel`. `AccessibilityUITests` does not report text fields, so hold a new one
+  to `expect(_:isNamedOnce:)`.
 - `underPageBackgroundColor` is mid-grey in the light appearance; secondary text on it fails
   contrast. The timeline ruler did (#153).
 - A drawn `NSView` (the preview) is invisible to VoiceOver until it returns
