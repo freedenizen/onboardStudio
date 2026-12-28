@@ -2731,7 +2731,9 @@ driving, for this video only, and you can set one in the inspector, with the con
 Logbook unless you ask for it. To keep what you set for the circuit, choose **Save Start/Finish, Sectors and Corner Names
 for This Track**; or place a line in the Logbook, with **Edit in Logbook…** or from the circuit's card. Either way the
 session has its laps then, and the video has them from it. At a place the app does not know there is nothing to save it
-for, so place the line in the Logbook.
+for, so place the line in the Logbook. Two of those controls are not there for such a session: **Use the Built-In Line and
+Sectors**, or **Remove…**, is on the circuit's card alone, and so is **Import Track Definition…**, except that at a place the
+app does not know the inspector has it, for this video only.
 
 **Runs are the other way round.** Their start and finish are placed in the video
 ([Runs](#runs-autocross-hill-climbs-and-stages)) and kept on the session; another video of the session gets them.
@@ -2829,8 +2831,10 @@ or **Undo** in the line at the foot of its list, which says what was saved and w
 Logbook was closed. The video's status line says how far the sessions have come, and you can close the video meanwhile.
 
 **Import Track Definition…** reads a file another driver gave you, for this video and for the circuit. If it times or
-splits sessions again, or is for another circuit than the video's, the app asks first, and **For This Video Only** leaves the
-circuit as it is. The video's part is a step of its own Undo, and the circuit's one of the Logbook's. For a place the app does
+splits sessions again, the app asks first: **Import** gives it to the circuit and to this video, **For This Video Only**
+leaves the circuit as it is, and **Cancel** changes nothing. Where no session is timed or split again, both have it at
+once. A file for another circuit than the video's is always asked about: **Import** and **For This Video Only** both move
+this video's file to that circuit, and the question says so. The video's part is a step of its own Undo, and the circuit's one of the Logbook's. For a place the app does
 not know it is for this video only. **Export Track Definition…** writes such a file
 ([A circuit's track definition](#a-circuits-track-definition)). **Use the Built-In Line and Sectors**, or **Remove Start/Finish and Sectors**
 where the app came with none, does what it does on the circuit's card: the turns, the edges and your plan stay, and this
