@@ -48,23 +48,6 @@ final class TemplateUITests: OnboardStudioUITestCase {
 /// The editor's Sync panel, for a video's own line-up. The journey of lining a clip up is the
 /// Logbook's (J4, `LineUpUITests`, #929).
 final class SyncUITests: OnboardStudioUITestCase {
-    /// #1030: the panel's two pop-ups have no word beside them that names them, and were read by their values alone:
-    /// "coaching-laps, pop up button", then "test-3s, pop up button".
-    @MainActor
-    func testThePopUpsSayWhatTheyChoose() throws {
-        launch()
-        addFixtureVideo()
-        testing("Add Second Fixture Video")
-        XCTAssertTrue(sidebarInput("test-rot180").waitForExistence(timeout: Self.timeout), "No second clip")
-        addFixtureData()
-        app.buttons["toolbar.sync"].click()
-        for (identifier, name) in [("sync.dataInput", "Data File"), ("sync.videoInput", "Clip")] {
-            let popUp = app.popUpButtons[identifier]
-            XCTAssertTrue(popUp.waitForExistence(timeout: Self.timeout), "No pop-up for the \(name)")
-            XCTAssertEqual(popUp.label.isEmpty ? popUp.title : popUp.label, name, "The pop-up is not named once")
-        }
-    }
-
     /// #131: nudging the video earlier than the project's start used to fail the whole compile
     /// with an AVFoundation `-11800`, because nothing can be inserted at a negative time. The part
     /// before the start is dropped instead, and the panel says how much.

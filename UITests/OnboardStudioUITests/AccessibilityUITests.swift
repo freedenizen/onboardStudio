@@ -30,6 +30,16 @@ final class AccessibilityUITests: OnboardStudioUITestCase {
         // And a menu in a view: with `.accessibilityLabel` on it, macOS 27 named it by its symbol
         // (#769).
         expectMenu("preview.tools", isNamed: "Picture Tools")
+        // The Synchronize panel's two pop-ups, side by side, were read by their values alone (#1030).
+        // The second is there once there are two videos to choose from.
+        testing("Add Second Fixture Video")
+        XCTAssertTrue(sidebarInput("test-rot180").waitForExistence(timeout: Self.timeout), "No second video")
+        app.buttons["toolbar.sync"].click()
+        for (identifier, name) in [("sync.dataInput", "Data File"), ("sync.videoInput", "Clip")] {
+            let popUp = app.popUpButtons[identifier]
+            XCTAssertTrue(popUp.waitForExistence(timeout: Self.timeout), "No pop-up for the \(name)")
+            XCTAssertEqual(popUp.label.isEmpty ? popUp.title : popUp.label, name, "The pop-up is not named once")
+        }
     }
 
     /// The Logbook with a session chosen passes the same audit (#791). The session detail's
