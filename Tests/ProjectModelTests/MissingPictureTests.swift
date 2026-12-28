@@ -31,4 +31,24 @@ struct MissingPictureTests {
                 == "No picture of Lap 2: its clip could not be found where it was.")
         #expect(Set(MissingPicture.allCases.map { $0.line(lap: "L") }).count == MissingPicture.allCases.count)
     }
+
+    @Test func aClipThatNothingPlacesSaysSo() {
+        #expect(
+            MissingPicture.notLinedUp.line(lap: "Lap 4") == "No picture of Lap 4: its clip is not lined up with it yet."
+        )
+        #expect(
+            MissingPicture.notLinedUp.wordsInSheet
+                == "The clip is not lined up with the session yet. Choose Line Up… beside it under Clips, in the "
+                + "session's detail.")
+    }
+
+    /// In **Start/Finish and Sectors…** (#934). Two pairs mean the same to the driver there and read the same.
+    @Test func everyReasonHasItsOwnWordsInTheSheet() {
+        let alike: Set<MissingPicture> = [.couldNotLineUp, .lengthUnknown]
+        let words = MissingPicture.allCases.filter { !alike.contains($0) }.map(\.wordsInSheet)
+        #expect(Set(words).count == words.count)
+        #expect(MissingPicture.couldNotLineUp.wordsInSheet == MissingPicture.notLinedUp.wordsInSheet)
+        #expect(MissingPicture.lengthUnknown.wordsInSheet == MissingPicture.unreadable.wordsInSheet)
+        #expect(words.allSatisfy { $0.hasSuffix(".") })
+    }
 }

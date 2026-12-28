@@ -402,6 +402,7 @@ struct UITestCommands: Commands {
                 Button("Add Copies of the Day's Clips") { UITestSupport.copyTheDaysClips() }
                 // A clip on the logbook's session that nothing lines up with it yet (#929).
                 Button("Add Fixture Clip to First Session") { UITestSupport.addClipToFirstSession() }
+                Button("Add Fixture Clip Over the Best Lap") { UITestSupport.addClipOverTheBestLap() }
                 Button("Show the Air in Fahrenheit") {
                     UITestSupport.setArgument(Preferences.temperatureUnit.key, to: "F")
                 }

@@ -18,6 +18,15 @@ final class ClipLineUps {
         /// Being lined up; the fraction done when it is known.
         case working(progress: Double?)
         case failed(Failure)
+
+        /// As what says why there is no picture has it.
+        var standing: MissingPicture.LineUp {
+            switch self {
+            case .working: .working
+            case .failed(.noMatch): .noMatch
+            case .failed(.fileMissing): .fileMissing
+            }
+        }
     }
 
     enum Failure: Equatable {

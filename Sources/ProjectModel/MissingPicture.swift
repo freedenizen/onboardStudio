@@ -16,6 +16,14 @@ public enum MissingPicture: Sendable, Equatable, CaseIterable {
     case notCovered
     /// Its clip has a place, and neither the Logbook nor its file says how long it is (#929).
     case lengthUnknown
+    /// Nothing puts its clip on its session's clock, and nothing is trying to (#934).
+    case notLinedUp
+    /// Its clip's file is there and has no picture that can be read (#934).
+    case unreadable
+    /// Its clip does not run at the moment looked at (#934).
+    case notThen
+    /// The car does not come to the line looked at (#934).
+    case notCrossed
 
     /// How the session's clips stand with being lined up, as the app's line-up queue knows it.
     public enum LineUp: Sendable, Equatable {
@@ -46,6 +54,28 @@ public enum MissingPicture: Sendable, Equatable, CaseIterable {
         case .lengthUnknown: "its clip's file does not say how long it is"
         case .noVideo: "its session has no clip"
         case .notCovered: "none of its session's clips covers it"
+        case .notLinedUp: "its clip is not lined up with it yet"
+        case .unreadable: "its clip's picture cannot be read"
+        case .notThen: "its clip does not show that place"
+        case .notCrossed: "the car does not come to that line"
+        }
+    }
+
+    /// Why **Start/Finish and Sectors…** has no picture of the place looked at, and what there is to do about it
+    /// (#934). Line Up… is behind the sheet, which would lose what is placed in it if it opened that itself.
+    public var wordsInSheet: String {
+        switch self {
+        case .liningUp: "The clip is being lined up with the session from its sound and movement."
+        case .couldNotLineUp, .notLinedUp:
+            "The clip is not lined up with the session yet. Choose Line Up… beside it under Clips, in the session's "
+                + "detail."
+        case .notFound:
+            "The clip is not where the Logbook has it. Put it back or connect its disk, then open this sheet again."
+        case .lengthUnknown, .unreadable: "The clip's picture cannot be read."
+        case .noVideo: "The session has no clip."
+        case .notCovered: "The clip does not have the best lap."
+        case .notThen: "The clip does not show this place."
+        case .notCrossed: "The car does not come to this line."
         }
     }
 }

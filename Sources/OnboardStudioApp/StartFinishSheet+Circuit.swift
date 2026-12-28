@@ -114,6 +114,6 @@ extension LogbookWindow {
             },
             circuitChange: { model.circuitChange(of: request.entry, to: $0, configuration: $1, reach: $2) },
             reach: { await model.reach(of: $0, from: request.id, basis: $1) },
-            looking: { model.circuitRetimer.looking })
+            clips: { model.clips(of: request.entry) }, looking: { model.circuitRetimer.looking })
     }
 }

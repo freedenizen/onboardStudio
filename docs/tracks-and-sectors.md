@@ -573,6 +573,23 @@ for, and only once it is moved do they leave that step for this one.
   the circuit has. The bar says which part was not redone; with neither, nothing is, and it says that. The limit:
   a part is known by what it is, so one changed since and then set to the very same again counts as unchanged.
 
+**The clip's picture** beside the line (`LinePicture`, `ClipStills`, MediaKit) is of the place touched last
+(`SheetMarks.place(since:showing:)`): the dot, or a mark that was placed, moved, put back or chosen.
+
+- **Which moment** (`LineMoment`): when the car crosses the mark on the lap the slider goes along, worked out between two
+  samples, as 10 Hz is 4 metres at 150 km/h. A pass counts as a crossing does. The best lap begins and ends at the line,
+  and with no laps the slider goes along the whole drive; so of the passes about as near to the mark's middle, the one
+  closest to the moment shown last is taken, or the picture would jump between them.
+- **Which clip** (`ClipsOnDrive`): the one running then, by `ClipRecord.start(inSession:)`, as Coaching and Analysis have
+  it. One whose file is gone is named only where no other runs.
+- **Always the exact frame.** The nearest keyframe is read four times as fast, and is up to half a second away: 20 metres
+  at 150 km/h, which is what the driver is trying to see. One frame is read at a time and the newest place asked for is
+  next, so a drag queues nothing. Until then the last picture stays, with the words of the moment it shows.
+- **It is a still, not a player**, which would take the arrow keys and Space from the map.
+- **It starts no line-up**, as opening the sheet changes nothing: `LogbookModel.placedClips` would, and what it finds is
+  kept and followed by videos. Nor does it mount a disk for a clip. `ClipStills` alone holds the clips' files and lets
+  them go when the sheet closes, after the frame being read has ended.
+
 **Another configuration** (#983) means another line only for a session its circuit's line times:
 `LogbookReferences.file(_:underConfiguration:)` files it and times it by that configuration's own line. With
 none there, or one the car does not come round to, the session keeps its laps and the line they were timed by.

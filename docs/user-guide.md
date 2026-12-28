@@ -501,10 +501,10 @@ says what the clip goes back to, such as the camera's clock.
   several chapters is one clip and moves whole.
 - **A session with no clip** says so, and **Show the Day** goes to where one is given to it.
 
-**Coaching**'s **Watch**, the **Data** view's picture and **Find Traffic in Clips** use the same line-up,
-and so does a video made from the session: move the clip here and the video moves with it
-([A video follows the Logbook](#a-video-follows-the-logbook)). A video made before this version keeps the
-line-up it was saved with until you ask it to follow.
+**Coaching**'s **Watch**, the **Data** view's picture, **Find Traffic in Clips** and the picture in
+**Start/Finish and Sectors…** use the same line-up, and so does a video made from the session: move the
+clip here and the video moves with it ([A video follows the Logbook](#a-video-follows-the-logbook)). A
+video made before this version keeps the line-up it was saved with until you ask it to follow.
 
 ### Conditions and notes
 
@@ -1369,6 +1369,18 @@ ways to place one:
 Drag the line to move it, or either end to turn it. With the map focused the arrow keys move it a
 metre, or ten with Shift. **+** and **−** on the map, or a pinch, show it closer. The arrow on the line
 is the way the car goes.
+
+**With a clip of the session** the sheet also shows, under the map, what the camera saw at the place
+you touched last: the dot as you move the slider, the line as you place or move it, or the gate you
+click or go to with **Space**. It is the moment of the lap the slider goes along, and it follows the line a
+metre at a time. The words beside it say which place it is, and how the clip was lined up: *At gate 2. Lined up by
+the camera's clock (GoPro GPS clock).* The picture is as exact as that: at 150 km/h a tenth of a second
+is 4 metres. So look at a braking point under **Line Up…** first if you mean to place a line by it
+([Line a clip up with its data](#line-a-clip-up-with-its-data)). Where two cameras ran at once, **Picture
+from** chooses between them. When there is no picture the sheet says why: the clip was not running
+there, or does not have the best lap; the car does not come to the line; the clip is being lined up with
+the session, or is not lined up yet; or its file is not where the Logbook has it, or cannot be read. A session
+without a clip has the map alone.
 
 **Sectors** says what divides a lap at this circuit, or at the session's configuration of it:
 
