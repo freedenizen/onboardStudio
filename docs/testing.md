@@ -156,6 +156,20 @@ take 1,009 before macOS 27. Do not drag the corner for that: it may be off the s
 slider's value is a number, the string operator throws on it in the app's automation support, and the query hangs until
 "Timed out while evaluating UI query". Ask it of `staticTexts`, or read one element by its identifier.
 
+**Waiting for something** (#1034). XCTest's own waits, `waitForExistence(timeout:)` and `XCTWaiter`, pause for about a
+second before their first look, and a shard made about 750 of them for things that were already there. The suite has waits
+that look first, in `OnboardStudioUITestCase+Waits.swift`:
+
+| The next line | Wait with |
+|---|---|
+| waits again, or calls a helper that does (`menu`, `testing`, `expect`) | `element.isThere(within: Self.timeout)` |
+| clicks that same element | `element.isReady(within: Self.timeout)`, which also gives it time to be enabled and in reach |
+| reads something once (`.exists`, `.value`, a count), types, reveals, or clicks something else | `element.waitForExistence(timeout: Self.timeout)` |
+
+`expect(_:toRead:)`, `expect(_:toContain:)` and `expectStatus(containing:)` look first as well; give them `settled: true`
+in the cases of the last row. Use the patient wait, too, where the thing waited for may be left from before: a detail
+that the last row chosen also had, or a value that is meant not to change. There a first look passes on the old one.
+
 **A test that passes only on its retry** (#847). On CI each shard runs a failed test once more
 (`-retry-tests-on-failure -test-iterations 2`), so a flake leaves the shard green. It is not
 silent: the shard adds a line to the open `flaky-tests` issue naming the run, the shard and the
