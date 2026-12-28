@@ -1,6 +1,6 @@
 import XCTest
 
-// ci-shard: 4
+// ci-shard: 5
 /// J84: a second logger's file added to a project is asked about, and kept with the session rather
 /// than counted as one of its own (#841).
 final class WhoseFileUITests: OnboardStudioUITestCase {
