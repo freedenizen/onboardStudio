@@ -25,6 +25,17 @@ on:
         value: ${{ jobs.tests.outputs.completed }}
 permissions:
   contents: read
+# The limit of the "Run XCUITests" step, and the share of it a shard may use before the job says
+# so. Where 70 comes from, measured over ten runs in December 2026 (#1032): a level shard carries
+# about 42 minutes of tests; the slowest runner took 1.14 times the usual, which is 48; starting
+# and ending take half a minute; the most a passing shard lost to retries was 3.3 minutes. That is
+# 52 on the worst day, just under 75% of 70, so a shard past the share has grown and is not merely
+# unlucky. The other 18 minutes are for the suite to grow: it grew about 10 minutes a shard in the
+# two weeks before. A longer limit costs a passing run nothing, and a runner whose WindowServer
+# hangs is stopped by the watchdog, not by this.
+env:
+  LIMIT_MINUTES: 70
+  WARN_PERCENT: 75
 defaults:
   run:
     shell: bash
@@ -32,7 +43,9 @@ jobs:
   tests:
     name: tests
     runs-on: xcode-27
-    timeout-minutes: 52
+    # The step's limit below and five minutes: the rest of the job takes one. This line cannot read
+    # `env`, so it is changed by hand with LIMIT_MINUTES.
+    timeout-minutes: 75
     permissions:
       contents: read
       issues: write
@@ -62,17 +75,16 @@ jobs:
         run: Scripts/resolve-packages.sh --from-build build/DerivedData
       - name: Run XCUITests
         id: tests
-        # Inside the job's 52: a shard that runs long fails here rather than being cancelled, so
-        # its result bundle is kept and the log says how far it got (#435). A level shard carries
-        # about 32 minutes of tests, and its step runs about 34 on an ordinary runner; 48 leaves
-        # room for a slow runner and several retried tests (#880, #881). A runner that hangs does
-        # not wait for this: the watchdog below stops it within minutes (#588).
-        timeout-minutes: 48
+        # Inside the job's limit: a shard that runs long fails here rather than being cancelled, so
+        # its result bundle is kept and the log says how far it got (#435). A runner that hangs
+        # does not wait for this: the watchdog below stops it within minutes (#588).
+        timeout-minutes: ${{ fromJSON(env.LIMIT_MINUTES) }}
         env:
           SHARD: ${{ inputs.shard }}
           ATTEMPT: ${{ inputs.attempt }}
         run: |
           set -o pipefail
+          date +%s > "$RUNNER_TEMP/tests-started"
           CLASSES=$(Scripts/check-ui-test-shards.sh --shard "$SHARD")
           [ -n "$CLASSES" ] || { echo "::error::No classes on shard $SHARD"; exit 1; }
           export ONBOARD_TEST_EXPORT_DIR="$RUNNER_TEMP/exports"
@@ -89,7 +101,7 @@ jobs:
           # The watchdog stops the run when the runner's WindowServer stops answering: no test
           # can launch the app after that, so the shard stops in minutes instead of timing out,
           # and ui-shard.yml runs it again on a fresh runner (#588, #729).
-          hung="$RUNNER_TEMP/windowserver-hung"
+          hung="$RUNNER_TEMP/windowserver-hung" # also read by the step after this one
           Scripts/windowserver-watchdog.sh "$hung" &
           watchdog=$!
           status=0
@@ -121,6 +133,26 @@ jobs:
           fi
           echo "completed=true" >> "$GITHUB_OUTPUT"
           exit "$status"
+      # A shard that runs out fails the required check with every test passing, and four limits in a
+      # row were found to be too short that way (#627, #880, #1009, #1032). This says so while the
+      # shard still passes. It runs after a shard that failed or ran out as well, but not after a
+      # hung runner, whose time is not the shard's load.
+      - name: Compare the shard's time with its limit
+        if: ${{ !cancelled() }}
+        env:
+          SHARD: ${{ inputs.shard }}
+        run: |
+          started="$RUNNER_TEMP/tests-started"
+          if [ ! -e "$started" ] || [ -e "$RUNNER_TEMP/windowserver-hung" ]; then exit 0; fi
+          seconds=$(($(date +%s) - $(cat "$started")))
+          percent=$((seconds * 100 / (LIMIT_MINUTES * 60)))
+          used="Shard $SHARD's tests took $((seconds / 60)) min $((seconds % 60)) s, $percent% of the $LIMIT_MINUTES-minute limit."
+          echo "$used" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$percent" -ge "$WARN_PERCENT" ]; then
+            advice="Past $WARN_PERCENT% the shard has outgrown a slow runner and a retry: level the shards or raise LIMIT_MINUTES in ui-shard-run.yml before a shard runs out (#1032)."
+            echo "::warning title=UI shard near its limit::$used $advice"
+            echo "**Near the limit.** $advice" >> "$GITHUB_STEP_SUMMARY"
+          fi
       # Which tests failed and then passed on their retry. Needs no token, so it runs on a pull
       # request from a fork as well, and both steps below read it: the record on the
       # `flaky-tests` issue, and the result bundle, which is kept for a flake as for a failure

@@ -1,6 +1,6 @@
 import XCTest
 
-// ci-shard: 2
+// ci-shard: 5
 /// J67, step 4: the Coaching window reads the session's onboard video for a car close ahead on
 /// request (#573). Its own class so it runs on the lightest shard.
 final class CoachingVideoTrafficUITests: OnboardStudioUITestCase {

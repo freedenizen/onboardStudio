@@ -5,8 +5,8 @@ import XCTest
 /// from a fresh Untitled document.
 /// Base class for the XCUITest journeys.
 ///
-/// CI shards these across three runners **by test class** (`.github/workflows/ci.yml`), balanced
-/// by measured time, so a new class needs adding to one of the shards or it will never run there.
+/// CI shards these across five runners **by test class** (`.github/workflows/ci.yml`), balanced
+/// by measured time, so a new class names its shard in a `// ci-shard: N` line or it will never run there.
 /// `Scripts/ui-tests.sh` runs the lot locally and is unaffected.
 class OnboardStudioUITestCase: XCTestCase {
     private var launched: XCUIApplication?
