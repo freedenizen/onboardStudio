@@ -114,6 +114,8 @@ extension LapsFollowingWording {
         } else if !moved.isEmpty {
             sentences.append(moved.joined(separator: " and ").capitalizedFirst + ".")
         }
+        // Once for those with the same end, as when both laps compared are gone.
+        var gone: [(instead: String, laps: [Int])] = []
         for lap in question.named where lap.now == nil {
             let instead =
                 switch lap.use {
@@ -121,8 +123,16 @@ extension LapsFollowingWording {
                 case .reference: "Coaching reads against the best \(new)"
                 case .compared: lap.hasBest ? "Compare Laps takes the best \(new)" : "there is no Compare Laps any more"
                 }
-            let sentence = "\(old.capitalizedFirst) \(lap.was) is not there any more, so \(instead)."
-            if !sentences.contains(sentence) { sentences.append(sentence) }
+            if let index = gone.firstIndex(where: { $0.instead == instead }) {
+                if !gone[index].laps.contains(lap.was) { gone[index].laps.append(lap.was) }
+            } else {
+                gone.append((instead, [lap.was]))
+            }
+        }
+        for (instead, laps) in gone {
+            let which = laps.sorted().map(String.init).joined(separator: " and ")
+            let them = laps.count == 1 ? "\(old) \(which) is" : "\(old)s \(which) are"
+            sentences.append("\(them.capitalizedFirst) not there any more, so \(instead).")
         }
         return sentences.isEmpty ? nil : sentences.joined(separator: " ")
     }
