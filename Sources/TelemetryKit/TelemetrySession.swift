@@ -72,7 +72,12 @@ public struct TelemetrySession: Sendable {
     public var mappedByUser: Set<ChannelRole> = []
     /// The attribute mapping it was read with (#931), as short text that is empty for none, so whoever
     /// keeps a figure of it can say which mapping the figure is from.
+    ///
+    /// With how its samples were resampled and smoothed (#935), of which every figure is made too.
     public var mappingKey = ""
+    /// `mappingKey` with the calculated fields it was read with (#935): of those no figure is made, but whoever
+    /// holds the session has other channels with others. Empty for a file read as it is.
+    public var readingKey = ""
     /// Coaching's gap is the delta where the reference lap ends, and it reads mapped G without
     /// checking it against the GPS, as builds before #818 did. Set from the data input of a
     /// project saved by one of them, so its debrief and Corner Callouts keep their words.
@@ -128,6 +133,11 @@ public struct TelemetrySession: Sendable {
     /// How far the positions can be trusted (#555), measured from the file's own positions before
     /// any resampling; `nil` without positions.
     public var gpsQuality: GPSQuality?
+    /// Set when its other channels were resampled or smoothed and its positions left as recorded (#935).
+    var recorded: RecordedBasis?
+    /// Whether its positions were resampled or smoothed, and so its laps timed on those rather than on the
+    /// file's own (#935): only in a video with such settings of its own.
+    public internal(set) var positionsWorkedOn = false
     /// The roles whose channels the builder worked out from the positions rather than read from
     /// the file (#753). Replacing such a channel takes its role out.
     public private(set) var derivedFromPositions: Set<ChannelRole> = []

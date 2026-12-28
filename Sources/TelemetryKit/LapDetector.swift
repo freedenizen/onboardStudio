@@ -175,7 +175,8 @@ public enum LapDetector {
     public static func detect(
         in session: TelemetrySession, line: FinishLine, ignoreFirst: Int = 0, recordings: [ClosedRange<Double>] = []
     ) -> [Lap] {
-        guard let lat = session[.latitude], let lon = session[.longitude], let range = session.timeRange else {
+        guard let lat = session[.latitude], let lon = session[.longitude], let range = session.recordedRange
+        else {
             return []
         }
         let found = crossings(latitude: lat, longitude: lon, line: line)
