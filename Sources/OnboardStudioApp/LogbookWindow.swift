@@ -176,10 +176,7 @@ import UniformTypeIdentifiers
     /// The clips whose first file still exists, each with its files that do, chapters after their first.
     func clipFiles(of entry: LogbookEntry) -> [LogbookOpenRequest.Clip] {
         clips(of: entry).compactMap { clip in
-            guard let first = clip.resolveFile() else { return nil }
-            let chapters = clip.chapterPaths.map { URL(fileURLWithPath: $0) }
-            return LogbookOpenRequest.Clip(
-                record: clip, files: [first] + chapters.filter { FileManager.default.fileExists(atPath: $0.path) })
+            RecordingAsset.files(of: clip).map { LogbookOpenRequest.Clip(record: clip, files: $0) }
         }
     }
 

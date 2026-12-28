@@ -91,10 +91,7 @@ extension LapAnalysisModel {
                 }, source: source)
         }
         if let known, known.source.clip == record.id { return footage(known.item) }
-        guard let first = record.resolveFile() else { return nil }
-        let chapters = record.chapterPaths.map { URL(fileURLWithPath: $0) }
-            .filter { FileManager.default.fileExists(atPath: $0.path) }
-        guard let asset = try? await RecordingAsset.joined([first] + chapters) else { return nil }
+        guard let asset = try? await RecordingAsset.open(record) else { return nil }
         return footage(AVPlayerItem(asset: asset))
     }
 }

@@ -78,11 +78,7 @@ extension LogbookCoachingSource {
                 let found = CornerFootage.recordingRange(of: piece.sessionTimes, recordings: recordings)
             else { continue }
             if items[found.recording] == nil {
-                let record = records[found.recording]
-                guard let first = record.resolveFile() else { continue }
-                let chapters = record.chapterPaths.map { URL(fileURLWithPath: $0) }
-                    .filter { FileManager.default.fileExists(atPath: $0.path) }
-                guard let asset = try? await RecordingAsset.joined([first] + chapters) else { continue }
+                guard let asset = try? await RecordingAsset.open(records[found.recording]) else { continue }
                 items[found.recording] = AVPlayerItem(asset: asset)
             }
             guard let item = items[found.recording] else { continue }

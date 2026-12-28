@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import ProjectModel
 import Testing
 
 @testable import MediaKit
@@ -34,5 +35,29 @@ struct RecordingAssetTests {
         let joined = try await RecordingAsset.joined([Self.upsideDown, Self.upsideDown])
         let joinedTrack = try #require(try await joined.loadTracks(withMediaType: .video).first)
         #expect(try await joinedTrack.load(.preferredTransform) == original)
+    }
+
+    // MARK: - A clip of the Logbook (#934)
+
+    static func clip(_ path: String, chapters: [String] = []) -> ClipRecord {
+        ClipRecord(path: path, byteCount: 1, fingerprint: "x", chapterPaths: chapters)
+    }
+
+    /// A chapter that is not there is left out, and the clip plays without it.
+    @Test func aClipIsItsFilesThatAreThere() async throws {
+        let clip = Self.clip(Self.video.path, chapters: ["/nowhere/GX020001.MP4", Self.video.path])
+        #expect(RecordingAsset.files(of: clip) == [Self.video, Self.video])
+        #expect(try await abs(RecordingAsset.open(clip).load(.duration).seconds - 6) < 0.2)
+    }
+
+    /// Gone and not to be read are two things, though neither has a picture.
+    @Test func aClipThatCannotBeOpenedSaysWhichItIs() async throws {
+        await #expect(throws: RecordingAsset.OpeningProblem.fileMissing) {
+            try await RecordingAsset.open(Self.clip("/nowhere/GX010001.MP4", chapters: [Self.video.path]))
+        }
+        let notes = Self.fixtures.appendingPathComponent("README.md").path
+        await #expect(throws: RecordingAsset.OpeningProblem.unreadable) {
+            try await RecordingAsset.open(Self.clip(notes, chapters: [Self.video.path]))
+        }
     }
 }
