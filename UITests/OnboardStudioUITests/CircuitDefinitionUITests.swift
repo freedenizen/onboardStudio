@@ -119,7 +119,7 @@ final class CircuitDefinitionUITests: CircuitTimingTestCase {
         set.firstMatch.click()
         XCTAssertTrue(summary.waitForNonExistence(timeout: Self.timeout), "The report is still there")
         XCTAssertTrue(outcome.isThere(within: Self.timeout * 2), "The sheet did not open")
-        expect(outcome, toContain: "Click the track to place a start/finish line.")
+        expect(outcome, toContain: "Click the track to place a start/finish line.", settled: true)
         app.buttons["startFinish.cancel"].click()
         XCTAssertTrue(outcome.waitForNonExistence(timeout: Self.timeout), "Cancel left the sheet up")
     }

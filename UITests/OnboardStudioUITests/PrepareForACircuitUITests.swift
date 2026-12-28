@@ -42,7 +42,7 @@ final class PrepareForACircuitUITests: OnboardStudioUITestCase {
         menu("Edit", "Undo Edit Plan")
         expect(experiment, toRead: "")
         menu("Edit", "Redo Edit Plan")
-        expect(experiment, toRead: "Brake at the 2 board into turn 2")
+        expect(experiment, toRead: "Brake at the 2 board into turn 2", settled: true)
 
         // The next day there begins at the circuit, and shows the plan until its first session.
         app.buttons["circuit.card.newDay"].click()

@@ -132,7 +132,7 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         choosePopUpItem("Lap 2 — 0:44.60", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
         expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 2")
-        expect(step, toRead: "The Lap")
+        expect(step, toRead: "The Lap", settled: true)
         next.click()
         XCTAssertTrue(app.staticTexts["coaching.walkthrough.corner"].isThere(within: Self.timeout))
         expect(step, toContain: "1 of")

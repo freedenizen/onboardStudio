@@ -81,7 +81,7 @@ final class StartFinishPictureUITests: OnboardStudioUITestCase {
         middle.click()
         expectKeyboardFocus(in: app.descendants(matching: .any)["startFinish.map"].firstMatch, "The map")
         app.typeKey(.space, modifierFlags: [])
-        expect(picture, toContain: "at gate 1")
+        expect(picture, toContain: "at gate 1", settled: true)
         middle.click()
         expect(picture, toContain: "at the start/finish line", settled: true)
         cancel()

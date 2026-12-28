@@ -289,7 +289,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
     func testTheListOpensWithItsFirstRowInView() throws {
         launch()
         testing("More Fixtures", "Add Fixture Data (RaceChrono Archive)")
-        XCTAssertTrue(sidebarInput("session").isThere(within: Self.timeout), "Archive not listed")
+        XCTAssertTrue(sidebarInput("session").isReady(within: Self.timeout), "Archive not listed")
         selectFollowingData("session")
         app.typeKey("a", modifierFlags: [.command, .option])
         expectAttributeWindow()

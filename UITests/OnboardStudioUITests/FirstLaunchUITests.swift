@@ -24,9 +24,9 @@ final class FirstLaunchUITests: OnboardStudioUITestCase {
         launch(tourSeen: false)
         let step = app.staticTexts["tour.step"]
         XCTAssertTrue(step.isThere(within: Self.timeout), "The first-run tour did not appear")
-        expect(step, toRead: "1 of 3")
+        expect(step, toRead: "1 of 3", settled: true)
         app.buttons["tour.next"].click()
-        expect(step, toRead: "2 of 3")
+        expect(step, toRead: "2 of 3", settled: true)
         app.buttons["tour.next"].click()
         expect(step, toRead: "3 of 3", settled: true)
         XCTAssertEqual(app.buttons["tour.next"].label, "Done")
@@ -37,7 +37,7 @@ final class FirstLaunchUITests: OnboardStudioUITestCase {
         // Help ▸ Take the Tour brings it back; Skip dismisses it at once.
         menu("Help", "Take the Tour")
         XCTAssertTrue(step.isThere(within: Self.timeout))
-        expect(step, toRead: "1 of 3")
+        expect(step, toRead: "1 of 3", settled: true)
         app.buttons["tour.skip"].click()
         XCTAssertTrue(step.waitForNonExistence(timeout: Self.timeout))
     }
@@ -329,13 +329,13 @@ final class TimelineUITests: OnboardStudioUITestCase {
         app.buttons["transport.snap"].click()
         app.buttons["transport.snap"].click()
         // Transport: one frame forward is 1/30 s; Go to start returns to zero.
-        expect(transportTime, toRead: "0:00.00")
+        expect(transportTime, toRead: "0:00.00", settled: true)
         app.buttons["transport.stepForward"].click()
-        expect(transportTime, toRead: "0:00.03")
+        expect(transportTime, toRead: "0:00.03", settled: true)
         app.buttons["transport.stepForward"].click()
-        expect(transportTime, toRead: "0:00.07")
+        expect(transportTime, toRead: "0:00.07", settled: true)
         app.buttons["transport.stepBack"].click()
-        expect(transportTime, toRead: "0:00.03")
+        expect(transportTime, toRead: "0:00.03", settled: true)
         app.buttons["transport.start"].click()
         expect(transportTime, toRead: "0:00.00")
     }
@@ -348,7 +348,7 @@ final class TimelineUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         let label = app.staticTexts["test-3s"]
         XCTAssertTrue(label.isThere(within: Self.timeout))
-        expect(transportTime, toRead: "0:00.00")
+        expect(transportTime, toRead: "0:00.00", settled: true)
         // Well to the right of the clip's name, still on the clip.
         label.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 250, dy: 0)).click()
         let moved = NSPredicate(format: "value != '0:00.00' AND value BEGINSWITH '0:0'")

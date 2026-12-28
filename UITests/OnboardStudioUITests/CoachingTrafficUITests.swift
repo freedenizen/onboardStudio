@@ -93,13 +93,13 @@ final class CoachingTrafficUITests: OnboardStudioUITestCase {
         // The lap's sentence is followed by the corners to check.
         let suggested = app.staticTexts["coaching.walkthrough.suggested"]
         XCTAssertTrue(suggested.isThere(within: Self.timeout * 2), "No corners suggested as traffic")
-        expect(suggested, toContain: "Possibly traffic in Turn 1 and Turn 2")
+        expect(suggested, toContain: "Possibly traffic in Turn 1 and Turn 2", settled: true)
 
         // The first corner's step says what the telemetry saw; it was the driving, not a car.
         app.buttons["coaching.walkthrough.next"].click()
         let note = app.staticTexts["coaching.trafficSuggestion"]
         XCTAssertTrue(note.isThere(within: Self.timeout), "No suggestion on the corner")
-        expect(note, toContain: "where most of your other laps were flat out")
+        expect(note, toContain: "where most of your other laps were flat out", settled: true)
         app.buttons["coaching.trafficSuggestion.dismiss"].click()
         expect(suggested, toContain: "Possibly traffic: Turn", settled: true)
 

@@ -129,7 +129,7 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
         XCTAssertTrue(
             app.staticTexts["edges.selection"].waitForExistence(timeout: Self.timeout), "Next selected no place")
         app.typeKey(.upArrow, modifierFlags: [])
-        expect(count, toRead: "2 stretches to check")
+        expect(count, toRead: "2 stretches to check", settled: true)
         app.buttons["edges.done"].click()
         XCTAssertTrue(count.waitForNonExistence(timeout: Self.timeout), "Done left the sheet up")
     }

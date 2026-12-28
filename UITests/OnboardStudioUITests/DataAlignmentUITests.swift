@@ -24,7 +24,7 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
         let byRPM = lineUp.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'By RPM'")).firstMatch
         XCTAssertTrue(byRPM.isReady(within: Self.timeout), "RPM is not offered")
         byRPM.click()
-        expectStatus(containing: "Lined up by RPM: line-up-ecu begins 17.50 s after line-up-logger")
+        expectStatus(containing: "Lined up by RPM: line-up-ecu begins 17.50 s after line-up-logger", settled: true)
         // With the menu open, and given a moment: read at once from a closed menu, the item was
         // still plain Undo on a slow runner (#512).
         let edit = app.menuBars.menuBarItems["Edit"]
@@ -73,7 +73,7 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
 
         // The Session menu, for the data file selected.
         menu("Session", title, "By Throttle")
-        expectStatus(containing: "by Throttle")
+        expectStatus(containing: "by Throttle", settled: true)
 
         // The first file is what the others are lined up with: there, dimmed.
         sidebarInput("line-up-logger").click()

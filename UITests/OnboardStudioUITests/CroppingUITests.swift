@@ -64,7 +64,7 @@ final class CroppingUITests: OnboardStudioUITestCase {
             XCTAssertLessThan(button.frame.maxX, inspector, "\(id) runs under the inspector")
         }
         choosePopUpItem("Square", in: app.popUpButtons["crop.aspect"])
-        expect(left, toRead: "22")
+        expect(left, toRead: "22", settled: true)
         app.buttons["framing.done"].click()
         XCTAssertTrue(app.buttons["framing.done"].waitForNonExistence(timeout: Self.timeout))
 
@@ -87,7 +87,7 @@ final class CroppingUITests: OnboardStudioUITestCase {
     func testTheCameraObjectHasTheCrop() throws {
         openCropping()
         choosePopUpItem("Square", in: app.popUpButtons["crop.aspect"])
-        expect(left, toRead: "22")
+        expect(left, toRead: "22", settled: true)
         app.buttons["framing.done"].click()
         XCTAssertTrue(app.buttons["framing.done"].waitForNonExistence(timeout: Self.timeout))
 

@@ -29,7 +29,7 @@ final class AerialPhotoKeyUITests: OnboardStudioUITestCase {
 
         // The card's button opens Settings with the cursor in the country's own field.
         let enter = app.buttons["aerial.enterKey"].firstMatch
-        expect(enter, toRead: "Enter Key…")
+        expect(enter, toRead: "Enter Key…", settled: true)
         enter.click()
         XCTAssertTrue(field.isThere(within: Self.timeout), "No field for Denmark's key in Settings")
         expectKeyboardFocus(in: field, "The field for Denmark's key")
@@ -37,7 +37,7 @@ final class AerialPhotoKeyUITests: OnboardStudioUITestCase {
         // A key the publisher does not take: said beside the field, and on the card.
         field.typeText("a-refused-key\r")
         expect(standing, toContain: "This key was refused", settled: true)
-        expect(line, toContain: "refused your key")
+        expect(line, toContain: "refused your key", settled: true)
 
         // Another in its place works. What was typed is not to be read anywhere.
         field.click()
@@ -46,7 +46,7 @@ final class AerialPhotoKeyUITests: OnboardStudioUITestCase {
         expect(standing, toContain: "The key works", settled: true)
         XCTAssertFalse((field.value as? String ?? "").contains("another"), "The key can be read in its field")
         // The circuit is asked about again as soon as the key is another.
-        expect(line, toContain: "GeoDanmark")
+        expect(line, toContain: "GeoDanmark", settled: true)
 
         app.buttons["settings.aerialKey.Denmark.remove"].click()
         expect(standing, toContain: "No key is entered", settled: true)

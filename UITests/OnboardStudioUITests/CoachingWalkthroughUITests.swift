@@ -19,7 +19,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         // The lap: chosen under Change…, said in a sentence.
         let change = app.buttons["coaching.walkthrough.change"]
         XCTAssertTrue(change.isThere(within: Self.timeout * 2), "The window did not open on the walkthrough")
-        expect(step, toRead: "The Lap")
+        expect(step, toRead: "The Lap", settled: true)
         change.click()
         let lapPicker = app.popUpButtons["coaching.lap"]
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
@@ -27,7 +27,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         app.typeKey(.escape, modifierFlags: [])
         let headline = app.staticTexts["coaching.walkthrough.headline"]
         XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "No sentence for the lap")
-        expect(headline, toContain: "Lap 2")
+        expect(headline, toContain: "Lap 2", settled: true)
 
         // The slow lap loses time in two corners: one step each, what to try in full.
         next.click()
@@ -117,7 +117,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
         choosePopUpItem("Lap 2 — 0:44.60", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
-        expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 2")
+        expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 2", settled: true)
         next.click()
         // The fixture day has no clip of this session: nothing to watch, and it says so (#516).
         XCTAssertTrue(
@@ -154,7 +154,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         XCTAssertTrue(back.isEnabled, "Back went")
         let over = app.staticTexts["coaching.walkthrough.over"]
         XCTAssertTrue(over.exists, "Nothing says the walk is over")
-        expect(over, toContain: "end of the walk")
+        expect(over, toContain: "end of the walk", settled: true)
         // A click into a note changes nothing: still saved, still over.
         experiment.click()
         XCTAssertTrue(startOver.exists, "A click into a note, with nothing typed, unsaved the plan")

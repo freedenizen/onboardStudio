@@ -193,7 +193,7 @@ final class LogbookUITests: OnboardStudioUITestCase {
 
         // The first has the car typed for it, a step of Undo.
         rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
-        expect(car, toRead: "Typed Car")
+        expect(car, toRead: "Typed Car", settled: true)
         let undo = app.menuBarItems["Edit"].menus.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'Undo'"))
             .firstMatch
         app.menuBarItems["Edit"].click()

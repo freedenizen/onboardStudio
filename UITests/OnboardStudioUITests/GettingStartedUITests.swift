@@ -40,7 +40,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         let window = app.windows["slice.onboardproj"]
         XCTAssertTrue(window.isThere(within: Self.timeout), "Fixture project window")
         XCTAssertTrue(nextStep.isThere(within: Self.timeout * 2), "No next step above the preview")
-        expect(nextStep, toRead: "Next step: Export")
+        expect(nextStep, toRead: "Next step: Export", settled: true)
 
         let before = Date()
         // The fixture's window: the empty project the test launched on has an Export button too.
@@ -82,7 +82,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         testing("Add Fixture Track Day")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         app.buttons["trackday.done"].click()
-        expect(first, toRead: "Done")
+        expect(first, toRead: "Done", settled: true)
         // The fixtures come with no car: Show the Day goes to a day whose header has the field.
         app.buttons["logbook.gettingStarted.action.2"].click()
         XCTAssertTrue(
@@ -96,7 +96,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.staticTexts["Days, circuits and cars"].exists, "Not the Logbook's tour")
         app.buttons["tour.next"].click()
         app.buttons["tour.next"].click()
-        expect(step, toRead: "3 of 3")
+        expect(step, toRead: "3 of 3", settled: true)
         app.buttons["tour.next"].click()
         XCTAssertTrue(step.waitForNonExistence(timeout: Self.timeout))
 
@@ -147,7 +147,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
 
         // Skip, on any card before the last, ends it at once.
         menu("Help", "Take the Tour")
-        expect(step, toRead: "1 of 3")
+        expect(step, toRead: "1 of 3", settled: true)
         app.buttons["tour.skip"].click()
         XCTAssertTrue(step.waitForNonExistence(timeout: Self.timeout), "Skip left the tour")
     }

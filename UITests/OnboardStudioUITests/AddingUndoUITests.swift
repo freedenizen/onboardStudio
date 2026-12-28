@@ -42,7 +42,7 @@ extension TemplateUITests {
         XCTAssertTrue(sidebarInput("racechrono-v3").waitForExistence(timeout: Self.timeout), "Data not listed")
         XCTAssertTrue(sidebarInput("test-4x3-1s").exists, "Video not listed")
         menu("Video", "Show Video Details")
-        expect(app.textFields["details.track"], toRead: "Test Circuit")
+        expect(app.textFields["details.track"], toRead: "Test Circuit", settled: true)
         // Out of the details' fields, whose own typing would otherwise be what Undo is about.
         sidebarInput("test-4x3-1s").click()
         XCTAssertEqual(undoRedoTitles().undo, "Undo Fill the Frame")

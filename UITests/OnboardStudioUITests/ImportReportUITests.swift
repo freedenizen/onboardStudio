@@ -8,7 +8,7 @@ final class ImportReportUITests: OnboardStudioUITestCase {
     func openWindowOnTheNoisyFixture() {
         testing("Add Fixture Data (Noisy CAN)")
         XCTAssertTrue(
-            sidebarInput("racechrono-v3-noisy").isThere(within: Self.timeout), "Data not listed")
+            sidebarInput("racechrono-v3-noisy").isReady(within: Self.timeout), "Data not listed")
         selectFollowingData("racechrono-v3-noisy")
         // One way in from the inspector (#215); the report itself is the menu command's to open.
         menu("Video", "Show Import Report…")

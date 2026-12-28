@@ -25,7 +25,7 @@ final class FramingUITests: OnboardStudioUITestCase {
         openFraming()
         app.typeKey("=", modifierFlags: [])
         app.typeKey("=", modifierFlags: [])
-        expect(zoomBox, toContain: "1.21")
+        expect(zoomBox, toContain: "1.21", settled: true)
         app.buttons["framing.cancel"].click()
         XCTAssertTrue(done.waitForNonExistence(timeout: Self.timeout), "The bar stayed after Cancel")
         expect(zoomBox, toRead: "1", settled: true)

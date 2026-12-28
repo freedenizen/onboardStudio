@@ -53,7 +53,7 @@ final class DetailsUITests: OnboardStudioUITestCase {
         carItem.click()
         expect(text, toRead: "{track} · {date} {car}", settled: true)
         app.typeKey("z", modifierFlags: .command)
-        expect(text, toRead: "{track} · {date}")
+        expect(text, toRead: "{track} · {date}", settled: true)
         // The logbook's keys are offered too, under their own heading (#433).
         insert.click()
         let trackDays = insert.menus.menuItems["Track Days Here"]

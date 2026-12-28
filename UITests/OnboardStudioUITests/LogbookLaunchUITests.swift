@@ -17,7 +17,7 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
         newProject.click()
         let items = newProject.menus.menuItems
         for title in ["Blank Video", "Classic Dash", "Open Video…", "Templates…", "Open the Sample Video"] {
-            XCTAssertTrue(items[title].isThere(within: Self.timeout), "New Video offers \(title)")
+            XCTAssertTrue(items[title].waitForExistence(timeout: Self.timeout), "New Video offers \(title)")
         }
         items["Blank Video"].click()
         XCTAssertTrue(app.windows["Untitled"].isThere(within: Self.timeout), "Blank project")

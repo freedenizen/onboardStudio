@@ -77,7 +77,7 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         XCTAssertEqual(undoRedoTitles().undo, "Undo Paste Speedometer")
         menu("Edit", "Delete")
         XCTAssertTrue(waitFor(rows, count: 1), "The paste was not the object selected, or was locked")
-        expect(app.buttons["object.Speedometer.lock"], toRead: "Unlock Speedometer")
+        expect(app.buttons["object.Speedometer.lock"], toRead: "Unlock Speedometer", settled: true)
 
         // From the picture: Cut takes it, and Paste puts it back.
         sidebarObject("Speedometer").click()

@@ -55,7 +55,7 @@ final class CircuitTimingUITests: CircuitTimingTestCase {
         pressDone()
         expectTheSummaryToLeaveTheLogbook(at: frame)
         let summary = app.staticTexts["logbook.circuitTiming.summary"]
-        expect(summary, toContain: "2 sessions timed again. The best lap changed in 2")
+        expect(summary, toContain: "2 sessions timed again. The best lap changed in 2", settled: true)
         app.buttons["logbook.circuitTiming.dismiss"].click()
         XCTAssertTrue(summary.waitForNonExistence(timeout: Self.timeout), "The bar was not dismissed")
         expectTimings([byCircuit, byCircuit, "The file's laps"], "The sessions are timed by something else")

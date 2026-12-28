@@ -67,14 +67,14 @@ final class GarageUITests: OnboardStudioUITestCase {
         sidebar.staticTexts["logbook.scope.all"].click()
         XCTAssertTrue(title.waitForNonExistence(timeout: Self.timeout), "The car header stayed for All Sessions")
         sidebar.staticTexts["Test Car"].click()
-        expect(notes, toRead: "Soft springs")
+        expect(notes, toRead: "Soft springs", settled: true)
 
         app.buttons["car.header.rename"].click()
         let name = app.textFields["car.rename.name"]
         XCTAssertTrue(name.waitForExistence(timeout: Self.timeout), "No Rename sheet")
         name.typeKey("a", modifierFlags: .command)
         name.typeText("Club Car")
-        expect(app.staticTexts["car.rename.explanation"], toContain: "sessions, and in the garage")
+        expect(app.staticTexts["car.rename.explanation"], toContain: "sessions, and in the garage", settled: true)
         app.buttons["car.rename.confirm"].click()
         expect(title, toRead: "Club Car")
         XCTAssertTrue(sidebar.staticTexts["Club Car"].waitForExistence(timeout: Self.timeout), "No Club Car")

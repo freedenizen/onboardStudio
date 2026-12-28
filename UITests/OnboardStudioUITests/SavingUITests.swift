@@ -175,7 +175,7 @@ final class SavingUITests: OnboardStudioUITestCase {
         testing("Open Fixture Project")
         let window = app.windows["slice.onboardproj"]
         XCTAssertTrue(window.isThere(within: Self.timeout), "Fixture project window")
-        expect(Self.playhead(in: window), toRead: Self.movedTime)
+        expect(Self.playhead(in: window), toRead: Self.movedTime, settled: true)
         quit()
 
         launch(environment: scratch)
@@ -207,7 +207,7 @@ final class SavingUITests: OnboardStudioUITestCase {
         let window = app.windows["slice.onboardproj"]
         XCTAssertTrue(window.isThere(within: Self.timeout), "Fixture project window")
         let playhead = Self.playhead(in: window)
-        expect(playhead, toRead: "0:00.00")
+        expect(playhead, toRead: "0:00.00", settled: true)
         for _ in 0..<3 { window.buttons["transport.stepForward"].click() }
         expect(playhead, toRead: Self.movedTime, settled: true)
         sleep(2)  // remembered half a second after the playhead rests

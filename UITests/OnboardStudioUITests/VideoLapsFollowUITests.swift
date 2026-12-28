@@ -58,7 +58,8 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
         // Its circuit is known, so what is set here can be kept for it.
         expect(
             app.staticTexts["data.nothingTimesIt"],
-            toContain: "To keep it for the circuit, choose Save Start/Finish, Sectors and Corner Names for This Track.")
+            toContain: "To keep it for the circuit, choose Save Start/Finish, Sectors and Corner Names for This Track.",
+            settled: true)
 
         openTheSheet()
         app.sliders["startFinish.position"].adjust(toNormalizedSliderPosition: 0.1)

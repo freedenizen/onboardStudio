@@ -121,7 +121,7 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         expectAttributeWindow()
         expect(explanation, toContain: "This file only")
         setSource(of: "throttle", to: "own_3")
-        expect(throttle, toContain: "own_3")
+        expect(throttle, toContain: "own_3", settled: true)
         app.buttons["attributes.window.followLogbook"].click()
         // Return answers nothing: the session has a setting of its own, which Keep replaces.
         let keep = app.sheets.buttons["Keep This Video's Mapping"].firstMatch
@@ -158,7 +158,7 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         let (second, file) = ("racechrono-v3-noisy", "racechrono-v3-noisy.csv")
         testing("Add Fixture Data (Noisy CAN)")
         answerWhoseFile(file, with: "New Session")
-        XCTAssertTrue(sidebarInput(second).isThere(within: Self.timeout), "The second file was not added")
+        XCTAssertTrue(sidebarInput(second).isReady(within: Self.timeout), "The second file was not added")
         selectFollowingData(second)
         sidebarInput("racerender-basic").click()
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout), "The old file follows with the new one")
@@ -177,7 +177,7 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         // The Logbook has it as a session by now, so nothing is asked.
         testing("Add Fixture Data (Noisy CAN)")
         XCTAssertTrue(sidebarInput(second).isThere(within: Self.timeout), "The file was not added again")
-        expectStatus(containing: "reads the mapping set in this video")
+        expectStatus(containing: "reads the mapping set in this video", settled: true)
         sidebarInput(second).click()
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 2), "Following is not offered")
         XCTAssertFalse(follows.exists, "What is set for the video was dropped")

@@ -73,7 +73,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
 
         openTheSheet()
         expect(field(1), toRead: "1")
-        expect(field(2), toRead: "2")
+        expect(field(2), toRead: "2", settled: true)
         field(2).click()
         field(2).typeKey("a", modifierFlags: .command)
         field(2).typeText("3a")
@@ -86,14 +86,14 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
         }
 
         openTheSheet()
-        expect(field(2), toRead: "3a")
+        expect(field(2), toRead: "3a", settled: true)
         app.buttons["turns.cancel"].click()
         XCTAssertTrue(field(1).waitForNonExistence(timeout: Self.timeout), "Cancel left the sheet up")
 
         menu("Edit", "Undo Name Turns")
         expectTurnsLine("Undo Name Turns did not put the card's line back") { $0 == before }
         openTheSheet()
-        expect(field(2), toRead: "2")
+        expect(field(2), toRead: "2", settled: true)
         app.buttons["turns.cancel"].click()
     }
 
@@ -121,7 +121,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(field(1).waitForExistence(timeout: Self.timeout * 2), "The menu item opened no sheet")
         XCTAssertTrue(app.descendants(matching: .any)["turns.map"].exists, "The sheet draws no map")
         expect(field(1), toRead: "1")
-        expect(field(2), toRead: "2")
+        expect(field(2), toRead: "2", settled: true)
         app.buttons["turns.cancel"].click()
         XCTAssertTrue(field(1).waitForNonExistence(timeout: Self.timeout), "Cancel left the sheet up")
     }

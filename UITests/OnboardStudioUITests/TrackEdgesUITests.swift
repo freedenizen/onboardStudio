@@ -80,7 +80,7 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
         app.buttons["edges.looksRight"].click()
         expect(count, toRead: "1 stretch to check")
         menu("Edit", "Undo Confirm Edge")
-        expect(count, toRead: "2 stretches to check")
+        expect(count, toRead: "2 stretches to check", settled: true)
 
         app.buttons["edges.done"].click()
         XCTAssertTrue(count.waitForNonExistence(timeout: Self.timeout), "Done left the sheet up")
@@ -132,7 +132,7 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
         choosePopUpItem("Lap 3 — 0:44.60", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
-        expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 3")
+        expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 3", settled: true)
         app.buttons["coaching.walkthrough.next"].click()
         XCTAssertTrue(app.staticTexts["coaching.walkthrough.corner"].isThere(within: Self.timeout))
         let road = app.staticTexts["coaching.lines.road"]

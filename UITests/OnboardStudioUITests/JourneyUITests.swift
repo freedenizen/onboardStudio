@@ -28,7 +28,7 @@ final class JourneyUITests: OnboardStudioUITestCase {
         // 3. Gauges: the template from the Video menu (the checklist offers the same).
         menu("Video", "Apply Template", "Classic Dash")
         for label in ["Speed", "RPM", "Map", "G", "Lap", "Best", "Gear", "Camera"] {
-            XCTAssertTrue(sidebarObject(label).isThere(within: Self.timeout), "Template object “\(label)”")
+            XCTAssertTrue(sidebarObject(label).waitForExistence(timeout: Self.timeout), "Template object “\(label)”")
         }
         sidebarObject("Speed").click()
         XCTAssertTrue(app.staticTexts["Speedometer"].waitForExistence(timeout: Self.timeout))
@@ -62,7 +62,7 @@ final class JourneyUITests: OnboardStudioUITestCase {
             app.buttons["transport.start"].click()
         }
         app.buttons["transport.stepForward"].click()
-        expect(transportTime, toRead: "0:00.03")
+        expect(transportTime, toRead: "0:00.03", settled: true)
 
         // 5. Export with the defaults: the sheet, the file, its length.
         let before = Date()

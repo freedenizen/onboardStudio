@@ -34,7 +34,7 @@ final class CropAndFrameUITests: OnboardStudioUITestCase {
     func testACameraOfAnotherShapeFillsTheFrame() throws {
         launch()
         testing("More Fixtures", "Add Fixture Video (4:3)")
-        expectStatus(containing: "to fill the frame")
+        expectStatus(containing: "to fill the frame", settled: true)
         sidebarInput("test-4x3-1s").click()
         let top = app.textFields["crop.top.value"]
         let left = app.textFields["crop.left.value"]

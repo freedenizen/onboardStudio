@@ -13,7 +13,7 @@ final class LineUpUITests: OnboardStudioUITestCase {
         for panel in ["analysis.delta", "analysis.map"] {
             XCTAssertTrue(
                 logbook.descendants(matching: .any).matching(identifier: panel).firstMatch
-                    .isThere(within: Self.timeout * 2), "No \(panel)")
+                    .waitForExistence(timeout: Self.timeout * 2), "No \(panel)")
         }
 
         // Placed at the start, the first lap's picture is there with the traces and the map. It comes

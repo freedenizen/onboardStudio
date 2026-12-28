@@ -22,7 +22,7 @@ final class SatellitePictureUITests: OnboardStudioUITestCase {
         circuit.click()
         let line = element("circuit.card.aerial")
         XCTAssertTrue(line.isThere(within: Self.timeout), "The card says nothing of a photo")
-        expect(line, toContain: "No open aerial photos for this country (United Kingdom)")
+        expect(line, toContain: "No open aerial photos for this country (United Kingdom)", settled: true)
 
         // With no key the sheet says what could be done, and its button opens Settings at the first company's field.
         app.buttons["circuit.card.trackEdges"].click()
@@ -38,7 +38,7 @@ final class SatellitePictureUITests: OnboardStudioUITestCase {
         // An account that has had its share is told from a key that is wrong.
         field.typeText("a-spent-key\r")
         let standing = element("settings.aerialKey.Mapbox.standing")
-        expect(standing, toContain: "no requests left")
+        expect(standing, toContain: "no requests left", settled: true)
         field.click()
         field.typeText("another-key")
         app.buttons["settings.aerialKey.Mapbox.check"].click()
@@ -46,7 +46,7 @@ final class SatellitePictureUITests: OnboardStudioUITestCase {
 
         // The picture comes when it is asked for, the edges are measured on it and the credit is beside it.
         app.typeKey("w", modifierFlags: .command)
-        expect(offer, toContain: "The picture is not kept")
+        expect(offer, toContain: "The picture is not kept", settled: true)
         app.buttons["edges.getPicture"].click()
         let count = app.staticTexts["edges.count"]
         XCTAssertTrue(count.isThere(within: Self.timeout * 3), "The sheet did not get to the edges")
@@ -62,7 +62,7 @@ final class SatellitePictureUITests: OnboardStudioUITestCase {
 
         // The edges are the circuit's. The picture has gone: the card has none, and the sheet would ask again.
         expect(element("circuit.card.edges"), toContain: "3 stretches to check")
-        expect(line, toContain: "It is not kept")
+        expect(line, toContain: "It is not kept", settled: true)
         app.buttons["circuit.card.trackEdges"].click()
         XCTAssertTrue(
             app.buttons["edges.getPicture"].waitForExistence(timeout: Self.timeout * 2), "The picture was kept")

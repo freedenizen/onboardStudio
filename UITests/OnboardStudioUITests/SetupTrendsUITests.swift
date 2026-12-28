@@ -33,7 +33,7 @@ final class SetupTrendsUITests: OnboardStudioUITestCase {
             reveal(tyres)
             tyres.click()
             tyres.typeText("\(set)\n")
-            XCTAssertTrue(app.staticTexts[set].isThere(within: Self.timeout), "\(set) not kept")
+            XCTAssertTrue(app.staticTexts[set].waitForExistence(timeout: Self.timeout), "\(set) not kept")
         }
 
         let trends = app.radioButtons["Trends"].exists ? app.radioButtons["Trends"] : app.buttons["Trends"]

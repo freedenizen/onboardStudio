@@ -63,7 +63,7 @@ final class SyncUITests: OnboardStudioUITestCase {
         XCTAssertTrue(readout.waitForExistence(timeout: Self.timeout), "No video offset readout")
         // One press from zero is enough to go negative, which is all it ever took.
         app.buttons["sync.video-1s"].click()
-        expect(readout, toContain: "unused")
+        expect(readout, toContain: "unused", settled: true)
 
         // The project is still usable: the compile that used to fail now succeeds, so the sidebar
         // and the timeline still respond. The click with the panel open is also what holds #76: the
@@ -71,7 +71,7 @@ final class SyncUITests: OnboardStudioUITestCase {
         sidebarInput("test-3s").click()
         let offset = app.textFields["sync.offset"]
         XCTAssertTrue(offset.isThere(within: Self.timeout), "The window stopped responding")
-        expect(offset, toRead: "-1")
+        expect(offset, toRead: "-1", settled: true)
 
         // And it is reversible: the nudge back puts the offset exactly where it was.
         app.buttons["sync.video+1s"].click()
@@ -229,7 +229,7 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         sidebarObject("Speedometer").click()
 
         let label = app.textFields["object.label"]
-        expect(label, toRead: "Speedometer")
+        expect(label, toRead: "Speedometer", settled: true)
         label.click()
         app.typeKey("a", modifierFlags: .command)
         label.typeText("Speedo")
