@@ -34,6 +34,7 @@ final class SetupSheetUITests: OnboardStudioUITestCase {
         edit.click()
         let name = app.textFields["setup.name"]
         XCTAssertTrue(name.waitForExistence(timeout: Self.timeout), "No setup sheet")
+        expect(app.popUpButtons["setup.toeUnit"], isNamedOnce: "Toe Unit")
         name.click()
         name.typeText("Base")
         for (corner, value) in [("Front Left", "30"), ("Front Right", "30"), ("Rear Left", "28"), ("Rear Right", "28")]

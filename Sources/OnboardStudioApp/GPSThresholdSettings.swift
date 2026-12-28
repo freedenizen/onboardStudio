@@ -49,17 +49,15 @@ struct GPSThresholdSettings: View {
     private func field(_ title: String, _ threshold: Threshold, unit: String?) -> some View {
         HStack(spacing: 4) {
             Text(threshold.words).foregroundStyle(.secondary)
-            TextField(
-                "\(title), \(threshold.words)", value: binding(threshold.path),
-                format: .number.precision(.fractionLength(0...1))
-            )
-            .labelsHidden()
-            .textFieldStyle(.roundedBorder)
-            .multilineTextAlignment(.trailing)
-            .frame(width: 44)
-            .accessibilityLabel("\(title), \(threshold.words)")
-            .accessibilityIdentifier(
-                "settings.gps.\(GPSQuality.Options.editable.first { $0.path == threshold.path }?.name ?? "")")
+            // No title of its own: in a form a hidden one is read out as well as the modifier's (#1028).
+            TextField("", value: binding(threshold.path), format: .number.precision(.fractionLength(0...1)))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 44)
+                .accessibilityLabel("\(title), \(threshold.words)")
+                .accessibilityIdentifier(
+                    "settings.gps.\(GPSQuality.Options.editable.first { $0.path == threshold.path }?.name ?? "")")
             if let unit { Text(unit).foregroundStyle(.secondary) }
         }
     }

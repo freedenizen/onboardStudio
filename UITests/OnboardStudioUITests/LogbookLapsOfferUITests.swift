@@ -29,6 +29,21 @@ final class LogbookLapsOfferUITests: CircuitTimingTestCase {
         pressDone()
     }
 
+    /// A corner's name has one label and its hint is inside the field, not a second label beside it: the row read
+    /// "Corner 1 · right · 1" before an empty field (#1028).
+    @MainActor
+    private func expectTheCornerNamesToHoldTheirHints() {
+        let corners = app.disclosureTriangles.matching(
+            NSPredicate(format: "label ENDSWITH ' found' OR title ENDSWITH ' found'")
+        ).firstMatch
+        XCTAssertTrue(corners.waitForExistence(timeout: Self.timeout), "The earlier video lists no corners")
+        reveal(corners)
+        open(corners)
+        let name = app.textFields["Corner 1 name"]
+        XCTAssertTrue(name.waitForExistence(timeout: Self.timeout), "The first corner has no field for its name")
+        XCTAssertEqual(name.placeholderValue, "1", "The hint is not in the field")
+    }
+
     @MainActor
     func testAnEarlierVideoTakesItsSessionsSectorsWhenAsked() throws {
         makeAVideo(ofOneItsFileTimes: true)
@@ -41,6 +56,7 @@ final class LogbookLapsOfferUITests: CircuitTimingTestCase {
         data.click()
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 2), "The earlier video is offered nothing")
         XCTAssertTrue(suggest.exists, "The earlier video lost its own controls")
+        expectTheCornerNamesToHoldTheirHints()
 
         // Timed and divided alike so far: there is nothing to ask about.
         reveal(offer)

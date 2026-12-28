@@ -112,10 +112,10 @@ struct GraphInspector: View {
                         editor: editor, object: object,
                         selection: Binding(
                             get: { series.channel },
-                            set: { v in update("Series \(index + 1) Channel") { $0.series[index].channel = v } })
+                            set: { v in update("Series \(index + 1) Channel") { $0.series[index].channel = v } }),
+                        title: "Series \(index + 1) channel"
                     )
                     .labelsHidden()
-                    .accessibilityLabel("Series \(index + 1) channel")
                     Button {
                         update("Remove Series") { $0.series.removeAll { $0.id == series.id } }
                     } label: {

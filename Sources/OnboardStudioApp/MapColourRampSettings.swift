@@ -13,10 +13,9 @@ struct MapColourRampSettings: View {
             LabeledContent("Channel colours") {
                 HStack(spacing: 6) {
                     ForEach(ramp.stops.indices, id: \.self) { index in
-                        ColorPicker(name(of: index), selection: stop(index), supportsOpacity: false)
+                        ColorPicker("\(name(of: index)) Colour", selection: stop(index), supportsOpacity: false)
                             .labelsHidden()
                             .help("The colour of a channel's \(name(of: index).lowercased()) values")
-                            .accessibilityLabel("\(name(of: index)) Colour")
                             .accessibilityIdentifier("settings.mapRamp.\(index)")
                     }
                 }

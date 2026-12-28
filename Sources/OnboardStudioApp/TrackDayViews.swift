@@ -88,7 +88,6 @@ struct TrackDayHeader: View {
                             "The day this was driven. Its sessions are counted on this date, "
                                 + "and each keeps the date and time its file gave it"
                         )
-                        .accessibilityLabel("Date")
                         .accessibilityIdentifier("trackday.header.date")
                 }
                 GridRow(alignment: .firstTextBaseline) {
@@ -261,7 +260,7 @@ struct TrackDayHeader: View {
                         Image(systemName: "video").foregroundStyle(.secondary).accessibilityHidden(true)
                         Text(clip.name).lineLimit(1).truncationMode(.middle).help(clip.name)
                         Spacer(minLength: 8)
-                        Picker("Session", selection: sessionBinding(for: clip)) {
+                        Picker("Session of \(clip.name)", selection: sessionBinding(for: clip)) {
                             Text("Not assigned").tag(UUID?.none)
                             // Newest first, each with its number on the day, as the table's Session
                             // column has it (#773).
@@ -274,7 +273,6 @@ struct TrackDayHeader: View {
                         .labelsHidden()
                         .fixedSize()
                         .help(Self.matchHelp(clip.matchedBy))
-                        .accessibilityLabel("Session of \(clip.name)")
                         .accessibilityIdentifier("trackday.clip.\(clip.name)")
                     }
                     let recorded = ClipMatcher.describe(clip)

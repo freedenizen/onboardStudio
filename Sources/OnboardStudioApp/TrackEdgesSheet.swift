@@ -232,7 +232,6 @@ struct TrackEdgesSheet: View {
             .labelsHidden()
             .fixedSize()
             .help("The edge the arrow keys move")
-            .accessibilityLabel("Edge")
             .accessibilityIdentifier("edges.side")
         }
         .disabled(isMeasuring)

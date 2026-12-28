@@ -161,12 +161,16 @@ extension DataInputInspector {
                         LabeledContent("Corner \(index + 1)") {
                             HStack {
                                 Text(corner.turnsRight ? "right" : "left").foregroundStyle(.secondary)
+                                // The hint is the prompt: as the title, a form sets it beside the field
+                                // as a second label (#1028).
                                 CommittingTextField(
-                                    index < names.count ? names[index].label : "\(index + 1)",
+                                    "",
                                     text: Binding(
                                         get: { label(at: index, in: names) },
-                                        set: { editor.setCornerLabel($0, at: index, for: input.id) })
+                                        set: { editor.setCornerLabel($0, at: index, for: input.id) }),
+                                    prompt: Text(index < names.count ? names[index].label : "\(index + 1)")
                                 )
+                                .labelsHidden()
                                 .frame(width: cornerNameWidth)
                                 .accessibilityLabel("Corner \(index + 1) name")
                             }

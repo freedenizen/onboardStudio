@@ -76,6 +76,7 @@ final class GPSQualityUITests: OnboardStudioUITestCase {
         XCTAssertTrue(good.waitForExistence(timeout: Self.timeout), "No GPS Quality section in Settings")
         reveal(good)
         XCTAssertEqual(good.value as? String, "2")
+        expect(good, isNamedOnce: "Positions a second, good from")
         XCTAssertTrue(app.buttons["settings.gps.restore"].isEnabled, "Nothing to restore with changed thresholds")
     }
 }

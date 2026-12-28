@@ -257,7 +257,8 @@ struct ClipTrimRow: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
                 .accessibilityIdentifier("clip.\(index).\(identifier).label")
-            NumberField(title, value: value, fractionDigits: 0...2)
+            // No title of its own: in a form a hidden one is read out as well as the modifier's (#1028).
+            NumberField("", value: value, fractionDigits: 0...2)
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel(title)

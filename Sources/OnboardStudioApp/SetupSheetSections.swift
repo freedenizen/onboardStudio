@@ -98,11 +98,10 @@ struct SetupChassisSection: View {
                 GridRow {
                     HStack(spacing: 4) {
                         Text("Toe").foregroundStyle(.secondary)
-                        Picker("Toe in", selection: $toeUnit) {
+                        Picker("Toe Unit", selection: $toeUnit) {
                             ForEach(SetupSheet.ToeUnit.allCases, id: \.self) { Text($0.symbol).tag($0) }
                         }
                         .labelsHidden().fixedSize()
-                        .accessibilityLabel("Toe Unit")
                         .accessibilityIdentifier("setup.toeUnit")
                     }
                     axleFields(SetupItem.toe)
