@@ -1,6 +1,6 @@
 import XCTest
 
-// ci-shard: 3
+// ci-shard: 5
 /// J43: a lap read against a session from the logbook — the personal best here, the last visit —
 /// without adding its file to the project (#352).
 final class CoachingLogbookUITests: OnboardStudioUITestCase {
