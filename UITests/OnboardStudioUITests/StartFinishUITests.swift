@@ -108,6 +108,7 @@ final class StartFinishUITests: OnboardStudioUITestCase {
     func testDoneTakesWhatIsTyped() throws {
         showTheSession()
         openTheSheet()
+        XCTAssertEqual(app.sliders["startFinish.position"].label, "Position", "The slider is not named once (#1025)")
         let placed = placeALine()
         expect(outcome, toContain: "This session: ")
         // The form scrolls for the numbers under Position alone: closed, it is there to be clicked.

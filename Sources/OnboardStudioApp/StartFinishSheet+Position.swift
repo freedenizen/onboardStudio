@@ -138,8 +138,8 @@ struct PositionControls: View {
 
     private var slider: some View {
         HStack(spacing: 8) {
-            Slider(value: $position, in: stretch) { Text("Position") }
-                .labelsHidden()
+            // Named by the modifier alone: with a label of its own as well, VoiceOver says both (#1025).
+            Slider(value: $position, in: stretch)
                 .help("Moves the dot along the drive")
                 .accessibilityLabel("Position")
                 .accessibilityValue(positionWords)
