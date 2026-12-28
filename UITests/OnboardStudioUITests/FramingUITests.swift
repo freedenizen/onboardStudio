@@ -13,9 +13,9 @@ final class FramingUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         app.typeKey("a", modifierFlags: [.command, .shift])
-        XCTAssertTrue(zoomBox.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(zoomBox.isThere(within: Self.timeout))
         menu("View", "Frame Picture")
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No bar over the preview")
+        XCTAssertTrue(done.isThere(within: Self.timeout), "No bar over the preview")
         XCTAssertTrue(frame.waitForExistence(timeout: Self.timeout), "No frame on the preview")
     }
 
@@ -25,10 +25,10 @@ final class FramingUITests: OnboardStudioUITestCase {
         openFraming()
         app.typeKey("=", modifierFlags: [])
         app.typeKey("=", modifierFlags: [])
-        expect(zoomBox, toContain: "1.21")
+        expect(zoomBox, toContain: "1.21", settled: true)
         app.buttons["framing.cancel"].click()
         XCTAssertTrue(done.waitForNonExistence(timeout: Self.timeout), "The bar stayed after Cancel")
-        expect(zoomBox, toRead: "1")
+        expect(zoomBox, toRead: "1", settled: true)
         XCTAssertNotEqual(undoRedoTitles().undo, "Undo Reframe Clips")
     }
 
@@ -54,7 +54,7 @@ final class FramingUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         addFixtureData()
         toolbarMenu("toolbar.addObject", "Speedometer")
-        XCTAssertTrue(sidebarObject("Speedometer").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarObject("Speedometer").isThere(within: Self.timeout))
         menu("View", "Frame Picture")
         XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
         app.typeKey(.delete, modifierFlags: [])

@@ -10,7 +10,7 @@ final class NamedBarsUITests: OnboardStudioUITestCase {
         launch()
         addFixtureData()
         toolbarMenu("toolbar.addObject", "Throttle Bar")
-        XCTAssertTrue(sidebarObject("Throttle Bar").waitForExistence(timeout: Self.timeout), "No Throttle Bar")
+        XCTAssertTrue(sidebarObject("Throttle Bar").isThere(within: Self.timeout), "No Throttle Bar")
         toolbarMenu("toolbar.addObject", "Brake Bar")
         XCTAssertTrue(sidebarObject("Brake Bar").waitForExistence(timeout: Self.timeout), "No Brake Bar")
         // What Undo will take back is named as the menu named it.
@@ -21,7 +21,7 @@ final class NamedBarsUITests: OnboardStudioUITestCase {
         app.typeKey(.escape, modifierFlags: [])
         // A variant of one thing is a line inside its submenu.
         toolbarMenu("toolbar.addObject", "Delta Bar", "Time")
-        XCTAssertTrue(sidebarObject("Bar").waitForExistence(timeout: Self.timeout), "No delta bar")
+        XCTAssertTrue(sidebarObject("Bar").isThere(within: Self.timeout), "No delta bar")
     }
 
     /// #759: a new object lands where it covers nothing. A Throttle Bar and a Brake Bar added one
@@ -45,7 +45,7 @@ final class NamedBarsUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         addFixtureData()
         menu("Video", "Apply Template", "Classic Dash")
-        XCTAssertTrue(sidebarObject("RPM").waitForExistence(timeout: Self.timeout), "No Classic Dash")
+        XCTAssertTrue(sidebarObject("RPM").isThere(within: Self.timeout), "No Classic Dash")
         toolbarMenu("toolbar.addObject", "Brake Bar")
         try expectClear(["Speed", "RPM", "Map", "G", "Lap", "Best", "Gear", "Brake Bar"])
         let rpm = app.buttons["preview.object.RPM"].frame

@@ -9,15 +9,15 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
         launch()
         menu("Window", "Logbook")
         let newDay = app.buttons["logbook.newTrackDay"]
-        XCTAssertTrue(newDay.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(newDay.isReady(within: Self.timeout))
         newDay.click()
         let search = app.textFields["trackday.new.circuit"]
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout), "No New Track Day sheet")
+        XCTAssertTrue(search.isReady(within: Self.timeout), "No New Track Day sheet")
         search.click()
         search.typeText("Thunderhill")
         app.descendants(matching: .any).matching(identifier: "trackday.new.useTyped").firstMatch.click()
         app.buttons["trackday.new.create"].click()
-        XCTAssertTrue(app.staticTexts["trackday.header.title"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["trackday.header.title"].isThere(within: Self.timeout))
 
         // The fixtures onto the day, whatever their dates: the clip has no clock the sessions agree
         // with, so it waits.
@@ -58,9 +58,9 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
 
         // New Video: the clip and the data file, laid out.
         pressSplitButton(sessionNewProject)
-        XCTAssertTrue(projectWindows.firstMatch.waitForExistence(timeout: Self.timeout), "No new project")
+        XCTAssertTrue(projectWindows.firstMatch.isThere(within: Self.timeout), "No new project")
         XCTAssertTrue(
-            sidebarInput("test-3s").waitForExistence(timeout: Self.timeout * 2), "The clip is not a video input")
+            sidebarInput("test-3s").isThere(within: Self.timeout * 2), "The clip is not a video input")
         let data = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'input.'"))
         let both = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count >= 2"), object: data)
         XCTAssertEqual(XCTWaiter().wait(for: [both], timeout: Self.timeout), .completed, "No data input beside it")
@@ -69,7 +69,7 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
         // The clip follows the Logbook, which has the clip with its session (#930).
         sidebarInput("test-3s").click()
         let follows = app.descendants(matching: .any).matching(identifier: "sync.followsLogbook").firstMatch
-        XCTAssertTrue(follows.waitForExistence(timeout: Self.timeout), "The clip does not follow the Logbook")
+        XCTAssertTrue(follows.isThere(within: Self.timeout), "The clip does not follow the Logbook")
     }
 
     /// A day's Clips (#758): a click on the word opens and folds the list, not only its arrow; each
@@ -192,15 +192,15 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
     @MainActor
     private func beginADayWithItsClipsWaiting() {
         let newDay = app.buttons["logbook.newTrackDay"]
-        XCTAssertTrue(newDay.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(newDay.isReady(within: Self.timeout))
         newDay.click()
         let search = app.textFields["trackday.new.circuit"]
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout), "No New Track Day sheet")
+        XCTAssertTrue(search.isReady(within: Self.timeout), "No New Track Day sheet")
         search.click()
         search.typeText("Thunderhill")
         app.descendants(matching: .any).matching(identifier: "trackday.new.useTyped").firstMatch.click()
         app.buttons["trackday.new.create"].click()
-        XCTAssertTrue(app.staticTexts["trackday.header.title"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["trackday.header.title"].isThere(within: Self.timeout))
         testing("Add Fixture Sessions to Selected Day")
         finishAddingToDay(.thisDay)
     }

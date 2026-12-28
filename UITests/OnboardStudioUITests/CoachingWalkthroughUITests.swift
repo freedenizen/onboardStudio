@@ -13,21 +13,21 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
     func testTheLapItsCornersAndAPlanOneStepAtATime() throws {
         launch()
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "No fixture data")
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
         menu("Video", "Coaching…")
 
         // The lap: chosen under Change…, said in a sentence.
         let change = app.buttons["coaching.walkthrough.change"]
-        XCTAssertTrue(change.waitForExistence(timeout: Self.timeout * 2), "The window did not open on the walkthrough")
-        expect(step, toRead: "The Lap")
+        XCTAssertTrue(change.isThere(within: Self.timeout * 2), "The window did not open on the walkthrough")
+        expect(step, toRead: "The Lap", settled: true)
         change.click()
         let lapPicker = app.popUpButtons["coaching.lap"]
-        XCTAssertTrue(lapPicker.waitForExistence(timeout: Self.timeout), "No lap to choose under Change…")
+        XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
         choosePopUpItem("Lap 2 — 0:44.60", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
         let headline = app.staticTexts["coaching.walkthrough.headline"]
-        XCTAssertTrue(headline.waitForExistence(timeout: Self.timeout * 2), "No sentence for the lap")
-        expect(headline, toContain: "Lap 2")
+        XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "No sentence for the lap")
+        expect(headline, toContain: "Lap 2", settled: true)
 
         // The slow lap loses time in two corners: one step each, what to try in full.
         next.click()
@@ -46,7 +46,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
 
         // Back and forth keeps what was chosen.
         back.click()
-        expect(step, toRead: "The Lap")
+        expect(step, toRead: "The Lap", settled: true)
         next.click()
         XCTAssertEqual(try cornerStep(number: 1, of: 2), first)
         XCTAssertEqual(tryIt.value as? Int, 0, "Going back forgot the choice")
@@ -74,7 +74,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
 
         // All Corners shows the same plan, beside every corner.
         showAllCorners()
-        XCTAssertTrue(app.staticTexts["coaching.headline"].waitForExistence(timeout: Self.timeout), "No All Corners")
+        XCTAssertTrue(app.staticTexts["coaching.headline"].isThere(within: Self.timeout), "No All Corners")
         let planned = app.textFields["coaching.plan.experiment.1"]
         XCTAssertTrue(planned.waitForExistence(timeout: Self.timeout), "All Corners does not show the plan")
         XCTAssertEqual(planned.value as? String, edited)
@@ -86,14 +86,14 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
     @MainActor
     func testASessionIsWalkedThroughWithNoProjectOpen() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout), "No Add Track Day sheet")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(search.isReady(within: Self.timeout))
         search.click()
         search.typeText("coaching-laps")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
@@ -102,29 +102,29 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
                 format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
                 XCUIElement.ElementType.outlineRow.rawValue)
         ).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No coaching session in the logbook")
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No coaching session in the logbook")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         let coach = app.buttons["logbook.coach"]
-        XCTAssertTrue(coach.waitForExistence(timeout: Self.timeout), "No Coach… in the detail")
+        XCTAssertTrue(coach.isReady(within: Self.timeout), "No Coach… in the detail")
         coach.click()
 
-        XCTAssertTrue(step.waitForExistence(timeout: Self.timeout * 2), "The window did not open on the walkthrough")
-        expect(step, toRead: "The Lap")
+        XCTAssertTrue(step.isThere(within: Self.timeout * 2), "The window did not open on the walkthrough")
+        expect(step, toRead: "The Lap", settled: true)
         XCTAssertEqual(projectWindows.count, 0, "Coaching opened a project")
         // The slow lap, which has corners to go through.
         app.buttons["coaching.walkthrough.change"].click()
         let lapPicker = app.popUpButtons["coaching.lap"]
-        XCTAssertTrue(lapPicker.waitForExistence(timeout: Self.timeout), "No lap to choose under Change…")
+        XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
         choosePopUpItem("Lap 2 — 0:44.60", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
-        expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 2")
+        expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 2", settled: true)
         next.click()
         // The fixture day has no clip of this session: nothing to watch, and it says so (#516).
         XCTAssertTrue(
             app.staticTexts["coaching.walkthrough.noVideo"].waitForExistence(timeout: Self.timeout),
             "A corner from the Logbook does not say there is no video of it")
         for _ in 0..<6 where next.exists { next.click() }
-        expect(step, toRead: "Plan for Next Time")
+        expect(step, toRead: "Plan for Next Time", settled: true)
         // The fixture's circuit is not one the logbook knows: it says so rather than pretending.
         let explanation = app.staticTexts.matching(NSPredicate(format: "value CONTAINS 'does not know'")).firstMatch
         XCTAssertTrue(explanation.exists, "The plan step does not say why the plan cannot be kept")
@@ -154,7 +154,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         XCTAssertTrue(back.isEnabled, "Back went")
         let over = app.staticTexts["coaching.walkthrough.over"]
         XCTAssertTrue(over.exists, "Nothing says the walk is over")
-        expect(over, toContain: "end of the walk")
+        expect(over, toContain: "end of the walk", settled: true)
         // A click into a note changes nothing: still saved, still over.
         experiment.click()
         XCTAssertTrue(startOver.exists, "A click into a note, with nothing typed, unsaved the plan")
@@ -167,7 +167,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         savePlan.click()
         XCTAssertTrue(startOver.waitForExistence(timeout: Self.timeout), "No Start Over after saving the edit")
         startOver.click()
-        expect(step, toRead: "The Lap")
+        expect(step, toRead: "The Lap", settled: true)
     }
 
     /// The corner step's "Turn N · number of count", and its suggestion, which it returns.
@@ -176,8 +176,8 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         -> String
     {
         let corner = app.staticTexts["coaching.walkthrough.corner"]
-        XCTAssertTrue(corner.waitForExistence(timeout: Self.timeout), "No corner step", file: file, line: line)
-        expect(step, toContain: "\(number) of \(count)")
+        XCTAssertTrue(corner.isThere(within: Self.timeout), "No corner step", file: file, line: line)
+        expect(step, toContain: "\(number) of \(count)", settled: true)
         let suggestion = app.staticTexts["coaching.walkthrough.suggestion"]
         XCTAssertTrue(suggestion.exists, "No suggestion", file: file, line: line)
         let text = try XCTUnwrap(suggestion.value as? String, file: file, line: line)

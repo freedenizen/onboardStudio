@@ -11,7 +11,7 @@ final class CircuitTimingUITests: CircuitTimingTestCase {
     private func placeALine(at place: CGFloat) {
         app.sliders["startFinish.position"].adjust(toNormalizedSliderPosition: place)
         app.buttons["startFinish.placeHere"].click()
-        XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "No line was placed")
+        XCTAssertTrue(line.isThere(within: Self.timeout), "No line was placed")
         expect(outcome, toContain: "This session: ")
         XCTAssertTrue(others.waitForExistence(timeout: Self.timeout), "The other sessions are not said")
     }
@@ -28,8 +28,8 @@ final class CircuitTimingUITests: CircuitTimingTestCase {
         let frame = app.windows["Logbook"].frame
         // A button drawn as a link is a link in the tree.
         app.links["circuit.card.startFinish"].click()
-        XCTAssertTrue(outcome.waitForExistence(timeout: Self.timeout * 2), "The sheet did not read the session")
-        expect(outcome, toContain: "Click the track to place a start/finish line.")
+        XCTAssertTrue(outcome.isThere(within: Self.timeout * 2), "The sheet did not read the session")
+        expect(outcome, toContain: "Click the track to place a start/finish line.", settled: true)
         placeALine(at: 0.1)
         expect(others, toContain: "Also times 1 other session here; 1 keeps its file's laps.")
         pressDone()
@@ -55,7 +55,7 @@ final class CircuitTimingUITests: CircuitTimingTestCase {
         pressDone()
         expectTheSummaryToLeaveTheLogbook(at: frame)
         let summary = app.staticTexts["logbook.circuitTiming.summary"]
-        expect(summary, toContain: "2 sessions timed again. The best lap changed in 2")
+        expect(summary, toContain: "2 sessions timed again. The best lap changed in 2", settled: true)
         app.buttons["logbook.circuitTiming.dismiss"].click()
         XCTAssertTrue(summary.waitForNonExistence(timeout: Self.timeout), "The bar was not dismissed")
         expectTimings([byCircuit, byCircuit, "The file's laps"], "The sessions are timed by something else")

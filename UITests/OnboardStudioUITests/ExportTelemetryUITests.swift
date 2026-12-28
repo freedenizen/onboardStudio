@@ -7,7 +7,7 @@ final class ExportTelemetryUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheBestLapIsWrittenAsGPX() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -17,12 +17,12 @@ final class ExportTelemetryUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let rows = table.descendants(matching: .any).matching(rowTypes)
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No session listed")
+        XCTAssertTrue(rows.firstMatch.isReady(within: Self.timeout), "No session listed")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
 
         toolbarMenu("logbook.more", "Export Telemetry…")
         let gpx = app.radioButtons["GPX — the path, for maps and fitness apps"]
-        XCTAssertTrue(gpx.waitForExistence(timeout: Self.timeout), "No Export Telemetry sheet")
+        XCTAssertTrue(gpx.isReady(within: Self.timeout), "No Export Telemetry sheet")
         gpx.click()
         let lap = app.popUpButtons["exportTelemetry.lap"]
         XCTAssertTrue(text(of: lap).contains("(best)"), "The best lap is not chosen to begin with: \(text(of: lap))")

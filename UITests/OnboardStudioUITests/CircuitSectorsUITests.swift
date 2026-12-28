@@ -60,7 +60,7 @@ final class CircuitSectorsUITests: CircuitTimingTestCase {
         app.buttons["startFinish.addGate"].click()
         XCTAssertTrue(gate(3).waitForExistence(timeout: Self.timeout), "No gate was added")
         expectGate(2, at: second, "The gates are not numbered as they are driven")
-        expect(outcome, toContain: "split into 4 sectors.")
+        expect(outcome, toContain: "split into 4 sectors.", settled: true)
 
         // The arrow keys move the one last clicked, and Undo puts it back.
         let added = gate(1).label
@@ -78,11 +78,11 @@ final class CircuitSectorsUITests: CircuitTimingTestCase {
         XCTAssertTrue(gate(3).waitForNonExistence(timeout: Self.timeout), "Remove left the gate")
         menu("Edit", "Undo Remove Gate")
         expectGate(1, at: added, "Undo Remove Gate did not put the gate back")
-        expect(outcome, toContain: "split into 4 sectors.")
+        expect(outcome, toContain: "split into 4 sectors.", settled: true)
 
         // Done splits the session and leaves its laps.
         pressDone()
-        expect(timing, toRead: lapsAreTheFiles)
+        expect(timing, toRead: lapsAreTheFiles, settled: true)
         XCTAssertEqual(app.windows["Logbook"].frame, frame, "Splitting the session changed the window")
         showTheCard()
         expect(card, toRead: "No start/finish line yet; sectors: by 3 gates.")

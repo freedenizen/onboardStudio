@@ -10,13 +10,13 @@ final class CoachingSheetUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "No fixture data")
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
         let folder = Self.exportDirectory
 
         menu("Video", "Coaching…")
         showAllCorners()
         let lapPicker = app.popUpButtons["coaching.lap"]
-        XCTAssertTrue(lapPicker.waitForExistence(timeout: Self.timeout * 2), "The Coaching window did not open")
+        XCTAssertTrue(lapPicker.isThere(within: Self.timeout * 2), "The Coaching window did not open")
         choosePopUpItem("Lap 2 — 0:44.60", in: lapPicker)
         XCTAssertTrue(app.buttons["coaching.showMe.1"].waitForExistence(timeout: Self.timeout * 2), "No reading")
 

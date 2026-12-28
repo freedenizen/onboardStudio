@@ -9,12 +9,12 @@ final class WeatherUITests: OnboardStudioUITestCase {
     private func firstSessionsWeather() -> XCUIElement {
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(done.isThere(within: Self.timeout))
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         menu("Window", "Logbook")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "No Logbook window")
+        XCTAssertTrue(table.isThere(within: Self.timeout), "No Logbook window")
         let rowTypes = NSPredicate(
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
@@ -46,7 +46,7 @@ final class WeatherUITests: OnboardStudioUITestCase {
         expect(app.popUpButtons["logbook.track"], toRead: "Dry", "The surface was not looked up")
         expect(app.textFields["logbook.temperature"], toRead: "21.5", "The air was not looked up")
         let credit = app.staticTexts["logbook.weatherLookedUp"]
-        XCTAssertTrue(credit.waitForExistence(timeout: Self.timeout), "Nothing says the weather was looked up")
+        XCTAssertTrue(credit.isThere(within: Self.timeout), "Nothing says the weather was looked up")
     }
 
     /// The sessions from before are offered once, filled in as one step of Undo.
@@ -57,7 +57,7 @@ final class WeatherUITests: OnboardStudioUITestCase {
         let weather = firstSessionsWeather()
         XCTAssertTrue((weather.value as? String ?? "").contains("Not noted"), "Looked up without being asked")
         let fill = app.buttons["logbook.weatherOffer.fill"]
-        XCTAssertTrue(fill.waitForExistence(timeout: Self.timeout), "No offer for the sessions from before")
+        XCTAssertTrue(fill.isReady(within: Self.timeout), "No offer for the sessions from before")
         fill.click()
         expect(weather, toRead: "Sunny", "Fill In Weather did not fill it in")
         XCTAssertFalse(fill.exists, "The offer came back after it was answered")

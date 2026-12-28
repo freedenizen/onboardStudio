@@ -28,7 +28,7 @@ final class LogbookColumnsUITests: OnboardStudioUITestCase {
         addTeardownBlock { [self] in MainActor.assumeIsolated { toolbar("Icon Only") } }
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout), "No Add Track Day sheet")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         let rows = table.descendants(matching: .any).matching(

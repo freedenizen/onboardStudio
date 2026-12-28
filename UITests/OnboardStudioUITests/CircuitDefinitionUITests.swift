@@ -10,10 +10,10 @@ final class CircuitDefinitionUITests: CircuitTimingTestCase {
     @MainActor
     private func chooseOnTheCard(_ item: String) {
         let more = app.menuButtons["circuit.card.more"]
-        XCTAssertTrue(more.waitForExistence(timeout: Self.timeout), "No More menu on the card")
+        XCTAssertTrue(more.isReady(within: Self.timeout), "No More menu on the card")
         more.click()
         let item = more.menus.menuItems[item]
-        XCTAssertTrue(item.waitForExistence(timeout: Self.timeout), "The menu has no such item")
+        XCTAssertTrue(item.isReady(within: Self.timeout), "The menu has no such item")
         item.click()
     }
 
@@ -22,7 +22,7 @@ final class CircuitDefinitionUITests: CircuitTimingTestCase {
     private func answer(_ question: String, saying text: String, with button: String) {
         let alert = app.windows.sheets.containing(.button, identifier: button).firstMatch
         let answer = app.windows.buttons[button].firstMatch
-        XCTAssertTrue(answer.waitForExistence(timeout: Self.timeout), "\(question) is not asked")
+        XCTAssertTrue(answer.isThere(within: Self.timeout), "\(question) is not asked")
         let words = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", text, text)
         XCTAssertTrue(
             alert.staticTexts.matching(words).firstMatch.waitForExistence(timeout: Self.timeout),
@@ -84,7 +84,7 @@ final class CircuitDefinitionUITests: CircuitTimingTestCase {
         showTheCircuit()
         placeTheLine()
         chooseOnTheCard("Export Track Definition…")
-        expect(app.staticTexts["logbook.message"], toRead: "Exported \(circuit).")
+        expect(app.staticTexts["logbook.message"], toRead: "Exported \(circuit).", settled: true)
         // Once their files are read, or Undo has to wait for them.
         expectTimings(
             ["The circuit's line (\(circuit))", "The circuit's line (\(circuit))", "The file's laps"],
@@ -118,8 +118,8 @@ final class CircuitDefinitionUITests: CircuitTimingTestCase {
         reveal(set.firstMatch)
         set.firstMatch.click()
         XCTAssertTrue(summary.waitForNonExistence(timeout: Self.timeout), "The report is still there")
-        XCTAssertTrue(outcome.waitForExistence(timeout: Self.timeout * 2), "The sheet did not open")
-        expect(outcome, toContain: "Click the track to place a start/finish line.")
+        XCTAssertTrue(outcome.isThere(within: Self.timeout * 2), "The sheet did not open")
+        expect(outcome, toContain: "Click the track to place a start/finish line.", settled: true)
         app.buttons["startFinish.cancel"].click()
         XCTAssertTrue(outcome.waitForNonExistence(timeout: Self.timeout), "Cancel left the sheet up")
     }

@@ -8,7 +8,7 @@ final class RunsUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Data (Autocross)")
         let input = sidebarInput("autocross")
-        XCTAssertTrue(input.waitForExistence(timeout: Self.timeout), "Data not listed")
+        XCTAssertTrue(input.isReady(within: Self.timeout), "Data not listed")
         // The file's own gates: a separate finish line makes it a point-to-point course. (What the
         // status line said of them is soon replaced by the logbook's word on the file.)
         input.click()
@@ -27,7 +27,7 @@ final class RunsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(
             app.staticTexts["Run 1"].waitForNonExistence(timeout: Self.timeout), "Choosing Laps left the runs listed")
         menu("Edit", "Undo Time in Laps")
-        XCTAssertTrue(app.staticTexts["Run 1"].waitForExistence(timeout: Self.timeout), "Undo did not bring runs back")
+        XCTAssertTrue(app.staticTexts["Run 1"].isThere(within: Self.timeout), "Undo did not bring runs back")
 
         // ⌥↓ steps run to run, and says which.
         menu("Marker", "Next Lap")

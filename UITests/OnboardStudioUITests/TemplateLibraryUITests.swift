@@ -8,16 +8,16 @@ final class TemplateLibraryUITests: OnboardStudioUITestCase {
     func testSaveManageAndStartFromYourOwnTemplate() throws {
         launch()
         toolbarMenu("toolbar.addObject", "Title Card")
-        XCTAssertTrue(sidebarObject("Text").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarObject("Text").isThere(within: Self.timeout))
 
         // Save it from a sheet that shows what goes in.
         menu("Video", "Save as Template…")
         let name = app.textFields["saveTemplate.name"]
-        XCTAssertTrue(name.waitForExistence(timeout: Self.timeout), "No Save as Template sheet")
+        XCTAssertTrue(name.isReady(within: Self.timeout), "No Save as Template sheet")
         name.click()
         app.typeKey("a", modifierFlags: .command)
         name.typeText("Club Day\n")
-        expectStatus(containing: "Saved the template “Club Day”")
+        expectStatus(containing: "Saved the template “Club Day”", settled: true)
 
         // It waits in the Templates window beside the built-in ones.
         menu("Window", "Templates")
@@ -27,7 +27,7 @@ final class TemplateLibraryUITests: OnboardStudioUITestCase {
         // Rename and duplicate it from a right-click, as in the Finder.
         contextMenu(on: card, "Rename…")
         let field = app.textFields["launcher.renameTemplate"]
-        XCTAssertTrue(field.waitForExistence(timeout: Self.timeout), "No rename field")
+        XCTAssertTrue(field.isReady(within: Self.timeout), "No rename field")
         field.click()
         app.typeKey("a", modifierFlags: .command)
         field.typeText("Club Weekend\n")
@@ -42,15 +42,15 @@ final class TemplateLibraryUITests: OnboardStudioUITestCase {
         contextMenu(on: copy, "Delete…")
         // Scoped to windows: the Touch Bar carries a copy of the dialog's buttons.
         let trash = app.windows.buttons["Move to Trash"].firstMatch
-        XCTAssertTrue(trash.waitForExistence(timeout: Self.timeout), "Delete did not ask")
+        XCTAssertTrue(trash.isReady(within: Self.timeout), "Delete did not ask")
         trash.click()
         XCTAssertTrue(copy.waitForNonExistence(timeout: Self.timeout))
 
         // A new project from it has the saved layout.
         renamed.click()
         XCTAssertTrue(
-            app.staticTexts.matching(identifier: "object.Text").element(boundBy: 1).waitForExistence(
-                timeout: Self.timeout),
+            app.staticTexts.matching(identifier: "object.Text").element(boundBy: 1).isThere(
+                within: Self.timeout),
             "The new project does not have the template's objects")
     }
 

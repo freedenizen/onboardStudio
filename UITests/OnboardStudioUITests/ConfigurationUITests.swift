@@ -21,7 +21,7 @@ final class ConfigurationUITests: OnboardStudioUITestCase {
     @MainActor
     func testASessionOnTheClubCourseIsItsOwnCircuitUntilUndone() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -29,17 +29,17 @@ final class ConfigurationUITests: OnboardStudioUITestCase {
 
         // A session at a circuit: a configuration is a layout of one.
         let field = app.textFields["logbook.detail.configuration"]
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No sessions")
+        XCTAssertTrue(rows.firstMatch.isReady(within: Self.timeout), "No sessions")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
-        XCTAssertTrue(field.waitForExistence(timeout: Self.timeout), "No Configuration field at a circuit")
+        XCTAssertTrue(field.isReady(within: Self.timeout), "No Configuration field at a circuit")
         field.click()
         field.typeKey("a", modifierFlags: .command)
         field.typeText("Club Course\n")
-        expect(field, toRead: "Club Course")
+        expect(field, toRead: "Club Course", settled: true)
         expectMenu("logbook.detail.configuration.known", isNamed: "Configurations at This Circuit")  // #769
 
         let club = sidebar.staticTexts.matching(NSPredicate(format: "label ENDSWITH %@", " — Club Course")).firstMatch
-        XCTAssertTrue(club.waitForExistence(timeout: Self.timeout), "The club course is not a circuit of its own")
+        XCTAssertTrue(club.isThere(within: Self.timeout), "The club course is not a circuit of its own")
         menu("Edit", "Undo Change Configuration")
         XCTAssertTrue(club.waitForNonExistence(timeout: Self.timeout), "Undo left the session on the club course")
     }

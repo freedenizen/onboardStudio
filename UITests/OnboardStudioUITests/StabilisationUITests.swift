@@ -14,7 +14,7 @@ final class StabilisationUITests: OnboardStudioUITestCase {
         reveal(steady)
 
         choosePopUpItem("From camera motion data", in: steady)
-        XCTAssertTrue(text(containing: "no camera motion record").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(text(containing: "no camera motion record").isThere(within: Self.timeout))
 
         choosePopUpItem("With Gyroflow", in: steady)
         // Either Gyroflow is here to run, or the inspector says how to install it.
@@ -35,7 +35,7 @@ final class StabilisationUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         sidebarInput("test-3s").click()
         let steady = app.popUpButtons["stabilisation.method"]
-        XCTAssertTrue(steady.waitForExistence(timeout: Self.timeout), "No Stabilisation control in the inspector")
+        XCTAssertTrue(steady.isThere(within: Self.timeout), "No Stabilisation control in the inspector")
         choosePopUpItem("From the picture", in: steady)
         let measure = app.buttons["stabilisation.measure"]
         XCTAssertTrue(measure.waitForExistence(timeout: Self.timeout), "No Measure Motion button")
@@ -43,7 +43,7 @@ final class StabilisationUITests: OnboardStudioUITestCase {
         measure.click()
         // Three seconds of video are measured in moments; then the inspector says it is steadied.
         XCTAssertTrue(
-            text(containing: "Steadied from the picture").waitForExistence(timeout: 60), "It was not steadied")
+            text(containing: "Steadied from the picture").isThere(within: 60), "It was not steadied")
     }
 
     func text(containing fragment: String) -> XCUIElement {

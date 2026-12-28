@@ -8,7 +8,7 @@ final class ImportReportUITests: OnboardStudioUITestCase {
     func openWindowOnTheNoisyFixture() {
         testing("Add Fixture Data (Noisy CAN)")
         XCTAssertTrue(
-            sidebarInput("racechrono-v3-noisy").waitForExistence(timeout: Self.timeout), "Data not listed")
+            sidebarInput("racechrono-v3-noisy").isReady(within: Self.timeout), "Data not listed")
         selectFollowingData("racechrono-v3-noisy")
         // One way in from the inspector (#215); the report itself is the menu command's to open.
         menu("Video", "Show Import Report…")
@@ -20,7 +20,7 @@ final class ImportReportUITests: OnboardStudioUITestCase {
     @MainActor
     func selectTab(_ name: String) {
         let segment = app.radioButtons[name].exists ? app.radioButtons[name] : app.buttons[name]
-        XCTAssertTrue(segment.waitForExistence(timeout: Self.timeout), "No “\(name)” tab")
+        XCTAssertTrue(segment.isReady(within: Self.timeout), "No “\(name)” tab")
         segment.click()
     }
 
@@ -56,18 +56,18 @@ final class ImportReportUITests: OnboardStudioUITestCase {
         // Nothing maps it yet and the file does not supply it by name, so its row waits until
         // every attribute is asked for.
         let showAll = app.descendants(matching: .any).matching(identifier: "attributes.showAll").firstMatch
-        XCTAssertTrue(showAll.waitForExistence(timeout: Self.timeout), "No way to see every attribute")
+        XCTAssertTrue(showAll.isReady(within: Self.timeout), "No way to see every attribute")
         showAll.click()
 
         XCTAssertTrue(
-            app.staticTexts["attribute.brakePressureFront"].waitForExistence(timeout: Self.timeout),
+            app.staticTexts["attribute.brakePressureFront"].isThere(within: Self.timeout),
             "No Brake pressure (front) row")
         setSource(of: "brakePressureFront", to: "brake_pressure_front")
 
         // Once it is mapped, the unit the file declared for that column is what it reads in, and
         // bar is one of the units it can then be shown in.
         let shows = app.popUpButtons["attribute.brakePressureFront.displayUnit"]
-        XCTAssertTrue(shows.waitForExistence(timeout: Self.timeout), "No display unit for the pressure")
+        XCTAssertTrue(shows.isThere(within: Self.timeout), "No display unit for the pressure")
         choosePopUpItem("bar", in: shows)
 
         let row = app.staticTexts["attribute.brakePressureFront"]
@@ -83,7 +83,7 @@ final class ImportReportUITests: OnboardStudioUITestCase {
         selectTab("Attributes")
 
         let showAll = app.descendants(matching: .any).matching(identifier: "attributes.showAll").firstMatch
-        XCTAssertTrue(showAll.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(showAll.isReady(within: Self.timeout))
         showAll.click()
         XCTAssertFalse(
             app.staticTexts["attribute.canbus:analog_1"].exists,
@@ -115,7 +115,7 @@ final class ImportReportUITests: OnboardStudioUITestCase {
         launch()
         openWindowOnTheNoisyFixture()
         XCTAssertTrue(
-            app.staticTexts["import.summary"].waitForExistence(timeout: Self.timeout),
+            app.staticTexts["import.summary"].isThere(within: Self.timeout),
             "The window did not open on the report")
     }
 
@@ -127,7 +127,7 @@ final class ImportReportUITests: OnboardStudioUITestCase {
         testing("Add Fixture Data (Noisy CAN)")
         selectFollowingData("racechrono-v3-noisy")
         let open = app.buttons["attributes.open"]
-        XCTAssertTrue(open.waitForExistence(timeout: Self.timeout), "No way to the attribute window")
+        XCTAssertTrue(open.isThere(within: Self.timeout), "No way to the attribute window")
         XCTAssertTrue(
             app.descendants(matching: .any)["import.inspectorSummary"].waitForExistence(timeout: Self.timeout),
             "The inspector does not say how the import went")

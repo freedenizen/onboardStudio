@@ -15,7 +15,7 @@ final class ImportProgressUITests: OnboardStudioUITestCase {
     func testAFirstVisitLeadsToTheSeason() throws {
         launch()
         testing("Add Fixture Second Visit")
-        XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout * 3), "No import report")
+        XCTAssertTrue(summary.isThere(within: Self.timeout * 3), "No import report")
         XCTAssertTrue(progress.waitForExistence(timeout: Self.timeout), "The report says nothing of progress")
         let line = progress.value as? String ?? ""
         XCTAssertTrue(line.hasPrefix("First visit to "), line)
@@ -26,7 +26,7 @@ final class ImportProgressUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook window")
         XCTAssertFalse(summary.exists, "The report stayed open")
         let season = app.descendants(matching: .any).matching(identifier: "logbook.season").firstMatch
-        XCTAssertTrue(season.waitForExistence(timeout: Self.timeout), "The Logbook is not on the Season")
+        XCTAssertTrue(season.isThere(within: Self.timeout), "The Logbook is not on the Season")
     }
 
     /// A second session at the circuit: the report gives the day's best, and Show Trends opens the
@@ -34,7 +34,7 @@ final class ImportProgressUITests: OnboardStudioUITestCase {
     @MainActor
     func testASecondSessionLeadsToTheCircuitsTrends() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
         XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -50,7 +50,7 @@ final class ImportProgressUITests: OnboardStudioUITestCase {
 
         XCTAssertFalse(summary.waitForExistence(timeout: 1), "The report stayed open")
         let chart = app.descendants(matching: .any).matching(identifier: "logbook.trends.chart").firstMatch
-        XCTAssertTrue(chart.waitForExistence(timeout: Self.timeout), "The Logbook is not on the circuit's Trends")
+        XCTAssertTrue(chart.isThere(within: Self.timeout), "The Logbook is not on the circuit's Trends")
         let trendsSummary = app.staticTexts["logbook.trends.summary"]
         XCTAssertTrue(trendsSummary.waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(

@@ -7,16 +7,16 @@ final class ReplayUITests: OnboardStudioUITestCase {
     @MainActor
     func testLapsAreReplayedFromTheLogbook() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout))
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(done.isThere(within: Self.timeout))
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
 
         // The coaching fixture: four laps of a stadium circuit.
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(search.isReady(within: Self.timeout))
         search.click()
         search.typeText("coaching-laps")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
@@ -31,7 +31,7 @@ final class ReplayUITests: OnboardStudioUITestCase {
 
         // The window: the three quickest laps chosen and standing, the scene, the HUD.
         let window = app.windows["Replay"]
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "No Replay window")
+        XCTAssertTrue(window.isThere(within: Self.timeout), "No Replay window")
         let standings = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH 'replay.standing.'"))
         let three = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 3"), object: standings)
@@ -39,7 +39,7 @@ final class ReplayUITests: OnboardStudioUITestCase {
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "replay.minimap").firstMatch.exists, "No map")
         let time = app.staticTexts["replay.time"]
-        XCTAssertTrue(time.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(time.isThere(within: Self.timeout))
         expect(time, toRead: "0:00.0")
 
         // Scrub: the clock and the HUD follow.
@@ -53,18 +53,18 @@ final class ReplayUITests: OnboardStudioUITestCase {
 
         // Cameras: a segmented control in the toolbar; Above is the third.
         let above = app.radioButtons["Above"].firstMatch
-        XCTAssertTrue(above.waitForExistence(timeout: Self.timeout), "No camera control")
+        XCTAssertTrue(above.isReady(within: Self.timeout), "No camera control")
         above.click()
         XCTAssertTrue(above.isSelected || (above.value as? Int) == 1)
 
         // A jump to a turn: the stadium has two.
         let turns = app.menuButtons["replay.goToTurn"]
-        XCTAssertTrue(turns.waitForExistence(timeout: Self.timeout), "No Go to Turn")
+        XCTAssertTrue(turns.isThere(within: Self.timeout), "No Go to Turn")
         expect(turns, isBeside: segment("Free"), "Go to Turn")
         expect(app.menuButtons["replay.rate"], isBeside: turns, "Speed")
         turns.click()
         let turn1 = turns.menus.menuItems["Turn 1"]
-        XCTAssertTrue(turn1.waitForExistence(timeout: Self.timeout), "No Turn 1")
+        XCTAssertTrue(turn1.isReady(within: Self.timeout), "No Turn 1")
         turn1.click()
         XCTAssertTrue(time.waitForExistence(timeout: Self.timeout))
 
@@ -86,9 +86,9 @@ final class ReplayUITests: OnboardStudioUITestCase {
     func testWindowReplayReadsTheFrontProject() throws {
         launch()
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "Data not listed")
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "Data not listed")
         menu("Window", "Replay")
-        XCTAssertTrue(app.windows["Replay"].waitForExistence(timeout: Self.timeout), "No Replay window")
+        XCTAssertTrue(app.windows["Replay"].isThere(within: Self.timeout), "No Replay window")
         let standings = app.descendants(matching: .any).matching(
             NSPredicate(format: "identifier BEGINSWITH 'replay.standing.'"))
         let raced = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count > 0"), object: standings)

@@ -26,10 +26,10 @@ final class UnsoundSpeedUITests: OnboardStudioUITestCase {
         box.click()
         app.typeKey("a", modifierFlags: .command)
         app.typeText("5\t")
-        expect(box, toRead: "5")
+        expect(box, toRead: "5", settled: true)
         XCTAssertEqual(undoRedoTitles().undo, "Undo Change Speed Bridge")
         app.typeKey("z", modifierFlags: .command)
-        expect(box, toRead: "3")
+        expect(box, toRead: "3", settled: true)
 
         reveal(leaveOut)
         leaveOut.click()

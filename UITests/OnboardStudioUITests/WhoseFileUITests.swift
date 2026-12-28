@@ -9,8 +9,8 @@ final class WhoseFileUITests: OnboardStudioUITestCase {
         launch()
         // The first data file is entered as it always was, with no question.
         testing("Add Fixture Data (RaceChrono)")
-        XCTAssertTrue(sidebarInput("racechrono-v3").waitForExistence(timeout: Self.timeout), "First file not listed")
-        expectStatus(containing: "in the logbook")
+        XCTAssertTrue(sidebarInput("racechrono-v3").isThere(within: Self.timeout), "First file not listed")
+        expectStatus(containing: "in the logbook", settled: true)
         XCTAssertFalse(whoseFileAnswer("racechrono-v3.csv").exists, "Asked about the project's first file")
 
         // The second is asked about. Its clock ran months from the first's, so a new session is
@@ -28,12 +28,12 @@ final class WhoseFileUITests: OnboardStudioUITestCase {
         // Asked again, the user says it is this session's: it joins the project, not the Logbook's list.
         testing("Add Fixture Data (Noisy CAN)")
         answerWhoseFile(file, with: "This Session")
-        XCTAssertTrue(sidebarInput("racechrono-v3-noisy").waitForExistence(timeout: Self.timeout), "Not added")
+        XCTAssertTrue(sidebarInput("racechrono-v3-noisy").isThere(within: Self.timeout), "Not added")
         expectStatus(containing: "as another logger of that session")
 
         menu("Window", "Logbook")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "The logbook is empty")
+        XCTAssertTrue(table.isThere(within: Self.timeout), "The logbook is empty")
         let rowTypes = NSPredicate(
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
@@ -56,8 +56,8 @@ final class WhoseFileUITests: OnboardStudioUITestCase {
         let edit = app.menuBars.menuBarItems["Edit"]
         edit.click()
         let undo = edit.menus.menuItems["Undo Remove \(file) from Session"]
-        XCTAssertTrue(undo.waitForExistence(timeout: Self.timeout), "Not a step of the Logbook's Undo")
+        XCTAssertTrue(undo.isReady(within: Self.timeout), "Not a step of the Logbook's Undo")
         undo.click()
-        XCTAssertTrue(remove.waitForExistence(timeout: Self.timeout), "Undo did not put it back")
+        XCTAssertTrue(remove.isThere(within: Self.timeout), "Undo did not put it back")
     }
 }

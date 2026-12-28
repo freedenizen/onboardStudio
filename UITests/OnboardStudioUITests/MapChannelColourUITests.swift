@@ -12,8 +12,8 @@ final class MapChannelColourUITests: OnboardStudioUITestCase {
         toolbarMenu("toolbar.addObject", "Track Map")
 
         let channel = app.popUpButtons["trackMap.colorChannel"]
-        XCTAssertTrue(channel.waitForExistence(timeout: Self.timeout), "No Colour by in the map's inspector")
-        expect(channel, toRead: "Nothing")
+        XCTAssertTrue(channel.isThere(within: Self.timeout), "No Colour by in the map's inspector")
+        expect(channel, toRead: "Nothing", settled: true)
         // A toggle in the inspector's grouped form is a switch, found by its identifier.
         let legend = app.switches["trackMap.legend"]
         XCTAssertFalse(legend.exists, "A legend before there is anything to explain")
@@ -35,7 +35,7 @@ final class MapChannelColourUITests: OnboardStudioUITestCase {
 
         // One undo step, named for what it takes back.
         menu("Edit", "Undo Change Channel Colouring")
-        expect(channel, toRead: "Nothing")
+        expect(channel, toRead: "Nothing", settled: true)
         XCTAssertFalse(legend.exists, "The legend went with the channel")
     }
 

@@ -9,12 +9,12 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
         // A GPS logger and an ECU log long enough to line up; the two-second RaceChrono pair the
         // test used to add now shares no channel that could place it (#842).
         testing("More Fixtures", "Add Fixture Data Pair to Line Up")
-        XCTAssertTrue(sidebarInput("line-up-logger").waitForExistence(timeout: Self.timeout), "First file not listed")
+        XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
         // The project has data when the ECU log comes, so it asks whose that file is (#841): a
         // second logger of this session.
         answerWhoseFile("line-up-ecu.csv", with: "This Session")
         let second = sidebarInput("line-up-ecu")
-        XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "Second file not listed")
+        XCTAssertTrue(second.isReady(within: Self.timeout), "Second file not listed")
         second.click()
 
         let lineUp = app.menuButtons["sync.lineUp"]
@@ -22,9 +22,9 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
         reveal(lineUp)
         lineUp.click()
         let byRPM = lineUp.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'By RPM'")).firstMatch
-        XCTAssertTrue(byRPM.waitForExistence(timeout: Self.timeout), "RPM is not offered")
+        XCTAssertTrue(byRPM.isReady(within: Self.timeout), "RPM is not offered")
         byRPM.click()
-        expectStatus(containing: "Lined up by RPM: line-up-ecu begins 17.50 s after line-up-logger")
+        expectStatus(containing: "Lined up by RPM: line-up-ecu begins 17.50 s after line-up-logger", settled: true)
         // With the menu open, and given a moment: read at once from a closed menu, the item was
         // still plain Undo on a slow runner (#512).
         let edit = app.menuBars.menuBarItems["Edit"]
@@ -42,10 +42,10 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
     func testLineUpWithIsInTheFilesMenuAndTheSessionMenu() throws {
         launch()
         testing("More Fixtures", "Add Fixture Data Pair to Line Up")
-        XCTAssertTrue(sidebarInput("line-up-logger").waitForExistence(timeout: Self.timeout), "First file not listed")
+        XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
         answerWhoseFile("line-up-ecu.csv", with: "This Session")
         let second = sidebarInput("line-up-ecu")
-        XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "Second file not listed")
+        XCTAssertTrue(second.isReady(within: Self.timeout), "Second file not listed")
         second.click()
         // Both files read: the inspector offers its menu.
         XCTAssertTrue(app.menuButtons["sync.lineUp"].waitForExistence(timeout: Self.timeout), "Files not read")
@@ -73,7 +73,7 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
 
         // The Session menu, for the data file selected.
         menu("Session", title, "By Throttle")
-        expectStatus(containing: "by Throttle")
+        expectStatus(containing: "by Throttle", settled: true)
 
         // The first file is what the others are lined up with: there, dimmed.
         sidebarInput("line-up-logger").click()

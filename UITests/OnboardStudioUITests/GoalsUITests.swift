@@ -17,7 +17,7 @@ final class GoalsUITests: OnboardStudioUITestCase {
     private func addLapGoal(_ time: String) {
         app.buttons["circuit.goal.add"].click()
         let field = app.textFields["goal.target"]
-        XCTAssertTrue(field.waitForExistence(timeout: Self.timeout), "No goal editor")
+        XCTAssertTrue(field.isReady(within: Self.timeout), "No goal editor")
         field.click()
         field.typeText(time)
         app.buttons["goal.addButton"].click()
@@ -30,12 +30,12 @@ final class GoalsUITests: OnboardStudioUITestCase {
     @MainActor
     func testClosingTheGoalEditorDoesNotLeaveTheCarToBeRetyped() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         app.buttons["trackday.done"].click()
         let sonoma = sidebar.staticTexts["Sonoma Raceway"]
-        XCTAssertTrue(sonoma.waitForExistence(timeout: Self.timeout), "No Sonoma Raceway in the sidebar")
+        XCTAssertTrue(sonoma.isReady(within: Self.timeout), "No Sonoma Raceway in the sidebar")
         sonoma.click()
 
         // A session chosen, and its car typed.
@@ -44,13 +44,13 @@ final class GoalsUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let row = table.descendants(matching: .any).matching(rowTypes).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No sessions at the circuit")
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No sessions at the circuit")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         let car = app.textFields["logbook.detail.car"]
-        XCTAssertTrue(car.waitForExistence(timeout: Self.timeout), "No Car field for the session")
+        XCTAssertTrue(car.isReady(within: Self.timeout), "No Car field for the session")
         car.click()
         car.typeText("Test Car\n")
-        expect(car, toRead: "Test Car")
+        expect(car, toRead: "Test Car", settled: true)
 
         // The keyboard in that field, then the goal editor opened and closed without a goal.
         car.click()
@@ -62,32 +62,32 @@ final class GoalsUITests: OnboardStudioUITestCase {
 
         // A key pressed now goes to the sessions, not over the car's name.
         app.typeText("z")
-        expect(car, toRead: "Test Car")
+        expect(car, toRead: "Test Car", settled: true)
     }
 
     @MainActor
     func testALapTimeGoalIsFollowedOnTheCardTrendsAndSeason() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         app.buttons["trackday.done"].click()
         let sonoma = sidebar.staticTexts["Sonoma Raceway"]
-        XCTAssertTrue(sonoma.waitForExistence(timeout: Self.timeout), "No Sonoma Raceway in the sidebar")
+        XCTAssertTrue(sonoma.isReady(within: Self.timeout), "No Sonoma Raceway in the sidebar")
         sonoma.click()
         XCTAssertTrue(app.buttons["circuit.goal.add"].waitForExistence(timeout: Self.timeout), "No Add Goal…")
 
         // Quicker than the fixtures' best there: how far is left.
         addLapGoal("0:00.50")
-        XCTAssertTrue(firstGoal.waitForExistence(timeout: Self.timeout), "The goal is not on the card")
+        XCTAssertTrue(firstGoal.isThere(within: Self.timeout), "The goal is not on the card")
         expect(firstGoal, toContain: "0:00.50 lap")
-        expect(firstGoal, toContain: "to go")
+        expect(firstGoal, toContain: "to go", settled: true)
 
         // Trends draws it, and says so.
         app.typeKey("2", modifierFlags: .command)
         let caption = app.staticTexts["logbook.trends.goal"]
-        XCTAssertTrue(caption.waitForExistence(timeout: Self.timeout), "Trends does not show the goal")
-        expect(caption, toContain: "0:00.50 lap")
+        XCTAssertTrue(caption.isThere(within: Self.timeout), "Trends does not show the goal")
+        expect(caption, toContain: "0:00.50 lap", settled: true)
         app.typeKey("1", modifierFlags: .command)
 
         // Removed, and back with Undo.
@@ -100,10 +100,10 @@ final class GoalsUITests: OnboardStudioUITestCase {
         // Slower than the best there: reached already, and the Season lists it.
         addLapGoal("0:01.00")
         let second = app.descendants(matching: .any).matching(identifier: "circuit.goal.2").firstMatch
-        XCTAssertTrue(second.waitForExistence(timeout: Self.timeout))
-        expect(second, toContain: "Reached on")
+        XCTAssertTrue(second.isThere(within: Self.timeout))
+        expect(second, toContain: "Reached on", settled: true)
         app.typeKey("3", modifierFlags: .command)
         let reached = app.descendants(matching: .any).matching(identifier: "logbook.season.goals").firstMatch
-        XCTAssertTrue(reached.waitForExistence(timeout: Self.timeout), "The Season does not list the goal reached")
+        XCTAssertTrue(reached.isThere(within: Self.timeout), "The Season does not list the goal reached")
     }
 }

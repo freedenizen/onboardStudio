@@ -8,7 +8,7 @@ final class CoursesUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Autocross to Logbook")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout * 3), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout * 3), "No Add Track Day sheet")
         // The report, not the reading: pressed while the file is read, the button sends the
         // sheet away and it comes back over the project (#664).
         XCTAssertTrue(
@@ -17,7 +17,7 @@ final class CoursesUITests: OnboardStudioUITestCase {
 
         menu("Window", "Logbook")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "No Logbook window")
+        XCTAssertTrue(table.isThere(within: Self.timeout), "No Logbook window")
         let rowTypes = NSPredicate(
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
@@ -27,7 +27,7 @@ final class CoursesUITests: OnboardStudioUITestCase {
 
         // Its runs, the one that never finished a DNF, and the course they were on.
         let detail = app.descendants(matching: .any).matching(identifier: "logbook.detail").firstMatch
-        XCTAssertTrue(detail.waitForExistence(timeout: Self.timeout), "No detail for the session")
+        XCTAssertTrue(detail.isThere(within: Self.timeout), "No detail for the session")
         XCTAssertTrue(detail.staticTexts["Run 1"].waitForExistence(timeout: Self.timeout), "No runs listed")
         XCTAssertTrue(detail.staticTexts["DNF"].exists, "The unfinished run is not a DNF")
         XCTAssertFalse(detail.staticTexts["Fastest rolling lap"].exists, "A rolling lap offered for runs")
@@ -40,7 +40,7 @@ final class CoursesUITests: OnboardStudioUITestCase {
         course.typeKey("a", modifierFlags: .command)
         course.typeText("Spring layout\r")
         let renamed = app.staticTexts["Spring layout"]
-        XCTAssertTrue(renamed.waitForExistence(timeout: Self.timeout), "The sidebar did not follow the rename")
+        XCTAssertTrue(renamed.isThere(within: Self.timeout), "The sidebar did not follow the rename")
         expectMenu("logbook.detail.course.change", isNamed: "Change Course")  // #769
         menu("Edit", "Undo Rename Course")
         XCTAssertTrue(renamed.waitForNonExistence(timeout: Self.timeout), "Undo did not take the name back")

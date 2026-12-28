@@ -16,7 +16,7 @@ final class ActivityUITests: OnboardStudioUITestCase {
         menu("Marker", "Next Marker")
         expectStatus(containing: "Marker 2")
         menu("Marker", "Next Marker")
-        expectStatus(containing: "No marker that way")
+        expectStatus(containing: "No marker that way", settled: true)
 
         // Dismissed, the line goes; the history does not.
         app.buttons["status.dismiss"].click()

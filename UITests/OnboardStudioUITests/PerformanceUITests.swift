@@ -8,7 +8,7 @@ final class PerformanceUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Drag Runs to Logbook")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout * 3), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout * 3), "No Add Track Day sheet")
         // The report, not the reading: pressed while the file is read, the button sends the
         // sheet away and it comes back over the project (#664).
         XCTAssertTrue(
@@ -17,7 +17,7 @@ final class PerformanceUITests: OnboardStudioUITestCase {
 
         menu("Window", "Logbook")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "No Logbook window")
+        XCTAssertTrue(table.isThere(within: Self.timeout), "No Logbook window")
         let rowTypes = NSPredicate(
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
@@ -28,7 +28,7 @@ final class PerformanceUITests: OnboardStudioUITestCase {
         // A log with no laps is measured on its own: both starts, the quicker one's 0–60 (or 0–100
         // km/h, by the Mac's speed unit) as arithmetic gives it, and the shorter stop.
         let detail = app.descendants(matching: .any).matching(identifier: "logbook.detail").firstMatch
-        XCTAssertTrue(detail.waitForExistence(timeout: Self.timeout), "No detail for the session")
+        XCTAssertTrue(detail.isThere(within: Self.timeout), "No detail for the session")
         XCTAssertTrue(detail.staticTexts["Start 2"].waitForExistence(timeout: Self.timeout), "No attempts listed")
         // Each number is read aloud with its measure, and the best says so.
         let launch = detail.staticTexts.matching(
@@ -49,7 +49,7 @@ final class PerformanceUITests: OnboardStudioUITestCase {
             detail.staticTexts["Start 2"].waitForNonExistence(timeout: Self.timeout), "Turning it off kept the numbers")
         menu("Edit", "Undo Turn Off Performance Runs")
         XCTAssertTrue(
-            detail.staticTexts["Start 2"].waitForExistence(timeout: Self.timeout), "Undo did not bring them back")
+            detail.staticTexts["Start 2"].isThere(within: Self.timeout), "Undo did not bring them back")
     }
 
     @MainActor
@@ -57,7 +57,7 @@ final class PerformanceUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Drag Runs to Logbook")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout * 3), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout * 3), "No Add Track Day sheet")
         // The report, not the reading: pressed while the file is read, the button sends the
         // sheet away and it comes back over the project (#664).
         XCTAssertTrue(
@@ -68,12 +68,12 @@ final class PerformanceUITests: OnboardStudioUITestCase {
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
         XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "No Logbook window")
         let trends = app.radioButtons["Trends"].exists ? app.radioButtons["Trends"] : app.buttons["Trends"]
-        XCTAssertTrue(trends.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(trends.isReady(within: Self.timeout))
         trends.click()
 
         // A straight-line log names no circuit, and its runs are shown all the same: the car's.
         let section = app.descendants(matching: .any).matching(identifier: "logbook.trends.performance").firstMatch
-        XCTAssertTrue(section.waitForExistence(timeout: Self.timeout * 3), "No performance runs in Trends")
+        XCTAssertTrue(section.isThere(within: Self.timeout * 3), "No performance runs in Trends")
         // A best is a link to its session.
         let best = section.links.matching(
             NSPredicate(format: "label BEGINSWITH %@ OR label BEGINSWITH %@", "0–60 mph 5.36 s", "0–100 km/h 5.56 s")
@@ -84,7 +84,7 @@ final class PerformanceUITests: OnboardStudioUITestCase {
         reveal(best)
         best.click()
         let detail = app.descendants(matching: .any).matching(identifier: "logbook.detail").firstMatch
-        XCTAssertTrue(detail.waitForExistence(timeout: Self.timeout), "The best did not open its session")
-        XCTAssertTrue(detail.staticTexts["Start 2"].waitForExistence(timeout: Self.timeout), "Not the drag session")
+        XCTAssertTrue(detail.isThere(within: Self.timeout), "The best did not open its session")
+        XCTAssertTrue(detail.staticTexts["Start 2"].isThere(within: Self.timeout), "Not the drag session")
     }
 }

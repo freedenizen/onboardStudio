@@ -23,12 +23,12 @@ final class FirstLaunchUITests: OnboardStudioUITestCase {
     func testTourStepsThroughAndCanBeRepeated() throws {
         launch(tourSeen: false)
         let step = app.staticTexts["tour.step"]
-        XCTAssertTrue(step.waitForExistence(timeout: Self.timeout), "The first-run tour did not appear")
-        expect(step, toRead: "1 of 3")
+        XCTAssertTrue(step.isThere(within: Self.timeout), "The first-run tour did not appear")
+        expect(step, toRead: "1 of 3", settled: true)
         app.buttons["tour.next"].click()
-        expect(step, toRead: "2 of 3")
+        expect(step, toRead: "2 of 3", settled: true)
         app.buttons["tour.next"].click()
-        expect(step, toRead: "3 of 3")
+        expect(step, toRead: "3 of 3", settled: true)
         XCTAssertEqual(app.buttons["tour.next"].label, "Done")
         // Done alone: Skip would do the same on the last card (#793).
         XCTAssertFalse(app.buttons["tour.skip"].exists, "Skip beside Done on the last card")
@@ -36,8 +36,8 @@ final class FirstLaunchUITests: OnboardStudioUITestCase {
         XCTAssertTrue(step.waitForNonExistence(timeout: Self.timeout))
         // Help ▸ Take the Tour brings it back; Skip dismisses it at once.
         menu("Help", "Take the Tour")
-        XCTAssertTrue(step.waitForExistence(timeout: Self.timeout))
-        expect(step, toRead: "1 of 3")
+        XCTAssertTrue(step.isThere(within: Self.timeout))
+        expect(step, toRead: "1 of 3", settled: true)
         app.buttons["tour.skip"].click()
         XCTAssertTrue(step.waitForNonExistence(timeout: Self.timeout))
     }
@@ -49,7 +49,7 @@ final class FirstLaunchUITests: OnboardStudioUITestCase {
         // for someone writing a script are in a menu of their own (#700). It is not chosen here:
         // that would open Help Viewer on the runner.
         let help = app.menuBars.menuBarItems["Help"]
-        XCTAssertTrue(help.waitForExistence(timeout: Self.timeout), "No Help menu")
+        XCTAssertTrue(help.isReady(within: Self.timeout), "No Help menu")
         help.click()
         XCTAssertTrue(
             help.menus.menuItems["Onboard Studio Help"].waitForExistence(timeout: Self.timeout),
@@ -74,7 +74,7 @@ final class FirstLaunchUITests: OnboardStudioUITestCase {
     func testADroppedFolderIsNotAddedAndSaysWhy() throws {
         launch()
         testing("Drop Fixture Folder")
-        expectStatus(containing: "is a folder, and a video takes files")
+        expectStatus(containing: "is a folder, and a video takes files", settled: true)
         let inputs = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'input.'"))
         XCTAssertEqual(inputs.count, 0, "The folder was added as an input")
     }
@@ -92,11 +92,11 @@ final class MarkerUITests: OnboardStudioUITestCase {
         // M at the playhead, then move on and add a second one.
         menu("Marker", "Add Marker")
         XCTAssertTrue(
-            app.staticTexts["markerRow.Marker 1"].waitForExistence(timeout: Self.timeout), "No marker in the list")
+            app.staticTexts["markerRow.Marker 1"].isThere(within: Self.timeout), "No marker in the list")
         menu("Playback", "Step Forward")
         menu("Playback", "Step Forward")
         menu("Marker", "Add Marker")
-        XCTAssertTrue(app.staticTexts["markerRow.Marker 2"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["markerRow.Marker 2"].isThere(within: Self.timeout))
 
         // Walking back and forth reports the marker it lands on in the status line.
         menu("Marker", "Previous Marker")
@@ -112,7 +112,7 @@ final class MarkerUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.staticTexts["markerRow.Marker 2"].waitForNonExistence(timeout: Self.timeout))
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(
-            app.staticTexts["markerRow.Marker 2"].waitForExistence(timeout: Self.timeout), "Undo did not restore it")
+            app.staticTexts["markerRow.Marker 2"].isThere(within: Self.timeout), "Undo did not restore it")
 
         // Named as it is added. The dialog's field says what it is, as nothing beside it does (#1030).
         menu("Marker", "Add and Name Marker…")
@@ -136,7 +136,7 @@ final class TrimUITests: OnboardStudioUITestCase {
         // At the very start there is nothing before the playhead to drop, and saying so beats
         // silently doing nothing or trimming the clip away.
         menu("Video", "Trim Start to Playhead")
-        expectStatus(containing: "Put the playhead inside")
+        expectStatus(containing: "Put the playhead inside", settled: true)
 
         // Step a few frames in, then trim; the start position follows the playhead.
         for _ in 0..<10 { app.typeKey(".", modifierFlags: []) }
@@ -182,7 +182,7 @@ final class LapUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()  // three seconds
         testing("Add Fixture Data (Coaching Laps)")  // a little under three minutes
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "Data not listed")
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "Data not listed")
         let bar = app.descendants(matching: .any).matching(identifier: "timeline.data.coaching-laps").firstMatch
         XCTAssertTrue(bar.waitForExistence(timeout: Self.timeout), "No bar for the data file on the timeline")
         let window = app.windows.firstMatch.frame
@@ -198,14 +198,14 @@ final class LapUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         testing("More Fixtures", "Add Fixture Data Pair to Line Up")
-        XCTAssertTrue(sidebarInput("line-up-logger").waitForExistence(timeout: Self.timeout), "First file not listed")
+        XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
         answerWhoseFile("line-up-ecu.csv", with: "This Session")
-        XCTAssertTrue(sidebarInput("line-up-ecu").waitForExistence(timeout: Self.timeout), "Second file not listed")
+        XCTAssertTrue(sidebarInput("line-up-ecu").isThere(within: Self.timeout), "Second file not listed")
 
         let bars = app.descendants(matching: .any)
         let first = bars.matching(identifier: "timeline.data.line-up-logger").firstMatch
         let second = bars.matching(identifier: "timeline.data.line-up-ecu").firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: Self.timeout), "No bar for the first file")
+        XCTAssertTrue(first.isThere(within: Self.timeout), "No bar for the first file")
         XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "No bar for the second file")
         XCTAssertEqual(first.label, "line-up-logger")
         XCTAssertEqual(second.label, "line-up-ecu")
@@ -259,7 +259,7 @@ final class SplitUITests: OnboardStudioUITestCase {
 
         // On the very edge there is no second half to make, and it says so.
         menu("Video", "Split at Playhead")
-        expectStatus(containing: "Put the playhead inside")
+        expectStatus(containing: "Put the playhead inside", settled: true)
 
         for _ in 0..<20 { app.typeKey(".", modifierFlags: []) }
         menu("Video", "Split at Playhead")
@@ -267,7 +267,7 @@ final class SplitUITests: OnboardStudioUITestCase {
 
         // A second input, a second video object to show it, and a segment to swap them over —
         // without all three the second half would never appear on screen.
-        XCTAssertTrue(sidebarInput("test-3s 2").waitForExistence(timeout: Self.timeout), "No second input")
+        XCTAssertTrue(sidebarInput("test-3s 2").isThere(within: Self.timeout), "No second input")
         XCTAssertTrue(sidebarObject("Camera 2").waitForExistence(timeout: Self.timeout), "No second camera object")
 
         app.typeKey("z", modifierFlags: .command)
@@ -329,13 +329,13 @@ final class TimelineUITests: OnboardStudioUITestCase {
         app.buttons["transport.snap"].click()
         app.buttons["transport.snap"].click()
         // Transport: one frame forward is 1/30 s; Go to start returns to zero.
-        expect(transportTime, toRead: "0:00.00")
+        expect(transportTime, toRead: "0:00.00", settled: true)
         app.buttons["transport.stepForward"].click()
-        expect(transportTime, toRead: "0:00.03")
+        expect(transportTime, toRead: "0:00.03", settled: true)
         app.buttons["transport.stepForward"].click()
-        expect(transportTime, toRead: "0:00.07")
+        expect(transportTime, toRead: "0:00.07", settled: true)
         app.buttons["transport.stepBack"].click()
-        expect(transportTime, toRead: "0:00.03")
+        expect(transportTime, toRead: "0:00.03", settled: true)
         app.buttons["transport.start"].click()
         expect(transportTime, toRead: "0:00.00")
     }
@@ -347,8 +347,8 @@ final class TimelineUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         let label = app.staticTexts["test-3s"]
-        XCTAssertTrue(label.waitForExistence(timeout: Self.timeout))
-        expect(transportTime, toRead: "0:00.00")
+        XCTAssertTrue(label.isThere(within: Self.timeout))
+        expect(transportTime, toRead: "0:00.00", settled: true)
         // Well to the right of the clip's name, still on the clip.
         label.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 250, dy: 0)).click()
         let moved = NSPredicate(format: "value != '0:00.00' AND value BEGINSWITH '0:0'")
@@ -380,13 +380,13 @@ final class TimelineUITests: OnboardStudioUITestCase {
             app.typeKey("l", modifierFlags: [])
         }
         expect(transportTime, toRead: "0:03.00")
-        expect(play, toRead: "Play")
+        expect(play, toRead: "Play", settled: true)
 
         // I at 0.5 s, O at 1.5 s: the ruler shows the range and export offers it.
         menu("Playback", "Go to Start")
         for _ in 0..<15 { app.typeKey(".", modifierFlags: []) }
         app.typeKey("i", modifierFlags: [])
-        expectStatus(containing: "In at 0:00.50")
+        expectStatus(containing: "In at 0:00.50", settled: true)
         for _ in 0..<30 { app.typeKey(".", modifierFlags: []) }
         app.typeKey("o", modifierFlags: [])
         expectStatus(containing: "Out at 0:01.50")

@@ -14,7 +14,7 @@ final class PreviewPickingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarObject("Camera").waitForExistence(timeout: Self.timeout))
         app.typeKey("a", modifierFlags: [.command, .shift])
         let preview = app.descendants(matching: .any)["preview"]
-        XCTAssertTrue(preview.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(preview.isReady(within: Self.timeout))
 
         // Nothing but the video under the pointer: nothing is selected.
         preview.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.3)).click()

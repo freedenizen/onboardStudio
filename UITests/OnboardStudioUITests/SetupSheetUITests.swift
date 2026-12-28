@@ -8,7 +8,7 @@ final class SetupSheetUITests: OnboardStudioUITestCase {
     @MainActor
     func testASetupIsNotedSavedToTheCarAndUndone() throws {
         launch(logbook: true, extraArguments: ["-setupPressureUnit", "psi"])
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -25,7 +25,7 @@ final class SetupSheetUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let rows = table.descendants(matching: .any).matching(rowTypes)
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No session listed")
+        XCTAssertTrue(rows.firstMatch.isReady(within: Self.timeout), "No session listed")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
 
         let edit = app.buttons["logbook.editSetup"]
@@ -33,7 +33,7 @@ final class SetupSheetUITests: OnboardStudioUITestCase {
         reveal(edit)
         edit.click()
         let name = app.textFields["setup.name"]
-        XCTAssertTrue(name.waitForExistence(timeout: Self.timeout), "No setup sheet")
+        XCTAssertTrue(name.isThere(within: Self.timeout), "No setup sheet")
         // Named by the words beside them, not left to their hints (#1030).
         expect(name, isNamedOnce: "Name")
         expect(app.textFields["setup.tyres"], isNamedOnce: "Set")
@@ -50,7 +50,7 @@ final class SetupSheetUITests: OnboardStudioUITestCase {
         XCTAssertTrue(save.isEnabled, "Save to Car is not offered for a named setup in a car")
         save.click()
         let starting = app.checkBoxes["setup.starting"]
-        XCTAssertTrue(starting.waitForExistence(timeout: Self.timeout), "Not kept with the car")
+        XCTAssertTrue(starting.isReady(within: Self.timeout), "Not kept with the car")
         starting.click()
         app.buttons["setup.done"].click()
 
@@ -78,7 +78,7 @@ final class SetupSheetUITests: OnboardStudioUITestCase {
     @MainActor
     func testADaysSetupIsNotedOnTheSessionsAlreadyThere() throws {
         launch(logbook: true, extraArguments: ["-setupPressureUnit", "psi"])
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -109,7 +109,7 @@ final class SetupSheetUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let rows = table.descendants(matching: .any).matching(rowTypes)
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No session listed")
+        XCTAssertTrue(rows.firstMatch.isReady(within: Self.timeout), "No session listed")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         let summary = app.staticTexts["logbook.setupSummary"]
         XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout), "No setup in the session's detail")
@@ -128,7 +128,7 @@ final class SetupSheetUITests: OnboardStudioUITestCase {
     @MainActor
     private func openTheDaysSetupSheet() -> () -> Void {
         let day = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.day.'")).firstMatch
-        XCTAssertTrue(day.waitForExistence(timeout: Self.timeout), "No track day in the sidebar")
+        XCTAssertTrue(day.isReady(within: Self.timeout), "No track day in the sidebar")
         day.click()
         // By its word rather than its arrow: the heading is one control, 1 open and 0 folded.
         let heading = app.descendants(matching: .any).matching(identifier: "trackday.header.conditions").firstMatch

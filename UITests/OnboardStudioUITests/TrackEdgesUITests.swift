@@ -16,25 +16,25 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
     private func showThunderhill() {
         // Every session counts as new: added after the photos began.
         launch(logbook: true, extraArguments: ["-fetchAerialPhotos", "YES", "-aerialSince", "1"])
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()
         let sidebar = app.descendants(matching: .any).matching(identifier: "logbook.sidebar").firstMatch
         let circuit = sidebar.staticTexts["Thunderhill Raceway Park"]
-        XCTAssertTrue(circuit.waitForExistence(timeout: Self.timeout), "No Thunderhill under Circuits")
+        XCTAssertTrue(circuit.isReady(within: Self.timeout), "No Thunderhill under Circuits")
         circuit.click()
-        XCTAssertTrue(line.waitForExistence(timeout: Self.timeout * 3), "The edges were not measured by themselves")
-        expect(line, toContain: "measured from the aerial photo; 3 stretches to check")
+        XCTAssertTrue(line.isThere(within: Self.timeout * 3), "The edges were not measured by themselves")
+        expect(line, toContain: "measured from the aerial photo; 3 stretches to check", settled: true)
     }
 
     /// Next, until a place on the stretch it goes to is selected.
     @MainActor
     private func goToTheNextStretch() {
         app.buttons["edges.next"].click()
-        XCTAssertTrue(selection.waitForExistence(timeout: Self.timeout), "Next selected no place on an edge")
-        expect(selection, toContain: "to check")
+        XCTAssertTrue(selection.isThere(within: Self.timeout), "Next selected no place on an edge")
+        expect(selection, toContain: "to check", settled: true)
     }
 
     /// Metres from the line to the selected place: "Left edge, 72 m into the lap: 5.50 m from the line, to check",
@@ -52,8 +52,8 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
     func testAStretchIsPutRightFromTheKeyboardUntilUndone() throws {
         showThunderhill()
         app.buttons["circuit.card.trackEdges"].click()
-        XCTAssertTrue(count.waitForExistence(timeout: Self.timeout * 2), "The sheet did not get to the edges")
-        expect(count, toRead: "3 stretches to check")
+        XCTAssertTrue(count.isThere(within: Self.timeout * 2), "The sheet did not get to the edges")
+        expect(count, toRead: "3 stretches to check", settled: true)
         XCTAssertTrue(app.descendants(matching: .any)["edges.map"].exists, "The sheet shows no photo")
         expect(app.descendants(matching: .any)["edges.side"].firstMatch, isNamedOnce: "Edge")
         for side in ["left", "right"] {
@@ -70,7 +70,7 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
         goToTheNextStretch()
         let before = try XCTUnwrap(offset(), "The selection says no distance: \(text(of: selection))")
         app.typeKey(.upArrow, modifierFlags: [])
-        expect(count, toRead: "2 stretches to check")
+        expect(count, toRead: "2 stretches to check", settled: true)
         XCTAssertEqual(offset() ?? 0, before + 0.25, accuracy: Self.rounding, "The up arrow did not move the edge out")
         app.typeKey(.downArrow, modifierFlags: .shift)
         XCTAssertEqual(offset() ?? 0, before - 0.75, accuracy: Self.rounding, "Shift-down did not move it in a metre")
@@ -80,7 +80,7 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
         app.buttons["edges.looksRight"].click()
         expect(count, toRead: "1 stretch to check")
         menu("Edit", "Undo Confirm Edge")
-        expect(count, toRead: "2 stretches to check")
+        expect(count, toRead: "2 stretches to check", settled: true)
 
         app.buttons["edges.done"].click()
         XCTAssertTrue(count.waitForNonExistence(timeout: Self.timeout), "Done left the sheet up")
@@ -103,7 +103,7 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
         XCTAssertTrue(count.waitForNonExistence(timeout: Self.timeout), "Done left the sheet up")
         XCTAssertTrue(line.waitForNonExistence(timeout: Self.timeout), "The card still says there are edges")
         menu("Edit", "Undo Edit Track Edges")
-        XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "Undo did not bring the edges back")
+        XCTAssertTrue(line.isThere(within: Self.timeout), "Undo did not bring the edges back")
         expect(line, toContain: "3 stretches to check")
     }
 
@@ -118,10 +118,10 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
                 format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
                 XCUIElement.ElementType.outlineRow.rawValue)
         ).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No session at Thunderhill")
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No session at Thunderhill")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         let coach = app.buttons["logbook.coach"]
-        XCTAssertTrue(coach.waitForExistence(timeout: Self.timeout), "No Coach… in the detail")
+        XCTAssertTrue(coach.isReady(within: Self.timeout), "No Coach… in the detail")
         coach.click()
 
         // The slow lap, which has corners to go through.
@@ -129,14 +129,14 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
         XCTAssertTrue(step.waitForExistence(timeout: Self.timeout * 2), "Coaching did not open on the walkthrough")
         app.buttons["coaching.walkthrough.change"].click()
         let lapPicker = app.popUpButtons["coaching.lap"]
-        XCTAssertTrue(lapPicker.waitForExistence(timeout: Self.timeout), "No lap to choose under Change…")
+        XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
         choosePopUpItem("Lap 3 — 0:44.60", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
-        expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 3")
+        expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 3", settled: true)
         app.buttons["coaching.walkthrough.next"].click()
-        XCTAssertTrue(app.staticTexts["coaching.walkthrough.corner"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["coaching.walkthrough.corner"].isThere(within: Self.timeout))
         let road = app.staticTexts["coaching.lines.road"]
-        XCTAssertTrue(road.waitForExistence(timeout: Self.timeout), "The corner's picture has no road")
+        XCTAssertTrue(road.isThere(within: Self.timeout), "The corner's picture has no road")
         expect(road, toContain: "measured from an aerial photo")
         expect(road, toContain: "Dashed where Track Edges… has one still to check")
 

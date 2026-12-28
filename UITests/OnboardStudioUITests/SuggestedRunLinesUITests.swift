@@ -8,7 +8,7 @@ final class SuggestedRunLinesUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Data (Autocross, No Gates)")
         let input = sidebarInput("autocross-no-gates")
-        XCTAssertTrue(input.waitForExistence(timeout: Self.timeout), "Data not listed")
+        XCTAssertTrue(input.isReady(within: Self.timeout), "Data not listed")
         input.click()
 
         // No gates in the file: it starts in laps, with nothing to time.
@@ -17,7 +17,7 @@ final class SuggestedRunLinesUITests: OnboardStudioUITestCase {
         reveal(timing)
         XCTAssertTrue(timing.waitForExistence(timeout: Self.timeout), "No Timing choice")
         timing.radioButtons["Runs"].click()
-        expectStatus(containing: "Suggested a start where 3 runs set off")
+        expectStatus(containing: "Suggested a start where 3 runs set off", settled: true)
 
         let runOne = app.staticTexts["Run 1"]
         reveal(runOne)

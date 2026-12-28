@@ -12,7 +12,7 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         addFixtureData()
         toolbarMenu("toolbar.addObject", "Speedometer")
         let object = sidebarObject("Speedometer")
-        XCTAssertTrue(object.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(object.isReady(within: Self.timeout))
         object.click()
         menu("Edit", "Delete")
         XCTAssertTrue(object.waitForNonExistence(timeout: Self.timeout), "Edit ▸ Delete left the object")
@@ -33,10 +33,10 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         addFixtureData()
         toolbarMenu("toolbar.addObject", "Speedometer")
         let object = sidebarObject("Speedometer")
-        XCTAssertTrue(object.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(object.isReady(within: Self.timeout))
         object.click()
         let label = app.textFields["object.label"]
-        XCTAssertTrue(label.waitForExistence(timeout: Self.timeout), "No Label field in the inspector")
+        XCTAssertTrue(label.isReady(within: Self.timeout), "No Label field in the inspector")
         label.click()
         expectKeyboardFocus(in: label, "The Label field")
         app.typeKey("a", modifierFlags: .command)
@@ -59,7 +59,7 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         addFixtureData()
         toolbarMenu("toolbar.addObject", "Speedometer")
         let rows = app.staticTexts.matching(identifier: "object.Speedometer")
-        XCTAssertTrue(sidebarObject("Speedometer").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarObject("Speedometer").isReady(within: Self.timeout))
         sidebarObject("Speedometer").click()
 
         // Nothing to paste yet.
@@ -77,13 +77,13 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         XCTAssertEqual(undoRedoTitles().undo, "Undo Paste Speedometer")
         menu("Edit", "Delete")
         XCTAssertTrue(waitFor(rows, count: 1), "The paste was not the object selected, or was locked")
-        expect(app.buttons["object.Speedometer.lock"], toRead: "Unlock Speedometer")
+        expect(app.buttons["object.Speedometer.lock"], toRead: "Unlock Speedometer", settled: true)
 
         // From the picture: Cut takes it, and Paste puts it back.
         sidebarObject("Speedometer").click()
         menu("Video", "Unlock")
         let picture = app.buttons["preview.object.Speedometer"]
-        XCTAssertTrue(picture.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(picture.isReady(within: Self.timeout))
         picture.click()
         menu("Edit", "Cut")
         XCTAssertTrue(waitFor(rows, count: 0), "Edit ▸ Cut left the object")
@@ -106,10 +106,10 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         addFixtureData()
         toolbarMenu("toolbar.addObject", "Speedometer")
         let object = sidebarObject("Speedometer")
-        XCTAssertTrue(object.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(object.isReady(within: Self.timeout))
         object.click()
         let label = app.textFields["object.label"]
-        XCTAssertTrue(label.waitForExistence(timeout: Self.timeout), "No Label field in the inspector")
+        XCTAssertTrue(label.isReady(within: Self.timeout), "No Label field in the inspector")
         label.click()
         expectKeyboardFocus(in: label, "The Label field")
         app.typeKey("a", modifierFlags: .command)
@@ -158,18 +158,18 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         // ⌘-click builds a selection, as in the Finder.
         sidebarObject("Speedometer").click()
         XCUIElement.perform(withKeyModifiers: .command) { sidebarObject("Timer").click() }
-        XCTAssertTrue(app.staticTexts["2 Objects"].waitForExistence(timeout: Self.timeout), "No multiple selection")
+        XCTAssertTrue(app.staticTexts["2 Objects"].isThere(within: Self.timeout), "No multiple selection")
 
         menu("Video", "Group")
-        XCTAssertTrue(app.staticTexts["Group of 2"].waitForExistence(timeout: Self.timeout), "Not grouped")
+        XCTAssertTrue(app.staticTexts["Group of 2"].isThere(within: Self.timeout), "Not grouped")
 
         // A group locks as a whole, and a lock keeps the delete key off it too.
         menu("Video", "Lock")
-        XCTAssertTrue(app.buttons["object.Speedometer.lock"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons["object.Speedometer.lock"].isThere(within: Self.timeout))
         expect(app.buttons["object.Speedometer.lock"], toRead: "Unlock Speedometer")
         expect(app.buttons["object.Timer.lock"], toRead: "Unlock Timer")
         menu("Video", "Delete Selected Object")
-        expectStatus(containing: "Locked objects are not deleted")
+        expectStatus(containing: "Locked objects are not deleted", settled: true)
         XCTAssertTrue(sidebarObject("Speedometer").exists)
 
         // Unlock and ungroup: still both selected, now as separate objects.
@@ -221,7 +221,7 @@ final class GroupLockUITests: OnboardStudioUITestCase {
         sidebarObject("Speedometer").click()
         XCUIElement.perform(withKeyModifiers: .command) { sidebarObject("Timer").click() }
         menu("Video", "Group")
-        XCTAssertTrue(app.staticTexts["Group of 2"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["Group of 2"].isThere(within: Self.timeout))
 
         // Grab the speedometer in the middle and drag it left.
         let preview = app.descendants(matching: .any)["preview"]

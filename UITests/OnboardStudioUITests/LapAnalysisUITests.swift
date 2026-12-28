@@ -8,7 +8,7 @@ final class LapAnalysisUITests: OnboardStudioUITestCase {
     @MainActor
     func testALogbookSessionsLapsAreLaidOverEachOther() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -19,12 +19,12 @@ final class LapAnalysisUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let rows = table.descendants(matching: .any).matching(rowTypes)
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No session listed")
+        XCTAssertTrue(rows.firstMatch.isReady(within: Self.timeout), "No session listed")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         toolbarMenu("logbook.more", "Analyse Laps…")
 
         let window = app.windows["Analysis"]
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "No Analysis window")
+        XCTAssertTrue(window.isThere(within: Self.timeout), "No Analysis window")
         let delta = window.descendants(matching: .any).matching(identifier: "analysis.delta").firstMatch
         XCTAssertTrue(delta.waitForExistence(timeout: Self.timeout * 2), "No delta-T trace")
         for panel in ["analysis.speed", "analysis.map", "analysis.frictionCircle"] {
@@ -60,7 +60,7 @@ final class LapAnalysisUITests: OnboardStudioUITestCase {
     /// The fixture session at a circuit, in an empty logbook, selected.
     @MainActor
     private func selectTheFixtureSession() {
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -70,7 +70,7 @@ final class LapAnalysisUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let rows = table.descendants(matching: .any).matching(rowTypes)
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No session listed")
+        XCTAssertTrue(rows.firstMatch.isReady(within: Self.timeout), "No session listed")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
     }
 
@@ -93,7 +93,7 @@ final class LapAnalysisUITests: OnboardStudioUITestCase {
         let coaching = app.windows["Coaching"]
         XCTAssertTrue(coaching.waitForExistence(timeout: Self.timeout), "No Coaching window")
         let data = coaching.radioButtons["Data"].exists ? coaching.radioButtons["Data"] : coaching.buttons["Data"]
-        XCTAssertTrue(data.waitForExistence(timeout: Self.timeout), "No Data view in Coaching")
+        XCTAssertTrue(data.isReady(within: Self.timeout), "No Data view in Coaching")
         data.click()
         let inCoaching = coaching.descendants(matching: .any).matching(identifier: "analysis.delta").firstMatch
         XCTAssertTrue(inCoaching.waitForExistence(timeout: Self.timeout * 2), "No delta-T in Coaching's Data view")
@@ -176,13 +176,13 @@ final class LapAnalysisUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "Data not listed")
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "Data not listed")
         menu("Window", "Analysis")
         let window = app.windows["Analysis"]
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "No Analysis window")
+        XCTAssertTrue(window.isThere(within: Self.timeout), "No Analysis window")
         // The player is AppKit's view, which carries no identifier of SwiftUI's; its Play button does.
         let play = window.buttons["analysis.picture.play"]
-        XCTAssertTrue(play.waitForExistence(timeout: Self.timeout * 2), "No picture of the lap")
+        XCTAssertTrue(play.isThere(within: Self.timeout * 2), "No picture of the lap")
         // The readout starts wherever the pointer last crossed a trace: a window that opens under the
         // pointer has already been read at one place. Play has to take it somewhere else.
         let cursor = window.staticTexts["analysis.cursor"]

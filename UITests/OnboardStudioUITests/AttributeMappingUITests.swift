@@ -15,7 +15,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         reveal(open)
         open.click()
         expectAttributeWindow()
-        expect(app.staticTexts["attributes.explanation"], toContain: "This session only")
+        expect(app.staticTexts["attributes.explanation"], toContain: "This session only", settled: true)
     }
 
     @MainActor
@@ -27,7 +27,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         // Reading the column as mph and showing it in km/h are two separate choices; making the
         // first must not make the second.
         let reads = app.popUpButtons["attribute.speed.sourceUnit"]
-        XCTAssertTrue(reads.waitForExistence(timeout: Self.timeout), "No Speed row in the attribute table")
+        XCTAssertTrue(reads.isThere(within: Self.timeout), "No Speed row in the attribute table")
         choosePopUpItem("mph", in: reads)
         XCTAssertTrue(
             text(of: app.staticTexts["attribute.speed"]).contains("mph"),
@@ -54,7 +54,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
 
         showAll.click()
         XCTAssertTrue(
-            pressure.waitForExistence(timeout: Self.timeout), "Showing every attribute left one out")
+            pressure.isThere(within: Self.timeout), "Showing every attribute left one out")
     }
 
     /// The window edits whichever level is chosen, and the global mapping is reachable without a
@@ -68,9 +68,9 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         chooseScope("All Sessions")
         // The global mapping is still editable: a column can be typed even for a file that is
         // not open, which is what a mapping meant to apply to every later import needs.
-        XCTAssertTrue(app.textFields["attribute.speed.source"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.textFields["attribute.speed.source"].isThere(within: Self.timeout))
         chooseScope("This Session")
-        XCTAssertTrue(app.popUpButtons["attribute.speed.sourceUnit"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.popUpButtons["attribute.speed.sourceUnit"].isThere(within: Self.timeout))
     }
 
     /// #196: a row nobody has pinned is still being fed by a column, and the table has to say
@@ -168,7 +168,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         let source = app.textFields["attribute.brakePressureFront.source"]
         XCTAssertTrue(hasKeyboardFocus(source), "Return in the filter did not go to the row")
         app.typeText("brake_pressure_front\n")
-        expect(row, toContain: "brake_pressure_front")
+        expect(row, toContain: "brake_pressure_front", settled: true)
     }
 
     /// #200: Escape abandons a column name half typed, and the row is as it was.
@@ -179,7 +179,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         openWindowOnTheFixtureInput()
 
         let source = app.textFields["attribute.speed.source"]
-        XCTAssertTrue(source.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(source.isReady(within: Self.timeout))
         source.click()
         source.typeText("nonsense")
         app.typeKey(.escape, modifierFlags: [])
@@ -256,7 +256,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         // Rebuilt by the mapping, the menu is still named for what it lists, not for its chevron
         // (#769).
         expectMenu("attribute.rpm.source.menu", isNamed: "Columns for RPM")
-        expect(title, toRead: "Next step: Give 2 gauges their data")
+        expect(title, toRead: "Next step: Give 2 gauges their data", settled: true)
         expectTheBarToFocusTheWaitingRowAgain(leavingFocusIn: rpmSource)
         expectAWrongPickToBeSaid()
     }
@@ -272,7 +272,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
         // The editor to the front, past the open window, as a click on it does.
         app.typeKey("`", modifierFlags: .command)
         let action = app.buttons["nextStep.action"]
-        XCTAssertTrue(action.waitForExistence(timeout: Self.timeout), "No Map Attributes… in the bar")
+        XCTAssertTrue(action.isReady(within: Self.timeout), "No Map Attributes… in the bar")
         action.click()
         expectAttributeWindow()
         let gearSource = app.textFields["attribute.gear.source"]
@@ -289,7 +289,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
     func testTheListOpensWithItsFirstRowInView() throws {
         launch()
         testing("More Fixtures", "Add Fixture Data (RaceChrono Archive)")
-        XCTAssertTrue(sidebarInput("session").waitForExistence(timeout: Self.timeout), "Archive not listed")
+        XCTAssertTrue(sidebarInput("session").isReady(within: Self.timeout), "Archive not listed")
         selectFollowingData("session")
         app.typeKey("a", modifierFlags: [.command, .option])
         expectAttributeWindow()
@@ -332,7 +332,7 @@ extension AttributeMappingUITests {
         testing("More Fixtures", "Add Fixture Data (RaceChrono Archive)")
         XCTAssertTrue(sidebarInput("session").waitForExistence(timeout: Self.timeout), "Archive not listed")
         let title = app.staticTexts["nextStep.title"]
-        expect(title, toRead: "Next step: Line the data up with the clip")
+        expect(title, toRead: "Next step: Line the data up with the clip", settled: true)
         expectTheWindowToKeep(size, "with the archive added")
         let shortStepMinimum = minimumHeight(of: window, restoringTo: size)
         // Lined up, by a hundredth of a second in the file's inspector, so the next step is past
@@ -344,10 +344,10 @@ extension AttributeMappingUITests {
         offset.doubleClick()
         app.typeKey("a", modifierFlags: .command)
         offset.typeText("0.01\r")
-        expect(offset, toRead: "0.01")
+        expect(offset, toRead: "0.01", settled: true)
         menu("Video", "Apply Template", "Classic Dash")
-        XCTAssertTrue(title.waitForExistence(timeout: Self.timeout * 2), "No next step above the preview")
-        expect(title, toRead: "Next step: Give 3 gauges their data")
+        XCTAssertTrue(title.isThere(within: Self.timeout * 2), "No next step above the preview")
+        expect(title, toRead: "Next step: Give 3 gauges their data", settled: true)
         expectTheWindowToKeep(size, "with the gauges waiting")
         XCTAssertEqual(
             minimumHeight(of: window, restoringTo: size), shortStepMinimum,
@@ -382,13 +382,13 @@ extension AttributeMappingUITests {
         menuButton.click()
         let wrong = menuButton.menus.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'canbus_94569 — '"))
             .firstMatch
-        XCTAssertTrue(wrong.waitForExistence(timeout: Self.timeout), "The other numbered channel is not listed")
+        XCTAssertTrue(wrong.isReady(within: Self.timeout), "The other numbered channel is not listed")
         wrong.click()
         XCTAssertEqual(app.textFields["attribute.rpm.source"].value as? String, "canbus_94569")
         // Closed by its own close button, so the editor's sidebar is clear on CI's small screen.
         let window = app.windows.containing(.any, identifier: "attributes.scope").firstMatch
         window.buttons[XCUIIdentifierCloseWindow].click()
-        XCTAssertTrue(sidebarObject("RPM").waitForExistence(timeout: Self.timeout), "No RPM object in the sidebar")
+        XCTAssertTrue(sidebarObject("RPM").isReady(within: Self.timeout), "No RPM object in the sidebar")
         sidebarObject("RPM").click()
         let notice = app.descendants(matching: .any).matching(identifier: "object.offScale").firstMatch
         XCTAssertTrue(
@@ -404,7 +404,7 @@ extension AttributeMappingUITests {
     @MainActor
     private func expectTheBarToSayWhyInFull(below title: XCUIElement) {
         let detail = app.staticTexts["nextStep.detail"]
-        expect(detail, toContain: "named only by the logger's numbers")
+        expect(detail, toContain: "named only by the logger's numbers", settled: true)
         let window = app.windows.firstMatch
         let size = window.frame.size
         resize(window, by: CGVector(dx: -2000, dy: 0))

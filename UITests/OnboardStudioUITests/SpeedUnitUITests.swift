@@ -10,10 +10,10 @@ final class SpeedUnitUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheLogbookShowsSpeedInTheUnitChosenInSettings() throws {
         launch(logbook: true, extraArguments: ["-speedUnit", "mph"])
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout))
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(done.isThere(within: Self.timeout))
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
 
@@ -41,7 +41,7 @@ final class SpeedUnitUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheAirAndTheSeasonsDistanceAreInTheUnitsChosen() throws {
         launch(logbook: true, extraArguments: ["-temperatureUnit", "F", "-distanceUnit", "mi"])
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout))
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No report")
         app.buttons["trackday.done"].click()
@@ -50,19 +50,19 @@ final class SpeedUnitUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let row = table.descendants(matching: .any).matching(rowTypes).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No session listed")
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No session listed")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
 
         // The air is typed in Fahrenheit, and read back as it was typed.
         let unit = app.staticTexts["logbook.temperature.unit"]
-        XCTAssertTrue(unit.waitForExistence(timeout: Self.timeout), "No air temperature field")
-        expect(unit, toRead: "°F")
+        XCTAssertTrue(unit.isThere(within: Self.timeout), "No air temperature field")
+        expect(unit, toRead: "°F", settled: true)
         let air = app.textFields["logbook.temperature"]
         reveal(air)
         air.click()
         air.typeKey("a", modifierFlags: .command)
         air.typeText("75\n")
-        expect(air, toRead: "75")
+        expect(air, toRead: "75", settled: true)
         // The table's Conditions column says it in the same unit.
         XCTAssertTrue(app.staticTexts["75 °F"].waitForExistence(timeout: Self.timeout), "The table does not say 75 °F")
 
@@ -82,11 +82,11 @@ final class SpeedUnitUITests: OnboardStudioUITestCase {
             "-AppleMetricUnits", "YES",
         ])
         testing("Add Fixture Data (RaceChrono)")
-        XCTAssertTrue(sidebarInput("racechrono-v3").waitForExistence(timeout: Self.timeout), "Data not listed")
+        XCTAssertTrue(sidebarInput("racechrono-v3").isThere(within: Self.timeout), "Data not listed")
         toolbarMenu("toolbar.addObject", "Speedometer")
-        XCTAssertTrue(sidebarObject("Speedometer").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarObject("Speedometer").isThere(within: Self.timeout))
         let resolved = app.staticTexts["object.speedUnitResolved"]
-        XCTAssertTrue(resolved.waitForExistence(timeout: Self.timeout), "The picker does not say what Automatic is")
+        XCTAssertTrue(resolved.isThere(within: Self.timeout), "The picker does not say what Automatic is")
         expect(resolved, toRead: "Showing km/h for your region, as the data is in m/s.")
 
         // The dial is one for kilometres per hour (#487). The fixture reaches about 112 km/h, so
@@ -101,7 +101,7 @@ final class SpeedUnitUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         app.buttons["toolbar.sync"].click()
         let speed = app.staticTexts["sync.readout.Speed"]
-        XCTAssertTrue(speed.waitForExistence(timeout: Self.timeout), "No speed in the sync panel")
+        XCTAssertTrue(speed.isThere(within: Self.timeout), "No speed in the sync panel")
         expect(speed, endsWith: " km/h")
         sidebarObject("Speedometer").click()
         choose("mph", inPopUpShowing: "Automatic")

@@ -17,7 +17,7 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
         XCTAssertTrue(road.waitForExistence(timeout: Self.timeout), "No Road section in the map's inspector")
         XCTAssertFalse(road.isEnabled, "A road can be asked for with no edges to draw it between")
         XCTAssertEqual(road.value as? Int, 0, "The road is on by default")
-        expect(note, toContain: "no circuit is set for this data file")
+        expect(note, toContain: "no circuit is set for this data file", settled: true)
         XCTAssertFalse(offer.exists, "Edges are offered with no circuit")
     }
 
@@ -27,7 +27,7 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
         toolbarMenu("toolbar.addObject", "Track Map")
         XCTAssertTrue(road.waitForExistence(timeout: Self.timeout), "No Road section in the map's inspector")
         XCTAssertTrue(road.isEnabled, "The project did not take the circuit's edges: \(text(of: note))")
-        expect(note, toContain: "The tarmac between the circuit's measured edges")
+        expect(note, toContain: "The tarmac between the circuit's measured edges", settled: true)
         XCTAssertFalse(offer.exists, "The edges the project has just copied are offered again")
         XCTAssertEqual(road.value as? Int, 0, "The road is on by default")
 
@@ -43,9 +43,9 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
         let project = projectWindows.firstMatch.title
         moveAnEdgeInTheLogbook()
         menu("Window", project)
-        expectStatus(containing: "This video followed the Logbook, where the track's edges changed.")
+        expectStatus(containing: "This video followed the Logbook, where the track's edges changed.", settled: true)
         XCTAssertFalse(offer.exists, "The edges the video has taken are offered")
-        expect(note, toContain: "The tarmac between the circuit's measured edges")
+        expect(note, toContain: "The tarmac between the circuit's measured edges", settled: true)
         expectRoad(on: true)
         // It is no step of the video's Undo, whose last is the road's still.
         menu("Edit", "Undo Change Road")
@@ -65,9 +65,9 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
         testing("More Fixtures", "Reopen as an Earlier Version Saved It")
         // The title has the file's extension on a Mac that shows them.
         let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
-        XCTAssertTrue(earlier.waitForExistence(timeout: Self.timeout * 2), "Not reopened")
+        XCTAssertTrue(earlier.isThere(within: Self.timeout * 2), "Not reopened")
         let map = earlier.staticTexts["object.Track Map"].firstMatch
-        XCTAssertTrue(map.waitForExistence(timeout: Self.timeout), "The map is not in the reopened video")
+        XCTAssertTrue(map.isReady(within: Self.timeout), "The map is not in the reopened video")
         map.click()
         expectRoad(on: true)
         XCTAssertFalse(offer.exists, "The edges the video has are offered")
@@ -75,8 +75,8 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
         let title = earlier.title
         moveAnEdgeInTheLogbook()
         menu("Window", title)
-        XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout), "The changed edges are not offered")
-        expect(offer, toContain: "have changed in the Logbook since this video copied them")
+        XCTAssertTrue(offer.isThere(within: Self.timeout), "The changed edges are not offered")
+        expect(offer, toContain: "have changed in the Logbook since this video copied them", settled: true)
         let use = app.buttons["trackMap.useCircuitEdges"]
         reveal(use)
         use.click()
@@ -91,17 +91,17 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
     @MainActor
     private func makeAProjectAtThunderhill() {
         launch(logbook: true, extraArguments: ["-fetchAerialPhotos", "YES", "-aerialSince", "1"])
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()
         let sidebar = app.descendants(matching: .any).matching(identifier: "logbook.sidebar").firstMatch
         let circuit = sidebar.staticTexts["Thunderhill Raceway Park"]
-        XCTAssertTrue(circuit.waitForExistence(timeout: Self.timeout), "No Thunderhill under Circuits")
+        XCTAssertTrue(circuit.isReady(within: Self.timeout), "No Thunderhill under Circuits")
         circuit.click()
         let edges = app.descendants(matching: .any)["circuit.card.edges"].firstMatch
-        XCTAssertTrue(edges.waitForExistence(timeout: Self.timeout * 3), "The edges were not measured by themselves")
+        XCTAssertTrue(edges.isThere(within: Self.timeout * 3), "The edges were not measured by themselves")
 
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
         let row = table.descendants(matching: .any).matching(
@@ -109,11 +109,11 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
                 format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
                 XCUIElement.ElementType.outlineRow.rawValue)
         ).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No session at Thunderhill")
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No session at Thunderhill")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
-        XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "No New Video in the detail")
+        XCTAssertTrue(sessionNewProject.isReady(within: Self.timeout), "No New Video in the detail")
         pressSplitButton(sessionNewProject)
-        XCTAssertTrue(projectWindows.firstMatch.waitForExistence(timeout: Self.timeout), "No new project")
+        XCTAssertTrue(projectWindows.firstMatch.isThere(within: Self.timeout), "No new project")
         XCTAssertTrue(
             sidebarInput("coaching-laps-at-circuit").waitForExistence(timeout: Self.timeout * 2), "No data input")
     }
@@ -129,7 +129,7 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
         XCTAssertTrue(
             app.staticTexts["edges.selection"].waitForExistence(timeout: Self.timeout), "Next selected no place")
         app.typeKey(.upArrow, modifierFlags: [])
-        expect(count, toRead: "2 stretches to check")
+        expect(count, toRead: "2 stretches to check", settled: true)
         app.buttons["edges.done"].click()
         XCTAssertTrue(count.waitForNonExistence(timeout: Self.timeout), "Done left the sheet up")
     }

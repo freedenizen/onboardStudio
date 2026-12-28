@@ -11,10 +11,10 @@ final class CoachingVideoTrafficUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Video")
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "No fixture data")
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
         menu("Video", "Coaching…")
         let find = app.buttons["coaching.findTraffic"]
-        XCTAssertTrue(find.waitForExistence(timeout: Self.timeout * 2), "No offer to read the video for traffic")
+        XCTAssertTrue(find.isReady(within: Self.timeout * 2), "No offer to read the video for traffic")
         find.click()
         // The fixture is three seconds of test picture: read in a moment, with no car in it.
         XCTAssertTrue(

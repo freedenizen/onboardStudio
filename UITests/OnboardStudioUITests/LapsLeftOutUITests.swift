@@ -6,7 +6,7 @@ final class LapsLeftOutUITests: OnboardStudioUITestCase {
     @MainActor
     func testALapLeftOutIsNoLongerTheBest() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -17,7 +17,7 @@ final class LapsLeftOutUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let rows = table.descendants(matching: .any).matching(rowTypes)
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No session listed")
+        XCTAssertTrue(rows.firstMatch.isReady(within: Self.timeout), "No session listed")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
 
         // The best lap, as the session reads it now: "lap 2", say.
@@ -29,10 +29,10 @@ final class LapsLeftOutUITests: OnboardStudioUITestCase {
         // Leave it out: it was off the track. The lap's number is the menu.
         let counts = app.menuButtons["logbook.lap.\(number).counts"]
         reveal(counts)
-        XCTAssertTrue(counts.waitForExistence(timeout: Self.timeout), "No way to leave lap \(number) out")
+        XCTAssertTrue(counts.isReady(within: Self.timeout), "No way to leave lap \(number) out")
         counts.click()
         let offTrack = counts.menus.menuItems["Off Track"]
-        XCTAssertTrue(offTrack.waitForExistence(timeout: Self.timeout), "No Off Track reason")
+        XCTAssertTrue(offTrack.isReady(within: Self.timeout), "No Off Track reason")
         offTrack.click()
 
         let leftOut = app.staticTexts["logbook.lap.\(number).leftOut"]

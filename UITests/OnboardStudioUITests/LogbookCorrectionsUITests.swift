@@ -47,7 +47,7 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
     /// The fixtures into an empty logbook, every file on its own day.
     @MainActor
     private func addTheFixtures() {
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
@@ -65,7 +65,7 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
         start(of: 0).click()
         XCUIElement.perform(withKeyModifiers: .shift) { start(of: 2).click() }
         let title = app.staticTexts["logbook.selection.title"]
-        XCTAssertTrue(title.waitForExistence(timeout: Self.timeout), "No detail for the selection")
+        XCTAssertTrue(title.isThere(within: Self.timeout), "No detail for the selection")
         expect(title, toRead: "3 Sessions Selected")
         expect(app.textFields["logbook.selection.car"], isNamedOnce: "Car")
 
@@ -92,18 +92,18 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
         let today = Date().formatted(date: .abbreviated, time: .omitted)
         app.buttons["logbook.newTrackDay"].click()
         let create = app.buttons["trackday.new.create"]
-        XCTAssertTrue(create.waitForExistence(timeout: Self.timeout), "No New Track Day sheet")
+        XCTAssertTrue(create.isReady(within: Self.timeout), "No New Track Day sheet")
         create.click()
         testing("Add Fixture Sessions to Selected Day")
         _ = finishAddingToDay(.thisDay)
         XCTAssertTrue(row(0).waitForExistence(timeout: Self.timeout), "No sessions on the day")
         app.buttons["logbook.newTrackDay"].click()
         let search = app.textFields["trackday.new.circuit"]
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout), "No New Track Day sheet")
+        XCTAssertTrue(search.isReady(within: Self.timeout), "No New Track Day sheet")
         search.click()
         search.typeText("Sonoma")
         let match = app.descendants(matching: .any).matching(identifier: "trackday.new.match.Sonoma Raceway").firstMatch
-        XCTAssertTrue(match.waitForExistence(timeout: Self.timeout), "The catalogue did not offer Sonoma")
+        XCTAssertTrue(match.isReady(within: Self.timeout), "The catalogue did not offer Sonoma")
         match.click()
         create.click()
         let second = app.staticTexts["logbook.day.\(today) · Sonoma Raceway"]
@@ -112,17 +112,17 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
         let title = app.staticTexts["trackday.header.title"]
         let subtitle = app.staticTexts["trackday.header.subtitle"]
         first.click()
-        expect(title, toRead: "Track day")
+        expect(title, toRead: "Track day", settled: true)
         let firstSubtitle = text(of: subtitle)
         // The sessions' rows show the day's date, whatever date their files gave (#790).
         let onToday = row(0).staticTexts.matching(
             NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", today, today))
         XCTAssertTrue(
-            onToday.firstMatch.waitForExistence(timeout: Self.timeout), "A session's row is not on its day's date")
+            onToday.firstMatch.isThere(within: Self.timeout), "A session's row is not on its day's date")
 
         // The calendar opens under the field, and the date moves on.
         let date = app.datePickers["trackday.header.date"]
-        XCTAssertTrue(date.waitForExistence(timeout: Self.timeout), "No Date field in the day's header")
+        XCTAssertTrue(date.isThere(within: Self.timeout), "No Date field in the day's header")
         expect(date, isNamedOnce: "Date")
         date.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).click()
         expectCalendar(open: true, "The calendar did not open")
@@ -184,7 +184,7 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
         let today = Date().formatted(date: .abbreviated, time: .omitted)
         app.buttons["logbook.newTrackDay"].click()
         let create = app.buttons["trackday.new.create"]
-        XCTAssertTrue(create.waitForExistence(timeout: Self.timeout), "No New Track Day sheet")
+        XCTAssertTrue(create.isReady(within: Self.timeout), "No New Track Day sheet")
         create.click()
         testing("Add Fixture Sessions to Selected Day")
         _ = finishAddingToDay(.thisDay)
@@ -192,11 +192,11 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
 
         app.buttons["logbook.newTrackDay"].click()
         let search = app.textFields["trackday.new.circuit"]
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout), "No New Track Day sheet")
+        XCTAssertTrue(search.isReady(within: Self.timeout), "No New Track Day sheet")
         search.click()
         search.typeText("Sonoma")
         let match = app.descendants(matching: .any).matching(identifier: "trackday.new.match.Sonoma Raceway").firstMatch
-        XCTAssertTrue(match.waitForExistence(timeout: Self.timeout), "The catalogue did not offer Sonoma")
+        XCTAssertTrue(match.isReady(within: Self.timeout), "The catalogue did not offer Sonoma")
         match.click()
         create.click()
         let sonoma = app.staticTexts["logbook.day.\(today) · Sonoma Raceway"]

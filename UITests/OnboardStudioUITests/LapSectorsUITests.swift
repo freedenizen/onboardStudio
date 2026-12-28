@@ -17,7 +17,7 @@ final class LapSectorsUITests: OnboardStudioUITestCase {
     @MainActor
     func testASessionsLapsShowTheirSectorsAndTheBestOfEach() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -25,10 +25,10 @@ final class LapSectorsUITests: OnboardStudioUITestCase {
         // As a build before #557 entered it: the Logbook reads the sectors when the session is shown.
         testing("Forget Every Session's Sectors")
 
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No sessions")
+        XCTAssertTrue(rows.firstMatch.isReady(within: Self.timeout), "No sessions")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         let laps = app.descendants(matching: .any).matching(identifier: "logbook.laps").firstMatch
-        XCTAssertTrue(laps.waitForExistence(timeout: Self.timeout), "No laps in the session")
+        XCTAssertTrue(laps.isThere(within: Self.timeout), "No laps in the session")
 
         // Lap 3 is the slow one: timed in every sector, and off the best.
         let sector = laps.staticTexts["logbook.lap.3.s1"]

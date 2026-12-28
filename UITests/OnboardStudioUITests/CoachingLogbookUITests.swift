@@ -11,22 +11,22 @@ final class CoachingLogbookUITests: OnboardStudioUITestCase {
         // A second visit at the same place, in the logbook only.
         testing("Add Fixture Second Visit")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(done.isThere(within: Self.timeout))
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         // This visit, in the project.
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "No fixture data")
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
         expectStatus(containing: "in the logbook")
 
         menu("Video", "Coaching…")
         showAllCorners()
         let reference = app.popUpButtons["coaching.reference"]
-        XCTAssertTrue(reference.waitForExistence(timeout: Self.timeout * 2), "The Coaching window did not open")
+        XCTAssertTrue(reference.isReady(within: Self.timeout * 2), "The Coaching window did not open")
         reference.click()
         let logbookItem = app.menuItems.matching(NSPredicate(format: "title BEGINSWITH %@", "Personal best here"))
             .firstMatch
-        XCTAssertTrue(logbookItem.waitForExistence(timeout: Self.timeout), "No Logbook section in Compared with")
+        XCTAssertTrue(logbookItem.isReady(within: Self.timeout), "No Logbook section in Compared with")
         logbookItem.click()
         let headline = app.staticTexts["coaching.headline"]
         let read = XCTNSPredicateExpectation(

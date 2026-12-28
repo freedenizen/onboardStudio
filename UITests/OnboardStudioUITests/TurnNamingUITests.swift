@@ -33,7 +33,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
     @MainActor
     private func nameTurnsItem() -> XCUIElement {
         let bar = app.menuBars.menuBarItems["Session"]
-        XCTAssertTrue(bar.waitForExistence(timeout: Self.timeout), "No Session menu")
+        XCTAssertTrue(bar.isReady(within: Self.timeout), "No Session menu")
         bar.click()
         let item = bar.menus.menuItems["Name Turns…"]
         XCTAssertTrue(item.waitForExistence(timeout: Self.timeout), "No Session ▸ Name Turns…")
@@ -44,7 +44,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
     @MainActor
     private func enterTheFixtureSession() {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -64,7 +64,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
         enterTheFixtureSession()
         // The synthetic laps placed at the catalogue's Thunderhill: two corners, counted 1 and 2.
         let circuit = sidebar.staticTexts["Thunderhill Raceway Park"]
-        XCTAssertTrue(circuit.waitForExistence(timeout: Self.timeout), "No Thunderhill under Circuits")
+        XCTAssertTrue(circuit.isReady(within: Self.timeout), "No Thunderhill under Circuits")
         circuit.click()
         XCTAssertTrue(app.buttons["circuit.card.nameTurns"].waitForExistence(timeout: Self.timeout), "No card")
         // Before any name is kept, the card counts the two corners and names none (#819).
@@ -73,7 +73,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
 
         openTheSheet()
         expect(field(1), toRead: "1")
-        expect(field(2), toRead: "2")
+        expect(field(2), toRead: "2", settled: true)
         field(2).click()
         field(2).typeKey("a", modifierFlags: .command)
         field(2).typeText("3a")
@@ -86,14 +86,14 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
         }
 
         openTheSheet()
-        expect(field(2), toRead: "3a")
+        expect(field(2), toRead: "3a", settled: true)
         app.buttons["turns.cancel"].click()
         XCTAssertTrue(field(1).waitForNonExistence(timeout: Self.timeout), "Cancel left the sheet up")
 
         menu("Edit", "Undo Name Turns")
         expectTurnsLine("Undo Name Turns did not put the card's line back") { $0 == before }
         openTheSheet()
-        expect(field(2), toRead: "2")
+        expect(field(2), toRead: "2", settled: true)
         app.buttons["turns.cancel"].click()
     }
 
@@ -112,7 +112,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()
         let circuit = sidebar.staticTexts["Thunderhill Raceway Park"]
-        XCTAssertTrue(circuit.waitForExistence(timeout: Self.timeout), "No Thunderhill under Circuits")
+        XCTAssertTrue(circuit.isReady(within: Self.timeout), "No Thunderhill under Circuits")
         circuit.click()
         XCTAssertTrue(app.buttons["circuit.card.nameTurns"].waitForExistence(timeout: Self.timeout), "No card")
         let item = nameTurnsItem()
@@ -121,7 +121,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(field(1).waitForExistence(timeout: Self.timeout * 2), "The menu item opened no sheet")
         XCTAssertTrue(app.descendants(matching: .any)["turns.map"].exists, "The sheet draws no map")
         expect(field(1), toRead: "1")
-        expect(field(2), toRead: "2")
+        expect(field(2), toRead: "2", settled: true)
         app.buttons["turns.cancel"].click()
         XCTAssertTrue(field(1).waitForNonExistence(timeout: Self.timeout), "Cancel left the sheet up")
     }

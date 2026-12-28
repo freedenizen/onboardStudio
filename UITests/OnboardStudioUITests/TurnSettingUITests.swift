@@ -54,7 +54,7 @@ final class TurnSettingUITests: OnboardStudioUITestCase {
         app.buttons["trackday.done"].click()
         // The synthetic laps placed at the catalogue's Thunderhill: two corners, counted 1 and 2.
         let circuit = sidebar.staticTexts["Thunderhill Raceway Park"]
-        XCTAssertTrue(circuit.waitForExistence(timeout: Self.timeout), "No Thunderhill under Circuits")
+        XCTAssertTrue(circuit.isReady(within: Self.timeout), "No Thunderhill under Circuits")
         circuit.click()
     }
 

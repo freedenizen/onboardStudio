@@ -13,13 +13,13 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
     @MainActor
     private func addTheFixtures(inTestCar car: Bool = true) {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         guard car else { return }
         let field = app.textFields["trackday.car"]
-        XCTAssertTrue(field.waitForExistence(timeout: Self.timeout), "The report does not ask for the car")
+        XCTAssertTrue(field.isReady(within: Self.timeout), "The report does not ask for the car")
         field.click()
         field.typeText("Test Car")
         app.buttons["trackday.car.setButton"].click()
@@ -34,7 +34,7 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
     private func mapAttributes(ofSessionFrom file: String) {
         menu("Window", "Logbook")
         let search = app.windows["Logbook"].searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout), "No search field")
+        XCTAssertTrue(search.isReady(within: Self.timeout), "No search field")
         search.click()
         expectKeyboardFocus(in: search, "The search field")
         app.typeKey("a", modifierFlags: .command)
@@ -62,16 +62,16 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
         mapAttributes(ofSessionFrom: "coaching-laps")
         expect(explanation, toContain: "Every session in this car")
         setSource(of: "throttle", to: "wired_9")
-        expect(throttle, toContain: "wired_9")
+        expect(throttle, toContain: "wired_9", settled: true)
 
         mapAttributes(ofSessionFrom: "racerender-basic")
-        expect(explanation, toContain: "Every session in this car")
+        expect(explanation, toContain: "Every session in this car", settled: true)
         chooseScope("This Session")
         expect(explanation, toContain: "This session only")
-        expect(throttle, toContain: "wired_9")
+        expect(throttle, toContain: "wired_9", settled: true)
         expect(throttle, toContain: "from this car")
         // Nothing of the session's own: the field says what it follows.
-        expect(throttleSource, toRead: "")
+        expect(throttleSource, toRead: "", settled: true)
         XCTAssertEqual(throttleSource.placeholderValue, "Automatic (wired_9)")
     }
 
@@ -90,7 +90,7 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
         let row = app.menuButtons["attribute.throttle.menu"]
         row.click()
         let move = row.menus.menuItems["Move to This Car"]
-        XCTAssertTrue(move.waitForExistence(timeout: Self.timeout), "The row cannot be moved to the car")
+        XCTAssertTrue(move.isReady(within: Self.timeout), "The row cannot be moved to the car")
         move.click()
         expect(throttle, toContain: "from this car")
         expect(throttleSource, toRead: "")
@@ -125,8 +125,8 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
         menu("Window", "Logbook")
         menu("Edit", "Undo Remove Session")
         menu("Window", "Attributes")
-        expect(explanation, toContain: "This session only")
-        XCTAssertTrue(throttleSource.waitForExistence(timeout: Self.timeout), "The session's rows did not come back")
+        expect(explanation, toContain: "This session only", settled: true)
+        XCTAssertTrue(throttleSource.isThere(within: Self.timeout), "The session's rows did not come back")
     }
 
     /// From the report of an import, before any car is named: on the session itself, with the car's
@@ -135,7 +135,7 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
     func testTheImportReportOpensTheWindowOnTheSession() throws {
         addTheFixtures(inTestCar: false)
         let map = app.buttons["trackday.mapAttributes"].firstMatch
-        XCTAssertTrue(map.waitForExistence(timeout: Self.timeout), "No Map Attributes… beside an added file")
+        XCTAssertTrue(map.isReady(within: Self.timeout), "No Map Attributes… beside an added file")
         map.click()
         expectAttributeWindow()
         expect(explanation, toContain: "This session only")
@@ -146,6 +146,6 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
         app.typeKey("2", modifierFlags: .command)
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "import.showAll").firstMatch
-                .waitForExistence(timeout: Self.timeout), "No import report without a video")
+                .isThere(within: Self.timeout), "No import report without a video")
     }
 }

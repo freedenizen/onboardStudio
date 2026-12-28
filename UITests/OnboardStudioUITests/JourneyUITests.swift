@@ -7,7 +7,7 @@ final class JourneyUITests: OnboardStudioUITestCase {
     @MainActor
     func testTrackDayFromVideoToExport() throws {
         launch()
-        XCTAssertTrue(app.staticTexts["welcome.title"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["welcome.title"].isThere(within: Self.timeout))
 
         // 1. Video: the welcome panel goes, the lane shows the clip, the checklist ticks the step.
         addFixtureVideo()
@@ -62,7 +62,7 @@ final class JourneyUITests: OnboardStudioUITestCase {
             app.buttons["transport.start"].click()
         }
         app.buttons["transport.stepForward"].click()
-        expect(transportTime, toRead: "0:00.03")
+        expect(transportTime, toRead: "0:00.03", settled: true)
 
         // 5. Export with the defaults: the sheet, the file, its length.
         let before = Date()
@@ -89,7 +89,7 @@ final class JourneyUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarObject("Lap").waitForExistence(timeout: Self.timeout))
         let before = Date()
         app.buttons["toolbar.export"].click()
-        XCTAssertTrue(app.staticTexts["Export Video"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["Export Video"].isThere(within: Self.timeout))
         // Behind the overlays → Transparent; this needs an alpha codec, which the sheet offers.
         choose("Transparent", inPopUpShowing: "Clips")
         if app.popUpButtons.matching(NSPredicate(format: "value == 'H.264'")).firstMatch.exists {

@@ -27,10 +27,10 @@ final class LogbookDetailWidthUITests: OnboardStudioUITestCase {
 
     @MainActor
     private func showASessionsDetail() {
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout))
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(done.isThere(within: Self.timeout))
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No sessions listed")
@@ -128,11 +128,11 @@ final class LogbookDetailWidthUITests: OnboardStudioUITestCase {
         launch(
             logbook: true, extraArguments: ["-keepPaneWidths", "YES"],
             environment: ["ONBOARD_TEST_LOGBOOK_DIR": logbook])
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout))
         // No row is clicked: the session's detail is there because the session is selected again.
         XCTAssertTrue(detail.waitForExistence(timeout: Self.timeout), "The session selected before is not selected")
         XCTAssertFalse(table.exists, "The Logbook came back on Sessions, not on Trends")
         choose("Sessions")
-        XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "No table of sessions")
+        XCTAssertTrue(table.isThere(within: Self.timeout), "No table of sessions")
     }
 }

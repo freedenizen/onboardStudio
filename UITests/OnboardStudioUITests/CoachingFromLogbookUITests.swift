@@ -12,15 +12,15 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
 
         // The window reads the session: a headline, the corner table, Make a Video in place of the plan.
         let headline = app.staticTexts["coaching.headline"]
-        XCTAssertTrue(headline.waitForExistence(timeout: Self.timeout * 2), "No coaching reading")
-        expect(headline, toContain: "against your session best")
+        XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "No coaching reading")
+        expect(headline, toContain: "against your session best", settled: true)
         XCTAssertTrue(app.buttons["coaching.makeProject"].exists, "No Make a Video")
         XCTAssertFalse(app.buttons["coaching.makePlan"].exists, "A plan needs a project")
         XCTAssertEqual(projectWindows.count, 0, "Coaching opened no project")
 
         // A choice is kept on the entry: the fastest rolling lap, read again after a round trip.
         let reference = app.popUpButtons["coaching.reference"]
-        XCTAssertTrue(reference.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(reference.isThere(within: Self.timeout))
         choosePopUpItem("Fastest rolling lap", in: reference)
         let rolling = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value CONTAINS[c] 'rolling'"), object: reference)
@@ -29,8 +29,8 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         // The sheet writes from here too, with no project: the export directory takes it.
         menu("File", "Export Coaching Sheet as Markdown…")
         let message = app.staticTexts["coaching.message"]
-        XCTAssertTrue(message.waitForExistence(timeout: Self.timeout), "No word of the export")
-        expect(message, toContain: "Exported the coaching sheet")
+        XCTAssertTrue(message.isThere(within: Self.timeout), "No word of the export")
+        expect(message, toContain: "Exported the coaching sheet", settled: true)
         let written = try FileManager.default.contentsOfDirectory(atPath: Self.exportDirectory.path)
         XCTAssertTrue(written.contains { $0.hasSuffix(".md") }, "No Markdown written: \(written)")
     }
@@ -44,7 +44,7 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         menu("Window", "Logbook")
         pressCoach()
 
-        XCTAssertTrue(app.staticTexts["coaching.headline"].waitForExistence(timeout: Self.timeout * 2), "No reading")
+        XCTAssertTrue(app.staticTexts["coaching.headline"].isThere(within: Self.timeout * 2), "No reading")
         XCTAssertTrue(
             app.buttons["coaching.makePlan"].waitForExistence(timeout: Self.timeout),
             "No plan: Coach… did not find the project open on the session")
@@ -59,7 +59,7 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
     func testMakeAProjectFollowsTheProjectAlreadyOpen() throws {
         selectTheCoachingSession()
         pressCoach()
-        XCTAssertTrue(app.buttons["coaching.makeProject"].waitForExistence(timeout: Self.timeout * 2))
+        XCTAssertTrue(app.buttons["coaching.makeProject"].isThere(within: Self.timeout * 2))
 
         menu("Window", "Logbook")
         newProjectFromTheSession()
@@ -79,19 +79,19 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
     func testCoachAndCompareWithStartTheWalkAtTheLap() throws {
         selectTheCoachingSession(visits: 2)
         let coach = app.buttons["logbook.coach"]
-        XCTAssertTrue(coach.waitForExistence(timeout: Self.timeout), "No Coach… in the detail")
+        XCTAssertTrue(coach.isReady(within: Self.timeout), "No Coach… in the detail")
         coach.click()
         let step = app.staticTexts["coaching.walkthrough.step"]
         let next = app.buttons["coaching.walkthrough.next"]
-        XCTAssertTrue(step.waitForExistence(timeout: Self.timeout * 2), "The window did not open on the walkthrough")
-        expect(step, toRead: "The Lap")
+        XCTAssertTrue(step.isThere(within: Self.timeout * 2), "The window did not open on the walkthrough")
+        expect(step, toRead: "The Lap", settled: true)
         try leaveTheWalkOnACorner()
 
         // Coach… again, for the same lap and the same reference: back to the start.
         menu("Window", "Logbook")
         XCTAssertTrue(coach.waitForExistence(timeout: Self.timeout))
         coach.click()
-        expect(step, toRead: "The Lap")
+        expect(step, toRead: "The Lap", settled: true)
         XCTAssertTrue(next.waitForExistence(timeout: Self.timeout))
         try leaveTheWalkOnACorner()
 
@@ -99,8 +99,8 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         menu("Window", "Logbook")
         compareWithTheOtherVisit()
         let headline = app.staticTexts["coaching.walkthrough.headline"]
-        XCTAssertTrue(headline.waitForExistence(timeout: Self.timeout * 2), "Compare With did not open on The Lap")
-        expect(step, toRead: "The Lap")
+        XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "Compare With did not open on The Lap")
+        expect(step, toRead: "The Lap", settled: true)
         // The other visit's lap is named once (#760): the parenthesis keeps its time alone.
         let words = headline.value as? String ?? headline.label
         XCTAssertFalse(words.range(of: #"lap \d+ \(Lap \d+,"#, options: .regularExpression) != nil, words)
@@ -111,7 +111,7 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         menu("Window", "Logbook")
         compareWithTheOtherVisit()
         let delta = app.descendants(matching: .any).matching(identifier: "analysis.delta").firstMatch
-        XCTAssertTrue(delta.waitForExistence(timeout: Self.timeout * 2), "No delta-T on the Data view")
+        XCTAssertTrue(delta.isThere(within: Self.timeout * 2), "No delta-T on the Data view")
         let ticked = app.checkBoxes.matching(
             NSPredicate(format: "identifier BEGINSWITH 'analysis.lap.' AND value == 1"))
         let two = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count >= 2"), object: ticked)
@@ -128,13 +128,13 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         // The best lap against itself has no corner to go through: the slow lap has two.
         app.buttons["coaching.walkthrough.change"].click()
         let lapPicker = app.popUpButtons["coaching.lap"]
-        XCTAssertTrue(lapPicker.waitForExistence(timeout: Self.timeout), "No lap to choose under Change…")
+        XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
         choosePopUpItem("Lap 2 — 0:44.60", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
         expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 2")
-        expect(step, toRead: "The Lap")
+        expect(step, toRead: "The Lap", settled: true)
         next.click()
-        XCTAssertTrue(app.staticTexts["coaching.walkthrough.corner"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["coaching.walkthrough.corner"].isThere(within: Self.timeout))
         expect(step, toContain: "1 of")
         // The fixture's circuit is not one that is known, so nothing is said of its road (#918).
         XCTAssertTrue(
@@ -146,10 +146,10 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
     @MainActor
     private func compareWithTheOtherVisit() {
         let compare = app.menuButtons["logbook.compareWith"]
-        XCTAssertTrue(compare.waitForExistence(timeout: Self.timeout), "No Compare With")
+        XCTAssertTrue(compare.isReady(within: Self.timeout), "No Compare With")
         compare.click()
         let choice = compare.menus.menuItems.firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: Self.timeout), "Nothing to compare with")
+        XCTAssertTrue(choice.isReady(within: Self.timeout), "Nothing to compare with")
         choice.click()
     }
 
@@ -158,10 +158,10 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
     @MainActor
     private func selectTheCoachingSession(visits: Int = 1) {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout), "No Add Track Day sheet")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         if visits > 1 {
@@ -173,7 +173,7 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
 
         // Found by its file name.
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(search.isReady(within: Self.timeout))
         search.click()
         search.typeText("coaching-laps")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
@@ -190,7 +190,7 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
     @MainActor
     private func pressCoach() {
         let coach = app.buttons["logbook.coach"]
-        XCTAssertTrue(coach.waitForExistence(timeout: Self.timeout), "No Coach… in the detail")
+        XCTAssertTrue(coach.isReady(within: Self.timeout), "No Coach… in the detail")
         coach.click()
         showAllCorners()
     }
@@ -198,9 +198,9 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
     /// New Video in the session's detail, waited for until its data file is in.
     @MainActor
     private func newProjectFromTheSession() {
-        XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "No New Video in the detail")
+        XCTAssertTrue(sessionNewProject.isReady(within: Self.timeout), "No New Video in the detail")
         pressSplitButton(sessionNewProject)
-        XCTAssertTrue(projectWindows.firstMatch.waitForExistence(timeout: Self.timeout), "No new project")
+        XCTAssertTrue(projectWindows.firstMatch.isThere(within: Self.timeout), "No new project")
         XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout * 2), "No data input")
     }
 }

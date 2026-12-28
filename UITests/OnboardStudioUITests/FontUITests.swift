@@ -13,10 +13,10 @@ final class FontUITests: OnboardStudioUITestCase {
 
         addFixtureData()
         toolbarMenu("toolbar.addObject", "Lap Timer")
-        XCTAssertTrue(sidebarObject("Timer").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarObject("Timer").isThere(within: Self.timeout))
         // A new object follows the project, and says which font that is.
         let family = app.popUpButtons["object.font.family"]
-        expect(family, toRead: "Video Font (Futura Bold)")
+        expect(family, toRead: "Video Font (Futura Bold)", settled: true)
         XCTAssertTrue(app.sliders["object.font.size"].exists, "No text size for a timer")
 
         // Its own font keeps the face it had where the family has it; then a lighter face.
@@ -24,13 +24,13 @@ final class FontUITests: OnboardStudioUITestCase {
         let face = app.popUpButtons["object.font.face"]
         expect(face, toRead: "Bold")
         choosePopUpItem("Light", in: face)
-        expect(face, toRead: "Light")
+        expect(face, toRead: "Light", settled: true)
 
         // One undo step per choice, each named for what it takes back.
         app.typeKey("z", modifierFlags: .command)
-        expect(face, toRead: "Bold")
+        expect(face, toRead: "Bold", settled: true)
         app.typeKey("z", modifierFlags: .command)
-        expect(family, toRead: "Video Font (Futura Bold)")
+        expect(family, toRead: "Video Font (Futura Bold)", settled: true)
         XCTAssertFalse(face.exists, "The typeface belongs to a chosen font")
     }
 

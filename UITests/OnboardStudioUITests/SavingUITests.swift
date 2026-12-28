@@ -10,12 +10,12 @@ final class SavingUITests: OnboardStudioUITestCase {
         sleep(8)  // longer than the autosave delay: autosaving in place would have written it by now
         app.typeKey("w", modifierFlags: .command)
         let dontSave = window.sheets.buttons["Don’t Save"]  // AppKit's title has a typographic apostrophe
-        XCTAssertTrue(dontSave.waitForExistence(timeout: Self.timeout), "Closing an edited project asks to save it")
+        XCTAssertTrue(dontSave.isReady(within: Self.timeout), "Closing an edited project asks to save it")
         dontSave.click()
         XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout))
         testing("Open Fixture Project")
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout))
-        XCTAssertTrue(app.buttons["Hide Speed"].waitForExistence(timeout: Self.timeout), "The file was left as saved")
+        XCTAssertTrue(window.isThere(within: Self.timeout))
+        XCTAssertTrue(app.buttons["Hide Speed"].isThere(within: Self.timeout), "The file was left as saved")
     }
 
     /// The edits are kept aside all the same: after a crash the project comes back with them,
@@ -27,7 +27,7 @@ final class SavingUITests: OnboardStudioUITestCase {
         crashAndRelaunch(logbook: false, environment: scratch)
         expectTheEditBackInOneWindow()
         // The window says it was brought back with its changes (#845).
-        expectStatus(containing: "Brought back with the unsaved changes")
+        expectStatus(containing: "Brought back with the unsaved changes", settled: true)
         expectTheEditGoneAfterDontSave(scratch)
     }
 
@@ -50,8 +50,8 @@ final class SavingUITests: OnboardStudioUITestCase {
         holdAtItsSmallest(window)
         expectStillOnScreen(window, after: "The project read")
         crashAndRelaunch(logbook: false, environment: scratch)
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "The project reopens after the crash")
-        expectStatus(containing: "Brought back with the unsaved changes")
+        XCTAssertTrue(window.isThere(within: Self.timeout), "The project reopens after the crash")
+        expectStatus(containing: "Brought back with the unsaved changes", settled: true)
         expectStillOnScreen(window, after: "The project brought back and read")
     }
 
@@ -116,14 +116,14 @@ final class SavingUITests: OnboardStudioUITestCase {
     private func expectTheEditBackInOneWindow() {
         let windows = app.windows.matching(NSPredicate(format: "title == %@", "slice.onboardproj"))
         let window = windows.firstMatch
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "The project reopens after the crash")
+        XCTAssertTrue(window.isThere(within: Self.timeout), "The project reopens after the crash")
         XCTAssertTrue(window.buttons["Show Speed"].waitForExistence(timeout: Self.timeout), "The edit came back")
         sleep(3)  // time for a second window of the project to come up
         XCTAssertEqual(windows.count, 1, "The project is open more than once: \(app.debugDescription)")
         XCTAssertFalse(windows.buttons["Hide Speed"].exists, "A window of the project lost the edit")
         window.buttons[XCUIIdentifierCloseWindow].click()
         let cancel = window.sheets.buttons["Cancel"]
-        XCTAssertTrue(cancel.waitForExistence(timeout: Self.timeout), "The reopened project is marked edited")
+        XCTAssertTrue(cancel.isReady(within: Self.timeout), "The reopened project is marked edited")
         cancel.click()
         XCTAssertTrue(window.buttons["Show Speed"].waitForExistence(timeout: Self.timeout), "Cancel kept the edit")
     }
@@ -136,7 +136,7 @@ final class SavingUITests: OnboardStudioUITestCase {
         let window = app.windows["slice.onboardproj"]
         window.buttons[XCUIIdentifierCloseWindow].click()
         let dontSave = window.sheets.buttons["Don’t Save"]
-        XCTAssertTrue(dontSave.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(dontSave.isReady(within: Self.timeout))
         dontSave.click()
         XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout))
         crashAndRelaunch(logbook: false, environment: environment)
@@ -154,8 +154,8 @@ final class SavingUITests: OnboardStudioUITestCase {
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout), "Moving the playhead marked it edited")
         testing("Open Fixture Project")
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "Fixture project window")
-        expect(Self.playhead(in: window), toRead: Self.movedTime)
+        XCTAssertTrue(window.isThere(within: Self.timeout), "Fixture project window")
+        expect(Self.playhead(in: window), toRead: Self.movedTime, settled: true)
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout), "Putting the playhead back marked it edited")
     }
@@ -174,8 +174,8 @@ final class SavingUITests: OnboardStudioUITestCase {
         launch(extraArguments: ["-keepPlayheads", "YES"], environment: scratch)
         testing("Open Fixture Project")
         let window = app.windows["slice.onboardproj"]
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "Fixture project window")
-        expect(Self.playhead(in: window), toRead: Self.movedTime)
+        XCTAssertTrue(window.isThere(within: Self.timeout), "Fixture project window")
+        expect(Self.playhead(in: window), toRead: Self.movedTime, settled: true)
         quit()
 
         launch(environment: scratch)
@@ -205,11 +205,11 @@ final class SavingUITests: OnboardStudioUITestCase {
     private func openFixtureWithPlayheadMoved() -> XCUIElement {
         testing("Open Fixture Project")
         let window = app.windows["slice.onboardproj"]
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "Fixture project window")
+        XCTAssertTrue(window.isThere(within: Self.timeout), "Fixture project window")
         let playhead = Self.playhead(in: window)
-        expect(playhead, toRead: "0:00.00")
+        expect(playhead, toRead: "0:00.00", settled: true)
         for _ in 0..<3 { window.buttons["transport.stepForward"].click() }
-        expect(playhead, toRead: Self.movedTime)
+        expect(playhead, toRead: Self.movedTime, settled: true)
         sleep(2)  // remembered half a second after the playhead rests
         return window
     }

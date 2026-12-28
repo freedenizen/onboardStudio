@@ -9,16 +9,16 @@ final class SetupTrendsUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Second Visit")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(done.isThere(within: Self.timeout))
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout))
         expectStatus(containing: "in the logbook")
 
         menu("Window", "Logbook")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "No Logbook window")
+        XCTAssertTrue(table.isThere(within: Self.timeout), "No Logbook window")
         let rowTypes = NSPredicate(
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
@@ -42,7 +42,7 @@ final class SetupTrendsUITests: OnboardStudioUITestCase {
         // is what these two visits differ by.
         let prompt = app.staticTexts["logbook.trends.beforeAfter.choose"]
         reveal(prompt)
-        XCTAssertTrue(prompt.waitForExistence(timeout: Self.timeout), "Before and after does not ask what to compare")
+        XCTAssertTrue(prompt.isThere(within: Self.timeout), "Before and after does not ask what to compare")
         choosePopUpItem("Tyres", in: app.popUpButtons["logbook.trends.beforeAfter.split"])
         let headline = app.staticTexts["logbook.trends.beforeAfter.headline"]
         reveal(headline)
@@ -56,7 +56,7 @@ final class SetupTrendsUITests: OnboardStudioUITestCase {
 
         // Narrowed to one set, one visit is not a trend.
         let filter = app.popUpButtons["logbook.trends.filter.tyres"]
-        XCTAssertTrue(filter.waitForExistence(timeout: Self.timeout), "No tyre filter")
+        XCTAssertTrue(filter.isThere(within: Self.timeout), "No tyre filter")
         choosePopUpItem("New Set", in: filter)
         let summary = app.staticTexts["logbook.trends.summary"]
         let one = XCTNSPredicateExpectation(

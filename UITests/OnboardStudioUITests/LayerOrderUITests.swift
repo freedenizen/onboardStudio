@@ -41,7 +41,7 @@ final class LayerOrderUITests: OnboardStudioUITestCase {
         toolbarMenu("toolbar.addObject", "Speedometer")
         toolbarMenu("toolbar.addObject", "Lap Timer")
         let timer = sidebarObject("Timer")
-        XCTAssertTrue(timer.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(timer.isReady(within: Self.timeout))
         let below = sidebarObject("Speedometer").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 1.2))
         timer.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .click(forDuration: 0.5, thenDragTo: below, withVelocity: .slow, thenHoldForDuration: 0.3)

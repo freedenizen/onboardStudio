@@ -8,7 +8,7 @@ final class LogbookTransferUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(done.isThere(within: Self.timeout))
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         let folder = Self.exportDirectory
@@ -23,10 +23,10 @@ final class LogbookTransferUITests: OnboardStudioUITestCase {
 
         menu("Window", "Logbook")
         let transfer = app.menuButtons["logbook.transfer"]
-        XCTAssertTrue(transfer.waitForExistence(timeout: Self.timeout), "No Export or Import menu")
+        XCTAssertTrue(transfer.isReady(within: Self.timeout), "No Export or Import menu")
         transfer.click()
         let asCSV = transfer.menus.menuItems["Export Sessions as CSV…"]
-        XCTAssertTrue(asCSV.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(asCSV.isReady(within: Self.timeout))
         asCSV.click()
         let wroteCSV = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in FileManager.default.fileExists(atPath: csv.path) }, object: nil)
@@ -38,7 +38,7 @@ final class LogbookTransferUITests: OnboardStudioUITestCase {
 
         transfer.click()
         let asFolder = transfer.menus.menuItems["Export Logbook…"]
-        XCTAssertTrue(asFolder.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(asFolder.isReady(within: Self.timeout))
         asFolder.click()
         let wroteFolder = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in
