@@ -10,7 +10,7 @@ final class DiagnosticsUITests: OnboardStudioUITestCase {
         let folder = Self.exportDirectory
         let before = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
         menu("Help", "Export Diagnostics…")
-        expectStatus(containing: "Attach it to your bug report")
+        expectStatus(containing: "Attach it to your bug report", settled: true)
         let written = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
             .subtracting(before).filter { $0.hasPrefix("Onboard Studio Diagnostics") && $0.hasSuffix(".zip") }
         let name = try XCTUnwrap(written.first, "No diagnostics zip in \(folder.path)")

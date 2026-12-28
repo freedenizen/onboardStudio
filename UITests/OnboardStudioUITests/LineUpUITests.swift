@@ -13,7 +13,7 @@ final class LineUpUITests: OnboardStudioUITestCase {
         for panel in ["analysis.delta", "analysis.map"] {
             XCTAssertTrue(
                 logbook.descendants(matching: .any).matching(identifier: panel).firstMatch
-                    .waitForExistence(timeout: Self.timeout * 2), "No \(panel)")
+                    .isThere(within: Self.timeout * 2), "No \(panel)")
         }
 
         // Placed at the start, the first lap's picture is there with the traces and the map. It comes
@@ -43,21 +43,21 @@ final class LineUpUITests: OnboardStudioUITestCase {
         let second = logbook.buttons["lineUp.later.second"]
         reveal(second)
         second.click()
-        expect(start, toRead: "Starts 0:01.000 into the session")
+        expect(start, toRead: "Starts 0:01.000 into the session", settled: true)
         let frame = logbook.buttons["lineUp.later.frame"]
         expectEnabled(frame, "No step of a frame")
         reveal(frame)
         frame.click()
-        expect(start, toRead: "Starts 0:01.033 into the session")
+        expect(start, toRead: "Starts 0:01.033 into the session", settled: true)
         XCTAssertTrue(undoRedoTitles().undo.contains("Nudge Clip"), "Undo names no nudge: \(undoRedoTitles().undo)")
         app.typeKey("z", modifierFlags: .command)
         expect(start, toRead: "Starts 0:01.000 into the session")
 
         // The same steps are in the menu bar.
         menu("Session", "Clip Line-Up", "Move Clip a Tenth of a Second Later")
-        expect(start, toRead: "Starts 0:01.100 into the session")
+        expect(start, toRead: "Starts 0:01.100 into the session", settled: true)
         app.typeKey("z", modifierFlags: .command)
-        expect(start, toRead: "Starts 0:01.000 into the session")
+        expect(start, toRead: "Starts 0:01.000 into the session", settled: true)
 
         // Cleared, nothing places it; Undo brings the line-up back.
         let clear = logbook.buttons["lineUp.clear"]
@@ -65,11 +65,11 @@ final class LineUpUITests: OnboardStudioUITestCase {
         clear.click()
         XCTAssertTrue(place.waitForExistence(timeout: Self.timeout), "Clear Line-Up left the clip placed")
         app.typeKey("z", modifierFlags: .command)
-        expect(start, toRead: "Starts 0:01.000 into the session")
+        expect(start, toRead: "Starts 0:01.000 into the session", settled: true)
 
         app.typeKey("1", modifierFlags: .command)
         let clip = logbook.descendants(matching: .any).matching(identifier: "logbook.clip.test-3s.mp4").firstMatch
-        XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
+        XCTAssertTrue(clip.isThere(within: Self.timeout), "The session does not list its clip")
         expect(clip, toContain: "Lined up by hand")
     }
 
@@ -82,8 +82,8 @@ final class LineUpUITests: OnboardStudioUITestCase {
         let follows = app.descendants(matching: .any).matching(identifier: "sync.followsLogbook").firstMatch
 
         // The inspector says who lines the clip up, and its button goes there.
-        XCTAssertTrue(follows.waitForExistence(timeout: Self.timeout), "The clip does not follow the Logbook")
-        expect(follows, toContain: "lined up by hand")
+        XCTAssertTrue(follows.isThere(within: Self.timeout), "The clip does not follow the Logbook")
+        expect(follows, toContain: "lined up by hand", settled: true)
         let lineUp = app.buttons["sync.lineUpInLogbook"]
         reveal(lineUp)
         lineUp.click()
@@ -95,7 +95,7 @@ final class LineUpUITests: OnboardStudioUITestCase {
 
         // The video has moved with it, and says so.
         menu("Window", video)
-        expectStatus(containing: "starts 1 s later in its session")
+        expectStatus(containing: "starts 1 s later in its session", settled: true)
 
         // On its own again: the Logbook's line-up is offered, not taken.
         let stop = app.buttons["sync.stopFollowing"]
@@ -132,7 +132,7 @@ final class LineUpUITests: OnboardStudioUITestCase {
         app.buttons["sync.video+1s"].click()
         done.click()
         let offset = app.textFields["sync.offset"]
-        expect(offset, toRead: "1")
+        expect(offset, toRead: "1", settled: true)
 
         let sheet = projectWindows.firstMatch.sheets
         let keep = sheet.buttons["Keep This Video's Line-Up"]
@@ -143,13 +143,13 @@ final class LineUpUITests: OnboardStudioUITestCase {
         sheet.buttons["Cancel"].click()
         XCTAssertTrue(keep.waitForNonExistence(timeout: Self.timeout), "Cancel left the question up")
         XCTAssertTrue(follow.exists, "Cancel let the clip follow")
-        expect(offset, toRead: "1")
+        expect(offset, toRead: "1", settled: true)
 
         follow.click()
         XCTAssertTrue(keep.waitForExistence(timeout: Self.timeout), "Nothing was asked the second time")
         app.typeKey(.return, modifierFlags: [])
-        expectStatus(containing: "The Logbook has this video's line-up now")
-        expect(offset, toRead: "1")
+        expectStatus(containing: "The Logbook has this video's line-up now", settled: true)
+        expect(offset, toRead: "1", settled: true)
         let lineUp = app.buttons["sync.lineUpInLogbook"]
         XCTAssertTrue(lineUp.waitForExistence(timeout: Self.timeout), "The clip does not follow")
         reveal(lineUp)
@@ -165,13 +165,13 @@ final class LineUpUITests: OnboardStudioUITestCase {
         let place = logbook.buttons["lineUp.placeAtStart"]
         reveal(place)
         place.click()
-        expect(logbook.staticTexts["lineUp.start"], toRead: "Starts 0:00.000 into the session")
+        expect(logbook.staticTexts["lineUp.start"], toRead: "Starts 0:00.000 into the session", settled: true)
         app.typeKey("1", modifierFlags: .command)
-        XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "No New Video on the session")
+        XCTAssertTrue(sessionNewProject.isReady(within: Self.timeout), "No New Video on the session")
         pressSplitButton(sessionNewProject)
-        XCTAssertTrue(projectWindows.firstMatch.waitForExistence(timeout: Self.timeout), "No new video")
+        XCTAssertTrue(projectWindows.firstMatch.isThere(within: Self.timeout), "No new video")
         let clip = sidebarInput("test-3s")
-        XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout * 2), "The clip is not in the video")
+        XCTAssertTrue(clip.isReady(within: Self.timeout * 2), "The clip is not in the video")
         clip.click()
         return projectWindows.firstMatch.title
     }
@@ -182,7 +182,7 @@ final class LineUpUITests: OnboardStudioUITestCase {
     private func openTheClipsLineUp() throws -> XCUIElement {
         launch(logbook: true)
         let logbook = app.windows["Logbook"]
-        XCTAssertTrue(logbook.waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(logbook.isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -192,13 +192,13 @@ final class LineUpUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let row = table.descendants(matching: .any).matching(rowTypes).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No session listed")
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No session listed")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
 
         // A session with no clip says how it gets one.
         menu("Session", "Line Up Clip with Data…")
         XCTAssertTrue(
-            logbook.staticTexts["lineUp.noClip"].waitForExistence(timeout: Self.timeout * 2), "No word of a clip")
+            logbook.staticTexts["lineUp.noClip"].isThere(within: Self.timeout * 2), "No word of a clip")
         testing("More Fixtures", "Add Fixture Clip to First Session")
         let place = logbook.buttons["lineUp.placeAtStart"]
         XCTAssertTrue(place.waitForExistence(timeout: Self.timeout), "Nothing to place the clip with")
@@ -208,8 +208,8 @@ final class LineUpUITests: OnboardStudioUITestCase {
         // The clip says it is not lined up, and its button goes back to the controls.
         app.typeKey("1", modifierFlags: .command)
         let clip = logbook.descendants(matching: .any).matching(identifier: "logbook.clip.test-3s.mp4").firstMatch
-        XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
-        expect(clip, toContain: "Not lined up")
+        XCTAssertTrue(clip.isThere(within: Self.timeout), "The session does not list its clip")
+        expect(clip, toContain: "Not lined up", settled: true)
         let lineUp = logbook.buttons["logbook.clip.test-3s.mp4.lineUp"]
         reveal(lineUp)
         lineUp.click()

@@ -27,7 +27,7 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
     func testAVideoFollowsItsSessionsSectors() throws {
         makeAVideo(ofOneItsFileTimes: true)
         expect(timedBy, toContain: "The file's laps")
-        expect(splitInto, toContain: "3, of equal length")
+        expect(splitInto, toContain: "3, of equal length", settled: true)
         XCTAssertFalse(suggest.exists, "The laps can be set in the video too")
 
         openTheSheet()
@@ -41,7 +41,7 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
         backToTheVideo()
         expectStatus(containing: "This video followed the Logbook, where the sectors changed.")
         expect(splitInto, toContain: "3 gates")
-        expect(timedBy, toContain: "The file's laps")
+        expect(timedBy, toContain: "The file's laps", settled: true)
     }
 
     /// Nothing times the session: the video proposes a line for itself, until the circuit has one.
@@ -52,7 +52,7 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
         XCTAssertFalse(timedBy.exists, "The Logbook times a session it has no line for")
         // The video has proposed a line, for itself: without one there is none to place on the map.
         XCTAssertTrue(
-            app.descendants(matching: .any)["data.placeStartFinish"].firstMatch.waitForExistence(timeout: Self.timeout),
+            app.descendants(matching: .any)["data.placeStartFinish"].firstMatch.isThere(within: Self.timeout),
             "The video proposed no line")
         expect(app.staticTexts["data.nothingTimesIt"], toContain: "Nothing times this session in the Logbook yet")
         // Its circuit is known, so what is set here can be kept for it.
@@ -66,7 +66,7 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "No line was placed")
         pressDone()
         backToTheVideo()
-        expect(timedBy, toContain: "The circuit's line")
+        expect(timedBy, toContain: "The circuit's line", settled: true)
         XCTAssertFalse(suggest.exists, "The laps can still be set in the video")
     }
 
@@ -78,7 +78,7 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
     @MainActor
     private func answer(_ button: String) {
         let choice = app.sheets.buttons[button].firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: Self.timeout * 2), "No “\(button)” in the question")
+        XCTAssertTrue(choice.isReady(within: Self.timeout * 2), "No “\(button)” in the question")
         choice.click()
         XCTAssertTrue(choice.waitForNonExistence(timeout: Self.timeout), "The question is still there")
     }
@@ -117,9 +117,9 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
         XCTAssertFalse(save.exists, "A video that has its session's laps can save others for the circuit")
         testing("More Fixtures", "Reopen as an Earlier Version Saved It")
         let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
-        XCTAssertTrue(earlier.waitForExistence(timeout: Self.timeout * 2), "Not reopened")
+        XCTAssertTrue(earlier.isThere(within: Self.timeout * 2), "Not reopened")
         let data = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'input.'")).firstMatch
-        XCTAssertTrue(data.waitForExistence(timeout: Self.timeout), "The video has no data file")
+        XCTAssertTrue(data.isReady(within: Self.timeout), "The video has no data file")
         data.click()
         XCTAssertTrue(save.waitForExistence(timeout: Self.timeout * 2), "The earlier video cannot save what it has")
         expectTheTrackToReadInFull()
@@ -141,8 +141,8 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
 
         menu("Window", "Logbook")
         let summary = app.staticTexts["logbook.circuitTiming.summary"]
-        XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout), "The Logbook does not say what the video did")
-        expect(summary, toContain: "Saved the sectors for Thunderhill Raceway Park from a video.")
+        XCTAssertTrue(summary.isThere(within: Self.timeout), "The Logbook does not say what the video did")
+        expect(summary, toContain: "Saved the sectors for Thunderhill Raceway Park from a video.", settled: true)
         let undo = app.buttons["logbook.circuitTiming.undo"]
         XCTAssertEqual(
             undo.label.isEmpty ? undo.title : undo.label, "Undo the Change to Thunderhill Raceway Park")

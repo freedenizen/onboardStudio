@@ -36,7 +36,7 @@ final class DeselectUITests: OnboardStudioUITestCase {
         let sidebar = app.outlines["Sidebar"]
         // Near the bottom of the sidebar, well below the last row.
         sidebar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).click()
-        XCTAssertTrue(projectInspector.waitForExistence(timeout: Self.timeout), "Empty space did not deselect")
+        XCTAssertTrue(projectInspector.isThere(within: Self.timeout), "Empty space did not deselect")
     }
 
     /// View ▸ Hide Inspector (⌥⌘I) and the toolbar button hide and show it, and the menu item says

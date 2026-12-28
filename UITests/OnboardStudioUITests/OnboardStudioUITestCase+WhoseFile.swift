@@ -17,11 +17,11 @@ extension OnboardStudioUITestCase {
                 // A pop-up inside a sheet opens its menu as a window of its own.
                 entry = app.menuItems[answer]
             }
-            XCTAssertTrue(entry.waitForExistence(timeout: Self.timeout), "No answer “\(answer)” for \(file)")
+            XCTAssertTrue(entry.isReady(within: Self.timeout), "No answer “\(answer)” for \(file)")
             entry.click()
         }
         let add = app.buttons["whoseFile.add"]
-        XCTAssertTrue(add.waitForExistence(timeout: Self.timeout), "No Add button on the sheet")
+        XCTAssertTrue(add.isReady(within: Self.timeout), "No Add button on the sheet")
         add.click()
         XCTAssertTrue(popUp.waitForNonExistence(timeout: Self.timeout), "The sheet did not close")
     }

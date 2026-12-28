@@ -15,8 +15,8 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         launch()
         XCTAssertFalse(nextStep.exists, "An empty project has the welcome, not the bar")
         testing("Add Fixture Video")
-        XCTAssertTrue(nextStep.waitForExistence(timeout: Self.timeout * 2), "No next step above the preview")
-        expect(nextStep, toRead: "Next step: Add the data")
+        XCTAssertTrue(nextStep.isThere(within: Self.timeout * 2), "No next step above the preview")
+        expect(nextStep, toRead: "Next step: Add the data", settled: true)
         XCTAssertEqual(app.buttons["nextStep.action"].label, "Add Data File…")
 
         app.buttons["nextStep.showAll"].click()
@@ -28,7 +28,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         XCTAssertTrue(nextStep.waitForNonExistence(timeout: Self.timeout), "Hide left the bar")
         XCTAssertFalse(checklist.exists, "Hide left the checklist")
         menu("Help", "Show Getting Started")
-        XCTAssertTrue(nextStep.waitForExistence(timeout: Self.timeout), "Show Getting Started did not bring it back")
+        XCTAssertTrue(nextStep.isThere(within: Self.timeout), "Show Getting Started did not bring it back")
     }
 
     /// J61: a video exported from a project leaves Export done, and the project keeps it: saved and
@@ -38,14 +38,14 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         launch()
         testing("Open Fixture Project")
         let window = app.windows["slice.onboardproj"]
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "Fixture project window")
-        XCTAssertTrue(nextStep.waitForExistence(timeout: Self.timeout * 2), "No next step above the preview")
+        XCTAssertTrue(window.isThere(within: Self.timeout), "Fixture project window")
+        XCTAssertTrue(nextStep.isThere(within: Self.timeout * 2), "No next step above the preview")
         expect(nextStep, toRead: "Next step: Export")
 
         let before = Date()
         // The fixture's window: the empty project the test launched on has an Export button too.
         window.buttons["toolbar.export"].click()
-        XCTAssertTrue(app.buttons["export.start"].waitForExistence(timeout: Self.timeout), "No Export sheet")
+        XCTAssertTrue(app.buttons["export.start"].isReady(within: Self.timeout), "No Export sheet")
         app.buttons["export.start"].click()
         XCTAssertTrue(app.buttons["export.reveal"].waitForExistence(timeout: 90), "The export did not finish")
         if let file = JourneyUITests.newestExport(since: before, extension: "mp4") {
@@ -61,7 +61,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout), "Closed without a save prompt")
         testing("Open Fixture Project")
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "The project did not open again")
+        XCTAssertTrue(window.isThere(within: Self.timeout), "The project did not open again")
         XCTAssertTrue(sidebarObject("Speed").waitForExistence(timeout: Self.timeout), "The project did not load")
         XCTAssertFalse(
             nextStep.waitForExistence(timeout: Self.timeout / 2), "Reopened, the project asks for the export again")
@@ -74,9 +74,9 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         launch(logbook: true)
         XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
         let title = app.staticTexts["logbook.gettingStarted.title"]
-        XCTAssertTrue(title.waitForExistence(timeout: Self.timeout), "No Getting Started in the Logbook")
+        XCTAssertTrue(title.isThere(within: Self.timeout), "No Getting Started in the Logbook")
         let first = app.descendants(matching: .any).matching(identifier: "logbook.gettingStarted.check.1").firstMatch
-        expect(first, toRead: "To Do")
+        expect(first, toRead: "To Do", settled: true)
         XCTAssertFalse(app.buttons["logbook.gettingStarted.action.2"].isEnabled, "Show the Day with no day")
 
         testing("Add Fixture Track Day")
@@ -86,13 +86,13 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         // The fixtures come with no car: Show the Day goes to a day whose header has the field.
         app.buttons["logbook.gettingStarted.action.2"].click()
         XCTAssertTrue(
-            app.textFields["trackday.header.car"].waitForExistence(timeout: Self.timeout),
+            app.textFields["trackday.header.car"].isThere(within: Self.timeout),
             "Show the Day did not show a day")
 
         menu("Help", "Take the Tour")
         let step = app.staticTexts["tour.step"]
-        XCTAssertTrue(step.waitForExistence(timeout: Self.timeout), "No tour in the Logbook")
-        expect(step, toRead: "1 of 3")
+        XCTAssertTrue(step.isThere(within: Self.timeout), "No tour in the Logbook")
+        expect(step, toRead: "1 of 3", settled: true)
         XCTAssertTrue(app.staticTexts["Days, circuits and cars"].exists, "Not the Logbook's tour")
         app.buttons["tour.next"].click()
         app.buttons["tour.next"].click()
@@ -106,7 +106,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         XCTAssertTrue(title.waitForNonExistence(timeout: Self.timeout), "Hide left the checklist")
         XCTAssertTrue(app.staticTexts["No Session Selected"].exists)
         menu("Help", "Show Getting Started")
-        XCTAssertTrue(title.waitForExistence(timeout: Self.timeout), "Show Getting Started did not bring it back")
+        XCTAssertTrue(title.isThere(within: Self.timeout), "Show Getting Started did not bring it back")
     }
 
     /// J62: the Logbook's tour at first launch, with the checklist showing. The first card is
@@ -120,7 +120,7 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         launch(tourSeen: false, logbook: true, extraArguments: Self.atFirstLogbookSize)
         let window = expectLogbookAtFirstSize()
         let step = app.staticTexts["tour.step"]
-        XCTAssertTrue(step.waitForExistence(timeout: Self.timeout), "No tour at first launch")
+        XCTAssertTrue(step.isThere(within: Self.timeout), "No tour at first launch")
         expect(step, toRead: "1 of 3")
         XCTAssertTrue(
             app.staticTexts["logbook.gettingStarted.title"].waitForExistence(timeout: Self.timeout),
@@ -132,14 +132,14 @@ final class GettingStartedUITests: OnboardStudioUITestCase {
         try expectTheFirstCardBesideTheSidebar("in the narrowest window")
 
         app.buttons["tour.next"].click()
-        expect(step, toRead: "2 of 3")
+        expect(step, toRead: "2 of 3", settled: true)
         try expectTheSecondCardOffTheChecklist("on the second card, in the narrowest window")
         widen(window, by: wide - window.frame.width)
         try expectTheSecondCardOffTheChecklist("on the second card, at the first size")
 
         // The last card has Done alone: Skip did the same there (#793).
         app.buttons["tour.next"].click()
-        expect(step, toRead: "3 of 3")
+        expect(step, toRead: "3 of 3", settled: true)
         XCTAssertFalse(app.buttons["tour.skip"].exists, "Skip beside Done on the last card")
         XCTAssertEqual(app.buttons["tour.next"].label, "Done")
         app.buttons["tour.next"].click()

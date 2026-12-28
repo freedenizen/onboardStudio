@@ -11,35 +11,35 @@ final class CoachingTrafficUITests: OnboardStudioUITestCase {
     func testACornerHeldUpByTrafficIsLeftOutOfTheCoaching() throws {
         launch()
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "No fixture data")
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
         menu("Video", "Coaching…")
 
         // The slow lap, in the walkthrough the window opens on.
         let change = app.buttons["coaching.walkthrough.change"]
-        XCTAssertTrue(change.waitForExistence(timeout: Self.timeout * 2), "The window did not open on the walkthrough")
+        XCTAssertTrue(change.isReady(within: Self.timeout * 2), "The window did not open on the walkthrough")
         change.click()
         let lapPicker = app.popUpButtons["coaching.lap"]
-        XCTAssertTrue(lapPicker.waitForExistence(timeout: Self.timeout), "No lap to choose under Change…")
+        XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
         choosePopUpItem("Lap 2 — 0:44.60", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
         let headline = app.staticTexts["coaching.walkthrough.headline"]
-        XCTAssertTrue(headline.waitForExistence(timeout: Self.timeout * 2), "No sentence for the lap")
-        expect(headline, toContain: "Lap 2")
+        XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "No sentence for the lap")
+        expect(headline, toContain: "Lap 2", settled: true)
         XCTAssertFalse(app.staticTexts["coaching.walkthrough.leftOut"].exists, "A corner left out with no mark")
 
         // Its first corner was traffic: leave it out from the corner's own step.
         app.buttons["coaching.walkthrough.next"].click()
         let leaveOut = app.menuButtons["coaching.walkthrough.leaveOut"]
-        XCTAssertTrue(leaveOut.waitForExistence(timeout: Self.timeout), "No Leave This Corner Out on a corner")
+        XCTAssertTrue(leaveOut.isReady(within: Self.timeout), "No Leave This Corner Out on a corner")
         leaveOut.click()
         let traffic = leaveOut.menus.menuItems["Held Up by Traffic"]
-        XCTAssertTrue(traffic.waitForExistence(timeout: Self.timeout), "No Held Up by Traffic")
+        XCTAssertTrue(traffic.isReady(within: Self.timeout), "No Held Up by Traffic")
         traffic.click()
 
         // The reading starts again without it, and says what it left out and what it cost.
         let leftOut = app.staticTexts["coaching.walkthrough.leftOut"]
         XCTAssertTrue(
-            leftOut.waitForExistence(timeout: Self.timeout * 2), "The marked corner is not said to be left out")
+            leftOut.isThere(within: Self.timeout * 2), "The marked corner is not said to be left out")
         expect(headline, toContain: "of it held up by traffic")
         expect(headline, toContain: "Lap 2")
 
@@ -47,7 +47,7 @@ final class CoachingTrafficUITests: OnboardStudioUITestCase {
         menu("Edit", "Undo Mark Traffic")
         XCTAssertTrue(leftOut.waitForNonExistence(timeout: Self.timeout * 2), "Undo left the corner out")
         menu("Edit", "Redo Mark Traffic")
-        XCTAssertTrue(leftOut.waitForExistence(timeout: Self.timeout * 2), "Redo did not leave it out again")
+        XCTAssertTrue(leftOut.isThere(within: Self.timeout * 2), "Redo did not leave it out again")
 
         // In All Corners the table says "traffic", and the corner's detail can change the mark.
         showAllCorners()
@@ -57,16 +57,16 @@ final class CoachingTrafficUITests: OnboardStudioUITestCase {
         let allHeadline = app.staticTexts["coaching.headline"]
         expect(allHeadline, toContain: "of it held up by traffic")
         let marked = app.staticTexts.matching(NSPredicate(format: "value == 'traffic'")).firstMatch
-        XCTAssertTrue(marked.waitForExistence(timeout: Self.timeout), "The table does not say the corner was traffic")
+        XCTAssertTrue(marked.isReady(within: Self.timeout), "The table does not say the corner was traffic")
         marked.click()
         let mark = app.popUpButtons["coaching.trafficMark"]
-        XCTAssertTrue(mark.waitForExistence(timeout: Self.timeout), "No mark in the corner's detail")
+        XCTAssertTrue(mark.isThere(within: Self.timeout), "No mark in the corner's detail")
         XCTAssertTrue(
-            app.staticTexts["coaching.trafficNote"].waitForExistence(timeout: Self.timeout),
+            app.staticTexts["coaching.trafficNote"].isThere(within: Self.timeout),
             "The detail does not say why the corner is left out")
         choosePopUpItem("Driven Freely", in: mark)
         XCTAssertTrue(
-            app.buttons["coaching.showMe.2"].waitForExistence(timeout: Self.timeout * 2),
+            app.buttons["coaching.showMe.2"].isThere(within: Self.timeout * 2),
             "Clearing the mark did not bring the corner back")
         menu("Edit", "Undo Clear Traffic Mark")
         XCTAssertTrue(
@@ -80,28 +80,28 @@ final class CoachingTrafficUITests: OnboardStudioUITestCase {
     func testTheTelemetrysTrafficSuggestionsAreTakenOrDismissed() throws {
         launch()
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "No fixture data")
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
         menu("Video", "Coaching…")
         let change = app.buttons["coaching.walkthrough.change"]
-        XCTAssertTrue(change.waitForExistence(timeout: Self.timeout * 2), "The window did not open on the walkthrough")
+        XCTAssertTrue(change.isReady(within: Self.timeout * 2), "The window did not open on the walkthrough")
         change.click()
         let lapPicker = app.popUpButtons["coaching.lap"]
-        XCTAssertTrue(lapPicker.waitForExistence(timeout: Self.timeout), "No lap to choose under Change…")
+        XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
         choosePopUpItem("Lap 2 — 0:44.60", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
 
         // The lap's sentence is followed by the corners to check.
         let suggested = app.staticTexts["coaching.walkthrough.suggested"]
-        XCTAssertTrue(suggested.waitForExistence(timeout: Self.timeout * 2), "No corners suggested as traffic")
+        XCTAssertTrue(suggested.isThere(within: Self.timeout * 2), "No corners suggested as traffic")
         expect(suggested, toContain: "Possibly traffic in Turn 1 and Turn 2")
 
         // The first corner's step says what the telemetry saw; it was the driving, not a car.
         app.buttons["coaching.walkthrough.next"].click()
         let note = app.staticTexts["coaching.trafficSuggestion"]
-        XCTAssertTrue(note.waitForExistence(timeout: Self.timeout), "No suggestion on the corner")
+        XCTAssertTrue(note.isThere(within: Self.timeout), "No suggestion on the corner")
         expect(note, toContain: "where most of your other laps were flat out")
         app.buttons["coaching.trafficSuggestion.dismiss"].click()
-        expect(suggested, toContain: "Possibly traffic: Turn")
+        expect(suggested, toContain: "Possibly traffic: Turn", settled: true)
 
         // The other corner's suggestion is taken: it is marked, and left out.
         let mark = app.buttons["coaching.trafficSuggestion.mark"]
@@ -112,13 +112,13 @@ final class CoachingTrafficUITests: OnboardStudioUITestCase {
         XCTAssertTrue(mark.exists, "The other corner has no suggestion to take")
         mark.click()
         XCTAssertTrue(
-            app.staticTexts["coaching.walkthrough.leftOut"].waitForExistence(timeout: Self.timeout * 2),
+            app.staticTexts["coaching.walkthrough.leftOut"].isThere(within: Self.timeout * 2),
             "Taking the suggestion did not leave the corner out")
         XCTAssertTrue(suggested.waitForNonExistence(timeout: Self.timeout), "A suggestion is left after both answers")
 
         // Each answer is one undo step.
         menu("Edit", "Undo Mark Traffic")
-        expect(suggested, toContain: "Possibly traffic: Turn")
+        expect(suggested, toContain: "Possibly traffic: Turn", settled: true)
         menu("Edit", "Undo Dismiss Traffic Suggestion")
         expect(suggested, toContain: "Possibly traffic in Turn 1 and Turn 2")
     }

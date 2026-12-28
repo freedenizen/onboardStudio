@@ -8,7 +8,7 @@ final class ConesUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Autocross to Logbook")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout * 3), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout * 3), "No Add Track Day sheet")
         // The report, not the reading: pressed while the file is read, the button sends the
         // sheet away and it comes back over the project (#664).
         XCTAssertTrue(
@@ -17,7 +17,7 @@ final class ConesUITests: OnboardStudioUITestCase {
 
         menu("Window", "Logbook")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "No Logbook window")
+        XCTAssertTrue(table.isThere(within: Self.timeout), "No Logbook window")
         let rowTypes = NSPredicate(
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)

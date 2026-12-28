@@ -20,18 +20,18 @@ final class LogbookActionsUITests: OnboardStudioUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [two], timeout: Self.timeout), .completed, "Two visits expected")
         rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         let compare = app.menuButtons["logbook.compareWith"]
-        XCTAssertTrue(compare.waitForExistence(timeout: Self.timeout), "No Compare With")
+        XCTAssertTrue(compare.isReady(within: Self.timeout), "No Compare With")
         compare.click()
         let choice = compare.menus.menuItems.matching(NSPredicate(format: "title BEGINSWITH 'Personal Best Here'"))
             .firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: Self.timeout), "No personal best to compare with")
+        XCTAssertTrue(choice.isReady(within: Self.timeout), "No personal best to compare with")
         choice.click()
         showAllCorners()
         let headline = app.staticTexts["coaching.headline"]
-        XCTAssertTrue(headline.waitForExistence(timeout: Self.timeout * 2), "No coaching reading")
+        XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "No coaching reading")
         // The day's circuit was typed, and the fixture names none: both visits are at the day's
         // (#455), where each used to be at a circuit named after its file.
-        expect(headline, toContain: "Thunderhill")
+        expect(headline, toContain: "Thunderhill", settled: true)
         app.typeKey("w", modifierFlags: .command)
 
         // The session that took the clip (whichever the pop-up listed first): a debrief project
@@ -54,10 +54,10 @@ final class LogbookActionsUITests: OnboardStudioUITestCase {
             if found { debrief.click() } else { app.typeKey(.escape, modifierFlags: []) }
         }
         XCTAssertTrue(found, "No session with a clip offers a debrief")
-        XCTAssertTrue(projectWindows.firstMatch.waitForExistence(timeout: Self.timeout), "No project")
+        XCTAssertTrue(projectWindows.firstMatch.isThere(within: Self.timeout), "No project")
         XCTAssertTrue(
-            app.descendants(matching: .any).matching(identifier: "debrief.corners").firstMatch.waitForExistence(
-                timeout: Self.timeout * 3), "No debrief sheet")
+            app.descendants(matching: .any).matching(identifier: "debrief.corners").firstMatch.isThere(
+                within: Self.timeout * 3), "No debrief sheet")
     }
 
     /// A day with the fixtures and a second visit at the coaching fixture's "circuit", the clip
@@ -69,23 +69,23 @@ final class LogbookActionsUITests: OnboardStudioUITestCase {
         // A day with the fixtures, then a second visit at the coaching fixture's "circuit".
         app.buttons["logbook.newTrackDay"].click()
         let search = app.textFields["trackday.new.circuit"]
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(search.isReady(within: Self.timeout))
         search.click()
         search.typeText("Thunderhill")
         app.descendants(matching: .any).matching(identifier: "trackday.new.useTyped").firstMatch.click()
         app.buttons["trackday.new.create"].click()
-        XCTAssertTrue(app.staticTexts["trackday.header.title"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["trackday.header.title"].isThere(within: Self.timeout))
         testing("Add Fixture Sessions to Selected Day")
         finishAddingToDay(.thisDay)
         testing("Add Fixture Second Visit")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(done.isThere(within: Self.timeout))
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
 
         // The clip onto the RaceChrono session, so a debrief has a picture.
         let clip = app.popUpButtons["trackday.clip.test-3s.mp4"]
-        XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The clip is not listed on the day")
+        XCTAssertTrue(clip.isReady(within: Self.timeout), "The clip is not listed on the day")
         clip.click()
         let sessions = clip.menus.menuItems
         let listed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count > 1"), object: sessions)

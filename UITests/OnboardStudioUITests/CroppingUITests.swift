@@ -35,7 +35,7 @@ final class CroppingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.buttons["framing.done"].waitForNonExistence(timeout: Self.timeout))
         XCTAssertEqual(undoRedoTitles().undo, "Undo Crop Clip")
         app.typeKey("z", modifierFlags: .command)
-        expect(top, toRead: "0")
+        expect(top, toRead: "0", settled: true)
         XCTAssertEqual(rotation.value as? String, "0°")
     }
 
@@ -77,7 +77,7 @@ final class CroppingUITests: OnboardStudioUITestCase {
         reset.click()
         app.buttons["framing.done"].click()
         XCTAssertTrue(app.buttons["framing.done"].waitForNonExistence(timeout: Self.timeout))
-        expect(left, toRead: "0")
+        expect(left, toRead: "0", settled: true)
         XCTAssertEqual(undoRedoTitles().undo, "Undo Reset Crop")
     }
 
@@ -100,13 +100,13 @@ final class CroppingUITests: OnboardStudioUITestCase {
         reveal(reset)
         XCTAssertEqual(name(of: reset), "Reset Crop")
         reset.click()
-        expect(summary, toRead: "Whole picture")
+        expect(summary, toRead: "Whole picture", settled: true)
         XCTAssertEqual(undoRedoTitles().undo, "Undo Reset Crop")
 
         let show = app.buttons["cameraCrop.showVideo"]
         reveal(show)
         show.click()
-        XCTAssertTrue(top.waitForExistence(timeout: Self.timeout), "Show Crop Settings did not open the video's")
+        XCTAssertTrue(top.isThere(within: Self.timeout), "Show Crop Settings did not open the video's")
     }
 
     /// A button's words: its label on macOS 26, its title on macOS 27 (uitests.md).
@@ -118,10 +118,10 @@ final class CroppingUITests: OnboardStudioUITestCase {
         openCropping()
         choosePopUpItem("Square", in: app.popUpButtons["crop.aspect"])
         // A square of a 16:9 picture keeps 9/16 of its width: 22 % comes off either side.
-        expect(left, toRead: "22")
+        expect(left, toRead: "22", settled: true)
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(app.buttons["framing.done"].waitForNonExistence(timeout: Self.timeout))
-        expect(left, toRead: "0")
+        expect(left, toRead: "0", settled: true)
         XCTAssertNotEqual(undoRedoTitles().undo, "Undo Crop Clip")
     }
 }

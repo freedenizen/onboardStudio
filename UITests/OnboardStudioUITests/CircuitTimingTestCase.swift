@@ -34,7 +34,7 @@ class CircuitTimingTestCase: OnboardStudioUITestCase {
     func chooseInSidebar(_ name: String) {
         let sidebar = app.descendants(matching: .any).matching(identifier: "logbook.sidebar").firstMatch
         let row = sidebar.staticTexts[name]
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No \(name) in the sidebar")
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No \(name) in the sidebar")
         row.click()
     }
 
@@ -106,7 +106,7 @@ class CircuitTimingTestCase: OnboardStudioUITestCase {
         XCTAssertNotNil(index, "No such session in the fixture day")
         pressSplitButton(sessionNewProject)
         let data = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'input.'")).firstMatch
-        XCTAssertTrue(data.waitForExistence(timeout: Self.timeout * 2), "The video has no data file")
+        XCTAssertTrue(data.isReady(within: Self.timeout * 2), "The video has no data file")
         data.click()
         XCTAssertTrue(edit.waitForExistence(timeout: Self.timeout * 2), "No way from the video to the Logbook")
     }

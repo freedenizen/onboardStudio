@@ -27,10 +27,10 @@ final class LogbookMenuUITests: OnboardStudioUITestCase {
     @MainActor
     private func selectASession() {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout), "No Add Track Day sheet")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No sessions listed")
@@ -42,7 +42,7 @@ final class LogbookMenuUITests: OnboardStudioUITestCase {
     @MainActor
     private func menuItem(_ menu: String, _ item: String) -> XCUIElement {
         let bar = app.menuBars.menuBarItems[menu]
-        XCTAssertTrue(bar.waitForExistence(timeout: Self.timeout), "No \(menu) menu")
+        XCTAssertTrue(bar.isReady(within: Self.timeout), "No \(menu) menu")
         bar.click()
         let entry = bar.menus.menuItems[item]
         XCTAssertTrue(entry.waitForExistence(timeout: Self.timeout), "No \(menu) ▸ \(item)")

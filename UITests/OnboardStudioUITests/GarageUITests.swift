@@ -26,10 +26,10 @@ final class GarageUITests: OnboardStudioUITestCase {
     /// The fixtures into an empty logbook, with no day chosen, and "Test Car" given in the report.
     @MainActor
     private func addTheFixturesInTestCar() {
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         XCTAssertTrue(
-            app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
+            app.staticTexts["trackday.summary"].isThere(within: Self.timeout * 3), "No import report")
         let question = app.descendants(matching: .any).matching(identifier: "trackday.car.question").firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout), "The report does not ask for the car")
         XCTAssertTrue(text(of: question).contains("No car is set for the "), text(of: question))
@@ -41,8 +41,8 @@ final class GarageUITests: OnboardStudioUITestCase {
         let doneBefore = doneButton.frame
         app.buttons["trackday.car.setButton"].click()
         let done = app.descendants(matching: .any).matching(identifier: "trackday.car.set").firstMatch
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "The report does not say the car was set")
-        expect(done, toContain: "Test Car is the car of the ")
+        XCTAssertTrue(done.isThere(within: Self.timeout), "The report does not say the car was set")
+        expect(done, toContain: "Test Car is the car of the ", settled: true)
         XCTAssertEqual(doneButton.frame, doneBefore, "Done moved when the car was set")
         app.buttons["trackday.done"].click()
         XCTAssertTrue(sidebar.staticTexts["Test Car"].waitForExistence(timeout: Self.timeout), "No Test Car")
@@ -58,9 +58,9 @@ final class GarageUITests: OnboardStudioUITestCase {
 
         sidebar.staticTexts["Test Car"].click()
         expect(title, toRead: "Test Car")
-        expect(subtitle, toContain: "sessions on")
+        expect(subtitle, toContain: "sessions on", settled: true)
         XCTAssertFalse(app.buttons["car.header.remove"].isEnabled, "A car that is driven can be removed")
-        XCTAssertTrue(notes.waitForExistence(timeout: Self.timeout), "No notes for the car")
+        XCTAssertTrue(notes.isThere(within: Self.timeout), "No notes for the car")
         expect(notes, isNamedOnce: "Notes")
         notes.click()
         notes.typeText("Soft springs\n")
@@ -79,7 +79,7 @@ final class GarageUITests: OnboardStudioUITestCase {
         expect(title, toRead: "Club Car")
         XCTAssertTrue(sidebar.staticTexts["Club Car"].waitForExistence(timeout: Self.timeout), "No Club Car")
         XCTAssertFalse(sidebar.staticTexts["Test Car"].exists, "Sessions were left under the old name")
-        expect(notes, toRead: "Soft springs")
+        expect(notes, toRead: "Soft springs", settled: true)
     }
 
     /// Replaces what the field holds and commits it.
@@ -88,7 +88,7 @@ final class GarageUITests: OnboardStudioUITestCase {
         field.click()
         field.typeKey("a", modifierFlags: .command)
         field.typeText("\(text)\n")
-        expect(field, toRead: text)
+        expect(field, toRead: text, settled: true)
     }
 
     /// A misspelling put right on the session leaves the garage with it. A car with notes stays
@@ -110,12 +110,12 @@ final class GarageUITests: OnboardStudioUITestCase {
 
         retype(sessionCar, "Loan Car")
         let loan = sidebar.staticTexts["Loan Car"]
-        XCTAssertTrue(loan.waitForExistence(timeout: Self.timeout), "No Loan Car")
+        XCTAssertTrue(loan.isThere(within: Self.timeout), "No Loan Car")
         // Named for what it lists, not for its symbol, once the edit has rebuilt it (#769).
         expectMenu("logbook.detail.car.known", isNamed: "Cars in the Logbook")
         loan.click()
         expect(subtitle, toContain: "1 session on 1 day")
-        XCTAssertTrue(notes.waitForExistence(timeout: Self.timeout), "No notes for the car")
+        XCTAssertTrue(notes.isReady(within: Self.timeout), "No notes for the car")
         notes.click()
         notes.typeText("Borrowed for a day\n")
         rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
@@ -124,10 +124,10 @@ final class GarageUITests: OnboardStudioUITestCase {
         sessionCar.typeKey("a", modifierFlags: .command)
         sessionCar.typeText("Test Car\n")
 
-        expect(subtitle, toRead: "In the garage; no day or session names it.")
+        expect(subtitle, toRead: "In the garage; no day or session names it.", settled: true)
         XCTAssertTrue(loan.exists, "A car with notes left the garage by itself")
         XCTAssertTrue(app.staticTexts["No Sessions in This Car"].exists, "No word on why the table is empty")
-        expect(notes, toRead: "Borrowed for a day")
+        expect(notes, toRead: "Borrowed for a day", settled: true)
         let remove = app.buttons["car.header.remove"]
         XCTAssertTrue(remove.isEnabled)
         // No question: Edit ▸ Undo brings it back, notes and all (#454).
@@ -135,8 +135,8 @@ final class GarageUITests: OnboardStudioUITestCase {
         XCTAssertTrue(loan.waitForNonExistence(timeout: Self.timeout), "The car is still listed")
         XCTAssertTrue(sidebar.staticTexts["Test Car"].exists)
         menu("Edit", "Undo Remove from Garage")
-        XCTAssertTrue(loan.waitForExistence(timeout: Self.timeout), "Undo did not bring the car back")
+        XCTAssertTrue(loan.isReady(within: Self.timeout), "Undo did not bring the car back")
         loan.click()
-        expect(notes, toRead: "Borrowed for a day")
+        expect(notes, toRead: "Borrowed for a day", settled: true)
     }
 }

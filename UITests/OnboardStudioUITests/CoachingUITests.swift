@@ -9,13 +9,13 @@ final class CoachingUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "No fixture data")
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
 
         menu("Video", "Coaching…")
         showAllCorners()
         expect(app.buttons["coaching.replay"], isBeside: segment("Data"), "Replay")
         let table = app.descendants(matching: .any).matching(identifier: "coaching.table").firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: Self.timeout * 2), "The Coaching window did not read the laps")
+        XCTAssertTrue(table.isThere(within: Self.timeout * 2), "The Coaching window did not read the laps")
         let headline = app.staticTexts["coaching.headline"]
         XCTAssertTrue(headline.waitForExistence(timeout: Self.timeout))
         // A static text's string is its value on macOS; its label is empty.
@@ -40,15 +40,15 @@ final class CoachingUITests: OnboardStudioUITestCase {
         // Show Me also selects the corner, which opens its detail: the phases, both laps' readings,
         // the two lines, and the way to the video.
         let detail = app.staticTexts["Time lost by phase"]
-        XCTAssertTrue(detail.waitForExistence(timeout: Self.timeout), "Selecting a corner showed no detail")
+        XCTAssertTrue(detail.isThere(within: Self.timeout), "Selecting a corner showed no detail")
         // The legend under the corner's map keeps each entry whole, on one line (#457: "Slow / est").
         let slowest = app.staticTexts.matching(NSPredicate(format: "value == 'Slowest'")).firstMatch
         XCTAssertTrue(slowest.waitForExistence(timeout: Self.timeout), "No legend under the corner's map")
         XCTAssertLessThan(slowest.frame.height, 22, "A legend entry is broken over two lines")
         let compareInVideo = app.buttons["coaching.compareInVideo"]
-        XCTAssertTrue(compareInVideo.waitForExistence(timeout: Self.timeout), "No Compare in Video for a real lap")
+        XCTAssertTrue(compareInVideo.isReady(within: Self.timeout), "No Compare in Video for a real lap")
         compareInVideo.click()
-        XCTAssertTrue(sidebarObject("Compared Lap Picture").waitForExistence(timeout: Self.timeout), "No comparison")
+        XCTAssertTrue(sidebarObject("Compared Lap Picture").isThere(within: Self.timeout), "No comparison")
         menu("Edit", "Undo Compare Laps")
         XCTAssertTrue(sidebarObject("Compared Lap Picture").waitForNonExistence(timeout: Self.timeout))
 
@@ -63,7 +63,7 @@ final class CoachingUITests: OnboardStudioUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [best], timeout: Self.timeout * 2), .completed, headlineText())
         // Lining the laps up by position is a choice and an undo step too (#333).
         let byPosition = app.checkBoxes["coaching.alignByPosition"]
-        XCTAssertTrue(byPosition.waitForExistence(timeout: Self.timeout), "No Line up by position toggle")
+        XCTAssertTrue(byPosition.isReady(within: Self.timeout), "No Line up by position toggle")
         byPosition.click()
         let positioned = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value CONTAINS %@", "by where the car was on the track"),

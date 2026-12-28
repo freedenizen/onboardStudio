@@ -8,11 +8,11 @@ final class SeasonUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Second Visit")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(done.isThere(within: Self.timeout))
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout))
         expectStatus(containing: "in the logbook")
         let folder = Self.exportDirectory
         let before = Set((try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [])
@@ -21,7 +21,7 @@ final class SeasonUITests: OnboardStudioUITestCase {
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
         XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "No Logbook window")
         let season = app.radioButtons["Season"].exists ? app.radioButtons["Season"] : app.buttons["Season"]
-        XCTAssertTrue(season.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(season.isReady(within: Self.timeout))
         season.click()
         let summary = app.staticTexts["logbook.season.summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout), "No season page")
@@ -45,7 +45,7 @@ final class SeasonUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheSeasonFollowsTheSidebar() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         let carField = app.textFields["trackday.car"]
@@ -71,16 +71,16 @@ final class SeasonUITests: OnboardStudioUITestCase {
         // A circuit in the sidebar: the page is that circuit's, and says so.
         let sidebar = app.descendants(matching: .any).matching(identifier: "logbook.sidebar").firstMatch
         let sonoma = sidebar.staticTexts["Sonoma Raceway"]
-        XCTAssertTrue(sonoma.waitForExistence(timeout: Self.timeout), "No Sonoma Raceway in the sidebar")
+        XCTAssertTrue(sonoma.isReady(within: Self.timeout), "No Sonoma Raceway in the sidebar")
         sonoma.click()
-        expect(title, toContain: " at Sonoma Raceway")
+        expect(title, toContain: " at Sonoma Raceway", settled: true)
         XCTAssertTrue(app.staticTexts["logbook.season.title"].exists, "The Season gave way to the sessions")
 
         // A car: the Car pop-up's, and the circuit no longer limits the page.
         sidebar.staticTexts["Test Car"].click()
         let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Test Car'"), object: car)
         XCTAssertEqual(XCTWaiter().wait(for: [chosen], timeout: Self.timeout), .completed, "\(car.value ?? "")")
-        expect(title, toContain: "in the Test Car")
+        expect(title, toContain: "in the Test Car", settled: true)
         XCTAssertFalse(text(of: title).contains(" at "), text(of: title))
 
         // All Sessions: every car, the whole year.

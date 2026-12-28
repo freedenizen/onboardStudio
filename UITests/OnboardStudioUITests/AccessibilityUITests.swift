@@ -45,7 +45,7 @@ final class AccessibilityUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheLogbooksControlsHaveNames() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         app.buttons["trackday.done"].click()
@@ -54,7 +54,7 @@ final class AccessibilityUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let row = table.descendants(matching: .any).matching(rowTypes).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No sessions listed")
+        XCTAssertTrue(row.isThere(within: Self.timeout), "No sessions listed")
         // A click as the table fills can land before the row takes it: again until it has (#308).
         repeatUntil(sessionNewProject, matches: NSPredicate(format: "exists == true"), "No detail for the session") {
             row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()

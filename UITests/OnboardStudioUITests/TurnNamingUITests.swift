@@ -33,7 +33,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
     @MainActor
     private func nameTurnsItem() -> XCUIElement {
         let bar = app.menuBars.menuBarItems["Session"]
-        XCTAssertTrue(bar.waitForExistence(timeout: Self.timeout), "No Session menu")
+        XCTAssertTrue(bar.isReady(within: Self.timeout), "No Session menu")
         bar.click()
         let item = bar.menus.menuItems["Name Turns…"]
         XCTAssertTrue(item.waitForExistence(timeout: Self.timeout), "No Session ▸ Name Turns…")
@@ -44,7 +44,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
     @MainActor
     private func enterTheFixtureSession() {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -64,7 +64,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
         enterTheFixtureSession()
         // The synthetic laps placed at the catalogue's Thunderhill: two corners, counted 1 and 2.
         let circuit = sidebar.staticTexts["Thunderhill Raceway Park"]
-        XCTAssertTrue(circuit.waitForExistence(timeout: Self.timeout), "No Thunderhill under Circuits")
+        XCTAssertTrue(circuit.isReady(within: Self.timeout), "No Thunderhill under Circuits")
         circuit.click()
         XCTAssertTrue(app.buttons["circuit.card.nameTurns"].waitForExistence(timeout: Self.timeout), "No card")
         // Before any name is kept, the card counts the two corners and names none (#819).
@@ -112,7 +112,7 @@ final class TurnNamingUITests: OnboardStudioUITestCase {
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()
         let circuit = sidebar.staticTexts["Thunderhill Raceway Park"]
-        XCTAssertTrue(circuit.waitForExistence(timeout: Self.timeout), "No Thunderhill under Circuits")
+        XCTAssertTrue(circuit.isReady(within: Self.timeout), "No Thunderhill under Circuits")
         circuit.click()
         XCTAssertTrue(app.buttons["circuit.card.nameTurns"].waitForExistence(timeout: Self.timeout), "No card")
         let item = nameTurnsItem()

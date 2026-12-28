@@ -11,7 +11,7 @@ final class LogbookLinkUITests: OnboardStudioUITestCase {
 
         menu("Window", "Logbook")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "The logbook is still empty")
+        XCTAssertTrue(table.isThere(within: Self.timeout), "The logbook is still empty")
         let rowTypes = NSPredicate(
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)

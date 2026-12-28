@@ -8,10 +8,10 @@ final class SessionProjectNameUITests: OnboardStudioUITestCase {
     @MainActor
     func testASessionsProjectIsCalledAfterItUntilItIsSaved() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout), "No Add Track Day sheet")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
@@ -20,9 +20,9 @@ final class SessionProjectNameUITests: OnboardStudioUITestCase {
                 format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
                 XCUIElement.ElementType.outlineRow.rawValue)
         ).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No sessions listed")
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No sessions listed")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
-        XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "No detail for the session")
+        XCTAssertTrue(sessionNewProject.isThere(within: Self.timeout), "No detail for the session")
 
         // The toolbar's menus are still named for what they do. The import and the choice of a
         // session have each made SwiftUI rebuild one of them, and a rebuilt menu used to be read
@@ -74,13 +74,13 @@ final class SessionProjectNameUITests: OnboardStudioUITestCase {
         menu("Window", "Logbook")
         pressSplitButton(sessionNewProject)
         let second = app.windows["\(projectName) 2"]
-        XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "No project called “\(projectName) 2”")
+        XCTAssertTrue(second.isReady(within: Self.timeout), "No project called “\(projectName) 2”")
 
         // Saved, it is called by its file.
         second.click()
         testing("Save Project as Scratch File")
         let saved = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Saved Track Day'")).firstMatch
-        XCTAssertTrue(saved.waitForExistence(timeout: Self.timeout), "Saved, the project is not called by its file")
+        XCTAssertTrue(saved.isThere(within: Self.timeout), "Saved, the project is not called by its file")
         XCTAssertTrue(second.waitForNonExistence(timeout: Self.timeout), "Saved, it kept the session's name")
         XCTAssertTrue(app.windows[projectName].exists, "The first project lost its name")
     }

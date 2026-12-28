@@ -23,7 +23,8 @@ final class CornerClipsUITests: OnboardStudioUITestCase {
         // The sheet says what the clips will do before it writes them.
         let files = app.staticTexts["export.cornerFiles"]
         expect(files, toContain: "Turn 1")
-        expect(files, toContain: "the braking zone at 50% and a 1-second hold where the reference braked")
+        expect(
+            files, toContain: "the braking zone at 50% and a 1-second hold where the reference braked", settled: true)
         // A switch turned off takes its control with it, and the sentence follows.
         reveal(hold)
         hold.click()

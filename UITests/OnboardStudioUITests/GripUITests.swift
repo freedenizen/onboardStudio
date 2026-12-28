@@ -8,7 +8,7 @@ final class GripUITests: OnboardStudioUITestCase {
     @MainActor
     func testASessionsGripIsReadAgainstTheCars() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
@@ -25,7 +25,7 @@ final class GripUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let rows = table.descendants(matching: .any).matching(rowTypes)
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No session listed")
+        XCTAssertTrue(rows.firstMatch.isReady(within: Self.timeout), "No session listed")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         let grip = app.descendants(matching: .any).matching(identifier: "logbook.detail.grip").firstMatch
         XCTAssertTrue(grip.waitForExistence(timeout: Self.timeout * 2), "No grip in the session's details")
@@ -41,7 +41,7 @@ final class GripUITests: OnboardStudioUITestCase {
         XCTAssertTrue(stepper.exists, "No grip adjustment")
         stepper.incrementArrows.firstMatch.click()
         XCTAssertTrue(
-            app.menuBarItems["Edit"].menus.menuItems["Undo Adjust Grip"].waitForExistence(timeout: Self.timeout),
+            app.menuBarItems["Edit"].menus.menuItems["Undo Adjust Grip"].isThere(within: Self.timeout),
             "The adjustment is not a step of Undo")
     }
 
@@ -50,7 +50,7 @@ final class GripUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheGripLineFollowsTheTemperatureUnit() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Session at a Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")

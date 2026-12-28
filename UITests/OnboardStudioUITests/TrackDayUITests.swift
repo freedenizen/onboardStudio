@@ -10,7 +10,7 @@ final class TrackDayUITests: OnboardStudioUITestCase {
         // The command the journey names lives in File, with the other ways of bringing files in;
         // the hook below stands in for its open panel.
         let file = app.menuBars.menuBarItems["File"]
-        XCTAssertTrue(file.waitForExistence(timeout: Self.timeout), "No File menu")
+        XCTAssertTrue(file.isReady(within: Self.timeout), "No File menu")
         file.click()
         XCTAssertTrue(
             file.menus.menuItems["Add Files to Logbook…"].waitForExistence(timeout: Self.timeout),
@@ -18,7 +18,7 @@ final class TrackDayUITests: OnboardStudioUITestCase {
         app.typeKey(.escape, modifierFlags: [])
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout), "No Add Track Day sheet")
         let summary = app.staticTexts["trackday.summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout * 3), "The import did not finish")
         let text = summary.value as? String ?? summary.label
@@ -94,7 +94,7 @@ final class TrackDayUITests: OnboardStudioUITestCase {
         launch(logbook: true, environment: ["ONBOARD_TEST_IMPORT_DELAY": "6"])
         testing("Add Fixture Track Day")
         let stop = app.buttons["trackday.stop"]
-        XCTAssertTrue(stop.waitForExistence(timeout: Self.timeout), "No Stop on the Add Files sheet")
+        XCTAssertTrue(stop.isReady(within: Self.timeout), "No Stop on the Add Files sheet")
         stop.click()
         let summary = app.staticTexts["trackday.summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout * 3), "No report after Stop")
@@ -118,10 +118,10 @@ final class TrackDayUITests: OnboardStudioUITestCase {
         // A day begun without saying where: the fixtures onto it, whatever their dates.
         app.buttons["logbook.newTrackDay"].click()
         let create = app.buttons["trackday.new.create"]
-        XCTAssertTrue(create.waitForExistence(timeout: Self.timeout), "No New Track Day sheet")
+        XCTAssertTrue(create.isReady(within: Self.timeout), "No New Track Day sheet")
         create.click()
         let title = app.staticTexts["trackday.header.title"]
-        XCTAssertTrue(title.waitForExistence(timeout: Self.timeout), "No day header")
+        XCTAssertTrue(title.isThere(within: Self.timeout), "No day header")
         expect(title, toRead: "Track day")
         testing("Add Fixture Sessions to Selected Day")
         finishAddingToDay(.thisDay)
@@ -136,16 +136,16 @@ final class TrackDayUITests: OnboardStudioUITestCase {
 
         // The day is named in its header; the catalogue does not know the place, so as typed.
         let field = app.textFields["trackday.header.circuit"]
-        XCTAssertTrue(field.waitForExistence(timeout: Self.timeout), "The day's header has no Circuit field")
+        XCTAssertTrue(field.isReady(within: Self.timeout), "The day's header has no Circuit field")
         field.click()
         field.typeText("Stadium")
         let asTyped = app.descendants(matching: .any).matching(identifier: "trackday.header.useTyped").firstMatch
-        XCTAssertTrue(asTyped.waitForExistence(timeout: Self.timeout), "No way to keep the name as typed")
+        XCTAssertTrue(asTyped.isReady(within: Self.timeout), "No way to keep the name as typed")
         asTyped.click()
 
         // The day, its sessions and the sidebar follow; the sessions that said where they were stay.
         expect(title, toRead: "Stadium")
-        XCTAssertTrue(sidebar.staticTexts["Stadium"].waitForExistence(timeout: Self.timeout), "No Stadium circuit")
+        XCTAssertTrue(sidebar.staticTexts["Stadium"].isThere(within: Self.timeout), "No Stadium circuit")
         XCTAssertTrue(sidebar.staticTexts["No circuit"].waitForNonExistence(timeout: Self.timeout))
         XCTAssertTrue(sidebar.staticTexts["Sonoma Raceway"].exists, "A recognised session changed circuit")
         let day = "\(Date().formatted(date: .abbreviated, time: .omitted)) · Stadium"

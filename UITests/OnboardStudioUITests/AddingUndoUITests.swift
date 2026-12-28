@@ -9,12 +9,12 @@ extension TemplateUITests {
     func testAddingADataFileIsOneStepOfUndo() throws {
         launch()
         testing("Add Fixture Data (RaceChrono)")
-        XCTAssertTrue(sidebarInput("racechrono-v3").waitForExistence(timeout: Self.timeout), "Data not listed")
+        XCTAssertTrue(sidebarInput("racechrono-v3").isThere(within: Self.timeout), "Data not listed")
         menu("Video", "Show Video Details")
         let track = app.textFields["details.track"]
-        XCTAssertTrue(track.waitForExistence(timeout: Self.timeout), "No Details section")
+        XCTAssertTrue(track.isThere(within: Self.timeout), "No Details section")
         // Filled in once the file had loaded: a follow-up of adding it.
-        expect(track, toRead: "Test Circuit")
+        expect(track, toRead: "Test Circuit", settled: true)
         XCTAssertEqual(undoRedoTitles().undo, "Undo Add Data")
 
         menu("Edit", "Undo Add Data")
@@ -24,9 +24,9 @@ extension TemplateUITests {
         XCTAssertEqual(undoRedoTitles().redo, "Redo Add Data")
 
         menu("Edit", "Redo Add Data")
-        XCTAssertTrue(sidebarInput("racechrono-v3").waitForExistence(timeout: Self.timeout), "Redo left the file out")
+        XCTAssertTrue(sidebarInput("racechrono-v3").isThere(within: Self.timeout), "Redo left the file out")
         menu("Video", "Show Video Details")
-        expect(app.textFields["details.track"], toRead: "Test Circuit")
+        expect(app.textFields["details.track"], toRead: "Test Circuit", settled: true)
         let titles = undoRedoTitles()
         XCTAssertEqual(titles.undo, "Undo Add Data")
         XCTAssertEqual(titles.redo, "Redo")

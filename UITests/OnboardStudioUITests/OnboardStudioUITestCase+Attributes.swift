@@ -27,7 +27,7 @@ extension OnboardStudioUITestCase {
             default: "attributes.scope.input.\(label)"
             }
         let row = app.descendants(matching: .any).matching(identifier: identifier).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No scope “\(label)” in the attribute window")
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No scope “\(label)” in the attribute window")
         row.click()
     }
 

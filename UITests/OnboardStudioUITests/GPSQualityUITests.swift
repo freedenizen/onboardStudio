@@ -26,12 +26,12 @@ final class GPSQualityUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheLogbookSaysHowGoodEachSessionsGPSIs() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         // Five positions a second, with one that jumps: fair.
         testing("Add Fixture Session at a Circuit")
         let report = app.descendants(matching: .any).matching(identifier: "trackday.report").firstMatch
         XCTAssertTrue(
-            app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
+            app.staticTexts["trackday.summary"].isThere(within: Self.timeout * 3), "No import report")
         // Of static texts alone: asked of elements of any type, CONTAINS meets a value that is no string and throws.
         let added = report.staticTexts
             .matching(NSPredicate(format: "label CONTAINS 'GPS fair' OR value CONTAINS 'GPS fair'")).firstMatch
@@ -43,7 +43,7 @@ final class GPSQualityUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let rows = table.descendants(matching: .any).matching(rowTypes)
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No session listed")
+        XCTAssertTrue(rows.firstMatch.isThere(within: Self.timeout), "No session listed")
         let badge = rows.firstMatch.descendants(matching: .any)
             .matching(NSPredicate(format: "label == 'GPS Fair'")).firstMatch
         XCTAssertTrue(badge.waitForExistence(timeout: Self.timeout), "No GPS rating in the session's row")

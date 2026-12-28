@@ -32,10 +32,10 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No sessions")
+        XCTAssertTrue(rows.firstMatch.isReady(within: Self.timeout), "No sessions")
         rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
-        XCTAssertTrue(timing.waitForExistence(timeout: Self.timeout), "The detail does not say what timed the laps")
-        expect(timing, toRead: "The file's laps")
+        XCTAssertTrue(timing.isThere(within: Self.timeout), "The detail does not say what timed the laps")
+        expect(timing, toRead: "The file's laps", settled: true)
     }
 
     @MainActor
@@ -172,7 +172,7 @@ final class StartFinishUITests: OnboardStudioUITestCase {
             laps.allElementsBoundByIndex.filter { ($0.value as? Int) == 1 }.count, 2, "Not two laps chosen: \(listed())"
         )
         menu("Edit", "Undo Change Start/Finish")
-        expect(timing, toRead: "The file's laps")
+        expect(timing, toRead: "The file's laps", settled: true)
         expectListed(before, areThere: true, "Undo did not put the Analysis window's laps back")
     }
 
@@ -183,7 +183,7 @@ final class StartFinishUITests: OnboardStudioUITestCase {
         XCTAssertTrue(areAllRead(fileLaps), "The lap table does not have its times: \(fileLaps)")
         let frame = app.windows["Logbook"].frame
         openTheSheet()
-        expect(outcome, toContain: unchanged)
+        expect(outcome, toContain: unchanged, settled: true)
         XCTAssertFalse(line.exists, "The file's laps have a line on the map")
         let placing = app.staticTexts["startFinish.placing"]
         XCTAssertTrue(
@@ -196,7 +196,7 @@ final class StartFinishUITests: OnboardStudioUITestCase {
 
         // Halfway round the best lap, where nothing timed it before.
         let placed = placeALine()
-        expect(outcome, toContain: "This session: ")
+        expect(outcome, toContain: "This session: ", settled: true)
         XCTAssertTrue(placed.hasPrefix("Start/finish line, "), "The line does not say where it is: \(placed)")
 
         // The arrow keys move it, ten metres with Shift, and Undo puts it back.
@@ -222,17 +222,17 @@ final class StartFinishUITests: OnboardStudioUITestCase {
 
         // Done reads the file by it; what it says is on the session, and its laps are in the table.
         pressDone()
-        expect(timing, toRead: byCircuit)
+        expect(timing, toRead: byCircuit, settled: true)
         expectTheSummaryToLeaveTheLogbook(at: frame)
         expectLapTimes(fileLaps, areThere: false, "The lap table has the file's laps")
         openTheSheet()
-        expect(outcome, toContain: unchanged)
+        expect(outcome, toContain: unchanged, settled: true)
         expectLine(at: placed, "Reopened, the line is not where it was placed")
         app.buttons["startFinish.cancel"].click()
         XCTAssertTrue(outcome.waitForNonExistence(timeout: Self.timeout), "Cancel left the sheet up")
 
         menu("Edit", "Undo Change Start/Finish")
-        expect(timing, toRead: "The file's laps")
+        expect(timing, toRead: "The file's laps", settled: true)
         expectLapTimes(fileLaps, "Undo did not put the file's laps back in the table")
     }
 }

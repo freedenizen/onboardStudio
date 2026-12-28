@@ -9,15 +9,15 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout), "No fixture data")
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
 
         menu("Video", "Coaching…")
         showAllCorners()
         let lapPicker = app.popUpButtons["coaching.lap"]
-        XCTAssertTrue(lapPicker.waitForExistence(timeout: Self.timeout * 2), "The Coaching window did not open")
+        XCTAssertTrue(lapPicker.isThere(within: Self.timeout * 2), "The Coaching window did not open")
         choosePopUpItem("Lap 2 — 0:44.60", in: lapPicker)
         let makePlan = app.buttons["coaching.makePlan"]
-        XCTAssertTrue(makePlan.waitForExistence(timeout: Self.timeout * 2), "No Make a Plan button")
+        XCTAssertTrue(makePlan.isThere(within: Self.timeout * 2), "No Make a Plan button")
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: makePlan)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: Self.timeout * 2), .completed, "Never enabled")
         makePlan.click()
@@ -44,7 +44,7 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         app.buttons["coaching.plan.remove.2"].click()
         XCTAssertTrue(app.textFields["coaching.plan.experiment.2"].waitForNonExistence(timeout: Self.timeout))
         menu("Edit", "Undo Remove from Plan")
-        XCTAssertTrue(app.textFields["coaching.plan.experiment.2"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.textFields["coaching.plan.experiment.2"].isThere(within: Self.timeout))
 
         // And the plan itself.
         menu("Edit", "Undo Make Plan")

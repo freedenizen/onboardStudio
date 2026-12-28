@@ -122,11 +122,11 @@ class OnboardStudioUITestCase: XCTestCase {
     /// Clicks `item` in the top-level `menu` (e.g. `menu("Video", "Delete Selected Object")`).
     func menu(_ menu: String, _ item: String) {
         let bar = app.menuBars.menuBarItems[menu]
-        XCTAssertTrue(bar.waitForExistence(timeout: Self.timeout), "No \(menu) menu")
+        XCTAssertTrue(bar.isThere(within: Self.timeout), "No \(menu) menu")
         bar.click()
         // The first: an open window is also listed at the Window menu's foot under its name (#758).
         let entry = bar.menus.menuItems[item].firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: Self.timeout), "No \(menu) ▸ \(item)")
+        XCTAssertTrue(entry.isReady(within: Self.timeout), "No \(menu) ▸ \(item)")
         entry.click()
     }
 
@@ -140,10 +140,10 @@ class OnboardStudioUITestCase: XCTestCase {
     /// titles, so the query is scoped to the button).
     func toolbarMenu(_ identifier: String, _ item: String) {
         let button = app.menuButtons[identifier]
-        XCTAssertTrue(button.waitForExistence(timeout: Self.timeout), "No toolbar menu \(identifier)")
+        XCTAssertTrue(button.isReady(within: Self.timeout), "No toolbar menu \(identifier)")
         button.click()
         let entry = button.menus.menuItems[item]
-        XCTAssertTrue(entry.waitForExistence(timeout: Self.timeout), "No \(identifier) ▸ \(item)")
+        XCTAssertTrue(entry.isReady(within: Self.timeout), "No \(identifier) ▸ \(item)")
         entry.click()
     }
 
@@ -192,7 +192,7 @@ class OnboardStudioUITestCase: XCTestCase {
         popUp.click()
         let named = NSPredicate(format: "title == %@ OR title BEGINSWITH %@", item, item + " — ")
         let entry = popUp.menus.menuItems.matching(named).firstMatch
-        XCTAssertTrue(entry.waitForExistence(timeout: Self.timeout), "No pop-up item “\(item)”")
+        XCTAssertTrue(entry.isReady(within: Self.timeout), "No pop-up item “\(item)”")
         entry.click()
     }
 
@@ -204,11 +204,11 @@ class OnboardStudioUITestCase: XCTestCase {
         popUp.click()
         let format = "title BEGINSWITH %@ OR label BEGINSWITH %@"
         var entry = popUp.menus.menuItems.matching(NSPredicate(format: format, item, item)).firstMatch
-        if !entry.waitForExistence(timeout: 2) {
+        if !entry.isThere(within: 2) {
             // Pop-ups inside sheets open their menu as a separate window.
             entry = app.menuItems.matching(NSPredicate(format: format, item, item)).firstMatch
         }
-        XCTAssertTrue(entry.waitForExistence(timeout: Self.timeout), "No pop-up item “\(item)”")
+        XCTAssertTrue(entry.isReady(within: Self.timeout), "No pop-up item “\(item)”")
         entry.click()
     }
 
@@ -269,7 +269,7 @@ class OnboardStudioUITestCase: XCTestCase {
     func showAllCorners(file: StaticString = #filePath, line: UInt = #line) {
         let segment = app.radioButtons["All Corners"]
         let button = app.buttons["All Corners"]
-        if segment.waitForExistence(timeout: Self.timeout * 2) {
+        if segment.isReady(within: Self.timeout * 2) {
             segment.click()
         } else {
             XCTAssertTrue(button.exists, "No All Corners in the Coaching window", file: file, line: line)
@@ -294,24 +294,6 @@ class OnboardStudioUITestCase: XCTestCase {
     var statusLine: XCUIElement { app.staticTexts["status.message"] }
     var transportTime: XCUIElement { app.staticTexts["transport.time"] }
 
-    /// Waits until the status line contains `text`.
-    func expectStatus(containing text: String, file: StaticString = #filePath, line: UInt = #line) {
-        let predicate = NSPredicate(format: "value CONTAINS[c] %@ OR label CONTAINS[c] %@", text, text)
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: statusLine)
-        let result = XCTWaiter().wait(for: [expectation], timeout: Self.timeout)
-        XCTAssertEqual(
-            result, .completed, "Status line never said “\(text)”; last: \(statusLine.value ?? "nil")",
-            file: file, line: line)
-    }
-
-    /// Waits until the element's value or label equals `text`.
-    func expect(_ element: XCUIElement, toRead text: String, file: StaticString = #filePath, line: UInt = #line) {
-        let predicate = NSPredicate(format: "value == %@ OR label == %@", text, text)
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
-        let result = XCTWaiter().wait(for: [expectation], timeout: Self.timeout)
-        XCTAssertEqual(result, .completed, "Expected “\(text)”, got \(element.value ?? "nil")", file: file, line: line)
-    }
-
     /// Does `action` — something that is safe to do twice — until `element` matches `predicate`,
     /// at most `attempts` times, waiting `each` seconds after each. A click or key press the runner
     /// drops (a key window lost, a menu that opened late) is done again instead of costing the
@@ -327,17 +309,6 @@ class OnboardStudioUITestCase: XCTestCase {
             done = XCTWaiter().wait(for: [expectation], timeout: each) == .completed
         }
         XCTAssertTrue(done, "\(what): got \(element.value ?? "nil") after \(attempts) tries", file: file, line: line)
-    }
-
-    /// Waits until the element's value or label contains `text`, for readouts that carry a number
-    /// alongside their wording.
-    func expect(_ element: XCUIElement, toContain text: String, file: StaticString = #filePath, line: UInt = #line) {
-        let predicate = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", text, text)
-        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
-        let result = XCTWaiter().wait(for: [expectation], timeout: Self.timeout)
-        XCTAssertEqual(
-            result, .completed, "Expected something containing “\(text)”, got \(element.value ?? "nil")",
-            file: file, line: line)
     }
 
     func text(of element: XCUIElement) -> String {
@@ -430,13 +401,13 @@ extension OnboardStudioUITestCase {
     /// Clicks `item` in the `submenu` of a toolbar menu button's menu: Add Object ▸ Light ▸ ABS.
     func toolbarMenu(_ identifier: String, _ submenu: String, _ item: String) {
         let button = app.menuButtons[identifier]
-        XCTAssertTrue(button.waitForExistence(timeout: Self.timeout), "No toolbar menu \(identifier)")
+        XCTAssertTrue(button.isReady(within: Self.timeout), "No toolbar menu \(identifier)")
         button.click()
         let sub = button.menus.menuItems[submenu]
-        XCTAssertTrue(sub.waitForExistence(timeout: Self.timeout), "No \(identifier) ▸ \(submenu)")
+        XCTAssertTrue(sub.isReady(within: Self.timeout), "No \(identifier) ▸ \(submenu)")
         sub.hover()
         let entry = sub.menus.menuItems[item]
-        XCTAssertTrue(entry.waitForExistence(timeout: Self.timeout), "No \(identifier) ▸ \(submenu) ▸ \(item)")
+        XCTAssertTrue(entry.isReady(within: Self.timeout), "No \(identifier) ▸ \(submenu) ▸ \(item)")
         entry.click()
     }
 }

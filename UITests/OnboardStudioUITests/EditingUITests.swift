@@ -16,7 +16,7 @@ final class TemplateUITests: OnboardStudioUITestCase {
         addFixtureData()
         // The gauges bind to the data file and the camera object to the video.
         sidebarObject("Speed").click()
-        XCTAssertTrue(app.staticTexts["Speedometer"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["Speedometer"].isThere(within: Self.timeout))
         let data = app.popUpButtons.matching(NSPredicate(format: "value == 'racerender-basic'")).firstMatch
         XCTAssertTrue(data.waitForExistence(timeout: Self.timeout), "Speedometer not bound to the data file")
         // The template's camera object took the video: no second, duplicate camera object was added.
@@ -31,7 +31,7 @@ final class TemplateUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         testing("Add Fixture Video Again")
-        expectStatus(containing: "already part of")
+        expectStatus(containing: "already part of", settled: true)
         XCTAssertEqual(app.staticTexts.matching(identifier: "input.test-3s").count, 1, "Video listed once")
         // A different recording is its own input: its own sidebar row and its own timeline bar,
         // so it can be moved and trimmed on its own. It used to be folded in as extra clips.
@@ -57,7 +57,7 @@ final class SyncUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         addFixtureData()
         app.buttons["toolbar.sync"].click()
-        XCTAssertTrue(app.buttons["sync.done"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons["sync.done"].isThere(within: Self.timeout))
 
         let readout = app.staticTexts["sync.panelOffset.video"]
         XCTAssertTrue(readout.waitForExistence(timeout: Self.timeout), "No video offset readout")
@@ -70,7 +70,7 @@ final class SyncUITests: OnboardStudioUITestCase {
         // panel once took the sidebar's clicks.
         sidebarInput("test-3s").click()
         let offset = app.textFields["sync.offset"]
-        XCTAssertTrue(offset.waitForExistence(timeout: Self.timeout), "The window stopped responding")
+        XCTAssertTrue(offset.isThere(within: Self.timeout), "The window stopped responding")
         expect(offset, toRead: "-1")
 
         // And it is reversible: the nudge back puts the offset exactly where it was.
@@ -91,13 +91,13 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarObject("Speedometer").waitForExistence(timeout: Self.timeout))
         // Rename in the inspector; the sidebar follows.
         let label = app.textFields["object.label"]
-        XCTAssertTrue(label.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(label.isReady(within: Self.timeout))
         label.click()
         app.typeKey("a", modifierFlags: .command)
         label.typeText("Speedo\n")
-        XCTAssertTrue(sidebarObject("Speedo").waitForExistence(timeout: Self.timeout), "Rename not reflected")
+        XCTAssertTrue(sidebarObject("Speedo").isThere(within: Self.timeout), "Rename not reflected")
         // Speed unit: a new object inherits (#75), and says what that amounts to; pin it to km/h.
-        XCTAssertTrue(app.staticTexts["object.speedUnitResolved"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["object.speedUnitResolved"].isThere(within: Self.timeout))
         choose("km/h", inPopUpShowing: "Automatic")
         XCTAssertTrue(app.staticTexts["object.speedUnitResolved"].waitForNonExistence(timeout: Self.timeout))
         XCTAssertTrue(
@@ -105,7 +105,7 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
                 timeout: Self.timeout))
         // Hide and show from the sidebar.
         app.buttons["Hide Speedo"].click()
-        XCTAssertTrue(app.buttons["Show Speedo"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.buttons["Show Speedo"].isReady(within: Self.timeout))
         app.buttons["Show Speedo"].click()
         XCTAssertTrue(app.buttons["Hide Speedo"].waitForExistence(timeout: Self.timeout))
         XCTAssertEqual(undoRedoTitles().undo, "Undo Show Speedo")  // which object, as every step says (#759)
@@ -130,7 +130,7 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         XCTAssertEqual(undoRedoTitles().undo, "Undo Add Speedometer")
 
         let label = app.textFields["object.label"]
-        XCTAssertTrue(label.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(label.isReady(within: Self.timeout))
         label.click()
         app.typeKey("a", modifierFlags: .command)
         label.typeText("Front straight\n")
@@ -178,7 +178,7 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarObject("Speedometer").waitForExistence(timeout: Self.timeout))
 
         let label = app.textFields["object.label"]
-        XCTAssertTrue(label.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(label.isReady(within: Self.timeout))
         label.click()
         app.typeKey("a", modifierFlags: .command)
         label.typeText("Front straight\n")
@@ -200,12 +200,12 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarObject("Speedometer").waitForExistence(timeout: Self.timeout))
 
         let label = app.textFields["object.label"]
-        XCTAssertTrue(label.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(label.isReady(within: Self.timeout))
         label.click()
         app.typeKey("a", modifierFlags: .command)
         label.typeText("Nope")
         app.typeKey(.escape, modifierFlags: [])
-        expect(label, toRead: "Speedometer")
+        expect(label, toRead: "Speedometer", settled: true)
 
         XCTAssertFalse(sidebarObject("Nope").exists, "The abandoned name was written")
         // Escape also ends the edit, so ⌘Z is the project's again rather than the field's, and
@@ -236,7 +236,7 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         sidebarObject("Tachometer").click()
 
         XCTAssertTrue(
-            sidebarObject("Speedo").waitForExistence(timeout: Self.timeout),
+            sidebarObject("Speedo").isThere(within: Self.timeout),
             "Moving the selection lost the typed name")
         expect(label, toRead: "Tachometer")
     }
@@ -249,12 +249,12 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         addFixtureData()
         toolbarMenu("toolbar.addObject", "Sector Times")
-        XCTAssertTrue(sidebarObject("Sector Times").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarObject("Sector Times").isThere(within: Self.timeout))
         // The panel compares with the best sector by default; switch it to the lap before.
         choose("Previous lap", inPopUpShowing: "Best sector")
         XCTAssertTrue(
-            app.popUpButtons.matching(NSPredicate(format: "value == 'Previous lap'")).firstMatch.waitForExistence(
-                timeout: Self.timeout),
+            app.popUpButtons.matching(NSPredicate(format: "value == 'Previous lap'")).firstMatch.isThere(
+                within: Self.timeout),
             "The sector comparison did not change")
     }
 
@@ -270,7 +270,7 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         addFixtureData()
         toolbarMenu("toolbar.addObject", "Speedometer")
-        XCTAssertTrue(sidebarObject("Speedometer").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarObject("Speedometer").isThere(within: Self.timeout))
 
         let x = app.textFields["object.x"]
         XCTAssertTrue(x.waitForExistence(timeout: Self.timeout), "No X field in the inspector")
@@ -343,7 +343,7 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         sweep.click()
         app.typeKey("a", modifierFlags: .command)
         sweep.typeText("200\n")
-        expect(sweep, toRead: "200")
+        expect(sweep, toRead: "200", settled: true)
         // Leave the field first: while it is being edited, ⌘Z undoes typing inside it, as in any
         // Mac text field.
         sidebarInput("racerender-basic").click()
@@ -359,10 +359,10 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         addFixtureData()
         toolbarMenu("toolbar.addObject", "Bar")
         let height = app.textFields["object.height"]
-        XCTAssertTrue(height.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(height.isThere(within: Self.timeout))
         expect(height, toRead: "5")
         choose("Vertical", inPopUpShowing: "Horizontal")
-        expect(height, toRead: "71")
+        expect(height, toRead: "71", settled: true)
         app.typeKey("z", modifierFlags: .command)
         expect(height, toRead: "5")
     }
@@ -373,9 +373,9 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         addFixtureData()
         toolbarMenu("toolbar.addObject", "Light", "ABS")
-        XCTAssertTrue(sidebarObject("Indicator").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarObject("Indicator").isThere(within: Self.timeout))
         // The RaceRender fixture has no ABS channel, so the light starts unbound and says so.
-        XCTAssertTrue(app.staticTexts["This object needs a channel."].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["This object needs a channel."].isThere(within: Self.timeout))
         // #208: the picker names the attribute as the attribute table does — Speed, not `speed`.
         liftPopUp(showing: "Choose a channel…")
         choose("Speed", inPopUpShowing: "Choose a channel…")
@@ -391,7 +391,7 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
         // the window's edge and the threshold stays as it was (#738).
         reveal(suggest)
         suggest.click()
-        expect(app.textFields["indicator.threshold"], toRead: suggested)
+        expect(app.textFields["indicator.threshold"], toRead: suggested, settled: true)
         XCTAssertTrue(
             app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH 'In this file:'")).firstMatch.exists)
     }
@@ -405,13 +405,13 @@ final class MultiCameraUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         testing("Add Fixture Camera")
-        XCTAssertTrue(sidebarInput("stereo-1s").waitForExistence(timeout: Self.timeout), "Second lane")
+        XCTAssertTrue(sidebarInput("stereo-1s").isThere(within: Self.timeout), "Second lane")
         XCTAssertTrue(sidebarObject("stereo-1s").waitForExistence(timeout: Self.timeout), "Picture-in-picture object")
         XCTAssertTrue(app.staticTexts["stereo-1s"].exists, "Second bar on the timeline")
         // Side by side puts the main camera in the left half.
         toolbarMenu("toolbar.layout", "Side by side")
         sidebarObject("Camera").click()
-        XCTAssertTrue(app.staticTexts["Position & Size (% of frame)"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.staticTexts["Position & Size (% of frame)"].isThere(within: Self.timeout))
         let width = app.textFields.matching(NSPredicate(format: "value == '50'")).firstMatch
         XCTAssertTrue(width.waitForExistence(timeout: Self.timeout), "Main camera is half the frame wide")
         // A segment at the playhead: the strip and the inspector show it.
@@ -423,7 +423,7 @@ final class MultiCameraUITests: OnboardStudioUITestCase {
         // with none used to show a full-width grey bar labelled "Start".
         XCTAssertFalse(app.staticTexts["Start"].exists, "No segment lane before there are segments")
         toolbarMenu("toolbar.layout", "Add Segment at Playhead")
-        XCTAssertTrue(segments.firstMatch.waitForExistence(timeout: Self.timeout), "Segment on the strip")
+        XCTAssertTrue(segments.firstMatch.isThere(within: Self.timeout), "Segment on the strip")
         XCTAssertTrue(app.staticTexts["Segment"].waitForExistence(timeout: Self.timeout), "Segment inspector")
         // Not asserting the "Start" span here on purpose: two frame steps in leaves it a couple of
         // pixels wide, so whether its label is in the tree depends on the fixture's duration.
@@ -441,8 +441,8 @@ final class ProjectUITests: OnboardStudioUITestCase {
         launch()
         testing("Open Fixture Project")
         let window = app.windows["slice.onboardproj"]
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "Fixture project window")
-        XCTAssertTrue(sidebarInput("Camera").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(window.isThere(within: Self.timeout), "Fixture project window")
+        XCTAssertTrue(sidebarInput("Camera").isThere(within: Self.timeout))
         XCTAssertTrue(sidebarObject("Speed").waitForExistence(timeout: Self.timeout))
         app.buttons["Hide Speed"].click()
         XCTAssertTrue(app.buttons["Show Speed"].waitForExistence(timeout: Self.timeout))
@@ -451,7 +451,7 @@ final class ProjectUITests: OnboardStudioUITestCase {
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout), "Closed without a save prompt")
         testing("Open Fixture Project")
-        XCTAssertTrue(window.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(window.isThere(within: Self.timeout))
         XCTAssertTrue(app.buttons["Show Speed"].waitForExistence(timeout: Self.timeout), "Hidden state was saved")
     }
 }

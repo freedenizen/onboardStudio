@@ -9,7 +9,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         launch()
         menu("Window", "Logbook")
         let newDay = app.buttons["logbook.newTrackDay"]
-        XCTAssertTrue(newDay.waitForExistence(timeout: Self.timeout), "No New Track Day… in the toolbar")
+        XCTAssertTrue(newDay.isReady(within: Self.timeout), "No New Track Day… in the toolbar")
         newDay.click()
 
         // The sheet: a circuit from the catalogue, a car typed, Create.
@@ -27,7 +27,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         search.typeText("Sonoma")
         // Link-style buttons read as links, so the match is found by identifier alone.
         let match = app.descendants(matching: .any).matching(identifier: "trackday.new.match.Sonoma Raceway").firstMatch
-        XCTAssertTrue(match.waitForExistence(timeout: Self.timeout), "The catalogue did not offer Sonoma")
+        XCTAssertTrue(match.isReady(within: Self.timeout), "The catalogue did not offer Sonoma")
         match.click()
         XCTAssertTrue(app.staticTexts["trackday.new.circuit.chosen"].waitForExistence(timeout: Self.timeout))
         let car = app.textFields["trackday.new.car"]
@@ -37,8 +37,8 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
 
         // The day is chosen in the sidebar and shown above an empty table.
         let title = app.staticTexts["trackday.header.title"]
-        XCTAssertTrue(title.waitForExistence(timeout: Self.timeout), "No day header")
-        expect(title, toRead: "Sonoma Raceway")
+        XCTAssertTrue(title.isThere(within: Self.timeout), "No day header")
+        expect(title, toRead: "Sonoma Raceway", settled: true)
         XCTAssertTrue(app.staticTexts["trackday.header.empty"].exists, "An empty day says so")
         XCTAssertEqual(app.textFields["trackday.header.car"].value as? String, "Miata")
         XCTAssertTrue(app.staticTexts["logbook.day.\(dayLabel(for: "Sonoma Raceway"))"].exists, "Not in the sidebar")
@@ -70,7 +70,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         dayCar.click()
         dayCar.typeKey("a", modifierFlags: .command)
         dayCar.typeText("MX-5\n")
-        expect(sessionCar, toRead: "MX-5")
+        expect(sessionCar, toRead: "MX-5", settled: true)
         let sidebar = app.descendants(matching: .any).matching(identifier: "logbook.sidebar").firstMatch
         XCTAssertTrue(sidebar.staticTexts["MX-5"].waitForExistence(timeout: Self.timeout), "Cars did not follow")
         XCTAssertFalse(sidebar.staticTexts["Miata"].exists, "Sessions were left under the old name")
@@ -115,7 +115,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
     @MainActor
     func testAFileDatedAwayFromTheRestIsAskedAboutWithNoDayChosen() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout))
         testing("More Fixtures", "Add Fixture Day With One File Dated Apart")
         let question = app.staticTexts["trackday.strays.question"]
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 3), "The sheet did not ask about the file")
@@ -201,11 +201,11 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout))
         app.buttons["logbook.newTrackDay"].click()
         let search = app.textFields["trackday.new.circuit"]
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout), "No New Track Day sheet")
+        XCTAssertTrue(search.isReady(within: Self.timeout), "No New Track Day sheet")
         search.click()
         search.typeText("Sonoma")
         let match = app.descendants(matching: .any).matching(identifier: "trackday.new.match.Sonoma Raceway").firstMatch
-        XCTAssertTrue(match.waitForExistence(timeout: Self.timeout), "The catalogue did not offer Sonoma")
+        XCTAssertTrue(match.isReady(within: Self.timeout), "The catalogue did not offer Sonoma")
         match.click()
         app.buttons["trackday.new.create"].click()
         XCTAssertTrue(app.staticTexts["trackday.header.title"].waitForExistence(timeout: Self.timeout))

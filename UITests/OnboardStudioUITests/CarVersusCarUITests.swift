@@ -10,14 +10,14 @@ final class CarVersusCarUITests: OnboardStudioUITestCase {
         expectStatus(containing: "in the GR86")
         testing("Set Project Car Miata")
         testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout))
         expectStatus(containing: "in the logbook")
 
         menu("Window", "Logbook")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
         XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "No Logbook window")
         let trends = app.radioButtons["Trends"].exists ? app.radioButtons["Trends"] : app.buttons["Trends"]
-        XCTAssertTrue(trends.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(trends.isReady(within: Self.timeout))
         trends.click()
         let headline = app.staticTexts["logbook.cars.headline"]
         XCTAssertTrue(headline.waitForExistence(timeout: Self.timeout * 3), "No car-against-car reading")

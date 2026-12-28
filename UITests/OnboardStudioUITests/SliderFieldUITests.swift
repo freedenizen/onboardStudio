@@ -23,11 +23,11 @@ final class SliderFieldUITests: OnboardStudioUITestCase {
         XCTAssertEqual(slider.normalizedSliderPosition, 0.4, accuracy: 0.02, "Typing 40 did not move the slider")
         XCTAssertEqual(undoRedoTitles().undo, "Undo Change Opacity")
         app.typeKey("z", modifierFlags: .command)
-        expect(box, toRead: "100")
+        expect(box, toRead: "100", settled: true)
         XCTAssertEqual(undoRedoTitles().undo, "Undo Add Speedometer", "Typing a value was more than one undo step")
 
         enter("250", in: box)
-        expect(box, toRead: "100")
+        expect(box, toRead: "100", settled: true)
         XCTAssertEqual(slider.normalizedSliderPosition, 1, accuracy: 0.02)
     }
 
@@ -44,9 +44,9 @@ final class SliderFieldUITests: OnboardStudioUITestCase {
         // The keys go where the focus is, and on CI the first ↓ beat the click to the box (#885).
         expectKeyboardFocus(in: box, "Opacity's box")
         app.typeKey(.downArrow, modifierFlags: [])
-        expect(box, toRead: "99")
+        expect(box, toRead: "99", settled: true)
         app.typeKey(.downArrow, modifierFlags: [])
-        expect(box, toRead: "98")
+        expect(box, toRead: "98", settled: true)
         XCTAssertEqual(app.sliders["object.opacity"].normalizedSliderPosition, 0.98, accuracy: 0.01)
     }
 
@@ -70,7 +70,7 @@ final class SliderFieldUITests: OnboardStudioUITestCase {
         XCTAssertEqual(app.sliders["graph.nowAt"].normalizedSliderPosition, 0.2, accuracy: 0.02)
         XCTAssertTrue(middle.isEnabled)
         middle.click()
-        expect(box, toRead: "50")
+        expect(box, toRead: "50", settled: true)
         XCTAssertFalse(middle.isEnabled)
         app.typeKey("z", modifierFlags: .command)
         expect(box, toRead: "20")

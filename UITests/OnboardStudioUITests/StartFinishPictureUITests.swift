@@ -23,7 +23,7 @@ final class StartFinishPictureUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let row = table.descendants(matching: .any).matching(rowTypes).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No session listed")
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No session listed")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
     }
 
@@ -53,23 +53,23 @@ final class StartFinishPictureUITests: OnboardStudioUITestCase {
         testing("More Fixtures", "Add Fixture Clip to First Session")
         XCTAssertTrue(clips.firstMatch.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
         openTheSheet()
-        XCTAssertTrue(words.waitForExistence(timeout: Self.timeout), "The sheet does not say why there is no picture")
-        expect(words, toContain: "not lined up with the session yet")
+        XCTAssertTrue(words.isThere(within: Self.timeout), "The sheet does not say why there is no picture")
+        expect(words, toContain: "not lined up with the session yet", settled: true)
         XCTAssertFalse(picture.exists, "A clip that nothing lines up has a picture")
         cancel()
 
         testing("More Fixtures", "Add Fixture Clip Over the Best Lap")
         expect(clips.firstMatch, toContain: "Lined up by hand")
         openTheSheet()
-        XCTAssertTrue(picture.waitForExistence(timeout: Self.timeout), "No picture from the clip")
-        expect(picture, toContain: "at the dot")
+        XCTAssertTrue(picture.isThere(within: Self.timeout), "No picture from the clip")
+        expect(picture, toContain: "at the dot", settled: true)
         let done = app.buttons["startFinish.done"]
         XCTAssertTrue(
             done.isHittable && done.frame.maxY <= app.windows["Logbook"].frame.maxY,
             "Done is off the bottom of a 620-point Logbook: \(done.frame) in \(app.windows["Logbook"].frame)")
 
         app.buttons["startFinish.placeHere"].click()
-        XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "No line was placed")
+        XCTAssertTrue(line.isThere(within: Self.timeout), "No line was placed")
         expect(picture, toContain: "at the start/finish line")
         expect(words, toContain: "At the start/finish line. Lined up by hand.")
 
@@ -83,7 +83,7 @@ final class StartFinishPictureUITests: OnboardStudioUITestCase {
         app.typeKey(.space, modifierFlags: [])
         expect(picture, toContain: "at gate 1")
         middle.click()
-        expect(picture, toContain: "at the start/finish line")
+        expect(picture, toContain: "at the start/finish line", settled: true)
         cancel()
     }
 }

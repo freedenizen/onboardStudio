@@ -9,13 +9,13 @@ final class LogbookConditionsUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(done.isThere(within: Self.timeout))
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
 
         menu("Window", "Logbook")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "No Logbook window")
+        XCTAssertTrue(table.isThere(within: Self.timeout), "No Logbook window")
         let rowTypes = NSPredicate(
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
@@ -26,7 +26,7 @@ final class LogbookConditionsUITests: OnboardStudioUITestCase {
 
         // Weather from a pop-up, tyres as text committed with Return.
         let weather = app.popUpButtons["logbook.weather"]
-        XCTAssertTrue(weather.waitForExistence(timeout: Self.timeout), "No conditions editor")
+        XCTAssertTrue(weather.isThere(within: Self.timeout), "No conditions editor")
         choosePopUpItem("Sunny", in: weather)
         let tyres = app.textFields["logbook.tyres"]
         // Each field is named by the word beside it: its hint is no name, and goes once it is typed in (#1030).
@@ -48,6 +48,6 @@ final class LogbookConditionsUITests: OnboardStudioUITestCase {
         app.typeKey("w", modifierFlags: .command)
         menu("Window", "Logbook")
         XCTAssertTrue(table.waitForExistence(timeout: Self.timeout))
-        XCTAssertTrue(app.staticTexts["Sunny · RE-71RS"].waitForExistence(timeout: Self.timeout), "Not kept")
+        XCTAssertTrue(app.staticTexts["Sunny · RE-71RS"].isThere(within: Self.timeout), "Not kept")
     }
 }

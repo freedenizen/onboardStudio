@@ -13,14 +13,14 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
         XCTAssertFalse(app.sheets.firstMatch.exists || app.dialogs.firstMatch.exists, "No Open panel at launch")
         XCTAssertTrue(app.buttons["logbook.empty.newTrackDay"].exists, "An empty logbook offers New Track Day…")
         let newProject = app.menuButtons["logbook.newProject"]
-        XCTAssertTrue(newProject.waitForExistence(timeout: Self.timeout), "No New Video in the toolbar")
+        XCTAssertTrue(newProject.isReady(within: Self.timeout), "No New Video in the toolbar")
         newProject.click()
         let items = newProject.menus.menuItems
         for title in ["Blank Video", "Classic Dash", "Open Video…", "Templates…", "Open the Sample Video"] {
-            XCTAssertTrue(items[title].waitForExistence(timeout: Self.timeout), "New Video offers \(title)")
+            XCTAssertTrue(items[title].isThere(within: Self.timeout), "New Video offers \(title)")
         }
         items["Blank Video"].click()
-        XCTAssertTrue(app.windows["Untitled"].waitForExistence(timeout: Self.timeout), "Blank project")
+        XCTAssertTrue(app.windows["Untitled"].isThere(within: Self.timeout), "Blank project")
         XCTAssertTrue(app.staticTexts["welcome.title"].waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(logbook.exists, "The Logbook stays open behind the project")
     }
@@ -46,19 +46,19 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
     func testAProjectStartsFromATemplateInTheLogbook() throws {
         launch(logbook: true)
         let newProject = app.menuButtons["logbook.newProject"]
-        XCTAssertTrue(newProject.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(newProject.isReady(within: Self.timeout))
         newProject.click()
         let item = newProject.menus.menuItems["Glass Cockpit"]
-        XCTAssertTrue(item.waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(item.isReady(within: Self.timeout))
         item.click()
         XCTAssertTrue(app.windows["Untitled"].waitForExistence(timeout: Self.timeout))
         for label in ["Wheel", "Speed", "RPM", "Fade"] {
-            XCTAssertTrue(sidebarObject(label).waitForExistence(timeout: Self.timeout), "Template object “\(label)”")
+            XCTAssertTrue(sidebarObject(label).isThere(within: Self.timeout), "Template object “\(label)”")
         }
         // The Templates window still holds the cards (Window ▸ Templates, or Templates… in that menu).
         menu("Window", "Templates")
-        XCTAssertTrue(app.windows["Templates"].waitForExistence(timeout: Self.timeout), "No Templates window")
-        XCTAssertTrue(app.buttons["launcher.template.Classic Dash"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.windows["Templates"].isThere(within: Self.timeout), "No Templates window")
+        XCTAssertTrue(app.buttons["launcher.template.Classic Dash"].isThere(within: Self.timeout))
     }
 
     /// With a session selected, New Video in the toolbar makes the project from that session and
@@ -67,10 +67,10 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
     @MainActor
     func testNewProjectInTheToolbarIsFromTheSelectedSession() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook window at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook window at launch")
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout), "No Add Track Day sheet")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
@@ -78,7 +78,7 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
         let row = table.descendants(matching: .any).matching(rowTypes).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout), "No sessions listed")
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No sessions listed")
         row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         XCTAssertTrue(sessionNewProject.waitForExistence(timeout: Self.timeout), "No detail for the selected session")
 
@@ -95,15 +95,15 @@ final class LogbookLaunchUITests: OnboardStudioUITestCase {
         XCTAssertFalse(items["From a Template"].exists, "The templates are the session's while it is selected")
         items["Blank Video"].click()
         let project = app.windows.matching(NSPredicate(format: "title BEGINSWITH %@", "\(name), ")).firstMatch
-        XCTAssertTrue(project.waitForExistence(timeout: Self.timeout), "No project called “\(name), <time>”")
+        XCTAssertTrue(project.isThere(within: Self.timeout), "No project called “\(name), <time>”")
         let inputs = project.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'input.'"))
-        XCTAssertTrue(inputs.firstMatch.waitForExistence(timeout: Self.timeout * 2), "The session's file is not in it")
+        XCTAssertTrue(inputs.firstMatch.isThere(within: Self.timeout * 2), "The session's file is not in it")
 
         // And without the session: a project with nothing in it, and so Untitled.
         menu("Window", "Logbook")
         toolbarMenu("logbook.newProject", "New Video Without a Session")
         let empty = app.windows["Untitled"]
-        XCTAssertTrue(empty.waitForExistence(timeout: Self.timeout), "No second project")
-        XCTAssertTrue(empty.staticTexts["welcome.title"].waitForExistence(timeout: Self.timeout), "It is not empty")
+        XCTAssertTrue(empty.isThere(within: Self.timeout), "No second project")
+        XCTAssertTrue(empty.staticTexts["welcome.title"].isThere(within: Self.timeout), "It is not empty")
     }
 }

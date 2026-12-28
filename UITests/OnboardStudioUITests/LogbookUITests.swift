@@ -10,13 +10,13 @@ final class LogbookUITests: OnboardStudioUITestCase {
         launch()
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
-        XCTAssertTrue(done.waitForExistence(timeout: Self.timeout), "No Add Track Day sheet")
+        XCTAssertTrue(done.isThere(within: Self.timeout), "No Add Track Day sheet")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()
 
         menu("Window", "Logbook")
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
-        XCTAssertTrue(table.waitForExistence(timeout: Self.timeout), "No Logbook window")
+        XCTAssertTrue(table.isThere(within: Self.timeout), "No Logbook window")
         // A SwiftUI table's rows read as table rows or outline rows depending on the backing view.
         let rowTypes = NSPredicate(
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
@@ -44,7 +44,7 @@ final class LogbookUITests: OnboardStudioUITestCase {
 
         // A search narrows the table; clearing it brings everything back.
         let search = app.searchFields.firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: Self.timeout), "No search field")
+        XCTAssertTrue(search.isReady(within: Self.timeout), "No search field")
         search.click()
         search.typeText("racechrono")
         let narrowed = XCTNSPredicateExpectation(
@@ -78,10 +78,10 @@ final class LogbookUITests: OnboardStudioUITestCase {
     @MainActor
     func testASessionReadBeforeTheLapFixIsReadAgainOnRequest() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout))
         testing("Add Fixture Session Read Before the Lap Fix")
         let offer = app.staticTexts["logbook.lapReading.text"]
-        XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 3), "Nothing offers to read the session again")
+        XCTAssertTrue(offer.isThere(within: Self.timeout * 3), "Nothing offers to read the session again")
         expect(offer, toRead: "1 session here was read before a correction to the first lap.")
 
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
@@ -92,8 +92,8 @@ final class LogbookUITests: OnboardStudioUITestCase {
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "The session is not listed")
         rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
         let laps = app.staticTexts["logbook.detail.laps"]
-        XCTAssertTrue(laps.waitForExistence(timeout: Self.timeout), "No detail for the session")
-        expect(laps, toRead: "0 complete of 2")
+        XCTAssertTrue(laps.isThere(within: Self.timeout), "No detail for the session")
+        expect(laps, toRead: "0 complete of 2", settled: true)
 
         let read = app.buttons["logbook.lapReading.read"]
         XCTAssertEqual(read.label, "Read It Again")
@@ -117,17 +117,17 @@ final class LogbookUITests: OnboardStudioUITestCase {
         let noResults = app.staticTexts.matching(
             NSPredicate(format: "value BEGINSWITH 'No Results' OR label BEGINSWITH 'No Results'")
         ).firstMatch
-        XCTAssertTrue(noResults.waitForExistence(timeout: Self.timeout), "An empty search shows an empty table")
+        XCTAssertTrue(noResults.isThere(within: Self.timeout), "An empty search shows an empty table")
         XCTAssertTrue(action.waitForNonExistence(timeout: Self.timeout), "The detail is of a session the search hid")
         search.typeKey("a", modifierFlags: .command)
         search.typeKey(.delete, modifierFlags: [])
-        XCTAssertTrue(action.waitForExistence(timeout: Self.timeout), "The detail did not come back with the session")
+        XCTAssertTrue(action.isThere(within: Self.timeout), "The detail did not come back with the session")
 
         // The newest session is at the circuit the fixtures call Sonoma; another circuit's sessions
         // do not include it.
         let sidebar = app.descendants(matching: .any).matching(identifier: "logbook.sidebar").firstMatch
         let other = sidebar.staticTexts["Test Circuit"]
-        XCTAssertTrue(other.waitForExistence(timeout: Self.timeout), "No Test Circuit in the sidebar")
+        XCTAssertTrue(other.isReady(within: Self.timeout), "No Test Circuit in the sidebar")
         other.click()
         XCTAssertTrue(action.waitForNonExistence(timeout: Self.timeout), "The detail is of another circuit's session")
         sidebar.staticTexts["logbook.scope.all"].click()
@@ -161,7 +161,7 @@ final class LogbookUITests: OnboardStudioUITestCase {
     @MainActor
     func testAnotherSessionShowsItsTopAndWhatWasTypedStaysWithItsSession() throws {
         launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         app.buttons["trackday.done"].click()

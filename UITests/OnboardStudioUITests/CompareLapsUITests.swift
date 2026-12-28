@@ -16,14 +16,14 @@ final class CompareLapsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(compare.isEnabled, "Compare is not enabled with the laps chosen for you")
         compare.click()
         for label in ["Lap Picture", "Compared Lap Picture", "Lap Timer", "Compared Lap Timer", "Delta"] {
-            XCTAssertTrue(sidebarObject(label).waitForExistence(timeout: Self.timeout), "No \(label)")
+            XCTAssertTrue(sidebarObject(label).isThere(within: Self.timeout), "No \(label)")
         }
 
         // One undo step puts the project back as it was.
         menu("Edit", "Undo Compare Laps")
         XCTAssertTrue(waitForNonExistence(sidebarObject("Compared Lap Picture")), "Undo left the comparison")
         menu("Edit", "Redo Compare Laps")
-        XCTAssertTrue(sidebarObject("Compared Lap Picture").waitForExistence(timeout: Self.timeout))
+        XCTAssertTrue(sidebarObject("Compared Lap Picture").isThere(within: Self.timeout))
 
         // Stopping takes the compared lap away and leaves the lap playing.
         menu("Video", "Stop Comparing Laps")
@@ -45,7 +45,7 @@ final class CompareLapsUITests: OnboardStudioUITestCase {
             "Undo Stop Comparing Laps left its line: \(statusLine.value ?? "nil")")
         menu("Edit", "Redo Stop Comparing Laps")
         XCTAssertTrue(waitForNonExistence(sidebarObject("Compared Lap Picture")), "Redo kept the compared lap")
-        expectStatus(containing: "undo past Compare Laps")
+        expectStatus(containing: "undo past Compare Laps", settled: true)
     }
 
     func waitForNonExistence(_ element: XCUIElement) -> Bool {

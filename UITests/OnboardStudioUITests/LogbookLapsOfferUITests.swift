@@ -11,7 +11,7 @@ final class LogbookLapsOfferUITests: CircuitTimingTestCase {
     @MainActor
     private func answer(_ button: String) {
         let choice = app.sheets.buttons[button].firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: Self.timeout * 2), "No “\(button)” in the question")
+        XCTAssertTrue(choice.isReady(within: Self.timeout * 2), "No “\(button)” in the question")
         choice.click()
         XCTAssertTrue(choice.waitForNonExistence(timeout: Self.timeout), "The question is still there")
     }
@@ -19,7 +19,7 @@ final class LogbookLapsOfferUITests: CircuitTimingTestCase {
     /// The session's sectors become three gates, in the sheet that is up.
     @MainActor
     private func addAGate() {
-        XCTAssertTrue(outcome.waitForExistence(timeout: Self.timeout * 2), "No sheet on the session")
+        XCTAssertTrue(outcome.isThere(within: Self.timeout * 2), "No sheet on the session")
         choose("Gates I Place", inPopUpShowing: "Equal Distances")
         let gate = app.descendants(matching: .any)["startFinish.gate.2"].firstMatch
         XCTAssertTrue(gate.waitForExistence(timeout: Self.timeout), "No gates where the sectors begin")
@@ -50,9 +50,9 @@ final class LogbookLapsOfferUITests: CircuitTimingTestCase {
         testing("More Fixtures", "Reopen as an Earlier Version Saved It")
         // The title has the file's extension on a Mac that shows them.
         let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
-        XCTAssertTrue(earlier.waitForExistence(timeout: Self.timeout * 2), "Not reopened")
+        XCTAssertTrue(earlier.isThere(within: Self.timeout * 2), "Not reopened")
         let data = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'input.'")).firstMatch
-        XCTAssertTrue(data.waitForExistence(timeout: Self.timeout), "The video has no data file")
+        XCTAssertTrue(data.isReady(within: Self.timeout), "The video has no data file")
         data.click()
         XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 2), "The earlier video is offered nothing")
         XCTAssertTrue(suggest.exists, "The earlier video lost its own controls")
@@ -69,7 +69,7 @@ final class LogbookLapsOfferUITests: CircuitTimingTestCase {
 
         // Changed in the Logbook, which does not reach it.
         menu("Window", "Logbook")
-        XCTAssertTrue(timing.waitForExistence(timeout: Self.timeout), "The session is not chosen any more")
+        XCTAssertTrue(timing.isThere(within: Self.timeout), "The session is not chosen any more")
         menu("Session", "Start/Finish and Sectors…")
         addAGate()
         app.typeKey("`", modifierFlags: .command)
@@ -92,10 +92,10 @@ final class LogbookLapsOfferUITests: CircuitTimingTestCase {
         XCTAssertTrue(offer.waitForNonExistence(timeout: Self.timeout), "Offered again")
 
         menu("Edit", "Undo Use the Logbook's Laps")
-        XCTAssertTrue(offer.waitForExistence(timeout: Self.timeout * 2), "Undo did not give back the video's own")
+        XCTAssertTrue(offer.isThere(within: Self.timeout * 2), "Undo did not give back the video's own")
         XCTAssertTrue(splitInto.waitForNonExistence(timeout: Self.timeout), "Undo left the session's sectors")
         menu("Edit", "Redo Use the Logbook's Laps")
-        expect(splitInto, toContain: "3 gates")
+        expect(splitInto, toContain: "3 gates", settled: true)
         XCTAssertTrue(offer.waitForNonExistence(timeout: Self.timeout), "Redo did not have it follow again")
     }
 }

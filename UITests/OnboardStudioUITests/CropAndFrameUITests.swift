@@ -15,7 +15,7 @@ final class CropAndFrameUITests: OnboardStudioUITestCase {
         top.click()
         app.typeKey("a", modifierFlags: .command)
         app.typeText("12\t")
-        expect(top, toRead: "12")
+        expect(top, toRead: "12", settled: true)
         let rotation = app.popUpButtons["crop.rotation"]
         choosePopUpItem("90°", in: rotation)
         XCTAssertEqual(rotation.value as? String, "90°")
@@ -23,7 +23,7 @@ final class CropAndFrameUITests: OnboardStudioUITestCase {
         let reset = app.buttons["crop.reset"]
         reveal(reset)
         reset.click()
-        expect(top, toRead: "0")
+        expect(top, toRead: "0", settled: true)
         XCTAssertEqual(rotation.value as? String, "0°", "Reset Crop left the picture turned")
         XCTAssertEqual(undoRedoTitles().undo, "Undo Reset Crop")
     }
@@ -49,11 +49,11 @@ final class CropAndFrameUITests: OnboardStudioUITestCase {
                 XCTWaiter().wait(for: [cut], timeout: Self.timeout), .completed,
                 "The 4:3 clip was not cut an eighth: \(edge.value ?? "nil")")
         }
-        expect(left, toRead: "0")
+        expect(left, toRead: "0", settled: true)
         XCTAssertEqual(undoRedoTitles().undo, "Undo Fill the Frame")
 
         app.typeKey("z", modifierFlags: .command)
-        expect(top, toRead: "0")
+        expect(top, toRead: "0", settled: true)
         XCTAssertTrue(sidebarInput("test-4x3-1s").exists, "Undoing the fill took the video away")
     }
 
@@ -64,7 +64,7 @@ final class CropAndFrameUITests: OnboardStudioUITestCase {
     func testAChaptersFieldsAreLabelledOnOneLine() throws {
         launch()
         testing("More Fixtures", "Add Fixture Video With a Second File")
-        XCTAssertTrue(sidebarInput("test-3s").waitForExistence(timeout: Self.timeout), "Video not listed")
+        XCTAssertTrue(sidebarInput("test-3s").isReady(within: Self.timeout), "Video not listed")
         sidebarInput("test-3s").click()
         let window = projectWindows.firstMatch
         let reference = app.textFields["clip.0.in"]
