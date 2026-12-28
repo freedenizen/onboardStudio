@@ -159,6 +159,29 @@ class OnboardStudioUITestCase: XCTestCase {
             Set(names), [name], "\(identifier): label “\(menu.label)”, title “\(menu.title)”")
     }
 
+    /// A control is read out as `name` and nothing more. One with a hidden label of its own beside
+    /// its `.accessibilityLabel` is named by both: "Opacity, Opacity" (#1028).
+    func expect(_ control: XCUIElement, isNamedOnce name: String) {
+        XCTAssertTrue(control.waitForExistence(timeout: Self.timeout), "Nothing to be called \(name)")
+        XCTAssertEqual(control.label.isEmpty ? control.title : control.label, name, "Not named once")
+    }
+
+    /// Opens a disclosure of a form. Only its chevron does, as for the app's others in a form, and the element is as
+    /// wide as the row's inset, the chevron and the word together: a click on its middle lands on the word. Where
+    /// the chevron is not at the first of these places, a click there does nothing either.
+    @MainActor
+    func open(_ disclosure: XCUIElement) {
+        func isOpen() -> Bool { "\(disclosure.value ?? "")" == "1" }
+        let leading = disclosure.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+        for inset in [26.0, 18, 10] where !isOpen() {
+            leading.withOffset(CGVector(dx: inset, dy: 0)).click()
+            let deadline = Date().addingTimeInterval(Self.timeout / 2)
+            while !isOpen(), Date() < deadline { usleep(200_000) }
+        }
+        XCTAssertTrue(
+            isOpen(), "\(disclosure.label) did not open: \(disclosure.value ?? "no value") at \(disclosure.frame)")
+    }
+
     /// Chooses an item in a pop-up found by identifier rather than by the value it happens to
     /// show, which `choose(_:inPopUpShowing:)` needs and a table of near-identical pop-ups cannot
     /// give. An item may say more after its name, as the Coaching window's laps do once they are

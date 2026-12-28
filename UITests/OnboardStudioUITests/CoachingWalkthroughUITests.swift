@@ -61,8 +61,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         let experiment = app.textFields["coaching.walkthrough.experiment.0"]
         XCTAssertTrue(experiment.waitForExistence(timeout: Self.timeout), "No experiment in the plan")
         XCTAssertEqual(experiment.value as? String, second, "The plan is not the chosen corner's advice")
-        XCTAssertEqual(
-            experiment.label.isEmpty ? experiment.title : experiment.label, turn, "The field is not named once (#1030)")
+        expect(experiment, isNamedOnce: turn)
         XCTAssertFalse(app.textFields["coaching.walkthrough.experiment.1"].exists, "An unchosen corner is planned")
         app.buttons["coaching.walkthrough.savePlan"].click()
         XCTAssertTrue(

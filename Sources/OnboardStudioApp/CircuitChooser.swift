@@ -42,9 +42,10 @@ struct CircuitChooser: View {
                 }
             } else {
                 // The row is labelled already; the prompt is the hint inside the field (#457).
-                TextField("Circuit", text: $search, prompt: Text("Search circuits")).labelsHidden()
+                TextField("", text: $search, prompt: Text("Search circuits")).labelsHidden()
                     .frame(maxWidth: fieldWidth)
-                    // A hidden label is not read out, so the field says what it is itself (#673).
+                    // The field says what it is here alone (#673): with a title as well, New Track Day's
+                    // form has VoiceOver say it twice (#1028).
                     .accessibilityLabel("Circuit")
                     .accessibilityIdentifier("\(identifier).circuit")
                 ForEach(CircuitCatalog.search(search, limit: 5)) { match in

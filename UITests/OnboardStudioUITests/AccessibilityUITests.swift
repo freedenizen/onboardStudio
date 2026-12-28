@@ -35,11 +35,8 @@ final class AccessibilityUITests: OnboardStudioUITestCase {
         testing("Add Second Fixture Video")
         XCTAssertTrue(sidebarInput("test-rot180").waitForExistence(timeout: Self.timeout), "No second video")
         app.buttons["toolbar.sync"].click()
-        for (identifier, name) in [("sync.dataInput", "Data File"), ("sync.videoInput", "Clip")] {
-            let popUp = app.popUpButtons[identifier]
-            XCTAssertTrue(popUp.waitForExistence(timeout: Self.timeout), "No pop-up for the \(name)")
-            XCTAssertEqual(popUp.label.isEmpty ? popUp.title : popUp.label, name, "The pop-up is not named once")
-        }
+        expect(app.popUpButtons["sync.dataInput"], isNamedOnce: "Data File")
+        expect(app.popUpButtons["sync.videoInput"], isNamedOnce: "Clip")
     }
 
     /// The Logbook with a session chosen passes the same audit (#791). The session detail's

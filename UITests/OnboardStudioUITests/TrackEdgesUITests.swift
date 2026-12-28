@@ -55,6 +55,7 @@ final class TrackEdgesUITests: OnboardStudioUITestCase {
         XCTAssertTrue(count.waitForExistence(timeout: Self.timeout * 2), "The sheet did not get to the edges")
         expect(count, toRead: "3 stretches to check")
         XCTAssertTrue(app.descendants(matching: .any)["edges.map"].exists, "The sheet shows no photo")
+        expect(app.descendants(matching: .any)["edges.side"].firstMatch, isNamedOnce: "Edge")
         for side in ["left", "right"] {
             XCTAssertTrue(
                 app.descendants(matching: .any)["edges.edge.\(side)"].exists, "No \(side) edge for VoiceOver")

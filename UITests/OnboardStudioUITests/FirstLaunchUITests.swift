@@ -118,8 +118,7 @@ final class MarkerUITests: OnboardStudioUITestCase {
         menu("Marker", "Add and Name Marker…")
         let dialog = app.dialogs.firstMatch
         let field = dialog.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: Self.timeout), "Nothing to type the marker's name in")
-        XCTAssertEqual(field.label.isEmpty ? field.title : field.label, "Marker Name", "The field is not named once")
+        expect(field, isNamedOnce: "Marker Name")
         dialog.buttons["Cancel"].click()
         XCTAssertTrue(field.waitForNonExistence(timeout: Self.timeout), "The dialog stayed")
     }

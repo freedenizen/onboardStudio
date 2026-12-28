@@ -31,9 +31,7 @@ final class LogbookConditionsUITests: OnboardStudioUITestCase {
         let tyres = app.textFields["logbook.tyres"]
         // Each field is named by the word beside it: its hint is no name, and goes once it is typed in (#1030).
         for (identifier, name) in [("tyres", "Tyres"), ("setup", "Changes"), ("notes", "Notes")] {
-            let field = app.textFields["logbook.\(identifier)"]
-            XCTAssertTrue(field.waitForExistence(timeout: Self.timeout), "No \(name) field")
-            XCTAssertEqual(field.label.isEmpty ? field.title : field.label, name, "The field is not named once")
+            expect(app.textFields["logbook.\(identifier)"], isNamedOnce: name)
         }
         // Clear of the buttons under the detail before it is clicked.
         reveal(tyres)

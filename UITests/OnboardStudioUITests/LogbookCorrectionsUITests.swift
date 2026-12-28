@@ -67,9 +67,7 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
         let title = app.staticTexts["logbook.selection.title"]
         XCTAssertTrue(title.waitForExistence(timeout: Self.timeout), "No detail for the selection")
         expect(title, toRead: "3 Sessions Selected")
-        let car = app.textFields["logbook.selection.car"]
-        XCTAssertTrue(car.waitForExistence(timeout: Self.timeout), "No car for the selection")
-        XCTAssertEqual(car.label.isEmpty ? car.title : car.label, "Car", "The car is not named once (#1030)")
+        expect(app.textFields["logbook.selection.car"], isNamedOnce: "Car")
 
         app.buttons["logbook.selection.remove"].click()
         expectRows(count - 3, "The sessions were not removed")
@@ -125,6 +123,7 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
         // The calendar opens under the field, and the date moves on.
         let date = app.datePickers["trackday.header.date"]
         XCTAssertTrue(date.waitForExistence(timeout: Self.timeout), "No Date field in the day's header")
+        expect(date, isNamedOnce: "Date")
         date.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).click()
         expectCalendar(open: true, "The calendar did not open")
         date.typeKey(.upArrow, modifierFlags: [])

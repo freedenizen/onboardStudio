@@ -51,6 +51,7 @@ final class MapChannelColourUITests: OnboardStudioUITestCase {
         for (index, name) in ["Lowest", "Low", "High", "Highest"].enumerated() {
             let well = app.descendants(matching: .any).matching(identifier: "settings.mapRamp.\(index)").firstMatch
             XCTAssertTrue(well.exists, "No well for the \(name.lowercased()) colour")
+            expect(well, isNamedOnce: "\(name) Colour")
         }
     }
 

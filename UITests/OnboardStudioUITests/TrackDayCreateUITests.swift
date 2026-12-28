@@ -21,6 +21,8 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         XCTAssertFalse(app.staticTexts["What you drove"].exists, "The car row has a second label")
         XCTAssertEqual(search.placeholderValue, "Search circuits")
         XCTAssertEqual(app.textFields["trackday.new.car"].placeholderValue, "What you drove")
+        expect(search, isNamedOnce: "Circuit")
+        expect(app.textFields["trackday.new.car"], isNamedOnce: "Car")
         search.click()
         search.typeText("Sonoma")
         // Link-style buttons read as links, so the match is found by identifier alone.
