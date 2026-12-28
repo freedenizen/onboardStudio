@@ -138,6 +138,9 @@ struct SliderField: View {
         // The form puts the name beside the slider when the inspector is wide enough and above
         // it when not, as Keynote's inspector has it; a hand-built stack instead confused the
         // contrast audit about the rows around it.
+        //
+        // The slider and the box are named by their modifiers alone: with a hidden label of their own as
+        // well, VoiceOver says both, "Opacity, Opacity" (#1028).
         LabeledContent(title) {
             HStack {
                 slider
@@ -147,7 +150,7 @@ struct SliderField: View {
                     .accessibilityValue(spokenValue)
                     .accessibilityIdentifier(identifier ?? "")
                 NumberField(
-                    title, value: shownValue, fractionDigits: 0...scale.fractionDigits,
+                    "", value: shownValue, fractionDigits: 0...scale.fractionDigits,
                     step: scale.keyStep(sliderStep: step), range: scale.shown(range)
                 )
                 .labelsHidden()
@@ -166,7 +169,7 @@ struct SliderField: View {
     }
 
     @ViewBuilder var slider: some View {
-        let label = Text(title)
+        let label = EmptyView()
         let tracked = Binding(
             get: { value },
             set: {

@@ -33,7 +33,8 @@ struct NewTrackDaySheet: View {
                     HStack {
                         // The row is labelled already: a second title would be drawn beside it as
                         // "Car · What you drove" (#457). The prompt is the hint inside the field.
-                        TextField("Car", text: $car, prompt: Text("What you drove")).labelsHidden()
+                        // Hidden, a title would still be read out beside the field's own name (#1028).
+                        TextField("", text: $car, prompt: Text("What you drove")).labelsHidden()
                             .accessibilityLabel("Car")
                             .accessibilityIdentifier("trackday.new.car")
                         if !knownCars.isEmpty {

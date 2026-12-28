@@ -27,6 +27,7 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
         let clip = app.popUpButtons["trackday.clip.test-3s.mp4"]
         XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The clip is not listed on the day")
         XCTAssertEqual(clip.value as? String, "Not assigned")
+        expect(clip, isNamedOnce: "Session of test-3s.mp4")
 
         // Assign it to the RaceChrono session by hand, then the session knows its video.
         clip.click()

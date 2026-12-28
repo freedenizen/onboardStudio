@@ -16,6 +16,8 @@ final class SliderFieldUITests: OnboardStudioUITestCase {
         XCTAssertTrue(box.waitForExistence(timeout: Self.timeout), "Opacity has no box for its value")
         reveal(box)
         XCTAssertEqual(box.value as? String, "100")
+        expect(slider, isNamedOnce: "Opacity")
+        expect(box, isNamedOnce: "Opacity in percent")
 
         enter("40", in: box)
         XCTAssertEqual(slider.normalizedSliderPosition, 0.4, accuracy: 0.02, "Typing 40 did not move the slider")
@@ -58,6 +60,8 @@ final class SliderFieldUITests: OnboardStudioUITestCase {
         let box = app.textFields["graph.nowAt.value"]
         let middle = app.buttons["graph.nowAt.middle"]
         XCTAssertTrue(box.waitForExistence(timeout: Self.timeout), "Now at has no box for its value")
+        XCTAssertTrue(
+            app.popUpButtons["Series 1 channel"].exists, "The series' channel is not named once, by its series")
         reveal(middle)
         XCTAssertEqual(box.value as? String, "50")
         XCTAssertFalse(middle.isEnabled, "Middle is on while now is already in the middle")

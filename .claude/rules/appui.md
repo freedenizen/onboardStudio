@@ -108,6 +108,13 @@ its source; the new-user review holds every release to it, so ask them before th
   inside it, has **no name** in the accessibility tree: VoiceOver reads "edit text". Give it
   `.accessibilityLabel` with the word shown beside it (#673). A `Picker` keeps its label when
   hidden, but a row of them needs one that tells them apart ("Session of <clip>").
+- **One source for a control's name.** A label hidden with `.labelsHidden()` *and* an
+  `.accessibilityLabel` are read out together, "Opacity, Opacity" (#1025, #1028): a slider, picker,
+  colour well, date picker or stepper does it anywhere, a text field in a `Form`, a toggle never.
+  So a picker or a well has its full name as its hidden label and no modifier; a text field or a
+  slider has an empty title (`""`, or no label) and the modifier. The hint of a field in a form is
+  its `prompt:`; as the title it is drawn beside the field as a second label (#457, #1026). Hold a
+  new one to `expect(_:isNamedOnce:)`. Measured on macOS 26.7.
 - `underPageBackgroundColor` is mid-grey in the light appearance; secondary text on it fails
   contrast. The timeline ruler did (#153).
 - A drawn `NSView` (the preview) is invisible to VoiceOver until it returns

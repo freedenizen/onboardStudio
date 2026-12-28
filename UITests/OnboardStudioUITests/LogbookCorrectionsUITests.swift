@@ -122,6 +122,7 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
         // The calendar opens under the field, and the date moves on.
         let date = app.datePickers["trackday.header.date"]
         XCTAssertTrue(date.waitForExistence(timeout: Self.timeout), "No Date field in the day's header")
+        expect(date, isNamedOnce: "Date")
         date.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.5)).click()
         expectCalendar(open: true, "The calendar did not open")
         date.typeKey(.upArrow, modifierFlags: [])

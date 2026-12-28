@@ -70,6 +70,7 @@ final class CropAndFrameUITests: OnboardStudioUITestCase {
         let reference = app.textFields["clip.0.in"]
         XCTAssertTrue(reference.waitForExistence(timeout: Self.timeout), "No fields under the second file")
         reveal(reference)
+        let names = ["in": "In (s)", "out": "Out (s)", "gap": "Gap before (s)", "speed": "Speed"]
         for field in ["in", "out", "gap", "speed"] {
             let label = app.staticTexts["clip.0.\(field).label"]
             XCTAssertTrue(label.exists, "No label for \(field)")
@@ -77,6 +78,7 @@ final class CropAndFrameUITests: OnboardStudioUITestCase {
             XCTAssertLessThan(label.frame.height, 22, "The \(field) label wraps: \(label.frame)")
             XCTAssertGreaterThan(label.frame.width, 15, "The \(field) label is squeezed: \(label.frame)")
             let input = app.textFields["clip.0.\(field)"]
+            expect(input, isNamedOnce: names[field] ?? "")
             XCTAssertGreaterThan(input.frame.width, 40, "The \(field) field is squeezed: \(input.frame)")
             XCTAssertLessThanOrEqual(input.frame.maxX, window.frame.maxX, "The \(field) field is off the window")
         }
