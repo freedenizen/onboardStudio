@@ -1,4 +1,5 @@
 import Foundation
+import TelemetryKit
 
 /// How a session's data is worked on as its file is read (#935), as one level of the Logbook sets it: a
 /// session, or a car for all of its sessions. What a level leaves `nil` it does not set, and the level above
@@ -16,7 +17,7 @@ public struct DataProcessing: Hashable, Codable, Sendable {
     public var resampleHertz: Double?
     /// The moving average's window, in seconds. 0 is off, said over the level above; `nil` says nothing.
     public var smoothingSeconds: Double?
-    /// In the order they are worked out: a field can read those before it.
+    /// As the level lists them. Two levels put together are in the order they are worked out in.
     public var calculatedFields: [CalculatedFieldSpec]
 
     public init(
@@ -63,15 +64,15 @@ public struct DataProcessing: Hashable, Codable, Sendable {
     /// `AttributeMappingTable.filled(from:)` is of the mapping's.
     ///
     /// Two fields of one name are one channel, so the nearer level's is in force, whole: its expression with its
-    /// unit. It takes the place of the one it replaces, as others from there may read it; the rest come after
-    /// those they may read.
+    /// unit. They are worked out one after another, so each comes after those it reads, whichever level those
+    /// are of (`inReadingOrder`).
     public func filled(from below: DataProcessing) -> DataProcessing {
         DataProcessing(
             deriveSpeedFromPosition: deriveSpeedFromPosition ?? below.deriveSpeedFromPosition,
             deriveHeadingFromPosition: deriveHeadingFromPosition ?? below.deriveHeadingFromPosition,
             resampleHertz: resampleHertz ?? below.resampleHertz,
             smoothingSeconds: smoothingSeconds ?? below.smoothingSeconds,
-            calculatedFields: (below.calculatedFields + calculatedFields).lastOfEachName)
+            calculatedFields: (below.calculatedFields + calculatedFields).lastOfEachName.inReadingOrder)
     }
 
     // MARK: - Changing one
@@ -99,17 +100,76 @@ extension [CalculatedFieldSpec] {
         return compactMap { seen.insert($0.name).inserted ? last[$0.name] : nil }
     }
 
+    /// With each field after those it reads, and otherwise in the order they are in.
+    ///
+    /// Of fields that read each other in a ring none can come after all it reads. They stay in their order, so
+    /// the first reads what the file itself has by that name, or nothing; what only reads one of them still comes
+    /// after it. A field that reads its own name reads the file's channel, and waits for nothing.
+    fileprivate var inReadingOrder: [CalculatedFieldSpec] {
+        let names = Set(map(\.name))
+        // An expression that cannot be read reads nothing, and gives no channel wherever it stands.
+        let reads = Dictionary(
+            map { field in
+                let roles = (try? Expression(field.expression))?.references.compactMap(ChannelRole.init(identifier:))
+                let fields = (roles ?? []).compactMap { role -> String? in
+                    guard case .aux(let name) = role, name != field.name, names.contains(name) else { return nil }
+                    return name
+                }
+                return (field.name, Set(fields))
+            }, uniquingKeysWith: { _, later in later })
+        var (waiting, ordered) = (self, Self())
+        /// Every field still waiting that `name` needs, through others too.
+        func needs(_ name: String) -> Set<String> {
+            let left = Set(waiting.map(\.name))
+            var (found, next) = (Set<String>(), [name])
+            while let one = next.popLast() {
+                for read in (reads[one] ?? []).intersection(left) where found.insert(read).inserted {
+                    next.append(read)
+                }
+            }
+            return found
+        }
+        while !waiting.isEmpty {
+            // Whatever it needs needs it in turn: nothing, for a field in no ring.
+            let index = waiting.firstIndex { field in
+                needs(field.name).allSatisfy { needs($0).contains(field.name) }
+            }
+            ordered.append(waiting.remove(at: index ?? 0))
+        }
+        return ordered
+    }
+
+    /// A field put back goes near where it was. Where it stands in its level's list does not decide what it can
+    /// read (`inReadingOrder`).
+    ///
+    /// A field renamed is one change: it has the old name and says what it said, and the new name is free, or
+    /// nothing is done. Else taking the renaming back would leave a field edited since under the new name and
+    /// put the old one beside it.
     fileprivate func changing(_ old: Self, to new: Self) -> Self {
-        // As it was left: the order too, which is what a field may read.
+        // As it was left, so the same again, in the same order.
         guard self != old else { return new }
         func named(_ name: String, in fields: Self) -> CalculatedFieldSpec? { fields.first { $0.name == name } }
         var fields = self
-        for field in old where named(field.name, in: new) != field && named(field.name, in: self) == field {
+        var renamed: Set<String> = []
+        if old.count == new.count {
+            for (was, becomes) in zip(old, new)
+            where named(was.name, in: new) == nil && named(becomes.name, in: old) == nil {
+                renamed.formUnion([was.name, becomes.name])
+                guard named(becomes.name, in: self) == nil, let index = fields.firstIndex(of: was) else { continue }
+                fields[index] = becomes
+            }
+        }
+        for field in old
+        where !renamed.contains(field.name) && named(field.name, in: new) != field
+            && named(field.name, in: self) == field
+        {
             guard let index = fields.firstIndex(of: field) else { continue }
             if let changed = named(field.name, in: new) { fields[index] = changed } else { fields.remove(at: index) }
         }
         for (index, field) in new.enumerated()
-        where named(field.name, in: old) == nil && named(field.name, in: self) == nil {
+        where !renamed.contains(field.name) && named(field.name, in: old) == nil
+            && named(field.name, in: self) == nil
+        {
             fields.insert(field, at: Swift.min(index, fields.count))
         }
         return fields

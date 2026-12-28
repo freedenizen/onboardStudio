@@ -25,7 +25,9 @@ final class LogbookGlance {
             cars = AppLogbook.shared.carsIfReadable()
             readCars = .some(cars)
         }
-        return cars.map { LogbookMappings(allSessions: model.allSessionsMapping, cars: $0) }
+        return cars.map {
+            LogbookMappings(allSessions: model.allSessionsMapping, processing: model.allSessionsProcessing, cars: $0)
+        }
     }
 
     var days: [TrackDay] {

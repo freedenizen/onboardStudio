@@ -39,6 +39,8 @@ import UniformTypeIdentifiers
     @ObservationIgnored var clipTimesAttempted: Set<UUID> = []
     /// The attribute mapping for all sessions, as Settings has it now (#931), for the views to read.
     var allSessionsMapping = AttributeMappingTable.inSettings()
+    /// The calculated fields for all sessions, there too (#935).
+    var allSessionsProcessing = DataProcessing.inSettings()
     /// Sessions waiting to be read again for the mapping in force for them now (#931).
     var mappingReading = MappingReadingQueue()
     @ObservationIgnored lazy var mappingReader = makeMappingReader()

@@ -352,15 +352,20 @@ A session is still read without them, and a video has its own (`docs/project-for
   sets. Only what is set is written, so an entry or a garage from an earlier build is one with nothing set.
 - **Calculated fields have the mapping's three levels**, as a field names columns. Every level's are in force
   together. Two of one name are one channel (`aux:kph`), so the nearer level's is in force and whole: its expression
-  with its unit. It takes the place of the one it replaces, because a field reads only those before it; the rest of a
-  level come after those of the level above. Names are told apart as the channels are, by case too. A level cannot take
-  away a field of the one above, only give another of its name.
+  with its unit. Names are told apart as the channels are, by case too. A level cannot take away a field of the one
+  above, only give another of its name.
+- **The order is worked out, not kept.** Fields are worked out one after another, so in the list in force each comes
+  after all those it reads, whichever level they are of, and otherwise as listed: the level above first. Of fields that
+  read each other in a ring none can have that. They stay as listed, so the first finds only what the file itself has by
+  the other's name, and where that is nothing it gives no channel; what reads one of them still comes after it. A field
+  that reads its own name reads the file's channel. Two cars made one, and an imported garage, are ordered the same way.
 - `LogbookMappings`, which already goes to whatever reads a session, has these levels too, and `processing(for:)` is the
   one resolution. `DataInputSettings.takeProcessing(_:)` turns it into what a file is read with.
 - **Changing one** is a `LogbookMappingEdit` like a row of the mapping's, in the same Undo (`LogbookMappingUndo`): one
   step, called by what changed, such as **Change Smoothing** or **Add Calculated Field**. An edit says what was there
   and what it becomes, and writes only what differs, where it is still as it was (`DataProcessing.changing(_:to:)`).
-  Taking a step back does the same, so neither writes over what was set since; nor does the Logbook window's Undo.
+  Taking a step back does the same, so neither writes over what was set since; nor does the Logbook window's Undo. A
+  field renamed is one change: when it was edited since under its new name, taking the renaming back leaves it.
 - A renamed car keeps its own, two made one keep the surviving car's with its gaps filled from the other's, and an
   imported garage's fill the gaps of a car this one knows, all as for the mapping.
 

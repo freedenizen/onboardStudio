@@ -9,7 +9,9 @@ extension LogbookModel {
     /// Every level as it is now: the cars' and the one for all sessions, a session's own being on it.
     var mappings: LogbookMappings {
         // A video opened on its own asks before the Logbook has been read.
-        LogbookMappings(allSessions: allSessionsMapping, cars: hasLoaded ? cars : AppLogbook.shared.cars())
+        LogbookMappings(
+            allSessions: allSessionsMapping, processing: allSessionsProcessing,
+            cars: hasLoaded ? cars : AppLogbook.shared.cars())
     }
 
     /// Writes rows of one level's table or of several, as one step of the mappings' own Undo, *Change
@@ -26,13 +28,13 @@ extension LogbookModel {
     /// Makes a change of mappings and shows it; `nil` when there was nothing to change.
     private func write(_ change: () throws -> LogbookChange) throws -> LogbookMappingStep? {
         let result = Result(catching: change)
-        allSessionsMapping = .inSettings()
+        (allSessionsMapping, allSessionsProcessing) = (.inSettings(), .inSettings())
         reload()
         let change = try result.get()
         return change.isEmpty ? nil : LogbookMappingStep(change, cars: cars)
     }
 
-    /// Hears the mapping for all sessions changed: in the Attributes window of a video, by Undo, or in
+    /// Hears the mapping for all sessions, or their calculated fields, changed: in the Attributes window of a video, by Undo, or in
     /// the preferences. Any preference written says so, so what is there is compared first.
     func watchMappingForAllSessions() {
         settingsObserver = NotificationCenter.default.addObserver(
@@ -43,9 +45,9 @@ extension LogbookModel {
     }
 
     private func mappingForAllSessionsMayHaveChanged() {
-        let now = AttributeMappingTable.inSettings()
-        guard now != allSessionsMapping else { return }
-        allSessionsMapping = now
+        let (mapping, processing) = (AttributeMappingTable.inSettings(), DataProcessing.inSettings())
+        guard mapping != allSessionsMapping || processing != allSessionsProcessing else { return }
+        (allSessionsMapping, allSessionsProcessing) = (mapping, processing)
         if hasLoaded { readForMappings() } else { dropReadings() }
     }
 

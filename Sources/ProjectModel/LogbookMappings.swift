@@ -29,11 +29,8 @@ public struct LogbookMappings: Hashable, Sendable {
     private var processingByCar: [String: DataProcessing]
 
     /// `processing` is what is set for all sessions (`DataProcessing.inSettings(_:)`), of which only the
-    /// calculated fields are read.
-    public init(
-        allSessions: AttributeMappingTable = AttributeMappingTable(), processing: DataProcessing = DataProcessing(),
-        cars: [Car] = []
-    ) {
+    /// calculated fields are read. No level has a default, so none is left out by not knowing of it.
+    public init(allSessions: AttributeMappingTable, processing: DataProcessing, cars: [Car]) {
         self.allSessions = allSessions
         fieldsOfAll = DataProcessing(calculatedFields: processing.calculatedFields)
         processingByCar = Dictionary(

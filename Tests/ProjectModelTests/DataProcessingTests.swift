@@ -67,7 +67,7 @@ struct DataProcessingTests {
 
     @Test func onlyTheCalculatedFieldsAreSetForAllSessions() {
         let all = DataProcessing(resampleHertz: 50, smoothingSeconds: 3, calculatedFields: [Self.field("kph")])
-        let mappings = LogbookMappings(processing: all)
+        let mappings = LogbookMappings(allSessions: .init(), processing: all, cars: [])
         #expect(mappings.processing(for: Self.entry("a")) == DataProcessing(calculatedFields: [Self.field("kph")]))
     }
 
@@ -75,7 +75,7 @@ struct DataProcessingTests {
         let all = [Self.field("kph", "speed * 3.6", "km/h"), Self.field("double", "[aux:kph] * 2", "km/h")]
         let ofCar = [Self.field("boost", "[obd:map] - 100", "kPa")]
         let mappings = LogbookMappings(
-            processing: DataProcessing(calculatedFields: all),
+            allSessions: .init(), processing: DataProcessing(calculatedFields: all),
             cars: [Car(name: "Red", processing: DataProcessing(calculatedFields: ofCar))])
         // Every level's, those of the level above first, which the ones below them can read.
         #expect(mappings.processing(forCar: "Red").calculatedFields == all + ofCar)
@@ -111,6 +111,27 @@ struct DataProcessingTests {
         #expect(car.processing == set)
         let text = try #require(String(bytes: JSONEncoder().encode(set), encoding: .utf8))
         #expect(!text.contains("deriveHeadingFromPosition"), "what is not set is not written")
+    }
+
+    /// As a build before #935 wrote them, and with the key there and nothing in it.
+    @Test func aSessionAndAGarageFromBeforeHaveNothingSet() throws {
+        for extra in ["", #", "processing": {}"#] {
+            let entry = try JSONDecoder().decode(
+                LogbookEntry.self,
+                from: Data(
+                    #"""
+                    {"id": "6F9619FF-8B86-D011-B42D-00CF4FC964FF", "car": "Red", "driver": "", "laps": [],
+                     "file": {"path": "/d/a.csv", "contentHash": "a", "byteCount": 1, "importerID": "x"}\#(extra)}
+                    """#.utf8))
+            #expect(entry.car == "Red" && entry.processing == nil && entry.ownProcessing.isEmpty)
+            let cars = try JSONDecoder().decode(
+                [Car].self,
+                from: Data(
+                    #"""
+                    [{"id": "6F9619FF-8B86-D011-B42D-00CF4FC964FF", "name": "Red", "notes": "Mine."\#(extra)}]
+                    """#.utf8))
+            #expect(cars.map(\.notes) == ["Mine."] && cars[0].processing.isEmpty)
+        }
     }
 
     @Test func settingsKeepsTheFieldsAndUnreadableTextIsNone() throws {
@@ -250,6 +271,63 @@ struct DataProcessingTests {
         #expect(
             DataProcessing(calculatedFields: all.calculatedFields + [Self.field("d")]).changing(all, to: renamed)
                 .calculatedFields.map(\.name) == ["a", "x", "c", "d"])
+    }
+
+    @Test func aStepFollowsACarRenamedSince() throws {
+        let bench = try Bench()
+        defer { bench.close() }
+        try bench.logbook.save(LogbookMappingsTests.entry("a", car: "Red"))
+        let set = DataProcessing(smoothingSeconds: 1, calculatedFields: [Self.field("kph")])
+        bench.change([.init(at: .car("Red"), from: DataProcessing(), to: set)])
+        try bench.logbook.renameCar("Red", to: "Rosso")
+        bench.undo.manager.undo()
+        #expect(bench.logbook.cars().map(\.name) == ["Rosso"] && bench.logbook.cars()[0].processing.isEmpty)
+        bench.undo.manager.redo()
+        #expect(bench.logbook.cars().map(\.name) == ["Rosso"] && bench.logbook.cars()[0].processing == set)
+    }
+
+    @Test func aChangeOfTheFieldsOfAllSessionsIsAppliedBackAndForward() throws {
+        let bench = try Bench()
+        defer { bench.close() }
+        func names() -> [String] { DataProcessing.inSettings(bench.defaults).calculatedFields.map(\.name) }
+        let (one, two) = (
+            DataProcessing(calculatedFields: [Self.field("a")]),
+            DataProcessing(calculatedFields: [Self.field("a"), Self.field("b")])
+        )
+        one.keepInSettings(bench.defaults)
+        let change = try bench.logbook.changeMappings(
+            [.init(at: .allSessions, from: one, to: two)], defaults: bench.defaults)
+        #expect(!change.isEmpty && change.reversed.reversed == change && names() == ["a", "b"])
+        // One added since stays.
+        DataProcessing(calculatedFields: two.calculatedFields + [Self.field("c")]).keepInSettings(bench.defaults)
+        try bench.logbook.apply(change.reversed, defaults: bench.defaults)
+        #expect(names() == ["a", "c"])
+        try bench.logbook.apply(change, defaults: bench.defaults)
+        #expect(names() == ["a", "b", "c"])
+    }
+
+    @Test func theEditMenuSaysWhatChanged() throws {
+        let bench = try Bench()
+        defer { bench.close() }
+        let entry = LogbookMappingsTests.entry("a")
+        try bench.logbook.save(entry)
+        let place = LogbookMappingPlace.session(entry.id)
+        let none = DataProcessing()
+        let speed = DataProcessing(deriveSpeedFromPosition: false)
+        let both = DataProcessing(deriveSpeedFromPosition: false, deriveHeadingFromPosition: false)
+        bench.change([.init(at: place, from: none, to: speed)])
+        #expect(bench.undo.manager.undoActionName == "Change Speed from GPS")
+        bench.change([.init(at: place, from: speed, to: both)])
+        #expect(bench.undo.manager.undoActionName == "Change Heading from GPS")
+        // Rows of the mapping with it: the mapping's name, and all of it is one step.
+        let brake = LogbookMappingsTests.brake
+        bench.change([
+            .init(at: place, rows: [brake: LogbookMappingsTests.from("wired")]), .init(at: place, from: both, to: none),
+        ])
+        #expect(bench.undo.manager.undoActionName == "Change Attribute Mapping")
+        bench.undo.manager.undo()
+        let now = try #require(bench.logbook.entry(id: entry.id))
+        #expect(now.ownMapping.isEmpty && now.ownProcessing == both)
     }
 
     @Test func whatWasTypedForAValueThatHasChangedSinceIsNotWritten() throws {
