@@ -90,6 +90,10 @@ public enum Preferences {
     /// is not one. `AttributeMappingTable(json:)` reads it.
     public static let attributeMappings = Preference(key: "attributeMappings", unset: "")
 
+    /// The calculated fields every session of the Logbook has (#935), as JSON text for the same reason.
+    /// `DataProcessing.inSettings(_:)` reads them.
+    public static let calculatedFields = Preference(key: "calculatedFields", unset: "")
+
     // MARK: - Maps
 
     /// The colours every Track Map paints a channel in, lowest to highest (#561), as
@@ -155,8 +159,8 @@ public enum Preferences {
 
     /// All of them, for the test that no two share a key.
     public static let allKeys: [String] = [
-        defaultExportPreset.key, speedUnit.key, attributeMappings.key, nudgeStepPixels.key, ffmpegPath.key,
-        gpsThresholds.key,
+        defaultExportPreset.key, speedUnit.key, attributeMappings.key, calculatedFields.key, nudgeStepPixels.key,
+        ffmpegPath.key, gpsThresholds.key,
         youTubeClientID.key,
         youTubeClientSecret.key, openLogbookAtLaunch.key, tourSeen.key, showGettingStarted.key,
         logbookTourSeen.key, showLogbookGettingStarted.key, logbookCoached.key, logbookSawProgress.key,

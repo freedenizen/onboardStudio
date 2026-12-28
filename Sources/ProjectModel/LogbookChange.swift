@@ -30,6 +30,8 @@ public struct LogbookChange: Sendable, Equatable {
     /// The rows it changed in the mapping for all sessions (#931), which is in Settings. Row by row,
     /// so taking the edit back leaves alone what the Attributes window of a video wrote there since.
     public private(set) var allSessionsMapping: [String: Pair<AttributeMapping>] = [:]
+    /// The calculated fields it changed there (#935), taken back one by one for the same reason.
+    public private(set) var allSessionsFields: Pair<DataProcessing>?
 
     /// The car it renamed, if it did (#932). Two readings of the garage do not say that one car was made one
     /// with another, only that it is not there.
@@ -39,9 +41,13 @@ public struct LogbookChange: Sendable, Equatable {
     /// edit could reach it.
     public init(
         from before: Snapshot, to after: Snapshot, allSessions old: AttributeMappingTable = AttributeMappingTable(),
-        becoming new: AttributeMappingTable? = nil, renaming: Garage.Renaming? = nil
+        becoming new: AttributeMappingTable? = nil, fields: (old: DataProcessing, new: DataProcessing)? = nil,
+        renaming: Garage.Renaming? = nil
     ) {
         self.renaming = renaming
+        if let fields, fields.old != fields.new {
+            allSessionsFields = Pair(before: fields.old, after: fields.new)
+        }
         entries = Self.pairs(before.entries, after.entries)
         days = Self.pairs(before.days, after.days)
         if before.cars != after.cars { garage = Pair(before: before.cars, after: after.cars) }
@@ -53,9 +59,11 @@ public struct LogbookChange: Sendable, Equatable {
 
     private init(
         entries: [UUID: Pair<LogbookEntry>], days: [UUID: Pair<TrackDay>], garage: Pair<[Car]>?,
-        allSessionsMapping: [String: Pair<AttributeMapping>], renaming: Garage.Renaming?
+        allSessionsMapping: [String: Pair<AttributeMapping>], allSessionsFields: Pair<DataProcessing>?,
+        renaming: Garage.Renaming?
     ) {
         self.renaming = renaming
+        self.allSessionsFields = allSessionsFields
         self.allSessionsMapping = allSessionsMapping
         self.entries = entries
         self.days = days
@@ -74,7 +82,9 @@ public struct LogbookChange: Sendable, Equatable {
         return pairs
     }
 
-    public var isEmpty: Bool { entries.isEmpty && days.isEmpty && garage == nil && allSessionsMapping.isEmpty }
+    public var isEmpty: Bool {
+        entries.isEmpty && days.isEmpty && garage == nil && allSessionsMapping.isEmpty && allSessionsFields == nil
+    }
 
     /// The clips this moved against their sessions or gave to another (#928), each with the sessions
     /// it had before and after: what shows their picture has to look again.
@@ -99,6 +109,7 @@ public struct LogbookChange: Sendable, Equatable {
             days: days.mapValues { Pair(before: $0.after, after: $0.before) },
             garage: garage.map { Pair(before: $0.after, after: $0.before) },
             allSessionsMapping: allSessionsMapping.mapValues { Pair(before: $0.after, after: $0.before) },
+            allSessionsFields: allSessionsFields.map { Pair(before: $0.after, after: $0.before) },
             renaming: renaming?.reversed)
     }
 
@@ -122,7 +133,7 @@ extension Logbook {
     ///
     /// An attribute mapping is the exception: a row is written only where the change is what last wrote
     /// it. Mappings have an Undo of their own (`LogbookMappingUndo`), so one made since may still be there
-    /// when an edit from before it is taken back (#932). So is what was only noted of the same laps since, and the
+    /// when an edit from before it is taken back (#932). How the data is worked on goes with them (#935). So is what was only noted of the same laps since, and the
     /// laps a session was given since while its circuit's sessions were timed again (#934).
     ///
     /// Returns the change with the garage as it was found and left: what the step that takes this one back
@@ -135,6 +146,8 @@ extension Logbook {
                 if let now = self.entry(id: id) {
                     entry.ownMapping = now.ownMapping.changing(
                         pair.before?.ownMapping ?? AttributeMappingTable(), to: entry.ownMapping)
+                    entry.ownProcessing = now.ownProcessing.changing(
+                        pair.before?.ownProcessing ?? DataProcessing(), to: entry.ownProcessing)
                     // Noted since what timed laps an earlier build did not say it of (#934): it still did. Not
                     // where this edit is what timed them another way: taken back, all of that is.
                     if pair.before?.lapTiming == entry.lapTiming, entry.lapTiming == nil,
@@ -173,6 +186,11 @@ extension Logbook {
                 .setting(change.allSessionsMapping.mapValues { $0.after ?? AttributeMapping() })
                 .keepInSettings(defaults)
         }
+        if let fields = change.allSessionsFields {
+            DataProcessing.inSettings(defaults)
+                .changing(fields.before ?? DataProcessing(), to: fields.after ?? DataProcessing())
+                .keepInSettings(defaults)
+        }
         return change
     }
 }
@@ -184,14 +202,15 @@ extension Logbook {
         _ now: [Car], changing pair: LogbookChange.Pair<[Car]>, renaming: Garage.Renaming?
     ) -> [Car] {
         let (before, after) = (pair.before ?? [], pair.after ?? [])
-        func own(_ id: UUID) -> AttributeMappingTable {
-            before.first { $0.id == id }?.attributeMappings ?? AttributeMappingTable()
-        }
+        func own(_ id: UUID) -> Car { before.first { $0.id == id } ?? Car(name: "") }
         var cars = after
         for (index, car) in after.enumerated() {
             guard let current = now.first(where: { $0.id == car.id }) ?? Garage.car(named: car.name, in: now)
             else { continue }
-            cars[index].attributeMappings = current.attributeMappings.changing(own(car.id), to: car.attributeMappings)
+            let old = own(car.id)
+            cars[index].attributeMappings = current.attributeMappings.changing(
+                old.attributeMappings, to: car.attributeMappings)
+            cars[index].processing = current.processing.changing(old.processing, to: car.processing)
         }
         // Two cars made one again: with what each has now, as when the driver did it (`renameCar`).
         var madeOne: UUID?
@@ -199,13 +218,16 @@ extension Logbook {
             let source = Garage.car(named: renaming.old, in: now),
             let target = cars.firstIndex(where: { Garage.same($0.name, renaming.new) })
         {
-            let own = Garage.car(named: renaming.new, in: now)?.attributeMappings ?? AttributeMappingTable()
-            cars[target].attributeMappings = own.filled(from: source.attributeMappings)
+            let own = Garage.car(named: renaming.new, in: now) ?? Car(name: renaming.new)
+            cars[target].attributeMappings = own.attributeMappings.filled(from: source.attributeMappings)
+            cars[target].processing = own.processing.filled(from: source.processing)
             madeOne = source.id
         }
         cars += now.filter { car in
-            car.id != madeOne && car.attributeMappings != own(car.id) && !after.contains { $0.id == car.id }
-                && Garage.car(named: car.name, in: after) == nil
+            let old = own(car.id)
+            return car.id != madeOne
+                && (car.attributeMappings != old.attributeMappings || car.processing != old.processing)
+                && !after.contains { $0.id == car.id } && Garage.car(named: car.name, in: after) == nil
         }
         return cars
     }
@@ -271,6 +293,7 @@ public enum LogbookEditName {
         if old.tags != new.tags { changed.append("Tags") }
         if old.trackDayID != new.trackDayID { changed.append("Track Day") }
         if old.ownMapping != new.ownMapping { changed.append("Attribute Mapping") }
+        if old.ownProcessing != new.ownProcessing { changed.append("Processing") }
         return changed
     }
 

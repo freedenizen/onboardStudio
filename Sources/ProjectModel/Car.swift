@@ -16,10 +16,13 @@ public struct Car: Identifiable, Hashable, Codable, Sendable {
     /// What each attribute is read from, in and as, on this car's logger (#931): for every session that
     /// names it, under the session's own.
     public var attributeMappings: AttributeMappingTable
+    /// How the data of this car's sessions is worked on as it is read (#935), under the session's own.
+    public var processing: DataProcessing
 
     public init(
         id: UUID = UUID(), name: String, notes: String = "", setups: [SavedSetup] = [], startingSetupID: UUID? = nil,
-        gripAdjustment: Double = 1, attributeMappings: AttributeMappingTable = AttributeMappingTable()
+        gripAdjustment: Double = 1, attributeMappings: AttributeMappingTable = AttributeMappingTable(),
+        processing: DataProcessing = DataProcessing()
     ) {
         self.id = id
         self.name = name
@@ -28,13 +31,14 @@ public struct Car: Identifiable, Hashable, Codable, Sendable {
         self.startingSetupID = startingSetupID
         self.gripAdjustment = gripAdjustment
         self.attributeMappings = attributeMappings
+        self.processing = processing
     }
 
     /// The setup a new session starts with, if one is marked and still kept.
     public var startingSetup: SavedSetup? { startingSetupID.flatMap { id in setups.first { $0.id == id } } }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, notes, setups, startingSetupID, gripAdjustment, attributeMappings
+        case id, name, notes, setups, startingSetupID, gripAdjustment, attributeMappings, processing
     }
 
     public init(from decoder: any Decoder) throws {
@@ -48,6 +52,7 @@ public struct Car: Identifiable, Hashable, Codable, Sendable {
         gripAdjustment = adjustment.isFinite && adjustment > 0 ? adjustment : 1
         attributeMappings =
             try c.decodeIfPresent(AttributeMappingTable.self, forKey: .attributeMappings) ?? AttributeMappingTable()
+        processing = try c.decodeIfPresent(DataProcessing.self, forKey: .processing) ?? DataProcessing()
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -60,5 +65,6 @@ public struct Car: Identifiable, Hashable, Codable, Sendable {
         try c.encodeIfPresent(startingSetupID, forKey: .startingSetupID)
         if gripAdjustment != 1 { try c.encode(gripAdjustment, forKey: .gripAdjustment) }
         if !attributeMappings.isEmpty { try c.encode(attributeMappings, forKey: .attributeMappings) }
+        if !processing.isEmpty { try c.encode(processing, forKey: .processing) }
     }
 }

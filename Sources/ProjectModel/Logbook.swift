@@ -172,6 +172,9 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
     /// What each attribute is read from, in and as, for this session alone (#931); `nil` when nothing is
     /// set for it, which an entry from before says by leaving it out. Read it as `ownMapping`.
     public var attributeMappings: AttributeMappingTable?
+    /// How its data is worked on as it is read, for this session alone (#935); `nil` when nothing is set for
+    /// it. Read it as `ownProcessing`.
+    public var processing: DataProcessing?
     /// The mapping its kept figures were read with, by `AttributeMappingTable.readingKey` (#931); `nil`
     /// for none, and for an entry from before it was kept.
     public var figuresMappingKey: String?
@@ -273,18 +276,6 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
     /// `mounting` as in `ClipRecord.resolveFile(mounting:)`.
     public func resolveFile(mounting: Bool = true) -> URL? { file.resolve(mounting: mounting) }
 
-    /// Whether a project's data input, whose file is at `url`, is this session (#462). The input
-    /// remembers the entry it came from (`DataInputSettings.logbookEntryID`); one that remembers
-    /// none — the project entered nothing in the logbook, or has not finished loading — is the
-    /// session when its file is the entry's.
-    public func isSession(of input: Input, at url: URL) -> Bool {
-        guard let settings = input.dataSettings else { return false }
-        if let remembered = settings.logbookEntryID { return remembered == id }
-        let own = resolveFile() ?? URL(fileURLWithPath: file.path)
-        return own.resolvingSymlinksInPath().standardizedFileURL.path
-            == url.resolvingSymlinksInPath().standardizedFileURL.path
-    }
-
     private enum CodingKeys: String, CodingKey {
         case id, file, circuitID, trackName, configuration, date, car, driver, laps, bestLap, bestLapNumber, optimalLap
         case fastestRollingLap, topSpeed, distanceMeters, notes, tags, conditions, projects, exports, corners
@@ -294,6 +285,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
         case lapMarks, optimalSources, gps, gpsMeasurement, grip, gripMeasurement
         case weatherLookedUp, figuresMeasurement, furtherFiles
         case attributeMappings, figuresMappingKey, unreadMappingKey, lapFiguresBehind, lapTiming, circuitLineTried
+        case processing
     }
 
     public init(from decoder: any Decoder) throws {
@@ -351,6 +343,8 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
         // Absent before #931, and whenever nothing is set for the session itself; an empty one is the same.
         attributeMappings = try c.decodeIfPresent(AttributeMappingTable.self, forKey: .attributeMappings)
             .flatMap { $0.isEmpty ? nil : $0 }
+        // Absent before #935, and whenever nothing is set for the session itself, as above.
+        processing = try c.decodeIfPresent(DataProcessing.self, forKey: .processing).flatMap { $0.isEmpty ? nil : $0 }
         figuresMappingKey = try c.decodeIfPresent(String.self, forKey: .figuresMappingKey)
         unreadMappingKey = try c.decodeIfPresent(String.self, forKey: .unreadMappingKey)
         lapFiguresBehind = try c.decodeIfPresent(LapFiguresBehind.self, forKey: .lapFiguresBehind)

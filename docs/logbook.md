@@ -87,7 +87,7 @@ per name, compared without regard to case (`Garage.same`). A name joins it the f
 typed (`Logbook.addToGarage`); `renameCar` changes it on every day and session and makes it one
 with another car of the new name, and `removeCar` takes out only a car nothing names (#490).
 `tidyGarage`, run as the app reads the logbook, drops a name that nothing names and that has no
-notes, setups or attribute mapping — what a typo leaves once it is put right — so the sidebar lists, with no sessions, only the
+notes, setups, attribute mapping or processing — what a typo leaves once it is put right — so the sidebar lists, with no sessions, only the
 cars kept for what they hold.
 
 `Logbook` is the library: one `<uuid>.onboardsession` JSON file per entry and the garage file in
@@ -330,6 +330,44 @@ gives the sessions a change reaches. For exactly those, the sessions held in mem
 edges are measured from are forgotten (`MadeFromSessions`), and an open Coaching, Analysis or Replay window reads
 again. Whoever is waiting for a session when its mapping changes is given it by the new one
 (`LogbookReferences.readCurrent`).
+
+## How a session's data is worked on (#935)
+
+Smoothing, resampling, whether speed and heading are worked out from the positions, and calculated fields change what
+a session *is*, for Coaching and Analysis as much as for a gauge. They are kept in the Logbook, beside the attribute
+mapping and at its levels. **So far this is only where they are kept: nothing sets them and nothing reads them yet.**
+A session is still read without them, and a video has its own (`docs/project-format.md`).
+
+`DataProcessing` is what one level sets; what it leaves `nil` the next one is asked for:
+
+| | The session's | Its car's | All sessions | Set nowhere |
+|---|---|---|---|---|
+| Speed from GPS, heading from GPS | yes | yes | no | on, where the file has none |
+| Resampling (`resampleHertz`) | yes | yes | no | as recorded |
+| Smoothing (`smoothingSeconds`) | yes | yes | no | off |
+| Calculated fields | yes | yes | yes | none |
+| Kept in | `processing` on its entry (`LogbookEntry.ownProcessing`) | `processing` on its record in `garage.json` (`Car`) | Settings (`Preferences.calculatedFields`) | |
+
+- **0 is not nothing.** A rate of 0 is *as recorded* and a smoothing of 0 is *off*: a session says so over what its car
+  sets. Only what is set is written, so an entry or a garage from an earlier build is one with nothing set.
+- **Calculated fields have the mapping's three levels**, as a field names columns. Every level's are in force
+  together. Two of one name are one channel (`aux:kph`), so the nearer level's is in force and whole: its expression
+  with its unit. Names are told apart as the channels are, by case too. A level cannot take away a field of the one
+  above, only give another of its name.
+- **The order is worked out, not kept.** Fields are worked out one after another, so in the list in force each comes
+  after all those it reads, whichever level they are of, and otherwise as listed: the level above first. Of fields that
+  read each other in a ring none can have that. They stay as listed, so the first finds only what the file itself has by
+  the other's name, and where that is nothing it gives no channel; what reads one of them still comes after it. A field
+  that reads its own name reads the file's channel. Two cars made one, and an imported garage, are ordered the same way.
+- `LogbookMappings`, which already goes to whatever reads a session, has these levels too, and `processing(for:)` is the
+  one resolution. `DataInputSettings.takeProcessing(_:)` turns it into what a file is read with.
+- **Changing one** is a `LogbookMappingEdit` like a row of the mapping's, in the same Undo (`LogbookMappingUndo`): one
+  step, called by what changed, such as **Change Smoothing** or **Add Calculated Field**. An edit says what was there
+  and what it becomes, and writes only what differs, where it is still as it was (`DataProcessing.changing(_:to:)`).
+  Taking a step back does the same, so neither writes over what was set since; nor does the Logbook window's Undo. A
+  field renamed is one change: when it was edited since under its new name, taking the renaming back leaves it.
+- A renamed car keeps its own, two made one keep the surviving car's with its gaps filled from the other's, and an
+  imported garage's fill the gaps of a car this one knows, all as for the mapping.
 
 ## What timed a session's laps (#934)
 
