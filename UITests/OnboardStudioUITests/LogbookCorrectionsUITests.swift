@@ -67,6 +67,9 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
         let title = app.staticTexts["logbook.selection.title"]
         XCTAssertTrue(title.waitForExistence(timeout: Self.timeout), "No detail for the selection")
         expect(title, toRead: "3 Sessions Selected")
+        let car = app.textFields["logbook.selection.car"]
+        XCTAssertTrue(car.waitForExistence(timeout: Self.timeout), "No car for the selection")
+        XCTAssertEqual(car.label.isEmpty ? car.title : car.label, "Car", "The car is not named once (#1030)")
 
         app.buttons["logbook.selection.remove"].click()
         expectRows(count - 3, "The sessions were not removed")

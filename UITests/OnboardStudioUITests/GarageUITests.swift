@@ -61,6 +61,7 @@ final class GarageUITests: OnboardStudioUITestCase {
         expect(subtitle, toContain: "sessions on")
         XCTAssertFalse(app.buttons["car.header.remove"].isEnabled, "A car that is driven can be removed")
         XCTAssertTrue(notes.waitForExistence(timeout: Self.timeout), "No notes for the car")
+        XCTAssertEqual(notes.label.isEmpty ? notes.title : notes.label, "Notes", "The notes are not named once (#1030)")
         notes.click()
         notes.typeText("Soft springs\n")
         sidebar.staticTexts["logbook.scope.all"].click()

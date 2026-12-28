@@ -74,11 +74,13 @@ struct CarHeader: View {
                 GridRow(alignment: .firstTextBaseline) {
                     Text("Notes").foregroundStyle(.secondary)
                     CommittingTextField(
-                        "Notes", text: Binding(get: { notes }, set: saveNotes),
+                        "", text: Binding(get: { notes }, set: saveNotes),
                         prompt: Text("Setup, tyres, what was changed — anything about the car"), axis: .vertical
                     )
                     .labelsHidden()
                     .lineLimit(2...6)
+                    // A hidden label is not read out, so the field says what it is itself (#1030).
+                    .accessibilityLabel("Notes")
                     .accessibilityIdentifier("car.header.notes")
                 }
             }

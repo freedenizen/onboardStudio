@@ -113,6 +113,15 @@ final class MarkerUITests: OnboardStudioUITestCase {
         app.typeKey("z", modifierFlags: .command)
         XCTAssertTrue(
             app.staticTexts["markerRow.Marker 2"].waitForExistence(timeout: Self.timeout), "Undo did not restore it")
+
+        // Named as it is added. The dialog's field says what it is, as nothing beside it does (#1030).
+        menu("Marker", "Add and Name Marker…")
+        let dialog = app.dialogs.firstMatch
+        let field = dialog.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: Self.timeout), "Nothing to type the marker's name in")
+        XCTAssertEqual(field.label.isEmpty ? field.title : field.label, "Marker Name", "The field is not named once")
+        dialog.buttons["Cancel"].click()
+        XCTAssertTrue(field.waitForNonExistence(timeout: Self.timeout), "The dialog stayed")
     }
 }
 

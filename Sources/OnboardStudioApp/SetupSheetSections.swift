@@ -39,6 +39,8 @@ struct SetupTyresSection: View {
                     Text("Set").foregroundStyle(.secondary)
                     TextField("Compound, age, which set", text: $tyres)
                         .gridCellColumns(4)
+                        // The title is only the hint inside the field (#1030).
+                        .accessibilityLabel("Set")
                         .accessibilityIdentifier("setup.tyres")
                 }
                 CornerHeader()

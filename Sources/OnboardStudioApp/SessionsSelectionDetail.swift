@@ -32,12 +32,14 @@ struct SessionsSelectionDetail: View {
                     Text("Car").foregroundStyle(.secondary)
                     HStack(spacing: 4) {
                         CommittingTextField(
-                            "Car", text: Binding(get: { commonCar }, set: setCar),
+                            "", text: Binding(get: { commonCar }, set: setCar),
                             prompt: Text(Set(entries.map(\.car)).count > 1 ? "Several cars" : "What was driven")
                         )
                         .labelsHidden()
                         // Another selection is another field, not this one's typing carried over.
                         .id(Set(entries.map(\.id)))
+                        // A hidden label is not read out, so the field says what it is itself (#1030).
+                        .accessibilityLabel("Car")
                         .accessibilityIdentifier("logbook.selection.car")
                         if !knownCars.isEmpty {
                             Menu {
