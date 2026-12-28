@@ -1,8 +1,9 @@
 import XCTest
 
 // ci-shard: 2
-/// J98: a video has its session's laps and sectors, and follows when they are changed in the Logbook (#934). The three
-/// sessions of the fixture day are at one circuit, one timed by its file and two by nothing.
+/// J98: a video has its session's laps and sectors, and follows when they are changed in the Logbook (#934); and J100:
+/// one with laps of its own saves what it has for the circuit, by the Logbook. The three sessions of the fixture day are
+/// at one circuit, one timed by its file and two by nothing.
 final class VideoLapsFollowUITests: CircuitTimingTestCase {
     /// One of the controls that set the laps in the video, which only a file with laps of its own has.
     private var suggest: XCUIElement { app.buttons["data.suggestStartFinish"] }
@@ -63,5 +64,63 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
         backToTheVideo()
         expect(timedBy, toContain: "The circuit's line")
         XCTAssertFalse(suggest.exists, "The laps can still be set in the video")
+    }
+
+    // MARK: - What a video saves for its circuit
+
+    private var save: XCUIElement { app.buttons["data.saveTrack"] }
+
+    /// The question over the video, which is a sheet of its window.
+    @MainActor
+    private func answer(_ button: String) {
+        let choice = app.sheets.buttons[button].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: Self.timeout * 2), "No “\(button)” in the question")
+        choice.click()
+        XCTAssertTrue(choice.waitForNonExistence(timeout: Self.timeout), "The question is still there")
+    }
+
+    /// A video from an earlier version, whose sectors are its own, saves them for the circuit: it is asked first, the
+    /// Logbook's sessions have them, and the Logbook undoes it.
+    @MainActor
+    func testAVideoSavesItsSectorsForTheCircuitAndTheLogbookUndoesIt() throws {
+        makeAVideo(ofOneItsFileTimes: true)
+        XCTAssertFalse(save.exists, "A video that has its session's laps can save others for the circuit")
+        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
+        XCTAssertTrue(earlier.waitForExistence(timeout: Self.timeout * 2), "Not reopened")
+        let data = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'input.'")).firstMatch
+        XCTAssertTrue(data.waitForExistence(timeout: Self.timeout), "The video has no data file")
+        data.click()
+        XCTAssertTrue(save.waitForExistence(timeout: Self.timeout * 2), "The earlier video cannot save what it has")
+
+        choose("On the straights", inPopUpShowing: "Equal distances")
+        reveal(save)
+        save.click()
+        let reaches = "Splits 1 session here into these sectors"
+        let words = app.sheets.staticTexts.matching(
+            NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", reaches, reaches)
+        ).firstMatch
+        XCTAssertTrue(words.waitForExistence(timeout: Self.timeout * 2), "The question does not say what changes")
+        answer("Cancel")
+        save.click()
+        answer("Save")
+        expectStatus(containing: "Open the Logbook to undo this.")
+
+        menu("Window", "Logbook")
+        let summary = app.staticTexts["logbook.circuitTiming.summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout), "The Logbook does not say what the video did")
+        expect(summary, toContain: "Saved the sectors for Thunderhill Raceway Park from a video.")
+        let undo = app.buttons["logbook.circuitTiming.undo"]
+        XCTAssertEqual(
+            undo.label.isEmpty ? undo.title : undo.label, "Undo the Change to Thunderhill Raceway Park")
+        showTheCard()
+        expect(card, toRead: "No start/finish line yet; sectors: 3, divided on the straights.")
+        // The keyboard's own way, which is the Logbook's Undo and not the video's.
+        XCTAssertTrue(
+            app.menuBars.menuBarItems["Edit"].menus.menuItems["Undo Save Start/Finish, Sectors and Turns"]
+                .waitForExistence(timeout: Self.timeout), "The Logbook's Undo does not name it")
+        app.typeKey("z", modifierFlags: .command)
+        expect(card, toRead: "No start/finish line yet; sectors: 3, of equal length.")
+        XCTAssertTrue(summary.waitForNonExistence(timeout: Self.timeout), "The bar speaks of what was undone")
     }
 }

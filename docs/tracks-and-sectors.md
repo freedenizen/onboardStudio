@@ -426,8 +426,8 @@ it writes there is one of two things:
 
 - **A copy**, when the driver sets the circuit up: a turn name, *Save Start/Finish, Sectors and Corner
   Names*, an import. It starts from the shipped definition and does not follow later versions of it: the
-  driver's settings are the driver's. *Forget Saved Settings* removes it, and the shipped one shows
-  through again.
+  driver's settings are the driver's. *Use the Built-In Line and Sectors*, on the circuit's card and in a video
+  whose file has laps of its own, puts the shipped line and sectors in it again; turns, edges and the plan stay.
 - **An overlay**, when only a plan or the track's edges are kept (#918), which the app does by itself. The file
   has the plan, the edges and no geometry (`hasGeometry` false), and `TrackLibrary` lays them on the shipped
   definition whenever it reads: `definition(id:)`, `all()` and an exported file have both, `source(of:)` still

@@ -39,6 +39,7 @@ extension DataInputInspector {
                 Button("Save Start/Finish, Sectors and Corner Names for This Track") {
                     editor.saveTrackDefinition(for: input.id)
                 }
+                .accessibilityIdentifier("data.saveTrack")
                 savedSettingsRow
                 CircuitEdgesOfferView(editor: editor, input: input.id)
                 Button("Not This Circuit") { setCircuit(nil) }
@@ -57,27 +58,24 @@ extension DataInputInspector {
         }
     }
 
-    /// What is kept for the circuit, and whose it is: the driver's own, which can be forgotten, or
-    /// one that ships with the app (#584), which the driver's own replaces.
+    /// What is kept for the circuit, and whose it is: the driver's own, whose line and sectors can go, or one that ships
+    /// with the app (#584), which the driver's own replaces.
     @ViewBuilder var savedSettingsRow: some View {
         if let key = editor.trackKey(for: input.id) {
             switch editor.trackLibrary.source(of: key) {
             case .yours:
-                Button("Forget Saved Settings") { editor.forgetTrackDefinition(for: input.id) }
-                Text(
-                    editor.trackLibrary.shipsDefinition(id: key)
-                        ? "A file added at this circuit starts with these — a video already saved is untouched. "
-                            + "Forgetting them brings back the ones that come with the app."
-                        : "A file added at this circuit starts with these — a video already saved is untouched."
-                )
-                .font(.caption).foregroundStyle(.secondary)
+                if editor.circuitRights(of: input.id).canReset, let question = editor.circuitReset(for: input.id) {
+                    Button(question.name) { editor.resetTrackDefinition(for: input.id) }
+                        .accessibilityIdentifier("data.resetTrack")
+                }
+                caption(
+                    "You have settings of your own for this circuit. Its sessions in the Logbook, the videos that "
+                        + "follow them and files added here go by them.")
             case .builtIn:
                 let credit = editor.trackLibrary.definition(id: key)?.credit.map { " (\($0))" } ?? ""
-                Text(
+                caption(
                     "Onboard Studio comes with settings for this circuit\(credit): a file added here starts with "
-                        + "them. Saving your own takes their place."
-                )
-                .font(.caption).foregroundStyle(.secondary)
+                        + "them. Saving your own takes their place.")
             case nil:
                 EmptyView()
             }
@@ -128,8 +126,10 @@ extension DataInputInspector {
     /// geometry or corner numbering, so what one driver works out is the only source there is.
     @ViewBuilder var sharingRow: some View {
         exportTrackButton
-        Button("Import Track Definition…") { editor.importTrackDefinition(for: input.id) }
-            .accessibilityIdentifier("data.importTrack")
+        if editor.circuitRights(of: input.id).importing != nil {
+            Button("Import Track Definition…") { editor.importTrackDefinition(for: input.id) }
+                .accessibilityIdentifier("data.importTrack")
+        }
         Text("The start/finish line, the sectors and the corner names, in one file to pass on.")
             .font(.caption).foregroundStyle(.secondary)
     }
@@ -199,6 +199,7 @@ extension DataInputInspector {
     }
 
     func setCircuit(_ id: String?) {
+        guard editor.circuitRights(of: input.id).canSetHere else { return }
         let recognised = editor.circuit(for: input.id)?.circuit.id
         update(id == nil ? "Clear Circuit" : "Set Circuit") {
             // The edges are that place's and no other's.

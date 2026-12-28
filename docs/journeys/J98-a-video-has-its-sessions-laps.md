@@ -13,7 +13,9 @@ set in the video it did not reach the Logbook.*
 4. A lap that the video names by its number, in Coaching, Compare Laps or the laps to export, is the lap driven at the same moment after that. One
    that is not there any more is the best lap, or none.
 5. A session nothing times gives the video no laps. The video suggests a start/finish from the driving, for itself alone, and
-   says under it that nothing times the session yet. When a line is placed in the Logbook, the video has that one.
+   says under it that nothing times the session yet, and that **Save Start/Finish, Sectors and Corner Names for This Track**
+   keeps what is set here for the circuit ([J100](J100-save-a-videos-line-for-its-circuit.md)). When a line is placed in the
+   Logbook, or saved for the circuit, the video has that one.
 6. Runs are placed in the video as before ([J65](J65-time-an-autocross-in-runs.md)), and the session has them. A video in which another
    session's lap is the reference draws that lap as the Logbook times it.
 7. A video saved with an earlier version opens as it was, with its own controls, and follows nothing until it is asked to

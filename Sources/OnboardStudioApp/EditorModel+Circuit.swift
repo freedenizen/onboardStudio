@@ -84,27 +84,4 @@ extension EditorModel {
         }
         return CircuitCatalog.identify(session)
     }
-
-    /// Saves this input's start/finish line and sectors against its circuit, for next time.
-    func saveTrackDefinition(for id: InputID) {
-        guard case .data(let settings) = project.input(id)?.kind, let match = circuit(for: id) else { return }
-        let definition = TrackDefinition(
-            circuitID: match.circuit.id, configuration: settings.configuration, name: match.circuit.name,
-            latitude: match.circuit.latitude,
-            longitude: match.circuit.longitude, startFinish: settings.lapLine, sectors: settings.sectors,
-            cornerLabels: settings.cornerLabels, turnNames: settings.turnNames,
-            turnsSetByHand: settings.turnsSetByHand)
-        do {
-            try trackLibrary.saveSetup(definition)
-            statusMessage = "Saved the start/finish, sectors and turn names for \(definition.title)."
-        } catch {
-            statusMessage = "Could not save the track: \(error.localizedDescription)"
-        }
-    }
-
-    func forgetTrackDefinition(for id: InputID) {
-        guard let match = circuit(for: id) else { return }
-        try? trackLibrary.remove(id: trackKey(for: id) ?? match.circuit.id)
-        statusMessage = "Forgot the saved settings for \(match.circuit.name)."
-    }
 }

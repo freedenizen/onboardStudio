@@ -292,7 +292,7 @@ struct LogbookWindow: View {
                     model.tourStep = 0
                 }
             }
-            .onChange(of: undoManager, initial: true) { model.windowUndo = undoManager }
+            .onChange(of: undoManager, initial: true) { model.takeUndo(undoManager) }
             .onChange(of: view) { if view == .trends || view == .season { sawProgress = true } }
             .onChange(of: scope, initial: true) { model.choose(selectedDay) }
             .onChange(of: model.days) { followTheChosenDay() }

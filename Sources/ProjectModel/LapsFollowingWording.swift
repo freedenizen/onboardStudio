@@ -53,6 +53,10 @@ public enum LapsFollowingWording {
     public static let nothingYet =
         "Nothing times this session in the Logbook yet. What you set here is for this video, until a start/finish line "
         + "is placed there."
+    /// The same, where the video knows its circuit and can keep what is set for it.
+    public static let nothingYetAtCircuit =
+        "Nothing times this session in the Logbook yet. What you set here is for this video. To keep it for the "
+        + "circuit, choose Save Start/Finish, Sectors and Corner Names for This Track."
     /// Of one whose laps an earlier build kept with nothing noted, and nothing there is now gives them.
     public static let unknown =
         "The Logbook has laps of this session from an earlier version, and cannot tell what timed them. What you set "

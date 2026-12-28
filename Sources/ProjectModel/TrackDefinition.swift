@@ -315,32 +315,7 @@ public struct TrackLibrary: Sendable {
         try putBack(definition, id: id, existed: earlier != nil)
     }
 
-    // MARK: - A project's settings, and a file from someone else
-
-    /// Saves the start/finish, sectors and turns a project has for a circuit. `setup` is made from
-    /// the project, which knows nothing of the plan, the credit or the edges kept for the circuit,
-    /// so those stay as they are.
-    public func saveSetup(_ setup: TrackDefinition) throws {
-        let kept = definition(id: setup.id)
-        var definition = setup
-        definition.plan = kept?.plan
-        definition.credit = kept?.credit
-        definition.edges = kept?.edges
-        // What a project has says nothing of whether three equal parts were chosen; the circuit's file does.
-        if setup.sectors.cut == SectorSpec() { definition.sectorsChosen = kept?.hasChosenSectors == true ? true : nil }
-        try save(definition)
-    }
-
-    /// Saves a definition someone else made, in place of the one kept. It says nothing of what the
-    /// driver planned here, so their own plan stays; and a file without edges, which every one made
-    /// before they existed is, leaves the ones the driver has.
-    public func saveImported(_ imported: TrackDefinition) throws {
-        let kept = definition(id: imported.id)
-        var definition = imported
-        definition.plan = kept?.plan ?? imported.plan
-        definition.edges = imported.edges ?? kept?.edges
-        try save(definition)
-    }
+    // MARK: - A file for someone else
 
     /// `setup`, made from a project or kept for a circuit, as a file to hand to someone: with the edges kept for the
     /// circuit, and who the definition is owed to. The plan is the driver's own and stays here, and so do edges

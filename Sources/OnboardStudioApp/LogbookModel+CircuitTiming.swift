@@ -36,6 +36,12 @@ extension LogbookModel {
             rested: { [unowned self] in reload() })
     }
 
+    /// The window's Undo, which has what a video changed while there was no window too.
+    func takeUndo(_ undo: UndoManager?) {
+        windowUndo = undo
+        undo.map(circuitRetimer.giveUndo)
+    }
+
     /// Shows the sessions as they were just written, and has what was made of them made again.
     private func retimed(_ ids: Set<UUID>) {
         for id in ids {
@@ -138,6 +144,10 @@ struct CircuitTimingBar: View {
                 .padding(.vertical, 6)
             }
             .background(.bar)
+            // It comes and goes by itself, at the foot of a window that may not have the keyboard.
+            .onChange(of: activity.isReading ? nil : activity.trouble ?? activity.summary, initial: true) { _, words in
+                if let words { AccessibilityNotification.Announcement(words).post() }
+            }
         }
     }
 
@@ -166,6 +176,7 @@ struct CircuitTimingBar: View {
         }
         if activity.canUndo {
             Button("Undo") { model.circuitRetimer.undoShown() }
+                .accessibilityLabel("Undo the Change to \(activity.title.isEmpty ? "These Sessions" : activity.title)")
                 .help("Puts back what these sessions had, and the circuit's line or sectors if they were changed")
                 .accessibilityIdentifier("logbook.circuitTiming.undo")
         }
@@ -190,7 +201,7 @@ struct CircuitTimingBar: View {
     }
 
     private var dismiss: some View {
-        Button("Dismiss", systemImage: "xmark") { model.circuitRetimer.dismiss() }
+        Button("Dismiss What Came of It", systemImage: "xmark") { model.circuitRetimer.dismiss() }
             .labelStyle(.iconOnly).buttonStyle(.borderless)
             .help("Dismiss")
             .accessibilityIdentifier("logbook.circuitTiming.dismiss")
