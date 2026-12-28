@@ -51,7 +51,7 @@ struct LogbookMappingReadingTests {
         let reader = LogbookMappingReader(
             writer: LogbookFigureWriter(logbook: { logbook }, mappings: { mappings }, tracks: { tracks }),
             kept: { entry in
-                if entry.figuresMappingKey ?? "" == mappings.inForce(for: entry).readingKey { read.insert(entry.id) }
+                if entry.figuresMappingKey ?? "" == mappings.reading(for: entry).figuresKey { read.insert(entry.id) }
             })
         reader.read(logbook.entries(), through: mappings, tracks: tracks)
         await reader.finished()
@@ -66,7 +66,7 @@ struct LogbookMappingReadingTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         var entry = try entered(car: "Red")
         func top(_ session: TelemetrySession?) -> Double? { session?[.speed]?.maxValue }
-        let plain = LogbookReferences.load(entry, mapping: AttributeMappingTable(), tracks: nil)
+        let plain = LogbookReferences.load(entry, as: .asInTheFile, tracks: nil)
         #expect(plain?.mappingKey.isEmpty == true)
         let all = LogbookMappings(allSessions: Self.kilometres)
         let byAll = LogbookReferences.load(entry, through: all, tracks: nil)
@@ -80,7 +80,8 @@ struct LogbookMappingReadingTests {
         entry.ownMapping = Self.kilometres
         #expect(try abs(ratio(top(LogbookReferences.load(entry, through: car, tracks: nil)), top(byAll)) - 1) < 1e-9)
         // The settings hold the mapping, so reading by them alone does not leave it out.
-        let settings = entry.readingSettings(mapping: car.inForce(for: entry))
+        let settings = entry.readingSettings(
+            SessionReading(mapping: car.inForce(for: entry), processing: DataProcessing()))
         let bySettings = try ProjectCompiler.importData(at: #require(entry.resolveFile()), settings: settings)
         #expect(bySettings.mappingKey == Self.kilometres.readingKey && top(bySettings) == top(byAll))
     }

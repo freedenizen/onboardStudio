@@ -2,7 +2,7 @@ import Foundation
 import ProjectModel
 import TelemetryKit
 
-/// A session's kept figures and the attribute mapping in force for it (#931): read again from its file
+/// A session's kept figures and the reading in force for it (#931, #935, `SessionReading`): read again from its file
 /// when they were read with another. Written by `LogbookFigureWriter`.
 extension LogbookReferences {
     /// The entries whose figures are to be read again for the mapping in force for them, each with what
@@ -33,13 +33,13 @@ extension LogbookReferences {
     public static func readFigures(
         of entry: inout LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary? = nil
     ) -> MappingReadingQueue.Outcome {
-        let mapping = mappings.inForce(for: entry)
-        let key = mapping.readingKey
+        let reading = mappings.reading(for: entry)
+        let key = reading.figuresKey
         let isDue = entry.needsReading(withMapping: key)
         guard isDue || lapFiguresAreDue(entry, tracks: tracks) else { return .nothingToDo }
         guard let file = entry.resolveFile(), FileManager.default.fileExists(atPath: file.path) else { return .missing }
         let lines = tracks.map { lapLines(for: entry, in: $0) } ?? LapLines()
-        guard let (session, timing) = loadTimed(entry, mapping: mapping, tracks: tracks) else {
+        guard let (session, timing) = loadTimed(entry, as: reading, tracks: tracks) else {
             if isDue { entry.unreadMappingKey = key }
             entry.lapFiguresBehind?.lines = lines
             return .unreadable
@@ -74,9 +74,9 @@ extension LogbookReferences {
         tracks: TrackLibrary? = nil
     ) -> MappingReadingQueue.Outcome {
         guard entry.needsAReading else { return .nothingToDo }
-        let mapping = mappings.inForce(for: entry)
-        let usable = held.flatMap { $0.mappingKey == mapping.readingKey ? $0 : nil }
-        let read = usable == nil ? loadTimed(entry, mapping: mapping, tracks: tracks) : nil
+        let reading = mappings.reading(for: entry)
+        let usable = held.flatMap { $0.mappingKey == reading.figuresKey ? $0 : nil }
+        let read = usable == nil ? loadTimed(entry, as: reading, tracks: tracks) : nil
         guard var session = usable ?? read?.session else { return .missing }
         if entry.listsLaps(missingFrom: session) { return readWithoutLaps(&entry, of: session) }
         session.lapMarks = entry.lapMarks
@@ -105,35 +105,35 @@ extension LogbookReferences {
     }
 
     /// Reads a session until what was read is what the Logbook would read now (#931). `inForce` gives the
-    /// entry and the mapping in force for it as they are when asked; a mapping changed while the file
+    /// entry and the reading in force for it as they are when asked; one changed while the file
     /// was being read has it read again, so whoever waited is never handed the old reading.
     ///
     /// `read` gives the session, and when the laps the entry lists were not found, the lines they were looked
     /// for with (#981): with other `lines` now, one saved or another configuration chosen meanwhile, it is
     /// read again too.
     @MainActor public static func readCurrent(
-        inForce: () -> (entry: LogbookEntry, mapping: AttributeMappingTable),
+        inForce: () -> (entry: LogbookEntry, reading: SessionReading),
         lines: (LogbookEntry) -> LapLines = { _ in LapLines() },
-        read: (LogbookEntry, AttributeMappingTable) async -> (session: TelemetrySession?, tried: LapLines?)
+        read: (LogbookEntry, SessionReading) async -> (session: TelemetrySession?, tried: LapLines?)
     ) async -> TelemetrySession? {
         while true {
-            let (entry, mapping) = inForce()
-            let read = await read(entry, mapping)
+            let (entry, reading) = inForce()
+            let read = await read(entry, reading)
             let now = inForce()
             // Or timed another way meanwhile (#934).
-            guard now.mapping.readingKey == mapping.readingKey, now.entry.isTimed(as: .init(entry)) else { continue }
+            guard now.reading.key == reading.key, now.entry.isTimed(as: .init(entry)) else { continue }
             if let tried = read.tried, tried != lines(now.entry) { continue }
             return read.session
         }
     }
 
-    /// The mapping in force for the session whose own file is at `url`, known by its bytes; empty when
+    /// The reading in force for the session whose own file is at `url`, known by its bytes; the file as it is when
     /// the Logbook has no such session. A file kept with a session as another logger's (#841) is not its
-    /// own, and no mapping of the Logbook is for it.
-    public static func mappingInForce(forFileAt url: URL, in logbook: Logbook) -> AttributeMappingTable {
+    /// own, and nothing of the Logbook's is for it.
+    public static func readingInForce(forFileAt url: URL, in logbook: Logbook) -> SessionReading {
         guard let hash = try? LogbookEntry.hash(of: url).hex,
             let entry = logbook.entries().first(where: { $0.file.contentHash == hash })
-        else { return AttributeMappingTable() }
-        return logbook.mappings().inForce(for: entry)
+        else { return .asInTheFile }
+        return logbook.mappings().reading(for: entry)
     }
 }

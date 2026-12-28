@@ -71,7 +71,7 @@ struct PerformanceEntryTests {
         entry.readPerformance(of: Self.launch)
         #expect(entry.performance?.attempts.count == 1)
         #expect(
-            entry.readingSettings(mapping: AttributeMappingTable()).measuresPerformance == true,
+            entry.readingSettings(.asInTheFile).measuresPerformance == true,
             "read again, the file is measured too")
     }
 

@@ -173,17 +173,20 @@ extension LogbookEntry {
     /// sees the same laps the logbook lists. For the same reason laps timed by a line are timed by the
     /// one noted with them, wherever the circuit's is now, and split into the sectors noted (#934).
     ///
-    /// `mapping` is what each attribute is read from: the one in force for the session
-    /// (`LogbookMappings.inForce(for:)`), unless the caller wants the file as it is and says so with
-    /// an empty table. It has no default, so no reader leaves the chain out by not knowing of it (#931).
-    public func readingSettings(mapping: AttributeMappingTable) -> DataInputSettings {
+    /// `reading` is what each attribute is read from, and how the samples are worked on: what is in force for
+    /// the session (`LogbookMappings.reading(for:)`), unless the caller wants the file as it is and says so
+    /// (`SessionReading.asInTheFile`). It has no default, so no reader leaves the chain out by not knowing of it
+    /// (#931). However they are worked on, the laps are timed on the positions as recorded (#935).
+    public func readingSettings(_ reading: SessionReading) -> DataInputSettings {
         var settings = DataInputSettings()
         settings.importerID = file.importerID
         settings.lapLine = runLines?.start ?? lapTiming?.line
         settings.runFinishLine = runLines?.finish
         if !isRuns, let sectors = lapTiming?.sectors { settings.sectors = sectors }
         settings.measuresPerformance = measuresPerformance
-        settings.attributeMappings = mapping
+        settings.attributeMappings = reading.mapping
+        settings.takeProcessing(reading.processing)
+        settings.positionsAsRecorded = true
         return settings
     }
 

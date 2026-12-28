@@ -34,8 +34,8 @@ extension LogbookModel {
         return change.isEmpty ? nil : LogbookMappingStep(change, cars: cars)
     }
 
-    /// Hears the mapping for all sessions, or their calculated fields, changed: in the Attributes window of a video, by Undo, or in
-    /// the preferences. Any preference written says so, so what is there is compared first.
+    /// Hears the mapping for all sessions, or their calculated fields, changed: in the Attributes window of a
+    /// video, by Undo, or in the preferences. Any preference written says so, so what is there is compared first.
     func watchMappingForAllSessions() {
         settingsObserver = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
@@ -53,20 +53,20 @@ extension LogbookModel {
 
     // MARK: - Reading a session
 
-    /// The entry's session through the mapping in force for it, read once off the main thread and kept
-    /// until another mapping is. Whoever asks is never handed one read with a mapping that has gone
+    /// The entry's session with the reading in force for it (`SessionReading`), read once off the main thread and kept
+    /// until another is. Whoever asks is never handed one read with a mapping or a processing that has gone
     /// meanwhile: the file is read again first.
     func session(for entry: LogbookEntry) async -> TelemetrySession? {
         let tracks = TrackLibrary.app
         return await LogbookReferences.readCurrent {
             // As it is now: a window may hold it from before its car or its mapping changed.
             let entry = self.entry(id: entry.id) ?? entry
-            return (entry, mappings.inForce(for: entry))
+            return (entry, mappings.reading(for: entry))
         } lines: { entry in
             LogbookReferences.lapLines(for: entry, in: .app)
-        } read: { entry, mapping in
+        } read: { entry, reading in
             // One held without its laps says with which lines, and only that one's are looked up.
-            if let cached = sessions[entry.id], cached.mappingKey == mapping.readingKey,
+            if let cached = sessions[entry.id], cached.readingKey == reading.key,
                 sessionLines[entry.id].map({ $0 == LogbookReferences.lapLines(for: entry, in: tracks) }) ?? true
             {
                 return (cached, sessionLines[entry.id])
@@ -75,11 +75,11 @@ extension LogbookModel {
             let (loaded, tried) = await Task.detached(priority: .userInitiated) {
                 // Before the file, so a line saved meanwhile is another than these.
                 let lines = LogbookReferences.lapLines(for: entry, in: tracks)
-                let loaded = LogbookReferences.load(entry, mapping: mapping, tracks: tracks)
+                let loaded = LogbookReferences.load(entry, as: reading, tracks: tracks)
                 return (loaded, loaded.flatMap { entry.listsLaps(missingFrom: $0) ? lines : nil })
             }.value
             // Not over one of the mapping in force now, or timed as it is now (#934), when this is no longer it.
-            if let loaded, readingKeys(of: [entry.id]).values.allSatisfy({ $0 == loaded.mappingKey }),
+            if let loaded, readingKeys(of: [entry.id]).values.allSatisfy({ $0 == loaded.readingKey }),
                 self.entry(id: entry.id)?.isTimed(as: .init(entry)) ?? true
             {
                 sessions[entry.id] = loaded
@@ -104,11 +104,11 @@ extension LogbookModel {
             now: LogbookReferences.lapLines(for: tried.sessions.compactMap { entry(id: $0) }, in: .app))
     }
 
-    /// Keeps a session somebody else read with no mapping at all, when that is how it is in force, so
+    /// Keeps a session somebody else read as the file is, with nothing of the Logbook's, when that is how it is in force, so
     /// that `session(for:)` does not read its file a second time. Not one without the laps the Logbook lists
     /// (#981): with which lines they were looked for is not said, and `session(for:)` has to know.
     func keepUnmapped(_ session: TelemetrySession, of id: UUID) {
-        guard sessions[id] == nil, session.mappingKey.isEmpty, let entry = entry(id: id),
+        guard sessions[id] == nil, session.readingKey.isEmpty, let entry = entry(id: id),
             readingKeys(of: [id])[id]?.isEmpty == true, !entry.listsLaps(missingFrom: session)
         else { return }
         readings.note(entry, mappings: mappings)
@@ -116,7 +116,7 @@ extension LogbookModel {
         sessionLines.note(nil, for: id)
     }
 
-    /// The mapping in force now for each of these sessions, by its key.
+    /// The reading in force now for each of these sessions, by its key.
     func readingKeys(of ids: Set<UUID>) -> [UUID: String] {
         mappings.readingKeys(of: ids.compactMap { entry(id: $0) })
     }

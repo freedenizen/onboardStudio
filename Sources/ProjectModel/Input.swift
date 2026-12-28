@@ -199,6 +199,10 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// Moving-average window in seconds (0 = off).
     public var smoothingSeconds: Double
     public var calculatedFields: [CalculatedFieldSpec]
+    /// The positions and the distance are left as recorded, and with them the lap times, whatever the two above
+    /// say (#935): how the Logbook reads its sessions (`LogbookEntry.readingSettings(_:)`). Not kept in a
+    /// document: a video resamples and smooths them with the rest, as it always has.
+    public var positionsAsRecorded = false
     /// When set, laps come from crossings of this line instead of the file's lap markers.
     public var lapLine: LapLineSpec?
     /// The finish of a point-to-point course (#552): with it, `lapLine` is the start and the file

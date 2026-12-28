@@ -167,7 +167,7 @@ extension LogbookReferences {
         guard let url = entry.resolveFile() else { return nil }
         var timed = entry
         timed.lapTiming = timing
-        var settings = timed.readingSettings(mapping: mappings.inForce(for: entry))
+        var settings = timed.readingSettings(mappings.reading(for: entry))
         if let definition = tracks.flatMap({ Self.definition(for: entry, in: $0) }) {
             settings.turnNames = definition.turnNames
             settings.turnsSetByHand = definition.turnsSetByHand

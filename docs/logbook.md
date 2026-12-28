@@ -335,8 +335,8 @@ again. Whoever is waiting for a session when its mapping changes is given it by 
 
 Smoothing, resampling, whether speed and heading are worked out from the positions, and calculated fields change what
 a session *is*, for Coaching and Analysis as much as for a gauge. They are kept in the Logbook, beside the attribute
-mapping and at its levels. **So far this is only where they are kept: nothing sets them and nothing reads them yet.**
-A session is still read without them, and a video has its own (`docs/project-format.md`).
+mapping and at its levels, and the Logbook reads its sessions with them. **Nothing sets them yet**, so every session is
+still read as before. A video has its own (`docs/project-format.md`).
 
 `DataProcessing` is what one level sets; what it leaves `nil` the next one is asked for:
 
@@ -368,6 +368,37 @@ A session is still read without them, and a video has its own (`docs/project-for
   field renamed is one change: when it was edited since under its new name, taking the renaming back leaves it.
 - A renamed car keeps its own, two made one keep the surviving car's with its gaps filled from the other's, and an
   imported garage's fill the gaps of a car this one knows, all as for the mapping.
+
+**What reads through it.** `SessionReading` is the mapping and the processing in force for a session, in one value, and
+`LogbookMappings.reading(for:)` gives it. Every reader of the Logbook takes it whole (`LogbookReferences.load`,
+`LogbookEntry.readingSettings(_:)`) and it has no default, so one that wants the file as it is says `.asInTheFile`:
+Coaching, Analysis, Trends, the kept figures, performance runs, edges measured from laps, exports, and `onboard coach`
+for a file the Logbook has. `onboard probe` reads the file with its own options alone. A video, and a lap drawn in one
+from the Logbook, still go by the mapping alone.
+
+**Lap times stay what they were recorded as.** Laps, runs, sectors and the rolling lap are timed on the positions and
+the distance as recorded, however the session is resampled and smoothed (`SessionBuilder.Options.positionsAsRecorded`,
+which `readingSettings(_:)` sets). An average over positions cuts a corner, which moved times by hundredths, and a
+narrow line in a slow corner lost its laps altogether. So those three channels are never resampled or smoothed for the
+Logbook: the map, the corners' places and the measured edges are the recorded ones too. A speed or heading worked out
+from the positions is worked out from the recorded ones, and then resampled and smoothed itself. Where the car stood
+between two runs, and when the recording began and ended, are taken from the data as recorded as well
+(`TelemetrySession.recorded`). Everything made of the other channels follows the settings: speeds, corner speeds, grip,
+performance runs. A video still smooths its positions with the rest and is timed on those, so a session entered from
+one that does is read once more for its laps (`ProjectLogbook.enter`).
+
+**Which readings are alike.** `SessionReading` has two keys, made as the mapping's was:
+
+| | What is in it | Who compares it |
+|---|---|---|
+| `figuresKey` (`TelemetrySession.mappingKey`, `figuresMappingKey` on the entry) | the mapping, resampling, smoothing, speed and heading from GPS | the figures kept of a session: when it differs they are due, and are read again in the background |
+| `key` (`TelemetrySession.readingKey`) | that and the calculated fields | who holds a session in memory: `LogbookReadings`, the windows, a reading still under way |
+
+- With no processing set both are the mapping's key as it was, and with neither they are empty. A Logbook of an earlier
+  build is therefore not read again on updating.
+- No kept figure is made of a calculated field, so a new one makes no session due; what is on screen is read again.
+- The GPS's rating is measured before the calculated fields are added. It finds a logger's satellites and HDOP by their
+  names, and a field called `satellites` would have been taken for them.
 
 ## What timed a session's laps (#934)
 

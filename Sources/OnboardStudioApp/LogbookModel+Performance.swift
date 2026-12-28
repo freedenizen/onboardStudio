@@ -12,13 +12,13 @@ extension LogbookModel {
         asked.measuresPerformance = on
         var performance: PerformanceRuns.Result?
         if asked.measuresPerformanceInForce {
-            let reading = asked
-            // Read again if another mapping comes into force meanwhile (#931).
+            let measured = asked
+            // Read again if another mapping or processing comes into force meanwhile (#931).
             let session = await LogbookReferences.readCurrent {
-                (reading, mappings.inForce(for: self.entry(id: reading.id) ?? reading))
-            } read: { reading, mapping in
+                (measured, mappings.reading(for: self.entry(id: measured.id) ?? measured))
+            } read: { entry, reading in
                 let read = await Task.detached(priority: .userInitiated) {
-                    LogbookReferences.load(reading, mapping: mapping, tracks: nil)
+                    LogbookReferences.load(entry, as: reading, tracks: nil)
                 }.value
                 return (read, nil)
             }

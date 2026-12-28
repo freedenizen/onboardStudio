@@ -52,14 +52,7 @@ extension ProjectCompiler {
         }
         var options = SessionBuilder.Options(
             roleOverrides: overrides,
-            deriveSpeedFromPosition: settings.deriveSpeedFromPosition,
-            deriveHeadingFromPosition: settings.deriveHeadingFromPosition,
             unitOverrides: settings.unitOverrides.mapValues { TelemetryUnit(parsing: $0) },
-            resampleHertz: settings.resampleHertz,
-            smoothingSeconds: settings.smoothingSeconds,
-            calculatedFields: settings.calculatedFields.map {
-                CalculatedField(name: $0.name, expression: $0.expression, unit: $0.unit)
-            },
             finishLine: settings.lapLine.map {
                 FinishLine(
                     latitude: $0.latitude, longitude: $0.longitude, headingDegrees: $0.headingDegrees,
@@ -71,6 +64,7 @@ extension ProjectCompiler {
             cornerLabels: settings.cornerLabels,
             trimStart: settings.trim.start, trimEnd: settings.trim.end, legacyFirstLap: settings.legacyFirstLap)
         options.read(through: mappings)
+        options.takeProcessing(of: settings)
         options.turnNames = settings.turnNames
         options.turnsSetByHand = settings.turnsSetByHand
         keepEarlierReadings(of: settings, in: &options)
@@ -87,9 +81,12 @@ extension ProjectCompiler {
         showSoundSpeed(of: &session, settings: settings)
         // What the user sent where, for Coaching to say whether Map Attributes can help (#818).
         session.mappedByUser = Set(options.sourceColumns.keys).union(overrides.values)
-        // And with which mapping it was read, for the figures the Logbook keeps of it (#931).
-        session.mappingKey = mappings.folded
-            .readingKey(roles: settings.roleOverrides, units: settings.unitOverrides)
+        // And what it was read with, for the figures the Logbook keeps of it (#931) and for who holds it (#935):
+        // as `SessionReading` has them.
+        session.mappingKey =
+            mappings.folded.readingKey(roles: settings.roleOverrides, units: settings.unitOverrides)
+            + settings.samplesKey
+        session.readingKey = session.mappingKey + settings.fieldsKey
         return session
     }
 
@@ -180,8 +177,29 @@ extension SessionBuilder.Options {
         }
     }
 
-    /// The same for one table that is the whole chain, as `LogbookMappings.inForce(for:)` gives it.
+    /// The same for one table that is the whole chain, as `SessionReading` has it.
     public mutating func read(through mapping: AttributeMappingTable) {
         read(through: AttributeMappingResolver(input: mapping))
+    }
+
+    /// The same with how the samples are worked on, as the Logbook reads a session (#935).
+    public mutating func read(as reading: SessionReading) {
+        read(through: reading.mapping)
+        var settings = DataInputSettings()
+        settings.takeProcessing(reading.processing)
+        settings.positionsAsRecorded = true
+        takeProcessing(of: settings)
+    }
+
+    /// How `settings` has the samples worked on.
+    mutating func takeProcessing(of settings: DataInputSettings) {
+        deriveSpeedFromPosition = settings.deriveSpeedFromPosition
+        deriveHeadingFromPosition = settings.deriveHeadingFromPosition
+        resampleHertz = settings.resampleHertz
+        smoothingSeconds = settings.smoothingSeconds
+        positionsAsRecorded = settings.positionsAsRecorded
+        calculatedFields = settings.calculatedFields.map {
+            CalculatedField(name: $0.name, expression: $0.expression, unit: $0.unit)
+        }
     }
 }

@@ -91,10 +91,10 @@ import TelemetryKit
 
     private func measure(_ entry: LogbookEntry, key: File, model: LogbookModel) async -> AttributeColumns? {
         let tracks = TrackLibrary.app
-        // One already read with no mapping is the data's own.
-        let known = model.sessions[entry.id].flatMap { $0.mappingKey.isEmpty ? $0 : nil }
+        // One already read with no mapping and no processing is the data's own.
+        let known = model.sessions[entry.id].flatMap { $0.readingKey.isEmpty ? $0 : nil }
         let measured = await files.value(for: key) {
-            guard let session = known ?? LogbookReferences.load(entry, mapping: AttributeMappingTable(), tracks: tracks)
+            guard let session = known ?? LogbookReferences.load(entry, as: .asInTheFile, tracks: tracks)
             else { return nil }
             return Measured(columns: AttributeColumns(measuring: session), session: session)
         }

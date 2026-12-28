@@ -403,13 +403,14 @@ extension LineTimedSessionTests {
         var reads = 0
         func session() async -> TelemetrySession? {
             await LogbookReferences.readCurrent {
-                (entry, AttributeMappingTable())
+                (entry, SessionReading.asInTheFile)
             } lines: {
                 LogbookReferences.lapLines(for: $0, in: tracks)
-            } read: { entry, mapping in
+            } read: { entry, reading in
                 reads += 1
                 let lines = LogbookReferences.lapLines(for: entry, in: tracks)
-                let read = LogbookReferences.load(entry, mapping: mapping, tracks: tracks)
+                let read = LogbookReferences.load(
+                    entry, as: reading, tracks: tracks)
                 if reads == 1 { try? change(.kept) }
                 return (read, read.flatMap { entry.listsLaps(missingFrom: $0) ? lines : nil })
             }

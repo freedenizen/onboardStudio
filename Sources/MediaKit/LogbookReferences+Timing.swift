@@ -4,11 +4,11 @@ import TelemetryKit
 
 /// A session of the Logbook read back with the laps it lists, and what timed them (#934).
 extension LogbookReferences {
-    /// `loadTimed` through the mapping in force for the entry.
+    /// `loadTimed` with the reading in force for the entry.
     static func loadTimed(
         _ entry: LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary?
     ) -> (session: TelemetrySession, timing: SessionTiming)? {
-        loadTimed(entry, mapping: mappings.inForce(for: entry), tracks: tracks)
+        loadTimed(entry, as: mappings.reading(for: entry), tracks: tracks)
     }
 
     /// The entry's session as `load` gives it, and what it was timed by: what the entry says, and where it
@@ -21,11 +21,11 @@ extension LogbookReferences {
     ///
     /// `numberedChannels` is as for `loadForVideo`.
     static func loadTimed(
-        _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary?, namingTurns: Bool = true,
+        _ entry: LogbookEntry, as reading: SessionReading, tracks: TrackLibrary?, namingTurns: Bool = true,
         numberedChannels: Bool = false
     ) -> (session: TelemetrySession, timing: SessionTiming)? {
         guard let url = entry.resolveFile() else { return nil }
-        var settings = entry.readingSettings(mapping: mapping)
+        var settings = entry.readingSettings(reading)
         settings.legacyNumberedChannels = numberedChannels
         if namingTurns, let tracks, let definition = definition(for: entry, in: tracks) {
             settings.turnNames = definition.turnNames

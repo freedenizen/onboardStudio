@@ -110,7 +110,8 @@ struct LogbookLap {
             return LogbookReferences.loadForVideo(entry, mapping: mapping, numberedChannels: numbered)
         }
         return LogbookReferences.loadTimed(
-            entry, mapping: mapping, tracks: ProjectCompiler.effectiveTrackLibrary, numberedChannels: numbered
+            entry, as: SessionReading(mapping: mapping, processing: DataProcessing()),
+            tracks: ProjectCompiler.effectiveTrackLibrary, numberedChannels: numbered
         )?.session
     }
 

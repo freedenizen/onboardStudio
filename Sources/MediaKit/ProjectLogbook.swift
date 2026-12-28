@@ -73,7 +73,7 @@ public enum ProjectLogbook {
         // A point-to-point course is entered in runs (#552). The project's session may still be the
         // file's first reading, before its gates were applied, so the file is read again.
         if let lines = request.runLines ?? RunLines(request.session.lapGeometry) {
-            var settings = entry.readingSettings(mapping: logbook.mappings().inForce(for: entry))
+            var settings = entry.readingSettings(logbook.mappings().reading(for: entry))
             settings.lapLine = lines.start
             settings.runFinishLine = lines.finish
             if let session = try? ProjectCompiler.importData(at: url, settings: settings) {
@@ -83,7 +83,7 @@ public enum ProjectLogbook {
             timed.time(&entry)
         } else if entry.laps.isEmpty {
             // Nor were its laps timed by the start gate it recorded (#934), when it counted none.
-            var settings = entry.readingSettings(mapping: logbook.mappings().inForce(for: entry))
+            var settings = entry.readingSettings(logbook.mappings().reading(for: entry))
             let timed = FileTiming.byGate(of: request.session) { gate in
                 settings.lapLine = gate
                 return try? ProjectCompiler.importData(at: url, settings: settings)
@@ -93,12 +93,28 @@ public enum ProjectLogbook {
                 entry.note(.file(sectors: SectorSpec()), of: timed.session)
             }
         }
+        retimeAsRecorded(&entry, enteredWith: request.session, in: logbook)
         // Onto the day its date and circuit say, as a file added to the logbook itself is (#393).
         try logbook.assignDay(to: &entry)
         // What the car usually runs, when nothing says otherwise (#559).
         logbook.applyStartingSetup(to: &entry.conditions, car: entry.car)
         try logbook.save(entry)
         return Enrolment(entry: entry, isNew: true)
+    }
+
+    /// A video that resamples or smooths its positions times its laps on those, and the Logbook on the ones recorded
+    /// (#935): the entry's are then read from its file once more, before they are bests and goals. Those of runs
+    /// have been. Where the file cannot be read so the video's laps stay, and the figures are due.
+    private static func retimeAsRecorded(
+        _ entry: inout LogbookEntry, enteredWith session: TelemetrySession, in logbook: Logbook
+    ) {
+        guard session.positionsWorkedOn, !entry.isRuns, !entry.laps.isEmpty,
+            let (read, timing) = LogbookReferences.loadTimed(
+                entry, through: logbook.mappings(), tracks: ProjectCompiler.effectiveTrackLibrary),
+            !entry.listsLaps(missingFrom: read)
+        else { return }
+        entry.readLaps(of: read)
+        entry.note(timing, of: read)
     }
 
     /// Notes the project at `url` on each entry, once. Returns whether any entry was written, so
