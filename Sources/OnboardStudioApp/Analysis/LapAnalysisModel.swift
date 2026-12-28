@@ -448,13 +448,7 @@ extension LapAnalysisModel {
                 let entry = groups.first(where: { $0.id == builtPicks[trace.id].groupID })?.entry
             else { return nil }
             if let said = lineUpMissingPicture(of: entry) { return said.map { $0.line(lap: trace.label) } }
-            let lineUp: MissingPicture.LineUp? =
-                switch ClipLineUps.shared.state(ofSession: entry.id) {
-                case .working: .working
-                case .failed(.noMatch): .noMatch
-                case .failed(.fileMissing): .fileMissing
-                case nil: nil
-                }
+            let lineUp = ClipLineUps.shared.state(ofSession: entry.id)?.standing
             let sessionHasClips = !LogbookModel.shared.clips(of: entry).isEmpty
             return MissingPicture(lineUp: lineUp, sessionHasClips: sessionHasClips).line(lap: trace.label)
         }

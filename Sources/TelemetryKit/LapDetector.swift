@@ -32,20 +32,27 @@ public enum LapDetector {
         /// Interpolated time of the crossing (session seconds).
         public let time: Double
         public let headingDegrees: Double
+        /// How far to the right of the line's middle the car crossed it, metres; to the left below zero.
+        public var offsetMeters = 0.0
     }
 
     /// Crossing times of `line` in chronological order. The line is the segment perpendicular
     /// to `headingDegrees` (or to the local track direction when heading is nil) through the point.
-    public static func crossings(latitude: Channel, longitude: Channel, line: FinishLine) -> [Crossing] {
-        guard latitude.count > 1 else { return [] }
+    /// With a `range`, only of the steps between two samples that are in it, whole or in part.
+    public static func crossings(
+        latitude: Channel, longitude: Channel, line: FinishLine, in range: ClosedRange<Double>? = nil
+    ) -> [Crossing] {
+        let steps = Self.steps(of: latitude.times, in: range)
+        guard let first = steps.first else { return [] }
         // Local flat projection around the line point (meters).
         let cosLat = cos(line.latitude * .pi / 180)
         func project(_ lat: Double, _ lon: Double) -> (x: Double, y: Double) {
             ((lon - line.longitude) * cosLat * 111_320, (lat - line.latitude) * 110_540)
         }
         var result: [Crossing] = []
-        var previous = project(latitude.values[0], longitude.value(at: latitude.times[0]) ?? longitude.values[0])
-        for index in 1..<latitude.count {
+        var previous = project(
+            latitude.values[first - 1], longitude.value(at: latitude.times[first - 1]) ?? longitude.values[first - 1])
+        for index in steps {
             let t0 = latitude.times[index - 1]
             let t1 = latitude.times[index]
             let current = project(latitude.values[index], longitude.value(at: t1) ?? longitude.values[index])
@@ -74,9 +81,26 @@ public enum LapDetector {
             let cy = previous.y + dy * fraction
             let along = cx * ny - cy * nx
             guard abs(along) <= line.halfWidthMeters else { continue }
-            result.append(Crossing(time: t0 + (t1 - t0) * fraction, headingDegrees: heading))
+            result.append(Crossing(time: t0 + (t1 - t0) * fraction, headingDegrees: heading, offsetMeters: along))
         }
         return result
+    }
+
+    /// The samples that end a step of the drive with any of it in `range`; every one but the first without a range.
+    private static func steps(of times: [Double], in range: ClosedRange<Double>?) -> Range<Int> {
+        guard times.count > 1 else { return 1..<1 }
+        guard let range else { return 1..<times.count }
+        /// The first sample of which `isReached` is true, and of all after it; as many as there are for none.
+        func first(where isReached: (Double) -> Bool) -> Int {
+            var (low, high) = (0, times.count)
+            while low < high {
+                let middle = (low + high) / 2
+                if isReached(times[middle]) { high = middle } else { low = middle + 1 }
+            }
+            return low
+        }
+        let start = max(first { $0 >= range.lowerBound }, 1)
+        return start..<max(start, min(first { $0 > range.upperBound } + 1, times.count))
     }
 
     /// Builds laps from crossings. `ignoreFirst` crossings are skipped (warm-up passes); the

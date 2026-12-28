@@ -153,11 +153,7 @@ extension ProjectCompiler {
     }
 
     /// A project's line as the detectors want it.
-    static func finishLine(_ spec: LapLineSpec) -> FinishLine {
-        FinishLine(
-            latitude: spec.latitude, longitude: spec.longitude, headingDegrees: spec.headingDegrees,
-            halfWidthMeters: spec.halfWidthMeters, headingToleranceDegrees: spec.headingToleranceDegrees)
-    }
+    static func finishLine(_ spec: LapLineSpec) -> FinishLine { spec.finishLine }
 
     /// The project's sector settings as TelemetryKit understands them.
     static func sectorMode(_ spec: SectorSpec) -> SectorMode {
@@ -165,12 +161,7 @@ extension ProjectCompiler {
         case .equalDistance: .equalDistance(count: spec.count)
         case .cornerAware: .cornerAware(count: spec.count)
         case .manual:
-            .manual(
-                lines: spec.lines.map {
-                    FinishLine(
-                        latitude: $0.latitude, longitude: $0.longitude, headingDegrees: $0.headingDegrees,
-                        halfWidthMeters: $0.halfWidthMeters, headingToleranceDegrees: $0.headingToleranceDegrees)
-                })
+            .manual(lines: spec.lines.map(\.finishLine))
         }
     }
 }

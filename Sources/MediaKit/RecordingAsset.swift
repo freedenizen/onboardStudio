@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import ProjectModel
 
 /// A camera recording as one asset to play (#516): its first file, and every chapter after it end
 /// to end — a GoPro splits a long recording into 4 GB files, and a corner can fall across two.
@@ -36,5 +37,33 @@ public enum RecordingAsset {
             cursor = CMTimeAdd(cursor, duration)
         }
         return composition
+    }
+}
+
+/// A clip of the Logbook as an asset: the one place its files are found and opened (#934), for Coaching's Watch, the
+/// Analysis picture and the picture beside a start/finish line.
+extension RecordingAsset {
+    /// Why a clip has no asset.
+    public enum OpeningProblem: Error, Equatable {
+        /// Its first file is not where the Logbook has it, nor where its bookmark says.
+        case fileMissing
+        /// A chapter of it cannot be read. One file alone is only found here, and read when it is played.
+        case unreadable
+    }
+
+    /// The clip's files that are there, its chapters after the first; `nil` when the first is not. `mounting` as in
+    /// `ClipRecord.resolveFile(mounting:)`.
+    public static func files(of clip: ClipRecord, mounting: Bool = true) -> [URL]? {
+        guard let first = clip.resolveFile(mounting: mounting) else { return nil }
+        return [first]
+            + clip.chapterPaths.map { URL(fileURLWithPath: $0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    /// The whole recording. It finds and opens the files, so not on the main thread.
+    public static func open(_ clip: ClipRecord, mounting: Bool = true) async throws(OpeningProblem) -> AVAsset {
+        guard let files = files(of: clip, mounting: mounting) else { throw .fileMissing }
+        guard let asset = try? await joined(files) else { throw .unreadable }
+        return asset
     }
 }

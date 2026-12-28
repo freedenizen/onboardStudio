@@ -26,6 +26,8 @@ struct StartFinishSheet: View {
         _, _, _ in nil
     }
     var reach: (CircuitChange, SessionTimingBasis) async -> CircuitReach
+    /// The Logbook's clips of the session.
+    var clips: () -> [ClipRecord] = { [] }
     /// Sessions being looked at for what timed them, before the others can be counted.
     var looking: () -> Int = { 0 }
     @Environment(\.dismiss) private var dismiss
@@ -34,7 +36,7 @@ struct StartFinishSheet: View {
     @State private var phase = Phase.reading
     @State var editor: StartFinishEditor?
     @State var basis: SessionTimingBasis?
-    @State private var trace: StartFinishTrace?
+    @State var trace: StartFinishTrace?
     @State var preview: TimingPreview?
     /// What the circuit's line and sectors as they are do to the other sessions; Done waits for it.
     @State var reached: CircuitReach?
@@ -43,7 +45,12 @@ struct StartFinishSheet: View {
     /// The moment the Position slider is at, in the file's time.
     @State var position = 0.0
     /// The stretch the slider goes along: the best lap as the session is, else the whole drive.
-    @State private var stretch = 0.0...1.0
+    @State var stretch = 0.0...1.0
+    /// What the session's clip shows of the place touched last.
+    @State var picture = LinePicture()
+    @State var pictured = PicturedPlace.dot
+    /// `stretch` is a lap.
+    @State var isLapShown = false
     @State private var problem: String?
     @State private var isSuggesting = false
     /// Done was pressed, and what is typed is being taken and counted first.
@@ -111,8 +118,13 @@ struct StartFinishSheet: View {
         .task(id: editor?.circuitEdit) { await count() }
         // What went wrong was with the line as it was.
         .onChange(of: wanted) { problem = nil }
+        .onChange(of: marks) { old, new in follow(from: old, to: new) }
+        .onChange(of: ClipLineUps.shared.finished[entry.id]) { Task { await openClips() } }
         .environment(typing)
-        .onDisappear { editor?.close() }
+        .onDisappear {
+            editor?.close()
+            picture.close()
+        }
         .interactiveDismissDisabled(isSaving)
     }
 
@@ -158,50 +170,18 @@ struct StartFinishSheet: View {
 
     private func ready(_ editor: StartFinishEditor, _ trace: StartFinishTrace) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 8) {
-                StartFinishMap(
+            StartFinishPlace(
+                map: StartFinishMap(
                     editor: editor, trace: trace, preview: preview ?? TimingPreview(), position: position,
-                    zoom: $zoom, isFocused: $mapFocused)
-                positionRow(editor, trace)
-            }
+                    zoom: $zoom, isFocused: $mapFocused),
+                controls: PositionControls(
+                    editor: editor, trace: trace, preview: preview, position: $position, stretch: stretch,
+                    units: units, picture: picture),
+                picture: picture, lineUp: lineUpProgress)
             form(editor, trace).frame(width: 330)
         }
         .frame(height: Self.contentHeight)
         .disabled(isSaving)
-    }
-
-    private func positionRow(_ editor: StartFinishEditor, _ trace: StartFinishTrace) -> some View {
-        // The slider and two buttons do not fit beside each other.
-        let layout =
-            editor.sectors.mode == .manual
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
-        return layout {
-            HStack(spacing: 8) {
-                Slider(value: $position, in: stretch) { Text("Position") }
-                    .labelsHidden()
-                    .help("Moves the dot along the drive")
-                    .accessibilityLabel("Position")
-                    .accessibilityValue(positionWords(trace))
-                    .accessibilityIdentifier("startFinish.position")
-                Text(positionWords(trace)).font(.callout).monospacedDigit().foregroundStyle(.secondary)
-                    .frame(minWidth: 120, alignment: .leading)
-            }
-            HStack(spacing: 8) {
-                Button("Place Start/Finish Here") {
-                    if let line = trace.line(at: position) { editor.place(line) }
-                }
-                .help("Puts the line at the dot, across the way the car was going")
-                .accessibilityIdentifier("startFinish.placeHere")
-                if editor.sectors.mode == .manual { addGateButton(editor, trace) }
-            }
-        }
-    }
-
-    /// "0:42.30 · 143 km/h": into the lap or the drive, and how fast.
-    private func positionWords(_ trace: StartFinishTrace) -> String {
-        let time = TimeParsing.lapTimeString(max(0, position - stretch.lowerBound))
-        let speed = trace.session[.speed]?.value(at: position).map { units.speed.text(metersPerSecond: $0) }
-        return [time, speed].compactMap(\.self).joined(separator: " · ")
     }
 
     private func form(_ editor: StartFinishEditor, _ trace: StartFinishTrace) -> some View {
@@ -416,13 +396,16 @@ extension StartFinishSheet {
             return
         }
         let best = LapDeltas.sessionBest(in: basis.session)
-        stretch = best.flatMap { lap in lap.end.flatMap { $0 > lap.start ? lap.start...$0 : nil } } ?? drive
+        let lap = best.flatMap { lap in lap.end.flatMap { $0 > lap.start ? lap.start...$0 : nil } }
+        stretch = lap ?? drive
+        isLapShown = lap != nil
         position = stretch.lowerBound
         let editor = StartFinishEditor(
             timing: basis.timing, hasFileLaps: basis.hasFileLaps, circuit: basis.circuit, sectors: basis.sectors,
             configuration: entry.configuration, knowsCircuit: knowsCircuit, choosing: request.choosing)
         editor.undoManager = undoManager
         (self.basis, self.trace, self.editor) = (basis, trace, editor)
+        await openClips(patience: .seconds(2))
         phase = .ready
         mapFocused = true
     }

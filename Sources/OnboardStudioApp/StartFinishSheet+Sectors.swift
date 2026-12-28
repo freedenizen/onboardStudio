@@ -74,13 +74,6 @@ extension StartFinishSheet {
         return time.map { TimeParsing.lapTimeString(max(0, $0 - best.lowerBound)) } ?? "Not crossed"
     }
 
-    func addGateButton(_ editor: StartFinishEditor, _ trace: StartFinishTrace) -> some View {
-        Button("Add Gate Here") { editor.addGate(at: position, on: trace, preview: preview) }
-            .disabled(!editor.canAddGate)
-            .help("Puts a gate at the dot, across the way the car was going")
-            .accessibilityIdentifier("startFinish.addGate")
-    }
-
     // MARK: - Said before Done
 
     /// What the circuit's other sectors do to a session that keeps its laps.

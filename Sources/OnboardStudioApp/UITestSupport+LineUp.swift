@@ -1,5 +1,6 @@
 import Foundation
 import ProjectModel
+import TelemetryKit
 
 extension UITestSupport {
     /// The three-second fixture clip on the logbook's first session, with nothing that lines it up:
@@ -16,5 +17,25 @@ extension UITestSupport {
                 path: file.path, byteCount: 1, fingerprint: "line-up", durationSeconds: 3, sessionID: entry.id,
                 matchedBy: .clock))
         model.saveDay(day)
+    }
+
+    /// A clip that has the whole best lap of the logbook's first session, in place of those it has (#934): the
+    /// three-second fixture as its own chapters fifteen times, lined up by hand from a second before the lap.
+    @MainActor
+    static func addClipOverTheBestLap() {
+        let model = LogbookModel.shared
+        guard let file = fixture("test-3s.mp4"), let entry = model.entries.first else { return }
+        Task {
+            guard let session = await model.session(for: entry), let best = LapDeltas.sessionBest(in: session),
+                var day = model.days.first(where: { $0.id == entry.trackDayID })
+            else { return }
+            var clip = ClipRecord(
+                path: file.path, byteCount: 1, fingerprint: "best-lap",
+                chapterPaths: Array(repeating: file.path, count: 14), durationSeconds: 45, sessionID: entry.id,
+                matchedBy: .byHand)
+            clip.lineUpByHand(at: best.start - 1)
+            day.clips = day.clips.filter { $0.sessionID != entry.id } + [clip]
+            model.saveDay(day)
+        }
     }
 }

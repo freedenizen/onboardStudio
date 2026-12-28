@@ -27,11 +27,9 @@ extension ClipRecord {
     /// The recording's length as its files say, every chapter summed as `ClipMatcher` does, for a
     /// clip added without one; `nil` when a file does not say. Not on the main thread.
     public func readLength(mounting: Bool = true) async -> Double? {
-        guard let first = resolveFile(mounting: mounting) else { return nil }
-        let chapters = chapterPaths.map { URL(fileURLWithPath: $0) }
-            .filter { FileManager.default.fileExists(atPath: $0.path) }
+        guard let files = RecordingAsset.files(of: self, mounting: mounting) else { return nil }
         var length = 0.0
-        for file in [first] + chapters {
+        for file in files {
             guard let time = try? await AVURLAsset(url: file).load(.duration), time.isNumeric else { return nil }
             length += time.seconds
         }
