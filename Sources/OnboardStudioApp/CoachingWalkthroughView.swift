@@ -176,6 +176,8 @@ struct CoachingWalkthroughView<Change: View>: View {
                         Text(experiment.title).font(.headline)
                         TextField(experiment.title, text: experimentText(index), axis: .vertical)
                             .lineLimit(2...6)
+                            // The title is only the hint inside the field, and the draft hides it (#1030).
+                            .accessibilityLabel(experiment.title)
                             .accessibilityIdentifier("coaching.walkthrough.experiment.\(index)")
                     }
                 }

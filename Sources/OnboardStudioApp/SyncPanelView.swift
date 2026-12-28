@@ -55,13 +55,15 @@ struct SyncPanelView: View {
     private var header: some View {
         HStack(spacing: 8) {
             Text("Synchronize").font(.headline)
-            Picker("", selection: $dataInputID) {
+            // Hidden, the label is what VoiceOver calls the pop-up: the two were read by their values
+            // alone (#1030).
+            Picker("Data File", selection: $dataInputID) {
                 ForEach(dataInputs) { Text($0.label).tag(InputID?.some($0.id)) }
             }
             .labelsHidden().frame(maxWidth: 160).accessibilityIdentifier("sync.dataInput")
             if editor.project.videoInputs.count > 1 {
                 Text("against").foregroundStyle(.secondary)
-                Picker("", selection: $videoInputID) {
+                Picker("Clip", selection: $videoInputID) {
                     ForEach(videoInputs) { Text($0.label).tag(InputID?.some($0.id)) }
                 }
                 .labelsHidden().frame(maxWidth: 160).accessibilityIdentifier("sync.videoInput")

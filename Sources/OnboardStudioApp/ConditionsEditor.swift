@@ -114,9 +114,11 @@ struct ConditionsEditor: View {
                 }
                 GridRow {
                     Text("Tyres").foregroundStyle(.secondary)
+                    // What each field is, said by the field: its title is only the hint inside it (#1030).
                     TextField("Compound, age, pressures", text: $tyres)
                         .focused($focus, equals: .tyres)
                         .onSubmit(commit)
+                        .accessibilityLabel("Tyres")
                         .accessibilityIdentifier("logbook.tyres")
                 }
                 GridRow {
@@ -128,6 +130,7 @@ struct ConditionsEditor: View {
                     TextField("What was changed", text: $setup, axis: .vertical).lineLimit(1...3)
                         .focused($focus, equals: .setup)
                         .onSubmit(commit)
+                        .accessibilityLabel("Changes")
                         .accessibilityIdentifier("logbook.setup")
                 }
             }
@@ -137,6 +140,7 @@ struct ConditionsEditor: View {
             TextField("Anything worth remembering about the day", text: $notesText, axis: .vertical).lineLimit(2...6)
                 .focused($focus, equals: .notes)
                 .onSubmit(commit)
+                .accessibilityLabel("Notes")
                 .accessibilityIdentifier("logbook.notes")
         }
         .onAppear(perform: load)

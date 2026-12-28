@@ -29,6 +29,10 @@ final class LogbookConditionsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(weather.waitForExistence(timeout: Self.timeout), "No conditions editor")
         choosePopUpItem("Sunny", in: weather)
         let tyres = app.textFields["logbook.tyres"]
+        // Each field is named by the word beside it: its hint is no name, and goes once it is typed in (#1030).
+        for (identifier, name) in [("tyres", "Tyres"), ("setup", "Changes"), ("notes", "Notes")] {
+            expect(app.textFields["logbook.\(identifier)"], isNamedOnce: name)
+        }
         // Clear of the buttons under the detail before it is clicked.
         reveal(tyres)
         tyres.click()

@@ -168,6 +168,8 @@ enum OpenPanels {
         alert.addButton(withTitle: "Cancel")
         let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
         field.stringValue = name
+        // Nothing beside it names it: the alert's own words are not the field's (#1030).
+        field.setAccessibilityLabel("Marker Name")
         alert.accessoryView = field
         alert.window.initialFirstResponder = field
         return alert.runModal() == .alertFirstButtonReturn ? field.stringValue : nil
