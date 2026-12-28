@@ -83,6 +83,32 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
         XCTAssertTrue(choice.waitForNonExistence(timeout: Self.timeout), "The question is still there")
     }
 
+    /// How wide `words` are on one line of a control.
+    private func width(of words: String) -> CGFloat {
+        (words as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width
+    }
+
+    /// At the width the inspector opens with (#1026). A title that is cut off is whole in the accessibility tree, so
+    /// the button is measured: it is as wide as its title, or has a second line for it.
+    @MainActor
+    private func expectTheTrackToReadInFull() {
+        let configuration = app.textFields["data.configuration"]
+        reveal(configuration)
+        XCTAssertEqual(configuration.label, "Configuration", "The field is not named once")
+        XCTAssertEqual(configuration.placeholderValue, "The usual layout", "The hint is not in the field")
+        XCTAssertGreaterThanOrEqual(
+            configuration.frame.width, width(of: "The usual layout").rounded(.down), "The hint does not fit its field")
+
+        let title = "Save Start/Finish, Sectors and Corner Names for This Track"
+        reveal(save)
+        XCTAssertEqual(save.label, title)
+        let oneLine = app.buttons["Not This Circuit"].firstMatch.frame.height
+        XCTAssertGreaterThan(oneLine, 0, "No button of one line to measure by")
+        XCTAssertTrue(
+            save.frame.width >= width(of: title) || save.frame.height > oneLine * 1.4,
+            "The button's title is cut off: \(save.frame)")
+    }
+
     /// A video from an earlier version, whose sectors are its own, saves them for the circuit: it is asked first, the
     /// Logbook's sessions have them, and the Logbook undoes it.
     @MainActor
@@ -96,6 +122,7 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
         XCTAssertTrue(data.waitForExistence(timeout: Self.timeout), "The video has no data file")
         data.click()
         XCTAssertTrue(save.waitForExistence(timeout: Self.timeout * 2), "The earlier video cannot save what it has")
+        expectTheTrackToReadInFull()
 
         choose("On the straights", inPopUpShowing: "Equal distances")
         reveal(save)
