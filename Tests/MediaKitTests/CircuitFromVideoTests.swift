@@ -149,6 +149,20 @@ extension CircuitRetimerTests {
         #expect(!undo.canUndo)
     }
 
+    /// One that is there and cannot be read may hold a plan and turns: it is left as it is.
+    @Test func aDefinitionThatCannotBeReadIsNotWrittenOver() async throws {
+        defer { files.forget() }
+        let entry = try await sessions(1)[0]
+        let question = try question(saving(DataInputSettings(lapLine: try FileTimingTests.line(at: 60)), at: entry))
+        let kept = try #require(
+            FileManager.default.contentsOfDirectory(at: tracks.directory, includingPropertiesForKeys: nil).first)
+        let broken = Data("{ not a definition".utf8)
+        try broken.write(to: kept)
+        let retimer = retimer()
+        #expect(await make(question, retimer) != nil)
+        #expect(try Data(contentsOf: kept) == broken && now(entry) == entry && retimer.activity == nil)
+    }
+
     // MARK: - Undo, with the Logbook closed
 
     /// Steps made while there was no window are each one of its Undo when it opens, in their order.
