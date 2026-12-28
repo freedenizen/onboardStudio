@@ -269,6 +269,7 @@ final class EditorModel {
                 }.value
                 reusableLoad = loaded
                 await timeAddedFiles(in: loaded)
+                await readAsRecorded(in: loaded)
                 if project == self.previewProject {
                     self.loaded = loaded
                     do {

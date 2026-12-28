@@ -54,16 +54,20 @@ extension LogbookMappingReadingTests {
         return url
     }
 
+    /// Across it in the middle of a hairpin, two metres to each side.
+    static var hairpinLine: LapLineSpec {
+        LapLineSpec(
+            latitude: 45 - 10 / 110_540, longitude: -122 + 410 / (111_320 * cos(45 * Double.pi / 180)),
+            headingDegrees: 180, halfWidthMeters: 2)
+    }
+
     /// It in the Logbook, timed by a line two metres to each side in the middle of a hairpin.
     func timedInAHairpin() throws -> LogbookEntry {
         let url = try hairpins()
-        let line = LapLineSpec(
-            latitude: 45 - 10 / 110_540, longitude: -122 + 410 / (111_320 * cos(45 * Double.pi / 180)),
-            headingDegrees: 180, halfWidthMeters: 2)
         var entry = try LogbookEntry.make(
             session: FormatDetector.importSession(at: url), file: url, importerID: "racerender-csv", circuitID: nil,
             car: "Red")
-        entry.lapTiming = .circuit(line, configuration: nil, sectors: SectorSpec())
+        entry.lapTiming = .circuit(Self.hairpinLine, configuration: nil, sectors: SectorSpec())
         entry.readLaps(of: try #require(LogbookReferences.load(entry, as: .asInTheFile, tracks: nil)))
         try #require(entry.completeLapCount == 6 && entry.sectorCount == 3 && !entry.corners.isEmpty)
         try logbook.save(entry)
@@ -150,36 +154,5 @@ extension LogbookMappingReadingTests {
             return (read, nil)
         }
         #expect(reads == 2 && session?[.aux("kph")] != nil)
-    }
-
-    // MARK: - From a video
-
-    /// A video that smooths its own file times its laps on what it smoothed, and in the Logbook they are the file's.
-    @Test func aSessionEnteredFromAVideoThatSmoothsHasTheLapsAsRecorded() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let expected = try timedInAHairpin()
-        let url = try #require(expected.resolveFile())
-        try logbook.remove(id: expected.id)
-        var settings = DataInputSettings(smoothingSeconds: 0.8, lapLine: expected.lapTiming?.line)
-        settings.lapLine?.halfWidthMeters = 20
-        settings.importerID = "racerender-csv"
-        let session = try ProjectCompiler.importData(at: url, settings: settings)
-        #expect(session.positionsWorkedOn && session.laps.map(\.duration) != expected.laps.map(\.seconds))
-        // By a line of the video's own the Logbook does not know, it has none: they stay the video's, and it is due.
-        let unknown = try ProjectLogbook.enter(.init(url: url, session: session, car: "Red"), into: logbook).entry
-        #expect(unknown.laps.count == session.laps.listed.count)
-        #expect(Array(LogbookMappings().due(in: [unknown]).keys) == [unknown.id])
-        #expect(!Self.smoothing(0.8).due(in: [unknown]).isEmpty, "nor is it the Logbook's with that smoothing")
-        try logbook.remove(id: unknown.id)
-        // Counted by the logger, they are read again as recorded.
-        let counted = try copy("counted.csv")
-        settings = DataInputSettings(smoothingSeconds: 0.8)
-        settings.importerID = "racerender-csv"
-        let smoothed = try ProjectCompiler.importData(at: counted, settings: settings)
-        let entry = try ProjectLogbook.enter(.init(url: counted, session: smoothed), into: logbook).entry
-        let plain = try LogbookEntry.make(
-            session: FormatDetector.importSession(at: counted), file: counted, importerID: "racerender-csv",
-            circuitID: nil)
-        #expect(entry.laps == plain.laps && entry.topSpeed == plain.topSpeed && entry.figuresMappingKey == nil)
     }
 }

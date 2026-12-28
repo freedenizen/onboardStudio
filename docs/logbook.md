@@ -384,8 +384,17 @@ Logbook: the map, the corners' places and the measured edges are the recorded on
 from the positions is worked out from the recorded ones, and then resampled and smoothed itself. Where the car stood
 between two runs, and when the recording began and ended, are taken from the data as recorded as well
 (`TelemetrySession.recorded`). Everything made of the other channels follows the settings: speeds, corner speeds, grip,
-performance runs. A video still smooths its positions with the rest and is timed on those, so a session entered from
-one that does is read once more for its laps (`ProjectLogbook.enter`).
+performance runs.
+
+**What a video hands over is timed as recorded too.** A video still smooths its positions with the rest and is timed on
+those (`TelemetrySession.positionsWorkedOn`). It writes laps to the Logbook in three places: when its file is entered
+(`ProjectLogbook.enter`), and when its runs are placed, moved or put back to laps (`keepRuns` for a file with laps of
+its own, `keep(runsOf:)` for one that has the Logbook's). For each, the file is first read once more off the main
+thread, with all the video says of it, its line and trim too, and the positions left alone
+(`LoadedProject.asRecorded(_:)`). So the Logbook has the laps the same video hands over without the smoothing. The two
+that write runs refuse a session whose positions were worked on, and what was not written then is still to be at the
+next compile. `TimedFile`, which times a file being added, reads it the same way. This has to be right as it is
+written: the background reading for another key puts the figures right, never the numbers and times of the laps.
 
 **Which readings are alike.** `SessionReading` has two keys, made as the mapping's was:
 
@@ -397,8 +406,8 @@ one that does is read once more for its laps (`ProjectLogbook.enter`).
 - With no processing set both are the mapping's key as it was, and with neither they are empty. A Logbook of an earlier
   build is therefore not read again on updating.
 - No kept figure is made of a calculated field, so a new one makes no session due; what is on screen is read again.
-- The GPS's rating is measured before the calculated fields are added. It finds a logger's satellites and HDOP by their
-  names, and a field called `satellites` would have been taken for them.
+- For the Logbook the GPS's rating is measured before the calculated fields are added; a video's is as it was. It
+  finds a logger's satellites and HDOP by their names, and a field called `satellites` would have been taken for them.
 
 ## What timed a session's laps (#934)
 

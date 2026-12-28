@@ -129,16 +129,30 @@ struct RecordedTimingTests {
         #expect(tried == read.laps && tried.count == Self.laps + 1)
     }
 
-    @Test func theLapsAFileCountedItselfAreItsOwn() {
-        var table = Self.table()
-        table.lapMarkers = [RawLapMarker(number: 1, time: 40), RawLapMarker(number: 2, time: 75.5)]
-        // A channel that goes on after the positions ended says when the recording did.
+    /// `table` with a speed that goes on after the positions ended, which says when the recording did.
+    static func outlasted(_ table: RawTable) -> RawTable {
+        var table = table
         table.times.append((table.times.last ?? 0) + 0.95)
         table.columns = table.columns.map { column in
             var column = column
             column.values.append(column.name == "v" ? 30 : nil)
             return column
         }
+        return table
+    }
+
+    /// The last lap by a line goes on to the end of the recording, which a resampled speed ends short of.
+    @Test func theLastLapEndsWhereTheRecordingDid() {
+        let table = Self.outlasted(Self.table())
+        let read = SessionBuilder.build(table, options: Self.options(hertz: 4, smoothing: 1))
+        #expect(read.laps.last?.end == table.times.last && read.timeRange?.upperBound != table.times.last)
+        #expect(read.laps == SessionBuilder.build(table, options: Self.options()).laps)
+        #expect(LapDetector.detect(in: read, line: Self.narrow).last?.end == table.times.last)
+    }
+
+    @Test func theLapsAFileCountedItselfAreItsOwn() {
+        var table = Self.outlasted(Self.table())
+        table.lapMarkers = [RawLapMarker(number: 1, time: 40), RawLapMarker(number: 2, time: 75.5)]
         var options = Self.options(hertz: 4, smoothing: 1)
         options.finishLine = nil
         let read = SessionBuilder.build(table, options: options)
@@ -168,15 +182,29 @@ struct RecordedTimingTests {
             return FinishLine(
                 latitude: place.latitude, longitude: place.longitude, headingDegrees: 90, halfWidthMeters: 10)
         }
-        func runs(_ smoothing: Double, asRecorded: Bool) -> [Lap] {
+        func runs(_ smoothing: Double, asRecorded: Bool, hertz: Double? = nil, of table: RawTable = table) -> [Lap] {
             var options = SessionBuilder.Options(
-                smoothingSeconds: smoothing, finishLine: line(20), runFinishLine: line(250))
+                resampleHertz: hertz, smoothingSeconds: smoothing, finishLine: line(20), runFinishLine: line(250))
             options.positionsAsRecorded = asRecorded
             return SessionBuilder.build(table, options: options).laps
         }
         let plain = runs(0, asRecorded: false)
         #expect(plain.listed.filter(\.isComplete).count == 2)
         #expect(runs(3, asRecorded: true) == plain && runs(3, asRecorded: false) != plain)
+        // What comes after the last run goes on to the end of the recording.
+        let longer = Self.outlasted(table)
+        let all = runs(0, asRecorded: true, of: longer)
+        #expect(all.last?.end == longer.times.last && runs(1, asRecorded: true, hertz: 4, of: longer) == all)
+        // A file without a speed, and none wanted from its positions: the stop is still where it was.
+        var silent = table
+        silent.columns.removeLast()
+        var options = SessionBuilder.Options(finishLine: line(20), runFinishLine: line(250))
+        options.positionsAsRecorded = true
+        let derived = SessionBuilder.build(silent, options: options)
+        options.deriveSpeedFromPosition = false
+        let without = SessionBuilder.build(silent, options: options)
+        #expect(derived.laps.listed.filter(\.isComplete).count == 2)
+        #expect(without.laps == derived.laps && without[.speed] == nil)
     }
 
     // MARK: - What does follow
@@ -228,5 +256,8 @@ struct RecordedTimingTests {
         table.columns += [column("satellites", 14), column("hdop", 0.7)]
         #expect(SessionBuilder.build(table, options: options).gpsQuality?.satellites == 14)
         #expect(SessionBuilder.build(table, options: options).gpsQuality?.hdop == 0.7)
+        // A video is rated as it always was, so a saved one is not another for it.
+        options.positionsAsRecorded = false
+        #expect(SessionBuilder.build(Self.table(), options: options).gpsQuality?.satellites == 3)
     }
 }

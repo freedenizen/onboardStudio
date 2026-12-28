@@ -78,6 +78,7 @@ extension EditorModel {
                 url: url, session: session, importerID: settings.importerID, circuitID: circuit(for: id)?.circuit.id,
                 car: project.details.car, driver: project.details.driver, runLines: RunLines(settings))
             request.timed = laps.timed.removeValue(forKey: id)
+            request.recorded = laps.recorded[id]
             let filing = try ProjectLogbook.file(
                 request, as: owner, thisSession: owner == .thisSession ? thisSessionEntryID(excluding: id) : nil,
                 into: logbook)
@@ -130,7 +131,9 @@ extension EditorModel {
     /// Called after every compile: a start and a finish of runs that changed here are kept on the session, for a file
     /// with laps of its own. One that has them from the Logbook is another matter (`keepRunsInLogbook`).
     func syncRunsToLogbook() {
-        guard let loaded, ProjectLogbook.keepRuns(of: project, read: loaded, agreed: &laps.runs, in: AppLogbook.shared)
+        guard let loaded,
+            ProjectLogbook.keepRuns(
+                of: project, read: loaded, recorded: laps.recorded, agreed: &laps.runs, in: AppLogbook.shared)
         else { return }
         LogbookModel.shared.reload()
     }

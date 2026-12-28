@@ -190,14 +190,14 @@ public enum SessionBuilder {
         session.lapGeometry = rawTable.lapGeometry
         session.noteWork(options, recorded: recorded)
         addDerivedChannels(to: &session, options: options)
-        let withoutFields = session
+        let plain = session
         session.addCalculatedFields(options.calculatedFields)
         session.laps = timedLaps(of: session, table: table, options: options)
         // Pit-lane fragments cannot be the best lap, and every object can read the deltas to it.
         session.laps = LapDeltas.demotingShortLaps(session.laps, distance: session[.distance])
         for channel in LapDeltas.channels(for: session) { session.add(channel) }
         addGPSQuality(
-            to: &session, readFrom: withoutFields, arrived: arrived, withoutFix: table.withoutFix, options: options)
+            to: &session, withoutFields: plain, arrived: arrived, withoutFix: table.withoutFix, options: options)
         addGripUsed(to: &session, options: options)
         // Before the sectors, whose corner-aware boundaries are placed between its corners.
         session.readCorners(as: options)
@@ -252,11 +252,12 @@ public enum SessionBuilder {
         func workedOnIfDue(_ channel: Channel) -> Channel {
             options.positionsAsRecorded ? resampledAndSmoothed(channel, options: options) : channel
         }
-        if options.deriveSpeedFromPosition, session[.speed] == nil,
+        if options.deriveSpeedFromPosition || session.recorded != nil, session[.speed] == nil,
             let speed = DerivedChannels.speed(latitude: lat, longitude: lon)
         {
+            // Where the car stood between two runs is known all the same when the driver wants no such channel.
             session.recorded?.note(speed)
-            session.addDerivedFromPositions(workedOnIfDue(speed))
+            if options.deriveSpeedFromPosition { session.addDerivedFromPositions(workedOnIfDue(speed)) }
         }
         if options.deriveHeadingFromPosition, session[.heading] == nil,
             let heading = DerivedChannels.heading(latitude: lat, longitude: lon)
@@ -466,8 +467,11 @@ extension TelemetrySession {
 
     /// Notes how `options` had its samples worked on, and what was `recorded` where its laps are timed on that.
     fileprivate mutating func noteWork(_ options: SessionBuilder.Options, recorded: RecordedBasis) {
-        guard options.worksOnSamples else { return }
-        if options.positionsAsRecorded { self.recorded = recorded } else { positionsWorkedOn = hasPosition }
+        if options.positionsAsRecorded {
+            if options.worksOnSamples || !options.deriveSpeedFromPosition { self.recorded = recorded }
+        } else {
+            positionsWorkedOn = options.worksOnSamples && hasPosition
+        }
     }
 
     /// Adds the fields that can be worked out, each reading those before it.

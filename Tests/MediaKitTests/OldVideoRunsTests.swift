@@ -52,7 +52,10 @@ struct OldVideoRunsTests {
 
         /// Returns whether the session was written.
         mutating func compile(_ loaded: ProjectCompiler.LoadedProject? = nil) throws -> Bool {
-            try ProjectLogbook.keepRuns(of: project, read: loaded ?? read(), agreed: &agreed, in: logbook)
+            let loaded = try loaded ?? read()
+            let due = loaded.runsToReadAsRecorded(agreed: agreed, in: logbook)
+            return ProjectLogbook.keepRuns(
+                of: project, read: loaded, recorded: loaded.asRecorded(due), agreed: &agreed, in: logbook)
         }
 
         mutating func place(_ lines: RunLines?) {
