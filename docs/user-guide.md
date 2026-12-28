@@ -20,7 +20,7 @@ assumes nothing beyond having a clip from your camera and, ideally, a data log.
 
 ## 1. Getting started
 
-![The Logbook at launch: track days, circuits, cars and years in the sidebar, a day's sessions in the table with its header above, the selected session's laps and sector times with what can be done with it underneath, and the New Video menu in the toolbar](images/logbook.png)
+![The Logbook at launch: track days, circuits, cars and years in the sidebar, a day's sessions in the table with its header above, the selected session's best lap, what times its laps and its laps with their sector times, with what can be done with it underneath, and the New Video menu in the toolbar](images/logbook.png)
 
 **Launch Onboard Studio** and the **Logbook** opens: every track day you have driven, with its
 sessions and clips, and the way into everything else. It is three columns, as Mail is — track
@@ -1336,6 +1336,8 @@ were.
 circuit's line, or a line of its own. **Start/Finish and Sectors…** under it changes that. It is also
 in the **Session** menu and in the menu a right-click on the session opens. (A course timed in runs
 has a start and a finish of its own, and has neither.)
+
+![The Start/Finish and Sectors sheet on a session with a clip: the drive from above with the start/finish line on it and a tick where each sector begins, under it what the camera saw at the line with how the clip was lined up, the slider and Place Start/Finish Here, and beside them what times the laps, the sectors and the line's position](images/start-finish.png)
 
 The sheet draws the whole drive from above, the best lap over it, and a tick where each of that lap's
 sectors begins. **Laps timed by** offers what there is:
@@ -3475,7 +3477,7 @@ above its sessions, gathers what to take with you.
 
 ### The circuit's card
 
-![A circuit's card in the Logbook: six visits and the personal best with Name Turns and New Track Day Here beside them, how the last visit went, a plan for next time with an experiment for each of two corners, and a lap-time goal still to reach and one reached](images/circuit-card.png)
+![A circuit's card in the Logbook: six visits and the personal best with Name Turns, Track Edges and New Track Day Here under them, how the last visit went, its turns, its start/finish line and sectors with Start/Finish and Sectors beside them, a plan for next time with an experiment for each of two corners, and a lap-time goal still to reach and one reached](images/circuit-card.png)
 
 The card says how many visits you have made, your personal best there (when, and in what car) and
 how your last visit went against it. Under **Plan for Next Time** is the plan you made in the

@@ -219,6 +219,18 @@ October, and one visit to Laguna Seca. To retake the pictures:
    detail: take the card at the top of the Sessions view with the circuit chosen, then Trends as
    far as the corner table, then Season, each at full density.
 
+The card's line about the start/finish reads better once the circuit has one: on the card,
+**Start/Finish and Sectors…**, **Suggest from the Data**, **Done**.
+
+The sheet's picture (`start-finish.png`, #934) shows a clip, so it is the Sonoma session again, in
+the same copy on a home of its own. Launch the copy with `-uiTesting YES -logbookFrame 1369x862`
+and `ONBOARD_TEST_SCREENSHOT_PROJECT` set to the copy of the project, choose **Testing ▸ Open
+Screenshot Project** and **Enter Screenshot Project in Logbook**, and close the project. On the
+session, **Start/Finish and Sectors…** and **Suggest from the Data**; take the Logbook's window
+(`screencapture -o -l <window id>`, which leaves the rest of the screen out) and cut the sheet out
+of it. Cancel the sheet: nothing is kept. `logbook.png` can be taken from the same window before
+the sheet is opened, with the day and its session chosen.
+
 ## 2. Headless checks with the CLI
 
 The `onboard` tool exercises the same libraries the app uses, without the GUI:
