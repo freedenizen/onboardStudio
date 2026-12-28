@@ -40,6 +40,7 @@ struct LogbookFollower: View {
                 Text(offer.words)
             }
             .background(Color.clear.asksWhichMapping(of: editor, inWindow: false))
+            .background(Color.clear.asksWhoseLaps(of: editor))
     }
 }
 

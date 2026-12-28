@@ -56,6 +56,13 @@ extension LogbookEntry {
         countedDate.map { ($0, date != nil) }
     }
 
+    /// "Sonoma Raceway, 12 Oct 2026 at 10:40": a session named where there is no table to tell it by.
+    public var nameAndTime: String {
+        guard let shown = shownWhen else { return circuitTitle }
+        let when = shown.date.formatted(date: .abbreviated, time: shown.hasTime ? .shortened : .omitted)
+        return "\(circuitTitle), \(when)"
+    }
+
     /// What the sessions table's Date column sorts by (#790): the day the row is dated on, then the
     /// session's own date and time; `nil`, the foot of the table, for a session whose file gave
     /// no date (#693). On a day of one date, or one whose date was corrected, that is the date and

@@ -148,7 +148,6 @@ extension EditorModel {
                 outcome = $0.relinkMapping(match, inForce: inForce)
             }
             let stopsLaps = hadItsLaps && project.input(input.id)?.dataSettings?.followsLogbookLaps != true
-            if stopsLaps { laps.runs.forget(input.id) }
             statusMessage =
                 LapsFollowingWording.relinked(input.label, outcome, stopsLaps: stopsLaps)
                 ?? "Relinked to \(url.lastPathComponent)."

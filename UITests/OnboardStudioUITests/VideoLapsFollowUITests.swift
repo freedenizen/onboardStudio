@@ -4,31 +4,8 @@ import XCTest
 /// J98: a video has its session's laps and sectors, and follows when they are changed in the Logbook (#934). The three
 /// sessions of the fixture day are at one circuit, one timed by its file and two by nothing.
 final class VideoLapsFollowUITests: CircuitTimingTestCase {
-    // A row read as one element is no static text: it is found by its identifier alone.
-    private var timedBy: XCUIElement { app.descendants(matching: .any)["data.lapsTimedBy"].firstMatch }
-    private var splitInto: XCUIElement { app.descendants(matching: .any)["data.sectorsSplitInto"].firstMatch }
     /// One of the controls that set the laps in the video, which only a file with laps of its own has.
     private var suggest: XCUIElement { app.buttons["data.suggestStartFinish"] }
-    private var edit: XCUIElement { app.buttons["data.editInLogbook"] }
-
-    /// A new video of the first session that is, or is not, timed by its file, with its data file in the inspector.
-    @MainActor
-    private func makeAVideo(ofOneItsFileTimes: Bool) {
-        showTheCircuit()
-        showTheSessions()
-        let index = (0..<3).first { index in
-            choose(index)
-            // The detail can still be of the row before.
-            usleep(500_000)
-            return (text(of: timing) == "The file's laps") == ofOneItsFileTimes
-        }
-        XCTAssertNotNil(index, "No such session in the fixture day")
-        pressSplitButton(sessionNewProject)
-        let data = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'input.'")).firstMatch
-        XCTAssertTrue(data.waitForExistence(timeout: Self.timeout * 2), "The video has no data file")
-        data.click()
-        XCTAssertTrue(edit.waitForExistence(timeout: Self.timeout * 2), "No way from the video to the Logbook")
-    }
 
     /// The sheet on the video's session, from the video.
     @MainActor

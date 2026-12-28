@@ -238,7 +238,7 @@ struct DataInputInspector: View {
     }
 
     func updateSectors(_ change: (inout SectorSpec) -> Void) {
-        update("Edit Sectors") { change(&$0.sectors) }
+        updateLaps("Edit Sectors") { change(&$0.sectors) }
     }
 
     /// Whether this input's line is the one being dragged about on the map. Turning it on turns it
@@ -273,7 +273,16 @@ struct DataInputInspector: View {
     }
 
     func updateLine(_ change: (inout LapLineSpec) -> Void) {
-        update("Edit Start/Finish") { $0.editLine(\.lapLine, change) }
+        updateLaps("Edit Start/Finish") { $0.editLine(\.lapLine, change) }
+    }
+
+    /// For what is the video's own only while the file has laps of its own: a field of the controls that go when it
+    /// takes the Logbook's writes what was typed after that, and there it would be an edit of the session's (#934).
+    func updateLaps(_ name: String, _ change: (inout DataInputSettings) -> Void) {
+        update(name) {
+            guard settings.followsLogbookLaps || !$0.followsLogbookLaps else { return }
+            change(&$0)
+        }
     }
 
     func update(_ name: String, _ change: (inout DataInputSettings) -> Void) {

@@ -232,7 +232,10 @@ extension EditorModel {
     /// The first name pinned takes over from the list a project from before kept, which is then
     /// emptied: the pinned names start as that list, so nothing on the map changes but the one
     /// name, and a list nobody reads would only confuse the next person to look at the file.
+    ///
+    /// Not of a file that has its session's laps: a name typed before it took them comes as its field goes (#934).
     func setCornerLabel(_ label: String, at index: Int, for id: InputID) {
+        guard lapsSession(of: id) == nil else { return }
         let corners = corners(for: id)
         updateInput(id, name: "Name Corner") {
             guard case .data(var settings) = $0.kind else { return }
@@ -263,7 +266,7 @@ extension EditorModel {
     func setConfiguration(_ name: String, for id: InputID) {
         let cleaned = CircuitKey.cleaned(name)
         let configuration = cleaned.isEmpty ? nil : cleaned
-        guard configuration != self.configuration(for: id) else { return }
+        guard configuration != self.configuration(for: id), lapsSession(of: id) == nil else { return }
         let saved = circuit(for: id).flatMap {
             trackLibrary.definition(id: CircuitKey.make($0.circuit.id, configuration: configuration))
         }

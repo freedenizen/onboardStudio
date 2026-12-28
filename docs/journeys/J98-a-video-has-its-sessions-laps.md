@@ -16,7 +16,8 @@ set in the video it did not reach the Logbook.*
    says under it that nothing times the session yet. When a line is placed in the Logbook, the video has that one.
 6. Runs are placed in the video as before ([J65](J65-time-an-autocross-in-runs.md)), and the session has them. A video in which another
    session's lap is the reference draws that lap as the Logbook times it.
-7. A video saved with an earlier version opens as it was, with its own controls, and follows nothing.
+7. A video saved with an earlier version opens as it was, with its own controls, and follows nothing until it is asked to
+   ([J99](J99-an-old-video-takes-its-sessions-laps.md)).
 
 Tests: `VideoLapsFollowUITests` (New Video in step 1, steps 2 and 3 without Undo, and step 5). Model: `LapNumbersTests`
 (step 4), `RunAgreementsTests` (step 6: which way runs go, and Undo), `VideoLapFollowingTests`,

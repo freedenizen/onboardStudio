@@ -12,6 +12,13 @@ struct LapFollowingState {
     /// Files that could not be read to have the laps the video names renumbered: they take nothing at the compile
     /// that follows, and are asked about again at the one after.
     var held: Set<InputID> = []
+    /// Files with laps of their own that are, by their bytes, the ones the Logbook has their session from.
+    var ownFiles: [InputID: LogbookEntry.SourceFile] = [:]
+    /// The question whether a file is to have the Logbook's laps, while it is asked.
+    var offer: LapsOffer?
+    /// The file read both ways for that, and one it was asked for that waits for the compile under way.
+    var reading: InputID?
+    var awaiting: InputID?
 }
 
 // MARK: - Following the Logbook's laps, sectors and turns
@@ -149,7 +156,7 @@ extension EditorModel {
             files: Dictionary(files) { first, _ in first }, laps: Dictionary(listed) { first, _ in first })
     }
 
-    private func listedLaps(of session: UUID) -> ListedLaps? {
+    func listedLaps(of session: UUID) -> ListedLaps? {
         logbookEntry(session).map { ListedLaps($0) { KeptTrackDefinitions.shared.definition(id: $0) } }
     }
 

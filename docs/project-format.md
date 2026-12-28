@@ -492,8 +492,13 @@ the project says. Only the editor replaces the copy.
 The editor sets `followsLogbookLaps` on a data file that New Video or **Add to Current Video** brings from a
 session, and on one added by hand that becomes a session or is one's own file, unless its laps were set in the video
 before that. Not on another logger's file kept on a session, nor on another export of one, whose laps are numbered by
-themselves. It replaces the copy as it does that of the mapping: before the file is read, and while the project is
-open, with no step of Undo, marking the document edited only when a copy changed. Where the laps are timed another way,
+themselves. **Use the Logbook's Laps and Sectors…** sets it on a file that has it `false`, when that is the session's
+own by its bytes: with the first copy it clears the input's `legacyFirstLap`, `legacyFirstRecordingOnly`,
+`legacyCornersPerLap` and `legacyCornersOnlyDropped`, as the Logbook reads the file with none of them, and changes the laps named by number as
+below, that of a `logbook` reference too.
+
+The editor replaces the copy as it does that of the mapping: before the file is read, and while the project is open,
+with no step of Undo, marking the document edited only when a copy changed. Where the laps are timed another way,
 the laps that the video names by number (`coaching.lap`, its `lap` and `otherInput` references, both sides of
 `lapComparison`, the `laps` of `export.range`) are changed with them to the laps that have the middle of the ones they
 named, a whole lap only to a whole one. One that is gone becomes no lap, the session's best, or the number of the best;

@@ -94,6 +94,7 @@ extension EditorModel {
         while compileReads == nil, mapping.offer == nil, let next = mapping.awaiting.next() {
             answerMapping(next.file, next.answer)
         }
+        takeAwaitedLapsOffer()
     }
 
     /// What waits for a file that was removed is forgotten without a word. For one that is still there and can

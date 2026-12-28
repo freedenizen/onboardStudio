@@ -123,12 +123,3 @@ import TelemetryKit
         notice = nil
     }
 }
-
-extension LogbookEntry {
-    /// "Sonoma Raceway, 12 Oct 2026 at 10:40": a session named where there is no table to tell it by.
-    var nameAndTime: String {
-        guard let shown = shownWhen else { return circuitTitle }
-        let when = shown.date.formatted(date: .abbreviated, time: shown.hasTime ? .shortened : .omitted)
-        return "\(circuitTitle), \(when)"
-    }
-}

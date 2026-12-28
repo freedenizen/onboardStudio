@@ -3,9 +3,14 @@ import Foundation
 /// The start and the finish of a course in a video and in the Logbook (#934). They are set in the video and kept on
 /// the session, so both can have changed: a window remembers what the two last agreed on, and only what was changed
 /// in the video since goes to the Logbook.
+///
+/// A file with laps of its own takes nothing from there, and need not agree with its session at all: for one it is
+/// what the video had when the window opened (#1014).
 public struct RunAgreements: Equatable, Sendable {
     /// `nil` is an agreement too: that the file is timed in laps.
     private var agreed: [InputID: RunLines?] = [:]
+    /// Whether each file followed the Logbook's laps when it was last looked at.
+    private var followed: [InputID: Bool] = [:]
 
     public enum Step: Sendable, Equatable {
         case none
@@ -16,6 +21,27 @@ public struct RunAgreements: Equatable, Sendable {
     }
 
     public init() {}
+
+    /// Takes in the video's files after each change of the document, the opening included. Lines a file with laps of its
+    /// own is opened with were not placed in this window; nor were those it has when it begins or stops to follow the
+    /// Logbook, which taking the Logbook's laps, an Undo of that and another file in its place do.
+    ///
+    /// Returns whether a file has begun or stopped to follow since the last look.
+    @discardableResult
+    public mutating func look(at project: Project) -> Bool {
+        var turned = false
+        for input in project.dataInputs {
+            guard let settings = input.dataSettings else { continue }
+            let follows = settings.followsLogbookLaps
+            let before = followed.updateValue(follows, forKey: input.id)
+            if before.map({ $0 != follows }) ?? !follows { agree(on: RunLines(settings), of: input.id) }
+            if let before, before != follows { turned = true }
+        }
+        return turned
+    }
+
+    /// Whether the lines of a file with laps of its own, `video` now, were changed since.
+    public func isChanged(_ input: InputID, video: RunLines?) -> Bool { agreed[input].map { $0 != video } ?? false }
 
     /// `session` is the one `input` follows, as the Logbook has it. While that does not say what times it, the video's
     /// are all there is. It says so whether or not its circuit's definition can be read.
@@ -28,9 +54,6 @@ public struct RunAgreements: Equatable, Sendable {
 
     /// The two have the same lines now.
     public mutating func agree(on lines: RunLines?, of input: InputID) { agreed[input] = .some(lines) }
-
-    /// Another file stands there: what was agreed on was about the one before.
-    public mutating func forget(_ input: InputID) { agreed[input] = nil }
 }
 
 extension DataInputSettings {

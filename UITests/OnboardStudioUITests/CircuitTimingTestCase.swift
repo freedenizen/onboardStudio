@@ -83,4 +83,31 @@ class CircuitTimingTestCase: OnboardStudioUITestCase {
         done.click()
         XCTAssertTrue(outcome.waitForNonExistence(timeout: Self.timeout * 2), "Done left the sheet up")
     }
+
+    // MARK: - A video of one of them
+
+    // A row read as one element is no static text: it is found by its identifier alone.
+    var timedBy: XCUIElement { app.descendants(matching: .any)["data.lapsTimedBy"].firstMatch }
+    var splitInto: XCUIElement { app.descendants(matching: .any)["data.sectorsSplitInto"].firstMatch }
+    /// The way from the video to the sheet on its session.
+    var edit: XCUIElement { app.buttons["data.editInLogbook"] }
+
+    /// A new video of the first session that is, or is not, timed by its file, with its data file in the inspector.
+    @MainActor
+    func makeAVideo(ofOneItsFileTimes: Bool) {
+        showTheCircuit()
+        showTheSessions()
+        let index = (0..<3).first { index in
+            choose(index)
+            // The detail can still be of the row before.
+            usleep(500_000)
+            return (text(of: timing) == "The file's laps") == ofOneItsFileTimes
+        }
+        XCTAssertNotNil(index, "No such session in the fixture day")
+        pressSplitButton(sessionNewProject)
+        let data = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'input.'")).firstMatch
+        XCTAssertTrue(data.waitForExistence(timeout: Self.timeout * 2), "The video has no data file")
+        data.click()
+        XCTAssertTrue(edit.waitForExistence(timeout: Self.timeout * 2), "No way from the video to the Logbook")
+    }
 }

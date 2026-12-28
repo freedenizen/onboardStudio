@@ -97,7 +97,7 @@ extension DataInputInspector {
         _ keyPath: WritableKeyPath<DataInputSettings, LapLineSpec?>, undo: String,
         _ change: (inout LapLineSpec) -> Void
     ) {
-        update(undo) { $0.editLine(keyPath, change) }
+        updateLaps(undo) { $0.editLine(keyPath, change) }
     }
 
     /// Puts a line where the preview is, facing the way the car is going there.
