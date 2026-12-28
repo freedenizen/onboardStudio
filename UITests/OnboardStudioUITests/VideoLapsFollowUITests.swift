@@ -55,6 +55,10 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
             app.descendants(matching: .any)["data.placeStartFinish"].firstMatch.waitForExistence(timeout: Self.timeout),
             "The video proposed no line")
         expect(app.staticTexts["data.nothingTimesIt"], toContain: "Nothing times this session in the Logbook yet")
+        // Its circuit is known, so what is set here can be kept for it.
+        expect(
+            app.staticTexts["data.nothingTimesIt"],
+            toContain: "To keep it for the circuit, choose Save Start/Finish, Sectors and Corner Names for This Track.")
 
         openTheSheet()
         app.sliders["startFinish.position"].adjust(toNormalizedSliderPosition: 0.1)
@@ -101,6 +105,8 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
             NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", reaches, reaches)
         ).firstMatch
         XCTAssertTrue(words.waitForExistence(timeout: Self.timeout * 2), "The question does not say what changes")
+        XCTAssertTrue(
+            text(of: words).contains("Videos that follow them change too."), "It does not say that the videos follow")
         answer("Cancel")
         save.click()
         answer("Save")

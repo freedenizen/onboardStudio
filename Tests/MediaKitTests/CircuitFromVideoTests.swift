@@ -271,6 +271,23 @@ extension CircuitRetimerTests {
         }
     }
 
+    /// A file that brings a line and turns, and no edges, says nothing of them.
+    @Test func aFileWithNoEdgesLeavesTheDrivers() async throws {
+        defer { files.forget() }
+        let entry = try await sessions(1)[0]
+        try tracks.setEdges(Self.edges(6), id: LogbookFilter.circuitKey(of: entry))
+        var given = try file(for: entry, line: FileTimingTests.line(at: 60))
+        given.turnNames = Self.turns
+        let change = try importing(given)
+        #expect(change.changesLine && change.changesTurns && !change.changesEdges)
+        let retimer = retimer()
+        #expect(await self.change(retimer, change) == nil)
+        await retimer.finished()
+        let kept = try #require(definition(of: entry))
+        #expect(kept.startFinish == given.startFinish && kept.turnNames == Self.turns)
+        #expect(kept.edges?.isSamePlaces(as: Self.edges(6)) == true)
+    }
+
     // MARK: - Going back
 
     @Test func goingBackTakesTheLineAndTheSectorsAlone() async throws {
