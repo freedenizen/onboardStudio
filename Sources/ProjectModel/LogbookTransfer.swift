@@ -112,8 +112,10 @@ public enum LogbookTransfer {
             var mine = logbook.cars()
             for car in cars {
                 if let known = mine.firstIndex(where: { $0.name.caseInsensitiveCompare(car.name) == .orderedSame }) {
-                    // Its mapping fills what this garage's leaves open (#931), as two spellings made one do.
+                    // Its mapping fills what this garage's leaves open (#931), as two spellings made one do, and so
+                    // does how its data is read (#935).
                     mine[known].attributeMappings = mine[known].attributeMappings.filled(from: car.attributeMappings)
+                    mine[known].processing = mine[known].processing.filled(from: car.processing)
                 } else {
                     mine.append(car)
                 }

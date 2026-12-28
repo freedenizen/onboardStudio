@@ -78,3 +78,17 @@ extension Logbook {
         entries().first { $0.id != entry.id && $0.isSameSession(as: entry) }
     }
 }
+
+extension LogbookEntry {
+    /// Whether a project's data input, whose file is at `url`, is this session (#462). The input
+    /// remembers the entry it came from (`DataInputSettings.logbookEntryID`); one that remembers
+    /// none — the project entered nothing in the logbook, or has not finished loading — is the
+    /// session when its file is the entry's.
+    public func isSession(of input: Input, at url: URL) -> Bool {
+        guard let settings = input.dataSettings else { return false }
+        if let remembered = settings.logbookEntryID { return remembered == id }
+        let own = resolveFile() ?? URL(fileURLWithPath: file.path)
+        return own.resolvingSymlinksInPath().standardizedFileURL.path
+            == url.resolvingSymlinksInPath().standardizedFileURL.path
+    }
+}

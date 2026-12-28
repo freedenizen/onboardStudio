@@ -23,9 +23,22 @@ public struct LogbookMappings: Hashable, Sendable {
     public var allSessions: AttributeMappingTable
     /// Each car's that has one, by its name as `Garage.same` compares names.
     private var byCar: [String: AttributeMappingTable]
+    /// The calculated fields in Settings (#935), which follow the mapping's levels as they name columns, and
+    /// how each car's data is worked on. A session's own is on it, as its mapping is.
+    private var fieldsOfAll: DataProcessing
+    private var processingByCar: [String: DataProcessing]
 
-    public init(allSessions: AttributeMappingTable = AttributeMappingTable(), cars: [Car] = []) {
+    /// `processing` is what is set for all sessions (`DataProcessing.inSettings(_:)`), of which only the
+    /// calculated fields are read.
+    public init(
+        allSessions: AttributeMappingTable = AttributeMappingTable(), processing: DataProcessing = DataProcessing(),
+        cars: [Car] = []
+    ) {
         self.allSessions = allSessions
+        fieldsOfAll = DataProcessing(calculatedFields: processing.calculatedFields)
+        processingByCar = Dictionary(
+            cars.filter { !$0.processing.isEmpty }.map { (Self.key($0.name), $0.processing) },
+            uniquingKeysWith: { first, _ in first })
         byCar = Dictionary(
             cars.filter { !$0.attributeMappings.isEmpty }.map { (Self.key($0.name), $0.attributeMappings) },
             uniquingKeysWith: { first, _ in first })
@@ -46,6 +59,23 @@ public struct LogbookMappings: Hashable, Sendable {
     /// The mapping in force for a session: what its file is read with.
     public func inForce(for entry: LogbookEntry) -> AttributeMappingTable {
         entry.ownMapping.filled(from: inForce(forCar: entry.car))
+    }
+
+    /// How a session's data is worked on as its file is read (#935): its own, then its car's, then for the
+    /// calculated fields those of all sessions. What no level sets is `nil`, and is as a file always was read
+    /// (`DataInputSettings.takeProcessing(_:)`).
+    public func processing(for entry: LogbookEntry) -> DataProcessing {
+        entry.ownProcessing.filled(from: processing(forCar: entry.car))
+    }
+
+    /// The same for a car's sessions that set nothing of their own.
+    public func processing(forCar name: String) -> DataProcessing {
+        ownProcessing(ofCar: name).filled(from: fieldsOfAll)
+    }
+
+    /// What is set for a car itself, whether or not a session names it.
+    public func ownProcessing(ofCar name: String) -> DataProcessing {
+        processingByCar[Self.key(name)] ?? DataProcessing()
     }
 
     /// The sessions whose kept figures were read with another mapping than the one in force now, each
@@ -135,14 +165,18 @@ extension AttributeMappingTable {
 
 extension Logbook {
     /// The mappings as they are now: the garage's and, unless a test hands its own, the one in Settings.
-    public func mappings(allSessions: AttributeMappingTable = .inSettings()) -> LogbookMappings {
-        LogbookMappings(allSessions: allSessions, cars: cars())
+    public func mappings(
+        allSessions: AttributeMappingTable = .inSettings(), processing: DataProcessing = .inSettings()
+    ) -> LogbookMappings {
+        LogbookMappings(allSessions: allSessions, processing: processing, cars: cars())
     }
 
     /// The same for a copy a video is to keep (#933): `nil` while the garage cannot be read, since what the
     /// cars say is not known then, and a copy without them would be another mapping.
-    public func mappingsIfReadable(allSessions: AttributeMappingTable = .inSettings()) -> LogbookMappings? {
-        carsIfReadable().map { LogbookMappings(allSessions: allSessions, cars: $0) }
+    public func mappingsIfReadable(
+        allSessions: AttributeMappingTable = .inSettings(), processing: DataProcessing = .inSettings()
+    ) -> LogbookMappings? {
+        carsIfReadable().map { LogbookMappings(allSessions: allSessions, processing: processing, cars: $0) }
     }
 }
 
@@ -171,10 +205,19 @@ extension LogbookEntry {
 // MARK: - Changing them
 
 /// Rows written in one level's table: an attribute's new mapping, or one that says nothing to clear it.
-/// Several together are one change — a row cleared on a session and written on its car.
+/// Several together are one change — a row cleared on a session and written on its car. Or how the data is
+/// worked on there (#935), which has the same levels and the same Undo.
 public struct LogbookMappingEdit: Hashable, Sendable {
+    /// From what it was drawn as to what the driver made of it: only what differs is written, and only where
+    /// it still is as drawn (`DataProcessing.changing(_:to:)`).
+    public struct Processing: Hashable, Sendable {
+        public var old: DataProcessing
+        public var new: DataProcessing
+    }
+
     public var place: LogbookMappingPlace
     public var rows: [String: AttributeMapping]
+    public var processing: Processing?
 
     public init(at place: LogbookMappingPlace, rows: [String: AttributeMapping]) {
         self.place = place
@@ -187,6 +230,18 @@ public struct LogbookMappingEdit: Hashable, Sendable {
             at: place,
             rows: Dictionary(uniqueKeysWithValues: Set(old.rows.keys).union(new.rows.keys).map { ($0, new[$0]) }))
     }
+
+    /// What is set at `place` of how the data is worked on, now `old`, made `new`. For all sessions that is the
+    /// calculated fields; the rest has no such level and is not written.
+    public init(at place: LogbookMappingPlace, from old: DataProcessing, to new: DataProcessing) {
+        self.init(at: place, rows: [:])
+        processing = Processing(old: old, new: new)
+    }
+
+    /// `current`, what is set at `place` now, with the edit made to it.
+    func edited(_ current: DataProcessing) -> DataProcessing {
+        processing.map { current.changing($0.old, to: $0.new) } ?? current
+    }
 }
 
 extension Logbook {
@@ -198,23 +253,22 @@ extension Logbook {
             switch edit.place {
             case .session(let id):
                 guard var entry = entry(id: id) else { continue }
-                let table = entry.ownMapping.setting(edit.rows)
-                guard table != entry.ownMapping else { continue }
-                entry.ownMapping = table
+                let before = entry
+                entry.ownMapping = entry.ownMapping.setting(edit.rows)
+                entry.ownProcessing = edit.edited(entry.ownProcessing)
+                guard entry != before else { continue }
                 try save(entry)
             case .car(let name):
                 let name = name.trimmingCharacters(in: .whitespaces)
                 guard !name.isEmpty else { continue }
                 var cars = cars()
                 let index = cars.firstIndex { Garage.same($0.name, name) }
-                let old = index.map { cars[$0].attributeMappings } ?? AttributeMappingTable()
-                let table = old.setting(edit.rows)
-                guard table != old else { continue }
-                if let index {
-                    cars[index].attributeMappings = table
-                } else {
-                    cars.append(Car(name: name, attributeMappings: table))
-                }
+                let old = index.map { cars[$0] } ?? Car(name: name)
+                var car = old
+                car.attributeMappings = old.attributeMappings.setting(edit.rows)
+                car.processing = edit.edited(old.processing)
+                guard car != old else { continue }
+                if let index { cars[index] = car } else { cars.append(car) }
                 try saveCars(cars)
             case .allSessions: continue
             }
@@ -222,7 +276,7 @@ extension Logbook {
     }
 
     /// Writes the edits, each at its own level, and returns what changed as one change, for one step
-    /// of Undo: **Change Attribute Mapping** (`LogbookEditName.changingMapping`). All of them or none: when
+    /// of Undo: **Change Attribute Mapping** or what it was that changed (`LogbookMappingStep.name`). All of them or none: when
     /// one cannot be written, those before it are put back, so a row on its way from a session to its
     /// car is not lost between them.
     @discardableResult
@@ -239,6 +293,11 @@ extension Logbook {
         let old = AttributeMappingTable.inSettings(defaults)
         let new = edits.filter { $0.place == .allSessions }.reduce(old) { $0.setting($1.rows) }
         if new != old { new.keepInSettings(defaults) }
-        return LogbookChange(from: before, to: snapshot(), allSessions: old, becoming: new)
+        let processing = DataProcessing.inSettings(defaults)
+        let edited = edits.filter { $0.place == .allSessions }.reduce(processing) { $1.edited($0) }
+        let fields = DataProcessing(calculatedFields: edited.calculatedFields)
+        if fields != processing { fields.keepInSettings(defaults) }
+        return LogbookChange(
+            from: before, to: snapshot(), allSessions: old, becoming: new, fields: (old: processing, new: fields))
     }
 }
