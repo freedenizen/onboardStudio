@@ -34,6 +34,9 @@ final class SetupSheetUITests: OnboardStudioUITestCase {
         edit.click()
         let name = app.textFields["setup.name"]
         XCTAssertTrue(name.waitForExistence(timeout: Self.timeout), "No setup sheet")
+        // Named by the words beside them, not left to their hints (#1030).
+        expect(name, isNamedOnce: "Name")
+        expect(app.textFields["setup.tyres"], isNamedOnce: "Set")
         expect(app.popUpButtons["setup.toeUnit"], isNamedOnce: "Toe Unit")
         name.click()
         name.typeText("Base")

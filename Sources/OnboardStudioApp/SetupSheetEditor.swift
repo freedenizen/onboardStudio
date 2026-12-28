@@ -70,6 +70,8 @@ struct SetupSheetEditor: View {
                 Text("Name").foregroundStyle(.secondary)
                 HStack {
                     TextField("Base, Wet, Soft Rear Bar…", text: $name)
+                        // The title is only the hint inside the field (#1030).
+                        .accessibilityLabel("Name")
                         .accessibilityIdentifier("setup.name")
                     Menu("Saved Setups") {
                         if saved.isEmpty { Text("No Setups Saved for This Car") }
