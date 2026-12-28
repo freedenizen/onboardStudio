@@ -15,7 +15,8 @@ final class StillsLog: @unchecked Sendable {
 }
 
 /// A clip whose frames come when they are let go, one for each `release()`, until its reading is cancelled. It gives up
-/// after half a minute, so that a reading nobody ends is a failure and not a run that hangs.
+/// after five minutes, so that a reading nobody ends is a failure and not a run that hangs. No sooner: on CI, tests of
+/// milliseconds have taken two minutes by the clock (#1022).
 final class HeldStills: ClipStillReading {
     let duration: Double
     private let log: StillsLog
@@ -31,7 +32,7 @@ final class HeldStills: ClipStillReading {
     init(_ log: StillsLog, duration: Double = 100) {
         (self.log, self.duration) = (log, duration)
         Task { [continuation = gate.continuation] in
-            try? await Task.sleep(for: .seconds(30))
+            try? await Task.sleep(for: .seconds(300))
             continuation.finish()
         }
     }
@@ -177,7 +178,7 @@ struct ClipStillsTests {
         await stills.close().value
     }
 
-    @Test(.timeLimit(.minutes(1))) func closingStopsTheReading() async {
+    @Test func closingStopsTheReading() async {
         let log = StillsLog()
         let stills = ClipStills { _, _ in HeldStills(log) }
         var landed = 0
@@ -212,7 +213,7 @@ struct ClipStillsTests {
         #expect(log.lines == ["opening", "let go"])
     }
 
-    @Test(.timeLimit(.minutes(1))) func aStillBeingReadEndsBeforeTheFileIsLetGo() async {
+    @Test func aStillBeingReadEndsBeforeTheFileIsLetGo() async {
         let log = StillsLog()
         let stills = ClipStills { _, _ in HeldStills(log) }
         var landed = 0
