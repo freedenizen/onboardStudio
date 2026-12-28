@@ -201,7 +201,7 @@ struct CircuitTimingBar: View {
     }
 
     private var dismiss: some View {
-        Button("Dismiss What Came of It", systemImage: "xmark") { model.circuitRetimer.dismiss() }
+        Button("Dismiss", systemImage: "xmark") { model.circuitRetimer.dismiss() }
             .labelStyle(.iconOnly).buttonStyle(.borderless)
             .help("Dismiss")
             .accessibilityIdentifier("logbook.circuitTiming.dismiss")
