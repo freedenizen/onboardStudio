@@ -36,8 +36,11 @@ extension DataInputInspector {
                     Text("Another circuit is about as close, so this is a guess. Correct it below if it is wrong.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Button("Save Start/Finish, Sectors and Corner Names for This Track") {
+                Button {
                     editor.saveTrackDefinition(for: input.id)
+                } label: {
+                    // A button cuts its title to one line, and the inspector opens too narrow for this one (#1026).
+                    Text("Save Start/Finish, Sectors and Corner Names for This Track").lineLimit(nil)
                 }
                 .accessibilityIdentifier("data.saveTrack")
                 savedSettingsRow
@@ -87,12 +90,15 @@ extension DataInputInspector {
         let known = editor.knownConfigurations(for: input.id)
         LabeledContent("Configuration") {
             HStack(spacing: 4) {
+                // The hint is the prompt: as the title, a form sets it beside the field as a second label (#1026).
                 CommittingTextField(
-                    "The usual layout",
+                    "",
                     text: Binding(
                         get: { editor.configuration(for: input.id) ?? "" },
-                        set: { editor.setConfiguration($0, for: input.id) })
+                        set: { editor.setConfiguration($0, for: input.id) }),
+                    prompt: Text("The usual layout")
                 )
+                .labelsHidden()
                 .accessibilityLabel("Configuration")
                 .accessibilityIdentifier("data.configuration")
                 if !known.isEmpty {
