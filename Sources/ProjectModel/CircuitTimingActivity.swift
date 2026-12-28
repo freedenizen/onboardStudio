@@ -11,7 +11,18 @@ public struct CircuitTimingActivity: Sendable, Equatable {
         case both
     }
 
+    /// A change made from a video, whose window says how far it has come as well.
+    public struct Origin: Sendable, Equatable {
+        public var id: UUID
+        /// "Saved the start/finish and sectors of Sonoma from a video."
+        public var words: String
+
+        public init(id: UUID = UUID(), words: String) { (self.id, self.words) = (id, words) }
+    }
+
     public var work: Work
+    /// `nil` for a change made in the Logbook.
+    public var origin: Origin?
     /// The circuit, with its configuration; empty for sessions of several.
     public var title: String
     /// `LogbookFilter.circuitKey` of the circuit whose line was moved; empty for sessions brought up to theirs.
@@ -59,12 +70,20 @@ public struct CircuitTimingActivity: Sendable, Equatable {
 
     private var isBestChanged: Bool { bestNow != nil && !Self.areAlike(bestBefore, bestNow) }
 
-    /// Whether there is anything to say once it is over: a best lap that changed, or a session left as it was.
-    public var hasSummary: Bool { bestsChanged > 0 || isBestChanged || missing + withoutLaps + notWritten > 0 }
+    /// Whether there is anything to say once it is over: a best lap that changed, or a session left as it was; and that
+    /// a video changed the circuit, which nothing in the Logbook's window showed.
+    public var hasSummary: Bool {
+        origin != nil || bestsChanged > 0 || isBestChanged || missing + withoutLaps + notWritten > 0
+    }
+
+    /// What was changed from a video, and what came of it.
+    public var summary: String {
+        [origin?.words, origin != nil && total == 0 ? nil : result].compactMap(\.self).joined(separator: " ")
+    }
 
     /// "5 sessions timed again. The best lap changed in 2, and your personal best at Sonoma is now 1:58.40 (was
     /// 1:59.00)."
-    public var summary: String {
+    public var result: String {
         func sessions(_ count: Int) -> String { "\(count) session\(count == 1 ? "" : "s")" }
         func kept(_ count: Int, _ one: String, _ more: String) -> String? {
             guard count > 0 else { return nil }

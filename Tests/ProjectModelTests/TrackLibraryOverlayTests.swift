@@ -68,8 +68,7 @@ struct TrackLibraryOverlayTests {
         try library.setEdges(Self.edges, id: "Q1")
         var setup = try #require(library.definition(id: "Q1"))
         setup.turnNames = [TurnName(label: "4", latitude: 47.001, longitude: 11.002)]
-        setup.edges = nil
-        try library.saveSetup(setup)
+        try library.save(setup)
         try folders.ship(Self.corrected)
         let own = try #require(library.definition(id: "Q1"))
         #expect(library.source(of: "Q1") == .yours && own.turnNames.map(\.label) == ["4"])

@@ -1461,10 +1461,12 @@ circuit's card hands it on, takes one from someone else, or goes back to the one
 
 Where any of these times or splits sessions again, the app says how many before it does it, as the
 sheet does: *Times 4 sessions here again; 5 keep their file's laps.* Otherwise it is done at once, except that
-**Remove** and a file for another circuit always ask, and there Return is **Cancel**. Each is one step of **Edit ▸ Undo**, and none changes a video you have saved.
+**Remove** and a file for another circuit always ask, and there Return is **Cancel**. Each is one step of **Edit ▸ Undo**. The videos
+that have their laps from these sessions follow; one with laps of its own stays as it is. A video with laps of its own can do the
+same three from its inspector ([A file with laps of its own](#a-file-with-laps-of-its-own)).
 
-**Sessions left as they were.** After Stop, with a file that was not there, or when the line or the
-sectors were saved from a video, some sessions have laps or sectors from before, or no laps yet. The
+**Sessions left as they were.** After Stop, with a file that was not there, or when an earlier version
+saved the line or the sectors from a video, some sessions have laps or sectors from before, or no laps yet. The
 Logbook says so above the list and offers **Time Them Again** (**Time Them** if none has laps, and **Time
 It** for a single session), or **Read Sectors Again**, which leaves the laps alone. It never does either without being asked, and it does not
 offer again a session that the line there is now gave no laps.
@@ -2124,16 +2126,16 @@ earlier version never changes its line, whatever the file says.
 bundled list of 1,290 motorsport venues — nothing is fetched and nothing is sent anywhere for it
 (what the app does look up is a session's weather and a circuit's aerial photo; see *The weather, looked
 up* and *The circuit from above*). The
-*Track* section names it, says how sure it is, and lets you search for the right one if it guessed
-wrong or found nothing. *Not This Circuit* clears it.
+*Track* section names it. Where it guessed wrong or found nothing, choose the right one on the session in the
+Logbook. For a file with laps of its own the section says how sure it is, and lets you search for another there;
+*Not This Circuit* clears it.
 
 **Corners.** The map numbers the corners when **Corner numbers** is ticked in its inspector's
 *Outline* section; they are found from your own driving. Out of the box it
 counts them 1, 2, 3 — which is not what your circuit calls them: Sonoma runs 1, 2, 3, **3a**, 4,
 **4a**, and letter suffixes are normal everywhere. No public source publishes corner numbering, so
-type the real names into *Corners* once — or name them in the Logbook with **Session ▸ Name
-Turns…** or the button on the circuit's card ([The circuit's turns](#the-circuits-turns)) — and
-they stay with the track.
+type the real names once, in the Logbook, with **Session ▸ Name Turns…** or the button on the circuit's
+card ([The circuit's turns](#the-circuits-turns)), and they stay with the track.
 
 Each number is written beside the line, on the outside of its bend where there is room, and never
 over another number: two turns close together — a turn you added between two others — have their
@@ -2153,19 +2155,16 @@ every corner counts. A video made before this keeps the corners it had.) A corne
 blank among named ones is not numbered on the map, and Coaching and Trends call it by the turns
 either side of it, such as *3a–4*. Clear a name to take it off a turn.
 
-A circuit with more than one layout keeps each one's settings apart: the **Configuration** field
-under the circuit says which this file drove, and choosing one uses the start/finish, sectors and
-turn names saved for it ([Configuration](#configurations-a-circuits-layouts) in the Logbook).
+A circuit with more than one layout keeps each one's settings apart: the session's **Configuration**
+says which it drove, and has the start/finish, sectors and turn names of that one
+([Configuration](#configurations-a-circuits-layouts) in the Logbook).
 
-In a video that has its laps from the Logbook the *Track* and *Corners* sections only show these: the
-circuit, the configuration and the names are the session's, and are changed there
-([The laps are the session's](#the-laps-are-the-sessions)).
-
-For a data file with laps of its own, **Save Start/Finish, Sectors and Corner Names for This Track**
-files them all against that circuit and configuration. The next data file you *add* from the same
-place starts with them already filled in, so you set a venue up once rather than once a session.
-Opening a video you saved with an earlier version never applies them: it renders the way you left it,
-whatever the app has learned since.
+**Where they are set.** In the Logbook, once for the place: the line and the sectors with
+**Start/Finish and Sectors…** ([Start/finish and sectors](#startfinish-and-sectors)), the turns with **Name Turns…**.
+Every session there has them, and so has every video of those sessions: its *Track* and *Corners* sections only show
+the circuit, the configuration and the names ([The laps are the session's](#the-laps-are-the-sessions)). So you set a
+venue up once rather than once a session. A video with [laps of its own](#a-file-with-laps-of-its-own), as every one
+from an earlier version has, keeps the ones it has and sets them in its inspector.
 
 **What times a session in the Logbook.** The laps your logger counted, when the file has them. A
 file with none but with a start gate of its own, as a Racelogic VBO can have, is timed by that gate.
@@ -2186,9 +2185,9 @@ sectors — of over a hundred European circuits, from [LapViz](https://github.co
 and with any circuit a driver has contributed. A file added at one of them starts with that line
 as if you had saved it yourself, and the Track section says where the settings came from. At a
 circuit with several layouts — Silverstone's Grand Prix, International and National — choose the
-one you drove in **Configuration** and its line comes with it. Your own saved settings always come
-first: saving yours takes their place, and **Forget Saved Settings** brings theirs back. They name
-no turns; name those on the circuit's card. To share a circuit you have set up, see
+one you drove in **Configuration** and its line comes with it. Your own settings always come
+first: they take the place of these, and **Use the Built-In Line and Sectors**, on the circuit's card, brings
+the line and the sectors back. They name no turns; name those on the circuit's card. To share a circuit you have set up, see
 [Contributing a circuit](tracks-and-sectors.md#contributing-a-circuit-584).
 
 ### Overlays
@@ -2280,8 +2279,8 @@ Logbook…** are there for a file that has its session's.
 - **Any other video keeps the edges it has**: one saved by an earlier version, or one whose session nothing times yet.
   The **Road** section, and the data file's **Track** section, say that they differ and offer **Use the Circuit's
   Edges**, or **Remove This Video's Edges** where the Logbook has none. Either is one step, and **Edit ▸ Undo** takes it
-  back. **Import Track Definition…** changes such a video's edges when the file you choose has some, and otherwise
-  leaves them.
+  back. **Import Track Definition…** in a file with laps of its own changes that video's edges when the file you choose
+  has some, and otherwise leaves them.
 
 A video saved before there were track edges has none and draws what it always drew, until you take the circuit's the
 same way.
@@ -2727,38 +2726,23 @@ left, or the whole project. With no whole lap left, Compare Laps is turned off. 
 its number keeps that number.
 
 **A session nothing times yet** has no laps to give. The video then proposes a start/finish line from the
-driving, for this video only, and you can set one in the inspector as below. Nothing of that is written to the
-Logbook. Once you place a line there, with **Edit in Logbook…** or from the circuit's card, the video uses
-that one instead.
+driving, for this video only, and you can set one in the inspector, with the controls of
+[a file with laps of its own](#a-file-with-laps-of-its-own). Nothing of that is written to the
+Logbook unless you ask for it. To keep what you set for the circuit, choose **Save Start/Finish, Sectors and Corner Names
+for This Track**; or place a line in the Logbook, with **Edit in Logbook…** or from the circuit's card. Either way the
+session has its laps then, and the video has them from it. At a place the app does not know there is nothing to save it
+for, so place the line in the Logbook. Two of those controls are not there for such a session: **Use the Built-In Line and
+Sectors**, or **Remove…**, is on the circuit's card alone, and so is **Import Track Definition…**, except that at a place the
+app does not know the inspector has it, for this video only.
 
 **Runs are the other way round.** Their start and finish are placed in the video
 ([Runs](#runs-autocross-hill-climbs-and-stages)) and kept on the session; another video of the session gets them.
 A file with laps of its own changes nothing on its session when you open the video: only a start or a finish that you
 change there goes to it.
 
-These have laps of their own, which you set in the inspector under **Laps** and **Sectors**:
-
-- every data file in a video saved with an earlier version, which opens as you left it until you ask for the
-  session's (below);
-- another logger's file for the same session, and another app's export of a session the Logbook has;
-- a file added while **Settings ▸ Logbook** keeps added files out of the Logbook;
-- a data file you relink to a different file: it keeps the laps' line, the sectors and the turns it had, and says that
-  it no longer has them from the Logbook.
-
-**To have such a file follow its session**, choose **Use the Logbook's Laps and Sectors…** under **Laps** in the
-inspector. It is there when the file is the very one the Logbook has the session from and the Logbook says what times
-that session: so for a video from an earlier version, and for a file you relinked and have relinked back. The app reads
-the file both ways and tells you what the video would show otherwise before it does anything: how many laps there are
-and what times them, the best lap, whether a start and finish of runs that you set in the video go, whether what was
-recorded after a pause is read too, which numbers the laps you coach, compare or export would have, how each lap is
-divided, the circuit, the corners and their names, the track's edges, and the laps of other sessions that it is read
-against. What stays the same is not mentioned, and with nothing to mention it just begins to follow. **Use the Logbook's** does it,
-and **Cancel** leaves the video as it is.
-
-Afterwards the video follows the Logbook as a new one does. **Edit ▸ Undo Use the Logbook's Laps** gives back all that
-it had. Turn names you typed in the video go, if the circuit does not have them. Where the video and the session are at
-the same circuit and configuration, the question says how to keep them: choose **Save Start/Finish, Sectors and Corner
-Names for This Track** first. That saves the start/finish and sectors of the video for the circuit as well.
+**Some files have laps of their own**: every one in a video from an earlier version, and a few others.
+[A file with laps of its own](#a-file-with-laps-of-its-own) says which, what you set in them, and how such a file is made
+to follow its session.
 
 #### Runs: autocross, hill climbs and stages
 
@@ -2793,15 +2777,16 @@ Opening an older video of the session, whose file has laps of its own, does not 
 
 A lap split into parts tells you *where* the time went, not just how much. Select the data file
 and open **Sectors** in the inspector. A video that has its laps from the Logbook is split as the session is
-there ([The laps are the session's](#the-laps-are-the-sessions)), and the inspector says how; for a file with laps of its
-own, choose:
+there, by the circuit's sectors, and the inspector says how; **Edit in Logbook…** changes it
+([Start/finish and sectors](#startfinish-and-sectors)). There are three ways to split a lap, in the Logbook's
+sheet and, for a [file with laps of its own](#a-file-with-laps-of-its-own), in the inspector:
 
 - **Equal distances** (the default) cuts the fastest lap's distance into three. It needs no setup
   and works anywhere — a circuit, an autocross, a hill climb.
 - **On the straights** puts each boundary on the nearest straight instead, so a sector never cuts
   a corner in half. The corners are found from your own driving; nothing here knows the venue.
-- **Gates I place** uses lines you add at the preview position, crossed in the order you drive
-  them.
+- **Gates I place** uses lines you add, crossed in the order you drive them: on the sheet's map, or in the inspector
+  at the preview position.
 
 The inspector then lists each sector's best time and the lap it came from, and the **theoretical
 lap** — every sector's best added together, the lap you have already driven in pieces.
@@ -2815,6 +2800,63 @@ seconds, which is the only moment its last sector can be read.
 No source of sector definitions exists that this app could ship — circuits do not publish them in
 any readable form, and the one dataset that has them is licensed so it cannot be used here. That
 is why sectors are derived from your driving or drawn by you.
+
+#### A file with laps of its own
+
+These have laps of their own:
+
+- every data file in a video saved with an earlier version, which opens as you left it until you ask for the
+  session's;
+- another logger's file for the same session, and another app's export of a session the Logbook has;
+- a file added while **Settings ▸ Logbook** keeps added files out of the Logbook;
+- a data file you relink to a different file: it keeps the laps' line, the sectors and the turns it had, and says that
+  it no longer has them from the Logbook.
+
+**What you set in it.** Under **Laps** the start/finish line: tick **Detect laps from a start/finish line** and drag the line
+on the track map, choose **Use Current Preview Position as Start/Finish**, or type where it is; **Suggest a Start/Finish
+from the Data** proposes one from the driving. Without a line the laps are the file's. Under **Sectors** how each lap is split, under **Track** the circuit and the
+**Configuration**, which brings the start/finish, sectors and turn names kept for the one you choose, and under **Corners**
+the turn names. All of it is this video's alone, and each is a step of its Undo.
+
+**To keep it for the circuit**, choose **Save Start/Finish, Sectors and Corner Names for This Track** under **Track**. It
+does what setting them in the Logbook does: the sessions there are timed and split again, and the videos that have their
+laps from them follow. So the app asks first: *Save these for Thunderhill Raceway Park? Times 4 sessions here again; 5 keep
+their file's laps. Videos that follow them change too.* **Save** does it and **Cancel** changes nothing. Where no session
+is timed or split again, as when only the names are new, it is done at once. What the video has none of stays as the circuit
+has it: turns with no names, and three equal sectors, which leave the circuit's own. So do the plan and the track's edges.
+From a file timed in runs only the turn names are saved, as the start and the finish belong to the session's course.
+
+**Undo is in the Logbook**, as it is the circuit that changed: **Edit ▸ Undo Save Start/Finish, Sectors and Turns** there,
+or **Undo** in the line at the foot of its list, which says what was saved and what came of it. It waits for you if the
+Logbook was closed. The video's status line says how far the sessions have come, and you can close the video meanwhile.
+
+**Import Track Definition…** reads a file another driver gave you, for this video and for the circuit. If it times or
+splits sessions again, the app asks first: **Import** gives it to the circuit and to this video, **For This Video Only**
+leaves the circuit as it is, and **Cancel** changes nothing. Where no session is timed or split again, both have it at
+once. A file for another circuit than the video's is always asked about: **Import** and **For This Video Only** both move
+this video's file to that circuit, and the question says so. The video's part is a step of its own Undo, and the circuit's one of the Logbook's. For a place the app does
+not know it is for this video only. **Export Track Definition…** writes such a file
+([A circuit's track definition](#a-circuits-track-definition)). **Use the Built-In Line and Sectors**, or **Remove Start/Finish and Sectors**
+where the app came with none, does what it does on the circuit's card: the turns, the edges and your plan stay, and this
+video keeps what it has.
+
+**To have such a file follow its session**, choose **Use the Logbook's Laps and Sectors…** under **Laps** in the
+inspector. It is there when the file is the very one the Logbook has the session from and the Logbook says what times
+that session: so for a video from an earlier version, and for a file you relinked and have relinked back. The app reads
+the file both ways and tells you what the video would show otherwise before it does anything: how many laps there are
+and what times them, the best lap, whether a start and finish of runs that you set in the video go, whether what was
+recorded after a pause is read too, which numbers the laps you coach, compare or export would have, how each lap is
+divided, the circuit, the corners and their names, the track's edges, and the laps of other sessions that it is read
+against. What stays the same is not mentioned, and with nothing to mention it just begins to follow. **Use the Logbook's** does it,
+and **Cancel** leaves the video as it is.
+
+Afterwards the video follows the Logbook as a new one does. **Edit ▸ Undo Use the Logbook's Laps** gives back all that
+it had. Turn names you typed in the video go, if the circuit does not have them. Where the video and the session are at
+the same circuit and configuration, the question says how to keep them: choose **Save Start/Finish, Sectors and Corner
+Names for This Track** first. That saves the start/finish and sectors of the video for the circuit as well.
+
+Opening a video you saved with an earlier version never applies what the circuit has: it renders the way you left it,
+whatever the app has learned since.
 
 ### Comparing two laps
 

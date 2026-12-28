@@ -88,8 +88,10 @@ struct KeptCircuit {
         return one.isSamePlaces(as: other)
     }
 
-    /// Gives the circuit `parts` of the change and pins the turns, all or nothing.
+    /// Gives the circuit `parts` of the change and pins the turns, all or nothing. A definition that is there and cannot
+    /// be read is not one that is not there: it is not written over, as a plan and turns may be in it.
     mutating func make(_ parts: Parts, in tracks: TrackLibrary) throws {
+        for key in change.keys { _ = try tracks.definitionIfReadable(id: key) }
         try tracks.whole(change.keys) {
             // Before the line, so that nothing counts them from it meanwhile.
             if parts.contains(.line) {

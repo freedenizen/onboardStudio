@@ -36,6 +36,8 @@ public final class CircuitRetimer {
     @ObservationIgnored var summaries: [CircuitTimingStep] = []
     /// Those of which something could not be written, said over everything else, the last first.
     @ObservationIgnored var troubled: [CircuitTimingStep] = []
+    /// Steps made from a video while the Logbook had no window to undo them in, in their order (`giveUndo`).
+    @ObservationIgnored var waitingForUndo: [CircuitTimingStep] = []
     /// Sessions nothing was found to have timed, looked at once.
     @ObservationIgnored var lookedAt: Set<UUID> = []
     /// The lines that came with the app, by their circuit.
@@ -115,7 +117,11 @@ public final class CircuitRetimer {
     }
 
     /// Changes the circuit from its card, with no session in hand: every one it reaches is read in the background.
-    public func make(_ change: CircuitChange, name: String, undo: UndoManager?) async -> Problem? {
+    /// From a video too, with its `origin`: the bar says so then, and the step waits for the Logbook's window where
+    /// there is no `undo`.
+    public func make(
+        _ change: CircuitChange, name: String, undo: UndoManager?, from origin: CircuitTimingActivity.Origin? = nil
+    ) async -> Problem? {
         let here = change.changesLine ? goingBy(change.key) : []
         await hold(here)
         defer {
@@ -126,7 +132,7 @@ public final class CircuitRetimer {
         let best = PersonalBests.best(in: logbook().entries(), circuitKey: change.key)?.seconds
         let retiming = retiming(change, besides: nil)
         let step = step(change, reading: retiming.due, isSplitting: !retiming.split.isEmpty, name: name)
-        step.activity.bestBefore = best
+        (step.activity.bestBefore, step.activity.origin) = (best, origin)
         do {
             try step.kept?.make(change.parts, in: tracks())
         } catch {

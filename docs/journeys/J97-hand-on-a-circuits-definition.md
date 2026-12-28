@@ -23,6 +23,8 @@ did not follow.*
    [the sheet](J94-say-what-times-a-session.md) on it, ready to place the circuit's line where the circuit has none
    yet. Where it has one, which gave this session no laps, or where the app does not know the circuit, it is the session's own.
    A file with no positions has no map to place one on, and no button.
+9. A video whose file has laps of its own has the same three in its inspector
+   ([J100](J100-save-a-videos-line-for-its-circuit.md)).
 
 Tests: `CircuitDefinitionUITests`. The fixture day's circuit came with no line, so **Use the Built-In Line and Sectors**
 (steps 1 and 6) is held by `theBuiltInLineAndSectorsLeaveTheTurns` and `theCardGoesBackToWhatCameWithTheAppElseToNothing`, and

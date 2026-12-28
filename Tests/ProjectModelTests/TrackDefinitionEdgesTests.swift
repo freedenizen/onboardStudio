@@ -129,57 +129,14 @@ struct TrackDefinitionEdgesTests {
 
     // MARK: - Who writes the definition
 
-    @Test func savingAProjectsSettingsKeepsWhatTheProjectDoesNotHave() throws {
-        let folders = try TrackLibraryBuiltInTests.Folders()
-        var kept = Self.definition(edges: Self.edges())
-        kept.credit = "Somebody, MIT"
-        kept.plan = Self.plan
-        try folders.library.save(kept)
-        var setup = Self.definition()
-        setup.sectors = SectorSpec(mode: .equalDistance, count: 5)
-        setup.startFinish = nil
-        try folders.library.saveSetup(setup)
-        let now = try #require(folders.library.definition(id: "Q1"))
-        #expect(now.edges == Self.edges() && now.plan == Self.plan && now.credit == "Somebody, MIT")
-        #expect(now.sectors.count == 5 && now.startFinish == nil, "what the project has is the project's")
-    }
-
-    @Test func savingOverAShippedDefinitionKeepsItsEdges() throws {
-        let folders = try TrackLibraryBuiltInTests.Folders()
-        try folders.ship(Self.definition(edges: Self.edges()))
-        try folders.library.saveSetup(Self.definition())
-        #expect(folders.library.source(of: "Q1") == .yours)
-        #expect(folders.library.definition(id: "Q1")?.edges == Self.edges())
-    }
-
     @Test func edgesBelongToOneConfiguration() throws {
         let folders = try TrackLibraryBuiltInTests.Folders()
         try folders.library.save(Self.definition(edges: Self.edges()))
         var club = Self.definition()
         club.configuration = "Club"
-        try folders.library.saveSetup(club)
+        try folders.library.save(club)
         #expect(folders.library.definition(id: club.id)?.edges == nil)
         #expect(folders.library.definition(id: "Q1")?.edges == Self.edges())
-    }
-
-    @Test func anImportReplacesTheEdgesOnlyWhenItHasSome() throws {
-        let folders = try TrackLibraryBuiltInTests.Folders()
-        var kept = Self.definition(edges: Self.edges("Mine"))
-        kept.plan = Self.plan
-        try folders.library.save(kept)
-        var received = Self.definition()
-        received.credit = "Somebody, MIT"
-        received.sectors = SectorSpec(mode: .equalDistance, count: 4)
-        try folders.library.saveImported(received)
-        var now = try #require(folders.library.definition(id: "Q1"))
-        #expect(now.edges == Self.edges("Mine") && now.plan == Self.plan)
-        #expect(now.credit == "Somebody, MIT" && now.sectors.count == 4)
-        received.edges = Self.edges("Theirs")
-        received.plan = NextSessionPlan(experiments: [PlannedExperiment(cornerLabel: "1", text: "Not mine.")])
-        try folders.library.saveImported(received)
-        now = try #require(folders.library.definition(id: "Q1"))
-        #expect(now.edges == Self.edges("Theirs"))
-        #expect(now.plan == Self.plan, "the plan here is the driver's own")
     }
 
     @Test func aFileToHandOnHasTheEdgesAndNotThePlan() throws {

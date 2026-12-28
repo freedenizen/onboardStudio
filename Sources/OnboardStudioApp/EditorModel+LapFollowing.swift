@@ -19,6 +19,10 @@ struct LapFollowingState {
     /// The file read both ways for that, and one it was asked for that waits for the compile under way.
     var reading: InputID?
     var awaiting: InputID?
+    /// What is asked before the circuit of a file is changed from here, and the change this window says the course of.
+    var circuitAsking: Task<Void, Never>?
+    var circuitAsk: VideoCircuitAsk?
+    var circuitSaid: VideoCircuitChange?
 }
 
 // MARK: - Following the Logbook's laps, sectors and turns

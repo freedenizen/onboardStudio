@@ -38,8 +38,13 @@ extension DataInputInspector {
                 lapLineControls
                 if let session = untimedSession {
                     EditTimingInLogbookButton(session: session.id)
-                    caption(session.isTimingUnknown ? LapsFollowingWording.unknown : LapsFollowingWording.nothingYet)
-                        .accessibilityIdentifier("data.nothingTimesIt")
+                    caption(
+                        session.isTimingUnknown
+                            ? LapsFollowingWording.unknown
+                            : editor.circuitRights(of: input.id).canSave
+                                ? LapsFollowingWording.nothingYetAtCircuit : LapsFollowingWording.nothingYet
+                    )
+                    .accessibilityIdentifier("data.nothingTimesIt")
                 }
             }
             UseLogbookLapsRows(editor: editor, input: input)

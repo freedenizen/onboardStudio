@@ -86,7 +86,10 @@ import TelemetryKit
 extension CircuitRetimer {
     /// `name` says what the step in the Edit menu does, there where it is taken back and then put forward again.
     func register(_ step: CircuitTimingStep, _ undo: UndoManager?, name: String) {
-        guard let undo else { return }
+        guard let undo else {
+            if step.activity.origin != nil { waitingForUndo.append(step) }
+            return
+        }
         step.undo = undo
         // An undo manager does not keep its target: nothing but this has the step once it is read.
         undo.registerUndo(withTarget: step) { [weak self, step] _ in
@@ -101,6 +104,21 @@ extension CircuitRetimer {
             }
         }
         undo.setActionName(name)
+    }
+
+    /// The Logbook has a window: the steps made without one are in its Edit menu now, each a step of its own.
+    public func giveUndo(to undo: UndoManager) {
+        let steps = waitingForUndo
+        waitingForUndo = []
+        // One pass of the run loop is one step otherwise.
+        let groupsByEvent = undo.groupsByEvent
+        if undo.groupingLevel == 0 { undo.groupsByEvent = false }
+        defer { undo.groupsByEvent = groupsByEvent }
+        for step in steps {
+            undo.beginUndoGrouping()
+            register(step, undo, name: step.isTakenBack ? step.backName : step.name)
+            undo.endUndoGrouping()
+        }
     }
 
     /// Leaves a step that could not be undone, or redone, where it is in the Edit menu. An undo manager has let go of
@@ -141,6 +159,7 @@ extension CircuitRetimer {
     /// Takes a step out of the Edit menu while nothing is being undone or redone, wherever it is in it.
     private func withdrawFromMenu(_ step: CircuitTimingStep) {
         step.isOutOfPlace = false
+        waitingForUndo.removeAll { $0 === step }
         step.undo?.removeAllActions(withTarget: step)
     }
 

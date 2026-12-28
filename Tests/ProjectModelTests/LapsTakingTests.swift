@@ -244,6 +244,10 @@ struct LapsQuestionWordingTests {
         .named(
             "Lap 2 is not there any more, so there is no Compare Laps any more.",
             .init(use: .compared, was: 2, now: nil, hasBest: false)),
+        .named(
+            "Laps 3 and 5 are not there any more, so there is no Compare Laps any more.",
+            .init(use: .compared, was: 5, now: nil, hasBest: false),
+            .init(use: .compared, was: 3, now: nil, hasBest: false)),
         Case("The export is of lap 3 in place of lap 2.") { $0.exported = .init(was: 2...2, now: 3...3) },
         Case("The export was of laps 2 to 3, not there any more, and is of the whole video.") {
             $0.exported = .init(was: 2...3, now: nil)

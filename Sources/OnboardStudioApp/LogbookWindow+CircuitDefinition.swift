@@ -6,21 +6,6 @@ import TelemetryKit
 
 // MARK: - A circuit's definition: imported, exported, or as it came with the app (#934)
 
-/// What is to be done to a circuit from its card, asked about where it changes sessions, or another circuit.
-struct CircuitQuestion: Identifiable {
-    let id = UUID()
-    var title: String
-    var words: String
-    /// The button that does it.
-    var answer: String
-    var change: CircuitChange
-    /// The step in Edit ▸ Undo.
-    var name: String
-    /// Said in the Logbook once it is done.
-    var done: String
-    var kind = CircuitQuestionKind.change
-}
-
 /// The question being got ready, and the definitions that came with the app, by their circuit.
 struct CircuitDefinitionAsking {
     var asking: Task<Void, Never>?
@@ -134,39 +119,13 @@ extension LogbookWindow {
         let title = CircuitKey.title(circuit.name, configuration: CircuitKey.configuration(of: key))
         let kept = model.trackDefinitions.first { $0.id == key }
         let shipped = model.shippedDefinition(key)
-        let reset = CircuitDefinitionReset(shipped: shipped)
-        let change = Self.resetting(reset, shipped: shipped, kept: kept, title: title)
-        return CircuitDefinitionActions(
-            title: title, reset: reset, importFile: { importDefinition(at: key) },
-            export: kept?.isWorthSharing == true ? { exportDefinition(at: key) } : nil,
-            resetTiming: change.map { change in { ask(reset, change, title: title) } })
-    }
-
-    private static func resetting(
-        _ reset: CircuitDefinitionReset, shipped: TrackDefinition?, kept: TrackDefinition?, title: String
-    ) -> CircuitChange? {
-        switch reset {
-        case .builtIn: shipped.flatMap { .usingBuiltIn($0, over: kept, title: title) }
-        case .remove: kept.flatMap { .removing(from: $0, title: title) }
+        let question = CircuitQuestion.resetting(key, title: title, kept: kept, shipped: shipped) {
+            model.trackDefinitions.first { $0.id == CircuitKey.base(of: key) }?.startFinish
         }
-    }
-
-    private func ask(_ reset: CircuitDefinitionReset, _ change: CircuitChange, title: String) {
-        let kept = model.trackDefinitions.first { $0.id == change.key }
-        // Where a configuration's own line goes, the usual layout's times its sessions.
-        let usual =
-            change.removesLine && CircuitKey.base(of: change.key) != change.key
-            ? model.trackDefinitions.first { $0.id == CircuitKey.base(of: change.key) }?.startFinish : nil
-        let words = reset.words(
-            sectors: change.sectors ?? kept?.sectors ?? SectorSpec(), goesByUsualLayout: usual != nil)
-        begin(
-            CircuitQuestion(
-                title: reset.question(at: title), words: words, answer: reset.answer, change: change,
-                name: reset.title,
-                done: reset == .builtIn
-                    ? "\(title) has its built-in line and sectors." : "\(title) has no line and sectors of its own.",
-                kind: reset.kind),
-            line: change.line ?? usual)
+        return CircuitDefinitionActions(
+            title: title, reset: CircuitDefinitionReset(shipped: shipped), importFile: { importDefinition(at: key) },
+            export: kept?.isWorthSharing == true ? { exportDefinition(at: key) } : nil,
+            resetTiming: question.map { question in { begin(question) } })
     }
 
     func exportDefinition(at key: String) {
@@ -193,70 +152,41 @@ extension LogbookWindow {
             message = "\(url.lastPathComponent) is not a track definition that can be read."
             return
         }
-        let file = received.definition
-        if let much = received.asksTooMuch {
-            message = "\(url.lastPathComponent) \(much), so nothing was imported."
-            return
-        }
-        let place = CircuitDefinitionFile(file, askedAt: key) { CircuitCatalog.circuit(id: $0)?.name }
-        if case .unknown(let name) = place {
+        switch CircuitImport(
+            received, named: url.lastPathComponent, at: key, kept: TrackLibrary.app.definition(id:))
+        {
+        case .refused(let words), .nothingNew(let words): message = words
+        case .unknownPlace(let name):
             message = "The file is for \(name), a place the app does not know, so there is no circuit to keep it for."
-            return
+        case .question(var question, let isElsewhere):
+            if isElsewhere {
+                let here = CircuitKey.title(
+                    CircuitCatalog.circuit(id: CircuitKey.base(of: key))?.name ?? "",
+                    configuration: CircuitKey.configuration(of: key))
+                question.words =
+                    "You chose \(here), which stays as it is. Import keeps what is in the file for "
+                    + "\(question.change.title); Cancel changes nothing."
+            }
+            question.say([received.leftOut ?? ""])
+            begin(question)
         }
-        guard let circuit = file.circuitID.flatMap(CircuitCatalog.circuit(id:)) else { return }
-        let title = CircuitKey.title(circuit.name, configuration: file.configuration)
-        let fresh = TrackDefinition(
-            circuitID: circuit.id, configuration: file.configuration, name: circuit.name, latitude: circuit.latitude,
-            longitude: circuit.longitude)
-        guard
-            let change = CircuitChange.importing(
-                file, saysSectors: received.saysSectors, over: TrackLibrary.app.definition(id: file.id),
-                title: title, fresh: fresh)
-        else {
-            message = ["\(title) has all that is in the file already.", received.leftOut].compactMap(\.self)
-                .joined(separator: " ")
-            return
-        }
-        var question = CircuitQuestion(
-            title: "Import the track definition of \(title)?", words: "", answer: "Import", change: change,
-            name: "Import Track Definition",
-            done: ["Imported the track definition of \(title).", received.leftOut].compactMap(\.self)
-                .joined(separator: " "))
-        if case .elsewhere = place {
-            let here = CircuitKey.title(
-                CircuitCatalog.circuit(id: CircuitKey.base(of: key))?.name ?? "",
-                configuration: CircuitKey.configuration(of: key))
-            question.kind = .elsewhere
-            question.title = "This file is for \(title)."
-            question.words =
-                "You chose \(here), which stays as it is. Import keeps what is in the file for \(title); Cancel "
-                + "changes nothing."
-        }
-        if let leftOut = received.leftOut {
-            question.words = [question.words, leftOut].filter { !$0.isEmpty }.joined(separator: " ")
-        }
-        begin(question, line: change.line)
     }
 
     /// Finds what `question` does to the sessions there, and asks; or does it at once where it reaches none.
-    private func begin(_ question: CircuitQuestion, line: LapLineSpec?) {
+    private func begin(_ question: CircuitQuestion) {
         // Where files have to be read to say it, that is seen.
-        let looking = "Looking at the sessions at \(question.change.title)…"
+        let looking = CircuitChangeWording.looking(at: question.change.title)
         let notice = Task {
             try await Task.sleep(for: .milliseconds(500))
             message = looking
         }
         model.circuitDefinitions.asking?.cancel()
         model.circuitDefinitions.asking = Task {
-            var question = question
-            let reach = await model.reach(of: question.change, to: line)
+            let (question, isAsked) = await model.reachSaid(in: question)
             notice.cancel()
             if message == looking { message = nil }
             guard !Task.isCancelled else { return }
-            question.change.pinned = reach.pinned
-            guard question.kind.isAlwaysAsked || reach.isAny else { return await make(question) }
-            question.words = ([question.words, reach.words] + reach.pinWords).filter { !$0.isEmpty }
-                .joined(separator: " ")
+            guard isAsked else { return await make(question) }
             model.circuitQuestion = question
         }
     }
@@ -293,6 +223,20 @@ extension LogbookModel {
         var pinWords: [String]
     }
 
+    /// `question` with what it does to the sessions there, and whether it is to be asked. In a video, that others
+    /// change as well is said: nothing there shows them.
+    func reachSaid(in question: CircuitQuestion, inAVideo: Bool = false) async -> (
+        question: CircuitQuestion, isAsked: Bool
+    ) {
+        var question = question
+        let reach = await reach(of: question.change, to: question.line)
+        question.change.pinned = reach.pinned
+        guard question.kind.isAlwaysAsked || reach.isAny else { return (question, false) }
+        let videos = inAVideo && reach.isAny ? CircuitChangeWording.videosFollow : ""
+        question.say([reach.words, videos] + reach.pinWords)
+        return (question, true)
+    }
+
     /// `line` is the one the sessions go by after `change`: its own, or the usual layout's in place of one taken away.
     func reach(of change: CircuitChange, to line: LapLineSpec?) async -> CardReach {
         let (retiming, missing) = await circuitRetimer.reach(of: change, besides: nil)
@@ -312,9 +256,7 @@ extension LogbookModel {
                 .init(
                     key: key, turns: pins.names,
                     fresh: circuit.map {
-                        TrackDefinition(
-                            circuitID: $0.id, configuration: CircuitKey.configuration(of: key), name: $0.name,
-                            latitude: $0.latitude, longitude: $0.longitude)
+                        TrackDefinition(beginning: $0, configuration: CircuitKey.configuration(of: key))
                     })
             },
             pinWords: sorted.map { key, pins in

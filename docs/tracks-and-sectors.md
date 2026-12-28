@@ -129,13 +129,15 @@ draws a road between them (`TrackRoad`), from the copy in its data input (below)
 them from the circuit's aerial photo, **Track Edges…** on the circuit's card puts them right, and a file may
 bring them. Undo of either edit restores what it changed alone: **Name Turns** the turns
 (`TrackLibrary.restoreTurns`), **Edit Track Edges** the edges. The start/finish line and the sectors are
-set and put back by themselves too (`setTiming`, `restoreTiming`, #934; nothing in the app calls them yet);
-a line can be moved that way and not taken off.
-Edges alone do not count as geometry (`hasGeometry`), since they say nothing of where a lap starts. What writes a definition from a
-project goes through `TrackLibrary.saveSetup`, which keeps the circuit's own edges, plan and credit
-(#923): a project knows nothing of the last two, and its edges are only a copy; `saveImported` takes a
-file's edges when it has some and keeps the driver's when it has none; `forSharing` puts them in an
-exported file; and `setEdges` sets or clears them alone, and at a circuit the app ships a definition of it
+set and put back by themselves too (`setTiming`, `restoreTiming`, #934).
+Edges alone do not count as geometry (`hasGeometry`), since they say nothing of where a lap starts. A circuit's line, sectors and
+turns are changed by a `CircuitChange`, from its card and from a video alike (#934): `CircuitRetimer` writes it, times and
+splits the sessions there again, and puts it on the Logbook's Undo. A change writes only the parts it has, so the circuit
+keeps the rest. `CircuitChange.saving` makes one of what a video's file has, and never has edges, a plan or a credit in
+it: a project knows nothing of the last two, and its edges are only a copy (#923). `CircuitChange.importing` makes one of
+an exported file: it has the file's edges when there are sound ones, else the driver's stay; the file's credit is
+joined to the one there; the plan always stays. A definition file that is there and cannot be read is not written
+over. `forSharing` puts the edges in an exported file; and `setEdges` sets or clears them alone, and at a circuit the app ships a definition of it
 writes the edges and nothing else ([below](#definitions-that-ship-with-the-app-584)).
 
 **A project has its own copy** (#918): `DataInputSettings.trackEdges`, taken when a file is bound to its circuit
@@ -426,8 +428,8 @@ it writes there is one of two things:
 
 - **A copy**, when the driver sets the circuit up: a turn name, *Save Start/Finish, Sectors and Corner
   Names*, an import. It starts from the shipped definition and does not follow later versions of it: the
-  driver's settings are the driver's. *Forget Saved Settings* removes it, and the shipped one shows
-  through again.
+  driver's settings are the driver's. *Use the Built-In Line and Sectors*, on the circuit's card and in a video
+  whose file has laps of its own, puts the shipped line and sectors in it again; turns, edges and the plan stay.
 - **An overlay**, when only a plan or the track's edges are kept (#918), which the app does by itself. The file
   has the plan, the edges and no geometry (`hasGeometry` false), and `TrackLibrary` lays them on the shipped
   definition whenever it reads: `definition(id:)`, `all()` and an exported file have both, `source(of:)` still

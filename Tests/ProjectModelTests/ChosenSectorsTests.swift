@@ -80,11 +80,6 @@ struct ChosenSectorsTests {
         let library = folders.library
         try library.setTiming(line: Self.line, sectors: Self.thirds, id: "Q1") { TrackLibraryTimingTests.fresh }
         #expect(library.definition(id: "Q1")?.hasChosenSectors == true)
-        // The video's own way of keeping a circuit says nothing of it: the choice stands.
-        var setup = TrackLibraryTimingTests.fresh
-        setup.startFinish = Self.line
-        try library.saveSetup(setup)
-        #expect(library.definition(id: "Q1")?.hasChosenSectors == true)
         try library.setTiming(line: nil, sectors: nil, removingSectors: true, id: "Q1")
         #expect(library.definition(id: "Q1")?.hasChosenSectors != true)
     }

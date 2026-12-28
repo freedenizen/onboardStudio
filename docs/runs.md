@@ -107,8 +107,8 @@ deltas, the Timer, sectors, the optimal lap, and *Every lap, one file each*.
   car is, so an entry's best counts the same wherever it is read.
 - **Saving the course.** Venues are mostly not in the catalogue: there are no hill climbs in it, and
   car parks aren't circuits. They are named by hand, as a *No circuit* day is today.
-  `TrackDefinition` gains `finish: LapLineSpec?`, so *Save … for This Track* keeps a hill climb's
-  lines for the next visit.
+  `TrackDefinition` has no finish: a course's start and finish are kept on its session (`runLines`), and *Save … for
+  This Track* saves only the turn names of a file timed in runs (#934).
 
 ### Project format
 

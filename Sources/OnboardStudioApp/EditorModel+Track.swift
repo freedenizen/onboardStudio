@@ -61,7 +61,7 @@ extension EditorModel {
     /// Returns whether there was anything to suggest, so a caller can say so in its own words.
     @discardableResult
     func suggestStartFinish(for id: InputID) -> Bool {
-        guard let session = sessions[id] else { return false }
+        guard let session = sessions[id], circuitRights(of: id).canSetHere else { return false }
         guard let suggestion = StartFinishFinder.suggest(in: session) else {
             statusMessage = "Nothing in this file looks like a lap, so there is no line to suggest."
             return false
@@ -119,31 +119,6 @@ extension EditorModel {
         } catch {
             statusMessage = "Could not export the track: \(error.localizedDescription)"
         }
-    }
-
-    /// Reads someone else's definition and applies it to this input, keeping it for next time.
-    ///
-    /// Applying on the spot is right here and wrong in `applyPendingTrackDefinition`: choosing a
-    /// file from a panel is the driver asking for this project to change, where merely opening a
-    /// saved project is not.
-    func importTrackDefinition(for id: InputID) {
-        guard let url = OpenPanels.chooseTrack() else { return }
-        let definition: TrackDefinition
-        do {
-            definition = try TrackLibrary.read(from: url)
-        } catch {
-            statusMessage = "Could not read that track definition: \(error.localizedDescription)"
-            return
-        }
-        try? trackLibrary.saveImported(definition)
-        let kept = trackLibrary.definition(id: definition.id)
-        let recognised = circuit(for: id)?.circuit.id
-        updateInput(id, name: "Import Track Definition") {
-            guard case .data(var settings) = $0.kind else { return }
-            settings.takeImported(definition, kept: kept, recognised: recognised)
-            $0.kind = .data(settings)
-        }
-        statusMessage = "Imported \(definition.name) and kept it for next time."
     }
 
     /// What would be saved or exported for this input: the circuit if one is known, otherwise the
@@ -214,6 +189,8 @@ extension EditorModel {
 
     /// Records where a drag on the map left the line.
     func placeStartFinish(_ line: LapLineSpec, for id: InputID) {
+        // Only the start of runs, of a file that has begun to follow its session while the line was dragged.
+        guard project.input(id)?.dataSettings?.timesRuns == true || circuitRights(of: id).canSetHere else { return }
         updateInput(id, name: "Place Start/Finish") {
             guard case .data(var settings) = $0.kind else { return }
             settings.lapLine = line
@@ -266,7 +243,7 @@ extension EditorModel {
     func setConfiguration(_ name: String, for id: InputID) {
         let cleaned = CircuitKey.cleaned(name)
         let configuration = cleaned.isEmpty ? nil : cleaned
-        guard configuration != self.configuration(for: id), lapsSession(of: id) == nil else { return }
+        guard configuration != self.configuration(for: id), circuitRights(of: id).canSetHere else { return }
         let saved = circuit(for: id).flatMap {
             trackLibrary.definition(id: CircuitKey.make($0.circuit.id, configuration: configuration))
         }

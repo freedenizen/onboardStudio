@@ -11,9 +11,11 @@ one start/finish and one set of turn names, whichever layout they were for.*
    If its circuit's start/finish line timed it, it is timed by that configuration's line, where it has one
    ([J94](J94-say-what-times-a-session.md)).
 3. **Edit ▸ Undo Change Configuration** puts it back.
-4. In a video, the data file's **Track** section has the same **Configuration** field. Choosing
-   one uses the start/finish, sectors and turn names saved for that configuration, and **Save
-   Start/Finish, Sectors and Corner Names for This Track** saves them for it.
+4. A video of the session has its configuration, and shows it in the data file's **Track** section. Where the file has
+   laps of its own, as in a video from an earlier version, the section has the same **Configuration** field. Choosing
+   one uses the start/finish, sectors and turn names kept for that configuration, and **Save
+   Start/Finish, Sectors and Corner Names for This Track** keeps the video's for it
+   ([J100](J100-save-a-videos-line-for-its-circuit.md)).
 5. Once a configuration has named turns, the next files added at that circuit — to the Logbook or
    to a video — are filed under the configuration whose turns they drive, without being asked.
 
