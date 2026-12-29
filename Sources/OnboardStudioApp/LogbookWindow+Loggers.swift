@@ -14,11 +14,13 @@ extension LogbookWindow {
         }
     }
 
-    var loggerProblem: LoggerProblemAlert { LoggerProblemAlert(loggers: model.loggers) }
+    var loggerSheets: LoggerSheets { LoggerSheets(window: self, loggers: model.loggers) }
 }
 
-/// Why a file is not on the session it was chosen for.
-struct LoggerProblemAlert: ViewModifier {
+/// Why a file is not on the session it was chosen for, and the sheet that lines one up by hand. Kept out of the
+/// window's body for its length.
+struct LoggerSheets: ViewModifier {
+    let window: LogbookWindow
     @Bindable var loggers: SessionLoggers
 
     func body(content: Content) -> some View {
@@ -30,6 +32,11 @@ struct LoggerProblemAlert: ViewModifier {
             Button("OK") {}
         } message: {
             Text($0.words)
+        }
+        .sheet(item: $loggers.byHand) { request in
+            LoggerByHandSheet(
+                request: request, load: { await window.model.readBoth(request) },
+                save: { window.model.lineUpLogger(request, as: $0, undo: window.undoManager) })
         }
     }
 }

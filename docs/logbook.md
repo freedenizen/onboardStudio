@@ -869,11 +869,20 @@ are not touched: the driver lines them up with **Line Up with…** on the row. B
   `DataAlignment.preferredRoles`: where the revs disagree, a throttle that agrees is no reason not to ask.
 - A channel the session has from another lined-up logger is not offered: files are lined up with the session's own.
 
+**By hand.** **Line Up by Hand…**, in the same menus, opens `LoggerByHandSheet` on `LoggerByHand` (MediaKit): an offset,
+typed or nudged, and a channel of `LoggerMatching.roles` from each file. It opens on the line-up there is, else with
+the two files beginning together, and an offset not changed keeps the line-up as it was reached; any other is
+`.byHand`. A `ChannelTrace` is what is drawn of a channel: every reading when there are few, else the lowest and the
+highest of each column, so that no peak is lost. Each is scaled to its own file's range, as the two may be of another
+scale. How well they match where the file lies is `DataAlignment.agreement`, said in words too, which is what VoiceOver
+reads of the graph. An offset with none of the file within the session is refused (`isWithinSession`).
+
 A try that changed nothing is not kept; its reason is on the row until the app is quit (`SessionLoggers.failed`,
 `LoggerMatching.Outcome.reason`). The menu's channels are found when the session's detail is on show, after a moment, so
 that going through the table does not read every session's files.
 
-Tests: `LoggerMatchingTests`, `UnaskedAlignmentTests`, `SessionLoggersUITests` (J104),
+Tests: `LoggerMatchingTests`, `UnaskedAlignmentTests`, `SessionLoggersUITests` (J104), `LoggerByHandTests`,
+`ChannelTraceTests`, `LoggerByHandSheetTests`, `LoggerByHandUITests` (J105),
 `LoggerLineUpTests`, `ConfigurationChoicesTests.anEditOfAnOlderCopyLeavesALoggerLinedUp`,
 `WhoseFileTests` (a file that moved).
 

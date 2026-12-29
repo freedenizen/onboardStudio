@@ -159,8 +159,9 @@ struct LoggerLineUpMenu: View {
             case nil:
                 Button("Reading the Files…") {}.disabled(true)
             }
+            Divider()
+            Button("Line Up by Hand…") { model.loggers.byHand = LoggerByHandRequest(entry: entry, file: file) }
             if file.lineUp != nil {
-                Divider()
                 Button("Clear Line-Up") { model.clearLineUp(of: file, on: entry.id, undo: undo) }
             }
         }

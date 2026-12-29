@@ -1,0 +1,76 @@
+import XCTest
+
+/// A session of the Logbook and its second logger's file, for the tests of how the two are lined up (#936).
+extension OnboardStudioUITestCase {
+    /// The ECU's file of the invented pair, whose second 0 is the session's second 17.5.
+    static let ecuFile = "line-up-ecu.csv"
+
+    /// The Logbook with the pair's GPS logger as its one session, chosen; the ECU's file kept with it as
+    /// `answer` says in the video's question, or left out of both.
+    @MainActor
+    func openSessionWithALogger(loggerFile: String, answer: String?) {
+        launch(environment: ["ONBOARD_TEST_LOGGER_FILE": loggerFile])
+        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
+        if let answer {
+            answerWhoseFile(Self.ecuFile, with: answer)
+            expectStatus(containing: "as another logger of that session")
+        } else {
+            let question = whoseFileAnswer(Self.ecuFile)
+            XCTAssertTrue(question.waitForExistence(timeout: Self.timeout), "Not asked whose the second file is")
+            app.buttons["whoseFile.cancel"].click()
+            XCTAssertTrue(question.waitForNonExistence(timeout: Self.timeout), "Cancel did not close the sheet")
+        }
+        menu("Window", "Logbook")
+        let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
+        XCTAssertTrue(table.isThere(within: Self.timeout), "The logbook is empty")
+        let rows = table.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
+                XCUIElement.ElementType.outlineRow.rawValue))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: Self.timeout), "No session")
+        // A Logbook row is not hittable as an element: a click just inside it, as the other Logbook tests do.
+        rows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
+    }
+
+    @MainActor
+    var loggerLineUp: XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "logbook.otherLogger.lineUp.\(Self.ecuFile)").firstMatch
+    }
+
+    @MainActor
+    func expectLineUp(says words: String) {
+        XCTAssertTrue(loggerLineUp.waitForExistence(timeout: Self.timeout), "The session does not list the file")
+        let says = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", words, words), object: loggerLineUp
+        )
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [says], timeout: Self.timeout), .completed, "Not “\(words)”: \(loggerLineUp.label)")
+    }
+
+    /// Chooses from the row's **Line Up with…**, whose channels are there once both files have been read.
+    @MainActor
+    func lineUpWith(_ item: String) {
+        let button = app.menuButtons["logbook.otherLogger.lineUpWith.\(Self.ecuFile)"]
+        XCTAssertTrue(button.waitForExistence(timeout: Self.timeout), "No Line Up with…")
+        reveal(button)
+        let choice = button.menuItems[item]
+        repeatUntil(
+            choice, matches: NSPredicate(format: "hittable == true"), attempts: 5, each: 3, "\(item) is not offered"
+        ) {
+            if button.menuItems.firstMatch.exists { app.typeKey(.escape, modifierFlags: []) }
+            button.click()
+        }
+        choice.click()
+    }
+
+    /// Clicks **Undo *name*** in the Edit menu.
+    @MainActor
+    func undoInLogbook(_ name: String) {
+        let edit = app.menuBars.menuBarItems["Edit"]
+        edit.click()
+        let item = edit.menus.menuItems["Undo \(name)"]
+        XCTAssertTrue(item.isReady(within: Self.timeout), "\(name) is not a step of the Logbook's Undo")
+        item.click()
+    }
+}

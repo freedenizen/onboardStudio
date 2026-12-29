@@ -55,6 +55,8 @@ struct SessionLogger: Hashable {
     /// What the last try came to, when it changed nothing.
     fileprivate(set) var failed: [SessionLogger: LoggerMatching.Outcome] = [:]
     var problem: Problem?
+    /// The file being lined up by hand, in its sheet.
+    var byHand: LoggerByHandRequest?
 }
 
 // MARK: - A session's other loggers, lined up with its file (#936)
@@ -123,13 +125,9 @@ extension LogbookModel {
         loggers.failed[key] = nil
         let (session, reading) = (await session(for: entry), mappings.reading(for: entry))
         let outcome = await Task.detached(priority: .userInitiated) { () -> LoggerMatching.Outcome in
-            guard let session else { return .sessionNotRead }
-            switch LogbookReferences.logger(file, as: reading) {
-            case .notFound: return .loggerNotFound
-            case .notRead: return .loggerNotRead
-            case .read(let logger):
-                let matching = LoggerMatching(session: session, logger: logger)
-                return role.map(matching.by) ?? matching.unasked()
+            switch LoggerMatching.read(file, with: session, as: reading) {
+            case .read(let matching): role.map(matching.by) ?? matching.unasked()
+            case .notRead(let why): why
             }
         }.value
         // Taken off the session while it was being read.
@@ -137,6 +135,25 @@ extension LogbookModel {
         if let lineUp = outcome.lineUp { setLineUp(lineUp, of: file, on: id, undo: undo) }
         note(outcome, for: key)
         if let now = self.entry(id: id)?.furtherFile(contentHash: contentHash) { announce(now, outcome: outcome) }
+    }
+
+    /// Both files, for the sheet that lines them up by hand; why not when one cannot be read.
+    func readBoth(_ request: LoggerByHandRequest) async -> LoggerMatching.Read {
+        let (session, reading) = (await session(for: request.entry), mappings.reading(for: request.entry))
+        return await Task.detached(priority: .userInitiated) {
+            LoggerMatching.read(request.file, with: session, as: reading)
+        }.value
+    }
+
+    /// Keeps where the driver placed the file, as one step of Undo; `false` when it could not be, as when the file has
+    /// been taken off the session meanwhile.
+    func lineUpLogger(_ request: LoggerByHandRequest, as lineUp: LoggerLineUp, undo: UndoManager?) -> Bool {
+        let (id, hash) = (request.entry.id, request.file.contentHash)
+        setLineUp(lineUp, of: request.file, on: id, undo: undo)
+        guard let kept = entry(id: id)?.furtherFile(contentHash: hash), kept.lineUp == lineUp else { return false }
+        note(.linedUp(lineUp), for: SessionLogger(request.file, of: request.entry))
+        announce(kept, outcome: .linedUp(lineUp))
+        return true
     }
 
     /// Clear Line-Up: the file stays with the session and is not read with it.
@@ -165,13 +182,9 @@ extension LogbookModel {
         guard !Task.isCancelled else { return }
         let result = await offMainThread { () -> SessionLoggers.Offer? in
             guard !Task.isCancelled else { return nil }
-            guard let session else { return .nothing(.sessionNotRead) }
-            switch LogbookReferences.logger(file, as: reading) {
-            case .notFound: return .nothing(.loggerNotFound)
-            case .notRead: return .nothing(.loggerNotRead)
-            case .read(let logger):
-                let roles = LoggerMatching(session: session, logger: logger).roles
-                return roles.isEmpty ? .nothing(.nothingShared) : .roles(roles)
+            switch LoggerMatching.read(file, with: session, as: reading) {
+            case .read(let matching): return matching.roles.isEmpty ? .nothing(.nothingShared) : .roles(matching.roles)
+            case .notRead(let why): return .nothing(why)
             }
         }
         guard let result, !Task.isCancelled else { return }

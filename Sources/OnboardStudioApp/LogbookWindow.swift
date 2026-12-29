@@ -246,7 +246,7 @@ struct LogbookWindow: View {
                 }
             )
             .modifier(carSheets)
-            .modifier(loggerProblem)
+            .modifier(loggerSheets)
             .modifier(circuitSheets)
             .sheet(item: $exportingTelemetry) { entry in
                 ExportTelemetrySheet(entry: entry) { message = $0 }
