@@ -4,25 +4,6 @@ import TelemetryKit
 /// One session in the logbook (#345): which file it is, where and when it was driven, what was
 /// driven, and its laps — the numbers without the samples, so a season is small and reads fast.
 public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
-    /// The data file: its path when it was added, a bookmark that follows a move, and a hash of
-    /// its bytes so the same file is never entered twice.
-    public struct SourceFile: Hashable, Codable, Sendable {
-        public var path: String
-        public var bookmark: Data?
-        /// SHA-256 of the file's bytes, hex.
-        public var contentHash: String
-        public var byteCount: Int
-        public var importerID: String
-
-        public init(path: String, bookmark: Data? = nil, contentHash: String, byteCount: Int, importerID: String) {
-            self.path = path
-            self.bookmark = bookmark
-            self.contentHash = contentHash
-            self.byteCount = byteCount
-            self.importerID = importerID
-        }
-    }
-
     public struct LapRecord: Hashable, Codable, Sendable {
         public var number: Int
         public var seconds: Double?
@@ -111,6 +92,7 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
     /// own — an ECU's or a CAN logger's log beside the GPS logger's `file`. Each is found by its
     /// bytes, as `file` is, and follows a move by its bookmark; none of them adds laps, a best,
     /// grip or a session to any count. Absent before #841, as none: every entry had one file.
+    /// Each says how it lies against `file` (`SourceFile.lineUp`, #936).
     public var furtherFiles: [SourceFile] = []
     /// The videos exported from projects made from it (#349).
     public var exports: [ProjectLink]

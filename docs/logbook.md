@@ -28,7 +28,7 @@ logbooks first and analysers second.
   `file`'s alone. `Logbook.entry(forContentHash:)` finds a session by one of them too, so the file
   is never entered as a session of its own afterwards. The key is absent in an entry written
   before #841 and reads as `[]` — one file, which is what such an entry meant; a build before
-  #841 ignores the key;
+  #841 ignores the key. Each may say how it lies against `file` (#936, below);
 - **where and when** — the circuit's Wikidata id when `CircuitCatalog` recognised it, the file's
   own track name, and the date the file carries (`SessionInfo.createdAt`); `title` is the circuit,
   else the track name, else the file's name. The file's name is a title only: the *circuit* a
@@ -830,6 +830,32 @@ before. Relinking follows a moved logger as it follows a session's file
 name, else of those bytes). The session's detail lists its other loggers (`SessionOtherLoggers`),
 and **Remove from Session** is a Logbook edit named by `LogbookEditName.of` (*Remove ecu.csv from
 Session*). Tests: `WhoseFileTests`, `LogbookFurtherFilesTests`, `WhoseFileUITests` (J84).
+
+### How another logger is lined up (#936)
+
+The two clocks of a session's loggers seldom agree. How they lie against each other is the session's fact, kept on the
+record of the other file: `SourceFile.lineUp`, a `LoggerLineUp` of the seconds to add to a time in that file to reach
+the same moment in the session's own (`offset`, the sign of `DataAlignment.Result.offset`), and how it was reached:
+
+```json
+"lineUp" : { "offset" : 17.5, "origin" : "match", "role" : "rpm", "score" : 0.98 }
+"lineUp" : { "offset" : -3.25, "origin" : "byHand" }
+```
+
+A file without one is not lined up, which is every file kept before #936 and one whose line-up this build cannot
+read. A build before #936 leaves the key out of a session it saves. A match becomes a line-up only when it is
+convincing (`LoggerLineUp.init?(_:)`, by `DataAlignment.Result.isConfident`, #842). It belongs to the file's bytes
+(`contentHash`): a file that moves keeps it, and it goes with the session to another Logbook. **Nothing sets one or
+reads one yet.**
+
+It is changed by `Logbook.lineUpFurtherFile(contentHash:of:as:)` alone. A window hands back a session whole, perhaps
+from before a logger was lined up, so what it saves takes the line-ups from the session as it is
+(`LogbookEntry.keepingLineUps(of:)`, in `ConfigurationChoices.take`). `Logbook.apply` does the same for Undo: a step
+changes the line-up it made, where that is still there, and leaves one made since. The change it returns has the
+line-ups it found, so a logger added in one step and lined up after it comes back lined up with Redo.
+
+Tests: `LoggerLineUpTests`, `ConfigurationChoicesTests.anEditOfAnOlderCopyLeavesALoggerLinedUp`,
+`WhoseFileTests` (a file that moved).
 
 ## One drive, two files (#465)
 

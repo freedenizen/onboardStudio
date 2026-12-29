@@ -267,6 +267,9 @@ struct WhoseFileTests {
         try FileManager.default.copyItem(at: fixture(Self.second), to: ecu)
         try ProjectLogbook.join(ecu, importerID: nil, to: entry.id, logbook: logbook)
         #expect(ProjectLogbook.relinkedFurtherURL(for: entry.id, at: ecu, logbook: logbook) != nil)
+        let lineUp = LoggerLineUp(offset: 17.5, origin: .byHand)
+        let hash = try LogbookEntry.hash(of: ecu).hex
+        #expect(try logbook.lineUpFurtherFile(contentHash: hash, of: entry.id, as: lineUp))
 
         // Moved by the project's side: the record's path and bookmark lead nowhere, and it learns.
         let moved = folder.appending(path: "moved")
@@ -276,6 +279,7 @@ struct WhoseFileTests {
         try FileManager.default.removeItem(at: ecu)
         #expect(ProjectLogbook.relinkFurtherFile(of: entry.id, to: there, logbook: logbook), "found by its bytes")
         #expect(logbook.entry(id: entry.id)?.furtherFiles.first?.path == there.path)
+        #expect(logbook.entry(id: entry.id)?.furtherFiles.first?.lineUp == lineUp, "moved, and lined up as it was")
         #expect(!ProjectLogbook.relinkFurtherFile(of: entry.id, to: there, logbook: logbook), "nothing more to learn")
     }
 }
