@@ -267,3 +267,52 @@ struct LoggerFollowingTests {
         #expect(editor.project.input(id)?.sync == SyncSettings(startPositionInInput: 3))
     }
 }
+
+// MARK: - On the timeline
+
+extension LoggerFollowingTests {
+    /// Its lane is drawn as that of any data file in the same place: with a bar where it has something in the video, and
+    /// empty where the clip, of 3 s, has ended before it begins, 17.5 s in.
+    @Test func itHasItsBarOnTheTimelineLikeAnyDataFile() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let editor = try await video(of: session(Self.byRPM), undo: UndoManager())
+        let clip = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Fixtures/test-3s.mp4")
+        let input = Input(label: "clip", source: MediaReference(path: clip.path), kind: .video(VideoInputSettings()))
+        editor.edit("Add Clip") { $0.inputs.append(input) }
+        try await wait("the clip is not read") {
+            editor.loaded?.mediaInfo[input.id] != nil && editor.compileReads == nil
+        }
+        #expect(editor.timelineDuration < 4)
+        let (own, id) = (editor.project.dataInputs[0].id, editor.project.dataInputs[1].id)
+        func ecu() throws -> Input { try #require(editor.project.input(id)) }
+        func lane() throws -> Data {
+            let view = DataLaneView(editor: editor, data: try ecu(), width: 600)
+            return try #require(NSHostingView.picture(of: view, size: CGSize(width: 600, height: DataLaneView.height)))
+        }
+        // The clip shows the session's first seconds, and later its thirtieth, when the ECU was running too.
+        #expect(abs(editor.dataSpan(of: try ecu()).start - 17.5) < 1e-6)
+        let empty = try lane()
+        editor.updateInput(own) { $0.sync = SyncSettings(startPositionInInput: 30) }
+        #expect(editor.project.takesLineUpFromLogbook(id))
+        #expect(try editor.dataSpan(of: ecu()).start < 0)
+        let bar = try lane()
+        #expect(bar != empty, "It has no bar")
+        editor.chooseLineUp(.own, for: id)
+        #expect(try lane() == bar, "Drawn another way than a file with a place of its own")
+        editor.updateInput(id) { $0.sync = SyncSettings(offsetInProject: 17.5) }
+        #expect(try lane() == empty)
+    }
+}
+
+extension NSHostingView {
+    /// The pixels of `view` at `size`, drawn in no window.
+    fileprivate static func picture(of view: Content, size: CGSize) -> Data? {
+        let host = NSHostingView(rootView: view)
+        host.frame = CGRect(origin: .zero, size: size)
+        host.layoutSubtreeIfNeeded()
+        guard let bitmap = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return nil }
+        host.cacheDisplay(in: host.bounds, to: bitmap)
+        return bitmap.tiffRepresentation
+    }
+}

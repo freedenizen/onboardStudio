@@ -190,6 +190,20 @@ final class LapUITests: OnboardStudioUITestCase {
         XCTAssertEqual(bar.value as? String, "4 laps")
     }
 
+    /// Has the clip of three seconds show the pair from the session's thirtieth. The Logbook lines the second file up
+    /// (#936), 17.5 s into the first: with both at the clip's start, it would have nothing in the video, and no bar.
+    @MainActor
+    private func showTheThirtiethSecond() {
+        sidebarInput("line-up-logger").click()
+        let start = app.textFields["sync.startPosition"]
+        XCTAssertTrue(start.waitForExistence(timeout: Self.timeout), "The first file cannot be placed")
+        reveal(start)
+        start.click()
+        expectKeyboardFocus(in: start, "The start position")
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("30\r")
+    }
+
     /// Two data files have a lane each, one under the other, each bar with its own name. They
     /// shared one lane, their names and lap marks drawn over each other (#868). A click on a bar
     /// selects that file alone.
@@ -201,6 +215,7 @@ final class LapUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
         answerWhoseFile("line-up-ecu.csv", with: "This Session")
         XCTAssertTrue(sidebarInput("line-up-ecu").isThere(within: Self.timeout), "Second file not listed")
+        showTheThirtiethSecond()
 
         let bars = app.descendants(matching: .any)
         let first = bars.matching(identifier: "timeline.data.line-up-logger").firstMatch
@@ -242,6 +257,7 @@ final class LapUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarInput("line-up-ecu").waitForExistence(timeout: Self.timeout), "Second file not listed")
         expectStillOnScreen(window, after: "The second file read")
         expectToFitTheSmallestScreen(window.frame.height, "The second file read")
+        showTheThirtiethSecond()
 
         let second = app.descendants(matching: .any).matching(identifier: "timeline.data.line-up-ecu").firstMatch
         XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "No bar for the second file")

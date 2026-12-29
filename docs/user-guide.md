@@ -1975,6 +1975,7 @@ instead](#starting-from-files-instead) covers the rest. This chapter is the edit
 - **Transport and timeline (below the preview)**: play, step, scrub. The timeline has a time
   ruler (click or drag it to scrub), a marker lane ([Markers](#markers)), a lane with one bar per clip, a lane
   for each data file showing where its laps fall ([Laps](#laps)), and the segment strip ([The timeline](#the-timeline)).
+  The lane of a file that has nothing in the video, as it begins after the last clip has ended, is empty.
   Drag a clip bar to move it, drag its left or right edge to trim it (the head trim keeps the
   picture where it was), click it to select the clip. A click anywhere in the clip or data lanes
 also puts the playhead where you clicked, as in any editor. The magnet button (N) snaps drags to other

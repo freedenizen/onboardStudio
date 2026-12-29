@@ -60,4 +60,13 @@ import Testing
     @Test func aNegativeCountIsNone() {
         #expect(TimelineDataLanes(count: -1) == TimelineDataLanes(count: 0))
     }
+
+    @Test func aBarCoversWhatOfTheFileFallsInTheVideo() throws {
+        let whole = try #require(TimelineDataLanes.shown(from: 1, to: 2, in: 3))
+        #expect(whole == (1, 2))
+        let cut = try #require(TimelineDataLanes.shown(from: -12.5, to: 100, in: 3))
+        #expect(cut == (0, 3))
+        #expect(TimelineDataLanes.shown(from: 17.5, to: 100, in: 3) == nil)
+        #expect(TimelineDataLanes.shown(from: -20, to: -1, in: 3) == nil)
+    }
 }
