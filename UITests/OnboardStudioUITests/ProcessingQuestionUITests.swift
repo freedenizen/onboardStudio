@@ -18,9 +18,12 @@ final class ProcessingQuestionUITests: OnboardStudioUITestCase {
 
     /// A video whose data is resampled in it, as its session is not, saved by an earlier version and open again with
     /// the data file selected. Before that it is not asked: its driver chose This Video's Own.
+    ///
+    /// Without a clip there is nothing to play, and the playhead stays at 0.
     @MainActor
-    private func openTheEarlierVideo() {
+    private func openTheEarlierVideo(withClip: Bool = false) {
         launch()
+        if withClip { addFixtureVideo() }
         addFixtureData()
         selectFollowingData()
         choosePopUpItem(Self.itsOwn, in: source)
@@ -141,9 +144,16 @@ final class ProcessingQuestionUITests: OnboardStudioUITestCase {
     /// A file split at the playhead is one question, and both halves follow in one step of Undo.
     @MainActor
     func testTheHalvesOfASplitFileAreAskedAboutOnce() throws {
-        openTheEarlierVideo()
-        for _ in 0..<5 { app.typeKey(".", modifierFlags: []) }
+        openTheEarlierVideo(withClip: true)
+        // The clip is read after the window opens, and until then there is nothing to step through.
+        repeatUntil(
+            transportTime, matches: NSPredicate(format: "value != %@", "0:00.00"),
+            "The playhead did not leave the start"
+        ) {
+            for _ in 0..<5 { app.typeKey(".", modifierFlags: []) }
+        }
         menu("Video", "Split at Playhead")
+        expectStatus(containing: "Split racerender-basic at the playhead")
         XCTAssertTrue(sidebarInput("racerender-basic 2").isReady(within: Self.timeout), "No second half")
         expect(question, toContain: "“racerender-basic” (in 2 parts) is not worked on", settled: true)
         use.click()
