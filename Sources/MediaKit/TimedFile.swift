@@ -22,6 +22,10 @@ public struct TimedFile: Sendable {
     ) {
         guard RunLines(session.lapGeometry) == nil else { return nil }
         (self.settings, self.mappings) = (settings, mappings)
+        // On the positions as recorded, whatever the video does with them (#935).
+        var settings = settings
+        settings.positionsAsRecorded = true
+        let session = ProjectCompiler.asRecorded(session, at: url, settings: settings, mappings: mappings) ?? session
         kept = CircuitCatalog.identify(session).map { tracks.configurations(of: $0.circuit.id) } ?? []
         func read(_ line: LapLineSpec?, _ sectors: SectorSpec = SectorSpec(), _ turns: TrackDefinition? = nil)
             -> TelemetrySession?
@@ -66,23 +70,30 @@ extension SessionLapSetup {
 
 extension ProjectLogbook {
     /// Puts the entry in runs between the lines of `settings`, or back to laps where they have none, as a video that
-    /// has its laps from the Logbook has just been timed: `session` is the file read with them. Back in laps, what times them is noted, or the
-    /// video would have nothing to follow.
+    /// has its laps from the Logbook has just been timed: `session` is the file read with them. Back in laps, what
+    /// times them is noted, or the video would have nothing to follow.
+    ///
+    /// Returns whether it did. It does nothing with a session whose positions the video resampled or smoothed: that is
+    /// to be the one `LoadedProject.asRecorded(_:)` gives (#935).
     public static func keep(
         runsOf settings: DataInputSettings, read session: TelemetrySession, on entry: inout LogbookEntry,
         in logbook: Logbook, tracks: TrackLibrary
-    ) {
+    ) -> Bool {
+        guard !session.positionsWorkedOn else { return false }
         let lines = RunLines(settings)
         entry.readRuns(lines, of: session, among: logbook.entries())
-        guard lines == nil, !session.laps.isEmpty, session.crossedItsLine || settings.lapLine == nil else { return }
+        guard lines == nil, !session.laps.isEmpty, session.crossedItsLine || settings.lapLine == nil else {
+            return true
+        }
         let sectors = settings.sectors
         guard let line = settings.lapLine else {
             entry.lapTiming = .file(sectors: sectors)
-            return
+            return true
         }
         let circuit = LogbookReferences.circuitLine(for: entry, in: tracks)
         entry.lapTiming =
             circuit?.line.isSameLine(as: line) == true
             ? .circuit(line, configuration: circuit?.configuration, sectors: sectors) : .own(line, sectors: sectors)
+        return true
     }
 }

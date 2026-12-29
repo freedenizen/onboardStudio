@@ -4,7 +4,7 @@ import TelemetryKit
 
 /// The one way figures read from a session's file in the background are written on it (#931): the file is
 /// read away from the main actor, the entry is written on it, as every edit of the Logbook is, and only
-/// if nothing the reading rested on has changed meanwhile — the mapping in force for the session, its
+/// if nothing the reading rested on has changed meanwhile — the mapping and the processing in force for the session, its
 /// circuit's turns and line, the figures that were there. What was read is otherwise older than what the
 /// Logbook has, and the file is read again.
 @MainActor public final class LogbookFigureWriter {
@@ -30,7 +30,7 @@ import TelemetryKit
 
     /// What a reading of a session rests on, beside its file.
     private struct Basis: Equatable {
-        var mappingKey: String
+        var readingKey: String
         var turns: String?
         var lines: LapLines?
         /// Its circuit's line and sectors as they are now, which are not the ones noted on it when they were changed
@@ -45,7 +45,7 @@ import TelemetryKit
         let tracks = tracks()
         let definition = tracks.flatMap { LogbookReferences.definition(for: entry, in: $0) }
         return Basis(
-            mappingKey: mappings().inForce(for: entry).readingKey, turns: definition?.turnsKey,
+            readingKey: mappings().reading(for: entry).figuresKey, turns: definition?.turnsKey,
             lines: tracks.map { LogbookReferences.lapLines(for: entry, in: $0) },
             circuitLine: tracks.flatMap { LogbookReferences.circuitLine(for: entry, in: $0)?.line },
             sectors: definition?.sectors.cut, hasChosenSectors: definition?.hasChosenSectors == true)
@@ -143,7 +143,7 @@ import TelemetryKit
     /// whose file is there and cannot be read says so on itself, and is left until its mapping changes.
     public func read(_ entries: [LogbookEntry], through mappings: LogbookMappings, tracks: TrackLibrary? = nil) {
         let due = LogbookReferences.dueForMapping(in: entries, through: mappings, tracks: tracks)
-        let keys = mappings.readingKeys(of: entries.filter { $0.unreadMappingKey != nil })
+        let keys = mappings.figuresKeys(of: entries.filter { $0.unreadMappingKey != nil })
         let unreadable = entries.filter { entry in keys[entry.id].map(entry.couldNotBeRead(withMapping:)) ?? false }
         queue.set(
             due: entries.compactMap { entry in due[entry.id].map { (entry.id, $0) } },

@@ -175,8 +175,8 @@ public struct LogbookEntry: Identifiable, Hashable, Codable, Sendable {
     /// How its data is worked on as it is read, for this session alone (#935); `nil` when nothing is set for
     /// it. Read it as `ownProcessing`.
     public var processing: DataProcessing?
-    /// The mapping its kept figures were read with, by `AttributeMappingTable.readingKey` (#931); `nil`
-    /// for none, and for an entry from before it was kept.
+    /// What its kept figures were read with, by `SessionReading.figuresKey` (#931, #935); `nil` for the
+    /// file as it is, and for an entry from before it was kept.
     public var figuresMappingKey: String?
     /// The mapping its file was last tried with and could not be read, so it is not tried again until
     /// another is in force; empty for none.

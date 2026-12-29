@@ -34,6 +34,9 @@ public enum ProjectLogbook {
         /// The file timed as one added to the Logbook itself is, for one that has its laps
         /// from the Logbook. Without it, laps the file has not counted are looked for by its start gate alone.
         public var timed: TimedFile?
+        /// `session` with its positions as recorded, for a video that resamples or smooths them
+        /// (`LoadedProject.asRecorded(_:)`, #935): it is what is entered then. Without it such a video's own laps are.
+        public var recorded: TelemetrySession?
 
         public init(
             url: URL, session: TelemetrySession, importerID: String? = nil, circuitID: String? = nil,
@@ -56,14 +59,15 @@ public enum ProjectLogbook {
     /// that session for the file's own.
     static func enter(_ request: Request, into logbook: Logbook) throws -> Enrolment {
         let url = request.url
+        let session = request.recorded ?? request.session
         let (hash, _) = try LogbookEntry.hash(of: url)
         if let existing = logbook.entry(forContentHash: hash) { return Enrolment(entry: existing, isNew: false) }
         let importer = request.importerID ?? (try? FormatDetector.detect(url))?.id ?? "unknown"
         let previous = request.circuitID.flatMap { id in logbook.entries().first { $0.circuitID == id } }
         var entry = try LogbookEntry.make(
-            session: request.session, file: url, importerID: importer, circuitID: request.circuitID,
+            session: session, file: url, importerID: importer, circuitID: request.circuitID,
             car: request.car.isEmpty && !request.carIsChosen ? previous?.car ?? "" : request.car,
-            driver: request.driver.isEmpty ? request.session.info.driverName ?? previous?.driver : request.driver)
+            driver: request.driver.isEmpty ? session.info.driverName ?? previous?.driver : request.driver)
         if let twin = logbook.entry(sameSessionAs: entry) {
             return Enrolment(entry: twin, isNew: false, isOtherExport: true)
         }
@@ -72,8 +76,8 @@ public enum ProjectLogbook {
         // reading of a long log would hold the window up.
         // A point-to-point course is entered in runs (#552). The project's session may still be the
         // file's first reading, before its gates were applied, so the file is read again.
-        if let lines = request.runLines ?? RunLines(request.session.lapGeometry) {
-            var settings = entry.readingSettings(mapping: logbook.mappings().inForce(for: entry))
+        if let lines = request.runLines ?? RunLines(session.lapGeometry) {
+            var settings = entry.readingSettings(logbook.mappings().reading(for: entry))
             settings.lapLine = lines.start
             settings.runFinishLine = lines.finish
             if let session = try? ProjectCompiler.importData(at: url, settings: settings) {
@@ -83,8 +87,8 @@ public enum ProjectLogbook {
             timed.time(&entry)
         } else if entry.laps.isEmpty {
             // Nor were its laps timed by the start gate it recorded (#934), when it counted none.
-            var settings = entry.readingSettings(mapping: logbook.mappings().inForce(for: entry))
-            let timed = FileTiming.byGate(of: request.session) { gate in
+            var settings = entry.readingSettings(logbook.mappings().reading(for: entry))
+            let timed = FileTiming.byGate(of: session) { gate in
                 settings.lapLine = gate
                 return try? ProjectCompiler.importData(at: url, settings: settings)
             }

@@ -178,7 +178,7 @@ struct SessionTimingTests {
 
     @Test func aFileIsReadByWhatIsNoted() {
         var entry = LogbookMappingsTests.entry("a")
-        func settings() -> DataInputSettings { entry.readingSettings(mapping: AttributeMappingTable()) }
+        func settings() -> DataInputSettings { entry.readingSettings(.asInTheFile) }
         #expect(settings().lapLine == nil && settings().sectors == SectorSpec())
         let (line, sectors) = (LapLineSpec(latitude: 1, longitude: 2), SectorSpec(count: 4))
         entry.lapTiming = .file(sectors: sectors)

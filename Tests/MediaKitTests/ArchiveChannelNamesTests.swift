@@ -92,7 +92,7 @@ struct ArchiveChannelNamesTests {
         let entry = try LogbookEntry.make(
             session: session, file: Self.archive, importerID: RCZImporter.id, circuitID: nil)
         try Logbook(directory: folder).save(entry)
-        #expect(LogbookReferences.load(entry, mapping: AttributeMappingTable(), tracks: nil)?[.rpm] != nil)
+        #expect(LogbookReferences.load(entry, as: .asInTheFile, tracks: nil)?[.rpm] != nil)
         #expect(LogbookReferences.loadForVideo(entry, mapping: .init(), numberedChannels: true)?[.rpm] == nil)
 
         let timer = DisplayObject(

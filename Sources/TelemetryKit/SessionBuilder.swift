@@ -32,6 +32,10 @@ public enum SessionBuilder {
         public var resampleHertz: Double?
         /// Centred moving-average window applied to linear channels (0 = none).
         public var smoothingSeconds: Double
+        /// Leave the positions and the distance as recorded whatever the rate and the smoothing (#935), as the
+        /// Logbook does: every lap, run and sector is timed on them, so none moves. Speed and heading worked out
+        /// from the positions are then resampled and smoothed themselves. `false` is how a video reads its file.
+        public var positionsAsRecorded = false
         /// Additional channels computed from expressions.
         public var calculatedFields: [CalculatedField]
         /// Lap detection from a finish line; `nil` keeps the file's own laps.
@@ -130,18 +134,6 @@ public enum SessionBuilder {
         }
     }
 
-    /// The channel at the rate, and as smooth, as the user asked for.
-    private static func resampledAndSmoothed(_ channel: Channel, options: Options) -> Channel {
-        var channel = channel
-        if let hertz = options.resampleHertz, channel.interpolation == .linear {
-            channel = Resampler.resample(channel, hertz: hertz)
-        }
-        guard options.smoothingSeconds > 0 else { return channel }
-        return channel.role == .heading
-            ? Resampler.smoothHeading(channel, windowSeconds: options.smoothingSeconds)
-            : Resampler.smooth(channel, windowSeconds: options.smoothingSeconds)
-    }
-
     public static func build(_ rawTable: RawTable, options: Options = Options()) -> TelemetrySession {
         let table = trimmed(sanitised(rawTable), from: options.trimStart, to: options.trimEnd)
         var channels: [Channel] = []
@@ -151,6 +143,8 @@ public enum SessionBuilder {
         var report = ImportReport()
         // The positions as they arrived, before resampling gives them the resampler's rate.
         var arrived: [ChannelRole: Channel] = [:]
+        // What laps and runs are timed on, before the rest is worked on.
+        var recorded = RecordedBasis()
         // Where the channels that have had another role before are now (#921).
         var earlierRoles: [ChannelRole: ChannelRole] = [:]
 
@@ -172,6 +166,7 @@ public enum SessionBuilder {
             channel = channel.convertedToCanonicalUnit()
             if channel.unit != recordedUnit { recordedUnits[finalRole] = recordedUnit }
             if finalRole == .latitude || finalRole == .longitude { arrived[finalRole] = channel }
+            recorded.note(finalRole == .speed ? reversing(channel, as: options) : channel)
             channel = resampledAndSmoothed(channel, options: options)
             if let earlier = mapping.earlierRole, earlierRoles[earlier] == nil {
                 earlierRoles[earlier] = mapping.rawAlias ?? finalRole
@@ -193,15 +188,16 @@ public enum SessionBuilder {
         session.sourceColumns = table.columns.map(\.name)
         session.importReport = report
         session.lapGeometry = rawTable.lapGeometry
+        session.noteWork(options, recorded: recorded)
         addDerivedChannels(to: &session, options: options)
-        for field in options.calculatedFields {
-            try? session.addCalculatedField(field)
-        }
+        let plain = session
+        session.addCalculatedFields(options.calculatedFields)
         session.laps = timedLaps(of: session, table: table, options: options)
         // Pit-lane fragments cannot be the best lap, and every object can read the deltas to it.
         session.laps = LapDeltas.demotingShortLaps(session.laps, distance: session[.distance])
         for channel in LapDeltas.channels(for: session) { session.add(channel) }
-        addGPSQuality(to: &session, arrived: arrived, withoutFix: table.withoutFix, options: options)
+        addGPSQuality(
+            to: &session, withoutFields: plain, arrived: arrived, withoutFix: table.withoutFix, options: options)
         addGripUsed(to: &session, options: options)
         // Before the sectors, whose corner-aware boundaries are placed between its corners.
         session.readCorners(as: options)
@@ -252,15 +248,21 @@ public enum SessionBuilder {
 
     private static func addDerivedChannels(to session: inout TelemetrySession, options: Options) {
         guard let lat = session[.latitude], let lon = session[.longitude] else { return }
-        if options.deriveSpeedFromPosition, session[.speed] == nil,
+        /// Positions already resampled and smoothed give a channel that is; those as recorded do not.
+        func workedOnIfDue(_ channel: Channel) -> Channel {
+            options.positionsAsRecorded ? resampledAndSmoothed(channel, options: options) : channel
+        }
+        if options.deriveSpeedFromPosition || session.recorded != nil, session[.speed] == nil,
             let speed = DerivedChannels.speed(latitude: lat, longitude: lon)
         {
-            session.addDerivedFromPositions(speed)
+            // Where the car stood between two runs is known all the same when the driver wants no such channel.
+            session.recorded?.note(speed)
+            if options.deriveSpeedFromPosition { session.addDerivedFromPositions(workedOnIfDue(speed)) }
         }
         if options.deriveHeadingFromPosition, session[.heading] == nil,
             let heading = DerivedChannels.heading(latitude: lat, longitude: lon)
         {
-            session.addDerivedFromPositions(heading)
+            session.addDerivedFromPositions(workedOnIfDue(heading))
         }
         if options.deriveDistanceFromPosition, session[.distance] == nil,
             let distance = DerivedChannels.distance(latitude: lat, longitude: lon)
@@ -274,8 +276,8 @@ public enum SessionBuilder {
     /// Explicit markers take precedence; otherwise laps come from transitions of a lap-number
     /// channel. Returns an empty array if neither is available.
     static func deriveLaps(table: RawTable, session: TelemetrySession, legacyFirstLap: Bool = false) -> [Lap] {
-        let start = session.timeRange?.lowerBound ?? 0
-        let end = session.timeRange?.upperBound
+        let start = session.recordedRange?.lowerBound ?? 0
+        let end = session.recordedRange?.upperBound
         if !table.lapMarkers.isEmpty {
             return lapsFromMarkers(
                 table.lapMarkers.sorted { $0.time < $1.time }, sessionStart: start, sessionEnd: end,
@@ -423,7 +425,60 @@ extension SessionBuilder {
     }
 }
 
+/// What times a session's laps and runs beside its positions, as recorded (#935): resampling cuts a channel
+/// short by up to a sample, and smoothing can take a stop out of the speed.
+struct RecordedBasis: Sendable {
+    private(set) var range: ClosedRange<Double>?
+    private(set) var speed: Channel?
+
+    mutating func note(_ channel: Channel) {
+        if channel.role == .speed, speed == nil { speed = channel }
+        guard let first = channel.firstTime, let last = channel.lastTime, first.isFinite, last.isFinite, first <= last
+        else { return }
+        range = min(first, range?.lowerBound ?? first)...max(last, range?.upperBound ?? last)
+    }
+}
+
+extension SessionBuilder {
+    /// The channel at the rate, and as smooth, as the user asked for.
+    fileprivate static func resampledAndSmoothed(_ channel: Channel, options: Options) -> Channel {
+        if options.positionsAsRecorded, [.latitude, .longitude, .distance].contains(channel.role) { return channel }
+        var channel = channel
+        if let hertz = options.resampleHertz, channel.interpolation == .linear {
+            channel = Resampler.resample(channel, hertz: hertz)
+        }
+        guard options.smoothingSeconds > 0 else { return channel }
+        return channel.role == .heading
+            ? Resampler.smoothHeading(channel, windowSeconds: options.smoothingSeconds)
+            : Resampler.smooth(channel, windowSeconds: options.smoothingSeconds)
+    }
+}
+
+extension SessionBuilder.Options {
+    /// Whether the samples are resampled or smoothed at all.
+    var worksOnSamples: Bool { (resampleHertz ?? 0) > 0 || smoothingSeconds > 0 }
+}
+
 extension TelemetrySession {
+    /// `timeRange` of the file as recorded, which a lap begun or ended by the recording has.
+    var recordedRange: ClosedRange<Double>? { recorded?.range ?? timeRange }
+    /// The speed as recorded, which says where the car stood.
+    var recordedSpeed: Channel? { recorded?.speed ?? self[.speed] }
+
+    /// Notes how `options` had its samples worked on, and what was `recorded` where its laps are timed on that.
+    fileprivate mutating func noteWork(_ options: SessionBuilder.Options, recorded: RecordedBasis) {
+        if options.positionsAsRecorded {
+            if options.worksOnSamples || !options.deriveSpeedFromPosition { self.recorded = recorded }
+        } else {
+            positionsWorkedOn = options.worksOnSamples && hasPosition
+        }
+    }
+
+    /// Adds the fields that can be worked out, each reading those before it.
+    fileprivate mutating func addCalculatedFields(_ fields: [CalculatedField]) {
+        for field in fields { try? addCalculatedField(field) }
+    }
+
     /// Reads its corners the way `options` say a project of its build did (#585, #598).
     mutating func readCorners(as options: SessionBuilder.Options) {
         legacyCornersPerLap = options.legacyCornersPerLap

@@ -112,17 +112,17 @@ public enum LogbookReferences {
             .compactMap { $0 }.joined(separator: " · ")
     }
 
-    /// The entry's session as everything in the Logbook reads it (#931): through the attribute mapping
-    /// in force for it, its own, then its car's, then the one for all sessions. `nil` when its file is
+    /// The entry's session as everything in the Logbook reads it (#931, #935): through the attribute mapping and
+    /// with the processing in force for it, its own, then its car's, then those for all sessions. `nil` when its file is
     /// gone or unreadable.
     public static func load(
         _ entry: LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary?, namingTurns: Bool = true
     ) -> TelemetrySession? {
-        load(entry, mapping: mappings.inForce(for: entry), tracks: tracks, namingTurns: namingTurns)
+        load(entry, as: mappings.reading(for: entry), tracks: tracks, namingTurns: namingTurns)
     }
 
-    /// The entry's session, read with the importer that read it first and with `mapping`, whatever is
-    /// in force for it: an empty one gives the file as the data says it is. `nil` when its file is gone
+    /// The entry's session, read with the importer that read it first and as `reading` says, whatever is
+    /// in force for it: `.asInTheFile` gives the file as the data says it is. `nil` when its file is gone
     /// or unreadable.
     ///
     /// With `tracks`, the session has the turn names its configuration keeps (#549), so its
@@ -137,9 +137,9 @@ public enum LogbookReferences {
     /// out by not knowing of it; `nil` is for one that reads nothing of the laps, and finds only what the file
     /// and the note give.
     public static func load(
-        _ entry: LogbookEntry, mapping: AttributeMappingTable, tracks: TrackLibrary?, namingTurns: Bool = true
+        _ entry: LogbookEntry, as reading: SessionReading, tracks: TrackLibrary?, namingTurns: Bool = true
     ) -> TelemetrySession? {
-        loadTimed(entry, mapping: mapping, tracks: tracks, namingTurns: namingTurns)?.session
+        loadTimed(entry, as: reading, tracks: tracks, namingTurns: namingTurns)?.session
     }
 
     /// The entry's session as a video that is read against one of its laps reads it: without the circuit's
@@ -154,7 +154,8 @@ public enum LogbookReferences {
         _ entry: LogbookEntry, mapping: AttributeMappingTable, numberedChannels: Bool
     ) -> TelemetrySession? {
         guard let url = entry.resolveFile() else { return nil }
-        var settings = entry.readingSettings(mapping: mapping)
+        // The Logbook's processing is not a video's yet (#935).
+        var settings = entry.readingSettings(SessionReading(mapping: mapping, processing: DataProcessing()))
         // Nor by what is noted to have timed it (#934), for the same reason.
         (settings.lapLine, settings.sectors) = (entry.runLines?.start, SectorSpec())
         settings.legacyNumberedChannels = numberedChannels

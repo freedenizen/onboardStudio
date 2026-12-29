@@ -76,9 +76,9 @@ import Testing
 
     @Test func readingSettingsTimeTheFileInRuns() {
         let run = Self.entry(lines: Self.lines, path: Self.path())
-        #expect(run.readingSettings(mapping: AttributeMappingTable()).timesRuns)
-        #expect(run.readingSettings(mapping: AttributeMappingTable()).importerID == "vbo")
-        #expect(!Self.entry(lines: nil, path: []).readingSettings(mapping: AttributeMappingTable()).timesRuns)
+        #expect(run.readingSettings(.asInTheFile).timesRuns)
+        #expect(run.readingSettings(.asInTheFile).importerID == "vbo")
+        #expect(!Self.entry(lines: nil, path: []).readingSettings(.asInTheFile).timesRuns)
     }
 
     @Test func anEntryWrittenBeforeRunsIsLaps() throws {

@@ -202,7 +202,7 @@ extension FileTimingTests {
         let url = try #require(entry.resolveFile())
         func keep(_ settings: DataInputSettings) throws {
             let session = try ProjectCompiler.importData(at: url, settings: settings)
-            ProjectLogbook.keep(runsOf: settings, read: session, on: &entry, in: logbook, tracks: tracks)
+            #expect(ProjectLogbook.keep(runsOf: settings, read: session, on: &entry, in: logbook, tracks: tracks))
         }
         var settings = DataInputSettings(lapLine: line)
         settings.runFinishLine = try Self.line(at: 60)

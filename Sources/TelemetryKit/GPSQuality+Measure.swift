@@ -254,15 +254,20 @@ extension GPSQuality {
 extension SessionBuilder {
     /// The session's GPS quality and its `gpsRate` channel, from the positions as they arrived.
     /// `arrived` holds the positions as the file gave them; `withoutFix` is where it says its
-    /// receiver had no full fix (#753).
+    /// receiver had no full fix (#753). For the Logbook it is measured `withoutFields`, on the session
+    /// before its calculated fields were added: what the receiver says of itself is found by the names of its columns,
+    /// and a field may have one of those (#935). A video is rated as it was, fields and all.
     static func addGPSQuality(
-        to session: inout TelemetrySession, arrived: [ChannelRole: Channel], withoutFix: [GPSQuality.Gap],
+        to session: inout TelemetrySession, withoutFields: TelemetrySession, arrived: [ChannelRole: Channel],
+        withoutFix: [GPSQuality.Gap],
         options: Options
     ) {
         let latitude = arrived[.latitude]
         let longitude = arrived[.longitude]
+        var source = options.positionsAsRecorded ? withoutFields : session
+        source.laps = session.laps
         session.gpsQuality = GPSQuality.measure(
-            session, latitude: latitude, longitude: longitude, withoutFix: withoutFix, options: options.gpsQuality)
+            source, latitude: latitude, longitude: longitude, withoutFix: withoutFix, options: options.gpsQuality)
         guard session[.gpsRate] == nil else { return }
         // The GPS's own figure when it logs one; the times say nothing when positions fill every row.
         if let logged = GPSQuality.loggedRate(in: session) {

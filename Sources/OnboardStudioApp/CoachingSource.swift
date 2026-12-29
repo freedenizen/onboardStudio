@@ -178,7 +178,7 @@ enum CoachingSourceKind: Hashable {
 @MainActor @Observable final class LogbookCoachingSource: CoachingSource {
     var entry: LogbookEntry
     /// What the file was read with (#931), once it has been.
-    private var mapping = AttributeMappingTable()
+    private var reading = SessionReading.asInTheFile
     /// The file as read, without the marks.
     private var loaded: TelemetrySession?
     /// The session with the traffic marks kept on the entry (#571).
@@ -209,7 +209,7 @@ enum CoachingSourceKind: Hashable {
     /// on the entry name it.
     var input: Input? {
         // Read as the logbook reads it, in runs when it is timed in runs (#552).
-        var settings = entry.readingSettings(mapping: mapping)
+        var settings = entry.readingSettings(reading)
         settings.logbookEntryID = entry.id
         return Input(
             id: InputID(entry.id), label: entry.title, source: MediaReference(path: entry.file.path),
@@ -265,7 +265,7 @@ enum CoachingSourceKind: Hashable {
         problem = read.problem?.words
         if let session = read.session {
             loaded = session
-            mapping = logbook.mappings.inForce(for: entry)
+            reading = logbook.mappings.reading(for: entry)
             // A clip given to the session by hand and not lined up yet is, from now (#751).
             ClipLineUps.shared.lineUpIfNeeded(entry, session: session)
         } else if read.problem != nil, read.problem != .fileNotRead {

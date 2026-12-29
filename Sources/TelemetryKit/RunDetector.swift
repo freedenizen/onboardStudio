@@ -38,12 +38,13 @@ public enum RunDetector {
         in session: TelemetrySession, start: FinishLine, finish: FinishLine, options: Options = Options(),
         recordings: [ClosedRange<Double>] = []
     ) -> [Lap] {
-        guard let lat = session[.latitude], let lon = session[.longitude], let range = session.timeRange else {
+        guard let lat = session[.latitude], let lon = session[.longitude], let range = session.recordedRange
+        else {
             return []
         }
         var starts = crossings(of: start, latitude: lat, longitude: lon)
         var finishes = crossings(of: finish, latitude: lat, longitude: lon)
-        var moving = movingStretches(speed: session[.speed], in: range, options: options)
+        var moving = movingStretches(speed: session.recordedSpeed, in: range, options: options)
         if recordings.count > 1 {
             starts.removeAll { time in !recordings.contains { $0.contains(time) } }
             finishes.removeAll { time in !recordings.contains { $0.contains(time) } }

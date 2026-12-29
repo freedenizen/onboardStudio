@@ -41,7 +41,7 @@ public struct LogbookMappings: Hashable, Sendable {
             uniquingKeysWith: { first, _ in first })
     }
 
-    private static func key(_ car: String) -> String { car.trimmingCharacters(in: .whitespaces).lowercased() }
+    static func key(_ car: String) -> String { car.trimmingCharacters(in: .whitespaces).lowercased() }
 
     /// What is set for a car itself, whether or not a session names it.
     public func ownTable(ofCar name: String) -> AttributeMappingTable {
@@ -73,33 +73,6 @@ public struct LogbookMappings: Hashable, Sendable {
     /// What is set for a car itself, whether or not a session names it.
     public func ownProcessing(ofCar name: String) -> DataProcessing {
         processingByCar[Self.key(name)] ?? DataProcessing()
-    }
-
-    /// The sessions whose kept figures were read with another mapping than the one in force now, each
-    /// with the key of that one. One whose file could not be read with it is not among them.
-    public func due(in entries: [LogbookEntry]) -> [UUID: String] {
-        let keys = readingKeys(of: entries)
-        let due = entries.filter { entry in keys[entry.id].map(entry.needsReading(withMapping:)) ?? false }
-        return Dictionary(due.map { ($0.id, keys[$0.id] ?? "") }, uniquingKeysWith: { first, _ in first })
-    }
-
-    /// The mapping in force for each session, by its `readingKey`. Taken before some sessions are read
-    /// and again after, it says whether what was read is still what the Logbook would read.
-    public func readingKeys(of entries: [LogbookEntry]) -> [UUID: String] {
-        // A season of one car asks for one table, and working its key out is the slow part.
-        var ofCars: [String: String] = [:]
-        var keys: [UUID: String] = [:]
-        for entry in entries {
-            let car = Self.key(entry.car)
-            if entry.ownMapping.isEmpty {
-                let key = ofCars[car] ?? inForce(for: entry).readingKey
-                ofCars[car] = key
-                keys[entry.id] = key
-            } else {
-                keys[entry.id] = inForce(for: entry).readingKey
-            }
-        }
-        return keys
     }
 }
 
@@ -186,13 +159,13 @@ extension LogbookEntry {
         set { attributeMappings = newValue.isEmpty ? nil : newValue }
     }
 
-    /// Whether its kept figures are to be read again for the mapping whose `readingKey` is `key`: they
+    /// Whether its kept figures are to be read again for the reading whose `figuresKey` is `key`: they
     /// were read with another, and its file has not already refused to be read with this one.
     public func needsReading(withMapping key: String) -> Bool {
         (figuresMappingKey ?? "") != key && unreadMappingKey != key
     }
 
-    /// Whether its file was there and could not be read with the mapping whose `readingKey` is `key`,
+    /// Whether its file was there and could not be read with the reading whose `figuresKey` is `key`,
     /// so its figures are still those of another.
     public func couldNotBeRead(withMapping key: String) -> Bool {
         (figuresMappingKey ?? "") != key && unreadMappingKey == key

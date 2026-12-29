@@ -1,7 +1,7 @@
 import Foundation
 import TelemetryKit
 
-/// The mapping each session of the Logbook was last known to be read with (#931) and what timed its laps
+/// What each session of the Logbook was last known to be read with (#931, `SessionReading`) and what timed its laps
 /// (#934), and so which sessions a change of either reaches. Worked out from the mappings before and after,
 /// for every session, and not from what happens to be held in memory: two cars compared, or a circuit's
 /// edges measured, come from sessions that were read and not kept.
@@ -22,10 +22,10 @@ public struct LogbookReadings: Sendable, Equatable {
     /// video's window reads single sessions of it.
     public mutating func note(_ entry: LogbookEntry, mappings: LogbookMappings) {
         guard keys[entry.id] == nil else { return }
-        keys[entry.id] = Reading(key: mappings.inForce(for: entry).readingKey, laps: .init(entry))
+        keys[entry.id] = Reading(key: mappings.reading(for: entry).key, laps: .init(entry))
     }
 
-    /// Those of `entries` with another mapping in force for them than when last asked, or timed another way:
+    /// Those of `entries` with another reading in force for them than when last asked, or timed another way:
     /// what was read of them, and whatever was made from that, is to be made again. A session not known before
     /// is not one, nor one that was only noted to be timed as it was (`LogbookEntry.isTimed(as:)`).
     public mutating func reached(in entries: [LogbookEntry], by mappings: LogbookMappings) -> Set<UUID> {
@@ -75,7 +75,7 @@ public struct MadeFromSessions<Key: Equatable, Made> {
 /// laps' sectors and speeds, the optimal and rolling laps, the grip and the corners. Its file has no laps
 /// of its own, and was not timed as the entry's laps are when it was read with the mapping now in force.
 public struct LapFiguresBehind: Codable, Hashable, Sendable {
-    /// The mapping they were read with, by its `readingKey`; empty for none.
+    /// What they were read with, by its `SessionReading.figuresKey`; empty for the file as it is.
     public var mappingKey: String
     /// A line its laps were looked for with, its configuration's or, without one, the circuit's; `nil` for
     /// none. With another they may be found.

@@ -9,6 +9,9 @@ struct LapFollowingState {
     var runs = RunAgreements()
     /// Files just added, timed as the Logbook times them, until they are entered there.
     var timed: [InputID: TimedFile] = [:]
+    /// What the last compile read to be written to the Logbook, of files whose positions the video resamples or
+    /// smooths: with them as recorded (#935).
+    var recorded: [InputID: TelemetrySession] = [:]
     /// Files that could not be read to have the laps the video names renumbered: they take nothing at the compile
     /// that follows, and are asked about again at the one after.
     var held: Set<InputID> = []
@@ -204,6 +207,16 @@ extension EditorModel {
         for (file, timed) in zip(due, timed) { laps.timed[file.id] = timed }
     }
 
+    /// Reads the files whose laps or runs are about to go to the Logbook once more with their positions as recorded,
+    /// where the video resamples or smooths them (#935). Off the main thread, as a long log takes its time.
+    func readAsRecorded(in read: ProjectCompiler.LoadedProject) async {
+        let added = pendingLogbook.filter { !$0.isKeptOnSession }.map(\.id)
+        let due = read.runsToReadAsRecorded(agreed: laps.runs, in: AppLogbook.shared).union(added)
+        laps.recorded =
+            read.sessions.contains { due.contains($0.key) && $0.value.positionsWorkedOn }
+            ? await Task.detached(priority: .userInitiated) { read.asRecorded(due) }.value : [:]
+    }
+
     private struct UntimedFile: Sendable {
         let id: InputID
         let session: TelemetrySession
@@ -275,8 +288,13 @@ extension EditorModel {
             // Taken before the next compile, once its circuit's definition can be read.
             case .take: continue
             case .write:
-                ProjectLogbook.keep(runsOf: settings, read: session, on: &entry, in: logbook, tracks: trackLibrary)
-                guard (try? logbook.save(entry)) != nil else { continue }
+                // One whose file could not be read as recorded is still to be written.
+                let recorded = laps.recorded[input.id] ?? session
+                guard
+                    ProjectLogbook.keep(
+                        runsOf: settings, read: recorded, on: &entry, in: logbook, tracks: trackLibrary),
+                    (try? logbook.save(entry)) != nil
+                else { continue }
                 changed = true
             }
             laps.runs.agree(on: lines, of: input.id)
