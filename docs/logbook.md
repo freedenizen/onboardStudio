@@ -277,7 +277,8 @@ the session taken out or given another car, the car gone, the video closed — t
 writes to the level it was drawn for (`AttributeLevel`) or nowhere.
 `LogbookMappings.move(_:from:session:car:to:)` is a row moved up: offered only when the row it was set for reads the
 same afterwards. The columns come from `AttributeSample`: the session's own file, or a car's newest session whose file
-is there, read with no mapping and measured once off the main thread (`AttributeColumns`), kept by session and file
+is there, read with no mapping and measured once off the main thread (`AttributeColumns`), then those only its lined-up
+loggers' files have (#936, `AttributeColumns.add(_:)`), kept by session and file
 for as long as the window is open (`ReadOnce`). A change of mapping meanwhile waits for the reading under way; closing
 the window, or going to another file, stops it between its parts, though a file being parsed is parsed to its end.
 
@@ -846,7 +847,7 @@ the same moment in the session's own (`offset`, the sign of `DataAlignment.Resul
 A file without one is not lined up, which is every file kept before #936 and one whose line-up this build cannot
 read. A build before #936 leaves the key out of a session it saves. A match becomes a line-up only when it is
 convincing (`LoggerLineUp.init?(_:)`, by `DataAlignment.Result.isConfident`, #842). It belongs to the file's bytes
-(`contentHash`): a file that moves keeps it, and it goes with the session to another Logbook. **Nothing sets one yet.**
+(`contentHash`): a file that moves keeps it, and it goes with the session to another Logbook.
 
 It is changed by `Logbook.lineUpFurtherFile(contentHash:of:as:)` alone. A window hands back a session whole, perhaps
 from before a logger was lined up, so what it saves takes the line-ups from the session as it is
@@ -854,7 +855,26 @@ from before a logger was lined up, so what it saves takes the line-ups from the 
 changes the line-up it made, where that is still there, and leaves one made since. The change it returns has the
 line-ups it found, so a logger added in one step and lined up after it comes back lined up with Redo.
 
-Tests: `LoggerLineUpTests`, `ConfigurationChoicesTests.anEditOfAnOlderCopyLeavesALoggerLinedUp`,
+**What sets it.** A file is lined up by itself once, as it is added: with **Add Logger File…** on the session
+(`LogbookModel.addLogger`, `ProjectLogbook.loggerToAdd`; one step of Undo with the file), or from a video's question
+whose it is (`LogbookModel.lineUpLogger`, a step of its own, as the file is on the session by then). Files kept before
+are not touched: the driver lines them up with **Line Up with…** on the row. Both files are read as the session is
+(`SessionReading`) and compared by `LoggerMatching`:
+
+- *By a channel the driver chose* a match counts as it does in a video, by `DataAlignment.Result.isConfident`.
+- *Unasked* it is held to more (`DataAlignment.UnaskedTest`), because the file may be of another session at the same
+  circuit, whose laps read much alike. The correlation has to be 0.97 or better, over at least half of the shorter
+  recording: two recordings of one drive agree better than that, and two sessions of one day do not, though some of
+  them pass `isConfident`. Only the most telling channel both have is tried, and only one of
+  `DataAlignment.preferredRoles`: where the revs disagree, a throttle that agrees is no reason not to ask.
+- A channel the session has from another lined-up logger is not offered: files are lined up with the session's own.
+
+A try that changed nothing is not kept; its reason is on the row until the app is quit (`SessionLoggers.failed`,
+`LoggerMatching.Outcome.reason`). The menu's channels are found when the session's detail is on show, after a moment, so
+that going through the table does not read every session's files.
+
+Tests: `LoggerMatchingTests`, `UnaskedAlignmentTests`, `SessionLoggersUITests` (J104),
+`LoggerLineUpTests`, `ConfigurationChoicesTests.anEditOfAnOlderCopyLeavesALoggerLinedUp`,
 `WhoseFileTests` (a file that moved).
 
 ### What is read from another logger (#936)

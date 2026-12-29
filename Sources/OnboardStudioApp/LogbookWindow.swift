@@ -56,6 +56,8 @@ import UniformTypeIdentifiers
     @ObservationIgnored var settingsObserver: (any NSObjectProtocol)?
     /// The turns each session's grip was last read again for this run (#907), by `TurnsKey`.
     @ObservationIgnored var turnsAttempted: [UUID: String] = [:]
+    /// What this run knows of the sessions' other loggers (#936).
+    let loggers = SessionLoggers()
     /// Hears a track definition saved or removed, wherever it was (#907).
     @ObservationIgnored private var definitionsObserver: (any NSObjectProtocol)?
     /// The plan kept for each circuit (#330), by its catalogue id: what its card shows (#460).
@@ -244,6 +246,7 @@ struct LogbookWindow: View {
                 }
             )
             .modifier(carSheets)
+            .modifier(loggerProblem)
             .modifier(circuitSheets)
             .sheet(item: $exportingTelemetry) { entry in
                 ExportTelemetrySheet(entry: entry) { message = $0 }

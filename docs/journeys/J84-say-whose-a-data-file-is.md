@@ -23,7 +23,8 @@ earlier day that nobody had chosen.*
    with **Line Up with *first file*** (J80).
 4. In the Logbook the drive is still one session: its counts, laps, best and grip are the first
    file's. Its detail lists the file under **Other Loggers**, with **Show in Finder** and **Remove
-   from Session**, a step of the Logbook's Undo (*Remove ecu.csv from Session*).
+   from Session**, a step of the Logbook's Undo (*Remove ecu.csv from Session*). When the two match without a doubt it
+   is lined up with the session there too, and the Logbook reads the channels only it has (J104, #936).
 5. The same file added to a video again, or to the Logbook with **Add Files to Logbook…**, is
    found as that session and not asked about.
 

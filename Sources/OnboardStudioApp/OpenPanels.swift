@@ -61,6 +61,19 @@ enum OpenPanels {
 
     private static let addFilesFolderKey = "logbook.addFilesFolder"
 
+    /// Other loggers' files of a session's drive (#936), beside its own file to begin with. Under UI tests, the one
+    /// the test names.
+    static func chooseLoggerFiles(for entry: LogbookEntry) -> [URL] {
+        if let file = UITestSupport.loggerFile { return [file] }
+        let panel = NSOpenPanel()
+        panel.title = "Add Logger File"
+        panel.message = "Choose the file another logger recorded of this drive: an ECU’s or a CAN logger’s log."
+        panel.prompt = "Add"
+        panel.allowsMultipleSelection = true
+        panel.directoryURL = entry.resolveFile()?.deletingLastPathComponent()
+        return panel.runModal() == .OK ? panel.urls : []
+    }
+
     static func chooseImage() -> URL? {
         let panel = NSOpenPanel()
         panel.title = "Add Image"

@@ -30,10 +30,7 @@ extension TelemetrySession {
 
     private mutating func take(from other: TelemetrySession, offset: Double, within range: ClosedRange<Double>) {
         guard offset.isFinite else { return }
-        let lacking = other.orderedChannels.filter { channel in
-            !DataAlignment.excludes(channel.role) && !other.isDerivedFromPositions(channel.role)
-                && self[channel.role] == nil
-        }
+        let lacking = other.orderedChannels.filter { other.offers($0.role) && self[$0.role] == nil }
         var taken: Set<ChannelRole> = []
         for channel in lacking {
             guard let moved = channel.moved(by: offset, within: range) else { continue }
@@ -48,6 +45,9 @@ extension TelemetrySession {
             earlierRoles[earlier] = role
         }
     }
+
+    /// Whether another session may take `role` from this one, as a logger of the same drive.
+    func offers(_ role: ChannelRole) -> Bool { !DataAlignment.excludes(role) && !isDerivedFromPositions(role) }
 
     /// Works out the fields that read a joined channel, or another field that does, in their order.
     private mutating func workOutFieldsAgain(_ fields: [CalculatedField]) {

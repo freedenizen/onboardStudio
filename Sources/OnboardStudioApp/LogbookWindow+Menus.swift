@@ -22,6 +22,7 @@ extension LogbookWindow {
             analyse: { AnalysisWindow.open(openWindow, entry: $0) },
             lineUp: { model.lineUp($0) },
             mapAttributes: { AttributeMappingWindow.open(openWindow, entry: $0) },
+            addLogger: { addLogger(to: $0) }, undo: undoManager,
             exportTelemetry: { exportingTelemetry = $0 },
             compare: { compare($0, with: $1) },
             debrief: { model.openAsProject($0, template: ProjectTemplate.coachingDebrief, then: .debrief) },

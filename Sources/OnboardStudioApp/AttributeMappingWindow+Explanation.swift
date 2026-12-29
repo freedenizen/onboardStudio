@@ -18,10 +18,7 @@ extension AttributeMappingWindow {
                     + "session sets its own.")
         case .session:
             sentences.append("This session only, and the videos that follow it, when it is the exception.")
-            // #936 is what reads a session's other loggers.
-            if subjectSession(of: place)?.furtherFiles.isEmpty == false {
-                sentences.append("Its other loggers’ files are not read with it.")
-            }
+            if let loggers = subjectSession(of: place)?.otherLoggersRead { sentences.append(loggers) }
         case .project:
             sentences.append(
                 "The files of this video that do not follow the Logbook; a file and an object can still "

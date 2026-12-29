@@ -66,4 +66,37 @@ public struct AttributeColumns: Sendable {
                 ? UnnamedChannels.likelyColumns(in: session) : UnnamedChannels.LikelyColumns(),
             likelyAxes: worthRanking && !Task.isCancelled ? UnnamedChannels.likelyAxes(in: session) : [:])
     }
+
+    /// Measures `session` as another logger's of a session (#936): what that may take from it, each column with the
+    /// file's `name` beside it.
+    public init(measuringLogger session: TelemetrySession, named name: String) {
+        self.init(measuring: session)
+        supplied = supplied.filter(session.offers)
+        let kept = Set(supplied.map(\.identifier))
+        sources = sources.filter { kept.contains($0.key) }
+        units = units.filter { kept.contains($0.key) }
+        for column in columns {
+            details[column] = [details[column], name].compactMap(\.self).joined(separator: " · ")
+        }
+    }
+
+    /// Adds what a lined-up logger of the session has beside it: the columns it does not have by that name, and the
+    /// attributes it does not supply itself. Of a column both have, this session's own is the one described.
+    public mutating func add(_ logger: AttributeColumns) {
+        let own = Set(columns.map { $0.lowercased() })
+        let lacking = logger.columns.filter { !own.contains($0.lowercased()) }
+        columns += lacking
+        for column in lacking { details[column] = logger.details[column] }
+        columnUnits.merge(logger.columnUnits) { own, _ in own }
+        for role in logger.supplied.subtracting(supplied) {
+            sources[role.identifier] = logger.sources[role.identifier]
+            units[role.identifier] = logger.units[role.identifier]
+        }
+        for (role, likeliest) in logger.likely.columns where !supplied.contains(role) && likely.columns[role] == nil {
+            likely.columns[role] = likeliest
+            likely.notes[role] = logger.likely.notes[role]
+        }
+        likelyAxes.merge(logger.likelyAxes.filter { !supplied.contains($0.key) }) { own, _ in own }
+        supplied.formUnion(logger.supplied)
+    }
 }

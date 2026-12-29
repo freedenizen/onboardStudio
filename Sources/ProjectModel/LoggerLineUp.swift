@@ -66,6 +66,21 @@ extension LogbookEntry {
     /// read by nothing.
     public var linedUpFiles: [SourceFile] { furtherFiles.filter { $0.lineUp != nil } }
 
+    /// Which of its other loggers' files are read with it, in a sentence; `nil` when it has none.
+    public var otherLoggersRead: String? {
+        guard !furtherFiles.isEmpty else { return nil }
+        let one = furtherFiles.count == 1
+        if linedUpFiles.count == furtherFiles.count {
+            return one ? "Its other logger’s file is read with it." : "Its other loggers’ files are read with it."
+        }
+        guard linedUpFiles.isEmpty else {
+            return "Of its other loggers, only the files that are lined up with it are read with it."
+        }
+        return one
+            ? "Its other logger’s file is not lined up with it, so it is not read."
+            : "Its other loggers’ files are not lined up with it, so they are not read."
+    }
+
     /// The record of the other logger whose bytes hash to `contentHash`.
     public func furtherFile(contentHash: String) -> SourceFile? {
         furtherFiles.first { $0.contentHash == contentHash }

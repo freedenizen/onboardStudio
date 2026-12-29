@@ -51,4 +51,23 @@ struct LoggerReadingTests {
         try kept.logbook.apply(change.reversed)
         #expect(reached() == [kept.id])
     }
+
+    /// The Attributes window reads its columns again when a logger is lined up, or taken off.
+    @Test func theAttributesWindowReadsTheLoggersToo() {
+        let (ecu, can) = (Loggers.source("ecu.csv", Loggers.byRPM), Loggers.source("can.csv"))
+        var session = Self.session()
+        func request() -> AttributeSampleRequest { AttributeSampleRequest([session], mappings: Self.mappings) }
+        let alone = request()
+        #expect(session.otherLoggersRead == nil)
+        session.furtherFiles = [can]
+        #expect(request() == alone, "not lined up, so not read")
+        #expect(session.otherLoggersRead == "Its other logger’s file is not lined up with it, so it is not read.")
+        session.furtherFiles = [can, ecu]
+        #expect(request() != alone)
+        #expect(
+            session.otherLoggersRead
+                == "Of its other loggers, only the files that are lined up with it are read with it.")
+        session.furtherFiles = [ecu]
+        #expect(session.otherLoggersRead == "Its other logger’s file is read with it.")
+    }
 }

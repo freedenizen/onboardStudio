@@ -26,6 +26,7 @@ extension LogbookWindow {
             lineUp: { model.lineUp(entry, clip: $0) },
             mapAttributes: { AttributeMappingWindow.open(openWindow, entry: entry) },
             exportTelemetry: { exportingTelemetry = entry },
+            addLogger: { addLogger(to: entry) },
             addToProject: { addToCurrentProject(entry) },
             save: { changed in
                 // Not a session removed while its field was being typed in (#758).
