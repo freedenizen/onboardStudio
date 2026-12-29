@@ -29,7 +29,7 @@ extension DataInputInspector {
                         .help(setting.explanation)
                         .accessibilityIdentifier("data.processing.\(setting.rawValue)")
                 }
-                editInLogbook("data.processing.edit")
+                editInLogbook("Settings", identifier: "data.processing.edit")
             }
         }
     }
@@ -41,11 +41,13 @@ extension DataInputInspector {
     }
 
     /// For a file that has its settings from there now: a copy that is kept is no longer the Logbook's to change.
-    @ViewBuilder private func editInLogbook(_ identifier: String) -> some View {
+    /// `what` is said beside the title, which both sections have, to who hears them without the section.
+    @ViewBuilder private func editInLogbook(_ what: String, identifier: String) -> some View {
         if source == .logbook, let entry = settings.logbookEntryID.flatMap(editor.logbookEntry) {
             OpenAttributeWindowButton(
                 "Edit in the Logbook…", identifier: identifier, tab: .processing, entry: entry
             )
+            .accessibilityLabel("Edit in the Logbook: \(what)")
             .help("Open the Processing view of this session, where it is set for the session, its car or all sessions")
         }
     }
@@ -96,7 +98,7 @@ extension DataInputInspector {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("data.field.\(spec.name)")
         }
-        editInLogbook("data.fields.edit")
+        editInLogbook("Calculated Fields", identifier: "data.fields.edit")
     }
 
     @ViewBuilder private var calculatedFieldControls: some View {

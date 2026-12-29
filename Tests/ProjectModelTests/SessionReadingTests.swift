@@ -74,6 +74,17 @@ struct SessionReadingTests {
         #expect(video.samplesKey != logbook.samplesKey)
         video.smoothingSeconds = 0
         #expect(video.samplesKey.isEmpty)
+        // Nor are runs told apart by the same speed when none is worked out, nor the GPS rated without a field.
+        let others = [DataProcessing(deriveSpeedFromPosition: false), DataProcessing(calculatedFields: [Self.field])]
+        for processing in others {
+            var own = DataInputSettings()
+            own.takeProcessing(processing)
+            #expect(!own.readsAlikeAsRecorded && own.samplesKey != Self.reading(processing).figuresKey)
+            own.followsLogbookProcessing = true
+            #expect(own.samplesKey == Self.reading(processing).figuresKey)
+        }
+        video.deriveHeadingFromPosition = false
+        #expect(video.readsAlikeAsRecorded, "a heading is no part of either")
     }
 
     /// The document says nothing of it, so none of an earlier build's reads another way.

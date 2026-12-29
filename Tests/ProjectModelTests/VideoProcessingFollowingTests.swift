@@ -42,6 +42,31 @@ struct VideoProcessingFollowingTests {
         #expect(changes.marksEdited(added: []) && !changes.marksEdited(added: [project.inputs[0].id]))
     }
 
+    /// The fields of all three levels, each after those it reads whichever level they are of, and one of a name: the
+    /// nearer level's.
+    @Test func theFieldsOfAllThreeLevelsAreInTheCopy() throws {
+        func field(_ name: String, _ expression: String) -> CalculatedFieldSpec {
+            CalculatedFieldSpec(name: name, expression: expression)
+        }
+        let mappings = LogbookMappings(
+            allSessions: .init(),
+            processing: DataProcessing(calculatedFields: [field("share", "[aux:kph] / [aux:top]"), field("top", "1")]),
+            cars: [
+                Car(
+                    name: "Red",
+                    processing: DataProcessing(calculatedFields: [field("kph", "speed"), field("top", "[aux:kph] + 2")])
+                )
+            ])
+        let own = DataProcessing(calculatedFields: [field("kph", "speed * 3.6"), field("late", "[aux:share] * 2")])
+        let entry = DataProcessingTests.entry("a", car: "Red", own)
+        var project = Project(inputs: [Self.input(following: DataProcessing())])
+        #expect(project.followProcessing { _ in mappings.processing(for: entry) }.first?.parts == [.fields])
+        let copy = try Self.settings(project).calculatedFields
+        #expect(copy.map(\.name) == ["kph", "top", "share", "late"])
+        #expect(
+            copy.map(\.expression) == ["speed * 3.6", "[aux:kph] + 2", "[aux:kph] / [aux:top]", "[aux:share] * 2"])
+    }
+
     /// Deleted from the Logbook, or on a Mac without it: the video keeps what it last had.
     @Test func withoutItsSessionItKeepsTheCopy() throws {
         var project = try Project.decode(try Project(inputs: [Self.input(following: Self.car)]).encoded())

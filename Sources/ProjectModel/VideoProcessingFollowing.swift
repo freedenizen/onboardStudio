@@ -13,6 +13,17 @@ extension DataInputSettings {
     /// has its settings from the Logbook, also one that keeps the last it had, as the Logbook reads it so.
     public var leavesPositionsAsRecorded: Bool { positionsAsRecorded || followsLogbookProcessing }
 
+    /// Whether the file gives one session with its positions as recorded and without: whose settings it has, the
+    /// Logbook's or its own, is then nothing to read it again for.
+    ///
+    /// As recorded reaches more than the positions, so it takes more than nothing smoothed. Without a speed worked out
+    /// from the positions, a file that has none still has the one they give noted as recorded, by which runs are told
+    /// apart; and with calculated fields the GPS is rated before they are worked out, as one can have the name of what
+    /// a receiver says. Asked of the settings alone, so a file neither matters to is read again for nothing.
+    public var readsAlikeAsRecorded: Bool {
+        !worksOnSamples && deriveSpeedFromPosition && calculatedFields.isEmpty
+    }
+
     /// How the file is worked on, with every setting said: what a pop-up or a row shows of it.
     public var processing: DataProcessing {
         DataProcessing(

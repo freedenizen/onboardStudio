@@ -20,6 +20,7 @@ final class VideoProcessingUITests: OnboardStudioUITestCase {
         let edit = app.buttons["data.processing.edit"]
         XCTAssertTrue(edit.isThere(within: Self.timeout), "No way to the Logbook's settings")
         reveal(edit)
+        expect(edit, isNamedOnce: "Edit in the Logbook: Settings")
         edit.click()
         expectAttributeWindow()
         let explanation = app.staticTexts["processing.explanation"]

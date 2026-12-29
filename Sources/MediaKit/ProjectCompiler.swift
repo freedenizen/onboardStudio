@@ -224,8 +224,9 @@ public enum ProjectCompiler {
         old.logbookMapping = now.logbookMapping
         old.mappingDetached = now.mappingDetached
         old.processingDetached = now.processingDetached
-        // Whose settings they are says only what is done with the positions, and that is nothing without these two.
-        if !now.worksOnSamples { old.followsLogbookProcessing = now.followsLogbookProcessing }
+        // Whose settings they are decides whether the file is read as recorded: its positions, the speed its runs are
+        // told apart by and the rating of its GPS. Only where none of them can differ is it the same session.
+        if now.readsAlikeAsRecorded { old.followsLogbookProcessing = now.followsLogbookProcessing }
         return old == now
     }
 

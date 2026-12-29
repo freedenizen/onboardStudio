@@ -42,8 +42,8 @@ extension DataInputSettings {
         let hertz = resampleHertz ?? 0
         if hertz > 0 { parts.append("hz\(hertz)") }
         if smoothingSeconds > 0 { parts.append("s\(smoothingSeconds)") }
-        // Its laps are timed on those positions: not as the Logbook would, with the same settings.
-        if hertz > 0 || smoothingSeconds > 0, !leavesPositionsAsRecorded { parts.append("positions") }
+        // Its laps are timed, its runs told apart or its GPS rated not as the Logbook would with the same settings.
+        if !leavesPositionsAsRecorded, !readsAlikeAsRecorded { parts.append("positions") }
         return parts.isEmpty ? "" : "+" + parts.joined(separator: ",")
     }
 

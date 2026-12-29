@@ -414,7 +414,12 @@ written: the background reading for another key puts the figures right, never th
 
 - With no processing set both are the mapping's key as it was, and with neither they are empty. A Logbook of an earlier
   build is therefore not read again on updating.
-- No kept figure is made of a calculated field, so a new one makes no session due; what is on screen is read again.
+- Both keys say `positions` of a file read with a video's own settings where the Logbook, with the same settings, could
+  read another session (`DataInputSettings.readsAlikeAsRecorded`): one resampled or smoothed; one with no speed worked
+  out from the positions, whose runs are then not parted by a stop; and one with calculated fields, whose GPS is rated
+  with them. A compile asks the same before it keeps a session whose file changed over between the two.
+- No kept figure of the Logbook's own reading is made of a calculated field, so a new one makes no session due; what is
+  on screen is read again.
 - For the Logbook the GPS's rating is measured before the calculated fields are added; a video's is as it was. It
   finds a logger's satellites and HDOP by their names, and a field called `satellites` would have been taken for them.
 
