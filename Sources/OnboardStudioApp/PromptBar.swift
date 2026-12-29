@@ -13,6 +13,8 @@ import SwiftUI
 /// the screen. Bounded by a line limit, the detail is one line when offered no height. Which layout
 /// is in use follows the width measured, rather than `ViewThatFits`, which falls back to its last
 /// layout when offered nothing and would add the row of buttons to the minimum of a wide window.
+/// The two layouts have not the same least height, so the bar belongs in a column whose own least
+/// size is fixed, as `EditorColumn`'s is: there the choice cannot reach the split view (#935).
 struct PromptBar<Buttons: View>: View {
     /// The button that puts the bar away.
     struct Close {
@@ -70,12 +72,8 @@ struct PromptBar<Buttons: View>: View {
                 HStack(alignment: .top, spacing: 10) {
                     icon
                     VStack(alignment: .leading, spacing: 0) {
-                        // The gap below the words gives way with them, as text does when the
-                        // window is at its least height: fixed, it added its points to the
-                        // window's minimum.
                         words
                             .padding(.bottom, 6)
-                            .frame(minHeight: 0, alignment: .top)
                         measuredButtons
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)

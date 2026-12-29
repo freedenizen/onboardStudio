@@ -37,6 +37,14 @@ swift test --filter "RaceChrono"            # tests whose name matches
   names itself on stderr and stops the test process, so a hang fails in minutes with the test's
   name; `ONBOARD_MEDIA_TEST_DEADLINE=<seconds>` shortens that, to see it work.
 
+- **OnboardStudioApp**: the app's own views, laid out in a window that is never shown, for what
+  AppKit makes of their sizes. `EditorColumnTests` holds the editor's column to one least size,
+  whatever rows it shows: on macOS 27 a least size that changed as a data file was split made the
+  window lay itself out until AppKit stopped the app (#935). It can only hold the size; the loop
+  itself has been seen on CI's macOS 27 alone. Every suite
+  here calls `AppTestSupport.isolate()` first: an editor may read the whole Logbook, which writes
+  to it, and without a scratch one that is the Logbook of whoever runs the tests.
+
 swift-testing runs suites **in parallel in one process**, so a test never writes a process-wide
 setting. For the logbook a compile reads, scope it to the test's own task with
 `ProjectCompiler.$scopedLogbookDirectory.withValue(folder) { … }`. Never set
