@@ -8,6 +8,12 @@ final class VideoLoggersUITests: OnboardStudioUITestCase {
     private var source: XCUIElement { app.popUpButtons["sync.loggerSource"] }
     private var words: XCUIElement { app.staticTexts["sync.loggerSource.words"] }
     private var ecu: XCUIElement { sidebarInput("line-up-ecu") }
+    /// The window whose inspector shows the second file. Another video's, behind it, shows its first file, which has a
+    /// start position of its own.
+    private var video: XCUIElement {
+        projectWindows.containing(.popUpButton, identifier: "sync.loggerSource").firstMatch
+    }
+    private var startPosition: XCUIElement { video.textFields["sync.startPosition"] }
 
     /// The video's window in front of the Logbook's and the first video's.
     @MainActor
@@ -31,7 +37,8 @@ final class VideoLoggersUITests: OnboardStudioUITestCase {
         expect(source, isNamedOnce: "Line-Up")
         expect(source, toRead: Self.theLogbooks)
         expect(words, toContain: "by RPM", settled: true)
-        XCTAssertFalse(app.textFields["sync.startPosition"].exists, "It can be moved from under the Logbook")
+        XCTAssertTrue(video.exists, "The new video's window is not found")
+        XCTAssertFalse(startPosition.exists, "It can be moved from under the Logbook")
 
         let there = app.buttons["sync.loggerInLogbook"]
         reveal(there)
@@ -62,8 +69,7 @@ final class VideoLoggersUITests: OnboardStudioUITestCase {
 
         choosePopUpItem(Self.itsOwn, in: source)
         expect(words, toContain: "Where this video puts it", settled: true)
-        XCTAssertTrue(
-            app.textFields["sync.startPosition"].waitForExistence(timeout: Self.timeout), "It cannot be moved here")
+        XCTAssertTrue(startPosition.waitForExistence(timeout: Self.timeout), "It cannot be moved here")
         XCTAssertFalse(app.buttons["sync.loggerInLogbook"].exists, "It is still the Logbook's to change")
 
         menu("Edit", "Undo Use This Video’s Own Line-Up")

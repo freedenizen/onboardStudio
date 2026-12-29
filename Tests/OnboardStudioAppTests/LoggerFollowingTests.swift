@@ -176,6 +176,64 @@ struct LoggerFollowingTests {
         #expect(editor.document.project.dataInputs.map(\.sync) == before)
     }
 
+    /// What the inspector has to move a file with: nothing for one that lies as the Logbook has it, the three fields for
+    /// the session's own beside it, and for the logger's once its line-up is the video's.
+    @Test func aFileThatFollowsHasNoFieldsToMoveItWith() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let editor = try await video(of: session(Self.byRPM), undo: UndoManager())
+        let (own, id) = (editor.project.dataInputs[0].id, editor.project.dataInputs[1].id)
+        func fields(of id: InputID) async throws -> Int {
+            let input = try #require(editor.project.input(id))
+            let form = Form { InputSyncSection(editor: editor, input: input) }.formStyle(.grouped)
+            let window = NSWindow(
+                contentRect: CGRect(x: -9_000, y: -9_000, width: 400, height: 700), styleMask: [.titled],
+                backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
+            window.alphaValue = 0
+            window.contentViewController = NSHostingController(rootView: form)
+            window.orderBack(nil)
+            defer { window.close() }
+            try await Task.sleep(for: .milliseconds(300))
+            func count(_ view: NSView) -> Int {
+                ((view as? NSTextField)?.isEditable == true ? 1 : 0) + view.subviews.map(count).reduce(0, +)
+            }
+            return try count(#require(window.contentView))
+        }
+        #expect(try await fields(of: id) == 0)
+        #expect(try await fields(of: own) == 3)
+        editor.chooseLineUp(.own, for: id)
+        #expect(try await fields(of: id) == 3)
+    }
+
+    /// Given its own line-up, placed by hand and lined up here: three steps of Undo, each by its name.
+    @Test func linedUpInTheVideoItIsAStepOfItsOwn() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let (entry, undo) = (try session(Self.byRPM), UndoManager())
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        let editor = try await video(of: entry, undo: undo)
+        undo.endUndoGrouping()
+        let (own, id) = (editor.project.dataInputs[0].id, editor.project.dataInputs[1].id)
+        func step(_ body: () -> Void) {
+            undo.beginUndoGrouping()
+            body()
+            undo.endUndoGrouping()
+        }
+        step { editor.chooseLineUp(.own, for: id) }
+        step { editor.updateInput(id, name: "Change Start Position") { $0.sync.startPositionInInput = 5 } }
+        #expect(undo.undoMenuItemTitle == "Undo Change Start Position")
+        try await wait("still compiling") { editor.compileReads == nil }
+        undo.beginUndoGrouping()
+        editor.lineUp(id, with: own, by: .rpm)
+        try await wait("not lined up") { editor.statusMessage?.hasPrefix("Lined up by RPM") == true }
+        undo.endUndoGrouping()
+        #expect(undo.undoMenuItemTitle == "Undo Line Up Data File")
+        #expect(abs(try offset(in: editor) - 17.5) < 0.06)
+        undo.undo()
+        #expect(undo.undoMenuItemTitle == "Undo Change Start Position")
+        #expect(editor.document.project.input(id)?.sync.startPositionInInput == 5)
+    }
+
     /// One that is not lined up is not read with the session, and does not come along.
     @Test func aLoggerThatIsNotLinedUpStaysOut() async throws {
         defer { try? FileManager.default.removeItem(at: directory) }
