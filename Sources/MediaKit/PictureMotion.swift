@@ -2,6 +2,7 @@ import AVFoundation
 import CoreImage
 import CryptoKit
 import Foundation
+import ProjectModel
 import TelemetryKit
 import Vision
 
@@ -109,8 +110,7 @@ public enum PictureMotion {
         if let folder = environment["ONBOARD_TEST_MOTION_DIR"] {
             return URL(fileURLWithPath: folder, isDirectory: true)
         }
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return support.appending(path: "OnboardStudio/Motion")
+        return SupportFolder.url.appending(path: "Motion")
     }
 
     /// A measurement made earlier of this very file, if there is one.

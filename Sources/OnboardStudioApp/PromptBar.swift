@@ -112,6 +112,7 @@ struct PromptBar<Buttons: View>: View {
             Text(title).font(.callout.weight(.semibold))
                 .lineLimit(2)
                 .accessibilityIdentifier("\(identifier).title")
+                .help(title)
             Text(detail).font(.caption).foregroundStyle(.secondary)
                 .lineLimit(detailLines)
                 .accessibilityIdentifier("\(identifier).detail")

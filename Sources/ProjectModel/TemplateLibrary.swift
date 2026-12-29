@@ -19,11 +19,7 @@ public struct TemplateLibrary: Sendable {
 
     /// Defaults to `~/Library/Application Support/OnboardStudio/Templates`. Tests pass their own.
     public init(directory: URL? = nil, trashesRemovedFiles: Bool = true) {
-        self.directory =
-            directory
-            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appending(path: "OnboardStudio/Templates")
-            ?? URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "OnboardStudio/Templates")
+        self.directory = directory ?? SupportFolder.url.appending(path: "Templates")
         self.trashesRemovedFiles = trashesRemovedFiles
     }
 

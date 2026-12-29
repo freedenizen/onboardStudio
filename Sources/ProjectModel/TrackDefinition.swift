@@ -202,11 +202,7 @@ public struct TrackLibrary: Sendable {
     /// Defaults to `~/Library/Application Support/OnboardStudio/Tracks`. Tests pass their own.
     /// `builtIn` is none unless asked for: the app asks for `TrackLibrary.bundled`.
     public init(directory: URL? = nil, builtIn: URL? = nil) {
-        self.directory =
-            directory
-            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appending(path: "OnboardStudio/Tracks")
-            ?? URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "OnboardStudio/Tracks")
+        self.directory = directory ?? SupportFolder.url.appending(path: "Tracks")
         self.builtIn = builtIn
     }
 

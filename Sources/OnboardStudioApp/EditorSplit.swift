@@ -31,6 +31,7 @@ struct EditorSplit: View {
 /// without an end, and AppKit then stops the app: a row that came with each file read did it (#877), a status line whose
 /// height followed its wrapping (#894), and a split that added the segment lane and the status line at once (#935). So
 /// the rows that come and go take their height from the preview and the timeline, within a size that has room for all.
+/// For the manual sync panel, which only opens when it is asked for, the preview's own least is less (`PreviewView`).
 struct EditorColumn: View {
     /// Room for the content at its least with every row that comes and goes: `EditorColumnTests` holds it to that.
     static let leastSize = CGSize(width: 480, height: 560)
@@ -38,11 +39,10 @@ struct EditorColumn: View {
     let editor: EditorModel
 
     var body: some View {
-        // The manual sync panel is as tall as a second preview, and only opens when it is asked for.
         EditorColumnContent(editor: editor)
             .frame(
                 minWidth: Self.leastSize.width, maxWidth: .infinity,
-                minHeight: editor.showSyncWizard ? nil : Self.leastSize.height, maxHeight: .infinity, alignment: .top)
+                minHeight: Self.leastSize.height, maxHeight: .infinity, alignment: .top)
     }
 }
 
@@ -96,6 +96,13 @@ struct EditorColumnContent: View {
 /// A `VStack` keeps back less than that. In a low window the bar and the status line took lines there was no room for,
 /// and what was at the foot, the lanes and the status line itself, went out of the window (#935).
 struct RowsByPriority: Layout {
+    /// A column, as a stack says of itself: what a `Divider` or a `Spacer` that is a row goes by.
+    static var layoutProperties: LayoutProperties {
+        var properties = LayoutProperties()
+        properties.stackOrientation = .vertical
+        return properties
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let sizes = Self.sizes(proposal, subviews)
         return CGSize(width: sizes.map(\.width).max() ?? 0, height: sizes.map(\.height).reduce(0, +))
@@ -112,14 +119,21 @@ struct RowsByPriority: Layout {
     }
 
     private static func sizes(_ proposal: ProposedViewSize, _ rows: Subviews) -> [CGSize] {
-        guard var left = proposal.height else { return rows.map { $0.sizeThatFits(proposal) } }
-        var sizes = rows.map { $0.sizeThatFits(ProposedViewSize(width: proposal.width, height: 0)) }
-        var reserved = sizes.map(\.height).reduce(0, +)
-        for index in rows.indices.sorted(by: { (rows[$0].priority, $1) > (rows[$1].priority, $0) }) {
-            reserved -= sizes[index].height
-            sizes[index] = rows[index].sizeThatFits(
-                ProposedViewSize(width: proposal.width, height: max(left - reserved, 0)))
-            left -= sizes[index].height
+        guard let height = proposal.height else { return rows.map { $0.sizeThatFits(proposal) } }
+        func size(_ index: Int, _ height: CGFloat) -> CGSize {
+            rows[index].sizeThatFits(ProposedViewSize(width: proposal.width, height: height))
+        }
+        var sizes = rows.indices.map { size($0, 0) }
+        var left = height
+        var later = rows.indices.sorted { (rows[$0].priority, $1) > (rows[$1].priority, $0) }
+        while !later.isEmpty {
+            let index = later.removeFirst()
+            let room = left - later.map { sizes[$0].height }.reduce(0, +)
+            // Not `max`: of no number and nothing it is no number.
+            sizes[index] = size(index, room > 0 ? room : 0)
+            // Without an end, as a window asks for its greatest size, there is as much left for the next row, whatever
+            // this one took: less an endless row it would be no number, and be offered to every row after it.
+            if left.isFinite { left -= sizes[index].height }
         }
         return sizes
     }

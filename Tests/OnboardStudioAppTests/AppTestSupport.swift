@@ -8,33 +8,19 @@ import Testing
 /// What every suite here calls before it makes a view or a model of the app.
 @MainActor
 enum AppTestSupport {
-    private static let scratch: URL = {
-        let folder = FileManager.default.temporaryDirectory.appending(
-            path: "OnboardStudioAppTests-\(UUID().uuidString)")
-        for (name, path) in [
-            ("ONBOARD_TEST_LOGBOOK_DIR", "Logbook"), ("ONBOARD_TEST_TRACKS_DIR", "Tracks"),
-            ("ONBOARD_TEST_TEMPLATES_DIR", "Templates"),
-        ] {
-            setenv(name, folder.appending(path: path).path, 1)
+    /// Stops the test unless the app's folders are the test run's own. It sets nothing: `SupportFolder` sees to that by
+    /// itself, for every test target. An editor reads the whole Logbook when it has to, and that writes to it (#935).
+    static func requireOwnFolders() throws {
+        try #require(SupportFolder.isTestRun && UITestSupport.isActive)
+        let own = SupportFolder.url.path
+        for real in FileManager.default.urls(for: .applicationSupportDirectory, in: .allDomainsMask) {
+            try #require(!own.hasPrefix(real.path))
         }
-        // As the launch argument the UI tests give: for this process alone, and written nowhere. The Logbook is empty,
-        // and neither weather nor photos are asked for.
-        UserDefaults.standard.setVolatileDomain(
-            [
-                "uiTesting": true, Preferences.lookUpWeather.key: false, Preferences.showGettingStarted.key: true,
-            ], forName: UserDefaults.argumentDomain)
-        // As the app does when it starts. Set this once, before any suite's first test, and never to another folder.
-        ProjectCompiler.logbookDirectory = UITestSupport.logbookDirectory
-        return folder
-    }()
-
-    /// Gives this process a Logbook, a track library and templates of its own. An editor reads the whole Logbook when
-    /// it has to, and that writes to it: laid out by a test, it did so to the Logbook of whoever ran the test (#935).
-    static func isolate() throws {
-        let scratch = scratch.path
-        try #require(AppLogbook.shared.directory.path.hasPrefix(scratch))
-        try #require(ProjectCompiler.logbookDirectory?.path.hasPrefix(scratch) == true)
-        try #require(UITestSupport.tracksDirectory?.path.hasPrefix(scratch) == true)
-        try #require(UITestSupport.templatesDirectory?.path.hasPrefix(scratch) == true)
+        for folder in [
+            AppLogbook.shared.directory, Logbook(directory: ProjectCompiler.effectiveLogbookDirectory).directory,
+            TrackLibrary.app.directory, TemplateLibrary.app.directory, AerialPhotoStore.app.directory,
+        ] {
+            try #require(folder.path.hasPrefix(own), "\(folder.path)")
+        }
     }
 }

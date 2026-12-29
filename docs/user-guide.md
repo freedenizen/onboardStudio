@@ -180,7 +180,7 @@ inspector. Export is ticked once the video has been exported, and stays ticked: 
 video remembers the export once it is saved, so opening it again does not ask for the export as
 the next step. The bar's ✕ hides it
 and the checklist, in videos and in the Logbook; **Help ▸ Show Getting Started** brings them
-back.
+back. In a low window the bar cuts its words short; rest the pointer on them to read the rest.
 
 **Gauges with nothing to draw.** A template lays out its gauges whole, whatever the data file has.
 When the file has no channel for some of them — no RPM, gear or G from a camera's or a phone's GPS,
@@ -3842,7 +3842,8 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
   message and error since the video opened; **Copy All** puts them on the clipboard.
 
 - **The gauges lead or lag the picture.** Open **Sync** and nudge while watching a braking point.
-  The panel stays out of the way under the preview, so you can scrub, look and nudge in a loop; its
+  The panel stays out of the way under the preview, so you can scrub, look and nudge in a loop (in a
+  low window the picture is smaller while it is open); its
   speed is in the unit your speedometer shows, so the two read the same number;
   the **−1f / +1f** buttons move by a single frame, which is finer than a tenth of a second at
   every normal frame rate. You can move the clip against the data as well as the data against
