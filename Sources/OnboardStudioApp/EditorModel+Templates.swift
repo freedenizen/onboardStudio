@@ -112,7 +112,9 @@ extension EditorModel {
                 // What the clocks and the Logbook say decides how sure the sentence is (#860).
                 let doubt = motionSyncDoubt(for: dataID)
                 let lineUp = {
-                    self.updateInput(dataID, name: MotionSync.undoName(for: doubt)) { $0.sync = place.sync }
+                    self.updateInput(dataID, name: MotionSync.undoName(for: doubt), byApp: partOfAdding) {
+                        $0.sync = place.sync
+                    }
                 }
                 if partOfAdding, !Self.asksWhose(doubt) { asPartOfAdding([dataID], lineUp) } else { lineUp() }
                 if partOfAdding { following.byHand.appPlaced(dataID, at: place.sync) }
@@ -232,9 +234,11 @@ extension EditorModel {
             case .data: OpenPanels.chooseData()
             }
         guard let url else { return }
-        // Another data file than the Logbook's session has no mapping (#933), laps (#934) or processing (#935) there.
-        if let settings = input.dataSettings, settings.logbookEntryID != nil,
+        // Another data file than the Logbook's session has no mapping (#933), laps (#934), processing (#935) or place
+        // beside the session's own (#936) there.
+        if let settings = input.dataSettings, settings.settingsSessionID != nil,
             settings.logbookMapping != nil || settings.followsLogbookLaps || settings.followsLogbookProcessing
+                || settings.followsLogbookLineUp
         {
             return relinkFollower(input, to: url)
         }

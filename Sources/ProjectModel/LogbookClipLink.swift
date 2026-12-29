@@ -77,8 +77,9 @@ extension Project {
     }
 
     /// Whether where this data sits is the Logbook's line-up and nothing else: the session's own file, once
-    /// a clip of the session follows.
+    /// a clip of the session follows, and the file of another of its loggers that follows how the two are lined up.
     public func takesSyncFromLogbook(_ dataID: InputID) -> Bool {
+        if takesLineUpFromLogbook(dataID) { return true }
         guard let entry = input(dataID)?.dataSettings?.logbookEntryID else { return false }
         return followedSessions.contains(entry)
     }

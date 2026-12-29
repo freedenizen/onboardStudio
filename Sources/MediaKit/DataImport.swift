@@ -34,7 +34,8 @@ extension ProjectCompiler {
     static func importData(
         at url: URL, settings: DataInputSettings, mappings: AttributeMappingResolver
     ) throws -> TelemetrySession {
-        let session = try readData(at: url, settings: settings, mappings: mappings)
+        let session = try readData(
+            at: url, settings: settings, mappings: mappings, isOtherLogger: settings.readsAsOtherLogger)
         guard settings.followsLogbookLaps, settings.lapLine == nil, session.laps.isEmpty else { return session }
         return FileTiming.byGate(of: session) { gate in
             var timed = settings

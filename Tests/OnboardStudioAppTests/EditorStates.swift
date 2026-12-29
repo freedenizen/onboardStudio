@@ -11,6 +11,7 @@ enum EditorState: String, CaseIterable {
     case empty = "nothing added"
     case nextStep = "the next step's bar"
     case twoFiles = "a second data file's lane"
+    case logger = "the inspector of a second logger that follows its session"
     case split = "a split file's lane, the segment lane and the status line"
     case retimed = "the lane of slowed and held parts"
     case frame = "the bar of Frame"
@@ -32,6 +33,7 @@ enum EditorState: String, CaseIterable {
         editor.showSyncWizard = self == .sync || self == .questionAndSync
         editor.statusMessage = self == .empty || self == .nextStep ? nil : Self.long
         editor.mapping.sessionFiles = [:]
+        editor.selectedInputID = nil
 
         var session: UUID?
         if self == .question || self == .questionAndSync {
@@ -47,22 +49,42 @@ enum EditorState: String, CaseIterable {
                 $0.takeProcessing(DataProcessing(resampleHertz: 5, smoothingSeconds: 3))
             }
         }
+        var second = data
+        (second.id, second.label) = (InputID(), "a data file 2.csv")
+        if self == .logger { second = try Self.logger(besides: &data) }
         editor.edit("Show a State") { project in
             project.inputs = self == .empty ? [] : [clip, data]
             project.timeline.segments = []
             project.retimes = self == .retimed ? [Retime(start: 0, kind: .speed(end: 1, rate: 0.5))] : []
             guard ![.empty, .nextStep].contains(self) else { return }
-            var second = data
-            (second.id, second.label) = (InputID(), "a data file 2.csv")
             project.inputs.append(second)
-            if self != .twoFiles { project.timeline.addSegment(at: 1, label: "Split") }
+            if self != .twoFiles, self != .logger { project.timeline.addSegment(at: 1, label: "Split") }
         }
         if let session {
             editor.mapping.sessionFiles = Dictionary(
                 uniqueKeysWithValues: editor.project.dataInputs.map { ($0.id, session) })
         }
+        if self == .logger { editor.selectedInputID = second.id }
         if self == .frame { editor.pictureTool = .frame }
         if self == .crop { editor.pictureTool = .crop(clip.id, aspect: .free) }
+    }
+
+    /// Another logger's file, lined up with `data` in the Logbook.
+    private static func logger(besides data: inout Input) throws -> Input {
+        var entry = LogbookEntry(
+            file: .init(path: "/nowhere/data.csv", contentHash: "b", byteCount: 1, importerID: "racerender-csv"))
+        entry.furtherFiles = [
+            .init(
+                path: "/nowhere/ecu.csv", contentHash: "c", byteCount: 1, importerID: "racerender-csv",
+                lineUp: .init(offset: 3, origin: .match(role: "rpm", score: 0.99)))
+        ]
+        try AppLogbook.shared.save(entry)
+        if LogbookModel.shared.hasLoaded { LogbookModel.shared.reload() }
+        data.changeDataSettings { $0.logbookEntryID = entry.id }
+        var settings = DataInputSettings()
+        settings.joinedLogbookEntryID = entry.id
+        (settings.followsLogbookLineUp, settings.logbookLineUp) = (true, entry.furtherFiles[0].lineUp)
+        return Input(label: long, source: MediaReference(path: "/nowhere/ecu.csv"), kind: .data(settings))
     }
 
     /// Whether `editor` shows what this state is there for.
@@ -70,6 +92,7 @@ enum EditorState: String, CaseIterable {
         switch self {
         case .question, .questionAndSync: editor.processingQuestion?.inputs.count == 2 && editor.pictureTool == nil
         case .frame, .crop: editor.pictureTool != nil
+        case .logger: editor.selectedInput.map { editor.lineUpSources(of: $0) == [.logbook, .own] } ?? false
         default: editor.processingQuestion == nil && editor.pictureTool == nil
         }
     }

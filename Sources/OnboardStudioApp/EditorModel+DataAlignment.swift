@@ -37,6 +37,9 @@ extension EditorModel {
                     ? "Add a second data file — an ECU log, a CAN logger — to line it up with \(input.label)."
                     : "\(input.label) is the video's first data file: the others are lined up with it.")
         }
+        guard !project.takesLineUpFromLogbook(dataID) else {
+            return .unavailable(reason: LoggerFollowingWording.linedUpThere(input.label))
+        }
         guard sessions[dataID] != nil, sessions[reference.id] != nil else {
             return .unavailable(reason: "\(input.label) and \(reference.label) are still being read.")
         }

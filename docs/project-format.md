@@ -175,6 +175,12 @@ resolves to the old values.
   no release before the field was, but builds of `main` between the two wrote projects without it. There a file with
   settings of its own can be one whose driver chose them or one that was never asked, and nothing says which: it keeps
   them and is not asked, and can be changed in the inspector.
+- **Schema 24 (#936).** The file of a session's other logger can lie beside the session's own file as the Logbook has the
+  two lined up (`followsLogbookLineUp` and `logbookLineUp`, below). Before, it was lined up in the video alone. No data
+  file of a project at schema 23 or earlier follows: each is given `followsLogbookLineUp` false and no `logbookLineUp`,
+  whatever the file says, and keeps its `sync`, its mapping and its settings. A `joinedLogbookEntryID` does not say that it
+  follows. A build before this one does not open a project at schema 24: it would read such a file through a mapping whose
+  rows are for the session's own file too, and could move one of the two away from the other.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and
@@ -408,6 +414,8 @@ Data input settings (all optional):
 | `followsLogbookProcessing` | `true` when the file is worked on as its session in the Logbook is (#935): its `deriveSpeedFromPosition`, `deriveHeadingFromPosition`, `resampleHertz`, `smoothingSeconds` and `calculatedFields` are then copies of what is in force there for the session in `logbookEntryID`, and its positions and distance are neither resampled nor smoothed. See [Following the Logbook](#following-the-logbook). `false` for a file with settings of its own, which reach the positions too; that is every one in a project saved before schema 23 |
 | `isProcessingUnanswered` | `true` for a file of a project saved before schema 23 until its driver has said whether it is to follow its session's processing (#935): the editor asks, once. See [Following the Logbook](#following-the-logbook). `false`, and when absent, for every other file: a file with settings of its own then has them by choice. It changes no render |
 | `processingDetached` | `true` when a file with `followsLogbookProcessing` was relinked to another than its session's (#935): it is still read with the copy, its positions as recorded, and the Logbook's settings no longer replace it. What `mappingDetached` is for the mapping. `false` in every project saved before schema 23 |
+| `followsLogbookLineUp` | `true` when the file is another logger's of the session in `joinedLogbookEntryID` and lies beside that session's own file as the two are lined up in the Logbook (#936): its `sync` is then worked out from that file's. See [Following the Logbook](#following-the-logbook). `false` for a file with a place of its own; that is every one in a project saved before schema 24 |
+| `logbookLineUp` | The copy of that line-up, in the shape of the Logbook's `lineUp`. Absent when the Logbook has not lined the file up yet |
 
 Video input settings (all optional; older files decode as neutral):
 
@@ -496,17 +504,43 @@ are timed as the Logbook times them.
   own again it follows at once where that changes nothing, and else when the driver chooses *As in the Logbook*.
 
 The editor sets it on a data file that New Video or **Add to Current Video** brings from a session, and on one added by
-hand that becomes a session or is one's own file, unless its settings were changed in the video before that. Not on
-another logger's file kept on a session, nor on another export of one, whose columns the fields need not name. The
+hand that becomes a session or is one's own file, unless its settings were changed in the video before that; and on
+another logger's file kept on a session (*Another logger's file*, below). Not on another export of a session, whose
+columns the fields need not name. The
 driver chooses between *As in the Logbook* and *This Video's Own* in the file's inspector, one step of Undo. The second
 sets it `false` and leaves the settings as they are, and from then on they reach the positions too.
 
 A data file with `isProcessingUnanswered` is asked about when its file is that of the session in `logbookEntryID`, by
 its place or its bytes, and its settings are not those in force there. **Use the Logbook's** sets
 `followsLogbookProcessing` and takes the copy; **Save to the Session** writes the settings on the session first
-(`docs/logbook.md`). Either sets `isProcessingUnanswered` `false`, as does closing the question, or choosing or changing the settings in the
+(`docs/logbook.md`). Another logger's file is not asked about. Either sets `isProcessingUnanswered` `false`, as does closing the question, or choosing or changing the settings in the
 inspector, for every input that is the same file of the same session with the same settings. That is a record of what happened, as `exported` is: it is no step of Undo, an Undo leaves it, and it marks the
 document edited. The command line asks nothing and changes nothing.
+
+**Another logger's file.** How the loggers of a session are lined up is the Logbook's too (`docs/logbook.md`, *How another
+logger is lined up*). A data input with a `joinedLogbookEntryID` and `followsLogbookLineUp` lies beside the input that is
+the session's own file as `logbookLineUp` says, which is a copy of the record's `lineUp` in the same shape. Its `sync` is
+worked out from that file's: the same `offsetInProject` and `playSpeed`, and a `startPositionInInput` less by the `offset`.
+
+- A render reads the `sync` alone, so the command line, and a Mac without that Logbook, draw what was saved.
+- Every edit that moves the session's own file takes it along, in the same step of Undo. When the Logbook's line-up
+  changes, the editor replaces the copy and the `sync`: after it has read the project, and while it is open. That is no
+  step of Undo, and marks the document edited only when something changed.
+- With no `logbookLineUp` it follows and there is nothing to follow yet: it is where its `sync` puts it. The driver placing
+  it then makes the place the video's own (`followsLogbookLineUp` false).
+- When the session has the line-up no more, or the Logbook does not have the file, the copy stays, and the file with it.
+- Without the session's own file in the video there is nothing to lie beside, and its `sync` is its own.
+- An input relinked to a file with other bytes stops following and stays where it is.
+
+It has the session's mapping and processing as the session's own file does: a `logbookMapping` and
+`followsLogbookProcessing` on it are of the session in `joinedLogbookEntryID`. With one of the two, a row of the mapping
+that names a column this file does not have says nothing of it, as in the Logbook: the row is for the other file.
+
+The editor sets all three on the file of each lined-up logger that New Video brings along with a session, and on one
+added by hand that is kept with a session as another logger or is found to be one, unless the driver has set that part
+in the video before that. The driver chooses between *As in the Logbook* and *This Video's Own* in the file's inspector, one
+step of Undo. A data file that is not kept with a session has none of this, and nor has one in a project saved before
+schema 24 until its driver says so.
 
 **The laps.** What times a session is the Logbook's as well: its file's own laps, its circuit's line or a line of
 its own, the circuit's sectors, or the start and finish of its runs (`docs/tracks-and-sectors.md`). A data input

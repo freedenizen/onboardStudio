@@ -87,12 +87,12 @@ extension DataProcessing {
 extension Project {
     /// The first data file that a question is due for; `nil` when none is. `files` are the sessions of the data files
     /// that are the Logbook's own, by place or by bytes: one relinked to another file, or whose session this Logbook
-    /// does not have, is not asked about, and is once that changes.
+    /// does not have, is not asked about, and is once that changes. Nor is another logger's file of a session (#936).
     public func processingQuestion(
         files: [InputID: UUID], in mappings: LogbookMappings, entry: (UUID) -> LogbookEntry?
     ) -> ProcessingQuestion? {
         for input in dataInputs {
-            guard let settings = input.dataSettings, settings.isAskedAboutProcessing,
+            guard let settings = input.dataSettings, settings.isAskedAboutProcessing, !settings.isOtherLogger,
                 let session = files[input.id].flatMap(entry)
             else { continue }
             if let question = mappings.question(unansweredParts(with: input.id), settings, of: session) {

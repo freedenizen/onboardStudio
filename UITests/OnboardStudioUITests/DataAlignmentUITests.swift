@@ -16,6 +16,16 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
         let second = sidebarInput("line-up-ecu")
         XCTAssertTrue(second.isReady(within: Self.timeout), "Second file not listed")
         second.click()
+        // It lies as the Logbook has the two lined up (J106), until this video is to say so itself.
+        choosePopUpItem("This Video’s Own", in: app.popUpButtons["sync.loggerSource"])
+        // Somewhere else, so that lining it up is something to undo.
+        let start = app.textFields["sync.startPosition"]
+        XCTAssertTrue(start.waitForExistence(timeout: Self.timeout), "It cannot be placed here")
+        reveal(start)
+        start.click()
+        expectKeyboardFocus(in: start, "The start position")
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("5\r")
 
         let lineUp = app.menuButtons["sync.lineUp"]
         XCTAssertTrue(lineUp.waitForExistence(timeout: Self.timeout), "No Line Up with… for the second file")
@@ -43,7 +53,8 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
         launch()
         testing("More Fixtures", "Add Fixture Data Pair to Line Up")
         XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
-        answerWhoseFile("line-up-ecu.csv", with: "This Session")
+        // Of a session of its own: another logger's of this one is lined up in the Logbook (J106).
+        answerWhoseFile("line-up-ecu.csv", with: "New Session")
         let second = sidebarInput("line-up-ecu")
         XCTAssertTrue(second.isReady(within: Self.timeout), "Second file not listed")
         second.click()
