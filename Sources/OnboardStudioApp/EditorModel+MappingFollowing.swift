@@ -12,6 +12,8 @@ struct MappingFollowingState {
     /// A file just added has taken a mapping it was not read with: what binds to it when it is read again is
     /// still part of adding it.
     var rereadsAddedFile = false
+    /// The Logbook's session of each data file that is that session's own, by its place or its bytes.
+    var sessionFiles: [InputID: UUID] = [:]
     /// The Logbook's session of each data file that could follow its mapping and does not.
     var offered: [InputID: UUID] = [:]
     /// Which files are a session's own though they are elsewhere.
@@ -33,44 +35,51 @@ struct MappingFollowingState {
     }
 }
 
-// MARK: - Following the Logbook's attribute mapping
+// MARK: - Following the Logbook's attribute mapping and its processing
 
 extension EditorModel {
-    /// Takes the mapping in force in the Logbook for every data file that follows it, before the files are
-    /// read, so that a long log is not read once with each. Returns whether anything changed, which starts
+    /// Takes the mapping in force in the Logbook for every data file that follows it, and how its session's data is
+    /// worked on for every one that follows that (#935), before the files are read, so that a long log is not read once with each. Returns whether anything changed, which starts
     /// a compile of its own.
     ///
     /// As with the line-up (#930) it is no step of Undo, and when the project has the mapping already it
     /// changes nothing and the document stays clean.
     func followMappings() -> Bool {
-        guard document.project.dataInputs.contains(where: { $0.dataSettings?.followsLogbookMapping == true }),
+        let settings = document.project.dataInputs.compactMap(\.dataSettings)
+        guard settings.contains(where: { $0.followsLogbookMapping || $0.takesLogbookProcessing }),
             let mappings = LogbookGlance.shared.mappings
         else { return false }
         var changes: [MappingRefresh] = []
+        var worked: [ProcessingRefresh] = []
         document.apply(nil, name: "Follow the Logbook's Mapping") { project in
             changes = project.followMappings { logbookEntry($0).map(mappings.inForce(for:)) }
+            worked = project.followProcessing { logbookEntry($0).map(mappings.processing(for:)) }
         }
-        guard !changes.isEmpty else { return false }
+        guard !changes.isEmpty || !worked.isEmpty else { return false }
         // Files added since the last save have marked it already, and Undo of that is back to the file.
-        if changes.marksEdited(added: following.added.clips(saves: document.saves)) { mapping.owesEditedMark = true }
+        let added = following.added.clips(saves: document.saves)
+        if changes.marksEdited(added: added) || worked.marksEdited(added: added) { mapping.owesEditedMark = true }
         let roles = changes.reduce(into: Set<String>()) { $0.formUnion($1.roles) }
-        if !roles.isEmpty { statusMessage = MappingWording.followed(roles) }
+        let lines = [
+            roles.isEmpty ? nil : MappingWording.followed(roles),
+            worked.isEmpty ? nil : ProcessingWording.followed(worked),
+        ].compactMap(\.self)
+        if !lines.isEmpty { statusMessage = lines.joined(separator: " ") }
         syncFromDocument()
         return true
     }
 
-    /// The Logbook's mappings changed, or its cars or sessions did: the files that follow take theirs, and a
-    /// lap of another session is read again through its own.
+    /// The Logbook's mappings changed, how its sessions are worked on, or its cars or sessions did: the files that
+    /// follow take theirs, and a lap of another session is read again as it is there.
     func logbookMappingsChanged() {
         // A compile under way looks when it is done.
         if compileReads == nil { lookForMappingOffers() }
         guard let mappings = LogbookGlance.shared.mappings else { return }
-        let isDue = project.mappingLevels { logbookEntry($0) != nil }.followers.contains { input, session in
-            logbookEntry(session).map(mappings.inForce(for:)) != project.input(input)?.dataSettings?.logbookMapping
-        }
-        let readsLapsAnew = (loaded?.logbookLapKeys ?? [:]).contains { session, key in
-            logbookEntry(session).map { mappings.inForce(for: $0).readingKey != key } ?? false
-        }
+        var now = project
+        let isDue =
+            !now.followMappings { logbookEntry($0).map(mappings.inForce(for:)) }.isEmpty
+            || !now.followProcessing { logbookEntry($0).map(mappings.processing(for:)) }.isEmpty
+        let readsLapsAnew = loaded?.hasLapsToReadAnew { logbookEntry($0).map(mappings.reading(for:)) } ?? false
         if isDue || readsLapsAnew { scheduleCompile() }
     }
 
@@ -99,9 +108,12 @@ extension EditorModel {
         return MappingsDue(
             sessions: Set(logbookEntryIDs.filter { logbookEntry($0) != nil }),
             files: followers.compactMapValues { id in logbookEntry(id).flatMap { mappings?.inForce(for: $0) } },
+            processing: Dictionary(
+                project.dataInputs.compactMap { input in processingInForce(for: input).map { (input.id, $0) } }
+            ) { first, _ in first },
             laps: Dictionary(
                 (loaded?.logbookLapKeys ?? [:]).keys.compactMap { id in
-                    logbookEntry(id).flatMap { mappings?.inForce(for: $0).readingKey }.map { (id, $0) }
+                    logbookEntry(id).flatMap { mappings?.reading(for: $0).key }.map { (id, $0) }
                 }
             ) { first, _ in first })
     }
@@ -110,6 +122,8 @@ extension EditorModel {
         /// Those the Logbook has of the video's.
         let sessions: Set<UUID>
         let files: [InputID: AttributeMappingTable]
+        /// How the sessions of the files that follow that are worked on.
+        let processing: [InputID: DataProcessing]
         let laps: [UUID: String]
     }
 
@@ -140,17 +154,23 @@ extension EditorModel {
                 statusMessage = "The data file was changed meanwhile, so it was not relinked. Choose Relink… again."
                 return
             }
-            let inForce = session.flatMap(logbookEntry).flatMap(mappingInForce(for:))
+            let entry = session.flatMap(logbookEntry)
+            let inForce = entry.flatMap(mappingInForce(for:))
+            let processing = entry.flatMap(processingInForce(for:))
             var outcome = RelinkedMapping.unchanged
+            var stopsProcessing = false
             let hadItsLaps = now.dataSettings?.followsLogbookLaps == true
             updateInput(input.id, name: "Relink Input") {
                 $0.source = MediaReference.make(for: url, relativeTo: self.fileURL)
                 outcome = $0.relinkMapping(match, inForce: inForce)
+                stopsProcessing = $0.relinkProcessing(match, inForce: processing)
             }
             let stopsLaps = hadItsLaps && project.input(input.id)?.dataSettings?.followsLogbookLaps != true
+            let line = LapsFollowingWording.relinked(input.label, outcome, stopsLaps: stopsLaps)
             statusMessage =
-                LapsFollowingWording.relinked(input.label, outcome, stopsLaps: stopsLaps)
-                ?? "Relinked to \(url.lastPathComponent)."
+                stopsProcessing
+                ? line.map { "\($0) \(ProcessingWording.stoppedToo)" } ?? ProcessingWording.stopped(input.label)
+                : line ?? "Relinked to \(url.lastPathComponent)."
         }
     }
 
@@ -162,7 +182,9 @@ extension EditorModel {
         guard let now = document.project.input(id)?.dataSettings, now != before else { return }
         let global = AttributeMappingTable.inSettings()
         let was = before.map { project.mappingResolver(for: $0, allSessions: global).folded.readingKey }
-        if document.project.mappingResolver(for: now, allSessions: global).folded.readingKey != was {
+        if document.project.mappingResolver(for: now, allSessions: global).folded.readingKey != was
+            || now.processing != before?.processing
+        {
             mapping.rereadsAddedFile = true
         }
         syncFromDocument()

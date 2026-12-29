@@ -1,0 +1,20 @@
+import Foundation
+
+/// The last steps of `Project.migrateIfNeeded()`, apart from the others for the length of that file.
+extension Project {
+    /// Schema 21 onwards, a step at a time.
+    mutating func migrateFromSchema21() {
+        if schemaVersion < 22 {
+            // 21 → 22 (#934): the line, the sectors and the turns of every data file were the project's own,
+            // whatever its session had in the Logbook, and a lap of another session was the file's.
+            onEveryDataInput { $0.followsLogbookLaps = false }
+            schemaVersion = 22
+        }
+        if schemaVersion < 23 {
+            // 22 → 23 (#935): the smoothing, the resampling and the calculated fields of every data file were the
+            // project's own, positions and lap times with them, whatever its session had in the Logbook.
+            onEveryDataInput { ($0.followsLogbookProcessing, $0.processingDetached) = (false, false) }
+            schemaVersion = 23
+        }
+    }
+}

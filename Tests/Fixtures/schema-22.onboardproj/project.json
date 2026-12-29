@@ -1,0 +1,1135 @@
+{
+  "coaching" : {
+    "alignByPosition" : false,
+    "dataInputID" : "6AEEE884-5063-4FA5-9CF6-FF0BF655959A",
+    "dismissedTraffic" : [
+
+    ],
+    "lap" : 2,
+    "lapMarks" : [
+
+    ],
+    "reference" : {
+      "logbook" : {
+        "entryID" : "C1234FBC-7900-4F21-B273-19F76632D3A6",
+        "lap" : 2
+      }
+    },
+    "traffic" : [
+
+    ]
+  },
+  "details" : {
+    "car" : "",
+    "date" : "",
+    "driver" : "",
+    "event" : "",
+    "extras" : [
+
+    ],
+    "session" : "",
+    "track" : ""
+  },
+  "displayObjects" : [
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 1,
+        "width" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "id" : "12B7A4E3-B425-4513-AC40-9C4F0E403AF3",
+      "inputID" : "65820928-106A-4EA7-835C-6F90BED31F05",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "video" : {
+          "_0" : {
+            "channelMask" : {
+              "blue" : true,
+              "green" : true,
+              "red" : true
+            },
+            "mirror" : {
+              "horizontal" : false,
+              "vertical" : false
+            }
+          }
+        }
+      },
+      "label" : "Camera",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.1,
+        "width" : 0.2,
+        "x" : 0.02,
+        "y" : 0.03
+      },
+      "id" : "5CC729DC-193E-4319-BBD7-84262F6D8BF0",
+      "inputID" : "6AEEE884-5063-4FA5-9CF6-FF0BF655959A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "timer" : {
+          "_0" : {
+            "aheadColor" : "#40D959",
+            "backgroundColor" : "#0000008C",
+            "behindColor" : "#E62626",
+            "bestLap" : "session",
+            "decimals" : 2,
+            "deltaReference" : "sessionBest",
+            "mode" : "currentLap",
+            "showLapNumber" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Lap, Timed here",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.1,
+        "width" : 0.2,
+        "x" : 0.25,
+        "y" : 0.03
+      },
+      "id" : "BDFB315C-12E8-452A-97C1-481169080285",
+      "inputID" : "6AEEE884-5063-4FA5-9CF6-FF0BF655959A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "timer" : {
+          "_0" : {
+            "aheadColor" : "#40D959",
+            "backgroundColor" : "#0000008C",
+            "behindColor" : "#E62626",
+            "bestLap" : "session",
+            "decimals" : 2,
+            "deltaReference" : "sessionBest",
+            "label" : "BEST",
+            "mode" : "bestLap",
+            "showLapNumber" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Best, Timed here",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.1,
+        "width" : 0.2,
+        "x" : 0.02,
+        "y" : 0.16
+      },
+      "id" : "4AD82463-D0ED-4E32-8AFC-2472F492A77D",
+      "inputID" : "6AEEE884-5063-4FA5-9CF6-FF0BF655959A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "timer" : {
+          "_0" : {
+            "aheadColor" : "#40D959",
+            "backgroundColor" : "#0000008C",
+            "behindColor" : "#E62626",
+            "bestLap" : "session",
+            "decimals" : 2,
+            "deltaReference" : "sessionBest",
+            "label" : "DELTA",
+            "mode" : "deltaToBest",
+            "showLapNumber" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Delta, Timed here",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.1,
+        "width" : 0.2,
+        "x" : 0.25,
+        "y" : 0.16
+      },
+      "id" : "9A2D1737-AB60-4B65-892F-A064ED3560A1",
+      "inputID" : "6AEEE884-5063-4FA5-9CF6-FF0BF655959A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "timer" : {
+          "_0" : {
+            "aheadColor" : "#40D959",
+            "backgroundColor" : "#0000008C",
+            "behindColor" : "#E62626",
+            "bestLap" : "session",
+            "decimals" : 2,
+            "deltaReference" : "personalBest",
+            "label" : "PB",
+            "mode" : "deltaToBest",
+            "showLapNumber" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Personal best, Timed here",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.1,
+        "width" : 0.2,
+        "x" : 0.25,
+        "y" : 0.29
+      },
+      "id" : "9D383E4A-19C3-40A8-BCC9-250AE2B77368",
+      "inputID" : "6AEEE884-5063-4FA5-9CF6-FF0BF655959A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "lapCounter" : {
+          "_0" : {
+            "backgroundColor" : "#0000008C",
+            "label" : "LAP",
+            "numberOffset" : 0,
+            "showTotal" : false,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Counter, Timed here",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.25,
+        "width" : 0.43,
+        "x" : 0.02,
+        "y" : 0.42
+      },
+      "id" : "8E80E5CB-C1C3-49F0-B5FC-670788397DD7",
+      "inputID" : "6AEEE884-5063-4FA5-9CF6-FF0BF655959A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "sectorPanel" : {
+          "_0" : {
+            "aheadColor" : "#21BF40",
+            "backgroundColor" : "#00000000",
+            "behindColor" : "#E03030",
+            "currentColor" : "#FFD633",
+            "decimals" : 2,
+            "display" : "both",
+            "highlightCurrent" : true,
+            "holdPreviousSeconds" : 5,
+            "labelColor" : "#B5B5B5",
+            "outline" : true,
+            "reference" : "bestSector",
+            "showLabels" : true,
+            "showTheoretical" : true,
+            "textColor" : "#FFFFFF",
+            "theoreticalLabel" : "Optimal"
+          }
+        }
+      },
+      "label" : "Sectors, Timed here",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.27,
+        "width" : 0.2,
+        "x" : 0.02,
+        "y" : 0.7
+      },
+      "id" : "230740E0-73DD-4B73-84F9-184058B030E3",
+      "inputID" : "6AEEE884-5063-4FA5-9CF6-FF0BF655959A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "lapPanel" : {
+          "_0" : {
+            "aheadColor" : "#21BF40",
+            "backgroundColor" : "#00000000",
+            "behindColor" : "#E03030",
+            "bestLabel" : "Best",
+            "currentLabel" : "Current",
+            "decimals" : 1,
+            "labelColor" : "#B5B5B5",
+            "outline" : true,
+            "previousLabel" : "Previous",
+            "reference" : "sessionBest",
+            "showBest" : true,
+            "showCurrent" : true,
+            "showLapNumbers" : true,
+            "showPrevious" : true,
+            "showSpeedDelta" : true,
+            "showTimeDelta" : true,
+            "speedDeltaRange" : 10,
+            "speedUnit" : "automatic",
+            "textColor" : "#FFFFFF",
+            "timeDeltaRange" : 2
+          }
+        }
+      },
+      "label" : "Laps, Timed here",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.27,
+        "width" : 0.2,
+        "x" : 0.25,
+        "y" : 0.7
+      },
+      "id" : "5C36ACC1-37E8-4CF4-AD10-B7CA75322AD5",
+      "inputID" : "6AEEE884-5063-4FA5-9CF6-FF0BF655959A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "trackMap" : {
+          "_0" : {
+            "background" : "none",
+            "backgroundColor" : "#00000000",
+            "colorByDelta" : false,
+            "colorBySector" : false,
+            "dotColor" : "#FF9E1A",
+            "dotRadius" : 7,
+            "followCorner" : false,
+            "gainColor" : "#21BF40",
+            "labelColor" : "#FFFFFF",
+            "labelScale" : 0.09,
+            "legacyCornerLabelsInTurnOrder" : false,
+            "legacyCornerLabelsOnApex" : false,
+            "lineColor" : "#FFFFFF",
+            "lineWidth" : 3,
+            "lossColor" : "#E03030",
+            "referenceLineColor" : "#BFBFC7",
+            "roadColor" : "#33363B",
+            "roadLeastWidth" : 6,
+            "rotation" : 0,
+            "secondDotColor" : "#4099FF",
+            "sectorColors" : [
+              "#59C7FF",
+              "#FFD633",
+              "#F273BF"
+            ],
+            "showBrakeMarks" : false,
+            "showChannelLegend" : true,
+            "showCornerNumbers" : false,
+            "showLineSpread" : false,
+            "showReferenceLine" : false,
+            "showRoad" : false,
+            "showSectorTicks" : false,
+            "spreadColor" : "#FFFFFF59",
+            "trace" : "trackOnly"
+          }
+        }
+      },
+      "label" : "Map, Timed here",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.1,
+        "width" : 0.2,
+        "x" : 0.52,
+        "y" : 0.03
+      },
+      "id" : "9FDA72CD-FF33-4180-BD28-19C6F715F17B",
+      "inputID" : "282DD81A-0225-40DE-9B15-4FE107EB164E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "timer" : {
+          "_0" : {
+            "aheadColor" : "#40D959",
+            "backgroundColor" : "#0000008C",
+            "behindColor" : "#E62626",
+            "bestLap" : "session",
+            "decimals" : 2,
+            "deltaReference" : "sessionBest",
+            "mode" : "currentLap",
+            "showLapNumber" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Lap, By its file",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.1,
+        "width" : 0.2,
+        "x" : 0.75,
+        "y" : 0.03
+      },
+      "id" : "A63157C8-29CE-409E-ADAE-489CDAEC777E",
+      "inputID" : "282DD81A-0225-40DE-9B15-4FE107EB164E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "timer" : {
+          "_0" : {
+            "aheadColor" : "#40D959",
+            "backgroundColor" : "#0000008C",
+            "behindColor" : "#E62626",
+            "bestLap" : "session",
+            "decimals" : 2,
+            "deltaReference" : "sessionBest",
+            "label" : "BEST",
+            "mode" : "bestLap",
+            "showLapNumber" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Best, By its file",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.1,
+        "width" : 0.2,
+        "x" : 0.52,
+        "y" : 0.16
+      },
+      "id" : "D19E602A-DB28-49B4-AB6B-E20321FB427D",
+      "inputID" : "282DD81A-0225-40DE-9B15-4FE107EB164E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "timer" : {
+          "_0" : {
+            "aheadColor" : "#40D959",
+            "backgroundColor" : "#0000008C",
+            "behindColor" : "#E62626",
+            "bestLap" : "session",
+            "decimals" : 2,
+            "deltaReference" : "sessionBest",
+            "label" : "DELTA",
+            "mode" : "deltaToBest",
+            "showLapNumber" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Delta, By its file",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.1,
+        "width" : 0.2,
+        "x" : 0.75,
+        "y" : 0.16
+      },
+      "id" : "138D763F-A745-404F-8C48-0123ED2A3C82",
+      "inputID" : "282DD81A-0225-40DE-9B15-4FE107EB164E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "timer" : {
+          "_0" : {
+            "aheadColor" : "#40D959",
+            "backgroundColor" : "#0000008C",
+            "behindColor" : "#E62626",
+            "bestLap" : "session",
+            "decimals" : 2,
+            "deltaReference" : "personalBest",
+            "label" : "PB",
+            "mode" : "deltaToBest",
+            "showLapNumber" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Personal best, By its file",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.1,
+        "width" : 0.2,
+        "x" : 0.75,
+        "y" : 0.29
+      },
+      "id" : "779577C0-813B-4BBD-ADDF-22EBAA5F0F7B",
+      "inputID" : "282DD81A-0225-40DE-9B15-4FE107EB164E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "lapCounter" : {
+          "_0" : {
+            "backgroundColor" : "#0000008C",
+            "label" : "LAP",
+            "numberOffset" : 0,
+            "showTotal" : false,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Counter, By its file",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.25,
+        "width" : 0.43,
+        "x" : 0.52,
+        "y" : 0.42
+      },
+      "id" : "56B38CF2-4472-464F-B5E9-7CC4E309C2AE",
+      "inputID" : "282DD81A-0225-40DE-9B15-4FE107EB164E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "sectorPanel" : {
+          "_0" : {
+            "aheadColor" : "#21BF40",
+            "backgroundColor" : "#00000000",
+            "behindColor" : "#E03030",
+            "currentColor" : "#FFD633",
+            "decimals" : 2,
+            "display" : "both",
+            "highlightCurrent" : true,
+            "holdPreviousSeconds" : 5,
+            "labelColor" : "#B5B5B5",
+            "outline" : true,
+            "reference" : "bestSector",
+            "showLabels" : true,
+            "showTheoretical" : true,
+            "textColor" : "#FFFFFF",
+            "theoreticalLabel" : "Optimal"
+          }
+        }
+      },
+      "label" : "Sectors, By its file",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.27,
+        "width" : 0.2,
+        "x" : 0.52,
+        "y" : 0.7
+      },
+      "id" : "BEDADBD3-4E26-4E80-8C01-98E700D3498E",
+      "inputID" : "282DD81A-0225-40DE-9B15-4FE107EB164E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "lapPanel" : {
+          "_0" : {
+            "aheadColor" : "#21BF40",
+            "backgroundColor" : "#00000000",
+            "behindColor" : "#E03030",
+            "bestLabel" : "Best",
+            "currentLabel" : "Current",
+            "decimals" : 1,
+            "labelColor" : "#B5B5B5",
+            "outline" : true,
+            "previousLabel" : "Previous",
+            "reference" : "sessionBest",
+            "showBest" : true,
+            "showCurrent" : true,
+            "showLapNumbers" : true,
+            "showPrevious" : true,
+            "showSpeedDelta" : true,
+            "showTimeDelta" : true,
+            "speedDeltaRange" : 10,
+            "speedUnit" : "automatic",
+            "textColor" : "#FFFFFF",
+            "timeDeltaRange" : 2
+          }
+        }
+      },
+      "label" : "Laps, By its file",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.27,
+        "width" : 0.2,
+        "x" : 0.75,
+        "y" : 0.7
+      },
+      "id" : "94D97AE7-23D9-4932-819D-1B9856BFAA70",
+      "inputID" : "282DD81A-0225-40DE-9B15-4FE107EB164E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "trackMap" : {
+          "_0" : {
+            "background" : "none",
+            "backgroundColor" : "#00000000",
+            "colorByDelta" : false,
+            "colorBySector" : false,
+            "dotColor" : "#FF9E1A",
+            "dotRadius" : 7,
+            "followCorner" : false,
+            "gainColor" : "#21BF40",
+            "labelColor" : "#FFFFFF",
+            "labelScale" : 0.09,
+            "legacyCornerLabelsInTurnOrder" : false,
+            "legacyCornerLabelsOnApex" : false,
+            "lineColor" : "#FFFFFF",
+            "lineWidth" : 3,
+            "lossColor" : "#E03030",
+            "referenceLineColor" : "#BFBFC7",
+            "roadColor" : "#33363B",
+            "roadLeastWidth" : 6,
+            "rotation" : 0,
+            "secondDotColor" : "#4099FF",
+            "sectorColors" : [
+              "#59C7FF",
+              "#FFD633",
+              "#F273BF"
+            ],
+            "showBrakeMarks" : false,
+            "showChannelLegend" : true,
+            "showCornerNumbers" : false,
+            "showLineSpread" : false,
+            "showReferenceLine" : false,
+            "showRoad" : false,
+            "showSectorTicks" : false,
+            "spreadColor" : "#FFFFFF59",
+            "trace" : "trackOnly"
+          }
+        }
+      },
+      "label" : "Map, By its file",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.13,
+        "width" : 0.43,
+        "x" : 0.02,
+        "y" : 0.29
+      },
+      "id" : "93190102-35BA-4B17-98D8-29086EE38862",
+      "inputID" : "6AEEE884-5063-4FA5-9CF6-FF0BF655959A",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "cornerCallout" : {
+          "_0" : {
+            "aheadColor" : "#21BF40",
+            "backgroundColor" : "#14141ABF",
+            "behindColor" : "#E03030",
+            "holdSeconds" : 2,
+            "leadSeconds" : 3,
+            "onlyOpportunities" : false,
+            "secondaryColor" : "#CCCCCC",
+            "showEvidence" : true,
+            "showSuggestion" : true,
+            "textColor" : "#FFFFFF"
+          }
+        }
+      },
+      "label" : "Corner, Timed here",
+      "opacity" : 1
+    }
+  ],
+  "export" : {
+    "audioBitrate" : 192000,
+    "audioChannels" : 2,
+    "audioSampleRate" : 48000,
+    "background" : {
+      "video" : {
+
+      }
+    },
+    "codec" : "h264",
+    "frameRate" : 30,
+    "height" : 1080,
+    "range" : {
+      "whole" : {
+
+      }
+    },
+    "spherical" : false,
+    "videoBitrate" : 16000000,
+    "width" : 1920
+  },
+  "exported" : false,
+  "inputs" : [
+    {
+      "id" : "65820928-106A-4EA7-835C-6F90BED31F05",
+      "kind" : {
+        "video" : {
+          "_0" : {
+            "audio" : {
+              "balance" : 0,
+              "channels" : "stereo",
+              "isMuted" : false,
+              "volume" : 1
+            },
+            "clips" : [
+
+            ],
+            "color" : {
+              "brightness" : 1,
+              "contrast" : 1,
+              "hue" : 0,
+              "saturation" : 1,
+              "sharpness" : 1
+            },
+            "crop" : {
+              "bottom" : 0,
+              "left" : 0,
+              "right" : 0,
+              "top" : 0
+            },
+            "includeAudio" : true,
+            "lens" : {
+              "fov" : 180,
+              "mode" : "none",
+              "outputFov" : 90,
+              "pitch" : 0,
+              "roll" : 0,
+              "yaw" : 0
+            },
+            "mirror" : {
+              "horizontal" : false,
+              "vertical" : false
+            },
+            "rotation" : 0,
+            "stabilisation" : {
+              "gyroflowFiles" : [
+
+              ],
+              "method" : "off",
+              "smoothing" : 0.5,
+              "zoom" : 1.15
+            },
+            "trim" : {
+
+            }
+          }
+        }
+      },
+      "label" : "Camera",
+      "source" : {
+        "path" : "..\/test-3s.mp4"
+      },
+      "sync" : {
+        "offsetInProject" : 0,
+        "playSpeed" : 1,
+        "startPositionInInput" : 0
+      }
+    },
+    {
+      "id" : "6AEEE884-5063-4FA5-9CF6-FF0BF655959A",
+      "kind" : {
+        "data" : {
+          "_0" : {
+            "attributeMappings" : {
+
+            },
+            "calculatedFields" : [
+              {
+                "expression" : "speed * 3.6",
+                "name" : "kph",
+                "unit" : "km\/h"
+              },
+              {
+                "expression" : "[aux:kph] \/ 2",
+                "name" : "half",
+                "unit" : ""
+              }
+            ],
+            "circuitID" : "Q7799154",
+            "configuration" : "Club Course",
+            "cornerLabels" : [
+
+            ],
+            "deriveHeadingFromPosition" : true,
+            "deriveSpeedFromPosition" : true,
+            "followsLogbookLaps" : false,
+            "lapLine" : {
+              "halfWidthMeters" : 25,
+              "headingToleranceDegrees" : 60,
+              "ignoreFirstCrossings" : 0,
+              "latitude" : 39.539398,
+              "longitude" : -122.327874
+            },
+            "legacyCornersOnlyDropped" : false,
+            "legacyCornersPerLap" : false,
+            "legacyExactDistances" : false,
+            "legacyFirstLap" : false,
+            "legacyFirstRecordingOnly" : false,
+            "legacyGapAtReferenceEnd" : false,
+            "legacyGripTurnsAsRecorded" : false,
+            "legacyGripUsedUnchecked" : false,
+            "legacyMappedGUnchecked" : false,
+            "legacyNoGripNotes" : false,
+            "legacyNumberedChannels" : false,
+            "legacyUnsoundSpeedShown" : false,
+            "logbookEntryID" : "44FA6225-A4D7-4BD9-8A29-69280250A88F",
+            "mappingDetached" : false,
+            "resampleHertz" : 5,
+            "roleOverrides" : {
+
+            },
+            "sectors" : {
+              "count" : 3,
+              "lines" : [
+                {
+                  "halfWidthMeters" : 25,
+                  "headingToleranceDegrees" : 60,
+                  "ignoreFirstCrossings" : 0,
+                  "latitude" : 39.539244,
+                  "longitude" : -122.330446
+                },
+                {
+                  "halfWidthMeters" : 25,
+                  "headingToleranceDegrees" : 60,
+                  "ignoreFirstCrossings" : 0,
+                  "latitude" : 39.53981,
+                  "longitude" : -122.333718
+                }
+              ],
+              "mode" : "manual"
+            },
+            "smoothingSeconds" : 3,
+            "trim" : {
+
+            },
+            "turnNames" : [
+              {
+                "label" : "V1",
+                "latitude" : 39.5398301507311,
+                "longitude" : -122.33371650034765,
+                "trace" : [
+                  {
+                    "latitude" : 39.539244,
+                    "longitude" : -122.3329525124854
+                  },
+                  {
+                    "latitude" : 39.539246508521956,
+                    "longitude" : -122.33306904070095
+                  },
+                  {
+                    "latitude" : 39.53926022088888,
+                    "longitude" : -122.33318406150421
+                  },
+                  {
+                    "latitude" : 39.539288329691786,
+                    "longitude" : -122.33329461144615
+                  },
+                  {
+                    "latitude" : 39.539330718499606,
+                    "longitude" : -122.33339736943913
+                  },
+                  {
+                    "latitude" : 39.53938531279204,
+                    "longitude" : -122.33348987961446
+                  },
+                  {
+                    "latitude" : 39.53945159072634,
+                    "longitude" : -122.33356844900436
+                  },
+                  {
+                    "latitude" : 39.53952662115537,
+                    "longitude" : -122.3336324496051
+                  },
+                  {
+                    "latitude" : 39.53960877986785,
+                    "longitude" : -122.33367940288288
+                  },
+                  {
+                    "latitude" : 39.53969572284221,
+                    "longitude" : -122.33370869803292
+                  },
+                  {
+                    "latitude" : 39.539785229822535,
+                    "longitude" : -122.33371891741399
+                  },
+                  {
+                    "latitude" : 39.539874734572884,
+                    "longitude" : -122.33370919284698
+                  },
+                  {
+                    "latitude" : 39.539961953159,
+                    "longitude" : -122.3336814347908
+                  },
+                  {
+                    "latitude" : 39.540044386335616,
+                    "longitude" : -122.33363527196386
+                  },
+                  {
+                    "latitude" : 39.54011950071626,
+                    "longitude" : -122.33357149928374
+                  },
+                  {
+                    "latitude" : 39.54018606187641,
+                    "longitude" : -122.33349327089796
+                  },
+                  {
+                    "latitude" : 39.54024115028317,
+                    "longitude" : -122.33340132563762
+                  },
+                  {
+                    "latitude" : 39.54028471187593,
+                    "longitude" : -122.33329948551221
+                  },
+                  {
+                    "latitude" : 39.540313189993874,
+                    "longitude" : -122.33318899225831
+                  },
+                  {
+                    "latitude" : 39.540327799766025,
+                    "longitude" : -122.33307407103416
+                  },
+                  {
+                    "latitude" : 39.54033,
+                    "longitude" : -122.33295755336697
+                  }
+                ]
+              },
+              {
+                "label" : "V2",
+                "latitude" : 39.53999458929651,
+                "longitude" : -122.32771504592392,
+                "trace" : [
+                  {
+                    "latitude" : 39.54033,
+                    "longitude" : -122.32840950414588
+                  },
+                  {
+                    "latitude" : 39.540327166112576,
+                    "longitude" : -122.32829298670187
+                  },
+                  {
+                    "latitude" : 39.54031075716949,
+                    "longitude" : -122.32817855216831
+                  },
+                  {
+                    "latitude" : 39.540279988563285,
+                    "longitude" : -122.32806919660153
+                  },
+                  {
+                    "latitude" : 39.54023592901145,
+                    "longitude" : -122.3279677303776
+                  },
+                  {
+                    "latitude" : 39.54017956369478,
+                    "longitude" : -122.32787704690276
+                  },
+                  {
+                    "latitude" : 39.54011193462352,
+                    "longitude" : -122.32780029333321
+                  },
+                  {
+                    "latitude" : 39.54003540240266,
+                    "longitude" : -122.32773937872174
+                  },
+                  {
+                    "latitude" : 39.539952344098126,
+                    "longitude" : -122.32769512239624
+                  },
+                  {
+                    "latitude" : 39.539864916689694,
+                    "longitude" : -122.32766866129478
+                  },
+                  {
+                    "latitude" : 39.53977529831385,
+                    "longitude" : -122.32766143339579
+                  },
+                  {
+                    "latitude" : 39.539685954930235,
+                    "longitude" : -122.3276737334627
+                  },
+                  {
+                    "latitude" : 39.539599518836425,
+                    "longitude" : -122.32770515787632
+                  },
+                  {
+                    "latitude" : 39.539517880370845,
+                    "longitude" : -122.32775367696006
+                  },
+                  {
+                    "latitude" : 39.53944368536705,
+                    "longitude" : -122.32781931463296
+                  },
+                  {
+                    "latitude" : 39.539398,
+                    "longitude" : -122.327874
+                  },
+                  {
+                    "latitude" : 39.539340925456436,
+                    "longitude" : -122.32796391164936
+                  },
+                  {
+                    "latitude" : 39.539295650842334,
+                    "longitude" : -122.32806441536779
+                  },
+                  {
+                    "latitude" : 39.539264555651535,
+                    "longitude" : -122.32817368478528
+                  },
+                  {
+                    "latitude" : 39.53924772908314,
+                    "longitude" : -122.32828805711478
+                  },
+                  {
+                    "latitude" : 39.539244,
+                    "longitude" : -122.32840453442626
+                  },
+                  {
+                    "latitude" : 39.539244,
+                    "longitude" : -122.32846284183728
+                  }
+                ]
+              }
+            ],
+            "turnsSetByHand" : false,
+            "unitOverrides" : {
+
+            },
+            "unsoundBridgeSeconds" : 3
+          }
+        }
+      },
+      "label" : "Timed here",
+      "source" : {
+        "path" : "..\/.circuit\/coaching-laps-at-circuit.csv"
+      },
+      "sync" : {
+        "offsetInProject" : 0,
+        "playSpeed" : 1,
+        "startPositionInInput" : 52.14474533363496
+      }
+    },
+    {
+      "id" : "282DD81A-0225-40DE-9B15-4FE107EB164E",
+      "kind" : {
+        "data" : {
+          "_0" : {
+            "attributeMappings" : {
+
+            },
+            "calculatedFields" : [
+
+            ],
+            "cornerLabels" : [
+
+            ],
+            "deriveHeadingFromPosition" : false,
+            "deriveSpeedFromPosition" : true,
+            "followsLogbookLaps" : true,
+            "legacyCornersOnlyDropped" : false,
+            "legacyCornersPerLap" : false,
+            "legacyExactDistances" : false,
+            "legacyFirstLap" : false,
+            "legacyFirstRecordingOnly" : false,
+            "legacyGapAtReferenceEnd" : false,
+            "legacyGripTurnsAsRecorded" : false,
+            "legacyGripUsedUnchecked" : false,
+            "legacyMappedGUnchecked" : false,
+            "legacyNoGripNotes" : false,
+            "legacyNumberedChannels" : false,
+            "legacyUnsoundSpeedShown" : false,
+            "logbookEntryID" : "3F55B532-87B9-4BB6-9F92-AEFB6779CEBD",
+            "logbookMapping" : {
+
+            },
+            "mappingDetached" : false,
+            "roleOverrides" : {
+
+            },
+            "sectors" : {
+              "count" : 4,
+              "lines" : [
+
+              ],
+              "mode" : "equalDistance"
+            },
+            "smoothingSeconds" : 1.5,
+            "trim" : {
+
+            },
+            "turnNames" : [
+
+            ],
+            "turnsSetByHand" : false,
+            "unitOverrides" : {
+
+            },
+            "unsoundBridgeSeconds" : 3
+          }
+        }
+      },
+      "label" : "By its file",
+      "source" : {
+        "path" : "..\/coaching-laps.csv"
+      },
+      "sync" : {
+        "offsetInProject" : 0,
+        "playSpeed" : 1,
+        "startPositionInInput" : 81.4
+      }
+    }
+  ],
+  "markers" : [
+
+  ],
+  "retimes" : [
+
+  ],
+  "schemaVersion" : 22,
+  "settings" : {
+    "attributeMappings" : {
+
+    },
+    "frameRate" : 30,
+    "framing" : {
+      "centerX" : 0.5,
+      "centerY" : 0.5,
+      "crop" : {
+        "bottom" : 0,
+        "left" : 0,
+        "right" : 0,
+        "top" : 0
+      },
+      "zoom" : 1
+    },
+    "legacyAutomaticUnits" : false,
+    "legacyBestLapPhrase" : false,
+    "legacyKphLabel" : false,
+    "outputHeight" : 1080,
+    "outputWidth" : 1920,
+    "overlayOpacity" : 1,
+    "speedUnit" : "automatic"
+  },
+  "timeline" : {
+    "segments" : [
+
+    ]
+  }
+}

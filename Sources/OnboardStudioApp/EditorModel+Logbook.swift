@@ -89,14 +89,19 @@ extension EditorModel {
             case .entered(let enrolment):
                 entry = enrolment.entry
                 name = "Add Session"
-                // Its session's mapping with it (#933), unless its columns may have other names.
-                let follows = !enrolment.isOtherExport && project.takesMappingFromLogbook(id)
-                let mapping = follows ? logbook.mappingsIfReadable()?.inForce(for: entry) : nil
+                // Its session's mapping with it (#933), and how its data is worked on (#935), unless its columns may
+                // have other names.
+                let inForce = enrolment.isOtherExport ? nil : logbook.mappingsIfReadable()
+                let mapping = project.takesMappingFromLogbook(id) ? inForce?.inForce(for: entry) : nil
                 // And its laps (#934), as they are the session's own file's.
                 let followsLaps = !enrolment.isOtherExport && !settings.hasOwnLaps
                 // The glance may have read the Logbook before the session was in it.
                 model.reload()
-                link(id, to: .init(entryID: entry.id, mapping: mapping, followsLaps: followsLaps))
+                link(
+                    id,
+                    to: .init(
+                        entryID: entry.id, mapping: mapping, processing: inForce?.processing(for: entry),
+                        followsLaps: followsLaps))
                 if !enrolment.isOtherExport { notePassedOver(id) }
             case .joined(let session, _):
                 entry = session

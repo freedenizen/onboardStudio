@@ -23,16 +23,18 @@ enum MappingAnswer {
 }
 
 extension EditorModel {
-    /// Which data files with a mapping of their own could follow the Logbook's: those whose very file the
-    /// Logbook has as a session. Looked up after every compile, and when the Logbook changes.
+    /// Which data files are the very file the Logbook has as a session, and which of those have a mapping of their own
+    /// and could follow the Logbook's. Looked up after every compile, and when the Logbook changes.
     func lookForMappingOffers() {
-        var found: [InputID: UUID] = [:]
+        var (files, found): ([InputID: UUID], [InputID: UUID]) = ([:], [:])
         for input in project.dataInputs {
-            guard let settings = input.dataSettings, settings.canFollowMapping(isArchive: isArchive(input)),
-                let entry = settings.logbookEntryID.flatMap(logbookEntry), isWhole(entry, input)
+            guard let settings = input.dataSettings, let entry = settings.logbookEntryID.flatMap(logbookEntry),
+                isWhole(entry, input)
             else { continue }
-            found[input.id] = entry.id
+            files[input.id] = entry.id
+            if settings.canFollowMapping(isArchive: isArchive(input)) { found[input.id] = entry.id }
         }
+        if files != mapping.sessionFiles { mapping.sessionFiles = files }
         if found != mapping.offered { mapping.offered = found }
         dropUnofferedAnswers()
     }
@@ -41,7 +43,8 @@ extension EditorModel {
     /// A copy of the same file elsewhere is told by its bytes, and is looked for again once those are read.
     private func isWhole(_ entry: LogbookEntry, _ input: Input) -> Bool {
         // One relinked to another file is the session's again by its bytes alone.
-        if input.dataSettings?.mappingDetached != true, isFile(of: entry, input) { return true }
+        let isRelinked = input.dataSettings.map { $0.mappingDetached || $0.processingDetached } ?? false
+        if !isRelinked, isFile(of: entry, input) { return true }
         let url = dataFileURL(of: input)
         guard let stamp = FileContents.Stamp(of: url) else { return false }
         let answer = mapping.contents.compare(stamp, with: entry.file)

@@ -201,7 +201,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     public var calculatedFields: [CalculatedFieldSpec]
     /// The positions and the distance are left as recorded, and with them the lap times, whatever the two above
     /// say (#935): how the Logbook reads its sessions (`LogbookEntry.readingSettings(_:)`). Not kept in a
-    /// document: a video resamples and smooths them with the rest, as it always has.
+    /// document: a video with settings of its own resamples and smooths them with the rest, as it always has, and one
+    /// that has them from the Logbook leaves them (`leavesPositionsAsRecorded`, which is what to ask).
     public var positionsAsRecorded = false
     /// When set, laps come from crossings of this line instead of the file's lap markers.
     public var lapLine: LapLineSpec?
@@ -269,6 +270,16 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// (`Project.followLaps(_:)`), and other sessions' laps are read as the Logbook lists them. `false` is a file
     /// with a setup of its own, as every one had before schema 22.
     public var followsLogbookLaps = false
+    /// How the file's data is worked on is its session's in the Logbook (#935): `deriveSpeedFromPosition`,
+    /// `deriveHeadingFromPosition`, `resampleHertz`, `smoothingSeconds` and `calculatedFields` above are the video's
+    /// copy of what is in force there, replaced when that changes (`Project.followProcessing(_:)`), and the positions
+    /// are left as recorded, as the Logbook reads them (`leavesPositionsAsRecorded`). `false` is a file with settings
+    /// of its own, which reach the positions too, as every one had before schema 23.
+    public var followsLogbookProcessing = false
+    /// The file was relinked to another than its session's (#935): it goes on being read with the copy, which the
+    /// Logbook's settings no longer replace. As `mappingDetached` is for the mapping, and told apart from it, as a
+    /// file can follow the one and not the other.
+    public var processingDetached = false
     /// The file's first lap is read as builds before schema 4 read it (#477): a RaceChrono
     /// archive's first lap runs from the start of the log, out-lap and all, and a lap column
     /// that is blank until the first crossing gives an incomplete first lap. Set by
@@ -381,7 +392,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case deriveSpeedFromPosition, deriveHeadingFromPosition
         case resampleHertz, smoothingSeconds, calculatedFields, lapLine, runFinishLine, sectors, circuitID
         case cornerLabels, turnNames, turnsSetByHand, trackEdges, configuration, trim
-        case logbookEntryID, joinedLogbookEntryID, logbookMapping, mappingDetached, followsLogbookLaps, legacyFirstLap,
+        case logbookEntryID, joinedLogbookEntryID, logbookMapping, mappingDetached, followsLogbookLaps,
+            followsLogbookProcessing, processingDetached, legacyFirstLap,
             legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
             legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels, legacyFirstRecordingOnly
@@ -434,6 +446,9 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         mappingDetached = try c.decodeIfPresent(Bool.self, forKey: .mappingDetached) ?? false
         // Absent before schema 22, when none did; the migration says so on an older project.
         followsLogbookLaps = try c.decodeIfPresent(Bool.self, forKey: .followsLogbookLaps) ?? false
+        // Absent before schema 23, when none did; the migration says so on an older project.
+        followsLogbookProcessing = try c.decodeIfPresent(Bool.self, forKey: .followsLogbookProcessing) ?? false
+        processingDetached = try c.decodeIfPresent(Bool.self, forKey: .processingDetached) ?? false
         // Absent before schema 4. This decoder cannot see the schema, so it does not decide: the
         // migration sets it on the inputs of a project saved by an earlier build.
         legacyFirstLap = try c.decodeIfPresent(Bool.self, forKey: .legacyFirstLap) ?? false

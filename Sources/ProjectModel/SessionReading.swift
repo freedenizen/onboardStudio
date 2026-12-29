@@ -43,7 +43,7 @@ extension DataInputSettings {
         if hertz > 0 { parts.append("hz\(hertz)") }
         if smoothingSeconds > 0 { parts.append("s\(smoothingSeconds)") }
         // Its laps are timed on those positions: not as the Logbook would, with the same settings.
-        if hertz > 0 || smoothingSeconds > 0, !positionsAsRecorded { parts.append("positions") }
+        if hertz > 0 || smoothingSeconds > 0, !leavesPositionsAsRecorded { parts.append("positions") }
         return parts.isEmpty ? "" : "+" + parts.joined(separator: ",")
     }
 

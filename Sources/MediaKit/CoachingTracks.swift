@@ -7,13 +7,13 @@ import TelemetryKit
 /// chosen one; a reference from another input is read across sessions.
 enum CoachingTracks {
     /// How the Logbook's lap an input is read against is read, for the input that follows the Logbook's
-    /// mapping (#933) or its laps (#934); empty when the reference is not from the Logbook.
+    /// mapping (#933), its laps (#934) or its processing (#935); empty when the reference is not from the Logbook.
     static func readings(
         for project: Project, allSessions: AttributeMappingTable
     ) -> [InputID: LogbookLapReading] {
         guard let settings = project.coaching, case .logbook(let entryID, _) = settings.reference,
             let input = project.input(settings.dataInputID), let data = input.dataSettings,
-            data.logbookMapping != nil || data.followsLogbookLaps
+            data.readsOtherSessionsAsTheLogbook
         else { return [:] }
         let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
         guard let entry = logbook.entry(id: entryID),

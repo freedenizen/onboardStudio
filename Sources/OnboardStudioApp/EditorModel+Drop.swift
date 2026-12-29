@@ -274,6 +274,8 @@ extension EditorModel {
         }
         // And has its laps from there (#934), before it is read once without them.
         if let entry = entryID.flatMap(logbookEntry) {
+            // It is worked on as the session is (#935).
+            if let processing = processingInForce(for: entry) { settings.followProcessing(processing) }
             settings.followsLogbookLaps = true
             if let setup = lapSetup(ofSession: entry.id) { settings.takeLaps(setup) }
         }

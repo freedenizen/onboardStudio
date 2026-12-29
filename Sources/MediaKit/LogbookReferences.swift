@@ -145,17 +145,17 @@ public enum LogbookReferences {
     /// The entry's session as a video that is read against one of its laps reads it: without the circuit's
     /// line (#981), as it always has been, so that a saved video draws what it drew. A video that follows
     /// the Logbook's mapping has the session's mapping and not the line; one that follows its laps does not
-    /// come here (`LogbookLap`, #994). `mapping` is the one in force for the session in a video whose data
-    /// follows the Logbook's (#933, `LogbookLapReading`), and empty in every other.
+    /// come here (`LogbookLap`, #994). `reading` is what is in force for the session, of the mapping (#933) and of how
+    /// its data is worked on (#935), as far as the video's data follows the Logbook's (`LogbookLapReading`); that of
+    /// every other video is `.asInTheFile`.
     ///
     /// `numberedChannels` reads an archive's channels as a project saved before #921 does
     /// (`DataInputSettings.legacyNumberedChannels`), for what such a project draws.
     static func loadForVideo(
-        _ entry: LogbookEntry, mapping: AttributeMappingTable, numberedChannels: Bool
+        _ entry: LogbookEntry, as reading: SessionReading, numberedChannels: Bool
     ) -> TelemetrySession? {
         guard let url = entry.resolveFile() else { return nil }
-        // The Logbook's processing is not a video's yet (#935).
-        var settings = entry.readingSettings(SessionReading(mapping: mapping, processing: DataProcessing()))
+        var settings = entry.readingSettings(reading)
         // Nor by what is noted to have timed it (#934), for the same reason.
         (settings.lapLine, settings.sectors) = (entry.runLines?.start, SectorSpec())
         settings.legacyNumberedChannels = numberedChannels

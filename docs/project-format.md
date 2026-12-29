@@ -164,6 +164,12 @@ resolves to the old values.
   their numbers, its sectors and its turns. A `logbookEntryID` does not say that it follows, so a line
   chosen for the session or its circuit later never reaches it. A build before this one does not open a
   project at schema 22, so it cannot change a file's line and leave it marked as following.
+- **Schema 23 (#935).** A data file can be worked on as its session is in the Logbook (`followsLogbookProcessing`,
+  below): its smoothing, its resampling, speed and heading from GPS and its calculated fields. Before, those were always
+  the video's own, and smoothing and resampling reached the positions, so the map's line and the lap times too. No data
+  file of a project at schema 22 or earlier follows: each is given `followsLogbookProcessing` false, whatever the file
+  says, and keeps its settings and what they do to its positions. A `logbookEntryID` does not say that it follows. A
+  build before this one does not open a project at schema 23: it would smooth the positions of a file that follows.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and
@@ -394,6 +400,8 @@ Data input settings (all optional):
 | `logbookMapping` | an attribute mapping table (optional, #933): the file's copy of the Logbook's mapping for the session in `logbookEntryID`, and all the input is read with. See [Following the Logbook](#following-the-logbook). Absent for an input with a chain of its own, which is every one in a project saved before schema 20 |
 | `mappingDetached` | `true` when the file was relinked to another than its session's (#933): its `logbookMapping` is still all it is read with, but is the video's own, which the Logbook's does not replace. It says nothing else: the `logbookEntryID` stays, and the data's place in the video and all else that asks for the session go by that, as for any relinked file. Absent or `false`, a file with a `logbookMapping` follows. There is no schema step for it: a file without it means what it meant, and no released build opens schema 20 without knowing it |
 | `followsLogbookLaps` | `true` when the file is timed as its session in the Logbook is (#934): its `lapLine`, `runFinishLine`, `sectors`, `circuitID`, `configuration`, turns and `trackEdges` are then copies of what the Logbook has for the session in `logbookEntryID`. See [Following the Logbook](#following-the-logbook). `false` for a file timed in the video, which is every one in a project saved before schema 22 |
+| `followsLogbookProcessing` | `true` when the file is worked on as its session in the Logbook is (#935): its `deriveSpeedFromPosition`, `deriveHeadingFromPosition`, `resampleHertz`, `smoothingSeconds` and `calculatedFields` are then copies of what is in force there for the session in `logbookEntryID`, and its positions and distance are neither resampled nor smoothed. See [Following the Logbook](#following-the-logbook). `false` for a file with settings of its own, which reach the positions too; that is every one in a project saved before schema 23 |
+| `processingDetached` | `true` when a file with `followsLogbookProcessing` was relinked to another than its session's (#935): it is still read with the copy, its positions as recorded, and the Logbook's settings no longer replace it. What `mappingDetached` is for the mapping. `false` in every project saved before schema 23 |
 
 Video input settings (all optional; older files decode as neutral):
 
@@ -464,6 +472,28 @@ relinked to a file with other bytes keeps its `logbookMapping` and gets `mapping
 read with, is not replaced any more and is edited in the video. When the
 Logbook does not have the session, or its cars cannot be read, the copy stays, and in the first case it is edited in
 the video, in the Attributes window. The command line never changes it.
+
+**The processing.** How a session's data is worked on is the Logbook's too (`docs/logbook.md`, *How a session's data is
+worked on*). A data input with `followsLogbookProcessing` has a copy of what is in force for its session in the fields
+that a file with settings of its own has, every level put together. What the copy does not have a word for is said by the
+field: a session smoothed nowhere has `smoothingSeconds` 0. The positions and the distance stay as recorded, so its laps
+are timed as the Logbook times them.
+
+- A render reads the copy, so the command line, and a Mac without that Logbook, draw what was saved.
+- When the session's, its car's or all sessions' settings have changed, or the session has another car, the editor
+  replaces the copy as it does the mapping's: before the file is read as it opens the project, and while it is open. That
+  is no step of Undo, and marks the document edited only when a copy changed.
+- When the Logbook does not have the session, or its cars cannot be read, the copy stays.
+- What such an input draws of *another* session of the Logbook is read from this Mac's Logbook when the video is
+  compiled, worked on as that session is there. An input with settings of its own reads it as its file has it, as before.
+- An input relinked to a file with other bytes keeps the copy and gets `processingDetached`. Relinked to the session's
+  own again it follows at once where that changes nothing, and else when the driver chooses *As in the Logbook*.
+
+The editor sets it on a data file that New Video or **Add to Current Video** brings from a session, and on one added by
+hand that becomes a session or is one's own file, unless its settings were changed in the video before that. Not on
+another logger's file kept on a session, nor on another export of one, whose columns the fields need not name. The
+driver chooses between *As in the Logbook* and *This Video's Own* in the file's inspector, one step of Undo. The second
+sets it `false` and leaves the settings as they are, and from then on they reach the positions too.
 
 **The laps.** What times a session is the Logbook's as well: its file's own laps, its circuit's line or a line of
 its own, the circuit's sectors, or the start and finish of its runs (`docs/tracks-and-sectors.md`). A data input

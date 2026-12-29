@@ -30,7 +30,7 @@ extension AttributeMappingWindow {
             case .global, .project, .input:
                 "Every session has these fields, beside those of its car and any of its own."
             }
-        return reach + " Videos are not changed: each has its own settings, in its data file’s inspector."
+        return "\(reach) \(ProcessingWording.whichVideosFollow)"
     }
 
     /// The file whose channels an expression can name: the one the window reads for the mapping too.

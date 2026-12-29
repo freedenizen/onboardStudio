@@ -197,7 +197,7 @@ extension SessionBuilder.Options {
         deriveHeadingFromPosition = settings.deriveHeadingFromPosition
         resampleHertz = settings.resampleHertz
         smoothingSeconds = settings.smoothingSeconds
-        positionsAsRecorded = settings.positionsAsRecorded
+        positionsAsRecorded = settings.leavesPositionsAsRecorded
         calculatedFields = settings.calculatedFields.map {
             CalculatedField(name: $0.name, expression: $0.expression, unit: $0.unit)
         }

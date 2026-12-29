@@ -67,13 +67,16 @@ public struct DataEnrolments: Equatable, Sendable {
         public var entryID: UUID?
         public var joinedEntryID: UUID?
         public var mapping: AttributeMappingTable?
+        /// How the session's data is worked on, for a file that follows that (#935).
+        public var processing: DataProcessing?
         /// It has its laps from the session (#934).
         public var followsLaps: Bool
 
         public init(
             entryID: UUID? = nil, joinedEntryID: UUID? = nil, mapping: AttributeMappingTable? = nil,
-            followsLaps: Bool = false
+            processing: DataProcessing? = nil, followsLaps: Bool = false
         ) {
+            self.processing = processing
             self.followsLaps = followsLaps
             self.entryID = entryID
             self.joinedEntryID = joinedEntryID
@@ -116,6 +119,8 @@ extension Project {
             if let entry = link.entryID { $0.logbookEntryID = entry }
             if let joined = link.joinedEntryID { $0.joinedLogbookEntryID = joined }
             if link.followsLaps { $0.followsLogbookLaps = true }
+            // Set by the driver meanwhile, it is the video's.
+            if let processing = link.processing, !$0.hasOwnProcessing { $0.followProcessing(processing) }
             // Mapped by the driver meanwhile, it keeps that.
             if let mapping = link.mapping, newDataFollowsLogbook, !$0.hasOwnMapping { $0.logbookMapping = mapping }
         }

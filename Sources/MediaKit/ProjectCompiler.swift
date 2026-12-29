@@ -223,6 +223,9 @@ public enum ProjectCompiler {
         old.attributeMappings = now.attributeMappings
         old.logbookMapping = now.logbookMapping
         old.mappingDetached = now.mappingDetached
+        old.processingDetached = now.processingDetached
+        // Whose settings they are says only what is done with the positions, and that is nothing without these two.
+        if !now.worksOnSamples { old.followsLogbookProcessing = now.followsLogbookProcessing }
         return old == now
     }
 

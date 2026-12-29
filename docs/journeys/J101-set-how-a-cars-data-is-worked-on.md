@@ -19,8 +19,9 @@ gauge, and could be set only in a video.*
 7. **Edit…** on a field's row changes it and the button beside it removes it, each a step of Undo; a sheet you
    **Cancel** is none. Remove a field that another one reads, and that one's row says what it no longer finds.
 8. On **All Sessions** there are the calculated fields alone, and the view says where the rest is set.
-9. Coaching, Analysis or Replay open on the session reads it again. A video of it stays as it was: a video has its own
-   settings, in its data file's inspector.
+9. Coaching, Analysis or Replay open on the session reads it again. So does a video whose data file says *As in the
+   Logbook*; one that says *This Video's Own* stays as it was
+   ([J102](J102-a-videos-data-is-worked-on-as-its-session-is.md)).
 
 Tests: `ProcessingUITests`. All sessions' fields are this Mac's Settings, so none is added on screen:
 `DataProcessingUndoTests`. Model: `ProcessingChainTests`, `CalculatedFieldCheckTests`,

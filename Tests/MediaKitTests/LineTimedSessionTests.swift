@@ -277,7 +277,8 @@ struct LineTimedSessionTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let best = try await added()
         if let copy { try logbook.changeMappings([.init(at: .session(best.id), rows: copy.rows)]) }
-        let read = LogbookReferences.loadForVideo(best, mapping: copy ?? .init(), numberedChannels: false)
+        let read = LogbookReferences.loadForVideo(
+            best, as: SessionReading(mapping: copy ?? .init(), processing: .init()), numberedChannels: false)
         #expect(read?.laps.isEmpty == true)
         var settings = DataInputSettings()
         settings.logbookMapping = copy

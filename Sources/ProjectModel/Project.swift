@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 22
+    public static let currentSchemaVersion = 23
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -417,16 +417,11 @@ public struct Project: Hashable, Codable, Sendable {
             onEveryDataInput { $0.legacyFirstRecordingOnly = true }
             schemaVersion = 21
         }
-        if schemaVersion < 22 {
-            // 21 → 22 (#934): the line, the sectors and the turns of every data file were the project's own,
-            // whatever its session had in the Logbook, and a lap of another session was the file's.
-            onEveryDataInput { $0.followsLogbookLaps = false }
-            schemaVersion = 22
-        }
+        migrateFromSchema21()
     }
 
     /// Changes the settings of every data input, the way a migration step pins what its build did.
-    private mutating func onEveryDataInput(_ change: (inout DataInputSettings) -> Void) {
+    mutating func onEveryDataInput(_ change: (inout DataInputSettings) -> Void) {
         for index in inputs.indices {
             guard case .data(var data) = inputs[index].kind else { continue }
             change(&data)
