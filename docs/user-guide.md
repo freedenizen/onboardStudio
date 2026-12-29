@@ -1196,6 +1196,8 @@ the Attributes window's **Processing** view (⌘3) is where you say how a sessio
 Coaching, Analysis, Trends, Replay and each session's figures then all read it that way. Choose a session and
 **Session ▸ Map Attributes…** (⌥⌘A), then **Processing** at the top of the window.
 
+![The Attributes window's Processing view for one session: resampling comes from its car, smoothing is switched off for this session over the car's, and a calculated field replaces the car's of the same name](images/processing.png)
+
 **Processing** is set for a car, in **This Car**, or for one session, in **This Session**:
 
 | Setting | What it does | When nothing is set |
