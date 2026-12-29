@@ -131,20 +131,6 @@ public struct ImageInputSettings: Hashable, Codable, Sendable {
     public init() {}
 }
 
-/// A user-defined channel: `name` becomes `aux:<name>`, `expression` uses the calculated-field
-/// language (`speed * 3.6`, `if(rpm > 6500, 1, 0)`, `[aux:Oil temp] - coolant`).
-public struct CalculatedFieldSpec: Hashable, Codable, Sendable {
-    public var name: String
-    public var expression: String
-    public var unit: String
-
-    public init(name: String, expression: String, unit: String = "") {
-        self.name = name
-        self.expression = expression
-        self.unit = unit
-    }
-}
-
 /// Start/finish line for lap detection.
 public struct LapLineSpec: Hashable, Codable, Sendable {
     public var latitude: Double
@@ -280,6 +266,11 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// Logbook's settings no longer replace. As `mappingDetached` is for the mapping, and told apart from it, as a
     /// file can follow the one and not the other.
     public var processingDetached = false
+    /// Nobody has said yet whether this file is to follow its session's processing (#935): a video that an earlier
+    /// version saved is asked, once (`Project.processingQuestion`). Set by `Project.migrateIfNeeded()` on the inputs of
+    /// a project saved before schema 23; `false` for every input since, whose settings are its own because its driver
+    /// chose so, and for one that has been answered for. It changes no render.
+    public var isProcessingUnanswered = false
     /// The file's first lap is read as builds before schema 4 read it (#477): a RaceChrono
     /// archive's first lap runs from the start of the log, out-lap and all, and a lap column
     /// that is blank until the first crossing gives an incomplete first lap. Set by
@@ -393,7 +384,7 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case resampleHertz, smoothingSeconds, calculatedFields, lapLine, runFinishLine, sectors, circuitID
         case cornerLabels, turnNames, turnsSetByHand, trackEdges, configuration, trim
         case logbookEntryID, joinedLogbookEntryID, logbookMapping, mappingDetached, followsLogbookLaps,
-            followsLogbookProcessing, processingDetached, legacyFirstLap,
+            followsLogbookProcessing, processingDetached, isProcessingUnanswered, legacyFirstLap,
             legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
             legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels, legacyFirstRecordingOnly
@@ -449,6 +440,9 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         // Absent before schema 23, when none did; the migration says so on an older project.
         followsLogbookProcessing = try c.decodeIfPresent(Bool.self, forKey: .followsLogbookProcessing) ?? false
         processingDetached = try c.decodeIfPresent(Bool.self, forKey: .processingDetached) ?? false
+        // Absent in a project saved at schema 23 before the question was asked, which cannot say whether its driver
+        // chose, so it is not asked; the migration sets it on an older one.
+        isProcessingUnanswered = try c.decodeIfPresent(Bool.self, forKey: .isProcessingUnanswered) ?? false
         // Absent before schema 4. This decoder cannot see the schema, so it does not decide: the
         // migration sets it on the inputs of a project saved by an earlier build.
         legacyFirstLap = try c.decodeIfPresent(Bool.self, forKey: .legacyFirstLap) ?? false

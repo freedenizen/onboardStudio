@@ -31,7 +31,7 @@ struct EditorView: View {
                         PictureToolBar(editor: editor)
                         Divider()
                     } else {
-                        NextStepBar(editor: editor)
+                        BarAbovePreview(editor: editor)
                     }
                     PreviewView(editor: editor)
                     Divider()

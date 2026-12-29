@@ -13,7 +13,11 @@ extension Project {
         if schemaVersion < 23 {
             // 22 → 23 (#935): the smoothing, the resampling and the calculated fields of every data file were the
             // project's own, positions and lap times with them, whatever its session had in the Logbook.
-            onEveryDataInput { ($0.followsLogbookProcessing, $0.processingDetached) = (false, false) }
+            // Not because its driver chose that, so whether it is to follow is asked, once.
+            onEveryDataInput {
+                ($0.followsLogbookProcessing, $0.processingDetached) = (false, false)
+                $0.isProcessingUnanswered = true
+            }
             schemaVersion = 23
         }
     }

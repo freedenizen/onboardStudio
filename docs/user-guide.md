@@ -1271,8 +1271,23 @@ a few hundredths. The inspector says so when either is set.
 
 The video keeps a copy of the settings, so it looks the same on a Mac without your Logbook, from the
 [command line](#8-command-line), and after the session is deleted. The menu then reads *As Last in the Logbook*, as it does
-for a file you relink to another recording. A video saved by an earlier version of the app has its own settings, exactly
-as it was saved, until you choose **As in the Logbook** for it.
+for a file you relink to another recording.
+
+**A video saved by an earlier version asks you once.** It opens as you left it, with settings of its own. When its data
+file is one of the Logbook's sessions and is worked on another way than that session, a bar above the preview names what
+differs, such as Smoothing or Calculated Fields:
+
+- **Use the Logbook's**: the video follows the session from then on.
+- **Save to the Session** gives the session this video's settings in the Logbook, in place of any it had of its own, and
+  the video follows it. The car's settings then reach this session no more: what is off in the video is off for the
+  session. Coaching, and every other video that follows the session, has them too. A calculated field of the car's or of
+  all sessions still arrives, unless the video has one of the same name.
+- The **✕** keeps the video as it is.
+
+If the video smooths or resamples its data, either answer can move the map's line and the lap times, as the positions are
+as recorded from then on. The bar says so. **Edit ▸ Undo** in the video gives it its own settings back, and does not take
+them from the session: that is undone in the **Attributes** window. Each data file is asked about once, and Undo does not
+bring the question back; the menu under **Processing** is always there to change it.
 
 ### Runs and courses
 

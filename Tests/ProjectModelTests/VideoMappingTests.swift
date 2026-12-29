@@ -71,11 +71,13 @@ struct VideoMappingTests {
         #expect(settings.allSatisfy { $0.logbookEntryID != nil && $0.logbookMapping == nil })
         #expect(settings.allSatisfy { !$0.attributeMappings.isEmpty } && !opened.settings.attributeMappings.isEmpty)
         // Nothing but the version is changed by opening it, and a data file is pinned to the reading its
-        // build had of a RaceChrono session that was resumed (#1002).
+        // build had of a RaceChrono session that was resumed (#1002), and to be asked about its processing (#935).
         var expected = raw
         expected.schemaVersion = Project.currentSchemaVersion
         for index in expected.inputs.indices {
-            expected.inputs[index].changeDataSettings { $0.legacyFirstRecordingOnly = true }
+            expected.inputs[index].changeDataSettings {
+                ($0.legacyFirstRecordingOnly, $0.isProcessingUnanswered) = (true, true)
+            }
         }
         #expect(opened == expected)
     }

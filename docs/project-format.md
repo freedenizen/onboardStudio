@@ -170,6 +170,11 @@ resolves to the old values.
   file of a project at schema 22 or earlier follows: each is given `followsLogbookProcessing` false, whatever the file
   says, and keeps its settings and what they do to its positions. A `logbookEntryID` does not say that it follows. A
   build before this one does not open a project at schema 23: it would smooth the positions of a file that follows.
+  The same step gives each `isProcessingUnanswered` true: its settings are its own because there was nothing else, not
+  because its driver chose that, so the editor asks. Nothing that is drawn or read turns on that field. Schema 23 was in
+  no release before the field was, but builds of `main` between the two wrote projects without it. There a file with
+  settings of its own can be one whose driver chose them or one that was never asked, and nothing says which: it keeps
+  them and is not asked, and can be changed in the inspector.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and
@@ -401,6 +406,7 @@ Data input settings (all optional):
 | `mappingDetached` | `true` when the file was relinked to another than its session's (#933): its `logbookMapping` is still all it is read with, but is the video's own, which the Logbook's does not replace. It says nothing else: the `logbookEntryID` stays, and the data's place in the video and all else that asks for the session go by that, as for any relinked file. Absent or `false`, a file with a `logbookMapping` follows. There is no schema step for it: a file without it means what it meant, and no released build opens schema 20 without knowing it |
 | `followsLogbookLaps` | `true` when the file is timed as its session in the Logbook is (#934): its `lapLine`, `runFinishLine`, `sectors`, `circuitID`, `configuration`, turns and `trackEdges` are then copies of what the Logbook has for the session in `logbookEntryID`. See [Following the Logbook](#following-the-logbook). `false` for a file timed in the video, which is every one in a project saved before schema 22 |
 | `followsLogbookProcessing` | `true` when the file is worked on as its session in the Logbook is (#935): its `deriveSpeedFromPosition`, `deriveHeadingFromPosition`, `resampleHertz`, `smoothingSeconds` and `calculatedFields` are then copies of what is in force there for the session in `logbookEntryID`, and its positions and distance are neither resampled nor smoothed. See [Following the Logbook](#following-the-logbook). `false` for a file with settings of its own, which reach the positions too; that is every one in a project saved before schema 23 |
+| `isProcessingUnanswered` | `true` for a file of a project saved before schema 23 until its driver has said whether it is to follow its session's processing (#935): the editor asks, once. See [Following the Logbook](#following-the-logbook). `false`, and when absent, for every other file: a file with settings of its own then has them by choice. It changes no render |
 | `processingDetached` | `true` when a file with `followsLogbookProcessing` was relinked to another than its session's (#935): it is still read with the copy, its positions as recorded, and the Logbook's settings no longer replace it. What `mappingDetached` is for the mapping. `false` in every project saved before schema 23 |
 
 Video input settings (all optional; older files decode as neutral):
@@ -494,6 +500,13 @@ hand that becomes a session or is one's own file, unless its settings were chang
 another logger's file kept on a session, nor on another export of one, whose columns the fields need not name. The
 driver chooses between *As in the Logbook* and *This Video's Own* in the file's inspector, one step of Undo. The second
 sets it `false` and leaves the settings as they are, and from then on they reach the positions too.
+
+A data file with `isProcessingUnanswered` is asked about when its file is that of the session in `logbookEntryID`, by
+its place or its bytes, and its settings are not those in force there. **Use the Logbook's** sets
+`followsLogbookProcessing` and takes the copy; **Save to the Session** writes the settings on the session first
+(`docs/logbook.md`). Either sets `isProcessingUnanswered` `false`, as does closing the question or choosing in the
+inspector. That is a record of what happened, as `exported` is: it is no step of Undo, an Undo leaves it, and it marks the
+document edited. The command line asks nothing and changes nothing.
 
 **The laps.** What times a session is the Logbook's as well: its file's own laps, its circuit's line or a line of
 its own, the circuit's sectors, or the start and finish of its runs (`docs/tracks-and-sectors.md`). A data input
