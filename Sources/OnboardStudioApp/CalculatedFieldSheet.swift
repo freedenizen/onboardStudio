@@ -9,7 +9,8 @@ struct CalculatedFieldSheet: View {
     let original: CalculatedFieldSpec?
     let chain: ProcessingChain
     let level: AttributeMappingScope
-    let sample: CalculatedFieldSample
+    /// The file on show; `nil` while there is none, or it is still being read.
+    let file: CalculatedFieldFile?
     let keep: (CalculatedFieldSpec) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -21,20 +22,17 @@ struct CalculatedFieldSheet: View {
 
     init(
         original: CalculatedFieldSpec?, chain: ProcessingChain, level: AttributeMappingScope,
-        sample: CalculatedFieldSample, keep: @escaping (CalculatedFieldSpec) -> Void
+        file: CalculatedFieldFile?, keep: @escaping (CalculatedFieldSpec) -> Void
     ) {
         self.original = original
         self.chain = chain
         self.level = level
-        self.sample = sample
+        self.file = file
         self.keep = keep
         _typed = State(initialValue: original ?? CalculatedFieldCheck.blank)
     }
 
-    private var check: CalculatedFieldCheck {
-        CalculatedFieldCheck(
-            typed, changing: original, in: chain, has: sample.session.map { session in { session[$0] != nil } })
-    }
+    private var check: CalculatedFieldCheck { CalculatedFieldCheck(typed, changing: original, in: chain, file: file) }
 
     var body: some View {
         let check = check
@@ -100,27 +98,35 @@ struct CalculatedFieldSheet: View {
             .accessibilityIdentifier("calculated.\(name.lowercased())")
     }
 
-    /// The channels of the file on show, each written into the expression the way it has to be there.
+    /// The channels there are to read, each written into the expression the way it has to be there. Those whose
+    /// names cannot be written are listed too, dimmed and with why: they are in the file, and looked for.
     private var channels: some View {
-        Menu("Insert Channel") {
-            ForEach(sample.session?.orderedChannels.map(\.role) ?? [], id: \.identifier) { role in
-                Button(role.pickerTitle) { insert(role) }
+        let listed = ReadableChannel.list(in: file, chain: chain, typing: original?.name)
+        let unwritable = listed.filter { $0.reference == nil }
+        return Menu("Insert Channel") {
+            ForEach(listed.filter { $0.reference != nil }) { channel in
+                Button(channel.role.pickerTitle) { insert(channel) }
+            }
+            if !unwritable.isEmpty {
+                Section("With “]” in the Name: Map to an Attribute First") {
+                    ForEach(unwritable) { channel in Button(channel.role.pickerTitle) {}.disabled(true) }
+                }
             }
         }
         .fixedSize()
-        .disabled(sample.session == nil)
+        .disabled(listed.isEmpty)
         .help(
-            sample.session == nil
-                ? "There is no file to take the channels from; type a channel’s name"
-                : "Put a channel of \(sample.name) at the end of the expression"
+            file.map { "Put a channel of \($0.name) at the end of the expression" }
+                ?? "There is no file to take the channels from; type a channel’s name"
         )
         .accessibilityIdentifier("calculated.insert")
     }
 
-    private func insert(_ role: ChannelRole) {
+    private func insert(_ channel: ReadableChannel) {
+        guard let reference = channel.reference else { return }
         let before = typed.expression
         let needsSpace = before.last.map { !$0.isWhitespace && $0 != "(" } ?? false
-        typed.expression = before + (needsSpace ? " " : "") + Expression.reference(to: role)
+        typed.expression = before + (needsSpace ? " " : "") + reference
         focus = .expression
     }
 
@@ -134,13 +140,14 @@ struct CalculatedFieldSheet: View {
             if let replaced = check.replaced {
                 note("\(replaced.sentence).", identifier: "calculated.replaces")
             }
-            if !check.missing.isEmpty {
-                let names = check.missing.map { "“\($0)”" }.formatted(.list(type: .or))
-                note(
-                    "\(sample.name) has no \(names), so this field gives nothing there.",
-                    identifier: "calculated.missing")
+            if check.reading.replacesColumn {
+                note("\(CalculatedFieldReading.replacingColumn).", identifier: "calculated.replacesColumn")
             }
-            if check.nameProblem == nil, check.expressionProblem == nil, check.replaced == nil, check.missing.isEmpty {
+            // One element, as its text is one thing to say: the field has no value here.
+            if !check.reading.notes.isEmpty {
+                note(check.reading.notes.joined(separator: " "), identifier: "calculated.missing")
+            }
+            if hasNothingToSay(check) {
                 Text(
                     "Write + - * / %, comparisons, && || and !, and the functions abs, sqrt, floor, ceil, round, "
                         + "min, max, pow, clamp and if(condition, then, otherwise). Speed is in metres a second."
@@ -150,6 +157,11 @@ struct CalculatedFieldSheet: View {
             }
         }
         .font(.callout)
+    }
+
+    private func hasNothingToSay(_ check: CalculatedFieldCheck) -> Bool {
+        check.nameProblem == nil && check.expressionProblem == nil && check.replaced == nil
+            && check.reading == CalculatedFieldReading()
     }
 
     private func problemLine(_ text: String, identifier: String) -> some View {

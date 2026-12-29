@@ -1222,10 +1222,11 @@ asks for:
 - an **Expression**, such as `speed * 3.6`;
 - a **Unit**, if you want one.
 
-**Insert Channel** lists the channels of the session's file, and writes the one you choose at the end of the expression
-as it has to be written there: an attribute by its name (`speed`, `rpm`, `brakePressureFront`), any other column as
-`aux:tyre_fl`, and one with a space or a dash in its name in brackets, `[aux:Oil temp]`. In an
-expression speed is in metres a second and altitude and distance are in metres, whatever they are shown in; pressures,
+**Insert Channel** lists the channels of the session's file and your other calculated fields, and writes the one you
+choose at the end of the expression as it has to be written there: an attribute by its name (`speed`, `rpm`, `brakePressureFront`), any other column as
+`aux:tyre_fl`, and one with a space or a dash in its name in brackets, `[aux:Oil temp]`. A column with a `]` in its
+name, such as `Oil Temp [C]`, cannot be written in an expression, and the menu shows it dimmed: map it to an attribute
+in the window's **Attributes** view, and use that. In an expression speed is in metres a second and altitude and distance are in metres, whatever they are shown in; pressures,
 temperatures and columns that are no attribute are in the unit the file has them in. The expression can have:
 
 | | |
@@ -1237,7 +1238,14 @@ temperatures and columns that are no attribute are in the unit the file has them
 So `(aux:tyre_fl + aux:tyre_fr) / 2` is an average of two sensors, and `if(brake > 50, 1, 0)` is 1 while the brake is
 past half way. The expression is checked as you type, and the sheet says what is wrong: a bracket that is missing, a
 function or a channel that does not exist. A channel that exists and this file does not have is pointed out and allowed,
-since another session's file can have it. One field can read another, whichever level that is set at.
+since another session's file can have it. One field can read another, whichever level that is set at. A field that reads
+itself, or two that read each other, have nothing to start from unless the file has a column by that name, and are
+pointed out too. A field's row goes on saying so: remove or rename one that another reads, and the other's row says what
+it no longer finds.
+
+**A field with the name of a column of the file takes that column's place**, wherever the column is shown or read. That
+is how to correct one: `[aux:Oil temp] - 5`, named `Oil temp`. The sheet and the field's row say *Replaces the file's own
+column of this name*.
 
 **A field with the name of one from a wider level replaces it**, expression and unit, for that car or session. The sheet
 says so before you add it, and its row says so after: *Replaces the one from this car: speed \* 3.6 (km/h)*. The fields

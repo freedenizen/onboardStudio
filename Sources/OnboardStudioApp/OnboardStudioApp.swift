@@ -424,31 +424,38 @@ struct AttributeWindowCommands: Commands {
     @FocusedValue(\.attributeFilterFocus) private var focusFilter
     @FocusedValue(\.attributeRow) private var row
     @FocusedValue(\.addCalculatedField) private var addField
+    @FocusedValue(\.attributeTabHold) private var tabHold
 
     var body: some Commands {
         CommandGroup(before: .toolbar) {
             if let tab {
-                Toggle("Attributes", isOn: tab.selecting(.attributes)).keyboardShortcut("1", modifiers: .command)
-                Toggle("Import Report", isOn: tab.selecting(.report)).keyboardShortcut("2", modifiers: .command)
-                Toggle("Processing", isOn: tab.selecting(.processing)).keyboardShortcut("3", modifiers: .command)
-                if let showAll {
-                    Toggle(
-                        tab.wrappedValue == .attributes ? "Show Every Attribute" : "Show Every Column", isOn: showAll)
+                Group {
+                    Toggle("Attributes", isOn: tab.selecting(.attributes)).keyboardShortcut("1", modifiers: .command)
+                    Toggle("Import Report", isOn: tab.selecting(.report)).keyboardShortcut("2", modifiers: .command)
+                    Toggle("Processing", isOn: tab.selecting(.processing)).keyboardShortcut("3", modifiers: .command)
                 }
+                .disabled(tabHold != nil)
+                Toggle(
+                    tab.wrappedValue == .report ? "Show Every Column" : "Show Every Attribute",
+                    isOn: showAll ?? .constant(false)
+                )
+                .disabled(showAll == nil)
                 Divider()
             }
         }
         CommandGroup(after: .textEditing) {
-            if let focusFilter {
-                Button(tab?.wrappedValue == .report ? "Filter Columns" : "Filter Attributes") { focusFilter() }
+            // There in every view of the window, dimmed where they do not apply.
+            if let tab {
+                Button(tab.wrappedValue == .report ? "Filter Columns" : "Filter Attributes") { focusFilter?() }
                     .keyboardShortcut("f", modifiers: .command)
+                    .disabled(focusFilter == nil)
                 // The menu of the row the keyboard is in, for whoever does not use the mouse (#932).
                 Menu("Attribute Row") {
                     if let row { AttributeRowMenuItems(actions: row) }
                 }
                 .disabled(row == nil)
+                Button("Add Calculated Field…") { addField?() }.disabled(addField == nil)
             }
-            if let addField { Button("Add Calculated Field…") { addField() } }
         }
     }
 }

@@ -359,6 +359,12 @@ mapping and at its levels, and the Logbook reads its sessions with them. They ar
   read each other in a ring none can have that. They stay as listed, so the first finds only what the file itself has by
   the other's name, and where that is nothing it gives no channel; what reads one of them still comes after it. A field
   that reads its own name reads the file's channel. Two cars made one, and an imported garage, are ordered the same way.
+- **What a field finds to read** is what the file has before any field is worked out
+  (`TelemetrySession.rolesBeforeFields`) and the fields before it in that order that have a value.
+  `ProcessingChain.readings(in:)` says it for every field in force: a channel or a field that is not there, one that
+  reads itself, a ring, and a field that takes the place of the file's own column of its name. The rows and the sheet
+  (`CalculatedFieldCheck`) both read that. None of it keeps a field from being added, as another session's file can have
+  what this one has not.
 - `LogbookMappings`, which already goes to whatever reads a session, has these levels too, and `processing(for:)` is the
   one resolution. `DataInputSettings.takeProcessing(_:)` turns it into what a file is read with.
 - **Changing one** is a `LogbookMappingEdit` like a row of the mapping's, in the same Undo (`LogbookMappingUndo`): one

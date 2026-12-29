@@ -11,16 +11,20 @@ gauge, and could be set only in a video.*
    *Off · set here, over 1 s from this car*. Choose **Automatic** and it follows the car again.
 4. **Edit ▸ Undo Change Smoothing**, in this window, takes each step back.
 5. On **This Car**, **Add Calculated Field…**. Type a name and the start of an expression: the sheet says what is wrong
-   with it, and **Add** is dimmed until it is right. **Insert Channel** writes a channel of the file for you.
+   with it, and **Add** is dimmed until it is right. **Insert Channel** writes a channel of the file for you. The sheet
+   stays with what you typed when you go to the Logbook and choose **Map Attributes…** for the same session again.
 6. On **This Session** the car's field is listed, *from this car*, with nothing to change it by. Add one with the same
    name: the sheet says which it replaces, and so does its row once it is added. Remove it, or undo, and the car's is in
    force again.
-7. On **All Sessions** there are the calculated fields alone, and the view says where the rest is set.
-8. Coaching, Analysis or Replay open on the session reads it again. A video of it stays as it was: a video has its own
+7. **Edit…** on a field's row changes it and the button beside it removes it, each a step of Undo; a sheet you
+   **Cancel** is none. Remove a field that another one reads, and that one's row says what it no longer finds.
+8. On **All Sessions** there are the calculated fields alone, and the view says where the rest is set.
+9. Coaching, Analysis or Replay open on the session reads it again. A video of it stays as it was: a video has its own
    settings, in its data file's inspector.
 
 Tests: `ProcessingUITests`. All sessions' fields are this Mac's Settings, so none is added on screen:
-`DataProcessingUndoTests`. Model: `ProcessingChainTests`, `CalculatedFieldCheckTests`, `ExpressionFaultTests`,
+`DataProcessingUndoTests`. Model: `ProcessingChainTests`, `CalculatedFieldCheckTests`,
+`CalculatedFieldReadingTests`, `ExpressionFaultTests`,
 `DataProcessingTests`, `CalculatedFieldLevelsTests`; that times stay as recorded, `RecordedTimingTests`,
 `LogbookProcessingReadingTests`.
 

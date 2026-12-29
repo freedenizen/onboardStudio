@@ -109,8 +109,77 @@ final class ProcessingUITests: OnboardStudioUITestCase {
         expect(field("kph"), toContain: "Replaces the one from this car")
 
         menu("Edit", "Undo Add Calculated Field")
-        expect(field("kph"), toContain: "from this car")
+        // The car's row again: the session's own said where the other is from as well.
         XCTAssertTrue(app.buttons["processing.field.kph.edit"].waitForNonExistence(timeout: Self.timeout))
+        expect(field("kph"), toContain: "speed * 3.6")
+        XCTAssertFalse(text(of: field("kph")).contains("Replaces"), "The session's field is still there")
+    }
+
+    @MainActor
+    private func add(_ name: String, _ text: String) {
+        startAField()
+        type(name, into: nameField, "The name")
+        type(text, into: expression, "The expression")
+        app.typeKey(.return, modifierFlags: [])
+        expect(field(name), toContain: text)
+    }
+
+    /// A field is changed and removed, each a step of Undo; one given up is none. A field that reads the one
+    /// removed says that it finds nothing.
+    @MainActor
+    func testAFieldIsChangedGivenUpAndRemoved() throws {
+        showProcessing()
+        add("half", "speed / 2")
+        add("quarter", "[aux:half] / 2")
+
+        app.buttons["processing.field.half.edit"].click()
+        type("speed / 3", into: expression, "The expression")
+        keep.click()
+        expect(field("half"), toContain: "speed / 3")
+
+        app.buttons["processing.field.half.edit"].click()
+        type("speed / 4", into: expression, "The expression")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(expression.waitForNonExistence(timeout: Self.timeout), "Escape does not close the sheet")
+        expect(field("half"), toContain: "speed / 3")
+
+        app.buttons["processing.field.half.remove"].click()
+        XCTAssertTrue(field("half").waitForNonExistence(timeout: Self.timeout), "The field was not removed")
+        expect(field("quarter"), toContain: "no “aux:half” to read")
+        menu("Edit", "Undo Remove Calculated Field")
+        expect(field("half"), toContain: "speed / 3")
+        // What was given up is no step: the next is the change that was saved.
+        menu("Edit", "Undo Change Calculated Field")
+        expect(field("half"), toContain: "speed / 2")
+    }
+
+    /// Edit ▸ Add Calculated Field… is there in every view of the window and dimmed where it cannot act; with a
+    /// field in the sheet neither it nor being sent to the same level again takes away what is typed.
+    @MainActor
+    func testWhatIsTypedStaysInTheSheet() throws {
+        showProcessing()
+        menu("Edit", "Add Calculated Field…")
+        type("mine", into: nameField, "The name")
+        expectAddIsDimmed("with a field in the sheet")
+        // On the same car, from the Logbook.
+        menu("Window", "Logbook")
+        menu("Session", "Map Attributes…")
+        expect(nameField, toRead: "mine", settled: true)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(nameField.waitForNonExistence(timeout: Self.timeout), "Escape does not close the sheet")
+        app.typeKey("1", modifierFlags: .command)
+        XCTAssertTrue(app.staticTexts["attributes.explanation"].isThere(within: Self.timeout), "No attribute table")
+        expectAddIsDimmed("in the attribute table")
+    }
+
+    @MainActor
+    private func expectAddIsDimmed(_ when: String) {
+        let edit = app.menuBarItems["Edit"]
+        edit.click()
+        let item = edit.menus.menuItems["Add Calculated Field…"]
+        XCTAssertTrue(item.waitForExistence(timeout: Self.timeout), "No Add Calculated Field… \(when)")
+        XCTAssertFalse(item.isEnabled, "Add Calculated Field… can be chosen \(when)")
+        app.typeKey(.escape, modifierFlags: [])
     }
 
     /// For all sessions there are calculated fields alone, and the view says where the rest is set.

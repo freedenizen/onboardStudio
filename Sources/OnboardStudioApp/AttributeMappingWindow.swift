@@ -36,6 +36,8 @@ struct AttributeMappingWindow: View {
     @State private var focusFirstWaiting = false
     @State var sample = AttributeSample()
     @State private var typing = AttributeTyping()
+    /// The calculated field in the Processing view's sheet (#935).
+    @State var editingField: (level: CalculatedFieldLevel, edit: CalculatedFieldEdit)?
 
     private var active = ActiveEditor.shared
     private var router = AttributeWindowRouter.shared
@@ -87,6 +89,7 @@ struct AttributeMappingWindow: View {
         }
         .navigationSubtitle(subtitle(place))
         .focusedSceneValue(\.attributeTab, tabSelection(place))
+        .focusedSceneValue(\.attributeTabHold, fieldInSheet(place).wrappedValue.map { _ in AttributeTabHold() })
         .focusedSceneValue(\.attributeShowAll, showAll(place))
         .focusedSceneValue(
             \.attributeFilterFocus,
@@ -106,6 +109,7 @@ struct AttributeMappingWindow: View {
             model.loadIfNeeded()
         }
         .onChange(of: router.request) { takeRequest() }
+        .onChange(of: fieldLevel(place)) { editingField = nil }
         .onChange(of: place.subject) { model.attributeSubject.keep(self.place) }
         .onChange(of: model.attributeSubject.subject, initial: true) {
             // Before it has been restored there is nothing to remember.
@@ -282,7 +286,12 @@ struct AttributeMappingWindow: View {
     }
 
     private func tabSelection(_ place: AttributeWindowPlace) -> Binding<Tab> {
-        Binding(get: { tab(place) }, set: { new in typing.settle { storedTab = new } })
+        Binding(
+            get: { tab(place) },
+            set: { new in
+                guard fieldInSheet(place).wrappedValue == nil else { return }
+                typing.settle { storedTab = new }
+            })
     }
 
     /// Goes to another level, once a column half typed has been written to the one it was typed for.
@@ -298,6 +307,7 @@ struct AttributeMappingWindow: View {
     private func takeRequest() {
         guard let request = router.request else { return }
         router.request = nil
+        guard !leavesSheetAlone(request) else { return }
         typing.settle {
             if let subject = request.subject { model.attributeSubject.choose(subject) }
             if let scope = request.scope { storedScope = scope.storageValue }

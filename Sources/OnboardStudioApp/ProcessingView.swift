@@ -12,11 +12,12 @@ struct ProcessingView: View {
     let hasSubject: Bool
     /// Who follows what is set here.
     let explanation: String
-    /// The file on show, for the channels an expression can name.
-    let sample: CalculatedFieldSample
+    /// The file on show, for the channels an expression can read; `nil` while there is none.
+    let file: CalculatedFieldFile?
+    /// The field in the sheet. The window's, which goes nowhere else while there is one.
+    @Binding var editing: CalculatedFieldEdit?
     let write: (DataProcessing) -> Void
 
-    @State private var editing: CalculatedFieldEdit?
     @ScaledMetric(relativeTo: .body) private var rowInset: CGFloat = 4
 
     var body: some View {
@@ -32,9 +33,10 @@ struct ProcessingView: View {
             }
             .background(.bar)
         }
-        .focusedSceneValue(\.addCalculatedField, AddCalculatedFieldAction(perform: add))
+        // Not with a field in the sheet already, which a new one would take the place of.
+        .focusedSceneValue(\.addCalculatedField, editing == nil ? AddCalculatedFieldAction(perform: add) : nil)
         .sheet(item: $editing) { edit in
-            CalculatedFieldSheet(original: edit.original, chain: chain, level: level, sample: sample) { field in
+            CalculatedFieldSheet(original: edit.original, chain: chain, level: level, file: file) { field in
                 write(chain.own.keeping(field, for: edit.original))
             }
         }
@@ -103,6 +105,7 @@ struct ProcessingView: View {
 
     private var calculatedFields: some View {
         let fields = chain.fields
+        let readings = chain.readings(in: file)
         return Section("Calculated Fields") {
             if fields.isEmpty {
                 Text(
@@ -113,32 +116,31 @@ struct ProcessingView: View {
                 .accessibilityIdentifier("processing.fields.empty")
             }
             // By place as well as name: a level can hold two of one name, though none is made here.
-            ForEach(Array(fields.enumerated()), id: \.offset) { _, field in row(field) }
+            ForEach(Array(fields.enumerated()), id: \.offset) { _, field in
+                row(field, readings[field.spec.name] ?? CalculatedFieldReading())
+            }
             Button("Add Calculated Field…", action: add)
                 .help("Work a channel out from the others")
                 .accessibilityIdentifier("processing.fields.add")
         }
     }
 
-    private func row(_ field: ProcessingChain.Field) -> some View {
+    private func row(_ field: ProcessingChain.Field, _ reading: CalculatedFieldReading) -> some View {
         let spec = field.spec
         let isOwn = field.origin == .here
         return HStack {
             VStack(alignment: .leading) {
                 Text(spec.name)
                 Text(spec.formula).font(.callout.monospaced()).foregroundStyle(.secondary)
-                if let fault = ExpressionFault.of(spec.expression) {
-                    Label {
-                        Text(fault.message)
-                    } icon: {
-                        Image(systemName: "exclamationmark.triangle.fill").symbolRenderingMode(.multicolor)
-                            .accessibilityHidden(true)
-                    }
-                    .font(.caption)
-                }
+                if let fault = ExpressionFault.of(spec.expression) { warning(fault.message) }
+                // As the sheet says it, from the same reading.
+                ForEach(reading.notes, id: \.self) { warning($0) }
                 if !isOwn { Text(field.origin.phrase).font(.caption).foregroundStyle(.secondary) }
                 if let replaced = field.replaced {
                     Text(replaced.sentence).font(.caption).foregroundStyle(.secondary)
+                }
+                if reading.replacesColumn {
+                    Text(CalculatedFieldReading.replacingColumn).font(.caption).foregroundStyle(.secondary)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -166,7 +168,19 @@ struct ProcessingView: View {
                 : "Set at a wider level. Change it there, or add a field with this name to replace it here.")
     }
 
-    private func add() { editing = CalculatedFieldEdit(original: nil) }
+    private func warning(_ text: String) -> some View {
+        Label {
+            Text(text)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill").symbolRenderingMode(.multicolor)
+                .accessibilityHidden(true)
+        }
+        .font(.caption)
+    }
+
+    private func add() {
+        if editing == nil { editing = CalculatedFieldEdit(original: nil) }
+    }
 
     // MARK: - The foot
 
@@ -199,18 +213,13 @@ struct ProcessingIsVideos: View {
     }
 }
 
-/// The file on show: what it is called, and its channels.
-struct CalculatedFieldSample {
-    var name = ""
-    /// `nil` while there is none, or it is still being read.
-    var session: TelemetrySession?
-}
-
 /// A field being changed, or a new one, in its sheet.
 struct CalculatedFieldEdit: Identifiable {
     let id = UUID()
     let original: CalculatedFieldSpec?
 }
+
+struct AttributeTabHold {}
 
 /// Opens the sheet of a new field, for Edit ▸ Add Calculated Field….
 struct AddCalculatedFieldAction {
@@ -221,4 +230,6 @@ struct AddCalculatedFieldAction {
 extension FocusedValues {
     /// Adds a calculated field at the level the Attributes window shows, while that is its Processing view.
     @Entry var addCalculatedField: AddCalculatedFieldAction?
+    /// There while the Attributes window has a field in its sheet, and so stays on the view it shows.
+    @Entry var attributeTabHold: AttributeTabHold?
 }

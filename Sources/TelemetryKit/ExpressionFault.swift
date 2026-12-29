@@ -30,6 +30,9 @@ extension ExpressionError {
         case .unexpectedCharacter("−"), .unexpectedCharacter("–"): "Use the hyphen, “-”, for minus."
         case .unexpectedCharacter("&"): "Use “&&” for and."
         case .unexpectedCharacter("|"): "Use “||” for or."
+        case .unexpectedCharacter("]"):
+            "This “]” closes nothing. A column with a “]” in its name cannot be written here: map it to an attribute, "
+                + "and write that."
         case .unexpectedCharacter(let character): "“\(character)” means nothing in an expression."
         case .unexpectedToken(let token) where token.first?.isLetter == true || token.first?.isNumber == true:
             "Something is missing before “\(token)”: a “+” or a “*”, say. A channel with a space in its name goes in "
@@ -71,6 +74,22 @@ extension Expression {
         }
     }
 
+    /// Whether it can have a value where only the channels `has` says are there: every one it reads, but for those of
+    /// an `if`, of whose two ways one is enough.
+    public func canHaveValue(where has: (String) -> Bool) -> Bool { Self.canHaveValue(root, has) }
+
+    private static func canHaveValue(_ node: Node, _ has: (String) -> Bool) -> Bool {
+        switch node {
+        case .number: return true
+        case .channel(let name): return has(name)
+        case .unary(_, let value): return canHaveValue(value, has)
+        case .binary(_, let left, let right): return canHaveValue(left, has) && canHaveValue(right, has)
+        case .call("if", let values) where values.count == 3:
+            return canHaveValue(values[0], has) && (canHaveValue(values[1], has) || canHaveValue(values[2], has))
+        case .call(_, let values): return values.allSatisfy { canHaveValue($0, has) }
+        }
+    }
+
     private static func unknownChannel(_ name: String) -> String {
         let meant = ChannelRole.standardRoles.first {
             [$0.identifier, $0.displayName].contains { $0.caseInsensitiveCompare(name) == .orderedSame }
@@ -81,9 +100,10 @@ extension Expression {
     }
 
     /// How a channel is written in an expression: by its identifier, in brackets where that has anything in it
-    /// that a word here cannot.
-    public static func reference(to role: ChannelRole) -> String {
+    /// that a word here cannot. `nil` for one that cannot be written: the first “]” ends a name.
+    public static func reference(to role: ChannelRole) -> String? {
         let identifier = role.identifier
+        guard !identifier.contains("]") else { return nil }
         let isWord =
             identifier.first.map { $0.isLetter || $0 == "_" } == true
             && identifier.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" || $0 == ":" }

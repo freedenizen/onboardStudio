@@ -12,20 +12,18 @@ public struct CalculatedFieldCheck: Hashable, Sendable {
     public var expressionProblem: String?
     /// The field of a level above that this one would be in force instead of.
     public var replaced: ProcessingChain.Replaced?
-    /// Channels the expression reads that the file on show does not have: it gives nothing there. Another
-    /// session's file can have them, so the field is good.
-    public var missing: [String]
+    /// What it would come to beside the other fields in force, as its row says once it is kept.
+    public var reading = CalculatedFieldReading()
 
     /// Whether it can be kept: a name, and an expression with nothing wrong in it.
     public var isComplete: Bool {
         !field.name.isEmpty && !field.expression.isEmpty && nameProblem == nil && expressionProblem == nil
     }
 
-    /// `original` is the field being changed, or `nil` for a new one. `has` says whether the file on show has a
-    /// channel; `nil` with none to ask.
+    /// `original` is the field being changed, or `nil` for a new one; `file` is the one on show, if there is one.
     public init(
         _ typed: CalculatedFieldSpec, changing original: CalculatedFieldSpec?, in chain: ProcessingChain,
-        has: ((ChannelRole) -> Bool)? = nil
+        file: CalculatedFieldFile? = nil
     ) {
         func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
         let field = CalculatedFieldSpec(
@@ -41,13 +39,13 @@ public struct CalculatedFieldCheck: Hashable, Sendable {
         }
         expressionProblem = field.expression.isEmpty ? nil : ExpressionFault.of(field.expression)?.message
         replaced = chain.replaced(byNamed: field.name)
-        let named = Set(chain.fields.map(\.spec.name))
-        missing =
-            (try? Expression(field.expression))?.references.filter { reference in
-                guard let has, let role = ChannelRole(identifier: reference), !has(role) else { return false }
-                if case .aux(let name) = role { return !named.contains(name) }
-                return true
-            } ?? []
+        // Known by the name alone, before there is an expression.
+        reading.replacesColumn = file?.has(.aux(field.name)) == true
+        guard !field.expression.isEmpty, nameProblem == nil, expressionProblem == nil else { return }
+        // Beside the others as they would be with it kept: one renamed is not there by its old name.
+        var kept = chain
+        kept.own = chain.own.keeping(field, for: original)
+        reading = kept.readings(in: file)[field.name] ?? reading
     }
 
     /// A new field to begin with: nothing in it.
