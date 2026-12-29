@@ -49,6 +49,7 @@ final class SavingUITests: OnboardStudioUITestCase {
         let window = openFixtureAndHideSpeed(restoresState: true, environment: scratch)
         holdAtItsSmallest(window)
         expectStillOnScreen(window, after: "The project read")
+        expectToFitTheSmallestScreen(window.frame.height, "The project read")
         crashAndRelaunch(logbook: false, environment: scratch)
         XCTAssertTrue(window.isThere(within: Self.timeout), "The project reopens after the crash")
         expectStatus(containing: "Brought back with the unsaved changes", settled: true)

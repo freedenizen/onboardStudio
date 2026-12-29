@@ -25,7 +25,8 @@ extension OnboardStudioUITestCase {
     private static let smallestScreen: CGFloat = 674
 
     /// `height` is one a window can have on CI's screen, asked on any screen: a developer's is taller, and a window too
-    /// tall for CI's was first seen there (#935).
+    /// tall for CI's was first seen there (#935). For a window at its least size only: one that was opened or brought
+    /// back has the size it was given, which on a taller screen is more.
     @MainActor
     func expectToFitTheSmallestScreen(
         _ height: CGFloat, _ when: String, file: StaticString = #filePath, line: UInt = #line
@@ -52,7 +53,6 @@ extension OnboardStudioUITestCase {
         XCTAssertTrue(
             window.buttons[XCUIIdentifierCloseWindow].isHittable,
             "\(when): the window \(window.frame) has left the screen", file: file, line: line)
-        expectToFitTheSmallestScreen(window.frame.height, when, file: file, line: line)
     }
 
     @MainActor
