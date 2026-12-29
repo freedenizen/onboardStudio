@@ -335,8 +335,8 @@ again. Whoever is waiting for a session when its mapping changes is given it by 
 
 Smoothing, resampling, whether speed and heading are worked out from the positions, and calculated fields change what
 a session *is*, for Coaching and Analysis as much as for a gauge. They are kept in the Logbook, beside the attribute
-mapping and at its levels, and the Logbook reads its sessions with them. **Nothing sets them yet**, so every session is
-still read as before. A video has its own (`docs/project-format.md`).
+mapping and at its levels, and the Logbook reads its sessions with them. They are set in the Attributes window's
+**Processing** view (below). A video has its own (`docs/project-format.md`).
 
 `DataProcessing` is what one level sets; what it leaves `nil` the next one is asked for:
 
@@ -359,6 +359,12 @@ still read as before. A video has its own (`docs/project-format.md`).
   read each other in a ring none can have that. They stay as listed, so the first finds only what the file itself has by
   the other's name, and where that is nothing it gives no channel; what reads one of them still comes after it. A field
   that reads its own name reads the file's channel. Two cars made one, and an imported garage, are ordered the same way.
+- **What a field finds to read** is what the file has before any field is worked out
+  (`TelemetrySession.rolesBeforeFields`) and the fields before it in that order that have a value.
+  `ProcessingChain.readings(in:)` says it for every field in force: a channel or a field that is not there, one that
+  reads itself, a ring, and a field that takes the place of the file's own column of its name. The rows and the sheet
+  (`CalculatedFieldCheck`) both read that. None of it keeps a field from being added, as another session's file can have
+  what this one has not.
 - `LogbookMappings`, which already goes to whatever reads a session, has these levels too, and `processing(for:)` is the
   one resolution. `DataInputSettings.takeProcessing(_:)` turns it into what a file is read with.
 - **Changing one** is a `LogbookMappingEdit` like a row of the mapping's, in the same Undo (`LogbookMappingUndo`): one
@@ -408,6 +414,21 @@ written: the background reading for another key puts the figures right, never th
 - No kept figure is made of a calculated field, so a new one makes no session due; what is on screen is read again.
 - For the Logbook the GPS's rating is measured before the calculated fields are added; a video's is as it was. It
   finds a logger's satellites and HDOP by their names, and a field called `satellites` would have been taken for them.
+
+**The Processing view.** `ProcessingView` shows a `ProcessingChain`, the levels as seen from the one the window edits,
+made by `LogbookMappings.processingChain(editing:session:car:)`. What the rows say is worked out there, under test:
+
+- `ProcessingSetting` is one of the four settings as a number, so that one row serves them all: its choices, their
+  names, what it is when no level sets it (that of `DataInputSettings`), and how it is written. A value that is not one
+  of the choices, from an imported garage, is listed beside them.
+- `ProcessingChain.fields` lists the level's own fields, then those it follows. A field that is replaced is not listed:
+  the one in force in its place says what it replaces.
+- `CalculatedFieldCheck` is what the sheet says while a field is typed. `ExpressionFault` finds what `Expression` reads
+  without complaint and can never give a value: a function or a channel that does not exist, or a function with the
+  wrong number of values. A video's own fields are still checked by `Expression` alone.
+- An edit is written for the level it was drawn for (`DrawnLevel`), as a mapping's row is, as one `LogbookMappingEdit`
+  from what the level said to what was made of it.
+- At a video's own levels the view says that the video sets these itself.
 
 ## What timed a session's laps (#934)
 

@@ -26,9 +26,9 @@ the M14 audit. ✅ done, ◐ partial, ❌ not implemented.
 | Column → channel mapping with fallbacks, unit factors | ✅ | Attribute-first mapping: one row per attribute, set per session / per car / for all sessions, which videos follow, and per video / per input for a file that is no session |
 | Unit conversion for display | ✅ | Source unit and display unit per attribute, overridable per object; pressure, temperature, speed, length and angle families |
 | Sample-rate boost with GPS-aware interpolation | ✅ | Resample + GPS-update-aware policy |
-| Smoothing | ✅ | |
+| Smoothing | ✅ | Set for a car or a session in the Logbook, and for a video by itself; the Logbook's lap times stay as recorded |
 | Speed / heading from position, heading offset | ◐ | Derived speed/heading/distance; no heading offset field |
-| Calculated fields | ✅ | Expression language |
+| Calculated fields | ✅ | Expression language, checked as it is typed; for all sessions, a car or a session in the Logbook, and for a video by itself |
 | Lap detection (line by lat/lon or "position at this time", tolerances, ignore first N, sub-sample precision) | ✅ | Map pick, heading tolerance, half width, ignore-first-N, interpolated crossing |
 | Point-to-point runs (autocross, hill climb, stage) | ➕ | Not in RaceRender (TrackAddict's *Segment* mode): **Timing ▸ Runs** times each run from a start line to a separate finish line, runs told apart by the car stopping; a VBO file's finish gate does it on its own (#552) |
 | 0–60, quarter mile, 60–0 (performance runs) | ➕ | Not in RaceRender (TrackAddict's *Drag* mode, Dragy, a VBOX Performance Box): every standing start and stop, with a timeslip's 1-ft rollout and trap speeds, in the Logbook, in Trends with personal bests per car, and on a Stat Card; measured on its own for a log with no laps (#553). No live drag tree yet |

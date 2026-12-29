@@ -87,8 +87,8 @@ struct FocusFilterAction {
 }
 
 extension FocusedValues {
-    /// The attribute window's view, while it is the key window: for View ▸ Attributes (⌘1) and
-    /// View ▸ Import Report (⌘2).
+    /// The attribute window's view, while it is the key window: for View ▸ Attributes (⌘1), Import Report (⌘2)
+    /// and Processing (⌘3).
     @Entry var attributeTab: Binding<AttributeMappingWindow.Tab>?
     /// The attribute window's *Show every attribute* or *Show every column*, whichever its view has.
     @Entry var attributeShowAll: Binding<Bool>?

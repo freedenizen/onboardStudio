@@ -102,6 +102,26 @@ struct FollowedSubjectTests {
         #expect(bench.car == nil)
     }
 
+    /// #935: a field half typed stays while the window is sent to what it is about already, or its car is renamed.
+    @Test func beingOpenedOnTheSameAgainIsNoOtherTurn() throws {
+        let bench = try Bench("Red", "Blue")
+        defer { bench.close() }
+        let red = try #require(bench.ids["Red"])
+        bench.followed.choose(.session(red, car: "Red"))
+        let (turn, choice) = (bench.followed.turn, bench.followed.choice)
+        bench.followed.choose(.session(red, car: "Red"))
+        #expect(bench.followed.turn == turn && bench.followed.choice == choice + 1)
+        _ = try bench.rename("Red", to: "Rosso")
+        #expect(bench.car == "Rosso" && bench.followed.turn == turn)
+        bench.followed.choose(.session(red, car: "Rosso"))
+        #expect(bench.followed.turn == turn)
+        for other in [AttributeSubject.car("Rosso"), .car("Blue"), .session(UUID(), car: "Blue")] {
+            let before = bench.followed.turn
+            bench.followed.choose(other)
+            #expect(bench.followed.turn == before + 1)
+        }
+    }
+
     /// All Sessions and back to This Car is no choice of the other car.
     @Test func goingFromLevelToLevelIsNotChoosingTheOtherCar() throws {
         let bench = try Bench("Red", "Blue")

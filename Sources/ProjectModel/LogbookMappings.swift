@@ -25,7 +25,7 @@ public struct LogbookMappings: Hashable, Sendable {
     private var byCar: [String: AttributeMappingTable]
     /// The calculated fields in Settings (#935), which follow the mapping's levels as they name columns, and
     /// how each car's data is worked on. A session's own is on it, as its mapping is.
-    private var fieldsOfAll: DataProcessing
+    private(set) var fieldsOfAll: DataProcessing
     private var processingByCar: [String: DataProcessing]
 
     /// `processing` is what is set for all sessions (`DataProcessing.inSettings(_:)`), of which only the

@@ -42,6 +42,9 @@ public struct FollowedSubject: Hashable, Sendable {
     public private(set) var subject: AttributeSubject?
     /// Counts the driver's choices of what to map; 0 until there is one, or one is restored.
     public private(set) var choice = 0
+    /// Counts the cars and sessions it has been about. Unlike `choice`, being opened on the same one again does not
+    /// count, nor does its car's new name: what is half typed for it stays (#935).
+    public private(set) var turn = 0
     /// The cars it came through that were made one with another, the last at the end.
     private var cameFrom: [Garage.Renaming] = []
     /// Renamings from before the subject of the last launch was restored.
@@ -52,14 +55,17 @@ public struct FollowedSubject: Hashable, Sendable {
     /// The driver chose another level in the window, where `subject` is what the sidebar names. Going from
     /// level to level of the same car is no choice of another: Undo of cars made one still goes back.
     public mutating func chooseLevel(of subject: AttributeSubject) {
-        if let now = self.subject, now.sessionID == subject.sessionID, Garage.same(now.car ?? "", subject.car ?? "") {
-            return
-        }
-        choose(subject)
+        if !isAbout(subject) { choose(subject) }
+    }
+
+    private func isAbout(_ subject: AttributeSubject) -> Bool {
+        guard let now = self.subject else { return false }
+        return now.sessionID == subject.sessionID && Garage.same(now.car ?? "", subject.car ?? "")
     }
 
     /// The driver opened the window on `subject`.
     public mutating func choose(_ subject: AttributeSubject) {
+        if !isAbout(subject) { turn += 1 }
         self.subject = subject
         choice += 1
         cameFrom = []

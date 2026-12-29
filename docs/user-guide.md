@@ -1046,8 +1046,8 @@ the matching rows stay. A filter searches every attribute, including ones this f
 supply. **Return** moves to the first row's *From* field; type the column and press Return again.
 **Tab** walks the table in reading order: along a row, then down to the next. As you type a
 column, matching columns are offered below the field; pick one with ↓ and Return. **Escape**
-abandons what you typed. **⌘1** and **⌘2** switch between the attribute table and the import
-report. Hover over a column title, a pop-up menu or a sidebar level for a short explanation; the **?**
+abandons what you typed. **⌘1**, **⌘2** and **⌘3** switch between the attribute table, the import
+report and [how the data is worked on](#smoothing-resampling-and-calculated-fields). Hover over a column title, a pop-up menu or a sidebar level for a short explanation; the **?**
 at the foot opens this page.
 
 The window remembers what it was opened on, which level and view it was showing, and whether every
@@ -1187,6 +1187,76 @@ gauge or graph. It is read against the session's own grip, not the car's across 
 video renders the same however many sessions the logbook gains. On a lap whose recorded G does not
 follow the car it reads the G the GPS says, as Coaching does; a video saved by an earlier build
 draws what it drew.
+
+<!-- help-topic -->
+### Smoothing, resampling and calculated fields
+
+A logger that chatters, a file with no speed in it, a channel you would like to see worked out from two others:
+the Attributes window's **Processing** view (⌘3) is where you say how a session's data is worked on as it is read.
+Coaching, Analysis, Trends, Replay and each session's figures then all read it that way. Choose a session and
+**Session ▸ Map Attributes…** (⌥⌘A), then **Processing** at the top of the window.
+
+**Processing** is set for a car, in **This Car**, or for one session, in **This Session**:
+
+| Setting | What it does | When nothing is set |
+| --- | --- | --- |
+| **Speed from GPS** | works the speed out from the positions, for a file that has none of its own | when the file has none |
+| **Heading from GPS** | the same for the direction of travel | when the file has none |
+| **Resampling** | reads the channels at one steady rate instead of the logger's own: 10, 25 or 50 Hz | as recorded |
+| **Smoothing** | averages each channel over so many seconds. More calms a jumpy trace, and flattens its peaks too: a top speed or a peak G reads a little lower | off |
+
+Under each one's name the row says what is in force and where it comes from: *0.5 s · from this car*, *Off · set
+here, over 0.5 s from this car*, *As recorded · by default*. **Automatic** at the top of each menu follows the level
+above, and says what that comes to. To have one session differ from its car, choose the value for it, **Off** and
+**As recorded** included.
+
+**Lap times do not move.** Lap, sector and run times are taken from the positions as they were recorded, whatever you
+set here, and so are the map and the places of the corners. Speeds, corner speeds, grip and performance runs follow the
+settings.
+
+**Calculated fields** are channels of your own, worked out from the others. They are set at any of the three levels,
+**All Sessions** too, and a session has those of every level. **Add Calculated Field…**, there or in the **Edit** menu,
+asks for:
+
+- a **Name**, which the channel goes by;
+- an **Expression**, such as `speed * 3.6`;
+- a **Unit**, if you want one.
+
+**Insert Channel** lists the channels of the session's file and your other calculated fields, and writes the one you
+choose at the end of the expression as it has to be written there: an attribute by its name (`speed`, `rpm`, `brakePressureFront`), any other column as
+`aux:tyre_fl`, and one with a space or a dash in its name in brackets, `[aux:Oil temp]`. A column with a `]` in its
+name, such as `Oil Temp [C]`, cannot be written in an expression, and the menu shows it dimmed: map it to an attribute
+in the window's **Attributes** view, and use that. In an expression speed is in metres a second and altitude and distance are in metres, whatever they are shown in; pressures,
+temperatures and columns that are no attribute are in the unit the file has them in. The expression can have:
+
+| | |
+| --- | --- |
+| Sums | `+` `-` `*` `/` `%` and parentheses |
+| Comparisons, which are 1 or 0 | `<` `<=` `>` `>=` `==` `!=`, with `&&`, `\|\|` and `!` |
+| Functions | `abs` `sqrt` `floor` `ceil` `round` `min` `max` `pow(value, power)` `clamp(value, lowest, highest)` `if(condition, then, otherwise)` |
+
+So `(aux:tyre_fl + aux:tyre_fr) / 2` is an average of two sensors, and `if(brake > 50, 1, 0)` is 1 while the brake is
+past half way. The expression is checked as you type, and the sheet says what is wrong: a bracket that is missing, a
+function or a channel that does not exist. A channel that exists and this file does not have is pointed out and allowed,
+since another session's file can have it. One field can read another, whichever level that is set at. A field that reads
+itself, or two that read each other, have nothing to start from unless the file has a column by that name, and are
+pointed out too. A field's row goes on saying so: remove or rename one that another reads, and the other's row says what
+it no longer finds.
+
+**A field with the name of a column of the file takes that column's place**, wherever the column is shown or read. That
+is how to correct one: `[aux:Oil temp] - 5`, named `Oil temp`. The sheet and the field's row say *Replaces the file's own
+column of this name*.
+
+**A field with the name of one from a wider level replaces it**, expression and unit, for that car or session. The sheet
+says so before you add it, and its row says so after: *Replaces the one from this car: speed \* 3.6 (km/h)*. The fields
+of wider levels are listed with where they come from and are changed there. Remove a field that replaces another, and
+the other is in force again. Names are told apart by capitals too: `KPH` and `kph` are two channels.
+
+Each change is a step of the window's Undo by its own name, such as **Edit ▸ Undo Change Smoothing**. The sessions it
+reaches are read again in the background, and the line at the foot of the window says how far that is.
+
+A video is not changed by any of this. It has its own **Processing** and **Calculated Fields**, in its
+[data file's inspector](#data), and its laps are timed on the data as those leave it.
 
 ### Runs and courses
 
@@ -2064,7 +2134,8 @@ Every data input shows its format, channels and laps. Its *Attributes* section s
 which session of the Logbook the mapping comes from, and how the import went, in a line, and **Map
 Attributes…** opens the window where a misdetected column is fixed and every column's fate is listed
 ([Attributes](#attributes-what-your-channels-mean)). *Processing* offers resampling, smoothing,
-speed/heading from GPS and calculated fields (`kph = speed * 3.6`). *Laps* come from the file when it
+speed/heading from GPS and calculated fields (`kph = speed * 3.6`), for this video alone: the Logbook's
+sessions have [their own](#smoothing-resampling-and-calculated-fields). *Laps* come from the file when it
 has them, or from a start/finish line you pick on the map.
 
 #### Speed where the GPS was unsound

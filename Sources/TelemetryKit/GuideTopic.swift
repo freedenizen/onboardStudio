@@ -17,6 +17,10 @@ public enum GuideTopic: String, CaseIterable, Sendable {
     /// *Channels with no names*: the **?** above the rows of the attribute window (#755).
     case channelsWithNoNames = "channels-with-no-names"
 
+    /// *Smoothing, resampling and calculated fields*: the **?** at the foot of the Attributes window's
+    /// Processing view (#935).
+    case processing = "smoothing-resampling-and-calculated-fields"
+
     /// The heading's anchor, as GitHub makes it: the fragment of the guide's page on the web, which
     /// is what the app opens when it runs without its help book (`swift run`).
     public var anchor: String { rawValue }

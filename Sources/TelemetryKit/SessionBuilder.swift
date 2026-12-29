@@ -476,6 +476,7 @@ extension TelemetrySession {
 
     /// Adds the fields that can be worked out, each reading those before it.
     fileprivate mutating func addCalculatedFields(_ fields: [CalculatedField]) {
+        rolesBeforeFields = Set(channels.keys)
         for field in fields { try? addCalculatedField(field) }
     }
 

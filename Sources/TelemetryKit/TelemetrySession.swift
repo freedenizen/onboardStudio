@@ -138,6 +138,10 @@ public struct TelemetrySession: Sendable {
     /// Whether its positions were resampled or smoothed, and so its laps timed on those rather than on the
     /// file's own (#935): only in a video with such settings of its own.
     public internal(set) var positionsWorkedOn = false
+    /// The channels there were when its calculated fields were worked out (#935): the file's and those worked out
+    /// from its positions. What a field finds to read, other than another field. The deltas and the GPS's rate come
+    /// after, and a field that took a column's name is in `channels` in its place.
+    public internal(set) var rolesBeforeFields: Set<ChannelRole> = []
     /// The roles whose channels the builder worked out from the positions rather than read from
     /// the file (#753). Replacing such a channel takes its role out.
     public private(set) var derivedFromPositions: Set<ChannelRole> = []

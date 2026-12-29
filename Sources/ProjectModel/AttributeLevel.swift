@@ -50,6 +50,8 @@ public struct AttributeSampleRequest: Hashable, Sendable {
     private var ids: [UUID]
     private var files: [LogbookEntry.SourceFile]
     private var own: [AttributeMappingTable]
+    /// How each is worked on (#935): its car's is in `mappings`.
+    private var processing: [DataProcessing]
     /// A session given another car is read with that car's mapping.
     private var cars: [String]
     private var mappings: LogbookMappings
@@ -58,6 +60,7 @@ public struct AttributeSampleRequest: Hashable, Sendable {
         ids = candidates.map(\.id)
         files = candidates.map(\.file)
         own = candidates.map(\.ownMapping)
+        processing = candidates.map(\.ownProcessing)
         cars = candidates.map(\.car)
         self.mappings = mappings
     }
