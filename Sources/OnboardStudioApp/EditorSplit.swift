@@ -1,6 +1,11 @@
 import SwiftUI
 
 /// The editor's window below its toolbar: the sidebar, the column with the preview and the timeline, and the inspector.
+///
+/// Its least height is said here and nowhere inside. Each pane of a split view adds the height of the window's toolbar to
+/// the least height of what it holds, and the window adds it once more: with one split view in another it was counted
+/// three times, and the smallest window was taller than a 768-point screen has room for (#935). A frame with a least and
+/// a greatest height answers for itself and not for what it holds. A pane is as tall as the window whatever it says.
 struct EditorSplit: View {
     let editor: EditorModel
 
@@ -21,6 +26,7 @@ struct EditorSplit: View {
                     .frame(minWidth: 280, idealWidth: 300, maxWidth: 460)
             }
         }
+        .frame(minHeight: EditorColumn.leastSize.height, maxHeight: .infinity)
     }
 }
 
@@ -32,6 +38,7 @@ struct EditorSplit: View {
 /// height followed its wrapping (#894), and a split that added the segment lane and the status line at once (#935). So
 /// the rows that come and go take their height from the preview and the timeline, within a size that has room for all.
 /// For the manual sync panel, which only opens when it is asked for, the preview's own least is less (`PreviewView`).
+/// To the split view it tells its least width alone: the least height is `EditorSplit`'s to say.
 struct EditorColumn: View {
     /// Room for the content at its least with every row that comes and goes: `EditorColumnTests` holds it to that.
     static let leastSize = CGSize(width: 480, height: 560)
@@ -42,7 +49,7 @@ struct EditorColumn: View {
         EditorColumnContent(editor: editor)
             .frame(
                 minWidth: Self.leastSize.width, maxWidth: .infinity,
-                minHeight: Self.leastSize.height, maxHeight: .infinity, alignment: .top)
+                minHeight: 0, maxHeight: .infinity, alignment: .top)
     }
 }
 

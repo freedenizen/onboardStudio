@@ -16,7 +16,7 @@ struct EditorColumnTests {
         label: "clip", source: MediaReference(path: "/nowhere/clip.mp4"), kind: .video(VideoInputSettings()))
     private static let data = Input(
         label: "data", source: MediaReference(path: "/nowhere/data.csv"), kind: .data(DataInputSettings()))
-    private static let long = String(repeating: "Something the status line has to say. ", count: 12)
+    private static let long = EditorState.long
 
     private static func editor(_ change: (inout Project) -> Void = { _ in }) -> EditorModel {
         var project = Project()
@@ -97,20 +97,17 @@ struct EditorColumnTests {
         #expect(tool.width <= EditorColumn.leastSize.width && tool.height <= EditorColumn.leastSize.height)
     }
 
-    /// With every row there, the column is no taller than the smallest window: the bar above the preview gives way, not
-    /// the lanes and the status line at the foot.
-    @Test(arguments: [false, true]) func nothingIsCutOffInTheSmallestWindow(sync: Bool) async throws {
-        let editor = Self.editor { project in
-            project.inputs = [Self.clip, Self.data]
-            project.timeline.addSegment(at: 1, label: "Split")
-        }
-        editor.statusMessage = Self.long
-        editor.showSyncWizard = sync
-        for width in [CGFloat(480), 600, 1_300] {
+    /// Whatever it shows, the column is no taller than the smallest window has room for: the bar above the preview gives
+    /// way, not the lanes and the status line at the foot.
+    @Test(arguments: EditorState.allCases) func nothingIsCutOffInTheSmallestWindow(state: EditorState) async throws {
+        let editor = Self.editor()
+        try state.show(in: editor)
+        for width in [CGFloat(480), 503, 600, 1_300] {
             let size = CGSize(width: width, height: EditorColumn.leastSize.height)
             let (host, window) = try Self.hosted(EditorColumnContent(editor: editor), size)
             defer { window.close() }
             try await Self.settle(window)
+            try #require(state.isShown(in: editor))
             let taken = host.sizeThatFits(in: size)
             #expect(taken.height <= size.height, "At \(width) points wide it takes \(taken.height)")
         }

@@ -41,7 +41,11 @@ swift test --filter "RaceChrono"            # tests whose name matches
   AppKit makes of their sizes. `EditorColumnTests` holds the editor's column to one least size,
   whatever rows it shows: on macOS 27 a least size that changed as a data file was split made the
   window lay itself out until AppKit stopped the app (#935). It can only hold the size; the loop
-  itself has been seen on CI's macOS 27 alone.
+  itself has been seen on CI's macOS 27 alone. `EditorWindowTests` puts the editor in a
+  window with its toolbar, on the 674 points CI's screen has for one, and shows it every bar, lane
+  and panel (`EditorState`): the window comes down to that height, stays as it was put, and holds
+  all it shows. A new row that comes and goes gets a case there. A view laid out without a toolbar
+  shows none of this, as split views count the toolbar into their least height.
 
 **No test reaches the user's own files.** `SupportFolder` (`ProjectModel`) is where the Logbook, the
 tracks, the templates, the aerial photos and what is measured from videos are kept, and in a test run
