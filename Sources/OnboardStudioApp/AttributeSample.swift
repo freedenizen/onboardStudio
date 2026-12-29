@@ -43,6 +43,8 @@ import TelemetryKit
 
     /// Every file measured since the window opened.
     @ObservationIgnored private let files = ReadOnce<File, Measured>()
+    /// And every other logger's, by its bytes.
+    @ObservationIgnored private let loggers = ReadOnce<String, AttributeColumns>()
     /// The session in force, while the model reads it. It reads until what it has is what is in force, so
     /// whoever asks meanwhile waits for that rather than have the file read a second time beside it.
     @ObservationIgnored private var inForce: (id: UUID, task: Task<TelemetrySession?, Never>)?
@@ -70,10 +72,11 @@ import TelemetryKit
         files.stop(except: key)
         if entry?.id != found.id || state != .ready { show(.reading, entry: found) }
         entry = found
-        guard let columns = await measure(found, key: key, model: model) else {
+        guard let own = await measure(found, key: key, model: model) else {
             if !Task.isCancelled { show(.unreadable, entry: found) }
             return
         }
+        let columns = await adding(found.linedUpFiles, to: own)
         guard !Task.isCancelled else { return }
         let session = await session(of: found, model: model)
         let notice = await offMainThread { () -> String? in
@@ -87,7 +90,28 @@ import TelemetryKit
     }
 
     /// The window closed: nothing more is read for it. The part of a reading under way is finished.
-    func stop() { files.stop() }
+    func stop() {
+        files.stop()
+        loggers.stop()
+    }
+
+    /// `own`, with the columns of the loggers read with that file (#936): the mapping is for all of them.
+    private func adding(_ others: [LogbookEntry.SourceFile], to own: AttributeColumns) async -> AttributeColumns {
+        var columns = own
+        for logger in others where !Task.isCancelled {
+            if let more = await measure(logger) { columns.add(more) }
+        }
+        return columns
+    }
+
+    /// What another logger's file offers with no mapping; `nil` when it is gone or cannot be read.
+    private func measure(_ logger: LogbookEntry.SourceFile) async -> AttributeColumns? {
+        await loggers.value(for: logger.contentHash) {
+            guard case .read(let session) = LogbookReferences.logger(logger, as: .asInTheFile) else { return nil }
+            let name = URL(fileURLWithPath: logger.path).lastPathComponent
+            return AttributeColumns(measuringLogger: session, named: name)
+        }
+    }
 
     private func measure(_ entry: LogbookEntry, key: File, model: LogbookModel) async -> AttributeColumns? {
         let tracks = TrackLibrary.app

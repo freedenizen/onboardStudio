@@ -39,6 +39,7 @@ extension LogbookWindow {
             Button("Replay…") { ReplayWindow.open(openWindow, entry: entry) }
             Button("Analyse Laps…") { AnalysisWindow.open(openWindow, entry: entry) }
             Button("Map Attributes…") { AttributeMappingWindow.open(openWindow, entry: entry) }
+            Button(Self.addLoggerTitle) { addLogger(to: entry) }
             if !entry.isRuns {
                 Button(StartFinishRequest.title) { model.startFinish = StartFinishRequest(entry: entry) }
             }

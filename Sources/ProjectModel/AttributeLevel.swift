@@ -49,6 +49,8 @@ public struct DrawnLevel: Hashable, Sendable {
 public struct AttributeSampleRequest: Hashable, Sendable {
     private var ids: [UUID]
     private var files: [LogbookEntry.SourceFile]
+    /// The other loggers read with each (#936).
+    private var loggers: [[LogbookEntry.SourceFile]]
     private var own: [AttributeMappingTable]
     /// How each is worked on (#935): its car's is in `mappings`.
     private var processing: [DataProcessing]
@@ -59,6 +61,7 @@ public struct AttributeSampleRequest: Hashable, Sendable {
     public init(_ candidates: [LogbookEntry], mappings: LogbookMappings) {
         ids = candidates.map(\.id)
         files = candidates.map(\.file)
+        loggers = candidates.map(\.linedUpFiles)
         own = candidates.map(\.ownMapping)
         processing = candidates.map(\.ownProcessing)
         cars = candidates.map(\.car)

@@ -47,13 +47,16 @@ public enum UnnamedChannels {
 
     /// What the data file's inspector says, above Map Attributes…; `nil` when there is nothing to
     /// say. `namesInCSV` is for a file whose logger also exports the same session with names.
-    public static func notice(unnamed: Int, rawAxes: Bool, namesInCSV: Bool) -> String? {
+    /// `files` is what is read: one file, or a session's and its other loggers' (#936).
+    public static func notice(
+        unnamed: Int, rawAxes: Bool, namesInCSV: Bool, files: String = "this file"
+    ) -> String? {
         guard unnamed > 0 || rawAxes else { return nil }
         var sentences: [String] = []
         if unnamed > 0 {
             let channels = unnamed == 1 ? "1 channel has" : "\(unnamed) channels have"
             sentences.append(
-                "\(channels) no name in this file, only the logger's number. Say which is the RPM, the "
+                "\(channels) no name in \(files), only the logger's number. Say which is the RPM, the "
                     + "throttle or the brake in Map Attributes, and the gauges that read them will draw.")
             if namesInCSV {
                 sentences.append("RaceChrono's CSV export of the same session carries the names.")
@@ -69,7 +72,9 @@ public enum UnnamedChannels {
 
     /// The notice for `session`.
     public static func notice(for session: TelemetrySession, namesInCSV: Bool) -> String? {
-        notice(unnamed: count(in: session), rawAxes: hasOnlyRawAxes(session), namesInCSV: namesInCSV)
+        notice(
+            unnamed: count(in: session), rawAxes: hasOnlyRawAxes(session), namesInCSV: namesInCSV,
+            files: session.joinedRoles.contains(where: isUnnamed) ? "this session’s files" : "this file")
     }
 
     /// The notice for `session`, saying that the CSV export carries the names when the file is a

@@ -36,6 +36,9 @@ enum UITestSupport {
         }
     }
 
+    /// `ONBOARD_TEST_LOGGER_FILE`: the fixture Add Logger File… takes instead of asking (#936).
+    static var loggerFile: URL? { ProcessInfo.processInfo.environment["ONBOARD_TEST_LOGGER_FILE"].flatMap(fixture) }
+
     /// `ONBOARD_TEST_TEMPLATES_DIR`: a scratch folder for the user's templates, so a test that
     /// saves one never writes into the real Application Support. `nil` outside the UI tests.
     static var templatesDirectory: URL? {

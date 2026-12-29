@@ -112,6 +112,7 @@ the M14 audit. ✅ done, ◐ partial, ❌ not implemented.
 | Sony / DJI / Garmin camera metadata | ◐ | DJI SRT and Garmin FIT sidecars, Sony XML clock; Sony `rtmd` embedded GPS not read |
 | How good the GPS data is | ➕ | The import report rates a file's positions Good, Fair or Poor — rate, dropouts, jumps, the logger's accuracy, HDOP and satellites, a missed start/finish line — and says how close its distances are; the Logbook rates every session in a GPS column; Coaching rounds its distances to what the GPS supports; thresholds in Settings; a **GPS rate** channel (#555). RaceRender shows none of it |
 | Start/finish line per session | ➕ | Set in the Logbook for one session, on a map of the drive, with the laps it would give said before it is kept: its file's laps, its circuit's line or one of its own (#934). Moving the circuit's line times its other sessions again, with one Undo. A video follows its session, and one from an earlier version, which has its own, can be told to, or can save its own for the circuit: that times the sessions there again too, after saying how many |
+| Two loggers read as one session | ➕ | An ECU's or CAN logger's file is given to a session in the Logbook and lined up with it by a channel both recorded, by itself when the match leaves no doubt; Coaching, Lap Analysis, Replay and the telemetry export then have the channels only it has (#936). RaceRender takes several data files in a project and lines them up there |
 
 ## Performance (M14 measurements, M2 MacBook-class Apple silicon, HERO13 4K source)
 

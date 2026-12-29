@@ -105,7 +105,7 @@ extension EditorModel {
                 if !enrolment.isOtherExport { notePassedOver(id) }
             case .joined(let session, _):
                 entry = session
-                name = "Add \(url.lastPathComponent) to Session"
+                name = LogbookEditName.addingFurtherFile(named: url.lastPathComponent)
                 link(id, to: .init(joinedEntryID: session.id))
             }
             let lapsLine = setUpLaps(of: id)
@@ -116,6 +116,11 @@ extension EditorModel {
             fillDetails(fromEntry: entry)
             if case .joined = filing { model.reload() }
             if let before { model.record(name, since: before, undo: model.windowUndo) }
+            // Just added to its session: read with it once it is lined up, which the match alone may do (#936). The
+            // session says how it went, and the video's own line-up is not touched.
+            if case .joined(let session, isNew: true) = filing, let file = session.furtherFile(for: url) {
+                Task { await model.lineUpLogger(file.contentHash, of: session.id, undo: model.windowUndo) }
+            }
         } catch {
             model.reload()
             setUpLaps(of: id)

@@ -181,6 +181,8 @@ struct LogbookDetail: View {
     var lineUp: (ClipRecord) -> Void = { _ in }
     var mapAttributes: () -> Void = {}
     var exportTelemetry: () -> Void = {}
+    /// Add Logger File… (#936).
+    var addLogger: () -> Void = {}
     let addToProject: () -> Void
     let save: (LogbookEntry) -> Void
     /// The car's grip in the session's conditions (#558), when the logbook has read some.
@@ -326,7 +328,7 @@ struct LogbookDetail: View {
                         }
                     }
                 }
-                if !entry.furtherFiles.isEmpty { SessionOtherLoggers(entry: entry, save: save) }
+                SessionOtherLoggers(entry: entry, save: save)
                 SelectableText(entry.file.path).font(.caption).foregroundStyle(.secondary)
             }
             .padding()
@@ -406,6 +408,8 @@ struct LogbookDetail: View {
                     "Lay up to four laps over each other: delta-T, speed, any channel, the map and the friction circle")
             Button("Map Attributes…", action: mapAttributes)
                 .help("Say which columns of the file each attribute is read from, for this car or this session")
+            Button(LogbookWindow.addLoggerTitle, action: addLogger)
+                .help("Keep another logger's file of this drive with the session: an ECU's or a CAN logger's log")
             Divider()
             Button("Export Telemetry…", action: exportTelemetry)
                 .help("Write the session or one lap as CSV, GPX, KML or VBO for another app")

@@ -1033,7 +1033,8 @@ still listed under its own name as well, so an object's channel picker offers bo
 single object can differ again — see [Units on an object](#units-on-an-object).
 
 **Which file the columns come from.** Opened from a session, it is that session's own file, at all three
-levels. Opened from a car, it is the newest of the car's sessions whose file is there. Opened from
+levels, and the files of its other loggers that are lined up with it, whose columns have the file's name beside
+them ([A session's other loggers](#a-sessions-other-loggers)). Opened from a car, it is the newest of the car's sessions whose file is there. Opened from
 neither, the window stays with the session or car it was last opened on; with none remembered, it reads
 the newest session's in the Logbook, or the data file of a video in front that has a mapping of its own.
 At **This Car** and **All Sessions** the foot of the window names the file it reads. When the file is
@@ -1801,8 +1802,9 @@ it **Belongs to**, a row for each file:
 
 - **This Session**: another logger of the drive already in the video — an ECU's or a CAN
   logger's file beside the GPS logger's. It joins the video and is kept with that session in the
-  logbook, where it adds nothing: the session's laps, best, distance, grip range and every count
-  are its first file's, and the logbook lists one session.
+  logbook, which still lists one session: its laps, best, distance, grip range and every count
+  are its first file's. Lined up with it, the second file gives the session the channels the first
+  lacks ([A session's other loggers](#a-sessions-other-loggers)).
 - **New Session**: a session of its own — another car, another circuit, another run — entered as
   the first file was. The row shows the **Car** it will be filed under (the video's car, else
   the session's) and lets you type another or choose one the logbook knows; left blank, it is
@@ -1821,10 +1823,46 @@ clock is often wrong, so check it. *This Session* is offered only when the video
 file is in the logbook, or is about to be. A file the logbook already has is found again without a
 question, as what it is there — a session's file, or another logger of a session, never the other
 way round — and the status line says it is already in the logbook, unless it came from the Logbook
-itself: a video made from a session, or **Add to Current Video**, says nothing of it. A session's other loggers are listed in its
-detail in the Logbook under **Other Loggers**, each with **Show in Finder** and **Remove from
-Session**, which **Edit ▸ Undo** takes back. Keeping a file with a session from the video's
-window is a step of the Logbook window's Undo too, once that window has been open.
+itself: a video made from a session, or **Add to Current Video**, says nothing of it. Keeping a file
+with a session from the video's window is a step of the Logbook window's Undo too, once that window
+has been open.
+
+#### A session's other loggers
+
+A car often has two: the GPS logger that times the laps, and an ECU or CAN logger with the oil
+pressure, the boost and the throttle. The Logbook reads both as one session.
+
+**Add Logger File…** gives a session the second one's file: under **More** at the foot of its detail,
+on its right-click menu, or in the **Session** menu. A file kept with the session from a video is there
+too. The session lists them under **Other Loggers**, each with **Show in Finder** and **Remove from
+Session**. A file that is the session's own, that is no data file, or that the Logbook has as another
+session or with another one is not added, and an alert says why: an ECU's file that went into the
+Logbook as a session of its own has to be removed there first.
+
+**Lining it up.** The two clocks seldom agree, so the file has to be lined up with the session before
+anything is read from it. That happens by itself as the file is added, when a channel both recorded —
+the revs, else the speed, the throttle or the G — agrees so well, over at least half of the shorter
+recording, that there is no doubt. The file's row says how it stands:
+
+- *Lined up by RPM (match 0.98). The channels only it has are read with this session.*
+- *Not lined up, so nothing is read from it.*, and why: the files share too little, or no match is
+  clear enough. A file that was with the session before the Logbook read them says this too; it is
+  not lined up until you ask.
+
+**Line Up with…** on the row, or **Line Up *the file* with…** in the **Session** menu, lists the channels
+both files recorded that can place one against the other. Choose one to line the file up by it; when
+the match is not clear nothing changes, and the row says so. **Clear Line-Up**, in the same menu, stops
+the file being read with the session. Adding a file, lining it up and clearing that are each a step of
+**Edit ▸ Undo**.
+
+**What is read from it.** Coaching, Lap Analysis, Replay, a comparison of two cars and **Export
+Telemetry…** get every channel that the session's own file does not have. Of a channel both have, the
+session's own file is read. Everything the Logbook keeps of the session stays the own file's: its laps, times,
+distance, top speed, corners and grip. A lap the second logger did not record from end to end is
+compared without its channels. What its columns mean is set where the first file's is, for the session, its car or all
+sessions ([Attributes](#attributes-what-your-channels-mean)): the **Attributes** window lists the columns of both,
+the second file's with its name beside them. A video lines its files up itself, as before
+([Clips](#clips)): what is set here does not change it.
 
 ### The menu bar and the keyboard
 
@@ -1837,9 +1875,10 @@ window can be made wider or taller. The
 buttons at the foot of the detail do: **New Video from Session** (⇧⌘N, with the template the last
 New Video used) or **New Video from Session with Template**, **Add to Current Video**,
 **Line Up with *the first file*** (for the data file selected in the video in front: a session's
-second logger, see [Clips](#clips)), **Coach…** (⌃⌘C), **Replay…**, **Analyse Laps…**, **Line Up Clip with
+second logger, see [Clips](#clips)) or, for a session with other loggers, **Line Up *the file* with…**
+([A session's other loggers](#a-sessions-other-loggers)), **Coach…** (⌃⌘C), **Replay…**, **Analyse Laps…**, **Line Up Clip with
 Data…** ([Line a clip up with its data](#line-a-clip-up-with-its-data)), **Map Attributes…** (⌥⌘A,
-[Attributes](#attributes-what-your-channels-mean)), **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
+[Attributes](#attributes-what-your-channels-mean)), **Add Logger File…**, **Compare With**, **Export Coaching Debrief…**, **Show in Finder**
 (⇧⌘R), **Move to Day** and **Remove from Logbook** (⌘⌫ while the table of sessions has the keyboard;
 in a text field ⌘⌫ deletes to the start of the line, as it does everywhere). With several sessions
 selected, Move to Day and Remove act on all of them.

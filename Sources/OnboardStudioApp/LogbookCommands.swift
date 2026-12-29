@@ -34,6 +34,9 @@ struct LogbookCommandContext {
     var lineUp: (LogbookEntry) -> Void
     /// Map Attributes… (#932).
     var mapAttributes: (LogbookEntry) -> Void
+    /// Add Logger File… (#936), and the window's Undo for lining one up.
+    var addLogger: (LogbookEntry) -> Void
+    var undo: UndoManager?
     var exportTelemetry: (LogbookEntry) -> Void
     var compare: (LogbookEntry, LogbookEntry) -> Void
     var debrief: (LogbookEntry) -> Void
@@ -160,7 +163,14 @@ private struct SessionMenuItems: View {
             .disabled(session == nil || logbook?.hasProject != true)
         // A session's second logger in the project in front, lined up with its first (#865): where
         // the new-user review looked for it before the file's inspector.
-        LineUpMenu(editor: editor, dataID: editor?.selectedInputID)
+        // With the Logbook in front, the loggers of the session on show (#936).
+        if let session, !session.furtherFiles.isEmpty {
+            ForEach(session.furtherFiles, id: \.contentHash) { file in
+                LoggerLineUpMenu(entry: session, file: file, undo: logbook?.undo, namesFile: true)
+            }
+        } else {
+            LineUpMenu(editor: editor, dataID: editor?.selectedInputID)
+        }
         Divider()
         // ⌃⌘C, the key of Video ▸ Coaching…: each window's own item holds it while it is in front.
         Button("Coach…") { act { logbook?.coach($0) } }
@@ -178,6 +188,8 @@ private struct SessionMenuItems: View {
         // ⌥⌘A, the key of Video ▸ Map Attributes…, which keeps it while no session is chosen here.
         Button("Map Attributes…") { act { logbook?.mapAttributes($0) } }
             .keyboardShortcut("a", modifiers: [.command, .option], when: session != nil)
+            .disabled(session == nil)
+        Button(LogbookWindow.addLoggerTitle) { act { logbook?.addLogger($0) } }
             .disabled(session == nil)
         Button("Export Telemetry…") { act { logbook?.exportTelemetry($0) } }
             .disabled(session == nil)

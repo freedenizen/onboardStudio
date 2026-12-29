@@ -9,26 +9,22 @@ extension LogbookReferences {
     /// file is gone or cannot be read adds nothing: the session is no worse for it.
     public static func joinLoggers(of reading: SessionReading, to session: inout TelemetrySession) {
         guard !reading.loggers.isEmpty else { return }
-        var settings = DataInputSettings(attributeMappings: reading.mapping)
-        settings.takeProcessing(reading.processing)
-        settings.positionsAsRecorded = true
-        let (whole, fields) = (settings, settings.calculatedFields)
-        // Worked out once, on the session with every channel there is.
-        settings.calculatedFields = []
+        let settings = settings(of: reading)
         var loggers: [(session: TelemetrySession, offset: Double)] = []
-        for logger in reading.loggers {
-            guard let lineUp = logger.lineUp else { continue }
-            guard let url = logger.resolve() else {
-                session.loggersNotFound.insert(logger.contentHash)
-                continue
+        for file in reading.loggers {
+            guard let lineUp = file.lineUp else { continue }
+            switch logger(file, as: reading) {
+            case .read(let read): loggers.append((read, lineUp.offset))
+            case .notFound: session.loggersNotFound.insert(file.contentHash)
+            case .notRead: continue
             }
-            settings.importerID = logger.importerID
-            guard let read = try? ProjectCompiler.importOtherLogger(at: url, settings: settings) else { continue }
-            loggers.append((read, lineUp.offset))
         }
         session.join(
-            loggers, fields: fields.map { CalculatedField(name: $0.name, expression: $0.expression, unit: $0.unit) })
-        if session.leavesOutUnsoundSpeed { ProjectCompiler.showSoundSpeed(of: &session, settings: whole) }
+            loggers,
+            fields: settings.calculatedFields.map {
+                CalculatedField(name: $0.name, expression: $0.expression, unit: $0.unit)
+            })
+        if session.leavesOutUnsoundSpeed { ProjectCompiler.showSoundSpeed(of: &session, settings: settings) }
         session.readingKey += reading.loggersKey
     }
 
