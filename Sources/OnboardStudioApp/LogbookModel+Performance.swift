@@ -15,7 +15,7 @@ extension LogbookModel {
             let measured = asked
             // Read again if another mapping or processing comes into force meanwhile (#931).
             let session = await LogbookReferences.readCurrent {
-                (measured, mappings.reading(for: self.entry(id: measured.id) ?? measured))
+                (measured, mappings.reading(for: self.entry(id: measured.id) ?? measured).withoutLoggers)
             } read: { entry, reading in
                 let read = await Task.detached(priority: .userInitiated) {
                     LogbookReferences.load(entry, as: reading, tracks: nil)

@@ -44,9 +44,11 @@ struct LogbookLapReading: Hashable, Sendable {
     /// `nil` for an input whose laps are its own: the lap is one of those the file has.
     var listed: ListedLaps?
 
-    /// All that the session is read with.
+    /// All that the session is read with: its own file alone, as every video has drawn it, whatever loggers are lined
+    /// up with it since (#936).
     var reading: SessionReading {
-        SessionReading(mapping: following ?? AttributeMappingTable(), processing: processing ?? DataProcessing())
+        SessionReading(
+            mapping: following ?? AttributeMappingTable(), processing: processing ?? DataProcessing(), loggers: [])
     }
 
     init?(

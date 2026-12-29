@@ -24,8 +24,8 @@ logbooks first and analysers second.
   *drive* in another file is caught by its numbers instead (#465, below);
 - **its other loggers** — `furtherFiles` (#841), each a `SourceFile` like `file`: an ECU's or a
   CAN logger's file of the same drive, kept with the session because the user said so when it was
-  added to a video. Nothing is read from them: the session's laps, figures, grip and counts are
-  `file`'s alone. `Logbook.entry(forContentHash:)` finds a session by one of them too, so the file
+  added to a video. The session's laps, figures, grip and counts are `file`'s alone; one that is
+  lined up adds the channels `file` lacks to what the windows show (#936, below). `Logbook.entry(forContentHash:)` finds a session by one of them too, so the file
   is never entered as a session of its own afterwards. The key is absent in an entry written
   before #841 and reads as `[]` — one file, which is what such an entry meant; a build before
   #841 ignores the key. Each may say how it lies against `file` (#936, below);
@@ -236,8 +236,9 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
   on one side. A Coaching window opened from the Logbook reads both through the Logbook's chain, and so does `onboard
   coach <file>` when the Logbook has the file as a session (`LogbookReferences.mappingInForce(forFileAt:in:)`); a file
   it does not have, and a video's `--project`, are read as before.
-- **A session's other loggers** (`furtherFiles`, #841). A session's or a car's mapping is for the session's own
-  file. The Logbook reads nothing from the others; the video they were added to does, through its own chain.
+- **Another logger's file in a video** (`furtherFiles`, #841). The Logbook reads one that is lined up through the
+  session's whole chain (#936, *What is read from another logger*, below); the video it was added to reads it through
+  its own.
 - **The app's setting, from the command line.** `onboard` has preferences of its own, so it reads a session through
   the session's and the car's mapping but not through the app's one for all sessions. A session added with
   `onboard logbook add` is read again for that one when the app next opens the Logbook.
@@ -845,8 +846,7 @@ the same moment in the session's own (`offset`, the sign of `DataAlignment.Resul
 A file without one is not lined up, which is every file kept before #936 and one whose line-up this build cannot
 read. A build before #936 leaves the key out of a session it saves. A match becomes a line-up only when it is
 convincing (`LoggerLineUp.init?(_:)`, by `DataAlignment.Result.isConfident`, #842). It belongs to the file's bytes
-(`contentHash`): a file that moves keeps it, and it goes with the session to another Logbook. **Nothing sets one or
-reads one yet.**
+(`contentHash`): a file that moves keeps it, and it goes with the session to another Logbook. **Nothing sets one yet.**
 
 It is changed by `Logbook.lineUpFurtherFile(contentHash:of:as:)` alone. A window hands back a session whole, perhaps
 from before a logger was lined up, so what it saves takes the line-ups from the session as it is
@@ -856,6 +856,43 @@ line-ups it found, so a logger added in one step and lined up after it comes bac
 
 Tests: `LoggerLineUpTests`, `ConfigurationChoicesTests.anEditOfAnOlderCopyLeavesALoggerLinedUp`,
 `WhoseFileTests` (a file that moved).
+
+### What is read from another logger (#936)
+
+The loggers lined up with a session are part of what it is read with (`SessionReading.loggers`, from
+`LogbookMappings.reading(for:)`). `LogbookReferences.load` reads the session's own file as it always has, and then adds
+**the channels that file does not have** (`joinLoggers(of:to:)`, `TelemetrySession.join(_:fields:)`): so the laps, the
+sectors, the corners, the GPS and the length are the own file's, whatever another says.
+
+- What the own file *has* includes what is worked out from it: beside a speed from the GPS, an ECU's wheel speed is not
+  read. Of two other loggers with a channel, the first listed gives it.
+- Never taken: the clock, the lap, the position and the distance, what describes the GPS receiver, and what the app
+  works out itself (`DataAlignment.excludes(_:)`).
+- Readings from before the own file begins or after it ends are left out, so the session is no longer than it was.
+- A lap that another logger did not record from end to end is read without its channels (`TelemetrySession.covers`):
+  its first or last reading, held for the rest of the lap, would be taken for what the driver did.
+- The mapping and the processing in force for the session, its car's and all sessions' included, are for both files. A
+  mapping's row that names a column a file does not have says nothing of that other logger's file. The own file is read
+  as before: there such a row leaves the attribute without a channel, and the other logger's column is then the one
+  read, which is how a car's Brake is pointed at its ECU.
+- Calculated fields that read a joined channel are worked out with it, and Grip Used when the G is from the other logger.
+
+`TelemetrySession.joinedRoles` says which channels came this way. Coaching, Lap Analysis, Replay, a comparison of two
+cars, **Export Telemetry…** and `onboard coach` all come through `load`. **What does not read them:**
+
+- **Every figure the Logbook keeps**: laps, top speed, corners, grip, performance runs. They come by `loadTimed`, or ask
+  for `reading.withoutLoggers`, and `SessionReading.figuresKey` says nothing of the loggers, so no figure is due when one
+  is lined up. A session held in memory with a joined channel is not used for them (`readWhatIsMissing`). The grip limit
+  of a car is therefore never learned from an ECU's G meter.
+- **A lap of the session drawn in a video** (`LogbookLapReading`, `loadForVideo`), so no video changes.
+- The space the laps took, for track edges and aerial photos.
+
+`SessionReading.key` has the bytes and the offset of each, so a session in memory, and what was made from it, goes when
+a logger is lined up, moved or taken off, by Undo too (`LogbookReadings`). A logger whose file is gone or cannot be read
+adds nothing and the session is shown without it; one that was not found is looked for each time the session is asked
+for (`hasLoggerBack`), as its disk may be connected again.
+
+Tests: `JoinedLoggerTests` (TelemetryKit), `LoggerReadingTests` (ProjectModel), `LoggerReadingFilesTests` (MediaKit).
 
 ## One drive, two files (#465)
 

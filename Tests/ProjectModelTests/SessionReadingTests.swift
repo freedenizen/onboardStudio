@@ -11,7 +11,7 @@ struct SessionReadingTests {
     static let field = DataProcessingTests.field("kph", "speed * 3.6", "km/h")
 
     static func reading(_ processing: DataProcessing, _ mapping: AttributeMappingTable = .init()) -> SessionReading {
-        SessionReading(mapping: mapping, processing: processing)
+        SessionReading(mapping: mapping, processing: processing, loggers: [])
     }
 
     // MARK: - Nobody's Logbook is read again on updating

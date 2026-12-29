@@ -107,7 +107,8 @@ extension LogbookModel {
             let mappings = mappings
             let read = await Task.detached(priority: priority) {
                 EdgeMeasurement.Laps.read(sessions) {
-                    held[$0.id] ?? LogbookReferences.load($0, through: mappings, tracks: tracks)
+                    held[$0.id]
+                        ?? LogbookReferences.load($0, as: mappings.reading(for: $0).withoutLoggers, tracks: tracks)
                 }
             }.value
             // Another mapping came into force while the files were read (#931): read again.

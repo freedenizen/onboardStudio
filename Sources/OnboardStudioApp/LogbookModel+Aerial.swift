@@ -106,7 +106,7 @@ extension LogbookModel {
     /// main thread, unless it already has been.
     private func driven(in entry: LogbookEntry) async -> Result<GeoBox, AerialPhotoPlan.NoLaps> {
         let (read, tracks) = (sessions[entry.id], TrackLibrary.app)
-        let reading = mappings.reading(for: entry)
+        let reading = mappings.reading(for: entry).withoutLoggers
         return await Task.detached(priority: .utility) {
             AerialPhotoPlan.driven(in: read ?? LogbookReferences.load(entry, as: reading, tracks: tracks))
         }.value

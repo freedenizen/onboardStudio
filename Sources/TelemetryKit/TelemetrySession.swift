@@ -145,6 +145,12 @@ public struct TelemetrySession: Sendable {
     /// The roles whose channels the builder worked out from the positions rather than read from
     /// the file (#753). Replacing such a channel takes its role out.
     public private(set) var derivedFromPositions: Set<ChannelRole> = []
+    /// The roles whose channels are from another logger of the drive (#936, `join(_:fields:)`); empty for a session
+    /// that is its own file's alone.
+    public internal(set) var joinedRoles: Set<ChannelRole> = []
+    /// The other loggers whose files were not found when it was read, by their bytes' hash (#936): once one is
+    /// back, the session is to be read again.
+    public var loggersNotFound: Set<String> = []
     /// What objects show of a role whose readings inside `unsoundStretches` a project leaves out
     /// (#780), by role; empty when nothing is left out, so every object reads the channel as it
     /// is. Replacing or removing the channel takes its role out.

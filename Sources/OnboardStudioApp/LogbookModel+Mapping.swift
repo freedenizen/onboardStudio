@@ -67,7 +67,8 @@ extension LogbookModel {
         } read: { entry, reading in
             // One held without its laps says with which lines, and only that one's are looked up.
             if let cached = sessions[entry.id], cached.readingKey == reading.key,
-                sessionLines[entry.id].map({ $0 == LogbookReferences.lapLines(for: entry, in: tracks) }) ?? true
+                sessionLines[entry.id].map({ $0 == LogbookReferences.lapLines(for: entry, in: tracks) }) ?? true,
+                await !Self.hasLoggerBack(cached, of: reading)
             {
                 return (cached, sessionLines[entry.id])
             }
@@ -87,6 +88,13 @@ extension LogbookModel {
             }
             return (loaded, tried)
         }
+    }
+
+    /// Whether another logger's file that was gone when `session` was read is there again (#936). Looked for away from
+    /// the main thread: a disk may be slow to say.
+    private static func hasLoggerBack(_ session: TelemetrySession, of reading: SessionReading) async -> Bool {
+        guard !session.loggersNotFound.isEmpty else { return false }
+        return await Task.detached { LogbookReferences.hasLoggerBack(session, of: reading) }.value
     }
 
     /// The entry's session for a window that shows its laps, or why there are none to show.

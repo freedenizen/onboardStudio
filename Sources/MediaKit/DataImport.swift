@@ -43,8 +43,16 @@ extension ProjectCompiler {
         }?.session ?? session
     }
 
+    /// Another logger's file of a session (#936), through the session's mapping: a row that names a column it does not
+    /// have says nothing of it.
+    static func importOtherLogger(at url: URL, settings: DataInputSettings) throws -> TelemetrySession {
+        try readData(
+            at: url, settings: settings, mappings: AttributeMappingResolver(input: settings.attributeMappings),
+            isOtherLogger: true)
+    }
+
     private static func readData(
-        at url: URL, settings: DataInputSettings, mappings: AttributeMappingResolver
+        at url: URL, settings: DataInputSettings, mappings: AttributeMappingResolver, isOtherLogger: Bool = false
     ) throws -> TelemetrySession {
         var overrides: [String: ChannelRole] = [:]
         for (column, identifier) in settings.roleOverrides {
@@ -63,6 +71,7 @@ extension ProjectCompiler {
             sectorMode: sectorMode(settings.sectors),
             cornerLabels: settings.cornerLabels,
             trimStart: settings.trim.start, trimEnd: settings.trim.end, legacyFirstLap: settings.legacyFirstLap)
+        options.isOtherLogger = isOtherLogger
         options.read(through: mappings)
         options.takeProcessing(of: settings)
         options.turnNames = settings.turnNames

@@ -62,6 +62,10 @@ extension LoggerLineUp: Codable {
 // MARK: - On a session
 
 extension LogbookEntry {
+    /// Those of its other loggers that are lined up with its file, which are read with it. One that is not is
+    /// read by nothing.
+    public var linedUpFiles: [SourceFile] { furtherFiles.filter { $0.lineUp != nil } }
+
     /// The record of the other logger whose bytes hash to `contentHash`.
     public func furtherFile(contentHash: String) -> SourceFile? {
         furtherFiles.first { $0.contentHash == contentHash }
