@@ -9,56 +9,11 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
     private var throttleSource: XCUIElement { app.textFields["attribute.throttle.source"] }
     private var explanation: XCUIElement { app.staticTexts["attributes.explanation"] }
 
-    /// The fixtures into an empty Logbook, all in "Test Car" when `car` says so.
-    @MainActor
-    private func addTheFixtures(inTestCar car: Bool = true) {
-        launch(logbook: true)
-        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
-        testing("Add Fixture Track Day")
-        XCTAssertTrue(
-            app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
-        guard car else { return }
-        let field = app.textFields["trackday.car"]
-        XCTAssertTrue(field.isReady(within: Self.timeout), "The report does not ask for the car")
-        field.click()
-        field.typeText("Test Car")
-        app.buttons["trackday.car.setButton"].click()
-        XCTAssertTrue(
-            app.descendants(matching: .any).matching(identifier: "trackday.car.set").firstMatch
-                .waitForExistence(timeout: Self.timeout), "The car was not set")
-        app.buttons["trackday.done"].click()
-    }
-
-    /// Finds the session of `file` in the Logbook, chooses it, and opens the window on it.
-    @MainActor
-    private func mapAttributes(ofSessionFrom file: String) {
-        menu("Window", "Logbook")
-        let search = app.windows["Logbook"].searchFields.firstMatch
-        XCTAssertTrue(search.isReady(within: Self.timeout), "No search field")
-        search.click()
-        expectKeyboardFocus(in: search, "The search field")
-        app.typeKey("a", modifierFlags: .command)
-        app.typeText(file)
-        let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
-        let rowTypes = NSPredicate(
-            format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
-            XCUIElement.ElementType.outlineRow.rawValue)
-        let rows = table.descendants(matching: .any).matching(rowTypes)
-        let narrowed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: rows)
-        XCTAssertEqual(
-            XCTWaiter().wait(for: [narrowed], timeout: Self.timeout), .completed, "Not one session from \(file)")
-        rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
-        XCTAssertTrue(
-            app.staticTexts["logbook.detail.laps"].waitForExistence(timeout: Self.timeout), "No session chosen")
-        menu("Session", "Map Attributes…")
-        expectAttributeWindow()
-    }
-
     /// The window opens on the session's car; a column set there reaches another session of the car,
     /// which says where it comes from.
     @MainActor
     func testAColumnSetForTheCarReachesItsOtherSessions() throws {
-        addTheFixtures()
+        addTheFixtureDay()
         mapAttributes(ofSessionFrom: "coaching-laps")
         expect(explanation, toContain: "Every session in this car")
         setSource(of: "throttle", to: "wired_9")
@@ -79,7 +34,7 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
     /// halves of it.
     @MainActor
     func testARowIsMovedUpToTheCarAndTakenBack() throws {
-        addTheFixtures()
+        addTheFixtureDay()
         mapAttributes(ofSessionFrom: "coaching-laps")
         chooseScope("This Session")
         expect(explanation, toContain: "This session only")
@@ -110,7 +65,7 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
     /// level. It asks for one, and Undo in the Logbook brings the session's back.
     @MainActor
     func testTheWindowAsksForALevelWhenTheOneOnShowHasGone() throws {
-        addTheFixtures()
+        addTheFixtureDay()
         mapAttributes(ofSessionFrom: "coaching-laps")
         chooseScope("This Session")
         expect(explanation, toContain: "This session only")
@@ -133,7 +88,7 @@ final class LogbookAttributesUITests: OnboardStudioUITestCase {
     /// level dimmed. The import report is there with no video open.
     @MainActor
     func testTheImportReportOpensTheWindowOnTheSession() throws {
-        addTheFixtures(inTestCar: false)
+        addTheFixtureDay(inTestCar: false)
         let map = app.buttons["trackday.mapAttributes"].firstMatch
         XCTAssertTrue(map.isReady(within: Self.timeout), "No Map Attributes… beside an added file")
         map.click()

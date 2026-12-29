@@ -193,7 +193,7 @@ struct AttributeSampleReport: View {
     }
 }
 
-/// The sessions being read again for a mapping that changed (#931), at the foot of the Attributes window
+/// The sessions being read again for a mapping, or a way of working on the data, that changed (#931, #935), at the foot of the Attributes window
 /// and of the Logbook's list, and those that could not be.
 struct MappingReadingBar: View {
     private var model = LogbookModel.shared
@@ -230,12 +230,12 @@ struct MappingReadingBar: View {
 
     static func line(_ queue: MappingReadingQueue) -> String {
         if queue.isReading {
-            return "Reading \(min(queue.done + 1, queue.total)) of \(queue.total) sessions with the new mapping…"
+            return "Reading \(min(queue.done + 1, queue.total)) of \(queue.total) sessions again…"
         }
         let count = queue.unread.count
         return count == 1
-            ? "The figures of 1 session are from before the mapping changed: its file is missing or cannot be read."
-            : "The figures of \(count) sessions are from before the mapping changed: their files are missing or "
+            ? "The figures of 1 session are from before the last change: its file is missing or cannot be read."
+            : "The figures of \(count) sessions are from before the last change: their files are missing or "
                 + "cannot be read."
     }
 }

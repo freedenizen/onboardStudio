@@ -42,4 +42,49 @@ extension OnboardStudioUITestCase {
         app.typeKey("a", modifierFlags: .command)
         field.typeText(column + "\n")
     }
+
+    /// The fixtures into an empty Logbook, all in "Test Car" when `car` says so.
+    @MainActor
+    func addTheFixtureDay(inTestCar car: Bool = true) {
+        launch(logbook: true)
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
+        testing("Add Fixture Track Day")
+        XCTAssertTrue(
+            app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
+        guard car else { return }
+        let field = app.textFields["trackday.car"]
+        XCTAssertTrue(field.isReady(within: Self.timeout), "The report does not ask for the car")
+        field.click()
+        field.typeText("Test Car")
+        app.buttons["trackday.car.setButton"].click()
+        XCTAssertTrue(
+            app.descendants(matching: .any).matching(identifier: "trackday.car.set").firstMatch
+                .waitForExistence(timeout: Self.timeout), "The car was not set")
+        app.buttons["trackday.done"].click()
+    }
+
+    /// Finds the session of `file` in the Logbook, chooses it, and opens the window on it.
+    @MainActor
+    func mapAttributes(ofSessionFrom file: String) {
+        menu("Window", "Logbook")
+        let search = app.windows["Logbook"].searchFields.firstMatch
+        XCTAssertTrue(search.isReady(within: Self.timeout), "No search field")
+        search.click()
+        expectKeyboardFocus(in: search, "The search field")
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText(file)
+        let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
+        let rowTypes = NSPredicate(
+            format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
+            XCUIElement.ElementType.outlineRow.rawValue)
+        let rows = table.descendants(matching: .any).matching(rowTypes)
+        let narrowed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 1"), object: rows)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [narrowed], timeout: Self.timeout), .completed, "Not one session from \(file)")
+        rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
+        XCTAssertTrue(
+            app.staticTexts["logbook.detail.laps"].waitForExistence(timeout: Self.timeout), "No session chosen")
+        menu("Session", "Map Attributes…")
+        expectAttributeWindow()
+    }
 }

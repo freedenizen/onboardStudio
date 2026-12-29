@@ -415,7 +415,7 @@ struct EditorCommands: Commands {
 
 /// View-menu commands for the attribute window, present while it is the key window (#200).
 ///
-/// ⌘1 and ⌘2 switch between its two views the way the Finder's ⌘1–⌘4 switch between its, and ⌘F
+/// ⌘1, ⌘2 and ⌘3 switch between its views the way the Finder's ⌘1–⌘4 switch between its, and ⌘F
 /// goes to its filter field. Outside the window the items are not there at all, so the keys do
 /// nothing in the editor rather than something unexpected.
 struct AttributeWindowCommands: Commands {
@@ -423,12 +423,14 @@ struct AttributeWindowCommands: Commands {
     @FocusedValue(\.attributeShowAll) private var showAll
     @FocusedValue(\.attributeFilterFocus) private var focusFilter
     @FocusedValue(\.attributeRow) private var row
+    @FocusedValue(\.addCalculatedField) private var addField
 
     var body: some Commands {
         CommandGroup(before: .toolbar) {
             if let tab {
                 Toggle("Attributes", isOn: tab.selecting(.attributes)).keyboardShortcut("1", modifiers: .command)
                 Toggle("Import Report", isOn: tab.selecting(.report)).keyboardShortcut("2", modifiers: .command)
+                Toggle("Processing", isOn: tab.selecting(.processing)).keyboardShortcut("3", modifiers: .command)
                 if let showAll {
                     Toggle(
                         tab.wrappedValue == .attributes ? "Show Every Attribute" : "Show Every Column", isOn: showAll)
@@ -446,6 +448,7 @@ struct AttributeWindowCommands: Commands {
                 }
                 .disabled(row == nil)
             }
+            if let addField { Button("Add Calculated Field…") { addField() } }
         }
     }
 }

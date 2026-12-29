@@ -34,17 +34,23 @@ struct AttributeMappingWindow: View {
     /// Set by a request from the next step's Map Attributes…, for the table to put the keyboard on
     /// the first attribute the gauges wait for (#755).
     @State private var focusFirstWaiting = false
-    @State private var sample = AttributeSample()
+    @State var sample = AttributeSample()
     @State private var typing = AttributeTyping()
 
     private var active = ActiveEditor.shared
     private var router = AttributeWindowRouter.shared
-    private var model = LogbookModel.shared
+    var model = LogbookModel.shared
 
     enum Tab: String, CaseIterable, Identifiable {
-        case attributes, report
+        case attributes, report, processing
         var id: String { rawValue }
-        var title: String { self == .attributes ? "Attributes" : "Import" }
+        var title: String {
+            switch self {
+            case .attributes: "Attributes"
+            case .report: "Import"
+            case .processing: "Processing"
+            }
+        }
     }
 
     var body: some View {
@@ -59,37 +65,33 @@ struct AttributeMappingWindow: View {
             )
             .navigationSplitViewColumnWidth(min: 180, ideal: 210, max: 300)
         } detail: {
-            content(place, mappings)
+            searchable(place, mappings)
                 .frame(minWidth: 740, minHeight: 400)
                 .safeAreaInset(edge: .bottom, spacing: 0) { MappingReadingBar() }
                 .toolbar {
-                    if hasReport(place) {
-                        ToolbarItem(placement: .principal) {
-                            Picker("View", selection: tabSelection(place)) {
-                                ForEach(Tab.allCases) { Text($0.title).tag($0) }
+                    ToolbarItem(placement: .principal) {
+                        Picker("View", selection: tabSelection(place)) {
+                            ForEach(Tab.allCases.filter { $0 != .report || hasReport(place) }) {
+                                Text($0.title).tag($0)
                             }
-                            .pickerStyle(.segmented)
-                            .labelsHidden()
-                            .help("Show the attribute table, or what became of each column of the file")
-                            .accessibilityIdentifier("attributes.tab")
                         }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .help(
+                            "Show the attribute table, what became of each column of the file, or how its data "
+                                + "is worked on"
+                        )
+                        .accessibilityIdentifier("attributes.tab")
                     }
                 }
-                .searchable(
-                    text: $filter, placement: .toolbar,
-                    prompt: tab(place) == .attributes ? "Filter attributes" : "Filter columns"
-                )
-                .searchFocused($filterFocused)
-                // Return in the filter goes to the first row it left, so ⌘F, a word, Return and a
-                // column name is the whole of mapping an attribute from the keyboard.
-                .onSubmit(of: .search) { filterSubmits += 1 }
         }
         .navigationSubtitle(subtitle(place))
         .focusedSceneValue(\.attributeTab, tabSelection(place))
+        .focusedSceneValue(\.attributeShowAll, showAll(place))
         .focusedSceneValue(
-            \.attributeShowAll, tab(place) == .attributes ? $showEveryAttribute : $showEveryColumn
+            \.attributeFilterFocus,
+            tab(place) == .processing ? nil : FocusFilterAction { filterFocused = true }
         )
-        .focusedSceneValue(\.attributeFilterFocus, FocusFilterAction { filterFocused = true })
         .focusedSceneValue(\.attributeRow, focusedRow(place, mappings))
         .background(undoTag(place))
         .asksWhichMapping(of: active.editor, inWindow: true)
@@ -113,6 +115,33 @@ struct AttributeMappingWindow: View {
 
     // MARK: - Content
 
+    /// The table and the report can be filtered; the few rows of the Processing view need no field for it.
+    @ViewBuilder
+    private func searchable(_ place: AttributeWindowPlace, _ mappings: LogbookMappings) -> some View {
+        if tab(place) == .processing {
+            content(place, mappings)
+        } else {
+            content(place, mappings)
+                .searchable(
+                    text: $filter, placement: .toolbar,
+                    prompt: tab(place) == .attributes ? "Filter attributes" : "Filter columns"
+                )
+                .searchFocused($filterFocused)
+                // Return in the filter goes to the first row it left, so ⌘F, a word, Return and a
+                // column name is the whole of mapping an attribute from the keyboard.
+                .onSubmit(of: .search) { filterSubmits += 1 }
+        }
+    }
+
+    /// The toggle of the view on show that lists every row, for the View menu.
+    private func showAll(_ place: AttributeWindowPlace) -> Binding<Bool>? {
+        switch tab(place) {
+        case .attributes: $showEveryAttribute
+        case .report: $showEveryColumn
+        case .processing: nil
+        }
+    }
+
     @ViewBuilder
     private func content(_ place: AttributeWindowPlace, _ mappings: LogbookMappings) -> some View {
         if let loss = place.loss {
@@ -125,6 +154,7 @@ struct AttributeMappingWindow: View {
     @ViewBuilder
     private func view(_ place: AttributeWindowPlace, _ mappings: LogbookMappings) -> some View {
         switch tab(place) {
+        case .processing: processing(place, mappings)
         case .report:
             if readsVideo(place) {
                 if let session = videoSession(place) {
@@ -178,7 +208,7 @@ struct AttributeMappingWindow: View {
 
     /// What was stored, less what is not there any more: an input of a video that closed, a session
     /// taken out of the Logbook, a car no longer in the garage.
-    private var place: AttributeWindowPlace {
+    var place: AttributeWindowPlace {
         let subject = subject
         return AttributeWindowPlace(
             subject: subject, scope: AttributeMappingScope(storageValue: storedScope),
@@ -193,7 +223,7 @@ struct AttributeMappingWindow: View {
             video: active.editor.map(\.mappingLevels))
     }
 
-    private var levels: VideoMappingLevels { active.editor?.mappingLevels ?? VideoMappingLevels() }
+    var levels: VideoMappingLevels { active.editor?.mappingLevels ?? VideoMappingLevels() }
 
     /// To where the file last on show is mapped now, or the video's first.
     private var sessionToShow: (() -> Void)? {
@@ -207,13 +237,13 @@ struct AttributeMappingWindow: View {
         }
     }
 
-    private func subjectSession(of place: AttributeWindowPlace) -> LogbookEntry? {
+    func subjectSession(of place: AttributeWindowPlace) -> LogbookEntry? {
         place.subject?.sessionID.flatMap { id in model.entries.first { $0.id == id } }
     }
 
     /// Whether the file in view is the video's: at its own levels, and for all sessions while the window is
     /// about nothing in the Logbook and the video has a file that does not follow it.
-    private func readsVideo(_ place: AttributeWindowPlace) -> Bool {
+    func readsVideo(_ place: AttributeWindowPlace) -> Bool {
         place.scope?.isVideos == true || (place.subject == nil && !levels.files.isEmpty)
     }
 
@@ -228,12 +258,12 @@ struct AttributeMappingWindow: View {
     }
 
     /// The video's data file in view: the one chosen, or the first at the wider levels.
-    private func videoInput(_ place: AttributeWindowPlace) -> Input? {
+    func videoInput(_ place: AttributeWindowPlace) -> Input? {
         guard let project = active.editor?.project else { return nil }
         return (place.scope?.inputID ?? levels.files.first).flatMap { project.input($0) }
     }
 
-    private func videoSession(_ place: AttributeWindowPlace) -> TelemetrySession? {
+    func videoSession(_ place: AttributeWindowPlace) -> TelemetrySession? {
         videoInput(place).flatMap { active.editor?.sessions[$0.id] }
     }
 
@@ -242,12 +272,14 @@ struct AttributeMappingWindow: View {
         return subjectSession(of: place)?.nameAndTime ?? place.subject?.car ?? ""
     }
 
-    /// The Import tab is about a data file, so with none to speak of there is only the table.
+    /// The Import tab is about a data file, so with none to speak of it is not offered.
     private func hasReport(_ place: AttributeWindowPlace) -> Bool {
         active.editor != nil || !model.entries.isEmpty
     }
 
-    private func tab(_ place: AttributeWindowPlace) -> Tab { hasReport(place) ? storedTab : .attributes }
+    private func tab(_ place: AttributeWindowPlace) -> Tab {
+        storedTab == .report && !hasReport(place) ? .attributes : storedTab
+    }
 
     private func tabSelection(_ place: AttributeWindowPlace) -> Binding<Tab> {
         Binding(get: { tab(place) }, set: { new in typing.settle { storedTab = new } })
@@ -331,59 +363,11 @@ extension AttributeMappingWindow {
         ).chain(editing: scope)
     }
 
-    private func videoSettings(_ place: AttributeWindowPlace) -> DataInputSettings? {
+    func videoSettings(_ place: AttributeWindowPlace) -> DataInputSettings? {
         place.scope?.inputID.flatMap { active.editor?.project.input($0) }?.dataSettings
     }
 
-    /// What this level does, and — where it covers more than one file — which file the automatic
-    /// values in the table are being read from, so they are not mistaken for something true of all.
-    private func explanation(_ place: AttributeWindowPlace) -> String {
-        var sentences: [String] = []
-        switch place.scope {
-        case .global:
-            sentences.append(
-                "Every session, and every video made from one, follows this, unless a car or a session "
-                    + "sets its own.")
-            if levels.hasVideoLevel { sentences.append("So does this video, unless it sets its own.") }
-        case .car:
-            sentences.append(
-                "Every session in this car, and every video that follows one, follows this, unless a "
-                    + "session sets its own.")
-        case .session:
-            sentences.append("This session only, and the videos that follow it, when it is the exception.")
-            // #936 is what reads a session's other loggers.
-            if subjectSession(of: place)?.furtherFiles.isEmpty == false {
-                sentences.append("Its other loggers’ files are not read with it.")
-            }
-        case .project:
-            sentences.append(
-                "The files of this video that do not follow the Logbook; a file and an object can still "
-                    + "differ.")
-            if levels.files.isEmpty { return "No file of this video reads this: they all follow the Logbook." }
-        case .input:
-            guard let settings = videoSettings(place), settings.logbookMapping != nil else {
-                return "This file only, when it is the exception."
-            }
-            return (settings.mappingDetached ? MappingWording.keepsCopy : MappingWording.keepsSessionsCopy)
-                + " You change it here."
-        case nil: return ""
-        }
-        if readsVideo(place) {
-            if videoSession(place) != nil, let label = videoInput(place)?.label {
-                sentences.append("Reading from \(label).")
-            } else {
-                // A column's name can still be typed, which is what a mapping for later imports needs.
-                sentences.append("Open a data file to choose from its columns, or type a column’s name.")
-            }
-        } else if place.scope != .session, sample.state == .ready, let entry = sample.entry {
-            sentences.append("Reading from \(entry.nameAndTime).")
-        } else if sample.state == .none {
-            sentences.append("There is no session to choose columns from; type a column’s name.")
-        }
-        return sentences.joined(separator: " ")
-    }
-
-    private func drawn(_ place: AttributeWindowPlace) -> DrawnLevel {
+    func drawn(_ place: AttributeWindowPlace) -> DrawnLevel {
         DrawnLevel(level(place), choice: model.attributeSubject.choice)
     }
 
