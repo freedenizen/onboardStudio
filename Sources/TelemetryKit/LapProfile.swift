@@ -151,7 +151,7 @@ public struct LapProfile: Sendable {
         var channels: [ChannelRole: [Double]] = [:]
         var sources: [ChannelRole: Source] = [:]
         for role in roles {
-            guard let channel = session[role], !channel.isEmpty else { continue }
+            guard let channel = session[role], !channel.isEmpty, session.covers(times, of: role) else { continue }
             channels[role] = Self.sample(channel, at: times, as: role)
             sources[role] = .recorded
         }

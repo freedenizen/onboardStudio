@@ -338,6 +338,7 @@ extension Coach {
         options.read(as: reading)
         var session = try chosen.importer.importSession(at: url, options: options)
         if session.info.sourceFileName == nil { session.info.sourceFileName = url.lastPathComponent }
+        LogbookReferences.joinLoggers(of: reading, to: &session)
         return session
     }
 
@@ -356,8 +357,9 @@ extension Coach {
         for item in otherCar {
             let parts = item.split(separator: "=", maxSplits: 1).map(String.init)
             let url = URL(fileURLWithPath: parts[0])
+            // Only where it was.
             let other = try importFile(
-                url, as: LogbookReferences.readingInForce(forFileAt: url, in: Logbook()))
+                url, as: LogbookReferences.readingInForce(forFileAt: url, in: Logbook()).withoutLoggers)
             guard other.hasAbsoluteTime, other.hasPosition else {
                 throw ValidationError("--other-car: '\(parts[0])' has no position or no time of day to line it up by.")
             }

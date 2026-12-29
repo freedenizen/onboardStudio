@@ -8,21 +8,38 @@ public struct SessionReading: Hashable, Sendable {
     public var mapping: AttributeMappingTable
     public var processing: DataProcessing
 
-    /// Neither has a default: who wants the file without the one says so.
-    public init(mapping: AttributeMappingTable, processing: DataProcessing) {
-        (self.mapping, self.processing) = (mapping, processing)
+    /// The session's other loggers that are lined up with its file (#936), in the order they are kept: the channels its
+    /// file does not have are read from them, through the same mapping and worked on alike.
+    public var loggers: [LogbookEntry.SourceFile]
+
+    /// None has a default: who wants the file without one of them says so.
+    public init(mapping: AttributeMappingTable, processing: DataProcessing, loggers: [LogbookEntry.SourceFile]) {
+        (self.mapping, self.processing, self.loggers) = (mapping, processing, loggers)
+    }
+
+    /// The session's own file alone, for what is only ever its own: where the car was, and its kept figures.
+    public var withoutLoggers: SessionReading {
+        SessionReading(mapping: mapping, processing: processing, loggers: [])
     }
 
     /// The file as the data says it is, with nothing of the Logbook's.
-    public static let asInTheFile = SessionReading(mapping: AttributeMappingTable(), processing: DataProcessing())
+    public static let asInTheFile = SessionReading(
+        mapping: AttributeMappingTable(), processing: DataProcessing(), loggers: [])
 
     /// Short text that is the same for two readings every kept figure is alike of, and empty for a file read as it
     /// is: the mapping's key as it was before there was more to say, and after it how the samples are worked on.
-    /// Not the calculated fields: no figure is made of one, and a season is not read again for a new one.
+    /// Not the calculated fields: no figure is made of one, and a season is not read again for a new one. Nor the
+    /// other loggers: every kept figure is of the session's own file (#936).
     public var figuresKey: String { mapping.readingKey + samplesKey }
 
-    /// The same for two readings that give the same session, calculated fields and all.
-    public var key: String { figuresKey + processing.fieldsKey }
+    /// The same for two readings that give the same session, calculated fields, other loggers and all.
+    public var key: String { figuresKey + processing.fieldsKey + loggersKey }
+
+    /// The part of `key` that the other loggers are: which bytes, and where they lie. Their order is in it, as the
+    /// first that has a channel gives it. Empty for none.
+    public var loggersKey: String {
+        loggers.map { "&\($0.contentHash.prefix(16))@\($0.lineUp?.offset ?? 0)" }.joined()
+    }
 
     private var samplesKey: String {
         var settings = DataInputSettings()
@@ -63,9 +80,11 @@ extension DataProcessing {
 }
 
 extension LogbookMappings {
-    /// What the entry's file is read with now: every level of the mapping and of how the data is worked on.
+    /// What the entry's file is read with now: every level of the mapping and of how the data is worked on, and the
+    /// loggers lined up with it.
     public func reading(for entry: LogbookEntry) -> SessionReading {
-        SessionReading(mapping: inForce(for: entry), processing: processing(for: entry))
+        SessionReading(
+            mapping: inForce(for: entry), processing: processing(for: entry), loggers: entry.linedUpFiles)
     }
 
     /// The sessions whose kept figures were read another way than the one in force now (`SessionReading.figuresKey`),
@@ -88,7 +107,7 @@ extension LogbookMappings {
         var ofCars: [String: String] = [:]
         var keys: [UUID: String] = [:]
         for entry in entries {
-            guard entry.ownMapping.isEmpty, entry.ownProcessing.isEmpty else {
+            guard entry.ownMapping.isEmpty, entry.ownProcessing.isEmpty, entry.linedUpFiles.isEmpty else {
                 keys[entry.id] = key(reading(for: entry))
                 continue
             }

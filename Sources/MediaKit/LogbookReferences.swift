@@ -136,10 +136,17 @@ public enum LogbookReferences {
     /// rather than with others than the Logbook shows. `tracks` has no default, so no reader leaves the line
     /// out by not knowing of it; `nil` is for one that reads nothing of the laps, and finds only what the file
     /// and the note give.
+    ///
+    /// With `reading`'s other loggers, it has their channels beside its own (`joinLoggers(of:to:)`, #936). What reads
+    /// the figures the Logbook keeps, and every video, comes by `loadTimed` or `loadForVideo` and has not.
     public static func load(
         _ entry: LogbookEntry, as reading: SessionReading, tracks: TrackLibrary?, namingTurns: Bool = true
     ) -> TelemetrySession? {
-        loadTimed(entry, as: reading, tracks: tracks, namingTurns: namingTurns)?.session
+        guard var session = loadTimed(entry, as: reading, tracks: tracks, namingTurns: namingTurns)?.session else {
+            return nil
+        }
+        joinLoggers(of: reading, to: &session)
+        return session
     }
 
     /// The entry's session as a video that is read against one of its laps reads it: without the circuit's

@@ -78,6 +78,8 @@ public enum SessionBuilder {
         /// RaceChrono archive of a session that was stopped and resumed was read. Read by the
         /// importer, not the builder.
         public var legacyFirstRecordingOnly = false
+        /// The file is another logger's of a session (#936, `readable(in:)`).
+        public var isOtherLogger = false
         /// Ignore samples before this point in the file's own time (`nil` = from the beginning).
         ///
         /// Applied before anything else, so the session behaves as if the recording had started
@@ -135,7 +137,7 @@ public enum SessionBuilder {
     }
 
     public static func build(_ rawTable: RawTable, options: Options = Options()) -> TelemetrySession {
-        let table = trimmed(sanitised(rawTable), from: options.trimStart, to: options.trimEnd)
+        let (table, options) = prepared(rawTable, options)
         var channels: [Channel] = []
         var recordedUnits: [ChannelRole: TelemetryUnit] = [:]
         var mapper = ColumnMapper(options: options)
@@ -389,6 +391,10 @@ extension SessionBuilder {
         }
         out.lapMarkers = table.lapMarkers.filter { $0.time >= lower && $0.time <= upper }
         return out
+    }
+
+    private static func prepared(_ table: RawTable, _ options: Options) -> (table: RawTable, options: Options) {
+        (trimmed(sanitised(table), from: options.trimStart, to: options.trimEnd), options.readable(in: table))
     }
 
     static func sanitised(_ table: RawTable) -> RawTable {

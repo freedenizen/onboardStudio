@@ -15,9 +15,9 @@ public enum LogbookMappingPlace: Hashable, Sendable {
 /// leaves automatic, as a video's own chain does (`AttributeMappingResolver`), which is another chain
 /// and is not this one.
 ///
-/// It is for a session's own file. Another logger kept with a session (`LogbookEntry.furtherFiles`,
-/// #841) is read by nothing in the Logbook, only by the video it was added to, through that video's
-/// chain; a session's or a car's mapping does not reach it.
+/// It is for every file of the session (#936): its own, and another logger's (`LogbookEntry.furtherFiles`, #841) that
+/// is lined up with it, of which a row that names a column it does not have says nothing. A video reads another
+/// logger's file through its own chain.
 public struct LogbookMappings: Hashable, Sendable {
     /// The one in Settings.
     public var allSessions: AttributeMappingTable

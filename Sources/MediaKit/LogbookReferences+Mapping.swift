@@ -67,7 +67,8 @@ extension LogbookReferences {
     /// Reads what an entry from an earlier build has not been given, or has from a reading since
     /// corrected: its laps' sectors and speeds (#557), its GPS (#555), its top speed and distance (#753)
     /// and its grip (#558). `held` is its session, when it is in memory already; one read with another
-    /// mapping than the one in force is not used. Read without the laps the entry lists (#981), only what
+    /// mapping than the one in force is not used, nor one with another logger's channels (#936), of which no
+    /// figure is made. Read without the laps the entry lists (#981), only what
     /// belongs to no lap is.
     public static func readWhatIsMissing(
         of entry: inout LogbookEntry, held: TelemetrySession?, through mappings: LogbookMappings,
@@ -75,7 +76,7 @@ extension LogbookReferences {
     ) -> MappingReadingQueue.Outcome {
         guard entry.needsAReading else { return .nothingToDo }
         let reading = mappings.reading(for: entry)
-        let usable = held.flatMap { $0.mappingKey == reading.figuresKey ? $0 : nil }
+        let usable = held.flatMap { $0.mappingKey == reading.figuresKey && $0.joinedRoles.isEmpty ? $0 : nil }
         let read = usable == nil ? loadTimed(entry, as: reading, tracks: tracks) : nil
         guard var session = usable ?? read?.session else { return .missing }
         if entry.listsLaps(missingFrom: session) { return readWithoutLaps(&entry, of: session) }
