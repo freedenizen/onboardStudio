@@ -48,7 +48,7 @@ public final class ConfigurationChoices {
     public func take(
         _ edited: LogbookEntry, over latest: LogbookEntry, file: @escaping (String?) async -> Void
     ) -> LogbookEntry? {
-        var fields = edited.keepingReading(of: latest)
+        var fields = edited.keepingReading(of: latest).keepingLineUps(of: latest)
         guard fields.configuration != latest.configuration, takes(latest) else { return fields }
         choose(fields.configuration, for: latest.id, file: file)
         fields.configuration = latest.configuration

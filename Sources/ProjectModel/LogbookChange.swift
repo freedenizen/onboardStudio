@@ -113,6 +113,16 @@ public struct LogbookChange: Sendable, Equatable {
             renaming: renaming?.reversed)
     }
 
+    /// The change as it was made to the session `id`, whose other loggers had been lined up since: from the line-ups
+    /// that were `found` there to the ones `written` (#936), so that what takes this back has those back. Nothing else
+    /// of the session is changed in it: a mapping written since is not this change's.
+    fileprivate mutating func made(to id: UUID, from found: LogbookEntry, writing written: LogbookEntry) {
+        guard var pair = entries[id] else { return }
+        pair.before = pair.before?.keepingLineUps(of: found)
+        pair.after = pair.after?.keepingLineUps(of: written)
+        entries[id] = pair
+    }
+
     /// The change as it was made to a garage that had moved on: from the cars there were to the ones
     /// written.
     fileprivate func made(from before: [Car], to after: [Car]) -> LogbookChange {
@@ -136,8 +146,8 @@ extension Logbook {
     /// when an edit from before it is taken back (#932). How the data is worked on goes with them (#935). So is what was only noted of the same laps since, and the
     /// laps a session was given since while its circuit's sessions were timed again (#934).
     ///
-    /// Returns the change with the garage as it was found and left: what the step that takes this one back
-    /// is made of.
+    /// Returns the change with the garage, and how the sessions' other loggers are lined up (#936), as they were found
+    /// and left: what the step that takes this one back is made of.
     @discardableResult
     public func apply(_ change: LogbookChange, defaults: UserDefaults = .standard) throws -> LogbookChange {
         var change = change
@@ -166,6 +176,9 @@ extension Logbook {
                     {
                         entry = entry.keepingReading(of: now)
                     }
+                    // Another logger lined up since (#936).
+                    entry = entry.keepingLineUps(of: now, madeSince: pair.before)
+                    change.made(to: id, from: now, writing: entry)
                 }
                 try save(entry, keepingModified: true)
             } else {

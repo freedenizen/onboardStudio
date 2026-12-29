@@ -42,6 +42,26 @@ struct ConfigurationChoicesTests {
         return try #require(files.logbook.entry(id: entry.id))
     }
 
+    /// Another logger lined up while a window held the session (#936): what the window saves leaves it so, and no
+    /// window lines one up by saving a session.
+    @Test(arguments: [false, true])
+    func anEditOfAnOlderCopyLeavesALoggerLinedUp(isRuns: Bool) throws {
+        let ecu = LogbookEntry.SourceFile(path: "/logs/ecu.csv", contentHash: "ecu", byteCount: 1, importerID: "x")
+        var held = LogbookEntry(file: .init(path: "/logs/gps.csv", contentHash: "gps", byteCount: 1, importerID: "x"))
+        held.furtherFiles = [ecu]
+        if isRuns {
+            held.runLines = RunLines(start: try FileTimingTests.line(at: 20), finish: try FileTimingTests.line(at: 60))
+        }
+        var latest = held
+        latest.furtherFiles[0].lineUp = LoggerLineUp(offset: 17.5, origin: .byHand)
+        held.notes = "Windy"
+        let written = try #require(choices.take(held, over: latest) { _ in })
+        #expect(written.notes == "Windy" && written.furtherFiles == latest.furtherFiles)
+        var other = latest
+        other.furtherFiles[0].lineUp = nil
+        #expect(choices.take(other, over: latest) { _ in }?.furtherFiles == latest.furtherFiles)
+    }
+
     @Test func theLastOneChosenWinsAndNothingElseIsLost() async throws {
         defer { files.forget() }
         let entry = try await session()
