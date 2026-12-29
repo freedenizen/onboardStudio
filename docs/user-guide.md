@@ -1860,7 +1860,7 @@ the file being read with the session. Adding a file, lining it up and clearing t
 choose **Line Up by Hand…** from the same menu. A sheet draws a **Channel** from each file, the one over
 the other, along the session's time, each from its own lowest reading to its highest. Type the **Offset**
 in seconds, or nudge the file with the buttons beside it, a second or a tenth earlier or later; ↑ and ↓
-in the field move it a hundredth. The sheet says where the file then begins and ends against the
+in the field move it a hundredth. The line moves as you type. The sheet says where the file then begins and ends against the
 session, and how well the channel matches there, 1 being a perfect match. **Show** draws five minutes, a
 minute or ten seconds in place of the whole session, and the slider beside it goes to another part.
 **Line Up** keeps the offset, and the row says *Lined up by hand*. With no channel in common there is

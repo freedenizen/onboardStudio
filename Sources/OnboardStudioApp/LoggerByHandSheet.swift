@@ -30,13 +30,11 @@ struct LoggerByHandSheet: View {
     let save: (LoggerLineUp) -> Bool
     @State var phase = Phase.reading
     @State private var problem: String?
-    @State private var typing = FieldTyping()
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         content
             .frame(width: Self.size.width, height: Self.size.height)
-            .environment(typing)
             .task {
                 guard case .reading = phase else { return }
                 switch await load() {
@@ -93,21 +91,18 @@ struct LoggerByHandSheet: View {
             Button("Cancel", role: .cancel) { dismiss() }
                 .keyboardShortcut(.cancelAction)
                 .accessibilityIdentifier("loggerByHand.cancel")
-            Button("Line Up") { Task { await finish() } }
+            Button("Line Up", action: finish)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canFinish)
                 .accessibilityIdentifier("loggerByHand.done")
         }
     }
 
-    /// What is being typed is not known yet: Line Up takes it first, and then looks again.
     private var canFinish: Bool {
-        guard case .ready(let state) = phase else { return false }
-        return typing.isTyping || state.isWithinSession
+        if case .ready(let state) = phase { state.isWithinSession } else { false }
     }
 
-    private func finish() async {
-        await typing.settle()
+    private func finish() {
         guard case .ready(let state) = phase, state.isWithinSession else { return }
         guard let lineUp = state.changed else { return dismiss() }
         if save(lineUp) { dismiss() } else { problem = "It could not be kept. The file may be off the session now." }
@@ -191,7 +186,7 @@ struct LoggerByHandControls: View {
     private var offsetRow: some View {
         HStack {
             Text("Offset").accessibilityHidden(true)
-            NumberField("", value: $state.offset, step: 0.01, grouped: false)
+            NumberField("", value: $state.offset, step: 0.01, grouped: false, followsTyping: true)
                 .multilineTextAlignment(.trailing)
                 .frame(width: 100)
                 .help(

@@ -16,6 +16,7 @@ struct NumberField: View {
     let step: Double
     let range: ClosedRange<Double>?
     let grouped: Bool
+    let followsTyping: Bool
 
     @State private var draft: Double
     @State private var pending = false
@@ -28,9 +29,13 @@ struct NumberField: View {
     /// percentages, degrees and counts most of these fields hold — pass a smaller step for a
     /// field that lives between 0 and 1, where ±1 would be useless. `grouped` is whether
     /// thousands are set apart, which a count wants and a time in seconds does not.
+    ///
+    /// `followsTyping` writes the value with every digit in place of on Return or leaving the field: only for one
+    /// that is no edit until the sheet it is in is done, where what it changes is to be seen as it is typed.
     init(
         _ title: String, value: Binding<Double>, fractionDigits: ClosedRange<Int> = 0...3,
-        step: Double = 1, range: ClosedRange<Double>? = nil, grouped: Bool = true
+        step: Double = 1, range: ClosedRange<Double>? = nil, grouped: Bool = true,
+        followsTyping: Bool = false
     ) {
         self.title = title
         _value = value
@@ -39,6 +44,7 @@ struct NumberField: View {
         self.step = step
         self.range = range
         self.grouped = grouped
+        self.followsTyping = followsTyping
     }
 
     var body: some View {
@@ -51,6 +57,7 @@ struct NumberField: View {
         .onChange(of: draft) { _, new in
             if focused, TypedNumber.isTyped(new, over: value, fractionDigits: fractionDigits.upperBound) {
                 pending = true
+                if followsTyping { commit() }
             }
         }
         .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }

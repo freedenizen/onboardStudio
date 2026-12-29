@@ -31,8 +31,8 @@ final class LoggerByHandUITests: OnboardStudioUITestCase {
         offset.click()
         expectKeyboardFocus(in: offset, "The offset")
         app.typeKey("a", modifierFlags: .command)
+        // Neither Return nor Tab: the sheet is to follow what is typed (#936).
         app.typeText(seconds)
-        app.typeKey(.tab, modifierFlags: [])
     }
 
     @MainActor

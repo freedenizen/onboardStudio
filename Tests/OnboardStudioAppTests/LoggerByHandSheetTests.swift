@@ -71,7 +71,7 @@ struct LoggerByHandSheetTests {
             let sheet = Self.sheet(phase)
             #expect(NSHostingView(rootView: sheet).fittingSize == LoggerByHandSheet.size, "\(name)")
             let needs = NSHostingView(
-                rootView: sheet.content.frame(width: LoggerByHandSheet.size.width).environment(FieldTyping())
+                rootView: sheet.content.frame(width: LoggerByHandSheet.size.width)
             ).fittingSize
             #expect(needs.height <= LoggerByHandSheet.size.height, "\(name) needs \(needs.height)")
         }
@@ -81,5 +81,77 @@ struct LoggerByHandSheetTests {
         #expect(LoggerByHandControls.marks(in: 0...1_500) == [0, 300, 600, 900, 1_200, 1_500])
         #expect(LoggerByHandControls.marks(in: 371.3...381.3) == [372, 374, 376, 378, 380])
         #expect(LoggerByHandControls.marks(in: 0...0) == [0])
+    }
+
+    /// What the sheet holds, for the controls to change.
+    @Observable final class Held {
+        var state: LoggerByHand
+        var offsets: [Double] = []
+        init(_ state: LoggerByHand) { self.state = state }
+    }
+
+    private struct Controls: View {
+        let held: Held
+
+        var body: some View {
+            LoggerByHandControls(
+                state: Binding(
+                    get: { held.state },
+                    set: {
+                        held.state = $0
+                        held.offsets.append($0.offset)
+                    }), loggerName: "ecu.csv")
+        }
+    }
+
+    private static func fields(in view: NSView) -> [NSTextField] {
+        ((view as? NSTextField).map { $0.isEditable ? [$0] : [] } ?? []) + view.subviews.flatMap(fields)
+    }
+
+    /// The traces follow every digit: Tab does not leave the only field of a sheet unless the Mac's Keyboard navigation
+    /// is on, and Line Up is no way to see where a file would lie.
+    @Test func whatIsTypedIsDrawnAsItIsTyped() async throws {
+        final class KeyWindow: NSWindow {
+            override var isKeyWindow: Bool { true }
+        }
+        let held = Held(Self.state { $0.offset = 5 })
+        let window = KeyWindow(
+            contentRect: CGRect(origin: CGPoint(x: -9_000, y: -9_000), size: LoggerByHandSheet.size),
+            styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.alphaValue = 0
+        let host = NSHostingView(rootView: Controls(held: held))
+        window.contentView = host
+        window.orderBack(nil)
+        defer { window.close() }
+        try await Task.sleep(for: .milliseconds(300))
+        let field = try #require(Self.fields(in: host).first)
+        try #require(window.makeFirstResponder(field))
+        try await Task.sleep(for: .milliseconds(200))
+        let editor = try #require(window.firstResponder as? NSTextView)
+        editor.selectAll(nil)
+        for typed in ["9", "5", ".", "5"] {
+            editor.insertText(typed, replacementRange: editor.selectedRange())
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(held.offsets == [9, 95, 95.5] && field.stringValue == "95.5", "\(held.offsets) \(field.stringValue)")
+        // Less than nothing: the sign alone is no number yet, and what is typed after it is not lost.
+        editor.selectAll(nil)
+        for typed in ["-", "0", ".", "0", "5"] {
+            editor.insertText(typed, replacementRange: editor.selectedRange())
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        #expect(held.state.offset == -0.05 && field.stringValue == "-0.05", "\(held.offsets) \(field.stringValue)")
+        // Nudged with the keyboard still in the field, it shows the new offset, and the old one is not back when it is
+        // left; nor is the offset gone with the text.
+        held.state.nudge(by: 1)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(field.stringValue == "0.95")
+        editor.selectAll(nil)
+        editor.insertText("", replacementRange: editor.selectedRange())
+        try await Task.sleep(for: .milliseconds(100))
+        window.makeFirstResponder(nil)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(held.state.offset == 0.95 && field.stringValue == "0.95", "\(held.offsets) \(field.stringValue)")
     }
 }
