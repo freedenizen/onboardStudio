@@ -26,6 +26,12 @@ struct SessionReadingTests {
         let usual = DataProcessing(
             deriveSpeedFromPosition: true, deriveHeadingFromPosition: true, resampleHertz: 0, smoothingSeconds: 0)
         #expect(Self.reading(usual).key.isEmpty)
+        // Nor is one with everything set: these are the words of the build before, whatever a video's own key says.
+        let set = DataProcessing(
+            deriveSpeedFromPosition: false, deriveHeadingFromPosition: false, resampleHertz: 10, smoothingSeconds: 0.5)
+        #expect(Self.reading(set).figuresKey == "+speed,heading,hz10.0,s0.5")
+        #expect(Self.reading(DataProcessing(deriveSpeedFromPosition: false)).key == "+speed")
+        #expect(Self.reading(DataProcessing(calculatedFields: [Self.field])).figuresKey.isEmpty)
     }
 
     @Test func noSessionOfAnEarlierBuildIsDue() {

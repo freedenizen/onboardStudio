@@ -17,6 +17,9 @@ extension DataInputInspector {
                 ) {
                     ForEach(choices, id: \.self) { Text($0.title).tag($0) }
                 }
+                // The word beside a form's pop-up is linked to it and is no label of its own, which is what some tools
+                // read. The label is on show, so this is not said twice as beside a hidden one (#1028).
+                .accessibilityLabel("Settings")
                 .help(ProcessingWording.help)
                 .accessibilityIdentifier("data.processingSource")
                 caption(sourceWords).accessibilityIdentifier("data.processingSource.words")
@@ -70,6 +73,7 @@ extension DataInputInspector {
                 Text(ProcessingSetting.resampling.name(of: $0)).tag($0)
             }
         }
+        .accessibilityLabel("Resample")
         .accessibilityIdentifier("data.resample")
         SliderField(
             "Smoothing", value: processingField(\.smoothingSeconds, name: "Change Smoothing"), in: 0...3, step: 0.1,

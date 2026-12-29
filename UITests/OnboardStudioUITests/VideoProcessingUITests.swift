@@ -41,6 +41,7 @@ final class VideoProcessingUITests: OnboardStudioUITestCase {
         expect(source, isNamedOnce: "Settings")
         expect(source, toRead: Self.theLogbooks)
         expect(smoothing, toContain: "Smoothing: Off")
+        expect(app.buttons["data.fields.edit"], isNamedOnce: "Edit in the Logbook: Calculated Fields")
         XCTAssertFalse(resample.exists, "The Logbook's settings can be changed in the video")
 
         smoothTheSessionFromTheVideo()
