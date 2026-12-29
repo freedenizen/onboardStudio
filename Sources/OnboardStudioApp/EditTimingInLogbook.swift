@@ -28,7 +28,7 @@ extension LogbookWindow {
     /// Whether one of the window's sheets is up; what a video asks for is shown when it closes.
     var hasASheetUp: Bool {
         model.startFinish != nil || model.turnNaming != nil || model.trackEdges != nil || model.trackDayRequest != nil
-            || model.newDayRequested || exportingTelemetry != nil || renamingCar != nil
+            || model.newDayRequested || exportingTelemetry != nil || renamingCar != nil || model.loggers.byHand != nil
     }
 
     func showRequestedTiming() {

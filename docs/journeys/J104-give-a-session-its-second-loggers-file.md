@@ -13,7 +13,7 @@ video, lined up again in each.*
 4. Where there is a doubt — the files share too little, or their revs agree no better than two sessions at one circuit
    do — the file is kept and nothing is read from it: *Not lined up, so nothing is read from it.*, and why. Choose a
    channel from **Line Up with…** on its row, or **Line Up ecu.csv with…** in the **Session** menu. A match that is not
-   clear changes nothing, and the row says so. **Clear Line-Up** in the same menu has the file read no more. Each is a
+   clear changes nothing, and the row says so; **Line Up by Hand…** is for that (J105). **Clear Line-Up** in the same menu has the file read no more. Each is a
    step of Undo (*Line Up ecu.csv*, *Clear Line-Up*).
 5. A file kept with the session from a video's question (J84) is lined up in the same way as it is added. One that was
    with a session before this is not, until it is asked: its row says it is not lined up.

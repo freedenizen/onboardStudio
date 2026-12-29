@@ -20,6 +20,8 @@ public enum GuideTopic: String, CaseIterable, Sendable {
     /// *Smoothing, resampling and calculated fields*: the **?** at the foot of the Attributes window's
     /// Processing view (#935).
     case processing = "smoothing-resampling-and-calculated-fields"
+    /// *A session's other loggers*: the **?** in the sheet that lines one up by hand (#936).
+    case sessionLoggers = "a-sessions-other-loggers"
 
     /// The heading's anchor, as GitHub makes it: the fragment of the guide's page on the web, which
     /// is what the app opens when it runs without its help book (`swift run`).

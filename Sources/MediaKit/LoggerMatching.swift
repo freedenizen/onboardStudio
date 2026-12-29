@@ -35,6 +35,23 @@ public struct LoggerMatching: Sendable {
         roles = DataAlignment.sharedRoles(session, logger).filter { !session.joinedRoles.contains($0) }
     }
 
+    public enum Read: Sendable {
+        case read(LoggerMatching)
+        case notRead(Outcome)
+    }
+
+    /// `session`, `nil` when its file could not be read, and the logger's `file` read as it is.
+    public static func read(
+        _ file: LogbookEntry.SourceFile, with session: TelemetrySession?, as reading: SessionReading
+    ) -> Read {
+        guard let session else { return .notRead(.sessionNotRead) }
+        return switch LogbookReferences.logger(file, as: reading) {
+        case .notFound: .notRead(.loggerNotFound)
+        case .notRead: .notRead(.loggerNotRead)
+        case .read(let logger): .read(LoggerMatching(session: session, logger: logger))
+        }
+    }
+
     /// Lined up by the channel the driver chose.
     public func by(_ role: ChannelRole) -> Outcome {
         outcome(of: DataAlignment.align(logger, to: session, by: role), by: role) { $0.isConfident }

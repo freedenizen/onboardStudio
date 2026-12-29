@@ -1827,6 +1827,7 @@ itself: a video made from a session, or **Add to Current Video**, says nothing o
 with a session from the video's window is a step of the Logbook window's Undo too, once that window
 has been open.
 
+<!-- help-topic -->
 #### A session's other loggers
 
 A car often has two: the GPS logger that times the laps, and an ECU or CAN logger with the oil
@@ -1854,6 +1855,17 @@ both files recorded that can place one against the other. Choose one to line the
 the match is not clear nothing changes, and the row says so. **Clear Line-Up**, in the same menu, stops
 the file being read with the session. Adding a file, lining it up and clearing that are each a step of
 **Edit ▸ Undo**.
+
+**Lining it up by hand.** When no channel gives a clear match, or the two files have none in common,
+choose **Line Up by Hand…** from the same menu. A sheet draws a **Channel** from each file, the one over
+the other, along the session's time, each from its own lowest reading to its highest. Type the **Offset**
+in seconds, or nudge the file with the buttons beside it, a second or a tenth earlier or later; ↑ and ↓
+in the field move it a hundredth. The sheet says where the file then begins and ends against the
+session, and how well the channel matches there, 1 being a perfect match. **Show** draws five minutes, a
+minute or ten seconds in place of the whole session, and the slider beside it goes to another part.
+**Line Up** keeps the offset, and the row says *Lined up by hand*. With no channel in common there is
+nothing to draw, and the sheet says so; the offset can still be set. An offset that would leave the whole
+file outside the session is not taken, as nothing would be read from it.
 
 **What is read from it.** Coaching, Lap Analysis, Replay, a comparison of two cars and **Export
 Telemetry…** get every channel that the session's own file does not have. Of a channel both have, the
