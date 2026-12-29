@@ -16,7 +16,7 @@ struct CalculatedFieldSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var typed: CalculatedFieldSpec
     @FocusState private var focus: Field?
-    @ScaledMetric(relativeTo: .callout) private var messageHeight: CGFloat = 54
+    @ScaledMetric(relativeTo: .callout) private var messageHeight: CGFloat = 68
 
     private enum Field { case name, expression, unit }
 
@@ -43,17 +43,11 @@ struct CalculatedFieldSheet: View {
             }
             Form {
                 field("Name", text: $typed.name, prompt: "kph", focus: .name)
-                LabeledContent("Expression") {
-                    HStack {
-                        textField("Expression", text: $typed.expression, prompt: "speed * 3.6", focus: .expression)
-                            .font(.body.monospaced())
-                        channels
-                    }
-                }
+                expression
                 field("Unit", text: $typed.unit, prompt: "Optional", focus: .unit)
             }
             .formStyle(.grouped)
-            // The room is kept, so that the sheet does not change size with each character typed.
+            // The room of two notes of two lines is kept, so that the sheet does not change size as one is typed.
             messages(check)
                 .frame(maxWidth: .infinity, minHeight: messageHeight, alignment: .topLeading)
             HStack {
@@ -86,6 +80,23 @@ struct CalculatedFieldSheet: View {
 
     private func field(_ name: String, text: Binding<String>, prompt: String, focus: Field) -> some View {
         LabeledContent(name) { textField(name, text: text, prompt: prompt, focus: focus) }
+    }
+
+    /// The field across the whole row, under its name and the menu: beside them it was the narrowest there is, and the
+    /// row broke in two once the expression was longer than it, as it was typed (#1041).
+    private var expression: some View {
+        VStack(alignment: .leading) {
+            HStack {
+                // The field has the name; read out beside it, it would be said twice.
+                Text("Expression").accessibilityHidden(true)
+                Spacer()
+                channels
+            }
+            textField("Expression", text: $typed.expression, prompt: "speed * 3.6", focus: .expression)
+                .font(.body.monospaced())
+                .textFieldStyle(.roundedBorder)
+                .multilineTextAlignment(.leading)
+        }
     }
 
     /// Named by the modifier alone: the row has the word on it already (#1028).

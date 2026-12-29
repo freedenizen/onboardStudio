@@ -149,7 +149,9 @@ struct AttributeMappingWindow: View {
     @ViewBuilder
     private func content(_ place: AttributeWindowPlace, _ mappings: LogbookMappings) -> some View {
         if let loss = place.loss {
-            AttributeLevelGone(loss: loss, showSession: loss == .followsLogbook ? sessionToShow : nil)
+            AttributeLevelGone(
+                loss: loss, onProcessing: tab(place) == .processing,
+                showSession: loss == .followsLogbook ? sessionToShow : nil)
         } else {
             view(place, mappings)
         }
