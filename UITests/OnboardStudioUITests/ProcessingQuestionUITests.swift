@@ -93,7 +93,8 @@ final class ProcessingQuestionUITests: OnboardStudioUITestCase {
         expect(summary, toContain: "As recorded · by default", settled: true)
     }
 
-    /// Closed, the video keeps its own and the inspector still offers the Logbook's.
+    /// Closed, the video keeps its own and the inspector still offers the Logbook's. Opening the video alone leaves
+    /// nothing to save; that the question was closed is saved.
     @MainActor
     func testClosingTheQuestionKeepsTheVideosOwn() throws {
         openTheEarlierVideo()
@@ -102,5 +103,60 @@ final class ProcessingQuestionUITests: OnboardStudioUITestCase {
         expectStatus(containing: "keeps its own processing in this video", settled: true)
         expect(source, toRead: Self.itsOwn)
         expect(resample, toRead: "10 Hz")
+
+        app.typeKey("w", modifierFlags: .command)
+        let dontSave = app.windows.sheets.buttons["Don’t Save"]
+        XCTAssertTrue(dontSave.isReady(within: Self.timeout), "What was answered would be lost unsaid")
+        dontSave.click()
+        XCTAssertTrue(question.waitForNonExistence(timeout: Self.timeout))
+    }
+
+    /// With the question up and nothing answered, the window closes without asking to save.
+    @MainActor
+    func testTheQuestionAloneLeavesNothingToSave() throws {
+        openTheEarlierVideo()
+        app.typeKey("w", modifierFlags: .command)
+        let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
+        XCTAssertTrue(earlier.waitForNonExistence(timeout: Self.timeout), "Asked to save though nothing was changed")
+    }
+
+    /// The inspector answers it too: the pop-up, and a setting changed there with the question up.
+    @MainActor
+    func testChoosingInTheInspectorAnswersTheQuestion() throws {
+        openTheEarlierVideo()
+        choosePopUpItem("25 Hz", in: resample)
+        XCTAssertTrue(question.waitForNonExistence(timeout: Self.timeout), "It asks about what was just set")
+        expect(resample, toRead: "25 Hz", settled: true)
+        expect(source, toRead: Self.itsOwn)
+
+        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 2), "The earlier video is not asked")
+        sidebarInput("racerender-basic").click()
+        expect(source, toRead: Self.itsOwn, settled: true)
+        choosePopUpItem(Self.theLogbooks, in: source)
+        XCTAssertTrue(question.waitForNonExistence(timeout: Self.timeout), "The question is still there")
+        expect(source, toRead: Self.theLogbooks, settled: true)
+    }
+
+    /// A file split at the playhead is one question, and both halves follow in one step of Undo.
+    @MainActor
+    func testTheHalvesOfASplitFileAreAskedAboutOnce() throws {
+        openTheEarlierVideo()
+        for _ in 0..<5 { app.typeKey(".", modifierFlags: []) }
+        menu("Video", "Split at Playhead")
+        XCTAssertTrue(sidebarInput("racerender-basic 2").isReady(within: Self.timeout), "No second half")
+        expect(question, toContain: "“racerender-basic” (in 2 parts) is not worked on", settled: true)
+        use.click()
+        XCTAssertTrue(question.waitForNonExistence(timeout: Self.timeout), "The other half is asked about")
+        for half in ["racerender-basic", "racerender-basic 2"] {
+            sidebarInput(half).click()
+            expect(source, toRead: Self.theLogbooks, settled: true)
+        }
+        menu("Edit", "Undo Use the Logbook’s Processing")
+        for half in ["racerender-basic 2", "racerender-basic"] {
+            sidebarInput(half).click()
+            expect(source, toRead: Self.itsOwn, settled: true)
+        }
+        XCTAssertFalse(question.exists, "Undo asks again")
     }
 }

@@ -100,15 +100,11 @@ extension [CalculatedFieldSpec] {
         return compactMap { seen.insert($0.name).inserted ? last[$0.name] : nil }
     }
 
-    /// With each field after those it reads, and otherwise in the order they are in.
-    ///
-    /// Of fields that read each other in a ring none can come after all it reads. They stay in their order, so
-    /// the first reads what the file itself has by that name, or nothing; what only reads one of them still comes
-    /// after it. A field that reads its own name reads the file's channel, and waits for nothing.
-    fileprivate var inReadingOrder: [CalculatedFieldSpec] {
+    /// The other fields each one reads, by name.
+    private var reads: [String: Set<String>] {
         let names = Set(map(\.name))
         // An expression that cannot be read reads nothing, and gives no channel wherever it stands.
-        let reads = Dictionary(
+        return Dictionary(
             map { field in
                 let roles = (try? Expression(field.expression))?.references.compactMap(ChannelRole.init(identifier:))
                 let fields = (roles ?? []).compactMap { role -> String? in
@@ -117,6 +113,29 @@ extension [CalculatedFieldSpec] {
                 }
                 return (field.name, Set(fields))
             }, uniquingKeysWith: { _, later in later })
+    }
+
+    /// Whether every field comes after all those it reads: then any other such order gives the same. Never so of fields
+    /// that read each other in a ring, where it is the order that says which finds the other.
+    var isEachAfterItsReads: Bool {
+        let reads = reads
+        var before: Set<String> = []
+        for field in self {
+            // Two of one name are one channel, and the last of them is it.
+            guard reads[field.name]?.isSubset(of: before) ?? true, before.insert(field.name).inserted else {
+                return false
+            }
+        }
+        return true
+    }
+
+    /// With each field after those it reads, and otherwise in the order they are in.
+    ///
+    /// Of fields that read each other in a ring none can come after all it reads. They stay in their order, so
+    /// the first reads what the file itself has by that name, or nothing; what only reads one of them still comes
+    /// after it. A field that reads its own name reads the file's channel, and waits for nothing.
+    fileprivate var inReadingOrder: [CalculatedFieldSpec] {
+        let reads = reads
         var (waiting, ordered) = (self, Self())
         /// Every field still waiting that `name` needs, through others too.
         func needs(_ name: String) -> Set<String> {

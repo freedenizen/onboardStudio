@@ -37,11 +37,13 @@ extension EditorModel {
                 statusMessage = ProcessingWording.unreadable
                 return
             }
+            // The other halves of a file nobody has answered for follow with it: this is the answer.
+            let ids = project.unansweredParts(with: id)
             followProcessing(
-                id, now,
-                saying: ProcessingWording.follows(input.label, session: Self.sessionTitle(entry), before: settings))
+                ids.isEmpty ? [id] : ids, now,
+                saying: ProcessingWording.follows(
+                    input.label, session: Self.sessionTitle(entry), before: settings, parts: max(ids.count, 1)))
         case .own:
-            recordProcessingAnswer(id)
             edit("Use This Video’s Own Processing") { $0.useOwnProcessing(id) }
             statusMessage = ProcessingWording.isOwn(input.label, settings)
         case .kept: return
@@ -73,14 +75,14 @@ extension EditorModel {
         else { return }
         let edit = LogbookMappingEdit(saving: settings, to: entry)
         LogbookModel.shared.changeMappings([edit])
-        guard let taken = logbookEntry(question.session), taken.ownProcessing == edit.processing?.new,
-            let now = processingInForce(for: taken)
+        guard let taken = logbookEntry(question.session),
+            let now = LogbookGlance.shared.mappings?.processing(for: taken, ifItTook: edit)
         else {
             statusMessage = ProcessingWording.notSaved
             return
         }
         followProcessing(
-            question.input, now,
+            question.inputs, now,
             saying: ProcessingWording.saved(question, file: input.label, session: Self.sessionTitle(taken)))
     }
 
@@ -88,12 +90,26 @@ extension EditorModel {
     func keepOwnProcessing(_ question: ProcessingQuestion) {
         recordProcessingAnswer(question.input)
         syncFromDocument()
-        statusMessage = project.input(question.input).map { ProcessingWording.keepsOwn($0.label) }
+        statusMessage = project.input(question.input).map {
+            ProcessingWording.keepsOwn($0.label, parts: question.inputs.count)
+        }
     }
 
-    private func followProcessing(_ id: InputID, _ now: DataProcessing, saying words: String) {
+    /// Changes what a data file has of its own, as one step of Undo. It is the driver's from then on, so it is not asked
+    /// about.
+    func changeOwnProcessing(_ id: InputID, name: String, _ change: (inout DataInputSettings) -> Void) {
+        var after = project
+        after.changeOwnProcessing(id, change)
+        guard after != project else { return }
         recordProcessingAnswer(id)
-        edit("Use the Logbook’s Processing") { $0.useLogbookProcessing(id, copy: now) }
+        edit(name) { $0.changeOwnProcessing(id, change) }
+    }
+
+    private func followProcessing(_ ids: [InputID], _ now: DataProcessing, saying words: String) {
+        ids.first.map(recordProcessingAnswer)
+        edit("Use the Logbook’s Processing") { project in
+            for id in ids { project.useLogbookProcessing(id, copy: now) }
+        }
         noteStep(words)
     }
 

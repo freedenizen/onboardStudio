@@ -15,10 +15,13 @@ the Logbook read the same session another way.*
    Change Processing** in that window takes it back from the session; the video's Undo leaves it there.
 5. In a third, the bar's **✕** (*Keep This Video's Own Processing*). Nothing changes, and once the video is saved it is
    not asked again when you open it.
-6. A video with several such files asks about one after the other. A file whose settings are its session's asks nothing,
+6. In another, change **Resample** in the file's inspector, or choose **As in the Logbook** there: that is the answer, and
+   the bar goes.
+7. Split the file at the playhead with the bar up: it says *(in 2 parts)*, and one answer is for both.
+8. A video with several such files asks about one after the other. A file whose settings are its session's asks nothing,
    nor does one that is another file by now, or whose session is not in this Logbook. Nor does a video in which you
    chose **This Video's Own**.
 
-Tests: `ProcessingQuestionUITests` for steps 1 to 5; that the answer is still there when the video is opened again, and
-step 6, `ProcessingQuestionTests`. What is read before and after an answer: `ProcessingQuestionReadingTests`,
+Tests: `ProcessingQuestionUITests` for steps 1 to 7; that the answer is still there when the video is opened again, and
+step 8, `ProcessingQuestionTests`. What is read before and after an answer: `ProcessingQuestionReadingTests`,
 `Schema22ProjectTests`.

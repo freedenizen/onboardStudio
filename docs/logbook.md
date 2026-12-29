@@ -452,8 +452,15 @@ first data file to ask about, and a bar above the preview asks (`OldVideoProcess
 - **Save to the Session** (`LogbookMappingEdit(saving:to:)`) writes all five in place of what the session set itself, off
   as off and as recorded as that, or the car's would show through. Then the video follows. The session is read as the
   video read it, but for three things: the positions, the distance and the laps timed on them are as recorded; a field
-  that the car or all sessions have under another name is there too, which a session cannot take away, and the status
-  line names it; and fields are worked out in the order they read each other, where a video goes by its list.
+  that the car or all sessions have under another name is there too, which a session cannot take away, and the bar and
+  the status line name it (`arriving`); and fields are worked out in the order they read each other, where a video goes by its list.
+- Where the video would read just the same after saving as after **Use the Logbook's**, the bar offers only the latter
+  (`canSave`): the difference is fields that arrive either way, or their order, and saving would only cut the session off
+  from what its car is given later.
+- The halves of a split file are one question (`unansweredParts(with:)`): the same file of the same session, unanswered,
+  with the same settings. One answer is for all, in one step of Undo. Halves with settings of their own each are asked
+  about apart, as one answer could not keep both.
+- Changing one of the settings in the inspector answers it (`changeOwnProcessing(_:_:)`), also before it is due.
 - The Logbook's half is one step of the mappings' Undo and the video's half one of the video's. Neither takes the other
   back.
 

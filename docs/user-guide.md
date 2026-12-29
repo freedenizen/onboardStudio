@@ -1283,13 +1283,15 @@ differs, such as Smoothing or Calculated Fields:
 - **Save to the Session** gives the session this video's settings in the Logbook, in place of any it had of its own, and
   the video follows it. The car's settings then reach this session no more: what is off in the video is off for the
   session. Coaching, and every other video that follows the session, has them too. A calculated field of the car's or of
-  all sessions still arrives, unless the video has one of the same name.
+  all sessions comes with either answer, unless the video has one of the same name, and the bar names it. When such
+  fields are all that differs, saving would change nothing you see, and only **Use the Logbook's** is offered.
 - The **✕** keeps the video as it is.
 
 If the video smooths or resamples its data, either answer can move the map's line and the lap times, as the positions are
 as recorded from then on. The bar says so. **Edit ▸ Undo** in the video gives it its own settings back, and does not take
-them from the session: that is undone in the **Attributes** window. Each data file is asked about once, and Undo does not
-bring the question back; the menu under **Processing** is always there to change it.
+them from the session: that is undone in the **Attributes** window. Each data file is asked about once, a file you split as
+one, and Undo does not bring the question back. Changing the file's smoothing, resampling or calculated fields in its
+inspector is an answer too: they are this video's own. The menu under **Processing** is always there to change over.
 
 ### Runs and courses
 

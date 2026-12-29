@@ -25,7 +25,8 @@ struct OldVideoProcessingBar: View {
     let question: ProcessingQuestion
 
     private var title: String {
-        ProcessingWording.questionTitle(editor.project.input(question.input)?.label ?? "")
+        ProcessingWording.questionTitle(
+            editor.project.input(question.input)?.label ?? "", parts: question.inputs.count)
     }
 
     var body: some View {
@@ -35,14 +36,16 @@ struct OldVideoProcessingBar: View {
             close: .init(
                 name: ProcessingWording.keep, help: ProcessingWording.keepHelp,
                 identifier: "processingQuestion.keep", action: { editor.keepOwnProcessing(question) }),
-            wordsWidth: 480, detailLines: 4
+            wordsWidth: 560, detailLines: 6
         ) {
             Button("Use the Logbook’s") { editor.takeLogbookProcessing(question) }
                 .help(ProcessingWording.useHelp)
                 .accessibilityIdentifier("processingQuestion.use")
-            Button("Save to the Session") { editor.saveProcessingToSession(question) }
-                .help(ProcessingWording.saveHelp)
-                .accessibilityIdentifier("processingQuestion.save")
+            if question.canSave {
+                Button("Save to the Session") { editor.saveProcessingToSession(question) }
+                    .help(ProcessingWording.saveHelp)
+                    .accessibilityIdentifier("processingQuestion.save")
+            }
         }
         .onAppear { AccessibilityNotification.Announcement("\(title). \(ProcessingWording.words(question))").post() }
     }

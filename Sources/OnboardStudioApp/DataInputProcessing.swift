@@ -145,9 +145,6 @@ extension DataInputInspector {
     /// For what is the video's own only while the file does not follow the Logbook: a field of the controls that go
     /// when it does writes what was typed after that, and it would be lost with the next change there.
     private func updateProcessing(_ name: String, _ change: (inout DataInputSettings) -> Void) {
-        update(name) {
-            guard !$0.followsLogbookProcessing else { return }
-            change(&$0)
-        }
+        editor.changeOwnProcessing(input.id, name: name, change)
     }
 }

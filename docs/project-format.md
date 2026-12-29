@@ -504,8 +504,8 @@ sets it `false` and leaves the settings as they are, and from then on they reach
 A data file with `isProcessingUnanswered` is asked about when its file is that of the session in `logbookEntryID`, by
 its place or its bytes, and its settings are not those in force there. **Use the Logbook's** sets
 `followsLogbookProcessing` and takes the copy; **Save to the Session** writes the settings on the session first
-(`docs/logbook.md`). Either sets `isProcessingUnanswered` `false`, as does closing the question or choosing in the
-inspector. That is a record of what happened, as `exported` is: it is no step of Undo, an Undo leaves it, and it marks the
+(`docs/logbook.md`). Either sets `isProcessingUnanswered` `false`, as does closing the question, or choosing or changing the settings in the
+inspector, for every input that is the same file of the same session with the same settings. That is a record of what happened, as `exported` is: it is no step of Undo, an Undo leaves it, and it marks the
 document edited. The command line asks nothing and changes nothing.
 
 **The laps.** What times a session is the Logbook's as well: its file's own laps, its circuit's line or a line of

@@ -235,8 +235,8 @@ struct ProcessingQuestionTests {
         #expect(plain.hasPrefix("Resampling and Calculated Fields are set another way there."))
         #expect(!plain.contains(positions) && plain.contains("to the session in place of its own: the video"))
         let fields = ProcessingWording.words(
-            try #require(question(try video { _ in }, Self.mappings(car: .init(calculatedFields: [Self.kph])))))
-        #expect(fields.hasPrefix("Calculated Fields are set"))
+            try #require(question(try video { $0.calculatedFields = [Self.kph] }, Self.mappings(car: .init()))))
+        #expect(fields.hasPrefix("Calculated Fields are set") && !fields.contains("either way"))
 
         var before = DataInputSettings()
         #expect(!ProcessingWording.follows("log", session: "Test", before: before).contains("positions"))
