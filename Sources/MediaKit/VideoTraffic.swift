@@ -4,6 +4,7 @@ import CoreGraphics
 import CoreML
 import CryptoKit
 import Foundation
+import ProjectModel
 
 /// What a video showed ahead (#573): one picture a second, and how wide the nearest car close
 /// ahead was in it.
@@ -292,8 +293,7 @@ public enum VideoTraffic {
         if let folder = environment["ONBOARD_TEST_MOTION_DIR"] {
             return URL(fileURLWithPath: folder, isDirectory: true).appending(path: "Traffic")
         }
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return support.appending(path: "OnboardStudio/Traffic")
+        return SupportFolder.url.appending(path: "Traffic")
     }
 
     /// The reading made earlier of this very file, if there is one.

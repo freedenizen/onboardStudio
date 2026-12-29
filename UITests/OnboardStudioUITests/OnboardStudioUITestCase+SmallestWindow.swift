@@ -12,12 +12,28 @@ extension OnboardStudioUITestCase {
         XCTAssertTrue(window.waitForExistence(timeout: Self.timeout), "No window to make small", file: file, line: line)
         let size = window.frame.size
         drag(cornerOf: window, by: CGVector(dx: -2_000, dy: -2_000))
+        expectToFitTheSmallestScreen(window.frame.height, "at its least size", file: file, line: line)
         addTeardownBlock { @MainActor [self] in
             guard window.exists else { return }
             drag(
                 cornerOf: window,
                 by: CGVector(dx: size.width - window.frame.width, dy: size.height - window.frame.height))
         }
+    }
+
+    /// What CI's 1024 × 768 screen leaves a window between the menu bar and the Dock.
+    private static let smallestScreen: CGFloat = 674
+
+    /// `height` is one a window can have on CI's screen, asked on any screen: a developer's is taller, and a window too
+    /// tall for CI's was first seen there (#935). For a window at its least size only: one that was opened or brought
+    /// back has the size it was given, which on a taller screen is more.
+    @MainActor
+    func expectToFitTheSmallestScreen(
+        _ height: CGFloat, _ when: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        XCTAssertLessThanOrEqual(
+            height, Self.smallestScreen, "\(when): the window is taller than a 768-point screen has room for",
+            file: file, line: line)
     }
 
     /// Waits for every data file being read to have been read, then for the layout that follows

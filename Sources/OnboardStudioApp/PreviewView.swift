@@ -17,7 +17,7 @@ struct PreviewView: View {
                 PlayerAndGizmo(editor: editor)
             }
         }
-        .frame(minWidth: 480, minHeight: 270)
+        .frame(minWidth: 480, minHeight: editor.showSyncWizard ? 160 : 270)
     }
 }
 

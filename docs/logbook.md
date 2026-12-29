@@ -439,6 +439,31 @@ made by `LogbookMappings.processingChain(editing:session:car:)`. What the rows s
 - At a video's own levels the view says that whose settings a file has is chosen in the video, and its foot at the
   Logbook's levels says which videos follow (`ProcessingWording.whichVideosFollow`).
 
+**The question of an old video.** A video that an earlier version saved has settings of its own that nobody chose over
+its session's (`isProcessingUnanswered`, `docs/project-format.md`). `Project.processingQuestion(files:in:entry:)` gives the
+first data file to ask about, and a bar above the preview asks (`OldVideoProcessingBar`), a file at a time.
+
+- What is compared is the five settings, each as it would be read where no level sets it, and as its name reads: 0.3 s
+  from a slider is the menu's 0.3 s. Calculated fields in another order are the same, unless one is then worked out
+  before a field it reads (`partsReadOtherwise(than:)`).
+- Where the settings are the same nothing is asked, also when the video smooths its positions with them. The driver
+  could choose nothing but whether the map's line and the lap times move, and the inspector's menu does that and says so.
+  It is asked if the two come to differ later.
+- **Save to the Session** (`LogbookMappingEdit(saving:to:)`) writes all five in place of what the session set itself, off
+  as off and as recorded as that, or the car's would show through. Then the video follows. The session is read as the
+  video read it, but for three things: the positions, the distance and the laps timed on them are as recorded; a field
+  that the car or all sessions have under another name is there too, which a session cannot take away, and the bar and
+  the status line name it (`arriving`); and fields are worked out in the order they read each other, where a video goes by its list.
+- Where the video would read just the same after saving as after **Use the Logbook's**, the bar offers only the latter
+  (`canSave`): the difference is fields that arrive either way, or their order, and saving would only cut the session off
+  from what its car is given later.
+- The halves of a split file are one question (`unansweredParts(with:)`): the same file of the same session, unanswered,
+  with the same settings. One answer is for all, in one step of Undo. Halves with settings of their own each are asked
+  about apart, as one answer could not keep both.
+- Changing one of the settings in the inspector answers it (`changeOwnProcessing(_:_:)`), also before it is due.
+- The Logbook's half is one step of the mappings' Undo and the video's half one of the video's. Neither takes the other
+  back.
+
 ## What timed a session's laps (#934)
 
 `FileTiming` (`MediaKit/FileTiming.swift`) decides it when a file is added, the first of these that applies:

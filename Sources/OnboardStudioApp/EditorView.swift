@@ -19,151 +19,107 @@ struct EditorView: View {
     }
 
     var body: some View {
-        // A plain split view holds the inspector: SwiftUI's `.inspector` adds twice its ideal width to
-        // the window's minimum, which kept the window from fitting 1024-point displays.
-        HSplitView {
-            NavigationSplitView {
-                SidebarView(editor: editor)
-                    .navigationSplitViewColumnWidth(min: 180, ideal: 240)
-            } detail: {
-                VStack(spacing: 0) {
-                    if editor.pictureTool != nil {
-                        PictureToolBar(editor: editor)
-                        Divider()
-                    } else {
-                        NextStepBar(editor: editor)
-                    }
-                    PreviewView(editor: editor)
-                    Divider()
-                    // Under the preview, not over it: manual sync is judged by looking at the
-                    // picture while nudging, which a sheet made impossible.
-                    if editor.showSyncWizard {
-                        SyncPanelView(editor: editor)
-                        Divider()
-                    }
-                    TransportView(editor: editor)
-                    // First pick of the room after the fixed bars, so a second and third data
-                    // file each get a lane (#868); the preview's minimum is kept back from it.
-                    TimelineView(editor: editor)
-                        .layoutPriority(1)
-                        // Over the foot of the timeline, where the file's own lane is, rather than a
-                        // row of its own: a row that came and went with every read changed the
-                        // column's least height, and on CI's screen the window then left the
-                        // screen and AppKit stopped the app (#877). An overlay takes no height.
-                        .overlay(alignment: .bottom) {
-                            if !editor.dataFilesBeingRead.isEmpty {
-                                DataReadingLine(names: editor.dataFilesBeingRead)
-                            }
+        EditorSplit(editor: editor)
+            .toolbar { EditorToolbar(editor: editor) }
+            .overlay { TourOverlay(editor: editor) }
+            .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+                Task { @MainActor in
+                    var urls: [URL] = []
+                    for provider in providers {
+                        if let url = try? await provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) as? URL
+                        {
+                            urls.append(url)
+                        } else if let data = try? await provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier)
+                            as? Data,
+                            let url = URL(dataRepresentation: data, relativeTo: nil)
+                        {
+                            urls.append(url)
                         }
-                    StatusLineView(editor: editor)
-                }
-            }
-            .frame(minWidth: 700)
-            .layoutPriority(1)
-            if editor.showInspector {
-                InspectorView(editor: editor)
-                    .frame(minWidth: 280, idealWidth: 300, maxWidth: 460)
-            }
-        }
-        .toolbar { EditorToolbar(editor: editor) }
-        .overlay { TourOverlay(editor: editor) }
-        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
-            Task { @MainActor in
-                var urls: [URL] = []
-                for provider in providers {
-                    if let url = try? await provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier) as? URL {
-                        urls.append(url)
-                    } else if let data = try? await provider.loadItem(forTypeIdentifier: UTType.fileURL.identifier)
-                        as? Data,
-                        let url = URL(dataRepresentation: data, relativeTo: nil)
-                    {
-                        urls.append(url)
                     }
+                    editor.addDroppedFiles(urls.sorted { $0.lastPathComponent < $1.lastPathComponent })
                 }
-                editor.addDroppedFiles(urls.sorted { $0.lastPathComponent < $1.lastPathComponent })
+                return true
             }
-            return true
-        }
-        .focusedSceneValue(\.editor, editor)
-        .background(EditorWindowLink(editor: editor))
-        .background(LogbookFollower(editor: editor))
-        .sheet(isPresented: $editor.showExport) { ExportSheet(editor: editor) }
-        .sheet(item: $editor.clipRequest) { request in VerticalClipSheet(editor: editor, request: request) }
-        .sheet(isPresented: $editor.showDebrief) { DebriefSheet(editor: editor) }
-        .sheet(item: $editor.trackDayRequest) { request in TrackDayImportSheet(editor: editor, request: request) }
-        .sheet(item: $editor.whoseFileRequest) { request in WhoseFileSheet(editor: editor, request: request) }
-        .sheet(isPresented: $editor.showSaveTemplate) { SaveTemplateSheet(editor: editor) }
-        .sheet(isPresented: $editor.showCompareLaps) { CompareLapsSheet(editor: editor) }
-        .sheet(item: $editor.uploadURL) { url in UploadSheet(file: url) }
-        .alert(
-            "Problem",
-            isPresented: Binding(get: { editor.errorMessage != nil }, set: { if !$0 { editor.errorMessage = nil } })
-        ) {
-            Button("OK") { editor.errorMessage = nil }
-        } message: {
-            Text(editor.errorMessage ?? "")
-        }
-        .background(DocumentNamer(name: editor.untitledName, editor: editor))
-        .onAppear {
-            editor.undoManager = undoManager
-            editor.followDocument()
-            // The attribute window is its own scene, so `@FocusedValue` cannot reach this editor
-            // from it; this is how it follows whichever project is in front.
-            ActiveEditor.shared.editor = editor
-            UITestSupport.editorAppeared(editor)
-            if !tourSeen {
-                tourSeen = true
-                editor.tourStep = 0
+            .focusedSceneValue(\.editor, editor)
+            .background(EditorWindowLink(editor: editor))
+            .background(LogbookFollower(editor: editor))
+            .sheet(isPresented: $editor.showExport) { ExportSheet(editor: editor) }
+            .sheet(item: $editor.clipRequest) { request in VerticalClipSheet(editor: editor, request: request) }
+            .sheet(isPresented: $editor.showDebrief) { DebriefSheet(editor: editor) }
+            .sheet(item: $editor.trackDayRequest) { request in TrackDayImportSheet(editor: editor, request: request) }
+            .sheet(item: $editor.whoseFileRequest) { request in WhoseFileSheet(editor: editor, request: request) }
+            .sheet(isPresented: $editor.showSaveTemplate) { SaveTemplateSheet(editor: editor) }
+            .sheet(isPresented: $editor.showCompareLaps) { CompareLapsSheet(editor: editor) }
+            .sheet(item: $editor.uploadURL) { url in UploadSheet(file: url) }
+            .alert(
+                "Problem",
+                isPresented: Binding(get: { editor.errorMessage != nil }, set: { if !$0 { editor.errorMessage = nil } })
+            ) {
+                Button("OK") { editor.errorMessage = nil }
+            } message: {
+                Text(editor.errorMessage ?? "")
             }
-            if let template = PendingTemplate.shared.template, editor.project.displayObjects.isEmpty,
-                editor.project.inputs.isEmpty
-            {
-                PendingTemplate.shared.template = nil
-                editor.apply(template)
+            .background(DocumentNamer(name: editor.untitledName, editor: editor))
+            .onAppear {
+                editor.undoManager = undoManager
+                editor.followDocument()
+                // The attribute window is its own scene, so `@FocusedValue` cannot reach this editor
+                // from it; this is how it follows whichever project is in front.
+                ActiveEditor.shared.editor = editor
+                UITestSupport.editorAppeared(editor)
+                if !tourSeen {
+                    tourSeen = true
+                    editor.tourStep = 0
+                }
+                if let template = PendingTemplate.shared.template, editor.project.displayObjects.isEmpty,
+                    editor.project.inputs.isEmpty
+                {
+                    PendingTemplate.shared.template = nil
+                    editor.apply(template)
+                }
+                Self.openFromLogbook(into: editor, openWindow: openWindow)
+                // Where the playhead was left when the project was last open (#820), before the first
+                // compile installs a picture to show it on.
+                if editor.preview.compiled == nil, let fileURL {
+                    editor.preview.pendingSeek = UITestSupport.playheadMemory.time(for: fileURL)
+                }
+                editor.scheduleCompile()
             }
-            Self.openFromLogbook(into: editor, openWindow: openWindow)
-            // Where the playhead was left when the project was last open (#820), before the first
-            // compile installs a picture to show it on.
-            if editor.preview.compiled == nil, let fileURL {
-                editor.preview.pendingSeek = UITestSupport.playheadMemory.time(for: fileURL)
+            .onChange(of: undoManager) { _, newValue in editor.undoManager = newValue }
+            // What the status line says of a step the app took goes with that step's Undo and comes
+            // back with its Redo; whatever else it says stays (#894).
+            .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange)) { note in
+                guard let manager = note.object as? UndoManager, manager === editor.undoManager else { return }
+                editor.statusFollowsUndo(isUndo: true)
             }
-            editor.scheduleCompile()
-        }
-        .onChange(of: undoManager) { _, newValue in editor.undoManager = newValue }
-        // What the status line says of a step the app took goes with that step's Undo and comes
-        // back with its Redo; whatever else it says stays (#894).
-        .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange)) { note in
-            guard let manager = note.object as? UndoManager, manager === editor.undoManager else { return }
-            editor.statusFollowsUndo(isUndo: true)
-        }
-        .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidRedoChange)) { note in
-            guard let manager = note.object as? UndoManager, manager === editor.undoManager else { return }
-            editor.statusFollowsUndo(isUndo: false)
-        }
-        // Edit ▸ Delete, Cut, Copy and Paste where SwiftUI answers them, as `EditorEditResponder`
-        // does where it does not (#893). The objects go onto the pasteboard after SwiftUI has done
-        // with it, which writes what these return: nothing.
-        .onDeleteCommand(perform: editor.canDeleteSelectedObject ? { editor.deleteSelectedObject() } : nil)
-        .onCutCommand(perform: editor.canCopyObjects ? { Self.afterwards(editor.cutObjects) } : nil)
-        .onCopyCommand(perform: editor.canCopyObjects ? { Self.afterwards(editor.copyObjects) } : nil)
-        .onPasteCommand(
-            of: [.onboardObjects], validator: { _ in editor.canPasteObjects ? true : nil },
-            perform: { _ in editor.pasteObjects() }
-        )
-        // Where the playhead was left, for the next time the project opens (#820).
-        .onChange(of: editor.isPlaying) { _, playing in if !playing { editor.rememberPlayhead() } }
-        .onDisappear { editor.rememberPlayhead() }
-        // Saved, or saved somewhere else: its sessions list it from now on (#667).
-        .onChange(of: fileURL) {
-            editor.recordProjectInLogbook()
-            // Called by its file from now on, as the window's title is (#845).
-            if fileURL != nil { editor.forgetDraftNameOnceFiled() }
-        }
-        // The mapping for all projects lives in preferences, not in this document, so no edit of
-        // the project notices it change; without this an open project kept its old channels (#214).
-        .onChange(of: globalMappings) { editor.scheduleCompile() }
-        // Every map paints its channel in these colours (#561), so the preview follows a change.
-        .onChange(of: mapColorRamp) { editor.scheduleCompile() }
+            .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidRedoChange)) { note in
+                guard let manager = note.object as? UndoManager, manager === editor.undoManager else { return }
+                editor.statusFollowsUndo(isUndo: false)
+            }
+            // Edit ▸ Delete, Cut, Copy and Paste where SwiftUI answers them, as `EditorEditResponder`
+            // does where it does not (#893). The objects go onto the pasteboard after SwiftUI has done
+            // with it, which writes what these return: nothing.
+            .onDeleteCommand(perform: editor.canDeleteSelectedObject ? { editor.deleteSelectedObject() } : nil)
+            .onCutCommand(perform: editor.canCopyObjects ? { Self.afterwards(editor.cutObjects) } : nil)
+            .onCopyCommand(perform: editor.canCopyObjects ? { Self.afterwards(editor.copyObjects) } : nil)
+            .onPasteCommand(
+                of: [.onboardObjects], validator: { _ in editor.canPasteObjects ? true : nil },
+                perform: { _ in editor.pasteObjects() }
+            )
+            // Where the playhead was left, for the next time the project opens (#820).
+            .onChange(of: editor.isPlaying) { _, playing in if !playing { editor.rememberPlayhead() } }
+            .onDisappear { editor.rememberPlayhead() }
+            // Saved, or saved somewhere else: its sessions list it from now on (#667).
+            .onChange(of: fileURL) {
+                editor.recordProjectInLogbook()
+                // Called by its file from now on, as the window's title is (#845).
+                if fileURL != nil { editor.forgetDraftNameOnceFiled() }
+            }
+            // The mapping for all projects lives in preferences, not in this document, so no edit of
+            // the project notices it change; without this an open project kept its old channels (#214).
+            .onChange(of: globalMappings) { editor.scheduleCompile() }
+            // Every map paints its channel in these colours (#561), so the preview follows a change.
+            .onChange(of: mapColorRamp) { editor.scheduleCompile() }
     }
 
     /// A session opened from the logbook (#347, #394, #396): the template, its clips, then its

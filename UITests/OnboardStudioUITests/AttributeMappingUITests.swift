@@ -335,6 +335,7 @@ extension AttributeMappingUITests {
         expect(title, toRead: "Next step: Line the data up with the clip", settled: true)
         expectTheWindowToKeep(size, "with the archive added")
         let shortStepMinimum = minimumHeight(of: window, restoringTo: size)
+        expectToFitTheSmallestScreen(shortStepMinimum, "at its least height")
         // Lined up, by a hundredth of a second in the file's inspector, so the next step is past
         // lining up.
         selectFollowingData("session")

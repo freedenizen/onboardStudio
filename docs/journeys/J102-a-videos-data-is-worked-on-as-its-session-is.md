@@ -14,7 +14,8 @@ Coaching showed two speeds for one corner.*
    menu says that smoothing and resampling now reach the positions too, so the map's line and the lap times can differ.
 5. **Edit ▸ Undo Use This Video's Own Processing**: it follows again.
 6. Open a video an earlier version saved. It reads *This Video's Own*, and looks as it did, whatever its session has.
-   Choose **As in the Logbook** and it follows; **Edit ▸ Undo Use the Logbook's Processing** gives it its own back.
+   Choose **As in the Logbook** and it follows; **Edit ▸ Undo Use the Logbook's Processing** gives it its own back. Where
+   its settings are not its session's, it asks ([J103](J103-an-old-video-asks-whose-processing-to-have.md)).
 
 Tests: `VideoProcessingUITests`. Model: `VideoProcessingFollowingTests`; that it is read as the Logbook reads the
 session, `VideoProcessingReadingTests`; a video saved before, `Schema22ProjectTests`.

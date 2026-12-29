@@ -224,6 +224,7 @@ public enum ProjectCompiler {
         old.logbookMapping = now.logbookMapping
         old.mappingDetached = now.mappingDetached
         old.processingDetached = now.processingDetached
+        old.isProcessingUnanswered = now.isProcessingUnanswered
         // Whose settings they are decides whether the file is read as recorded: its positions, the speed its runs are
         // told apart by and the rating of its GPS. Only where none of them can differ is it the same session.
         if now.readsAlikeAsRecorded { old.followsLogbookProcessing = now.followsLogbookProcessing }
@@ -402,7 +403,11 @@ extension ProjectCompiler {
                 if x.trim != y.trim || x.includeAudio != y.includeAudio || x.audio != y.audio || x.clips != y.clips {
                     return true
                 }
-            case (.data, .data), (.image, .image), (.audio, .audio):
+            case (.data(var x), .data(let y)):
+                // Whose processing it is to have was asked and answered (#935), which changes nothing read or shown.
+                x.isProcessingUnanswered = y.isProcessingUnanswered
+                if x != y { return true }
+            case (.image, .image), (.audio, .audio):
                 if a.kind != b.kind { return true }
             default:
                 return true

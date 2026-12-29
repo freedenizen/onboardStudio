@@ -368,11 +368,7 @@ public struct Logbook: Sendable {
 
     /// Defaults to the Application Support folder. Tests pass their own.
     public init(directory: URL? = nil) {
-        self.directory =
-            directory
-            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appending(path: "OnboardStudio/Logbook")
-            ?? URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "OnboardStudio/Logbook")
+        self.directory = directory ?? SupportFolder.url.appending(path: "Logbook")
     }
 
     public func url(for id: UUID) -> URL { directory.appending(path: "\(id.uuidString).\(Self.fileExtension)") }

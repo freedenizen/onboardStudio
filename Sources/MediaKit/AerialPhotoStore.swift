@@ -130,11 +130,7 @@ public struct AerialPhotoStore: Sendable {
 
     /// Defaults to `~/Library/Application Support/OnboardStudio/Aerial`. Tests pass their own.
     public init(directory: URL? = nil) {
-        self.directory =
-            directory
-            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appending(path: "OnboardStudio/Aerial")
-            ?? URL(fileURLWithPath: NSTemporaryDirectory()).appending(path: "OnboardStudio/Aerial")
+        self.directory = directory ?? SupportFolder.url.appending(path: "Aerial")
     }
 
     /// Every circuit's record, by its key. One that cannot be read, or whose picture is gone, is left

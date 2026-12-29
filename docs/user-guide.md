@@ -180,7 +180,7 @@ inspector. Export is ticked once the video has been exported, and stays ticked: 
 video remembers the export once it is saved, so opening it again does not ask for the export as
 the next step. The bar's ✕ hides it
 and the checklist, in videos and in the Logbook; **Help ▸ Show Getting Started** brings them
-back.
+back. In a low window the bar cuts its words short; rest the pointer on them to read the rest.
 
 **Gauges with nothing to draw.** A template lays out its gauges whole, whatever the data file has.
 When the file has no channel for some of them — no RPM, gear or G from a camera's or a phone's GPS,
@@ -1273,8 +1273,25 @@ a few hundredths. The inspector says so when either is set.
 
 The video keeps a copy of the settings, so it looks the same on a Mac without your Logbook, from the
 [command line](#8-command-line), and after the session is deleted. The menu then reads *As Last in the Logbook*, as it does
-for a file you relink to another recording. A video saved by an earlier version of the app has its own settings, exactly
-as it was saved, until you choose **As in the Logbook** for it.
+for a file you relink to another recording.
+
+**A video saved by an earlier version asks you once.** It opens as you left it, with settings of its own. When its data
+file is one of the Logbook's sessions and is worked on another way than that session, a bar above the preview names what
+differs, such as Smoothing or Calculated Fields:
+
+- **Use the Logbook's**: the video follows the session from then on.
+- **Save to the Session** gives the session this video's settings in the Logbook, in place of any it had of its own, and
+  the video follows it. The car's settings then reach this session no more: what is off in the video is off for the
+  session. Coaching, and every other video that follows the session, has them too. A calculated field of the car's or of
+  all sessions comes with either answer, unless the video has one of the same name, and the bar names it. When such
+  fields are all that differs, saving would change nothing you see, and only **Use the Logbook's** is offered.
+- The **✕** keeps the video as it is.
+
+If the video smooths or resamples its data, either answer can move the map's line and the lap times, as the positions are
+as recorded from then on. The bar says so. **Edit ▸ Undo** in the video gives it its own settings back, and does not take
+them from the session: that is undone in the **Attributes** window. Each data file is asked about once, a file you split as
+one, and Undo does not bring the question back. Changing the file's smoothing, resampling or calculated fields in its
+inspector is an answer too: they are this video's own. The menu under **Processing** is always there to change over.
 
 ### Runs and courses
 
@@ -3825,7 +3842,8 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
   message and error since the video opened; **Copy All** puts them on the clipboard.
 
 - **The gauges lead or lag the picture.** Open **Sync** and nudge while watching a braking point.
-  The panel stays out of the way under the preview, so you can scrub, look and nudge in a loop; its
+  The panel stays out of the way under the preview, so you can scrub, look and nudge in a loop (in a
+  low window the picture is smaller while it is open); its
   speed is in the unit your speedometer shows, so the two read the same number;
   the **−1f / +1f** buttons move by a single frame, which is finer than a tenth of a second at
   every normal frame rate. You can move the clip against the data as well as the data against

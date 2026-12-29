@@ -1,0 +1,76 @@
+import AppKit
+import ProjectModel
+import SwiftUI
+
+@testable import OnboardStudioApp
+
+/// What the editor can show above, under and over its preview, one after the other (#935). The projects name files that
+/// are not there.
+@MainActor
+enum EditorState: String, CaseIterable {
+    case empty = "nothing added"
+    case nextStep = "the next step's bar"
+    case twoFiles = "a second data file's lane"
+    case split = "a split file's lane, the segment lane and the status line"
+    case retimed = "the lane of slowed and held parts"
+    case frame = "the bar of Frame"
+    case crop = "the bar of Crop"
+    case sync = "the manual sync panel, with a split file"
+    case question = "the question of an old video, with a split file"
+    case questionAndSync = "that question and the sync panel"
+
+    static let long = String(repeating: "Something the status line has to say. ", count: 12)
+
+    /// Has `editor` show it, and nothing of the others.
+    func show(in editor: EditorModel) throws {
+        let clip = Input(
+            label: "clip", source: MediaReference(path: "/nowhere/clip.mp4"), kind: .video(VideoInputSettings()))
+        var data = Input(
+            label: "a data file.csv", source: MediaReference(path: "/nowhere/data.csv"),
+            kind: .data(DataInputSettings()))
+        editor.pictureTool = nil
+        editor.showSyncWizard = self == .sync || self == .questionAndSync
+        editor.statusMessage = self == .empty || self == .nextStep ? nil : Self.long
+        editor.mapping.sessionFiles = [:]
+
+        var session: UUID?
+        if self == .question || self == .questionAndSync {
+            // Asked for a file that is a session's own, and is not worked on as the session is.
+            let entry = LogbookEntry(
+                file: .init(path: "/nowhere/data.csv", contentHash: "a", byteCount: 1, importerID: "racerender-csv"))
+            try AppLogbook.shared.save(entry)
+            if LogbookModel.shared.hasLoaded { LogbookModel.shared.reload() }
+            session = entry.id
+            data.changeDataSettings {
+                $0.logbookEntryID = entry.id
+                $0.isProcessingUnanswered = true
+                $0.takeProcessing(DataProcessing(resampleHertz: 5, smoothingSeconds: 3))
+            }
+        }
+        editor.edit("Show a State") { project in
+            project.inputs = self == .empty ? [] : [clip, data]
+            project.timeline.segments = []
+            project.retimes = self == .retimed ? [Retime(start: 0, kind: .speed(end: 1, rate: 0.5))] : []
+            guard ![.empty, .nextStep].contains(self) else { return }
+            var second = data
+            (second.id, second.label) = (InputID(), "a data file 2.csv")
+            project.inputs.append(second)
+            if self != .twoFiles { project.timeline.addSegment(at: 1, label: "Split") }
+        }
+        if let session {
+            editor.mapping.sessionFiles = Dictionary(
+                uniqueKeysWithValues: editor.project.dataInputs.map { ($0.id, session) })
+        }
+        if self == .frame { editor.pictureTool = .frame }
+        if self == .crop { editor.pictureTool = .crop(clip.id, aspect: .free) }
+    }
+
+    /// Whether `editor` shows what this state is there for.
+    func isShown(in editor: EditorModel) -> Bool {
+        switch self {
+        case .question, .questionAndSync: editor.processingQuestion?.inputs.count == 2 && editor.pictureTool == nil
+        case .frame, .crop: editor.pictureTool != nil
+        default: editor.processingQuestion == nil && editor.pictureTool == nil
+        }
+    }
+}

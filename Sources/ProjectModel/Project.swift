@@ -206,11 +206,13 @@ public struct Project: Hashable, Codable, Sendable {
     }
 
     /// This project with what `current` records of what happened to it rather than what it draws
-    /// — that a video was exported from it — which an undo restoring this snapshot keeps (#793).
+    /// — that a video was exported from it, that a question was answered (#935) — which an undo restoring this snapshot
+    /// keeps (#793).
     public func keepingRecords(of current: Project) -> Project {
         var kept = self
         kept.exported = current.exported
         kept.draftName = current.draftName
+        kept.keepAnswers(of: current)
         return kept
     }
 

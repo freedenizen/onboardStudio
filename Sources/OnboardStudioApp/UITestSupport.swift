@@ -9,7 +9,9 @@ import TelemetryKit
 /// `-uiTesting YES`; they replace the file panels the tests cannot drive with menu items that add
 /// the fixture files, and let the export sheet write to a directory without a save panel.
 enum UITestSupport {
-    static var isActive: Bool { UserDefaults.standard.bool(forKey: "uiTesting") }
+    /// Launched by a UI test, or run by the package's own tests, which nothing has to tell it (#935): either way
+    /// nothing is asked of the network, the keychain or the updater, and none of the user's files are touched.
+    static var isActive: Bool { SupportFolder.isTestRun || UserDefaults.standard.bool(forKey: "uiTesting") }
 
     /// Where the widths of panes are kept: the app's preferences. Under the UI tests a store of
     /// their own, emptied at launch, so a test that drags a divider neither starts from the width

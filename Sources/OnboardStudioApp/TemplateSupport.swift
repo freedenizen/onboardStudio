@@ -9,7 +9,7 @@ extension TemplateLibrary {
     static var app: TemplateLibrary {
         TemplateLibrary(
             directory: UITestSupport.templatesDirectory,
-            trashesRemovedFiles: UITestSupport.templatesDirectory == nil)
+            trashesRemovedFiles: UITestSupport.templatesDirectory == nil && !SupportFolder.isTestRun)
     }
 }
 

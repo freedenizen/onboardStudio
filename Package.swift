@@ -83,5 +83,6 @@ let package = Package(
         ),
         .testTarget(name: "ScriptingTests", dependencies: ["Scripting", "Importers"], swiftSettings: strict),
         .testTarget(name: "YouTubeKitTests", dependencies: ["YouTubeKit"], swiftSettings: strict),
+        .testTarget(name: "OnboardStudioAppTests", dependencies: ["OnboardStudioApp"], swiftSettings: strict),
     ]
 )

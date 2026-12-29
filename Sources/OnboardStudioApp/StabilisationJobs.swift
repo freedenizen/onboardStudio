@@ -110,8 +110,7 @@ final class StabilisationJobs {
     static func folder(beside file: URL, for input: InputID) -> URL {
         let beside = file.deletingLastPathComponent()
         if FileManager.default.isWritableFile(atPath: beside.path) { return beside }
-        let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        return support.appending(path: "OnboardStudio/Stabilised/\(input.rawValue.uuidString)")
+        return SupportFolder.url.appending(path: "Stabilised/\(input.rawValue.uuidString)")
     }
 
     /// The picture's size as it is shown: Gyroflow writes it upright, so a camera mounted on its side

@@ -37,8 +37,27 @@ swift test --filter "RaceChrono"            # tests whose name matches
   names itself on stderr and stops the test process, so a hang fails in minutes with the test's
   name; `ONBOARD_MEDIA_TEST_DEADLINE=<seconds>` shortens that, to see it work.
 
+- **OnboardStudioApp**: the app's own views, laid out in a window that is never shown, for what
+  AppKit makes of their sizes. `EditorColumnTests` holds the editor's column to one least size,
+  whatever rows it shows: on macOS 27 a least size that changed as a data file was split made the
+  window lay itself out until AppKit stopped the app (#935). It can only hold the size; the loop
+  itself has been seen on CI's macOS 27 alone. `EditorWindowTests` puts the editor in a
+  window with its toolbar, on the 674 points CI's screen has for one, and shows it every bar, lane
+  and panel (`EditorState`): the window comes down to that height, stays as it was put, and holds
+  all it shows. A new row that comes and goes gets a case there. A view laid out without a toolbar
+  shows none of this, as split views count the toolbar into their least height.
+
+**No test reaches the user's own files.** `SupportFolder` (`ProjectModel`) is where the Logbook, the
+tracks, the templates, the aerial photos and what is measured from videos are kept, and in a test run
+it is an empty folder in the temporary directory, one for each test process, whatever the test names
+or forgets to name (#935). A test run is told by the program that runs it: SwiftPM's helpers or
+`xctest`. `UITestSupport.isActive` is true there too, so reading the Logbook asks nothing of the network
+or, for the aerial photos' keys, the keychain. A test sets none of this. Name a folder of the test's own
+when it writes, as suites share the process's. Preferences are not covered: a test names a
+`UserDefaults` suite of its own.
+
 swift-testing runs suites **in parallel in one process**, so a test never writes a process-wide
-setting. For the logbook a compile reads, scope it to the test's own task with
+setting. (Xcode 27.2 gives each test target a process of its own; do not count on it.) For the logbook a compile reads, scope it to the test's own task with
 `ProjectCompiler.$scopedLogbookDirectory.withValue(folder) { … }`. Never set
 `ProjectCompiler.logbookDirectory` in a test: two suites that set and restored it raced each other
 (#431).

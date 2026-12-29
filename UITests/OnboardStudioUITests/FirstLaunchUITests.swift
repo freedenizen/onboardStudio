@@ -237,9 +237,11 @@ final class LapUITests: OnboardStudioUITestCase {
         testing("More Fixtures", "Add Fixture Data Pair to Line Up")
         XCTAssertTrue(sidebarInput("line-up-logger").waitForExistence(timeout: Self.timeout), "First file not listed")
         expectStillOnScreen(window, after: "The first file read")
+        expectToFitTheSmallestScreen(window.frame.height, "The first file read")
         answerWhoseFile("line-up-ecu.csv", with: "This Session")
         XCTAssertTrue(sidebarInput("line-up-ecu").waitForExistence(timeout: Self.timeout), "Second file not listed")
         expectStillOnScreen(window, after: "The second file read")
+        expectToFitTheSmallestScreen(window.frame.height, "The second file read")
 
         let second = app.descendants(matching: .any).matching(identifier: "timeline.data.line-up-ecu").firstMatch
         XCTAssertTrue(second.waitForExistence(timeout: Self.timeout), "No bar for the second file")
