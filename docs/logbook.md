@@ -336,7 +336,8 @@ again. Whoever is waiting for a session when its mapping changes is given it by 
 Smoothing, resampling, whether speed and heading are worked out from the positions, and calculated fields change what
 a session *is*, for Coaching and Analysis as much as for a gauge. They are kept in the Logbook, beside the attribute
 mapping and at its levels, and the Logbook reads its sessions with them. They are set in the Attributes window's
-**Processing** view (below). A video has its own (`docs/project-format.md`).
+**Processing** view (below). A video follows them or has its own
+(`docs/project-format.md`, *Following the Logbook*).
 
 `DataProcessing` is what one level sets; what it leaves `nil` the next one is asked for:
 
@@ -379,8 +380,9 @@ mapping and at its levels, and the Logbook reads its sessions with them. They ar
 `LogbookMappings.reading(for:)` gives it. Every reader of the Logbook takes it whole (`LogbookReferences.load`,
 `LogbookEntry.readingSettings(_:)`) and it has no default, so one that wants the file as it is says `.asInTheFile`:
 Coaching, Analysis, Trends, the kept figures, performance runs, edges measured from laps, exports, and `onboard coach`
-for a file the Logbook has. `onboard probe` reads the file with its own options alone. A video, and a lap drawn in one
-from the Logbook, still go by the mapping alone.
+for a file the Logbook has. `onboard probe` reads the file with its own options alone. A video's file is read by the
+copy in the project, which for one with `followsLogbookProcessing` is what is in force here; a lap it draws of another
+session is read with that session's own (`LogbookLapReading.reading`), and for any other video with none.
 
 **Lap times stay what they were recorded as.** Laps, runs, sectors and the rolling lap are timed on the positions and
 the distance as recorded, however the session is resampled and smoothed (`SessionBuilder.Options.positionsAsRecorded`,
@@ -392,7 +394,8 @@ between two runs, and when the recording began and ended, are taken from the dat
 (`TelemetrySession.recorded`). Everything made of the other channels follows the settings: speeds, corner speeds, grip,
 performance runs.
 
-**What a video hands over is timed as recorded too.** A video still smooths its positions with the rest and is timed on
+**What a video hands over is timed as recorded too.** A video that follows leaves its positions as recorded, as the
+Logbook does. One with settings of its own smooths its positions with the rest and is timed on
 those (`TelemetrySession.positionsWorkedOn`). It writes laps to the Logbook in three places: when its file is entered
 (`ProjectLogbook.enter`), and when its runs are placed, moved or put back to laps (`keepRuns` for a file with laps of
 its own, `keep(runsOf:)` for one that has the Logbook's). For each, the file is first read once more off the main
@@ -411,7 +414,12 @@ written: the background reading for another key puts the figures right, never th
 
 - With no processing set both are the mapping's key as it was, and with neither they are empty. A Logbook of an earlier
   build is therefore not read again on updating.
-- No kept figure is made of a calculated field, so a new one makes no session due; what is on screen is read again.
+- Both keys say `positions` of a file read with a video's own settings where the Logbook, with the same settings, could
+  read another session (`DataInputSettings.readsAlikeAsRecorded`): one resampled or smoothed; one with no speed worked
+  out from the positions, whose runs are then not parted by a stop; and one with calculated fields, whose GPS is rated
+  with them. A compile asks the same before it keeps a session whose file changed over between the two.
+- No kept figure of the Logbook's own reading is made of a calculated field, so a new one makes no session due; what is
+  on screen is read again.
 - For the Logbook the GPS's rating is measured before the calculated fields are added; a video's is as it was. It
   finds a logger's satellites and HDOP by their names, and a field called `satellites` would have been taken for them.
 
@@ -428,7 +436,8 @@ made by `LogbookMappings.processingChain(editing:session:car:)`. What the rows s
   wrong number of values. A video's own fields are still checked by `Expression` alone.
 - An edit is written for the level it was drawn for (`DrawnLevel`), as a mapping's row is, as one `LogbookMappingEdit`
   from what the level said to what was made of it.
-- At a video's own levels the view says that the video sets these itself.
+- At a video's own levels the view says that whose settings a file has is chosen in the video, and its foot at the
+  Logbook's levels says which videos follow (`ProcessingWording.whichVideosFollow`).
 
 ## What timed a session's laps (#934)
 
@@ -548,7 +557,8 @@ library**: `LogbookReferences.load(_:mapping:tracks:)` has no default for `track
   not the line. So the question whether to follow, which names the sessions whose laps would be read anew
   (`LoadedProject.lapsReadAnew`), does not name such a session: no mapping gives a video its laps. A data file that
   follows the Logbook's *laps* (`followsLogbookLaps`, schema 22, #934) is the exception: it is read against the laps
-  the Logbook lists, the line's too (#994, `LogbookLap`).
+  the Logbook lists, the line's too (#994, `LogbookLap`). One that follows how its session is *worked on*
+  (`followsLogbookProcessing`, schema 23, #935) has the other's smoothing and fields too, and not the line for it.
 
 ## Conditions and notes (#348)
 

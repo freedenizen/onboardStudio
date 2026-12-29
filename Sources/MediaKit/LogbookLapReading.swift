@@ -26,11 +26,11 @@ public struct ListedLaps: Hashable, Sendable {
     }
 }
 
-/// Which session of the Logbook a lap drawn in a video was read from, through which attribute mapping (#933)
-/// and as timed by what (#934). Kept beside the lap, so a compile knows when the one it has is no longer the one
+/// Which session of the Logbook a lap drawn in a video was read from, through which attribute mapping (#933), worked on
+/// how (#935) and as timed by what (#934). Kept beside the lap, so a compile knows when the one it has is no longer the one
 /// it would read: both are the Logbook's, and nothing in the video changes with them.
 ///
-/// Only a data input that follows the Logbook, in its mapping or its laps, has one. A lap set against any other
+/// Only a data input that follows the Logbook, in its mapping, its processing or its laps, has one. A lap set against any other
 /// is read with no mapping and as the file counts it, as every video drew it before schema 20, and `nil`
 /// stands for that.
 struct LogbookLapReading: Hashable, Sendable {
@@ -38,10 +38,16 @@ struct LogbookLapReading: Hashable, Sendable {
     /// The chain in force for the session, its own car's included, which need not be the video's. `nil` for an
     /// input with a mapping of its own: that is not for another session's file, so it is read with none.
     var following: AttributeMappingTable?
+    /// How the session's data is worked on in the Logbook, for an input that follows that for its own session, so that
+    /// the two laps are alike. `nil` for one with settings of its own: they are for its own file.
+    var processing: DataProcessing?
     /// `nil` for an input whose laps are its own: the lap is one of those the file has.
     var listed: ListedLaps?
 
-    var mapping: AttributeMappingTable { following ?? AttributeMappingTable() }
+    /// All that the session is read with.
+    var reading: SessionReading {
+        SessionReading(mapping: following ?? AttributeMappingTable(), processing: processing ?? DataProcessing())
+    }
 
     init?(
         of entry: LogbookEntry, for input: Input, in logbook: Logbook, allSessions: AttributeMappingTable,
@@ -49,9 +55,13 @@ struct LogbookLapReading: Hashable, Sendable {
     ) {
         guard let settings = input.dataSettings else { return nil }
         let followsMapping = settings.logbookMapping != nil
-        guard followsMapping || settings.followsLogbookLaps else { return nil }
+        guard settings.readsOtherSessionsAsTheLogbook else { return nil }
         entryID = entry.id
-        if followsMapping { following = logbook.mappings(allSessions: allSessions).inForce(for: entry) }
+        if followsMapping || settings.followsLogbookProcessing {
+            let mappings = logbook.mappings(allSessions: allSessions)
+            if followsMapping { following = mappings.inForce(for: entry) }
+            if settings.followsLogbookProcessing { processing = mappings.processing(for: entry) }
+        }
         if settings.followsLogbookLaps {
             listed = ListedLaps(entry) { key in tracks?.definition(id: key) }
         }
@@ -59,14 +69,21 @@ struct LogbookLapReading: Hashable, Sendable {
 
     /// The same when both read the same lap out of the file, whatever unit it is shown in.
     static func == (one: LogbookLapReading, other: LogbookLapReading) -> Bool {
-        one.entryID == other.entryID && one.mapping.readingKey == other.mapping.readingKey
+        one.entryID == other.entryID && one.reading.key == other.reading.key
             && one.listed == other.listed
     }
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(entryID)
-        hasher.combine(mapping.readingKey)
+        hasher.combine(reading.key)
         hasher.combine(listed)
+    }
+}
+
+extension DataInputSettings {
+    /// Whether what a video draws of another session, against this file, is read as the Logbook has it in any part.
+    var readsOtherSessionsAsTheLogbook: Bool {
+        logbookMapping != nil || followsLogbookLaps || followsLogbookProcessing
     }
 }
 
@@ -105,13 +122,12 @@ struct LogbookLap {
         of entry: LogbookEntry, for input: Input, as reading: LogbookLapReading?
     ) -> TelemetrySession? {
         let numbered = input.dataSettings?.legacyNumberedChannels ?? false
-        let mapping = reading?.mapping ?? AttributeMappingTable()
+        let read = reading?.reading ?? .asInTheFile
         guard reading?.listed != nil else {
-            return LogbookReferences.loadForVideo(entry, mapping: mapping, numberedChannels: numbered)
+            return LogbookReferences.loadForVideo(entry, as: read, numberedChannels: numbered)
         }
         return LogbookReferences.loadTimed(
-            entry, as: SessionReading(mapping: mapping, processing: DataProcessing()),
-            tracks: ProjectCompiler.effectiveTrackLibrary, numberedChannels: numbered
+            entry, as: read, tracks: ProjectCompiler.effectiveTrackLibrary, numberedChannels: numbered
         )?.session
     }
 
@@ -128,13 +144,26 @@ struct LogbookLap {
 }
 
 extension ProjectCompiler.LoadedProject {
-    /// The sessions of the Logbook this video draws a lap of through their attribute mapping, each with the
-    /// key of the one it was read with. When another is in force the video is to be compiled again, which
-    /// reads the lap again (#933).
+    /// The sessions of the Logbook this video draws a lap of through their attribute mapping, or worked on as they
+    /// are there, each with the key of what it was read with (`SessionReading.key`).
     public var logbookLapKeys: [UUID: String] {
         let readings = Array(coachingReadings.values) + Array(personalBestReadings.values)
-        let keys = readings.compactMap { reading in reading.following.map { (reading.entryID, $0.readingKey) } }
+        let keys = readings.compactMap { reading in
+            reading.following == nil && reading.processing == nil ? nil : (reading.entryID, reading.reading.key)
+        }
         return Dictionary(keys) { first, _ in first }
+    }
+
+    /// Whether another reading is in force for one of those now: the video is then to be compiled again, which reads
+    /// the lap again (#933, #935). `inForce` gives the Logbook's for a session, and `nil` for one it does not have.
+    public func hasLapsToReadAnew(_ inForce: (UUID) -> SessionReading?) -> Bool {
+        (Array(coachingReadings.values) + Array(personalBestReadings.values)).contains { read in
+            guard let now = inForce(read.entryID) else { return false }
+            var again = read
+            if read.following != nil { again.following = now.mapping }
+            if read.processing != nil { again.processing = now.processing }
+            return again.reading.key != read.reading.key
+        }
     }
 
     /// The sessions of the Logbook this video draws a lap of as they list it, each with the laps it had. When it has

@@ -199,15 +199,15 @@ struct ProcessingView: View {
     }
 }
 
-/// In place of the Processing view at a video's own levels: a video still sets these itself, elsewhere.
+/// In place of the Processing view at a video's own levels: whose settings a data file has is chosen in its inspector.
 struct ProcessingIsVideos: View {
     var body: some View {
         ContentUnavailableView(
-            "Set in the Video", systemImage: "film",
+            "Chosen in the Video", systemImage: "film",
             description: Text(
-                "A video works on its data by itself: select its data file in the video, and see Processing and "
-                    + "Calculated Fields in the inspector. For the Logbook, choose All Sessions, a car or a session "
-                    + "in the sidebar.")
+                "Select the data file in the video: under Processing, its inspector says whether it is worked on as in "
+                    + "the Logbook or in the video’s own way. For the Logbook, choose All Sessions, a car or a "
+                    + "session in the sidebar.")
         )
         .accessibilityIdentifier("processing.video")
     }

@@ -26,6 +26,12 @@ struct SessionReadingTests {
         let usual = DataProcessing(
             deriveSpeedFromPosition: true, deriveHeadingFromPosition: true, resampleHertz: 0, smoothingSeconds: 0)
         #expect(Self.reading(usual).key.isEmpty)
+        // Nor is one with everything set: these are the words of the build before, whatever a video's own key says.
+        let set = DataProcessing(
+            deriveSpeedFromPosition: false, deriveHeadingFromPosition: false, resampleHertz: 10, smoothingSeconds: 0.5)
+        #expect(Self.reading(set).figuresKey == "+speed,heading,hz10.0,s0.5")
+        #expect(Self.reading(DataProcessing(deriveSpeedFromPosition: false)).key == "+speed")
+        #expect(Self.reading(DataProcessing(calculatedFields: [Self.field])).figuresKey.isEmpty)
     }
 
     @Test func noSessionOfAnEarlierBuildIsDue() {
@@ -74,6 +80,17 @@ struct SessionReadingTests {
         #expect(video.samplesKey != logbook.samplesKey)
         video.smoothingSeconds = 0
         #expect(video.samplesKey.isEmpty)
+        // Nor are runs told apart by the same speed when none is worked out, nor the GPS rated without a field.
+        let others = [DataProcessing(deriveSpeedFromPosition: false), DataProcessing(calculatedFields: [Self.field])]
+        for processing in others {
+            var own = DataInputSettings()
+            own.takeProcessing(processing)
+            #expect(!own.readsAlikeAsRecorded && own.samplesKey != Self.reading(processing).figuresKey)
+            own.followsLogbookProcessing = true
+            #expect(own.samplesKey == Self.reading(processing).figuresKey)
+        }
+        video.deriveHeadingFromPosition = false
+        #expect(video.readsAlikeAsRecorded, "a heading is no part of either")
     }
 
     /// The document says nothing of it, so none of an earlier build's reads another way.

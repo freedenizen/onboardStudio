@@ -21,30 +21,7 @@ struct DataInputInspector: View {
         // window that does both. The per-column list and a second button to the same window used
         // to sit alongside, each a partial view of the same thing.
         DataInputAttributesSection(editor: editor, input: input, settings: settings, session: session)
-        Section("Processing") {
-            Toggle(
-                "Derive speed from GPS when missing",
-                isOn: field(\.deriveSpeedFromPosition, name: "Toggle Speed Derivation"))
-            Toggle(
-                "Derive heading from GPS when missing",
-                isOn: field(\.deriveHeadingFromPosition, name: "Toggle Heading Derivation"))
-            Picker(
-                "Resample",
-                selection: Binding(
-                    get: { settings.resampleHertz ?? 0 },
-                    set: { v in update("Change Resampling") { $0.resampleHertz = v > 0 ? v : nil } })
-            ) {
-                Text("As recorded").tag(0.0)
-                Text("10 Hz").tag(10.0)
-                Text("25 Hz").tag(25.0)
-                Text("50 Hz").tag(50.0)
-            }
-            SliderField(
-                "Smoothing", value: field(\.smoothingSeconds, name: "Change Smoothing"), in: 0...3, step: 0.1,
-                scale: .plain(fractionDigits: 1), unit: "s"
-            )
-            .help("How long a change takes to show, in seconds; 0 turns smoothing off")
-        }
+        processingSection
         unsoundSpeedSection
         Section("Trim") {
             // In the file's own seconds, like a video's trim. Applied before laps are detected,
@@ -61,36 +38,7 @@ struct DataInputInspector: View {
             Text("Seconds into the data file. Laps, deltas and calculated fields are worked out from what is left.")
                 .font(.caption).foregroundStyle(.secondary)
         }
-        Section("Calculated Fields") {
-            ForEach(Array(settings.calculatedFields.enumerated()), id: \.offset) { index, spec in
-                CalculatedFieldRow(spec: spec, valid: (try? Expression(spec.expression)) != nil) { newSpec in
-                    update("Edit Calculated Field") {
-                        // What was typed for a field taken away meanwhile is not another's.
-                        guard $0.calculatedFields.indices.contains(index), $0.calculatedFields[index] == spec else {
-                            return
-                        }
-                        $0.calculatedFields[index] = newSpec
-                    }
-                } remove: {
-                    update("Remove Calculated Field") {
-                        guard $0.calculatedFields.indices.contains(index) else { return }
-                        $0.calculatedFields.remove(at: index)
-                    }
-                }
-            }
-            Button("Add Calculated Field") {
-                update("Add Calculated Field") {
-                    $0.calculatedFields.append(
-                        CalculatedFieldSpec(
-                            name: "field\($0.calculatedFields.count + 1)", expression: "speed * 3.6", unit: "km/h"))
-                }
-            }
-            Text(
-                "Channels by identifier (speed, rpm, obd:Coolant, [aux:Oil temp]); + − × ÷, comparisons, "
-                    + "if(cond, a, b), min, max, abs, clamp."
-            )
-            .font(.caption).foregroundStyle(.secondary)
-        }
+        calculatedFieldsSection
         trackSection
         lapsSection
         sectorsSection

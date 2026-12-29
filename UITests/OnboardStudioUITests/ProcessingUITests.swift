@@ -104,6 +104,12 @@ final class ProcessingUITests: OnboardStudioUITestCase {
         startAField()
         type("kph", into: nameField, "The name")
         expect(app.staticTexts["calculated.replaces"], toContain: "Replaces the one from this car: speed * 3.6")
+        // Longer than the field once was wide, which moved the rows as it was typed (#1041).
+        let (place, foot) = (expression.frame, keep.frame)
+        type("if(speed * 3.6 > 250, 250, speed * 3.6)", into: expression, "The expression")
+        expect(expression, toRead: "if(speed * 3.6 > 250, 250, speed * 3.6)")
+        XCTAssertEqual(expression.frame, place, "The sheet rearranged itself as the expression was typed")
+        XCTAssertEqual(keep.frame, foot, "The sheet changed size as the expression was typed")
         type("speed * 4", into: expression, "The expression")
         app.typeKey(.return, modifierFlags: [])
         expect(field("kph"), toContain: "Replaces the one from this car")

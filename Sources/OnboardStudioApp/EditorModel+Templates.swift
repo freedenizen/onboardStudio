@@ -232,9 +232,9 @@ extension EditorModel {
             case .data: OpenPanels.chooseData()
             }
         guard let url else { return }
-        // Another data file than the Logbook's session has no mapping (#933) and no laps (#934) there.
+        // Another data file than the Logbook's session has no mapping (#933), laps (#934) or processing (#935) there.
         if let settings = input.dataSettings, settings.logbookEntryID != nil,
-            settings.logbookMapping != nil || settings.followsLogbookLaps
+            settings.logbookMapping != nil || settings.followsLogbookLaps || settings.followsLogbookProcessing
         {
             return relinkFollower(input, to: url)
         }

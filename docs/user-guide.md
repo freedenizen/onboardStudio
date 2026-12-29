@@ -1255,8 +1255,24 @@ the other is in force again. Names are told apart by capitals too: `KPH` and `kp
 Each change is a step of the window's Undo by its own name, such as **Edit ▸ Undo Change Smoothing**. The sessions it
 reaches are read again in the background, and the line at the foot of the window says how far that is.
 
-A video is not changed by any of this. It has its own **Processing** and **Calculated Fields**, in its
-[data file's inspector](#data), and its laps are timed on the data as those leave it.
+**Videos of the session follow.** A video you make of a session, or a file you add that is one, is worked on as its
+session is here, and a change reaches it at once if it is open and else when you next open it. Select the data file in
+the video: under **Processing** in the [inspector](#data), **Settings** says whose they are.
+
+- **As in the Logbook** lists the settings and the calculated fields in force. **Edit in the Logbook…** opens this view
+  on the session.
+- **This Video's Own** is for a video that is to look different: smoother gauges for one film, say. It starts with what
+  was in force, and you change it there, for that video alone.
+
+Changing from one to the other is a step of the video's Undo. **One thing differs.** The Logbook leaves the positions as
+they were recorded, so a video that follows it has the map and the lap times unmoved however much you smooth. A video's
+own smoothing and resampling reach the positions too: the map's line is averaged with the rest, and lap times can move by
+a few hundredths. The inspector says so when either is set.
+
+The video keeps a copy of the settings, so it looks the same on a Mac without your Logbook, from the
+[command line](#8-command-line), and after the session is deleted. The menu then reads *As Last in the Logbook*, as it does
+for a file you relink to another recording. A video saved by an earlier version of the app has its own settings, exactly
+as it was saved, until you choose **As in the Logbook** for it.
 
 ### Runs and courses
 
@@ -2134,8 +2150,9 @@ Every data input shows its format, channels and laps. Its *Attributes* section s
 which session of the Logbook the mapping comes from, and how the import went, in a line, and **Map
 Attributes…** opens the window where a misdetected column is fixed and every column's fate is listed
 ([Attributes](#attributes-what-your-channels-mean)). *Processing* offers resampling, smoothing,
-speed/heading from GPS and calculated fields (`kph = speed * 3.6`), for this video alone: the Logbook's
-sessions have [their own](#smoothing-resampling-and-calculated-fields). *Laps* come from the file when it
+speed/heading from GPS and calculated fields (`kph = speed * 3.6`): the session's in the Logbook, or for this
+video alone, as **Settings** there says ([Smoothing, resampling and calculated
+fields](#smoothing-resampling-and-calculated-fields)). *Laps* come from the file when it
 has them, or from a start/finish line you pick on the map.
 
 #### Speed where the GPS was unsound
@@ -3771,7 +3788,7 @@ and rolling laps and the consistency ([Laps that don't count](#laps-that-dont-co
 A data file that is a session in your Logbook is read through that session's attribute mapping, or its
 car's, as the Coaching window reads it. The method is in [coaching.md](coaching.md).
 
-A video that follows the Logbook's mapping renders from the copy in its file, so `onboard` draws its data as
+A video that follows the Logbook's mapping, or how it works on the data, renders from the copy in its file, so `onboard` draws its data as
 the app does. A lap of *another* session in it, such as a personal best, is read from the Logbook without what
 you set for **All Sessions**, which is kept in the app's own settings.
 

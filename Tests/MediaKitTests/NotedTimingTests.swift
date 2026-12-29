@@ -229,7 +229,7 @@ struct NotedTimingTests {
         let entry = try await added()
         func forVideo(_ entry: LogbookEntry) throws -> TelemetrySession {
             try #require(
-                LogbookReferences.loadForVideo(entry, mapping: AttributeMappingTable(), numberedChannels: false))
+                LogbookReferences.loadForVideo(entry, as: .asInTheFile, numberedChannels: false))
         }
         #expect(try forVideo(entry).laps.isEmpty)
         var counted = try LogbookEntry.make(

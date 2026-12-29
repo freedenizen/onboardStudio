@@ -85,51 +85,26 @@ struct AttributeScopeSidebar: View {
 }
 
 /// In place of the table while the level that was chosen is not there any more (#932): what became of it,
-/// and where to go on. Nothing can be mapped until a level is chosen.
+/// and where to go on, in the words of the view on show.
 struct AttributeLevelGone: View {
     let loss: AttributeWindowPlace.Loss
+    let onProcessing: Bool
     /// On to the session a file of the video follows.
     var showSession: (() -> Void)?
 
     var body: some View {
         ContentUnavailableView {
-            Label(title, systemImage: "questionmark.square.dashed")
+            Label(loss.title(onProcessing: onProcessing), systemImage: "questionmark.square.dashed")
         } description: {
-            Text("\(reason) Choose in the sidebar who the mapping is for.")
+            Text(loss.explanation(onProcessing: onProcessing))
         } actions: {
             if let showSession {
-                Button("Map Its Session", action: showSession)
+                Button(onProcessing ? "Show Its Session" : "Map Its Session", action: showSession)
                     .accessibilityIdentifier("attributes.levelGone.session")
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityIdentifier("attributes.levelGone")
-    }
-
-    private var title: String {
-        switch loss {
-        case .carGone: "Car Not in the Logbook"
-        case .sessionGone: "Session Not in the Logbook"
-        case .sessionMoved(_, let car): car == nil ? "No Car Named" : "Session in Another Car"
-        case .videoClosed: "Video Closed"
-        case .fileGone: "File Not in This Video"
-        case .followsLogbook: "Mapped in the Logbook"
-        case .unknown: "Nothing Chosen"
-        }
-    }
-
-    private var reason: String {
-        switch loss {
-        case .carGone(let car): "\(car) is not in the Logbook any more."
-        case .sessionGone: "The session you were mapping has been taken out of the Logbook."
-        case .sessionMoved(let old, let new?):
-            "You were mapping \(old). The session is in \(new) now."
-        case .sessionMoved(let old, nil): "You were mapping \(old). The session names no car now."
-        case .videoClosed: "The video you were mapping is not open any more."
-        case .fileGone: "The data file you were mapping is not in the video in front."
-        case .followsLogbook: "This video follows the Logbook's mapping of its session."
-        case .unknown: "There is no car or session to map."
-        }
     }
 }
 
@@ -213,12 +188,12 @@ struct MappingReadingBar: View {
                         Image(systemName: "exclamationmark.triangle.fill").symbolRenderingMode(.multicolor)
                             .accessibilityHidden(true)
                     }
-                    Text(Self.line(queue))
+                    Text(queue.line)
                         .font(.callout)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .help(Self.line(queue))
+                        .help(queue.line)
                         .accessibilityIdentifier("logbook.mappingReading")
                 }
                 .padding(.horizontal, 12)
@@ -226,16 +201,5 @@ struct MappingReadingBar: View {
             }
             .background(.bar)
         }
-    }
-
-    static func line(_ queue: MappingReadingQueue) -> String {
-        if queue.isReading {
-            return "Reading \(min(queue.done + 1, queue.total)) of \(queue.total) sessions again…"
-        }
-        let count = queue.unread.count
-        return count == 1
-            ? "The figures of 1 session are from before the last change: its file is missing or cannot be read."
-            : "The figures of \(count) sessions are from before the last change: their files are missing or "
-                + "cannot be read."
     }
 }
