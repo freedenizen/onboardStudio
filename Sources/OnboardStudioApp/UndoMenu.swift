@@ -118,7 +118,7 @@ struct UndoCommands: Commands {
 
     /// One refresh per turn of the run loop however many notifications arrive, and after the
     /// group that caused them has its action name.
-    private func scheduleRefresh() {
+    func scheduleRefresh() {
         guard !refreshPending else { return }
         refreshPending = true
         DispatchQueue.main.async {
