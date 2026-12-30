@@ -61,6 +61,18 @@ unix time,,,s,m,m,deg,…,m/s,…,rpm,…
   out-lap) is no lap at all (#477; it used to be read as partial because it is numbered 1, not
   0). A lap column that is numbered from the file's first row starts mid-lap, and that first run
   is partial unless it is lap 0. The last run is always partial.
+- `fragment_id` (**Session fragment #** in format 2) counts the recordings of a session that was
+  stopped and resumed (#1004), and where it changes a recording ended. Such a file has the laps its
+  `.rcz` archive has (below): the lap being driven at a stop ends with its recording, unfinished, and
+  the next begins at the first crossing of the line after the resume, whole. What the lap column has
+  between the two is not known, since no real export of a resumed session has been seen, so it does
+  not matter: blank, or still the number of the lap the stop cut short, the way back to the line is
+  no lap. If it has a new number from the recording's first row, that run began with the recording
+  and is partial. Laps timed from a start/finish line, and runs, stay within a recording too. Before,
+  `fragment_id` was a channel and nothing more, so the lap at a stop ran on through the paddock and
+  the out-lap; as the longest lap by distance it could be the only one counted whole. A project saved
+  then keeps that reading (`legacyLapsAcrossStops`, `docs/project-format.md`).
+  `Tests/Fixtures/.resumed/racechrono-v3-resumed.csv` is invented.
 - Blank cells (common for vehicle channels) are skipped, so channels may have fewer samples than rows.
 
 ## GPX (`gpx`)

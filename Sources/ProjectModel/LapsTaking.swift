@@ -25,7 +25,7 @@ extension Project {
         inputs[index].changeDataSettings {
             $0.followsLogbookLaps = true
             $0.takeLaps(setup)
-            ($0.legacyFirstLap, $0.legacyFirstRecordingOnly) = (false, false)
+            ($0.legacyFirstLap, $0.legacyFirstRecordingOnly, $0.legacyLapsAcrossStops) = (false, false, false)
             ($0.legacyCornersPerLap, $0.legacyCornersOnlyDropped) = (false, false)
         }
     }

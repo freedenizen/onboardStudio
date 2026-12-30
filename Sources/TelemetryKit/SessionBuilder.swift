@@ -78,6 +78,9 @@ public enum SessionBuilder {
         /// RaceChrono archive of a session that was stopped and resumed was read. Read by the
         /// importer, not the builder.
         public var legacyFirstRecordingOnly = false
+        /// The lap being driven when a session was stopped timed on into the next recording, as before
+        /// #1004 a RaceChrono CSV was read. Read by the importer, not the builder.
+        public var legacyLapsAcrossStops = false
         /// The file is another logger's of a session (#936, `readable(in:)`).
         public var isOtherLogger = false
         /// Ignore samples before this point in the file's own time (`nil` = from the beginning).
@@ -287,7 +290,8 @@ public enum SessionBuilder {
         }
         if let lapChannel = session[.lap] {
             return lapsFromLapNumbers(
-                lapChannel, sessionStart: start, sessionEnd: end, legacyFirstLap: legacyFirstLap)
+                lapChannel, recordings: table.recordings, sessionStart: start, sessionEnd: end,
+                legacyFirstLap: legacyFirstLap)
         }
         return []
     }
@@ -326,41 +330,6 @@ public enum SessionBuilder {
         // lap began there.
         if let sessionEnd, sessionEnd > start, let last = markers.last, last.isComplete {
             laps.append(Lap(number: last.number + 1, start: start, end: sessionEnd, isComplete: false))
-        }
-        return laps
-    }
-
-    /// Contiguous runs of the same lap number become laps. The first run is marked incomplete
-    /// when the data starts mid-lap (its number is not 0) and the last run is incomplete because
-    /// the file ends before the next boundary.
-    ///
-    /// A column that is blank until its first number does not start mid-lap (#477): the number
-    /// appears where the lap begins. RaceChrono leaves its lap column empty until the car first
-    /// crosses the line, and the lap that starts there is a whole one — it was read as incomplete
-    /// because it is numbered 1 and not 0.
-    private static func lapsFromLapNumbers(
-        _ channel: Channel, sessionStart: Double, sessionEnd: Double?, legacyFirstLap: Bool
-    ) -> [Lap] {
-        guard !channel.isEmpty else { return [] }
-        let beginsWithTheData = legacyFirstLap || channel.times[0] <= sessionStart
-        // Lap numbers are small integers; anything else (a corrupt file) is clamped, not trapped on.
-        func lapNumber(_ value: Double) -> Int { Int(min(max(value.isFinite ? value.rounded() : 0, -1e6), 1e6)) }
-        var runs: [(number: Int, start: Double)] = []
-        var current = lapNumber(channel.values[0])
-        runs.append((current, channel.times[0]))
-        for index in 1..<channel.count {
-            let number = lapNumber(channel.values[index])
-            if number != current {
-                current = number
-                runs.append((number, channel.times[index]))
-            }
-        }
-        var laps: [Lap] = []
-        for (index, run) in runs.enumerated() {
-            let isLast = index == runs.count - 1
-            let end = isLast ? sessionEnd : runs[index + 1].start
-            let isFirstPartial = index == 0 && run.number != 0 && beginsWithTheData
-            laps.append(Lap(number: run.number, start: run.start, end: end, isComplete: !isLast && !isFirstPartial))
         }
         return laps
     }

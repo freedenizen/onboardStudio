@@ -184,6 +184,12 @@ resolves to the old values.
   The same step gives each file with a `joinedLogbookEntryID` `isLineUpUnanswered` true: it was lined up in the video
   because there was nothing else, so the editor asks. Nothing that is drawn or read turns on that field. Schema 24 was in no
   release before the field was; a file that a build of `main` between the two wrote is not asked about.
+- **Schema 25 (#1004).** In a RaceChrono CSV of a session that was stopped and resumed, the lap being
+  driven at each stop ends there, unfinished. Before, it ran on through the paddock to the first
+  crossing after the resume, and could be the session's best lap and the only one counted whole. A
+  timer, a delta or a stat card shows those, so every data input of a project at schema 24 or earlier
+  is given `legacyLapsAcrossStops` true and times such a file as it did. A file recorded in one go,
+  and every other format, reads the same either way.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and
@@ -581,7 +587,7 @@ session, and on one added by hand that becomes a session or is one's own file, u
 before that. Not on another logger's file kept on a session, nor on another export of one, whose laps are numbered by
 themselves. **Use the Logbook's Laps and Sectors…** sets it on a file that has it `false`, when that is the session's
 own by its bytes: with the first copy it clears the input's `legacyFirstLap`, `legacyFirstRecordingOnly`,
-`legacyCornersPerLap` and `legacyCornersOnlyDropped`, as the Logbook reads the file with none of them, and changes the laps named by number as
+`legacyLapsAcrossStops`, `legacyCornersPerLap` and `legacyCornersOnlyDropped`, as the Logbook reads the file with none of them, and changes the laps named by number as
 below, that of a `logbook` reference too.
 
 The editor replaces the copy as it does that of the mapping: before the file is read, and while the project is open,

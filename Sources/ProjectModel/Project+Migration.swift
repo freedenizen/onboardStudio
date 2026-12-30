@@ -29,5 +29,11 @@ extension Project {
             }
             schemaVersion = 24
         }
+        if schemaVersion < 25 {
+            // 24 → 25 (#1004): in a RaceChrono CSV of a session that was stopped and resumed, the lap being driven
+            // at each stop ran on through the paddock to the next crossing of the line.
+            onEveryDataInput { $0.legacyLapsAcrossStops = true }
+            schemaVersion = 25
+        }
     }
 }
