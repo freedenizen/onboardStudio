@@ -34,9 +34,7 @@ struct NewTrackDaySheet: View {
                         // The row is labelled already: a second title would be drawn beside it as
                         // "Car · What you drove" (#457). The prompt is the hint inside the field.
                         // Hidden, a title would still be read out beside the field's own name (#1028).
-                        TextField("", text: $car, prompt: Text("What you drove"))
-                            .fieldUndo()
-                            .labelsHidden()
+                        TextField("", text: $car, prompt: Text("What you drove")).labelsHidden()
                             .accessibilityLabel("Car")
                             .accessibilityIdentifier("trackday.new.car")
                         if !knownCars.isEmpty {
@@ -50,9 +48,7 @@ struct NewTrackDaySheet: View {
                         }
                     }
                 }
-                TextField("Driver", text: $driver)
-                    .fieldUndo()
-                    .accessibilityIdentifier("trackday.new.driver")
+                TextField("Driver", text: $driver).accessibilityIdentifier("trackday.new.driver")
                 Picker("Weather", selection: $weather) {
                     Text("Not noted").tag(SessionConditions.Weather?.none)
                     ForEach(SessionConditions.Weather.allCases, id: \.self) { Text($0.displayName).tag(Optional($0)) }
@@ -62,9 +58,7 @@ struct NewTrackDaySheet: View {
                     Text("Not noted").tag(SessionConditions.Track?.none)
                     ForEach(SessionConditions.Track.allCases, id: \.self) { Text($0.displayName).tag(Optional($0)) }
                 }
-                TextField("Notes", text: $notes, axis: .vertical)
-                    .fieldUndo()
-                    .lineLimit(2...4)
+                TextField("Notes", text: $notes, axis: .vertical).lineLimit(2...4)
                     .accessibilityIdentifier("trackday.new.notes")
             }
             .formStyle(.grouped)

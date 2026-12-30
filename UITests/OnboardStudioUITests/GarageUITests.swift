@@ -139,26 +139,4 @@ final class GarageUITests: OnboardStudioUITestCase {
         loan.click()
         expect(notes, toRead: "Borrowed for a day", settled: true)
     }
-
-    /// #1056: what ⌘Z took back in the Rename sheet's field was still the name the car was given. The button uses the
-    /// name the field shows.
-    @MainActor
-    func testARenameUsesTheNameUndoLeavesInTheField() throws {
-        launch(logbook: true)
-        addTheFixturesInTestCar()
-        sidebar.staticTexts["Test Car"].click()
-        expect(title, toRead: "Test Car")
-        app.buttons["car.header.rename"].click()
-        let name = app.textFields["car.rename.name"]
-        XCTAssertTrue(name.isReady(within: Self.timeout), "No Rename sheet")
-        typeOver(name, "Roadster", "New Name")
-        typeOver(name, "Wagon", "New Name")
-        menu("Edit", "Undo Typing")
-        expect(name, toRead: "Roadster", settled: true)
-        app.buttons["car.rename.confirm"].click()
-        expect(title, toRead: "Roadster", settled: true)
-        XCTAssertTrue(sidebar.staticTexts["Roadster"].waitForExistence(timeout: Self.timeout), "No Roadster")
-        XCTAssertFalse(sidebar.staticTexts["Wagon"].exists, "The car took the name Undo had taken back")
-        XCTAssertFalse(sidebar.staticTexts["Test Car"].exists, "Sessions were left under the old name")
-    }
 }

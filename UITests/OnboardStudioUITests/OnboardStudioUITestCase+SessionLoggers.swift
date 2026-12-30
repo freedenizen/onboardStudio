@@ -75,7 +75,7 @@ extension OnboardStudioUITestCase {
     }
 }
 
-/// The keyboard in a field of the Logbook or of a sheet, and what Edit ▸ Undo makes of what is typed there (#1055, #1056).
+/// The keyboard in a field of the Logbook, and what Edit ▸ Undo makes of what is typed there (#1055).
 extension OnboardStudioUITestCase {
     /// Clicks `field` and types `words` over all it holds; the edit is not ended.
     @MainActor

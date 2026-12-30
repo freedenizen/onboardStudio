@@ -148,7 +148,6 @@ private struct WhoseFileRowView: View {
     private var carField: some View {
         HStack(spacing: 4) {
             TextField("Car", text: $row.car, prompt: Text("No car"))
-                .fieldUndo()
                 .labelsHidden()
                 .frame(maxWidth: 220)
                 .accessibilityLabel("Car of \(row.name)")

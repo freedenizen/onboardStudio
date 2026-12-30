@@ -159,7 +159,6 @@ struct CarRenameSheet: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Rename “\(name)”").font(.headline)
             TextField("Name", text: $newName, prompt: Text("Car"))
-                .fieldUndo()
                 .labelsHidden()
                 .onSubmit(commit)
                 // A hidden label is not read out, so the field says what it is itself (#673).

@@ -13,7 +13,6 @@ struct ScriptInspector: View {
     var body: some View {
         Section("Script") {
             TextEditor(text: $draft)
-                .fieldUndo()
                 .font(.system(.body, design: .monospaced))
                 .frame(minHeight: 260)
                 .accessibilityLabel("Script")

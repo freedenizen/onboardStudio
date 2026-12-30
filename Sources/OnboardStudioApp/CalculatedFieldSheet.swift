@@ -102,7 +102,6 @@ struct CalculatedFieldSheet: View {
     /// Named by the modifier alone: the row has the word on it already (#1028).
     private func textField(_ name: String, text: Binding<String>, prompt: String, focus: Field) -> some View {
         TextField("", text: text, prompt: Text(prompt))
-            .fieldUndo()
             .labelsHidden()
             .autocorrectionDisabled()
             .focused($focus, equals: focus)

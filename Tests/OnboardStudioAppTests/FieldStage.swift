@@ -39,6 +39,13 @@ import Testing
 ///
 /// The app's own event loop runs meanwhile. Without it AppKit closes a group of undo steps with the turn of the run
 /// loop; an app closes it with its next event, and until then it is open (#1052).
+///
+/// And the app says that this is its key window. While it had none, AppKit took typing back in a field and told nobody,
+/// so SwiftUI kept what had been taken back: a fault these tests found and no driver has met (#1056).
+///
+/// It is not the app all the same: this process is never active, nothing is on screen, keys go to the field's editor
+/// and not through the app, and Undo is sent to the window's first responder and not chosen from the menu. A fault
+/// found here is one of the app once a UI test, or somebody at a Mac, has seen it there.
 @MainActor final class FieldStage {
     private final class KeyWindow: NSWindow, NSWindowDelegate {
         var steps: UndoManager?
@@ -47,9 +54,24 @@ import Testing
     }
 
     private static var isTaken = false
+    /// The window with the keyboard, as `NSApp.keyWindow` has it.
+    private static weak var keyWindow: NSWindow?
+    /// Has `NSApp.keyWindow` answer with the stage's window while there is one: macOS makes none key for a process that is
+    /// not active, and to be active would take the keyboard from whoever is at the Mac.
+    private static let hasKeyWindow: Bool = {
+        typealias Getter = @convention(c) (NSApplication, Selector) -> NSWindow?
+        let getter = #selector(getter: NSApplication.keyWindow)
+        guard let method = class_getInstanceMethod(NSApplication.self, getter) else { return false }
+        let original = unsafeBitCast(method_getImplementation(method), to: Getter.self)
+        let staged: @convention(block) (NSApplication) -> NSWindow? = { app in
+            guard Thread.isMainThread else { return original(app, getter) }
+            return MainActor.assumeIsolated { keyWindow } ?? original(app, getter)
+        }
+        method_setImplementation(method, imp_implementationWithBlock(staged))
+        return true
+    }()
     private let window: KeyWindow
-    /// An `NSTextField`, or the `NSTextView` of a `TextEditor`.
-    private let field: NSView
+    let field: NSTextField
 
     /// The keyboard is in the `index`th field of `view`.
     init(
@@ -78,7 +100,8 @@ import Testing
         window.alphaValue = 0
         let host = NSHostingView(rootView: view)
         window.contentView = host
-        UndoMenuState.shared.keyWindow = { [weak window] in window }
+        try #require(Self.hasKeyWindow)
+        Self.keyWindow = window
         window.orderBack(nil)
         field = try await Self.field(index, in: host)
         try #require(window.makeFirstResponder(field))
@@ -87,7 +110,7 @@ import Testing
     }
 
     /// The `index`th field of `host`, once SwiftUI has made it: it does so as it lays the view out.
-    private static func field(_ index: Int, in host: NSView) async throws -> NSView {
+    private static func field(_ index: Int, in host: NSView) async throws -> NSTextField {
         let limit = ContinuousClock.now + .seconds(20)
         while true {
             host.layoutSubtreeIfNeeded()
@@ -98,18 +121,17 @@ import Testing
         }
     }
 
-    private static func fields(in view: NSView) -> [NSView] {
-        let isField = (view as? NSTextField)?.isEditable ?? (view as? NSTextView)?.isEditable ?? false
-        return (isField ? [view] : []) + view.subviews.flatMap(fields)
+    private static func fields(in view: NSView) -> [NSTextField] {
+        ((view as? NSTextField).map { $0.isEditable ? [$0] : [] } ?? []) + view.subviews.flatMap(fields)
     }
 
     func close() {
         window.close()
-        UndoMenuState.shared.keyWindow = { NSApp.keyWindow }
         Self.leave()
     }
 
     private static func leave() {
+        keyWindow = nil
         NSApp.stop(nil)
         // It stops once it has handled an event.
         NSApp.postEmptyEvent()
@@ -154,7 +176,7 @@ import Testing
 
     private var editor: NSTextView? { window.firstResponder as? NSTextView }
     var isEditing: Bool { editor != nil }
-    var shows: String { (field as? NSTextField)?.stringValue ?? (field as? NSTextView)?.string ?? "" }
+    var shows: String { field.stringValue }
 
     /// Edit ▸ Undo and Redo as the menu has them, dimmed where there is nothing to take back.
     var undoTitle: String { UndoMenuState.shared.canUndo ? UndoMenuState.shared.undoTitle : "–" }

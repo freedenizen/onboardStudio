@@ -103,5 +103,14 @@ final class LogbookConditionsUITests: OnboardStudioUITestCase {
         menu("Edit", "Redo Change Conditions")
         expect(tyres, toRead: "A052", settled: true)
         XCTAssertTrue(new.waitForExistence(timeout: Self.timeout), "Redo did not bring the tyres back")
+
+        // A weather chosen while tyres are being typed: Return writes them, and not the conditions as they had been.
+        typeOver(tyres, "R888R", "Tyres")
+        choosePopUpItem("Sunny", in: app.popUpButtons["logbook.weather"])
+        // A pop-up leaves the keyboard where it was; where it does not, leaving the field has written the tyres.
+        if hasKeyboardFocus(tyres) { tyres.typeText("\n") }
+        XCTAssertTrue(
+            app.staticTexts["Sunny · R888R"].waitForExistence(timeout: Self.timeout),
+            "Return lost the weather or the tyres")
     }
 }

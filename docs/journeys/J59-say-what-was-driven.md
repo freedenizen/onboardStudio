@@ -22,5 +22,4 @@ was put right everywhere else.*
 6. In a video, **Details ▸ Car** offers the same cars from the menu beside the field.
 
 Tests: `GarageUITests.testAFirstImportAsksForTheCarAndTheGarageShowsIt`,
-`GarageUITests.testACarNothingNamesIsTidiedOrRemoved`,
-`GarageUITests.testARenameUsesTheNameUndoLeavesInTheField`. Model: `GarageTests`, `TrackDayCarTests`.
+`GarageUITests.testACarNothingNamesIsTidiedOrRemoved`. Model: `GarageTests`, `TrackDayCarTests`.

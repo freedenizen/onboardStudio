@@ -181,7 +181,6 @@ struct TurnNamingSheet: View {
                 .foregroundStyle(isSelected ? Color.accentColor : turn.isAdded ? .secondary : .primary)
             Text(editor.direction(of: turn)).foregroundStyle(.secondary)
             TextField(name, text: label(of: turn.id, in: editor), prompt: Text(turn.placeholder))
-                .fieldUndo()
                 .labelsHidden()
                 .frame(width: 120)
                 .focused($focused, equals: turn.id)
