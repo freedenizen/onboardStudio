@@ -55,12 +55,19 @@ import Testing
     init(
         _ view: some View, undo: UndoManager, field index: Int = 0, size: CGSize = CGSize(width: 480, height: 480)
     ) async throws {
-        while Self.isTaken || NSApplication.shared.isRunning { try await Task.sleep(for: .milliseconds(20)) }
+        while Self.isTaken { try await Task.sleep(for: .milliseconds(20)) }
         Self.isTaken = true
         var isReady = false
         defer { if !isReady { Self.leave() } }
         // From the run loop: from a task, which is on the main queue, nothing else of that queue would run in it.
-        RunLoop.main.perform { MainActor.assumeIsolated { NSApplication.shared.run() } }
+        RunLoop.main.perform {
+            MainActor.assumeIsolated {
+                NSApplication.shared.run()
+                // Not when it is told to stop: it says at once that it is not running, and goes on until it has handled
+                // an event. The next stage's run would be inside this one.
+                Self.isTaken = false
+            }
+        }
         while !NSApplication.shared.isRunning { try await Task.sleep(for: .milliseconds(10)) }
         window = KeyWindow(
             contentRect: CGRect(origin: CGPoint(x: -9_000, y: -9_000), size: size), styleMask: [.titled],
@@ -73,13 +80,22 @@ import Testing
         window.contentView = host
         UndoMenuState.shared.keyWindow = { [weak window] in window }
         window.orderBack(nil)
-        try await Task.sleep(for: .milliseconds(100))
-        let fields = Self.fields(in: host)
-        try #require(fields.indices.contains(index))
-        field = fields[index]
+        field = try await Self.field(index, in: host)
         try #require(window.makeFirstResponder(field))
         try await settle()
         isReady = true
+    }
+
+    /// The `index`th field of `host`, once SwiftUI has made it: it does so as it lays the view out.
+    private static func field(_ index: Int, in host: NSView) async throws -> NSView {
+        let limit = ContinuousClock.now + .seconds(20)
+        while true {
+            host.layoutSubtreeIfNeeded()
+            let fields = fields(in: host)
+            if fields.indices.contains(index) { return fields[index] }
+            try #require(.now < limit, "\(fields.count) fields in the view after 20 s, and none at \(index)")
+            try await Task.sleep(for: .milliseconds(10))
+        }
     }
 
     private static func fields(in view: NSView) -> [NSView] {
@@ -97,12 +113,33 @@ import Testing
         NSApp.stop(nil)
         // It stops once it has handled an event.
         NSApp.postEmptyEvent()
-        isTaken = false
     }
 
-    /// Several turns of the run loop: for SwiftUI to update, the undo managers to close their groups, and the field.
-    /// Each sleep is a turn of its own, however long another test keeps the main thread.
-    func settle() async throws { for _ in 0..<3 { try await Task.sleep(for: .milliseconds(10)) } }
+    /// What a step may change, a turn or more after it.
+    private struct State: Equatable {
+        var shows, undoTitle, redoTitle: String
+        var isEditing: Bool
+        var openGroups: Int?
+    }
+    private var state: State {
+        State(
+            shows: shows, undoTitle: undoTitle, redoTitle: redoTitle, isEditing: isEditing,
+            openGroups: editor?.undoManager?.groupingLevel)
+    }
+
+    /// Turns of the run loop until three in a row change nothing: for SwiftUI to update, the undo managers to close
+    /// their groups, and the field. Each sleep is a turn of its own, however long another test keeps the main thread.
+    /// SwiftUI is asked to update in each: when it does so by itself is its own affair (#1060).
+    func settle() async throws {
+        var (last, quiet) = (state, 0)
+        for _ in 0..<200 where quiet < 3 {
+            try await Task.sleep(for: .milliseconds(10))
+            window.contentView?.layoutSubtreeIfNeeded()
+            let now = state
+            quiet = now == last ? quiet + 1 : 0
+            last = now
+        }
+    }
 
     /// Does what a key or a click does between two events, it going down and it going up: the app closes the groups of undo
     /// steps with each. A change nobody at the keyboard makes comes with none, so there are none in `settle`.
