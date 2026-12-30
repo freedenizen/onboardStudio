@@ -22,8 +22,11 @@ extension Project {
         }
         if schemaVersion < 24 {
             // 23 → 24 (#936): where the file of a session's other logger sits was the project's own, however the two
-            // were lined up in the Logbook.
-            onEveryDataInput { ($0.followsLogbookLineUp, $0.logbookLineUp) = (false, nil) }
+            // were lined up in the Logbook. Not because its driver chose that, so whether it is to follow is asked, once.
+            onEveryDataInput {
+                ($0.followsLogbookLineUp, $0.logbookLineUp) = (false, nil)
+                $0.isLineUpUnanswered = $0.isOtherLogger
+            }
             schemaVersion = 24
         }
     }

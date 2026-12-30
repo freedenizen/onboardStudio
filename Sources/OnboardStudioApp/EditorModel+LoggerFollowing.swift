@@ -65,8 +65,11 @@ extension EditorModel {
         switch source {
         case .logbook:
             let lineUp = loggerRecord(of: input)?.lineUp
-            edit(LoggerFollowingWording.undoFollow) { $0.useLogbookLineUp(id, copy: lineUp) }
-            noteStep(LoggerFollowingWording.follows(input.label, isLinedUp: lineUp != nil))
+            // The other halves of a file nobody has answered for follow with it: this is the answer.
+            let ids = project.unansweredLineUps(with: id)
+            followLineUp(
+                ids.isEmpty ? [id] : ids, lineUp,
+                saying: LoggerFollowingWording.follows(input.label, isLinedUp: lineUp != nil))
         case .own:
             edit(LoggerFollowingWording.undoOwn) { $0.useOwnLineUp(id) }
             noteStep(LoggerFollowingWording.isOwn(input.label))

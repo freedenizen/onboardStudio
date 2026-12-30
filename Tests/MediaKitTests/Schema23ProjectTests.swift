@@ -28,6 +28,8 @@ struct Schema23ProjectTests {
         #expect(project.dataInputs.map(\.sync.startPositionInInput) == [30, 15.2, 0])
         #expect(project.dataInputs.map(\.sync.offsetInProject) == [0.5, 0.5, 0])
         #expect(project.dataInputs.allSatisfy { !project.takesSyncFromLogbook($0.id) })
+        // Its two loggers' files are asked about, once.
+        #expect(project.dataInputs.map { $0.dataSettings?.isLineUpUnanswered } == [false, true, true])
 
         let loaded = try await Self.load(project)
         let sessions = try project.dataInputs.map { try #require(loaded.sessions[$0.id]) }

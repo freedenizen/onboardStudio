@@ -148,6 +148,9 @@ extension Project {
         for id in dataInputs.map(\.id) where input(id)?.dataSettings?.isProcessingUnanswered == true {
             if current.input(id)?.dataSettings?.isProcessingUnanswered == false { answerProcessingQuestion(id) }
         }
+        for id in dataInputs.map(\.id) where input(id)?.dataSettings?.isLineUpUnanswered == true {
+            if current.input(id)?.dataSettings?.isLineUpUnanswered == false { answerLineUpQuestion(id) }
+        }
     }
 }
 

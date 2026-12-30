@@ -40,6 +40,7 @@ extension LogbookModel {
     func takeUndo(_ undo: UndoManager?) {
         windowUndo = undo
         undo.map(circuitRetimer.giveUndo)
+        undo.map(giveLineUps)
     }
 
     /// Shows the sessions as they were just written, and has what was made of them made again.

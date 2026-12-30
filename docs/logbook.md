@@ -888,7 +888,23 @@ Undo, reaches an open video at once (`EditorModel.loggersDue`) and a closed one 
 moves nothing there: the file stays where it last was, and its inspector says so. A video can have a line-up of its own,
 which nothing here touches. What is in the file is in `docs/project-format.md`, *Another logger's file*.
 
-Tests: `VideoLoggerFollowingTests`, `LoggerFollowingTests`, `Schema23ProjectTests`, `VideoLoggersUITests` (J106),
+**The question of an old video.** A video that an earlier version saved lined the file up itself, and nobody chose that over
+the session's (`isLineUpUnanswered`). `Project.lineUpQuestion(files:record:span:)` gives the first file to ask about, and the
+bar of the processing's question asks (`OldVideoLineUpBar`), after that one.
+
+- What is compared is the offset (`Project.lineUpHere`), to the hundredth of a second that is said. Where it is the same
+  nothing is asked, and is once the two come to differ.
+- With no line-up in the Logbook there is only the video's to give. A file whose `sync` is the one it was added with was
+  lined up by nobody, and is not asked about.
+- **Save to the Session** writes the offset as `.byHand` (`LogbookModel.takeLineUp`). It is refused, as in the sheet, when
+  none of the file falls within the session, and there is no one offset between two files that play at different speeds
+  (`LineUpQuestion.own` is then `nil`, and the button is not there).
+- That is a step of the Logbook window's Undo. When that window is not open it waits for it
+  (`SessionLoggers.waitingForUndo`), and then takes back the line-up alone, and only while it is still the one that was
+  saved, as other edits may lie between.
+- The mapping and the processing of the file are not asked about, and stay the video's own.
+
+Tests: `LineUpQuestionTests` (of the model and of the app), `LineUpQuestionUITests` (J107), `VideoLoggerFollowingTests`, `LoggerFollowingTests`, `Schema23ProjectTests`, `VideoLoggersUITests` (J106),
 `LoggerMatchingTests`, `UnaskedAlignmentTests`, `SessionLoggersUITests` (J104), `LoggerByHandTests`,
 `ChannelTraceTests`, `LoggerByHandSheetTests`, `LoggerByHandUITests` (J105),
 `LoggerLineUpTests`, `ConfigurationChoicesTests.anEditOfAnOlderCopyLeavesALoggerLinedUp`,

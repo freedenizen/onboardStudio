@@ -14,7 +14,8 @@ session did not have it at all.*
    follows again.
 5. A file added to a video and kept with **This Session** (J84) follows in the same way, once the Logbook has lined it up.
    Until then it can be placed in the video, which gives it the video's own line-up.
-6. Open a video an earlier version saved. The second file reads *This Video's Own* and is where it was.
+6. Open a video an earlier version saved. The second file reads *This Video's Own* and is where it was, and the video asks
+   once whose line-up it is to have (J107).
 
 Tests: `VideoLoggersUITests` (on the `.line-up` fixture pair). Model: `VideoLoggerFollowingTests`, `LoggerFollowingTests`
 (a new video, live changes and Undo); a video saved before, `Schema23ProjectTests`.

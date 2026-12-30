@@ -19,6 +19,7 @@ enum EditorState: String, CaseIterable {
     case sync = "the manual sync panel, with a split file"
     case question = "the question of an old video, with a split file"
     case questionAndSync = "that question and the sync panel"
+    case lineUpQuestion = "the question of an old video's second logger, with it split"
 
     static let long = String(repeating: "Something the status line has to say. ", count: 12)
 
@@ -52,12 +53,25 @@ enum EditorState: String, CaseIterable {
         var second = data
         (second.id, second.label) = (InputID(), "a data file 2.csv")
         if self == .logger { second = try Self.logger(besides: &data) }
+        if self == .lineUpQuestion {
+            second = try Self.logger(besides: &data)
+            second.sync.startPositionInInput = 5
+            second.changeDataSettings {
+                ($0.followsLogbookLineUp, $0.logbookLineUp, $0.isLineUpUnanswered) = (false, nil, true)
+            }
+            session = data.dataSettings?.logbookEntryID
+        }
         editor.edit("Show a State") { project in
             project.inputs = self == .empty ? [] : [clip, data]
             project.timeline.segments = []
             project.retimes = self == .retimed ? [Retime(start: 0, kind: .speed(end: 1, rate: 0.5))] : []
             guard ![.empty, .nextStep].contains(self) else { return }
             project.inputs.append(second)
+            if self == .lineUpQuestion {
+                var half = second
+                half.id = InputID()
+                project.inputs.append(half)
+            }
             if self != .twoFiles, self != .logger { project.timeline.addSegment(at: 1, label: "Split") }
         }
         if let session {
@@ -91,9 +105,12 @@ enum EditorState: String, CaseIterable {
     func isShown(in editor: EditorModel) -> Bool {
         switch self {
         case .question, .questionAndSync: editor.processingQuestion?.inputs.count == 2 && editor.pictureTool == nil
+        case .lineUpQuestion:
+            editor.processingQuestion == nil && editor.lineUpQuestion?.inputs.count == 2
+                && editor.lineUpQuestion?.logbooks != nil && editor.lineUpQuestion?.own != nil
         case .frame, .crop: editor.pictureTool != nil
         case .logger: editor.selectedInput.map { editor.lineUpSources(of: $0) == [.logbook, .own] } ?? false
-        default: editor.processingQuestion == nil && editor.pictureTool == nil
+        default: editor.processingQuestion == nil && editor.lineUpQuestion == nil && editor.pictureTool == nil
         }
     }
 }
