@@ -23,16 +23,9 @@ struct ConditionsEditor: View {
     var saveNotingSetup: ((SessionConditions, String) -> Void)?
     @State private var editingSetup = false
     @Environment(\.undoManager) private var undoManager
-    @State private var temperature = ""
     /// Settings ▸ Units ▸ Temperature (#651); empty is the region's.
     @AppStorage(Preferences.temperatureUnit.key) private var temperatureChoice = Preferences.temperatureUnit.unset
     private var temperatureUnit: TemperatureDisplayUnit { .chosen(temperatureChoice) }
-    @State private var tyres = ""
-    @State private var setup = ""
-    @State private var notesText = ""
-    @FocusState private var focus: Field?
-
-    enum Field: Hashable { case temperature, tyres, setup, notes }
 
     /// A session's conditions and notes (#348).
     init(entry: LogbookEntry, save: @escaping (LogbookEntry) -> Void) {
@@ -103,9 +96,7 @@ struct ConditionsEditor: View {
                 GridRow {
                     Text("Air").foregroundStyle(.secondary)
                     HStack(spacing: 4) {
-                        TextField(temperatureUnit.symbol, text: $temperature).frame(width: 56)
-                            .focused($focus, equals: .temperature)
-                            .onSubmit(commit)
+                        field(temperatureUnit.symbol, text: temperature).frame(width: 56)
                             .accessibilityLabel("Air temperature")
                             .accessibilityIdentifier("logbook.temperature")
                         Text(temperatureUnit.symbol).foregroundStyle(.secondary)
@@ -115,9 +106,7 @@ struct ConditionsEditor: View {
                 GridRow {
                     Text("Tyres").foregroundStyle(.secondary)
                     // What each field is, said by the field: its title is only the hint inside it (#1030).
-                    TextField("Compound, age, pressures", text: $tyres)
-                        .focused($focus, equals: .tyres)
-                        .onSubmit(commit)
+                    field("Compound, age, pressures", text: words(\.tyres))
                         .accessibilityLabel("Tyres")
                         .accessibilityIdentifier("logbook.tyres")
                 }
@@ -127,9 +116,7 @@ struct ConditionsEditor: View {
                 }
                 GridRow {
                     Text("Changes").foregroundStyle(.secondary)
-                    TextField("What was changed", text: $setup, axis: .vertical).lineLimit(1...3)
-                        .focused($focus, equals: .setup)
-                        .onSubmit(commit)
+                    field("What was changed", text: words(\.setup), axis: .vertical).lineLimit(1...3)
                         .accessibilityLabel("Changes")
                         .accessibilityIdentifier("logbook.setup")
                 }
@@ -137,24 +124,9 @@ struct ConditionsEditor: View {
             .font(.callout)
             if !conditions.lookedUp.isEmpty { weatherCredit }
             Text("Notes").font(.subheadline.weight(.semibold)).padding(.top, 4)
-            TextField("Anything worth remembering about the day", text: $notesText, axis: .vertical).lineLimit(2...6)
-                .focused($focus, equals: .notes)
-                .onSubmit(commit)
+            field("Anything worth remembering about the day", text: notesText, axis: .vertical).lineLimit(2...6)
                 .accessibilityLabel("Notes")
                 .accessibilityIdentifier("logbook.notes")
-        }
-        .onAppear(perform: load)
-        .onChange(of: identity) { load() }
-        // The sheet's Tyres line is this one.
-        .onChange(of: conditions.tyres) { if focus != .tyres { tyres = conditions.tyres } }
-        // The air looked up while the session is on show (#560): leaving the box must not write
-        // the empty text back over it.
-        .onChange(of: conditions.ambientCelsius) {
-            if focus != .temperature { temperature = shown(conditions.ambientCelsius) }
-        }
-        // The unit changed in Settings while the session is on show (#651).
-        .onChange(of: temperatureChoice) {
-            if focus != .temperature { temperature = shown(conditions.ambientCelsius) }
         }
         .sheet(isPresented: $editingSetup) {
             SetupSheetEditor(
@@ -168,10 +140,13 @@ struct ConditionsEditor: View {
                 }
             }
         }
-        .onChange(of: focus) { old, new in if old != nil, new != old { commit() } }
-        // Another session or day chosen, or the list folded: what was typed goes to the one it
-        // was typed for (#758).
-        .onDisappear(perform: commit)
+    }
+
+    /// Each field writes its own words and no other's, and only what was typed: a field left with the words it had
+    /// wrote them over an Undo, and over the air looked up meanwhile (#560, #1055). A field of its own for each session
+    /// or day, so that what was typed goes to the one it was typed for (#758).
+    private func field(_ title: String, text: Binding<String>, axis: Axis = .horizontal) -> some View {
+        CommittingTextField(title, text: text, axis: axis).id(identity)
     }
 
     /// Which fields came from the weather record, and whose record it is (#560).
@@ -219,26 +194,37 @@ struct ConditionsEditor: View {
             })
     }
 
-    private func load() {
-        temperature = shown(conditions.ambientCelsius)
-        tyres = conditions.tyres
-        setup = conditions.setup
-        notesText = notes
+    private func words(_ keyPath: WritableKeyPath<SessionConditions, String>) -> Binding<String> {
+        let words = binding(keyPath)
+        return Binding(
+            get: { words.wrappedValue },
+            set: { typed in
+                let trimmed = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+                if trimmed != words.wrappedValue { words.wrappedValue = trimmed }
+            })
     }
 
-    /// The text fields into the entry, when any of them changed.
-    private func commit() {
-        var changed = conditions
-        let trimmed = temperature.trimmingCharacters(in: .whitespaces)
-        // Only what was typed is read back: a temperature shown to a tenth of a degree Fahrenheit
-        // is not the Celsius it came from, and rewriting it would call a looked-up reading typed.
-        if trimmed != shown(conditions.ambientCelsius) {
-            changed.ambientCelsius = trimmed.isEmpty ? nil : temperatureUnit.celsius(fromField: trimmed)
-        }
-        changed.tyres = tyres.trimmingCharacters(in: .whitespaces)
-        changed.setup = setup.trimmingCharacters(in: .whitespacesAndNewlines)
-        let changedNotes = notesText.trimmingCharacters(in: .whitespacesAndNewlines)
-        if changed != conditions || changedNotes != notes { save(changed, changedNotes) }
+    private var notesText: Binding<String> {
+        Binding(
+            get: { notes },
+            set: { typed in
+                let trimmed = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+                if trimmed != notes { save(conditions, trimmed) }
+            })
+    }
+
+    private var temperature: Binding<String> {
+        let air = binding(\.ambientCelsius)
+        return Binding(
+            get: { shown(air.wrappedValue) },
+            set: { typed in
+                let trimmed = typed.trimmingCharacters(in: .whitespaces)
+                // Only what was typed is read back: a temperature shown to a tenth of a degree Fahrenheit is not the
+                // Celsius it came from, and rewriting it would call a looked-up reading typed.
+                guard trimmed != shown(air.wrappedValue) else { return }
+                let celsius = trimmed.isEmpty ? nil : temperatureUnit.celsius(fromField: trimmed)
+                if celsius != air.wrappedValue { air.wrappedValue = celsius }
+            })
     }
 
     /// The field's text for a stored temperature, in the unit chosen; empty for none.
