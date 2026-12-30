@@ -41,8 +41,8 @@ enum CoachingSourceKind: Hashable {
     }
 }
 
-/// Where the lap being read comes from, and what the window may do with it. A project can seek,
-/// film and plan; a logbook session is the numbers alone, and offers to make a project instead.
+/// Where the lap being read comes from, and what the window may do with it. A project can seek
+/// and film; a logbook session is the numbers alone, and offers to make a project instead. Both plan.
 @MainActor protocol CoachingSource: AnyObject {
     /// Changes when the thing being read does, so the window reads it again.
     var id: String { get }
@@ -58,8 +58,8 @@ enum CoachingSourceKind: Hashable {
     var lapMarks: [LapMark] { get }
     /// Leaves `lap` out for `reason`, or counts it again when `reason` is `nil`: one step of Undo.
     func markLap(_ lap: Lap, as reason: LapMark.Reason?, undo: UndoManager?) async
-    /// The project behind the reading; `nil` for a logbook session, which has no playhead, no
-    /// picture and no plan.
+    /// The project behind the reading; `nil` for a logbook session, which has no playhead and no
+    /// picture.
     var editor: EditorModel? { get }
     /// The logbook's key for the circuit the session is at, for the references offered.
     func circuitKey(for session: TelemetrySession) -> String
@@ -71,13 +71,10 @@ enum CoachingSourceKind: Hashable {
     var message: String? { get set }
     func load() async
     func exportSheet(_ sheet: CoachingSheet, as format: CoachingSheetFormat)
-    /// The circuit a plan is kept for: its name, `nil` when the circuit is not known (#458).
-    var planCircuitName: String? { get }
-    /// What the circuit was left to try last time.
-    var circuitPlan: NextSessionPlan? { get }
-    /// Keeps `plan` for the circuit, and in the project — undoably — when there is one; `false`
-    /// when there is nowhere to keep it (#458).
-    func savePlan(_ plan: NextSessionPlan) -> Bool
+    /// What the circuit's plan is kept under; `nil` when the circuit is not one the app knows (#458).
+    var planKey: String? { get }
+    /// Where the circuit is chosen when there is none.
+    var circuitChoice: PlanCircuitChoice { get }
     /// What Watch plays for `comparison`: this lap's corner, then the reference's when it has a
     /// picture; empty when nothing shows the corner (#516).
     func watchClips(
@@ -123,7 +120,7 @@ enum CoachingSourceKind: Hashable {
     }
 
     /// The Logbook entry the input was entered as, while it is still in the Logbook.
-    private var logbookEntry: LogbookEntry? {
+    var logbookEntry: LogbookEntry? {
         input?.dataSettings?.logbookEntryID.flatMap { LogbookModel.shared.entry(id: $0) }
     }
 

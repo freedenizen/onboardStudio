@@ -95,6 +95,8 @@ import UniformTypeIdentifiers
     @ObservationIgnored var cornerLines = LapLinesTried()
     /// What the driver is aiming for at each circuit (#461).
     var goals: [Goal] = []
+    /// The changes of plans that can be taken back (#937).
+    @ObservationIgnored let planSteps = PlanSteps()
     /// The Logbook window's Undo, for a Logbook edit made in another window: a plan saved for the
     /// circuit in the Coaching window is a step of it, as the card's own edits are (#543).
     @ObservationIgnored weak var windowUndo: UndoManager?

@@ -12,8 +12,8 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheLapItsCornersAndAPlanOneStepAtATime() throws {
         launch()
-        testing("Add Fixture Data (Coaching Laps)")
-        XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
+        testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
+        XCTAssertTrue(sidebarInput("coaching-laps-at-circuit").isThere(within: Self.timeout), "No fixture data")
         menu("Video", "Coaching…")
 
         // The lap: chosen under Change…, said in a sentence.
@@ -23,11 +23,11 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         change.click()
         let lapPicker = app.popUpButtons["coaching.lap"]
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
-        choosePopUpItem("Lap 2 — 0:44.60", in: lapPicker)
+        choosePopUpItem("Lap 3 — 0:44.60", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
         let headline = app.staticTexts["coaching.walkthrough.headline"]
         XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "No sentence for the lap")
-        expect(headline, toContain: "Lap 2", settled: true)
+        expect(headline, toContain: "Lap 3", settled: true)
 
         // The slow lap loses time in two corners: one step each, what to try in full.
         next.click()
@@ -55,7 +55,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         XCTAssertNotEqual(second, first, "The second corner's advice is the first's")
         let turn = try XCTUnwrap((step.value as? String)?.components(separatedBy: " · ").first)
 
-        // The plan: only the corner still chosen, kept with the project and undoable.
+        // The plan: only the corner still chosen, kept for the circuit and undoable.
         next.click()
         expect(step, toRead: "Plan for Next Time")
         let experiment = app.textFields["coaching.walkthrough.experiment.0"]
@@ -68,6 +68,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
             app.descendants(matching: .any)["coaching.walkthrough.saved"].waitForExistence(timeout: Self.timeout),
             "The plan was not saved")
         XCTAssertEqual(undoRedoTitles().undo, "Undo Make Plan")
+        undoAndRedoThePlan()
 
         let edited = second + " Twice."
         endTheWalk(editing: experiment, adding: " Twice.")
@@ -168,6 +169,19 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         XCTAssertTrue(startOver.waitForExistence(timeout: Self.timeout), "No Start Over after saving the edit")
         startOver.click()
         expect(step, toRead: "The Lap", settled: true)
+    }
+
+    /// Taken back, the page does not say the plan is saved; and it does again with Redo (#937).
+    @MainActor
+    private func undoAndRedoThePlan() {
+        menu("Edit", "Undo Make Plan")
+        XCTAssertTrue(
+            app.buttons["coaching.walkthrough.savePlan"].waitForExistence(timeout: Self.timeout),
+            "The plan taken back is still said to be saved")
+        menu("Edit", "Redo Make Plan")
+        XCTAssertTrue(
+            app.buttons["coaching.walkthrough.startOver"].waitForExistence(timeout: Self.timeout),
+            "The plan made again is not said to be saved")
     }
 
     /// The corner step's "Turn N · number of count", and its suggestion, which it returns.

@@ -124,7 +124,8 @@ public struct Project: Hashable, Codable, Sendable {
     public var lapComparison: LapComparisonSettings?
     /// What the Coaching window reads (#321); `nil` until it has been opened for this project.
     public var coaching: CoachingSettings?
-    /// What to try next session (#330); `nil` until a plan is made.
+    /// What to try next session (#330), in a project saved before a plan was the circuit's alone (#937). Read, and
+    /// never written: a plan made since is on the circuit's track definition.
     public var plan: NextSessionPlan?
     /// Stretches that play slower or faster, and moments that hold (#442), in project time.
     public var retimes: [Retime]

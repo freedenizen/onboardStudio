@@ -1,0 +1,161 @@
+import AppKit
+import ProjectModel
+import TelemetryKit
+
+// MARK: - Plans, kept for the circuit (#330, #460)
+
+extension LogbookModel {
+    func reloadPlans() {
+        trackDefinitions = TrackLibrary.app.all()
+        plans = Dictionary(
+            trackDefinitions.compactMap { definition in definition.plan.map { (definition.id, $0) } },
+            uniquingKeysWith: { first, _ in first })
+    }
+
+    /// A plan is kept on the circuit's track definition, so only for a circuit the catalogue knows.
+    static func canPlan(_ circuitKey: String) -> Bool {
+        CircuitCatalog.circuit(id: CircuitKey.base(of: circuitKey)) != nil
+    }
+
+    /// The circuit and configuration a plan is kept under, by name.
+    func planTitle(_ circuitKey: String) -> String? {
+        guard let circuit = CircuitCatalog.circuit(id: CircuitKey.base(of: circuitKey)) else { return nil }
+        return trackDefinitions.first { $0.id == circuitKey }?.title
+            ?? CircuitKey.title(circuit.name, configuration: CircuitKey.configuration(of: circuitKey))
+    }
+
+    /// Writes the circuit's plan — none takes it away — as one step of `undo`: the Logbook window's for the card, the
+    /// Coaching window's or its video's for a plan changed there, which is a step of the Logbook window's too (#543).
+    func savePlan(_ plan: NextSessionPlan?, for circuitKey: String, name: String, undo: UndoManager?) throws {
+        var undos = [undo, windowUndo].compactMap(\.self)
+        if undos.count == 2, undos[0] === undos[1] { undos.removeLast() }
+        try changePlan(plan, for: circuitKey, name: name, undos: undos, by: nil)
+    }
+
+    /// `by` is the undo manager that is taking a change back, or making it again.
+    private func changePlan(
+        _ plan: NextSessionPlan?, for circuitKey: String, name: String, undos: [UndoManager], by undoing: UndoManager?
+    ) throws {
+        guard let circuit = CircuitCatalog.circuit(id: CircuitKey.base(of: circuitKey)) else { return }
+        let configuration = CircuitKey.configuration(of: circuitKey)
+        // As it is kept, not as it was last shown: the Coaching window can be open before the Logbook is read.
+        let before = TrackLibrary.app.definition(id: circuitKey)?.plan
+        let kept = plan.flatMap { $0.experiments.isEmpty ? nil : $0 }
+        guard kept != before else { return }
+        defer { reloadPlans() }
+        if let kept {
+            // A circuit planned for the first time keeps the plan alone: the logbook knows no
+            // start/finish or sectors to give it, and a definition without them does not change
+            // how the next file there is set up (`TrackDefinition.hasGeometry`).
+            try TrackLibrary.app.remember(kept, id: circuitKey) {
+                TrackDefinition(
+                    circuitID: circuit.id, configuration: configuration, name: circuit.name,
+                    latitude: circuit.latitude, longitude: circuit.longitude)
+            }
+        } else {
+            try TrackLibrary.app.forgetPlan(id: circuitKey)
+        }
+        planSteps.record(at: circuitKey, name: name, in: undos, by: undoing) { [weak self] undos, undoing in
+            try? self?.changePlan(before, for: circuitKey, name: name, undos: undos, by: undoing)
+        }
+    }
+}
+
+/// What Undo holds of the changes of circuits' plans (#937).
+///
+/// A plan changed in the Coaching window is a step there and in the Logbook window, whose card shows it. Taken back in
+/// one it is gone from the other: taking it back a second time would write over what was changed since. For the same
+/// reason a step goes once a later change of that circuit's plan was made where the step's window has no part in it.
+@MainActor final class PlanSteps {
+    /// Puts the plan back as it was before the step, as a step of these undo managers, at the hands of the last one.
+    typealias TakeBack = @MainActor ([UndoManager], UndoManager) -> Void
+
+    /// One change, which each undo manager that has it holds as its target.
+    private final class Step {
+        let circuitKey: String
+        /// Registered by an Undo, so a Redo.
+        let isRedo: Bool
+        let undos: NSHashTable<UndoManager> = .weakObjects()
+
+        init(circuitKey: String, isRedo: Bool) {
+            self.circuitKey = circuitKey
+            self.isRedo = isRedo
+        }
+    }
+
+    /// Only those an undo manager still has.
+    private let steps: NSHashTable<Step> = .weakObjects()
+
+    /// `undos` are the managers of the windows the change can be taken back in; `undoing` the one that is making it.
+    func record(
+        at circuitKey: String, name: String, in undos: [UndoManager], by undoing: UndoManager?,
+        takeBack: @escaping TakeBack
+    ) {
+        // An Undo leaves its Redo where it was chosen; a change, or a change made again, is one for all of them.
+        let isRedo = undoing?.isUndoing == true
+        let targets = isRedo ? undos.filter { $0 === undoing } : undos
+        for step in steps.allObjects where step.circuitKey == circuitKey && (!isRedo || step.isRedo) {
+            drop(step, keeping: targets)
+        }
+        guard !targets.isEmpty else { return }
+        let step = Step(circuitKey: circuitKey, isRedo: isRedo)
+        steps.add(step)
+        // Every one the change belongs to, for the change made again to be a step of.
+        let all = undos.map { WeakUndo(undo: $0) }
+        for undo in targets {
+            step.undos.add(undo)
+            undo.registerUndo(withTarget: step) { [weak self, weak undo, step] _ in
+                MainActor.assumeIsolated {
+                    guard let undo else { return }
+                    self?.drop(step, keeping: [undo])
+                    takeBack(all.compactMap(\.undo), undo)
+                }
+            }
+            undo.setActionName(name)
+            leaveDocumentUnchanged(undo)
+        }
+    }
+
+    /// The document whose Undo has these steps too; a test has its own.
+    var document: @MainActor (UndoManager) -> NSDocument? = { undo in
+        NSDocumentController.shared.documents.first { $0.undoManager === undo }
+    }
+
+    /// A plan is no part of the video whose Undo it is a step of, and nothing in the video is to be saved for it. But
+    /// AppKit counts every step as a change of the document, one marked discardable too: it is counted back.
+    private func leaveDocumentUnchanged(_ undo: UndoManager) {
+        guard undo.isUndoRegistrationEnabled, let document = document(undo) else { return }
+        let counted: Notification.Name =
+            undo.isUndoing
+            ? .NSUndoManagerDidUndoChange
+            : undo.isRedoing ? .NSUndoManagerDidRedoChange : .NSUndoManagerDidCloseUndoGroup
+        // Not `.changeDone`, a new change: after an Undo past the save it says the saved state is out of reach.
+        let back: NSDocument.ChangeType = undo.isUndoing ? .changeRedone : .changeUndone
+        let hearing = Hearing()
+        hearing.observer = NotificationCenter.default.addObserver(forName: counted, object: undo, queue: nil) {
+            [weak undo, weak document] _ in
+            MainActor.assumeIsolated {
+                // A group inside another closes first: the document counts the outermost.
+                guard let observer = hearing.observer, undo?.groupingLevel ?? 0 == 0 else { return }
+                NotificationCenter.default.removeObserver(observer)
+                hearing.observer = nil
+                // Once everyone has heard, the document among them.
+                DispatchQueue.main.async { MainActor.assumeIsolated { document?.updateChangeCount(back) } }
+            }
+        }
+    }
+
+    @MainActor private final class Hearing { var observer: (any NSObjectProtocol)? }
+
+    /// Takes the step out of every undo manager but `kept`.
+    private func drop(_ step: Step, keeping kept: [UndoManager]) {
+        for undo in step.undos.allObjects where !kept.contains(where: { $0 === undo }) {
+            undo.removeAllActions(withTarget: step)
+            step.undos.remove(undo)
+        }
+        // Nobody is told of steps dropped, and Edit ▸ Undo may have been named for them.
+        UndoMenuState.shared.scheduleRefresh()
+    }
+
+    private struct WeakUndo { weak var undo: UndoManager? }
+}

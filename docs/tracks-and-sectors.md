@@ -108,14 +108,12 @@ laps and corners with the same line. `LapsReadBothWays`, in the tests, finds the
 `LapsQuestionReadingTests` fails on one the question has no line for, and on a line that nothing differs in. A new thing
 that a follower takes from the Logbook needs its line in `LapsQuestion`, its topic there, and a case that reaches it.
 
-**A definition also remembers the plan** (#330): `TrackDefinition.plan` is the next-session plan
-the Coaching window last made at that circuit, written whenever the plan in a project changes and
-the circuit is recognised (`EditorModel.rememberPlan`), and read — never applied — when a project
-at the same circuit opens the Coaching window, as "Last time at Sonoma you planned to try…". It
+**A definition also has the plan** (#330): `TrackDefinition.plan` is what to try next time at that
+circuit, and the only place it is kept (#937). It is made and changed in the Coaching window, with a
+video or without, and on the circuit's card in the Logbook (`LogbookModel.savePlan`). It
 stays behind when a definition is exported, being the driver's own; one in a file that is imported is
-taken when the driver has none there (#923). The walkthrough's **Save Plan** keeps a
-plan for the circuit from the Logbook too, with no project (#458, `TrackLibrary.remember`): a
-circuit planned for the first time that way gets a definition holding the plan and nothing else.
+taken when the driver has none there (#923). A circuit
+planned for the first time gets a definition holding the plan and nothing else.
 A definition with no start/finish, sectors or corner names (`TrackDefinition.hasGeometry` false —
 also what a file that brings its own laps leaves when its plan is remembered) is passed over when
 new data is set up, so the start/finish is still suggested from the trace, as with no definition.

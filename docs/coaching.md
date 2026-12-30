@@ -634,12 +634,17 @@ best rather than failing the render.
 
 **Next-session plan** (#330, `ProjectModel/NextSessionPlan.swift`): `NextSessionPlan.suggested(from:)`
 takes the top opportunities as `PlannedExperiment`s — the corner's label and the note's suggestion,
-nothing reworded — and the driver edits them in the Coaching window's Next Session section, each
-change one undo on the document. `Project.plan` keeps it with the project; `TrackDefinition.plan`
-keeps the latest for the circuit, written on every change when a circuit is recognised, so the
-next project there shows it as "last time you planned to try…" with Use It Again. The plan's date
-is whole seconds, because the track library writes ISO 8601 and a plan read back must still equal
-the one in the project.
+nothing reworded — and the driver edits them in the Coaching window's Plan for Next Time section or on
+the circuit's card. `TrackDefinition.plan` keeps it, one for each circuit and configuration, and
+nothing else does (#937): `CoachingSource.planKey` says which circuit, from the session's Logbook
+entry, else from what the video has for its file, and is `nil` where there is none to keep it for, or
+for a course set out for the day. Every change goes through `LogbookModel.savePlan`. It is a step of the
+Coaching window's Undo — the video's, where the window has one, counted back so that the video
+is not left with a change to save — and of the Logbook window's. `PlanSteps` keeps the two in
+order: a step taken back in one is dropped from the other, and so is one from before a change that
+the other window made. `Project.plan` is what a project from before #937 has; it is read, shown while the circuit
+is not known, and never written. The plan's date is whole seconds, because the track library writes
+ISO 8601 and a plan read back must still equal the one that was made.
 
 **Lining up two laps of one session by position** (#333): the window's *Line up by position*
 toggle sets `CoachingSettings.alignByPosition`, which the window, the compile (`CoachingTracks`)
@@ -701,7 +706,7 @@ spoken debrief (#335).
 The window reads a `CoachingSource` (`Sources/OnboardStudioApp/CoachingSource.swift`) rather than
 the front editor: `ProjectCoachingSource` is the front project as it always was — the input the
 settings name or the laps' input, its session and problem from the editor, settings on the
-project through an undoable edit, a playhead to follow and seek, a camera to compare in, a plan —
+project through an undoable edit, a playhead to follow and seek, a camera to compare in —
 and `LogbookCoachingSource` is one logbook entry: its file read once through
 `LogbookModel.session(for:)`, a stand-in `Input` whose id is the entry's, the choices kept on the
 entry as `LogbookEntry.coaching` (a `CoachingSettings`; a library file, so not undoable), no
@@ -709,8 +714,8 @@ editor at all. `CoachingTarget.shared` says which the single Coaching window sho
 Coaching… asks for the front project, the Logbook's **Coach…** for the session — the pattern
 `ActiveEditor` set, rather than a value-keyed window group that would change restoration and the
 follow-the-front-document behaviour. What needs a project — Show Me moving the playhead, Compare
-in Video, the next-session plan, "Add Data File…" — is simply not there for a logbook session,
-and **Make a Video** stands in the plan's place: it opens a project from the session (data
+in Video, "Add Data File…" — is simply not there for a logbook session,
+and **Make a Video** is offered for it, under the plan: it opens a project from the session (data
 file, clips, the last template used; `LogbookOpenRequest.then = .coaching`) and the window turns
 to it. A project already open on the session is found rather than made again (#462):
 `ActiveEditor` keeps every project that has been the active one with its window

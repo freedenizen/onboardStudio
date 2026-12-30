@@ -16,8 +16,8 @@ the session had to assemble it from the parts.*
    **Back** (⌘[) goes a step back and keeps what was chosen.
 3. After the third corner, the **Plan for Next Time**: the chosen corners as experiments in the analysis's own
    words, editable. **Save Plan** keeps it for the circuit — there when preparing to go back and on
-   the Season page — and in the video, undoably, when there is one. From the Logbook it needs no
-   video; a session whose circuit the Logbook does not know says so, and cannot keep a plan.
+   the Season page — in place of the one that was there, and undoably (#937). It needs no
+   video; where the circuit is not known the page says so and where to choose it, and there is no plan to save.
    Saved, the page says the walk is over and where the plan is now, and **Start Over** takes the
    place of **Save Plan**, back to **The Lap**; editing a note brings **Save Plan** back (#760).
 4. **All Corners**, in the toolbar, is the whole analysis at once (J33); the window opens next time

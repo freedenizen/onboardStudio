@@ -3167,9 +3167,10 @@ Coaching…** (⌃⌘C).
 A session in the **Logbook** is coached without a video: select it and **Coach…**. The window
 reads its file and offers the same lap and reference choices (the logbook's other sessions at the
 circuit among them), keeps the choices with the session, and writes the coaching sheet from
-**File ▸ Export Coaching Sheet**; what needs a picture or a plan is replaced by **Make a
+**File ▸ Export Coaching Sheet**. The plan for next time is made and changed here as beside a video. What
+needs a picture is replaced by **Make a
 Video**, which opens a video from the session and brings the window to it. With a video on
-the session already open, **Coach…** reads that video instead — the plan, **Show Me** on the
+the session already open, **Coach…** reads that video instead — **Show Me** on the
 picture and **Compare in Video** are there, and the video comes forward behind the window — and
 a Coaching window that was already reading the session offers **Use the Open Video** in place of
 Make a Video; neither makes a second video of the same session. Beside **Coach…**,
@@ -3201,9 +3202,9 @@ the corners you chose, as things to try in the analysis's own words, which you c
 edit before **Save Plan**. Once it is saved the page says the walk is over and where the plan now
 is, and **Start Over** (Return) takes the place of **Save Plan**, back to the lap; change a note and
 **Save Plan** is back. **Next** (Return) and **Back** (⌘[) move between the steps. The plan is
-kept for the circuit, so it is there when you prepare to go back and on the Season page, and in the
-video when there is one, undoably; from the Logbook it needs no video, only a circuit the
-Logbook knows, and it is a step of the Logbook window's Edit ▸ Undo. **All Corners**, beside **Walkthrough** in the toolbar, shows the whole analysis at
+kept for the circuit, in place of the one that was there, so it is there when you prepare to go back
+and on the Season page. It needs no video, only a circuit the app knows, and **Undo Make Plan**
+takes it back ([A plan for next session](#a-plan-for-next-session)). **All Corners**, beside **Walkthrough** in the toolbar, shows the whole analysis at
 once, as described below, and the window opens next time on whichever you used last. **Coach…** and **Compare With** in the
 Logbook start the walkthrough again at the lap, even with the window open on a corner. The sentence
 about the lap names the other lap once: against another session's lap it reads *against
@@ -3366,19 +3367,27 @@ facing backwards finds little.
 **Plan for Next Time.** Under the opportunities, **Make a Plan** writes up to three things to try next
 time, one per corner that cost the most, in the window's own words; edit any line to say it your
 way (Return or leaving the field keeps it), **Add to Plan** adds a line for the lap as a whole,
-the minus removes one, **Start Over** rewrites the plan from the current opportunities. The plan is
-saved with the video and, when the circuit is recognised, remembered for the circuit in its
-track definition — so the next video at the same circuit opens the Coaching window with **Last
-time at Sonoma you planned to try…** and **Use It Again**. Every step is one undo (*Undo Make
-Plan*, *Undo Edit Plan*, *Undo Remove from Plan*). The circuit's card in the Logbook shows the
-plan again before you go back, and changes it too.
+the minus removes one, **Start Over** puts a plan from the current opportunities in place of this one.
+
+The plan belongs to the circuit, and there is one for each circuit and layout. It is the same plan
+whichever session there you are being coached on, with a video or without, and the circuit's card in
+the Logbook shows it before you go back and changes it too. So the next time you are there, the
+Coaching window opens with what you planned to try last time; the line under it says when it was
+made, from which lap, and which circuit it is kept for. Every step is one undo (*Undo Make Plan*,
+*Undo Edit Plan*, *Undo Remove from Plan*), in the Coaching window or in the Logbook, whichever you
+are in. A video does not hold the plan: making one changes nothing in the video.
+
+When the app does not know the circuit there is nothing to keep a plan for, and the window says where to
+choose it: for a session in the Logbook, on its track day; for a data file that is only in a video,
+under **Track** in the file's inspector. A video saved by an earlier version can have a plan of its
+own. While its circuit is not known the window shows that plan under the same words.
 
 ### On paper
 
 **On paper.** While the Coaching window is in front with a lap read, **File ▸ Export Coaching
 Sheet as PDF…** writes the debrief on one page — the track and the day, the headline, the circuit
 with every corner numbered, the top opportunities with their evidence and what to try, every
-corner's numbers, and the next-session plan — black on white, for printing or handing to an
+corner's numbers, and the circuit's plan for next time — black on white, for printing or handing to an
 instructor; **File ▸ Export Coaching Sheet as Markdown…** writes the same as text for a message or
 a notes app. Files are named for the track and the lap (`Sonoma – Lap 2 coaching sheet.pdf`).
 `onboard coach … --markdown` prints the Markdown from the command line.

@@ -183,20 +183,14 @@ struct CircuitCard: View {
             } else if let plan {
                 ForEach(Array(plan.experiments.enumerated()), id: \.element.id) { index, experiment in
                     ExperimentRow(experiment: experiment, number: index + 1) { text in
-                        savePlan(changing(plan, experiment.id) { $0.text = text }, "Edit Plan")
+                        savePlan(plan.wording(experiment.id, as: text), "Edit Plan")
                     } remove: {
-                        var changed = plan
-                        changed.experiments.removeAll { $0.id == experiment.id }
-                        savePlan(changed, "Remove from Plan")
+                        savePlan(plan.removing(experiment.id), "Remove from Plan")
                     }
                 }
                 HStack {
-                    Button("Add to Plan") {
-                        var changed = plan
-                        changed.experiments.append(PlannedExperiment(cornerLabel: "", text: ""))
-                        savePlan(changed, "Add to Plan")
-                    }
-                    .accessibilityIdentifier("circuit.plan.add")
+                    Button("Add to Plan") { savePlan(plan.addingLine(), "Add to Plan") }
+                        .accessibilityIdentifier("circuit.plan.add")
                     if let makePlan {
                         Button("Make a Plan in Coaching…", action: makePlan)
                             .help("Coaching on the last visit's best session, to write a plan from its laps")
@@ -230,14 +224,6 @@ struct CircuitCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("circuit.plan")
-    }
-
-    private func changing(_ plan: NextSessionPlan, _ id: UUID, _ change: (inout PlannedExperiment) -> Void)
-        -> NextSessionPlan
-    {
-        var changed = plan
-        if let index = changed.experiments.firstIndex(where: { $0.id == id }) { change(&changed.experiments[index]) }
-        return changed
     }
 
     // MARK: - Where the last visit lost time

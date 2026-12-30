@@ -331,11 +331,12 @@ counts every lap whatever the marks say, and absent (none) needs no migration.
 reopening; the reference and `traffic` are also what the Corner Callout, the Track Map's coaching
 options and the corner exports read. Absent means the window has not been opened for this project.
 
-`plan` (optional, #330) is what to try next session:
+`plan` (optional, #330) is what to try next session, in a project saved before the plan was the circuit's alone (#937):
 `{ "experiments": [{ "id", "cornerLabel": "4", "text": "…" }], "fromLap": 5, "referencePhrase": "your best lap", "made": <date> }`.
-Written by the Coaching window's Make a Plan and edited by the user; absent means no plan. It
-changes no render. The same structure is kept as `plan` on the circuit's `.onboardtrack`
-definition, which is how the next project at that circuit learns what was planned.
+A plan is kept as the same structure in `plan` on the circuit's `.onboardtrack` definition, and nowhere else. The
+app no longer writes the field. One that is in a file stays there, and changes no render. The Coaching window shows it
+while the circuit is not known, as there is nowhere to keep another then. Its presence is what tells an earlier project
+apart, so no schema step goes with this.
 
 `exported` (always written, #793) is `true` once a video has been exported from the project. It
 is what ticks Getting Started's **Export** step and keeps it from being the next step when the

@@ -368,6 +368,8 @@ struct UITestCommands: Commands {
                     model.trackDayRequest = TrackDayRequest(
                         urls: names.compactMap(UITestSupport.fixture), day: model.selectedDay)
                 }
+                // The coaching laps at a circuit the catalogue knows, which a plan is kept for (#937).
+                Button("Add Fixture Data (Laps at a Circuit)") { add(data: ".circuit/coaching-laps-at-circuit.csv") }
                 // The RaceChrono logger's archive, whose CAN channels have numbers for names (#657).
                 Button("Add Fixture Data (RaceChrono Archive)") { add(data: "session.rcz") }
                 Button("Add Fixture Data (GPX)") { add(data: "track.gpx") }
