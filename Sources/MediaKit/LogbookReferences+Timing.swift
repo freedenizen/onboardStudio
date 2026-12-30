@@ -50,3 +50,25 @@ extension LogbookReferences {
         return (found.session, .circuit(found.line, configuration: configuration, sectors: file.sectors))
     }
 }
+
+// MARK: - What a session would be read with (#992)
+
+extension LogbookReferences {
+    /// What says which laps each of `entries` has when its file is read now, by its id.
+    public static func lapsSources(
+        of entries: [LogbookEntry], through mappings: LogbookMappings, tracks: TrackLibrary
+    ) -> [UUID: EdgeNote.LapsSource] {
+        let keys = mappings.figuresKeys(of: entries)
+        return lapLines(for: entries, in: tracks).reduce(into: [:]) { sources, lines in
+            sources[lines.key] = .init(mappingKey: keys[lines.key] ?? "", lines: lines.value)
+        }
+    }
+
+    /// The same of one; `nil` when its file is not there. No drive is mounted to find out.
+    public static func lapsSource(
+        of entry: LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary
+    ) -> EdgeNote.LapsSource? {
+        guard entry.resolveFile(mounting: false) != nil else { return nil }
+        return lapsSources(of: [entry], through: mappings, tracks: tracks)[entry.id]
+    }
+}

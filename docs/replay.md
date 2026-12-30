@@ -167,7 +167,8 @@ where the road is whether or not they are shown:
   session and no edges, each with its sessions; `LogbookModel.measureNewEdges` goes through them one at a
   time after a reload, when a photo comes and when Track Edges… closes, and saves with no step of Undo. What was
   refused, with the newest session that counted and the photo tried, and what somebody removed is kept in `edge-notes.json` beside
-  the photos, so neither is tried again at each launch. Edges that are there are never replaced by themselves.
+  the photos, so neither is tried again at each launch; nor is one tried without the laps of some session, until its file
+  is back or another line may time them (#992). Edges that are there are never replaced by themselves.
   What is due is asked again when a measuring ends, and its result is dropped when that is no longer it: edges
   removed or drawn meanwhile, a newer session, another photo. A note that cannot be understood, from a later
   build, is kept in the file as it is and counts as tried, or as removed when even that cannot be told; when the

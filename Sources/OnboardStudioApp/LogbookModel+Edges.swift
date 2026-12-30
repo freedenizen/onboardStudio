@@ -15,7 +15,8 @@ extension LogbookModel {
     /// After every reload, and whenever a circuit's photo has come: the edges of each configuration that has a
     /// photo, a timed session and no edges yet are measured, one after another and off the main thread.
     /// Bookkeeping, not an edit: no step of Undo. One the photo is not clear enough for is remembered, with the
-    /// session and the photo, and not tried again until there is another of either.
+    /// session and the photo, and not tried again until there is another of either; and with the sessions whose laps
+    /// were not to be had, until they are (#992).
     func measureNewEdges() {
         guard hasLoaded, !isMeasuringEdges, nextEdges() != nil else { return }
         isMeasuringEdges = true
@@ -44,7 +45,7 @@ extension LogbookModel {
 
     /// The lines that may time the laps of `sessions` now (#981).
     private static func lapLines(of sessions: EdgeMeasurementPlan.Sessions) -> [UUID: LapLines] {
-        LogbookReferences.lapLines(for: [sessions.reference] + sessions.others, in: .app)
+        LogbookReferences.lapLines(for: sessions.all, in: .app)
     }
 
     private func edgesDue() -> [EdgeMeasurementPlan.Due] {
@@ -53,7 +54,12 @@ extension LogbookModel {
         guard !photos.isEmpty, let notes = AerialPhotoStore.app.edgeNotes() else { return [] }
         let edged = Set(trackDefinitions.filter { $0.edges != nil }.map(\.id))
         return EdgeMeasurementPlan.due(
-            in: entries, photos: photos, notes: notes, gps: .app, hasEdges: edged.contains)
+            in: entries, photos: photos, notes: notes, gps: .app, source: lapsSource(of:), hasEdges: edged.contains)
+    }
+
+    /// What says which laps the session's file has now; `nil` when it is not there.
+    private func lapsSource(of entry: LogbookEntry) -> EdgeNote.LapsSource? {
+        LogbookReferences.lapsSource(of: entry, through: mappings, tracks: .app)
     }
 
     /// Track Edges… opening on a configuration that is due: measured now, as it would have been by itself.
@@ -65,9 +71,9 @@ extension LogbookModel {
     @discardableResult private func measure(_ due: EdgeMeasurementPlan.Due) async -> Bool {
         let (tracks, store) = (TrackLibrary.app, AerialPhotoStore.app)
         // As they are before the files are read, so a line saved meanwhile has it tried again.
-        let lines = Self.lapLines(of: due.sessions)
+        let tried = LogbookReferences.lapsSources(of: due.sessions.all, through: mappings, tracks: tracks)
         let reading = await edgeLaps(of: due.sessions, priority: .utility)
-        edgesWithoutLaps[due.attempt] = reading.hasAllLaps ? nil : lines
+        edgesWithoutLaps[due.attempt] = reading.hasAllLaps ? nil : tried.mapValues(\.lines)
         guard let laps = reading.laps else { return false }
         let found = await Task.detached(priority: .utility) { () -> Result<TrackEdges, EdgeMeasurement.Refusal>? in
             guard let photo = store.photo(for: due.circuit.id) else { return nil }
@@ -82,7 +88,7 @@ extension LogbookModel {
             try? tracks.setEdges(edges, id: due.key) { Self.definition(for: due.key) }
             try? store.setEdgeNote(nil, for: due.key)
         case .failure(let refusal):
-            guard let note = due.note(of: refusal, from: reading) else { break }
+            guard let note = due.note(of: refusal, from: reading, tried: tried, source: lapsSource(of:)) else { break }
             try? store.setEdgeNote(note, for: due.key)
         }
         return true
@@ -94,7 +100,7 @@ extension LogbookModel {
     func edgeLaps(of sessions: EdgeMeasurementPlan.Sessions, priority: TaskPriority = .userInitiated) async
         -> EdgeMeasurement.Reading
     {
-        let ids = Set(([sessions.reference] + sessions.others).map(\.id))
+        let ids = Set(sessions.all.map(\.id))
         while true {
             let key = EdgeLapsKey(sessions: sessions, lines: Self.lapLines(of: sessions))
             if let reading = edgeLaps[key] { return reading }
