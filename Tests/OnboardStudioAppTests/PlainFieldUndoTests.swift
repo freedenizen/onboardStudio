@@ -69,6 +69,21 @@ struct PlainFieldUndoTests {
         #expect(held.written.isEmpty)
     }
 
+    /// One name typed over another, and the second taken back: the first is the one used.
+    @Test func aCarTakesTheNameUndoLeavesInTheField() async throws {
+        let held = Held()
+        let unused = Garage.summary(of: "Old", entries: [], days: [])
+        let sheet = CarRenameSheet(name: "Old", summary: unused, knownCars: []) { held.written.append($0) }
+        let stage = try await FieldStage(sheet, undo: UndoManager())
+        defer { stage.close() }
+        try await stage.type("Roadster")
+        try await stage.type("Wagon")
+        try await stage.undo()
+        #expect(stage.shows == "Roadster")
+        try await stage.pressReturn()
+        #expect(held.written == ["Roadster"])
+    }
+
     @Test func aTemplateKeepsItsName() async throws {
         let held = Held()
         let popover = RenameTemplatePopover(name: "Old", rename: { held.written.append($0) }, cancel: {})

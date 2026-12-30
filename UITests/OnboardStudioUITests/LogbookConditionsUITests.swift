@@ -4,8 +4,9 @@ import XCTest
 /// J39: record a session's conditions — weather, track, air, tyres, setup and notes, kept with
 /// the entry and shown in the table (#348).
 final class LogbookConditionsUITests: OnboardStudioUITestCase {
+    /// The fixtures in the Logbook, the first session chosen; returns the table.
     @MainActor
-    func testConditionsAreKeptWithTheSession() throws {
+    private func chooseASession() -> XCUIElement {
         launch()
         testing("Add Fixture Track Day")
         let done = app.buttons["trackday.done"]
@@ -23,6 +24,12 @@ final class LogbookConditionsUITests: OnboardStudioUITestCase {
         let listed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count > 0"), object: rows)
         XCTAssertEqual(XCTWaiter().wait(for: [listed], timeout: Self.timeout), .completed, "No sessions listed")
         rows.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
+        return table
+    }
+
+    @MainActor
+    func testConditionsAreKeptWithTheSession() throws {
+        let table = chooseASession()
 
         // Weather from a pop-up, tyres as text committed with Return.
         let weather = app.popUpButtons["logbook.weather"]
@@ -49,5 +56,52 @@ final class LogbookConditionsUITests: OnboardStudioUITestCase {
         menu("Window", "Logbook")
         XCTAssertTrue(table.waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(app.staticTexts["Sunny · RE-71RS"].isThere(within: Self.timeout), "Not kept")
+    }
+
+    /// #1055: with the keyboard still in Tyres, ⌘Z took the session's tyres back and the field went on showing the new
+    /// ones, which leaving it wrote again. And Escape, new in these fields, abandons what is typed.
+    @MainActor
+    func testUndoHoldsInAFieldOfTheConditions() throws {
+        _ = chooseASession()
+        let tyres = app.textFields["logbook.tyres"]
+        XCTAssertTrue(tyres.isThere(within: Self.timeout), "No Tyres field")
+        reveal(tyres)
+        typeOver(tyres, "RE-71RS", "Tyres")
+        tyres.typeText("\n")
+        // The session itself is read from the table's Conditions column.
+        let old = app.staticTexts["RE-71RS"]
+        let new = app.staticTexts["A052"]
+        XCTAssertTrue(old.waitForExistence(timeout: Self.timeout), "Return did not write the tyres")
+        typeOver(tyres, "A052", "Tyres")
+        tyres.typeText("\n")
+        XCTAssertTrue(new.waitForExistence(timeout: Self.timeout), "Return did not write the new tyres")
+        expectEditMenu(undo: "Undo Change Conditions", redo: "Redo", "After Return")
+
+        expectKeyboardFocus(in: tyres, "Tyres, after Return,")
+        app.typeKey("z", modifierFlags: .command)
+        expect(tyres, toRead: "RE-71RS", settled: true)
+        XCTAssertTrue(old.waitForExistence(timeout: Self.timeout), "⌘Z did not take the session's tyres back")
+        expectEditMenu(undo: "Undo Change Conditions", redo: "Redo Change Conditions", "After ⌘Z")
+
+        // Left for another field: nothing is written again, or Redo would have gone.
+        let notes = app.textFields["logbook.notes"]
+        reveal(notes)
+        notes.click()
+        expectKeyboardFocus(in: notes, "Notes")
+        expectEditMenu(undo: "Undo Change Conditions", redo: "Redo Change Conditions", "With Tyres left")
+        XCTAssertTrue(old.exists, "Leaving Tyres lost the words Undo had put back")
+        XCTAssertFalse(new.exists, "Leaving Tyres wrote what Undo had taken back")
+
+        reveal(tyres)
+        typeOver(tyres, "Nope", "Tyres")
+        app.typeKey(.escape, modifierFlags: [])
+        expect(tyres, toRead: "RE-71RS", settled: true)
+        expectEditMenu(undo: "Undo Change Conditions", redo: "Redo Change Conditions", "After Escape")
+        XCTAssertTrue(old.exists, "Escape changed the session's tyres")
+        XCTAssertFalse(app.staticTexts["Nope"].exists, "Escape wrote what was typed")
+
+        menu("Edit", "Redo Change Conditions")
+        expect(tyres, toRead: "A052", settled: true)
+        XCTAssertTrue(new.waitForExistence(timeout: Self.timeout), "Redo did not bring the tyres back")
     }
 }

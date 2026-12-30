@@ -28,11 +28,15 @@ final class TemplateLibraryUITests: OnboardStudioUITestCase {
         contextMenu(on: card, "Rename…")
         let field = app.textFields["launcher.renameTemplate"]
         XCTAssertTrue(field.isReady(within: Self.timeout), "No rename field")
-        field.click()
-        app.typeKey("a", modifierFlags: .command)
-        field.typeText("Club Weekend\n")
+        typeOver(field, "Club Weekend", "The rename field")
+        // What ⌘Z takes back is not the name Return gives it (#1056).
+        typeOver(field, "Nope", "The rename field")
+        app.typeKey("z", modifierFlags: .command)
+        expect(field, toRead: "Club Weekend", settled: true)
+        field.typeText("\n")
         let renamed = app.buttons["launcher.template.Club Weekend"]
         XCTAssertTrue(renamed.waitForExistence(timeout: Self.timeout), "Rename did not take")
+        XCTAssertFalse(app.buttons["launcher.template.Nope"].exists, "Rename used what Undo had taken back")
         XCTAssertFalse(card.exists)
         contextMenu(on: renamed, "Duplicate")
         let copy = app.buttons["launcher.template.Club Weekend copy"]

@@ -74,3 +74,28 @@ extension OnboardStudioUITestCase {
         item.click()
     }
 }
+
+/// The keyboard in a field of the Logbook or of a sheet, and what Edit ▸ Undo makes of what is typed there (#1055, #1056).
+extension OnboardStudioUITestCase {
+    /// Clicks `field` and types `words` over all it holds; the edit is not ended.
+    @MainActor
+    func typeOver(
+        _ field: XCUIElement, _ words: String, _ what: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        field.click()
+        expectKeyboardFocus(in: field, what, file: file, line: line)
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText(words)
+        expect(field, toRead: words, settled: true, file: file, line: line)
+    }
+
+    /// The Edit menu's Undo and Redo by name; "Undo" and "Redo" alone are what they read with nothing to take back.
+    @MainActor
+    func expectEditMenu(
+        undo: String, redo: String, _ when: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let titles = undoRedoTitles()
+        XCTAssertEqual(titles.undo, undo, when, file: file, line: line)
+        XCTAssertEqual(titles.redo, redo, when, file: file, line: line)
+    }
+}
