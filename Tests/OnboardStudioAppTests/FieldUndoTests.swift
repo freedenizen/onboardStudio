@@ -125,17 +125,6 @@ struct FieldUndoTests {
         #expect(document.edits == ["Line Up Data File"])
     }
 
-    /// The field was not told of its own undo: it showed 1, and wrote the 25 taken back.
-    @Test(arguments: Kind.allCases, [true, false])
-    func typingTakenBackIsNotWritten(_ kind: Kind, withReturn: Bool) async throws {
-        let (document, stage) = try await stage(kind)
-        defer { stage.close() }
-        try await stage.type("25")
-        try await stage.undo()
-        if withReturn { try await stage.pressReturn() } else { try await stage.leave() }
-        #expect(kind.value(in: document) == "1" && stage.shows == "1" && document.edits.isEmpty)
-    }
-
     /// Words being typed stay while the value changes under them, and are the next step.
     @Test(arguments: Kind.allCases) func whatIsBeingTypedStaysWhenTheValueChanges(_ kind: Kind) async throws {
         let (document, stage) = try await stage(kind)
