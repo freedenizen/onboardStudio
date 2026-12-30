@@ -39,6 +39,7 @@ struct ImportCarField: View {
                 .accessibilityIdentifier("trackday.car.question")
             HStack(spacing: 6) {
                 TextField("Car", text: $car, prompt: Text("What was driven"))
+                    .fieldUndo()
                     .labelsHidden()
                     .onSubmit(set)
                     .frame(maxWidth: 240)

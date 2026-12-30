@@ -27,8 +27,12 @@ struct UploadSheet: View {
             }
             Form {
                 TextField("Title", text: $title)
-                TextField("Description", text: $descriptionText, axis: .vertical).lineLimit(3...6)
+                    .fieldUndo()
+                TextField("Description", text: $descriptionText, axis: .vertical)
+                    .fieldUndo()
+                    .lineLimit(3...6)
                 TextField("Tags (comma separated)", text: $tags)
+                    .fieldUndo()
                 Picker("Privacy", selection: $privacy) {
                     Text("Private").tag(VideoMetadata.Privacy.private)
                     Text("Unlisted").tag(VideoMetadata.Privacy.unlisted)

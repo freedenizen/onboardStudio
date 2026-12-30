@@ -123,6 +123,7 @@ struct ProjectDetailsSection: View {
     var addDetailPopover: some View {
         Form {
             TextField("Name", text: $newDetailName, prompt: Text("Tyres"))
+                .fieldUndo()
                 .onSubmit(addNewDetail)
             if let problem = problem(with: trimmedNewName) {
                 Text(problem).font(.caption).foregroundStyle(.secondary)

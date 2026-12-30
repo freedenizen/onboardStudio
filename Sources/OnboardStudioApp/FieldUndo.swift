@@ -2,8 +2,9 @@ import AppKit
 import SwiftUI
 
 extension View {
-    /// Goes on a text field that keeps what is typed as a draft, so that its undo and the document's go together
-    /// (#1052). `taken` counts the times the field took words nobody typed in it.
+    /// Goes on every `TextField` and `TextEditor`, so that what ⌘Z takes back in it is not used (#1056) and, in one
+    /// that keeps what is typed as a draft, so that its undo and the document's go together (#1052). `taken` counts the
+    /// times such a field took words nobody typed in it. A `SecureField` needs none of it.
     ///
     /// A field being edited has an undo manager of its own (`NSCellUndoManager`) laid over the document's, for ⌘Z to
     /// take back what is typed. SwiftUI is at odds with it both ways:
@@ -11,9 +12,9 @@ extension View {
     ///   with no name, over the document's last, whose undo put the old words back in the field and changed nothing
     ///   else. So the words the field has recorded are dropped each time it takes some. What was typed before goes
     ///   with them: it is in the document, or was never to be.
-    /// - It is not told when ⌘Z changes the words, so the draft kept what had been taken back, and leaving the field
-    ///   wrote it. So it is told.
-    func fieldUndo(taken: Int) -> some View {
+    /// - It is not told when ⌘Z changes the words, so what the field is bound to kept what had been taken back, and
+    ///   leaving the field, or a sheet's button, used it. So it is told.
+    func fieldUndo(taken: Int = 0) -> some View {
         background(FieldUndo(taken: taken).accessibilityHidden(true))
     }
 }

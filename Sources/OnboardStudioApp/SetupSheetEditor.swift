@@ -70,6 +70,7 @@ struct SetupSheetEditor: View {
                 Text("Name").foregroundStyle(.secondary)
                 HStack {
                     TextField("Base, Wet, Soft Rear Bar…", text: $name)
+                        .fieldUndo()
                         // The title is only the hint inside the field (#1030).
                         .accessibilityLabel("Name")
                         .accessibilityIdentifier("setup.name")

@@ -95,6 +95,7 @@ struct SettingsView: View {
             }
             Section("Tools") {
                 TextField("ffmpeg path", text: $ffmpegPath, prompt: Text("auto-detect (Homebrew)"))
+                    .fieldUndo()
                 Text(
                     "Used to convert MTS, MKV and other containers macOS cannot open. "
                         + "Leave blank to search the usual Homebrew locations."
@@ -103,6 +104,7 @@ struct SettingsView: View {
             }
             Section("YouTube") {
                 TextField("OAuth client ID", text: $youtubeClientID)
+                    .fieldUndo()
                 SecureField("OAuth client secret", text: $youtubeClientSecret)
                 HStack {
                     Text(youtube.isSignedIn ? "Signed in." : "Not signed in.").foregroundStyle(.secondary)

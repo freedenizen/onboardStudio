@@ -9,6 +9,7 @@ struct SetupField: View {
 
     var body: some View {
         TextField("", text: Binding(get: { texts[item] ?? "" }, set: { texts[item] = $0 }))
+            .fieldUndo()
             .multilineTextAlignment(.trailing)
             .frame(width: width)
             .accessibilityLabel(item.title)
@@ -38,6 +39,7 @@ struct SetupTyresSection: View {
                 GridRow {
                     Text("Set").foregroundStyle(.secondary)
                     TextField("Compound, age, which set", text: $tyres)
+                        .fieldUndo()
                         .gridCellColumns(4)
                         // The title is only the hint inside the field (#1030).
                         .accessibilityLabel("Set")

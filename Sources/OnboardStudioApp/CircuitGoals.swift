@@ -119,6 +119,7 @@ struct GoalEditor: View {
                 }
             }
             TextField(fieldLabel, text: $text, prompt: Text(prompt))
+                .fieldUndo()
                 .onSubmit(commit)
                 .accessibilityIdentifier("goal.target")
             Picker("Car", selection: $car) {

@@ -51,6 +51,7 @@ struct GPSThresholdSettings: View {
             Text(threshold.words).foregroundStyle(.secondary)
             // No title of its own: in a form a hidden one is read out as well as the modifier's (#1028).
             TextField("", value: binding(threshold.path), format: .number.precision(.fractionLength(0...1)))
+                .fieldUndo()
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
                 .multilineTextAlignment(.trailing)

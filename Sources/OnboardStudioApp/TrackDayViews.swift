@@ -19,8 +19,6 @@ struct TrackDayHeader: View {
     let remove: () -> Void
     /// The circuit names typed into the logbook before (#455).
     var knownCircuits: [String] = []
-    @State private var car = ""
-    @State private var driver = ""
     /// The circuit as it is being chosen; the day's until Change is pressed, and the day's again
     /// once something is chosen.
     @State private var circuit: Circuit?
@@ -29,7 +27,6 @@ struct TrackDayHeader: View {
     /// Whether the clips are listed: as the driver last said, and until they say, folded away
     /// when each has its session and listed when one is waiting for one (#681).
     @State private var clipsShown = ClipsShown.automatic
-    @FocusState private var focus: Field?
     /// Settings ▸ Units, observed: the conditions' temperature follows a change at once (#758).
     /// Not `private`: the views are built from other files, and the older Swift of the CodeQL scan
     /// counts a private stored property in the memberwise initializer, making it private (#805).
@@ -50,7 +47,6 @@ struct TrackDayHeader: View {
     /// The header's padding under the list, and the divider under the header.
     private static let underTheList = 16.0 + 1
 
-    enum Field: Hashable { case car, driver }
     enum ClipsShown { case automatic, open, closed }
 
     var body: some View {
@@ -96,9 +92,7 @@ struct TrackDayHeader: View {
                 }
                 GridRow {
                     Text("Car").foregroundStyle(.secondary)
-                    TextField("What was driven", text: $car)
-                        .focused($focus, equals: .car)
-                        .onSubmit(commit)
+                    field("What was driven", \.car)
                         .frame(maxWidth: 240)
                         // Its title is the hint inside it; the word beside it is not its label (#673).
                         .accessibilityLabel("Car")
@@ -106,9 +100,7 @@ struct TrackDayHeader: View {
                 }
                 GridRow {
                     Text("Driver").foregroundStyle(.secondary)
-                    TextField("Who drove", text: $driver)
-                        .focused($focus, equals: .driver)
-                        .onSubmit(commit)
+                    field("Who drove", \.driver)
                         .frame(maxWidth: 240)
                         .accessibilityLabel("Driver")
                         .accessibilityIdentifier("trackday.header.driver")
@@ -139,16 +131,29 @@ struct TrackDayHeader: View {
             }
         }
         .padding()
-        .onAppear(perform: load)
+        .onAppear(perform: loadCircuit)
         .onChange(of: day.id) {
-            load()
+            loadCircuit()
             clipsShown = .automatic
         }
         .onChange(of: day.circuitKey) { loadCircuit() }
-        .onChange(of: focus) { old, new in if old != nil, new != old { commit() } }
-        // Another day chosen: what was typed goes to this day (#758). The window gives each day a
-        // header of its own, so this one still holds the day it shows.
-        .onDisappear(perform: commit)
+    }
+
+    /// The car or the driver. Each writes its own words, and only what was typed: a field left with the words it had
+    /// wrote them over an Undo (#1055). A field of its own for each day, so that what was typed when another is chosen
+    /// goes to the day it was typed for (#758).
+    private func field(_ hint: String, _ keyPath: WritableKeyPath<TrackDay, String>) -> some View {
+        CommittingTextField(
+            hint,
+            text: Binding(
+                get: { day[keyPath: keyPath] },
+                set: { typed in
+                    var changed = day
+                    changed[keyPath: keyPath] = typed.trimmingCharacters(in: .whitespaces)
+                    if changed != day { save(changed) }
+                })
+        )
+        .id(day.id)
     }
 
     private var sessionCount: Int { sessions.count }
@@ -312,19 +317,6 @@ struct TrackDayHeader: View {
         let when = day.date.formatted(date: .complete, time: .omitted)
         let count = "\(sessionCount) session\(sessionCount == 1 ? "" : "s")"
         return "\(when) · \(count)"
-    }
-
-    private func load() {
-        car = day.car
-        driver = day.driver
-        loadCircuit()
-    }
-
-    private func commit() {
-        var changed = day
-        changed.car = car.trimmingCharacters(in: .whitespaces)
-        changed.driver = driver.trimmingCharacters(in: .whitespaces)
-        if changed != day { save(changed) }
     }
 }
 

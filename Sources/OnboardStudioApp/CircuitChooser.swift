@@ -42,7 +42,9 @@ struct CircuitChooser: View {
                 }
             } else {
                 // The row is labelled already; the prompt is the hint inside the field (#457).
-                TextField("", text: $search, prompt: Text("Search circuits")).labelsHidden()
+                TextField("", text: $search, prompt: Text("Search circuits"))
+                    .fieldUndo()
+                    .labelsHidden()
                     .frame(maxWidth: fieldWidth)
                     // The field says what it is here alone (#673): with a title as well, New Track Day's
                     // form has VoiceOver say it twice (#1028).

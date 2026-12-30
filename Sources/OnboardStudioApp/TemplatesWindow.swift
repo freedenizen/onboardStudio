@@ -149,7 +149,7 @@ private struct TemplateCard: View {
 }
 
 /// Renames one of the user's templates in place, as a Finder rename would.
-private struct RenameTemplatePopover: View {
+struct RenameTemplatePopover: View {
     @State var name: String
     let rename: (String) -> Void
     let cancel: () -> Void
@@ -157,6 +157,7 @@ private struct RenameTemplatePopover: View {
     var body: some View {
         Form {
             TextField("Name", text: $name)
+                .fieldUndo()
                 .accessibilityIdentifier("launcher.renameTemplate")
                 .onSubmit(commit)
             HStack {

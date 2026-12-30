@@ -23,6 +23,7 @@ struct SaveTemplateSheet: View {
             TemplatePicture(template: template, width: 340).frame(maxWidth: .infinity)
             Form {
                 TextField("Name", text: $name)
+                    .fieldUndo()
                     .accessibilityIdentifier("saveTemplate.name")
                     .onSubmit(save)
             }

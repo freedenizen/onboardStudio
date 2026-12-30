@@ -45,7 +45,8 @@ import Testing
 
     private static var isTaken = false
     private let window: KeyWindow
-    let field: NSTextField
+    /// An `NSTextField`, or the `NSTextView` of a `TextEditor`.
+    private let field: NSView
 
     /// The keyboard is in the `index`th field of `view`.
     init(
@@ -74,8 +75,9 @@ import Testing
         isReady = true
     }
 
-    private static func fields(in view: NSView) -> [NSTextField] {
-        ((view as? NSTextField).map { $0.isEditable ? [$0] : [] } ?? []) + view.subviews.flatMap(fields)
+    private static func fields(in view: NSView) -> [NSView] {
+        let isField = (view as? NSTextField)?.isEditable ?? (view as? NSTextView)?.isEditable ?? false
+        return (isField ? [view] : []) + view.subviews.flatMap(fields)
     }
 
     func close() {
@@ -89,7 +91,7 @@ import Testing
 
     private var editor: NSTextView? { window.firstResponder as? NSTextView }
     var isEditing: Bool { editor != nil }
-    var shows: String { field.stringValue }
+    var shows: String { (field as? NSTextField)?.stringValue ?? (field as? NSTextView)?.string ?? "" }
 
     /// What has the keyboard, as `UndoMenuState` finds it.
     private var undoManager: UndoManager? { window.firstResponder?.undoManager ?? window.undoManager }

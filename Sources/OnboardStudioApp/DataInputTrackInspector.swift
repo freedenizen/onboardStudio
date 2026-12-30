@@ -51,6 +51,7 @@ extension DataInputInspector {
                     .font(.caption).foregroundStyle(.secondary)
             }
             TextField("Search circuits", text: $circuitSearch)
+                .fieldUndo()
             ForEach(CircuitCatalog.search(circuitSearch, limit: 6)) { circuit in
                 Button(circuit.displayName) {
                     setCircuit(circuit.id)

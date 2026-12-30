@@ -61,7 +61,9 @@ struct ExportSheet: View {
                     if rangeMode == "span" {
                         HStack {
                             TextField("From (s)", value: $spanStart, format: .number.precision(.fractionLength(0...2)))
+                                .fieldUndo()
                             TextField("To (s)", value: $spanEnd, format: .number.precision(.fractionLength(0...2)))
+                                .fieldUndo()
                             Button("Use Playhead as Start") { spanStart = editor.currentTime }
                         }
                     }
