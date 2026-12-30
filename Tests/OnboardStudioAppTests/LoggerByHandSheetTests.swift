@@ -104,54 +104,24 @@ struct LoggerByHandSheetTests {
         }
     }
 
-    private static func fields(in view: NSView) -> [NSTextField] {
-        ((view as? NSTextField).map { $0.isEditable ? [$0] : [] } ?? []) + view.subviews.flatMap(fields)
-    }
-
     /// The traces follow every digit: Tab does not leave the only field of a sheet unless the Mac's Keyboard navigation
     /// is on, and Line Up is no way to see where a file would lie.
     @Test func whatIsTypedIsDrawnAsItIsTyped() async throws {
-        final class KeyWindow: NSWindow {
-            override var isKeyWindow: Bool { true }
-        }
         let held = Held(Self.state { $0.offset = 5 })
-        let window = KeyWindow(
-            contentRect: CGRect(origin: CGPoint(x: -9_000, y: -9_000), size: LoggerByHandSheet.size),
-            styleMask: [.titled], backing: .buffered, defer: false)
-        window.isReleasedWhenClosed = false
-        window.alphaValue = 0
-        let host = NSHostingView(rootView: Controls(held: held))
-        window.contentView = host
-        window.orderBack(nil)
-        defer { window.close() }
-        try await Task.sleep(for: .milliseconds(300))
-        let field = try #require(Self.fields(in: host).first)
-        try #require(window.makeFirstResponder(field))
-        try await Task.sleep(for: .milliseconds(200))
-        let editor = try #require(window.firstResponder as? NSTextView)
-        editor.selectAll(nil)
-        for typed in ["9", "5", ".", "5"] {
-            editor.insertText(typed, replacementRange: editor.selectedRange())
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        #expect(held.offsets == [9, 95, 95.5] && field.stringValue == "95.5", "\(held.offsets) \(field.stringValue)")
+        let stage = try await FieldStage(Controls(held: held), undo: UndoManager(), size: LoggerByHandSheet.size)
+        defer { stage.close() }
+        try await stage.type("95.5")
+        #expect(held.offsets == [9, 95, 95.5] && stage.shows == "95.5", "\(held.offsets) \(stage.shows)")
         // Less than nothing: the sign alone is no number yet, and what is typed after it is not lost.
-        editor.selectAll(nil)
-        for typed in ["-", "0", ".", "0", "5"] {
-            editor.insertText(typed, replacementRange: editor.selectedRange())
-            try await Task.sleep(for: .milliseconds(100))
-        }
-        #expect(held.state.offset == -0.05 && field.stringValue == "-0.05", "\(held.offsets) \(field.stringValue)")
+        try await stage.type("-0.05")
+        #expect(held.state.offset == -0.05 && stage.shows == "-0.05", "\(held.offsets) \(stage.shows)")
         // Nudged with the keyboard still in the field, it shows the new offset, and the old one is not back when it is
         // left; nor is the offset gone with the text.
         held.state.nudge(by: 1)
-        try await Task.sleep(for: .milliseconds(100))
-        #expect(field.stringValue == "0.95")
-        editor.selectAll(nil)
-        editor.insertText("", replacementRange: editor.selectedRange())
-        try await Task.sleep(for: .milliseconds(100))
-        window.makeFirstResponder(nil)
-        try await Task.sleep(for: .milliseconds(200))
-        #expect(held.state.offset == 0.95 && field.stringValue == "0.95", "\(held.offsets) \(field.stringValue)")
+        try await stage.settle()
+        #expect(stage.shows == "0.95")
+        try await stage.type("")
+        try await stage.leave()
+        #expect(held.state.offset == 0.95 && stage.shows == "0.95", "\(held.offsets) \(stage.shows)")
     }
 }

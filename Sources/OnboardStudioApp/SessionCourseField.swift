@@ -13,6 +13,8 @@ struct SessionCourseField: View {
     let join: (CourseTag) -> Void
     let separate: () -> Void
     @State private var name = ""
+    /// How many times the field took words nobody typed in it, for `fieldUndo`.
+    @State private var taken = 0
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -24,8 +26,9 @@ struct SessionCourseField: View {
                     .accessibilityLabel("Course")
                     .focused($focused)
                     .onSubmit(commit)
-                    .onAppear { name = course.name }
-                    .onChange(of: course) { name = course.name }
+                    .fieldUndo(taken: taken)
+                    .onAppear(perform: load)
+                    .onChange(of: course) { load() }
                     .onChange(of: focused) { old, new in if old, !new { commit() } }
                     // Another session chosen: to this session's course, not the next's (#758).
                     .onDisappear(perform: commit)
@@ -50,10 +53,15 @@ struct SessionCourseField: View {
         }
     }
 
+    private func load() {
+        name = course.name
+        taken += 1
+    }
+
     private func commit() {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
-            name = course.name
+            load()
             return
         }
         if trimmed != course.name { rename(trimmed) }

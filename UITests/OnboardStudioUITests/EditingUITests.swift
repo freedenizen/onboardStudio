@@ -397,6 +397,35 @@ final class ObjectEditingUITests: OnboardStudioUITestCase {
     }
 }
 
+extension ObjectEditingUITests {
+    /// #1052: with the keyboard still in a field, Edit ▸ Undo names the last edit and takes that back, not the digits.
+    @MainActor
+    func testUndoInAFieldTakesBackTheLastEdit() throws {
+        launch()
+        addFixtureData()
+        toolbarMenu("toolbar.addObject", "Speedometer")
+        let sweep = app.textFields["gauge.sweep"]
+        XCTAssertTrue(sweep.waitForExistence(timeout: Self.timeout), "No sweep field in the Gauge Designer")
+        reveal(sweep)
+        let before = sweep.value as? String ?? ""
+        sweep.click()
+        app.typeKey("a", modifierFlags: .command)
+        sweep.typeText("200\n")
+        expect(sweep, toRead: "200", settled: true)
+        let typed = undoRedoTitles().undo
+        XCTAssertNotEqual(typed, "Undo")
+        app.typeKey(.upArrow, modifierFlags: [])
+        expect(sweep, toRead: "201", settled: true)
+        XCTAssertEqual(undoRedoTitles().undo, typed)
+        app.typeKey("z", modifierFlags: .command)
+        expect(sweep, toRead: "200", settled: true)
+        XCTAssertEqual(undoRedoTitles().undo, typed)
+        app.typeKey("z", modifierFlags: .command)
+        expect(sweep, toRead: before)
+        XCTAssertEqual(undoRedoTitles().undo, "Undo Add Speedometer")
+    }
+}
+
 // ci-shard: 3
 /// J7: a second camera, layouts and segments.
 final class MultiCameraUITests: OnboardStudioUITestCase {

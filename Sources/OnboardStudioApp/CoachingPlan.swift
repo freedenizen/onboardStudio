@@ -159,6 +159,8 @@ struct ExperimentRow: View {
     let commit: (String) -> Void
     let remove: () -> Void
     @State private var text = ""
+    /// How many times the field took words nobody typed in it, for `fieldUndo`.
+    @State private var taken = 0
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -171,6 +173,7 @@ struct ExperimentRow: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .focused($focused)
                 .onSubmit { commit(text) }
+                .fieldUndo(taken: taken)
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit(text) } }
                 .accessibilityLabel("Thing to Try \(number)")
                 .accessibilityIdentifier("coaching.plan.experiment.\(number)")
@@ -182,6 +185,9 @@ struct ExperimentRow: View {
         }
         .onAppear { text = experiment.text }
         // The model is the truth: an undo while the field is focused must show too.
-        .onChange(of: experiment.text) { _, new in text = new }
+        .onChange(of: experiment.text) { _, new in
+            text = new
+            taken += 1
+        }
     }
 }

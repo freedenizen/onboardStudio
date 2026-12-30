@@ -20,6 +20,8 @@ struct NumberField: View {
 
     @State private var draft: Double
     @State private var pending = false
+    /// How many times it took a value nobody typed in it, for `fieldUndo`.
+    @State private var taken = 0
     @State private var id = UUID()
     @FocusState private var focused: Bool
     /// Told when something is typed, in a sheet whose Done has to take it first.
@@ -55,13 +57,15 @@ struct NumberField: View {
         .focused($focused)
         .onSubmit(commit)
         .onChange(of: draft) { _, new in
-            if focused, TypedNumber.isTyped(new, over: value, fractionDigits: fractionDigits.upperBound) {
-                pending = true
-                if followsTyping { commit() }
-            }
+            guard focused else { return }
+            // Not once it is taken back, with ⌘Z or by hand: an edit made elsewhere after that is not to be undone by
+            // leaving the field (#1052).
+            pending = TypedNumber.isTyped(new, over: value, fractionDigits: fractionDigits.upperBound)
+            if pending, followsTyping { commit() }
         }
         .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
-        .onChange(of: value) { _, new in if !pending { draft = new } }
+        .onChange(of: value) { _, new in if !pending { take(new) } }
+        .fieldUndo(taken: taken)
         .onChange(of: pending) { _, isPending in typing?.set(id, isTyping: isPending) }
         .onDisappear {
             commit()
@@ -87,7 +91,7 @@ struct NumberField: View {
         guard pending else { return }
         pending = false
         let clamped = range.map { min(max(draft, $0.lowerBound), $0.upperBound) } ?? draft
-        draft = clamped
+        take(clamped)
         value = clamped
     }
 
@@ -96,8 +100,15 @@ struct NumberField: View {
         let moved = (pending ? draft : value) + amount
         let clamped = range.map { min(max(moved, $0.lowerBound), $0.upperBound) } ?? moved
         pending = false
-        draft = clamped
+        take(clamped)
         value = clamped
+    }
+
+    /// Shows a value nobody typed.
+    private func take(_ new: Double) {
+        guard new != draft else { return }
+        draft = new
+        taken += 1
     }
 }
 
@@ -273,6 +284,7 @@ struct OptionalNumberField: View {
 
     @State private var draft: Double?
     @State private var pending = false
+    @State private var taken = 0
     @FocusState private var focused: Bool
 
     init(_ title: String, value: Binding<Double?>, placeholder: String, typing: ((Bool) -> Void)? = nil) {
@@ -293,10 +305,16 @@ struct OptionalNumberField: View {
         .focused($focused)
         .onSubmit(commit)
         .onChange(of: draft) { _, new in
-            if focused, TypedNumber.isTyped(new, over: value, fractionDigits: Self.fractionDigits) { pending = true }
+            guard focused else { return }
+            pending = TypedNumber.isTyped(new, over: value, fractionDigits: Self.fractionDigits)
         }
         .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
-        .onChange(of: value) { _, new in if !pending { draft = new } }
+        .onChange(of: value) { _, new in
+            guard !pending, new != draft else { return }
+            draft = new
+            taken += 1
+        }
+        .fieldUndo(taken: taken)
         .onChange(of: pending) { _, now in typing?(now) }
         .onDisappear {
             commit()
@@ -338,6 +356,7 @@ struct CommittingTextField: View {
     /// out by comparing with `text`, because a commit on focus loss and one on disappearing can
     /// both see the value from before the first of them wrote.
     @State private var pending = false
+    @State private var taken = 0
     @FocusState private var focused: Bool
 
     init(_ title: String, text: Binding<String>, prompt: Text? = nil, axis: Axis = .horizontal) {
@@ -352,7 +371,7 @@ struct CommittingTextField: View {
         TextField(title, text: $draft, prompt: prompt, axis: axis)
             .focused($focused)
             .onSubmit(commit)
-            .onChange(of: draft) { _, new in if focused, new != text { pending = true } }
+            .onChange(of: draft) { _, new in if focused { pending = new != text } }
             .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
             // Escape abandons the edit and ends it, as it does when renaming in the Finder. Ending
             // it matters: while the field is still being edited, ⌘Z belongs to the field and would
@@ -365,7 +384,12 @@ struct CommittingTextField: View {
                 return .handled
             }
             // Undo, and edits made elsewhere, show in the field while nobody is typing in it.
-            .onChange(of: text) { _, new in if !pending { draft = new } }
+            .onChange(of: text) { _, new in
+                guard !pending, new != draft else { return }
+                draft = new
+                taken += 1
+            }
+            .fieldUndo(taken: taken)
             // A selection change can take the field away while it is focused; what was typed still
             // belongs to the thing it was typed for.
             .onDisappear(perform: commit)
