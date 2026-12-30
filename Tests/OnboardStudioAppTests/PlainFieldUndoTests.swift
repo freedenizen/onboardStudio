@@ -39,9 +39,9 @@ struct PlainFieldUndoTests {
         let stage = try await FieldStage(kind.view(of: held), undo: UndoManager())
         defer { stage.close() }
         try await stage.type("25")
-        #expect(stage.shows == "25" && held.value(kind) == "25")
+        #expect(stage.shows == "25" && held.value(kind) == "25" && stage.undoTitle == "Undo Typing")
         try await stage.undo()
-        #expect(stage.shows == "1" && held.value(kind) == "1" && stage.isEditing)
+        #expect(stage.shows == "1" && held.value(kind) == "1" && stage.isEditing && stage.undoTitle == "–")
         try await stage.redo()
         #expect(stage.shows == "25" && held.value(kind) == "25")
         try await stage.undo()

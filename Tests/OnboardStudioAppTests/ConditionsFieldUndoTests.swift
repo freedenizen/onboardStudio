@@ -138,7 +138,7 @@ struct ConditionsFieldUndoTests {
             #expect(stage.undoTitle == undo, sourceLocation: location)
             #expect(stage.redoTitle == redo, sourceLocation: location)
         }
-        expect(kind.old, undo: "–", redo: "–")
+        #expect(stage.shows == kind.old)
         try await stage.type(kind.typed)
         #expect(document.edits.isEmpty)
         try await stage.pressReturn()
@@ -165,7 +165,7 @@ struct ConditionsFieldUndoTests {
         try await stage.redo()
         try await stage.leave()
         #expect(stage.shows == kind.other && kind.value(in: document.value) == kind.other)
-        #expect(document.edits == ["Change"])
+        #expect(document.edits == ["Change"] && stage.undoTitle == "Undo Change")
     }
 
     /// Changed while the keyboard is in another field, or in none: that field's leaving wrote back what it had been.
@@ -178,7 +178,7 @@ struct ConditionsFieldUndoTests {
         try await stage.settle()
         let changed = document.value
         try await stage.leave()
-        #expect(document.value == changed && document.edits == ["Change"])
+        #expect(document.value == changed && document.edits == ["Change"] && stage.undoTitle == "Undo Change")
     }
 
     @Test(arguments: Kind.allCases, [true, false])
@@ -205,6 +205,7 @@ struct ConditionsFieldUndoTests {
         #expect(stage.shows == kind.old && stage.isEditing)
         if withReturn { try await stage.pressReturn() } else { try await stage.leave() }
         #expect(document.value == Words() && stage.shows == kind.old && document.edits.isEmpty)
+        #expect(stage.undoTitle == "–")
     }
 
     /// Weather chosen, or anything else of the same editor changed, while words are being typed.
@@ -233,6 +234,7 @@ struct ConditionsFieldUndoTests {
         try await stage.type(kind.typed)
         try await stage.press(.escape)
         #expect(stage.shows == kind.old && !stage.isEditing && document.edits.isEmpty)
+        #expect(stage.undoTitle == "–")
     }
 }
 
