@@ -29,7 +29,7 @@ public final class RenderCache: @unchecked Sendable {
         else { return nil }
         context.translateBy(x: 0, y: CGFloat(height))
         context.scaleBy(x: 1, y: -1)
-        draw(context, CGSize(width: width, height: height))
+        DrawingTurn.take { draw(context, CGSize(width: width, height: height)) }
         guard let image = context.makeImage() else { return nil }
         lock.lock()
         images[key] = image

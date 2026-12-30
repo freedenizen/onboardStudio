@@ -79,7 +79,7 @@ public enum PixelBuffers {
         // Flip so that y grows downward, matching video and SwiftUI conventions.
         context.translateBy(x: 0, y: CGFloat(height))
         context.scaleBy(x: 1, y: -1)
-        try body(context, CGSize(width: width, height: height))
+        try DrawingTurn.take { try body(context, CGSize(width: width, height: height)) }
     }
 
     /// Reads one pixel. Alpha is premultiplied.

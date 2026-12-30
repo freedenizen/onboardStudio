@@ -9,6 +9,10 @@ import TelemetryKit
 /// which draws a made-up circuit rather than nothing (#845).
 public enum TemplateThumbnail {
     public static func image(of template: ProjectTemplate, width: Int = 320) -> CGImage? {
+        DrawingTurn.take { drawn(template, width: width) }
+    }
+
+    private static func drawn(_ template: ProjectTemplate, width: Int) -> CGImage? {
         let settings = template.settings
         let aspect = Double(max(1, settings.outputHeight)) / Double(max(1, settings.outputWidth))
         let height = max(1, Int((Double(width) * aspect).rounded()))
