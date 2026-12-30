@@ -24,6 +24,8 @@ private struct FieldUndo: NSViewRepresentable {
 
     final class Anchor: NSView {
         var taken = 0
+        /// Whether words are to be dropped once the group they are recorded in has closed.
+        private var isWaiting = false
         /// The words in the field as an Undo or a Redo begins.
         private var wordsBefore: String?
 
@@ -40,6 +42,8 @@ private struct FieldUndo: NSViewRepresentable {
             for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
                 center.addObserver(self, selector: #selector(didUndo), name: name, object: nil)
             }
+            center.addObserver(
+                self, selector: #selector(didCloseGroup), name: .NSUndoManagerDidCloseUndoGroup, object: nil)
         }
 
         /// The editor of the field this is behind, while it is being edited.
@@ -58,11 +62,27 @@ private struct FieldUndo: NSViewRepresentable {
             editor.didChangeText()
         }
 
+        @objc private func didCloseGroup() {
+            guard isWaiting else { return }
+            isWaiting = false
+            DispatchQueue.main.async { MainActor.assumeIsolated { self.forgetWords() } }
+        }
+
         /// Drops the words the field has recorded. The document's steps are of other targets than them, and stay.
+        ///
+        /// Not while their group is open: it would stay as a step of nothing, "Undo" in the menu. SwiftUI puts the words
+        /// in between two events, and an app closes the groups of undo steps with its next event, which may be a long
+        /// time coming. Closing it here is no way out: AppKit closes it all the same, and throws.
         func forgetWords() {
-            guard let editor, let words = editor.textStorage else { return }
+            isWaiting = false
+            guard let editor, let words = editor.textStorage, let undo = editor.undoManager else { return }
+            guard undo.groupingLevel == 0 else {
+                isWaiting = true
+                NSApp.postEmptyEvent()
+                return
+            }
             editor.breakUndoCoalescing()
-            editor.undoManager?.removeAllActions(withTarget: words)
+            undo.removeAllActions(withTarget: words)
             // Nobody is told of steps dropped, and Edit ▸ Undo may have been named for them.
             UndoMenuState.shared.scheduleRefresh()
         }
@@ -79,5 +99,15 @@ private struct FieldUndo: NSViewRepresentable {
         guard anchor.taken != taken else { return }
         anchor.taken = taken
         DispatchQueue.main.async { MainActor.assumeIsolated { anchor.forgetWords() } }
+    }
+}
+
+extension NSApplication {
+    /// Has the app go through its event loop once, which closes the open groups of undo steps.
+    func postEmptyEvent() {
+        let event = NSEvent.otherEvent(
+            with: .applicationDefined, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil,
+            subtype: 0, data1: 0, data2: 0)
+        if let event { postEvent(event, atStart: false) }
     }
 }

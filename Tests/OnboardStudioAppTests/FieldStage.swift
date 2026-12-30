@@ -36,6 +36,9 @@ import Testing
 ///
 /// One at a time, whatever suites run together: the keyboard leaves the field of one window for that of the next. Close
 /// it for the next to begin.
+///
+/// The app's own event loop runs meanwhile. Without it AppKit closes a group of undo steps with the turn of the run
+/// loop; an app closes it with its next event, and until then it is open (#1052).
 @MainActor final class FieldStage {
     private final class KeyWindow: NSWindow, NSWindowDelegate {
         var steps: UndoManager?
@@ -51,10 +54,13 @@ import Testing
     init(
         _ view: some View, undo: UndoManager, field index: Int = 0, size: CGSize = CGSize(width: 480, height: 480)
     ) async throws {
-        while Self.isTaken { try await Task.sleep(for: .milliseconds(20)) }
+        while Self.isTaken || NSApplication.shared.isRunning { try await Task.sleep(for: .milliseconds(20)) }
         Self.isTaken = true
         var isReady = false
-        defer { if !isReady { Self.isTaken = false } }
+        defer { if !isReady { Self.leave() } }
+        // From the run loop: from a task, which is on the main queue, nothing else of that queue would run in it.
+        RunLoop.main.perform { MainActor.assumeIsolated { NSApplication.shared.run() } }
+        while !NSApplication.shared.isRunning { try await Task.sleep(for: .milliseconds(10)) }
         window = KeyWindow(
             contentRect: CGRect(origin: CGPoint(x: -9_000, y: -9_000), size: size), styleMask: [.titled],
             backing: .buffered, defer: false)
@@ -64,6 +70,7 @@ import Testing
         window.alphaValue = 0
         let host = NSHostingView(rootView: view)
         window.contentView = host
+        UndoMenuState.shared.keyWindow = { [weak window] in window }
         window.orderBack(nil)
         try await Task.sleep(for: .milliseconds(100))
         let fields = Self.fields(in: host)
@@ -80,30 +87,46 @@ import Testing
 
     func close() {
         window.close()
-        Self.isTaken = false
+        UndoMenuState.shared.keyWindow = { NSApp.keyWindow }
+        Self.leave()
+    }
+
+    private static func leave() {
+        NSApp.stop(nil)
+        // It stops once it has handled an event.
+        NSApp.postEmptyEvent()
+        isTaken = false
     }
 
     /// Several turns of the run loop: for SwiftUI to update, the undo managers to close their groups, and the field.
     /// Each sleep is a turn of its own, however long another test keeps the main thread.
     func settle() async throws { for _ in 0..<3 { try await Task.sleep(for: .milliseconds(10)) } }
 
+    /// Does what a key or a click does between two events, it going down and it going up: the app closes the groups of undo
+    /// steps with each. A change nobody at the keyboard makes comes with none, so there are none in `settle`.
+    private func strike(_ act: () -> Void) async throws {
+        NSApp.postEmptyEvent()
+        try await settle()
+        act()
+        try await settle()
+        NSApp.postEmptyEvent()
+        try await settle()
+    }
+
     private var editor: NSTextView? { window.firstResponder as? NSTextView }
     var isEditing: Bool { editor != nil }
     var shows: String { field.stringValue }
 
-    /// What has the keyboard, as `UndoMenuState` finds it.
-    private var undoManager: UndoManager? { window.firstResponder?.undoManager ?? window.undoManager }
-    /// Edit ▸ Undo and Redo, dimmed where there is nothing to take back.
-    var undoTitle: String { undoManager.map { $0.canUndo ? $0.undoMenuItemTitle : "–" } ?? "–" }
-    var redoTitle: String { undoManager.map { $0.canRedo ? $0.redoMenuItemTitle : "–" } ?? "–" }
+    /// Edit ▸ Undo and Redo as the menu has them, dimmed where there is nothing to take back.
+    var undoTitle: String { UndoMenuState.shared.canUndo ? UndoMenuState.shared.undoTitle : "–" }
+    var redoTitle: String { UndoMenuState.shared.canRedo ? UndoMenuState.shared.redoTitle : "–" }
 
     func undo() async throws { try await send("undo:") }
     func redo() async throws { try await send("redo:") }
 
     /// As the Edit menu's items do.
     private func send(_ action: String) async throws {
-        window.firstResponder?.tryToPerform(Selector((action)), with: nil)
-        try await settle()
+        try await strike { window.firstResponder?.tryToPerform(Selector((action)), with: nil) }
     }
 
     /// Over all that is in the field, a character at a time; nothing empties it.
@@ -111,18 +134,16 @@ import Testing
         let editor = try #require(editor)
         editor.selectAll(nil)
         if text.isEmpty {
-            editor.insertText("", replacementRange: editor.selectedRange())
-            try await settle()
+            try await strike { editor.insertText("", replacementRange: editor.selectedRange()) }
         }
         for character in text {
-            editor.insertText(String(character), replacementRange: editor.selectedRange())
-            try await settle()
+            try await strike { editor.insertText(String(character), replacementRange: editor.selectedRange()) }
         }
     }
 
     func pressReturn() async throws {
-        try #require(editor).insertNewline(nil)
-        try await settle()
+        let editor = try #require(editor)
+        try await strike { editor.insertNewline(nil) }
     }
 
     enum Key: UInt16 {
@@ -138,16 +159,17 @@ import Testing
             case .down: "\u{F701}"
             case .up: "\u{F700}"
             }
-        let event = NSEvent.keyEvent(
-            with: .keyDown, location: .zero, modifierFlags: key == .escape ? [] : [.numericPad, .function],
-            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
-            characters: character, charactersIgnoringModifiers: character, isARepeat: false, keyCode: key.rawValue)
-        window.sendEvent(try #require(event))
-        try await settle()
+        let event = try #require(
+            NSEvent.keyEvent(
+                with: .keyDown, location: .zero, modifierFlags: key == .escape ? [] : [.numericPad, .function],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil,
+                characters: character, charactersIgnoringModifiers: character, isARepeat: false,
+                keyCode: key.rawValue))
+        // Not through the app, which hands a key to its key window: this one is not, whatever it says.
+        try await strike { window.sendEvent(event) }
     }
 
     func leave() async throws {
-        window.makeFirstResponder(nil)
-        try await settle()
+        try await strike { window.makeFirstResponder(nil) }
     }
 }
