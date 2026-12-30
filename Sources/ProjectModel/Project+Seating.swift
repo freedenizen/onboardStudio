@@ -76,7 +76,7 @@ extension Project {
 
     /// Puts the clip `anchorID` at `sync` — where it is, when `nil` — and everything else of its session
     /// in step with it: its other clips move on the timeline, its data takes the place the line-up gives,
-    /// a second logger keeps its place beside that data, and a camera's own telemetry stays with its clip.
+    /// a second logger keeps its place beside that data, or has the one its session's line-up gives, and a camera's own telemetry stays with its clip.
     /// They all take the clip's speed.
     ///
     /// `lineUps` is the session's second at each Logbook clip's first frame; a clip not in it has not been
@@ -103,6 +103,7 @@ extension Project {
         }
         let session = inputs[index].playedSync.syncOfData(whereFirstFrameIsAt: start)
         seatData(of: link.sessionID, on: session, before: before)
+        seatLoggers()
     }
 
     /// Takes the Logbook's line-up of a session: its first clip that has one stays where it is on the

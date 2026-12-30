@@ -19,8 +19,9 @@ earlier day that nobody had chosen.*
    recording, *New Session* when it did not, and says which under the file's name. A second
    logger's clock is often wrong, so the answer is the user's. **Cancel** adds none of the files.
 3. Answer **This Session** and **Add**. The file joins the video (one step of **Edit ▸ Undo**,
-   *Add Data*) and the status line says it was kept with the session as another logger. Line it up
-   with **Line Up with *first file*** (J80).
+   *Add Data*) and the status line says it was kept with the session as another logger. It takes
+   its place beside the first when the Logbook has lined the two up (J106); **Line Up with *first file*** is for a video
+   that is to have its own way (J80).
 4. In the Logbook the drive is still one session: its counts, laps, best and grip are the first
    file's. Its detail lists the file under **Other Loggers**, with **Show in Finder** and **Remove
    from Session**, a step of the Logbook's Undo (*Remove ecu.csv from Session*). When the two match without a doubt it

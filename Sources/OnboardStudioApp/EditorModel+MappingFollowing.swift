@@ -106,7 +106,8 @@ extension EditorModel {
         let mappings = LogbookGlance.shared.mappings
         let followers = project.mappingLevels { logbookEntry($0) != nil }.followers
         return MappingsDue(
-            sessions: Set(logbookEntryIDs.filter { logbookEntry($0) != nil }),
+            sessions: Set(
+                project.dataInputs.compactMap(\.dataSettings?.settingsSessionID).filter { logbookEntry($0) != nil }),
             files: followers.compactMapValues { id in logbookEntry(id).flatMap { mappings?.inForce(for: $0) } },
             processing: Dictionary(
                 project.dataInputs.compactMap { input in processingInForce(for: input).map { (input.id, $0) } }
@@ -137,8 +138,10 @@ extension EditorModel {
     /// follows from here on. Long logs may have to be read for it, so off the main thread and before anything
     /// changes.
     func relinkFollower(_ input: Input, to url: URL) {
-        let session = input.dataSettings?.logbookEntryID
-        let (known, old, choice) = (session.flatMap(logbookEntry)?.file, dataFileURL(of: input), UUID())
+        let session = input.dataSettings?.settingsSessionID
+        let (known, old, choice) = (
+            session.flatMap(logbookEntry).flatMap { record(of: input, on: $0) }, dataFileURL(of: input), UUID()
+        )
         mapping.relinks[input.id] = choice
         statusMessage = "Comparing \(url.lastPathComponent) with the file it stands in for…"
         Task { [weak self] in
@@ -149,7 +152,7 @@ extension EditorModel {
             mapping.relinks[input.id] = nil
             // Undone, removed or changed meanwhile, it is not the file the choice was made for.
             guard let now = project.input(input.id), now.source == input.source,
-                now.dataSettings?.logbookEntryID == session
+                now.dataSettings?.settingsSessionID == session
             else {
                 statusMessage = "The data file was changed meanwhile, so it was not relinked. Choose Relink… again."
                 return
@@ -158,19 +161,25 @@ extension EditorModel {
             let inForce = entry.flatMap(mappingInForce(for:))
             let processing = entry.flatMap(processingInForce(for:))
             var outcome = RelinkedMapping.unchanged
-            var stopsProcessing = false
+            var (stopsProcessing, stopsLineUp) = (false, false)
             let hadItsLaps = now.dataSettings?.followsLogbookLaps == true
             updateInput(input.id, name: "Relink Input") {
                 $0.source = MediaReference.make(for: url, relativeTo: self.fileURL)
                 outcome = $0.relinkMapping(match, inForce: inForce)
                 stopsProcessing = $0.relinkProcessing(match, inForce: processing)
+                stopsLineUp = $0.relinkLineUp(match)
             }
             let stopsLaps = hadItsLaps && project.input(input.id)?.dataSettings?.followsLogbookLaps != true
             let line = LapsFollowingWording.relinked(input.label, outcome, stopsLaps: stopsLaps)
-            statusMessage =
+            var words =
                 stopsProcessing
-                ? line.map { "\($0) \(ProcessingWording.stoppedToo)" } ?? ProcessingWording.stopped(input.label)
-                : line ?? "Relinked to \(url.lastPathComponent)."
+                ? line.map { "\($0) \(ProcessingWording.stoppedToo)" } ?? ProcessingWording.stopped(input.label) : line
+            if stopsLineUp {
+                words =
+                    words.map { "\($0) \(LoggerFollowingWording.stoppedToo)" }
+                    ?? LoggerFollowingWording.stopped(input.label)
+            }
+            statusMessage = words ?? "Relinked to \(url.lastPathComponent)."
         }
     }
 
@@ -201,7 +210,7 @@ extension EditorModel {
     /// The session whose mapping a data file follows, when the Logbook has it.
     func mappingSession(of id: InputID) -> LogbookEntry? {
         guard let settings = project.input(id)?.dataSettings, settings.followsLogbookMapping else { return nil }
-        return settings.logbookEntryID.flatMap(logbookEntry)
+        return settings.settingsSessionID.flatMap(logbookEntry)
     }
 
     /// The followed data file that a level of the Logbook is about, for what the video's gauges wait for: the

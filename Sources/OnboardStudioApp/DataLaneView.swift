@@ -53,15 +53,11 @@ struct DataLaneView: View {
         let duration = max(editor.timelineDuration, 0.001)
         let pixelsPerSecond = width / duration
         let span = editor.dataSpan(of: data)
-        // The part of the file the ruler has room for. A log that outlasts the video is cut off
-        // where the timeline ends rather than drawn to its own end: a bar wider than the lane was
-        // centred in it, its laps and the playhead minutes off the ruler (#463).
-        let shown = (start: max(span.start, 0), end: min(span.end, duration))
         ZStack(alignment: .topLeading) {
             Rectangle().fill(Color(nsColor: .windowBackgroundColor))
                 .contentShape(Rectangle())
                 .onTapGesture { location in editor.seek(to: location.x / pixelsPerSecond) }
-            if shown.end > shown.start {
+            if let shown = TimelineDataLanes.shown(from: span.start, to: span.end, in: duration) {
                 let selected = editor.selectedInputID == data.id && editor.selectedObjectID == nil
                 bar(
                     data, laps: editor.laps(of: data), from: shown.start, selected: selected,

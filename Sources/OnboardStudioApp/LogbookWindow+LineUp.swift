@@ -16,6 +16,14 @@ extension LogbookWindow {
         view = .analysis
     }
 
+    /// The same for how a session's other loggers are lined up (#936), which its detail lists.
+    func showRequestedLoggers() {
+        guard let session = model.loggersRequest else { return }
+        model.loggersRequest = nil
+        if model.entries.isEmpty { model.reload() }
+        if model.entries.contains(where: { $0.id == session }) { show(session) }
+    }
+
     /// The session's day, whose header has its clips.
     func showDay(of entry: LogbookEntry) {
         guard let day = entry.trackDayID.flatMap({ id in model.days.first { $0.id == id } }) else { return }

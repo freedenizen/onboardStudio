@@ -271,6 +271,11 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// a project saved before schema 23; `false` for every input since, whose settings are its own because its driver
     /// chose so, and for one that has been answered for. It changes no render.
     public var isProcessingUnanswered = false
+    /// The file of a session's other logger (`joinedLogbookEntryID`) lies beside the session's own as it does in the
+    /// Logbook (#936, `Project.followLoggers(_:)`); `false`, as before schema 24, where this video puts it.
+    public var followsLogbookLineUp = false
+    /// The copy of that line-up `Input.sync` is worked out from (`Project.seatLoggers()`); `nil` until there is one.
+    public var logbookLineUp: LoggerLineUp?
     /// The file's first lap is read as builds before schema 4 read it (#477): a RaceChrono
     /// archive's first lap runs from the start of the log, out-lap and all, and a lap column
     /// that is blank until the first crossing gives an incomplete first lap. Set by
@@ -384,8 +389,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case resampleHertz, smoothingSeconds, calculatedFields, lapLine, runFinishLine, sectors, circuitID
         case cornerLabels, turnNames, turnsSetByHand, trackEdges, configuration, trim
         case logbookEntryID, joinedLogbookEntryID, logbookMapping, mappingDetached, followsLogbookLaps,
-            followsLogbookProcessing, processingDetached, isProcessingUnanswered, legacyFirstLap,
-            legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
+            followsLogbookProcessing, processingDetached, isProcessingUnanswered, followsLogbookLineUp, logbookLineUp,
+            legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
             legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels, legacyFirstRecordingOnly
         case measuresPerformance, unsoundBridgeSeconds
@@ -440,9 +445,11 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         // Absent before schema 23, when none did; the migration says so on an older project.
         followsLogbookProcessing = try c.decodeIfPresent(Bool.self, forKey: .followsLogbookProcessing) ?? false
         processingDetached = try c.decodeIfPresent(Bool.self, forKey: .processingDetached) ?? false
-        // Absent in a project saved at schema 23 before the question was asked, which cannot say whether its driver
-        // chose, so it is not asked; the migration sets it on an older one.
+        // Absent in a project of schema 23 from before the question: not asked. The migration sets it on an older one.
         isProcessingUnanswered = try c.decodeIfPresent(Bool.self, forKey: .isProcessingUnanswered) ?? false
+        // Absent before schema 24, whose migration sets them. A line-up this build cannot read is none.
+        followsLogbookLineUp = try c.decodeIfPresent(Bool.self, forKey: .followsLogbookLineUp) ?? false
+        logbookLineUp = try? c.decodeIfPresent(LoggerLineUp.self, forKey: .logbookLineUp)
         // Absent before schema 4. This decoder cannot see the schema, so it does not decide: the
         // migration sets it on the inputs of a project saved by an earlier build.
         legacyFirstLap = try c.decodeIfPresent(Bool.self, forKey: .legacyFirstLap) ?? false

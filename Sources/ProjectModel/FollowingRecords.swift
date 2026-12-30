@@ -71,13 +71,16 @@ public struct DataEnrolments: Equatable, Sendable {
         public var processing: DataProcessing?
         /// It has its laps from the session (#934).
         public var followsLaps: Bool
+        /// Another logger's file, which lies beside the session's own as the Logbook has it (#936).
+        public var followsLineUp: Bool
 
         public init(
             entryID: UUID? = nil, joinedEntryID: UUID? = nil, mapping: AttributeMappingTable? = nil,
-            processing: DataProcessing? = nil, followsLaps: Bool = false
+            processing: DataProcessing? = nil, followsLaps: Bool = false, followsLineUp: Bool = false
         ) {
             self.processing = processing
             self.followsLaps = followsLaps
+            self.followsLineUp = followsLineUp
             self.entryID = entryID
             self.joinedEntryID = joinedEntryID
             self.mapping = mapping
@@ -119,6 +122,7 @@ extension Project {
             if let entry = link.entryID { $0.logbookEntryID = entry }
             if let joined = link.joinedEntryID { $0.joinedLogbookEntryID = joined }
             if link.followsLaps { $0.followsLogbookLaps = true }
+            if link.followsLineUp { $0.followsLogbookLineUp = true }
             // Set by the driver meanwhile, it is the video's.
             if let processing = link.processing, !$0.hasOwnProcessing { $0.followProcessing(processing) }
             // Mapped by the driver meanwhile, it keeps that.
@@ -144,6 +148,9 @@ public struct HandLineUps: Equatable, Sendable {
     public mutating func appPlaced(_ data: InputID, at sync: SyncSettings) {
         if known[data] != nil { known[data] = sync }
     }
+
+    /// Whether the driver has moved this file since.
+    public func moved(_ data: Input) -> Bool { known[data.id].map { $0 != data.sync } ?? false }
 
     /// Whether the driver has moved the session's data since.
     public func moved(_ sessionID: UUID, in project: Project) -> Bool {

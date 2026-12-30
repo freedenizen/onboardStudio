@@ -20,6 +20,7 @@ struct LogbookFollower: View {
     var body: some View {
         Color.clear
             .onChange(of: Key(clips: logbook.days.map(\.clips), finished: lineUps.finished)) { editor.logbookChanged() }
+            .onChange(of: editor.loggersDue) { editor.logbookChanged() }
             .onChange(of: editor.mappingsDue) { editor.logbookMappingsChanged() }
             .onChange(of: editor.lapsDue) { editor.logbookLapsChanged() }
             .onChange(of: logbook.circuitRetimer.activity) { editor.sayCircuitChange() }

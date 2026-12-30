@@ -37,7 +37,7 @@ extension Project {
         for index in inputs.indices {
             guard let settings = inputs[index].dataSettings, settings.followsLogbookMapping,
                 let copy = settings.logbookMapping,
-                let session = inputs[index].dataSettings?.logbookEntryID, let now = inForce(session), now != copy
+                let session = settings.settingsSessionID, let now = inForce(session), now != copy
             else { continue }
             inputs[index].changeDataSettings { $0.logbookMapping = now }
             changes.append(MappingRefresh(input: inputs[index].id, roles: copy.roles(differingFrom: now)))
@@ -64,7 +64,7 @@ extension Project {
             guard let settings = input.dataSettings else { continue }
             if settings.logbookMapping == nil {
                 levels.hasVideoLevel = true
-            } else if !settings.mappingDetached, let session = settings.logbookEntryID, isInLogbook(session) {
+            } else if !settings.mappingDetached, let session = settings.settingsSessionID, isInLogbook(session) {
                 levels.followers[input.id] = session
                 continue
             }
@@ -81,7 +81,7 @@ extension Project {
     /// Whether a session's file just entered is read with a mapping of this video's though it could follow the
     /// Logbook's: that is said, as nothing else would tell that the session's and its car's are not in force.
     public func passesOverLogbook(_ id: InputID, isArchive: Bool) -> Bool {
-        guard let settings = input(id)?.dataSettings, settings.logbookEntryID != nil else { return false }
+        guard let settings = input(id)?.dataSettings, settings.settingsSessionID != nil else { return false }
         return settings.canFollowMapping(isArchive: isArchive)
     }
 

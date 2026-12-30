@@ -106,7 +106,7 @@ extension EditorModel {
             case .joined(let session, _):
                 entry = session
                 name = LogbookEditName.addingFurtherFile(named: url.lastPathComponent)
-                link(id, to: .init(joinedEntryID: session.id))
+                followSession(session, asOtherLogger: id)
             }
             let lapsLine = setUpLaps(of: id)
             let file = url.lastPathComponent
@@ -114,10 +114,9 @@ extension EditorModel {
                 statusMessage = [line, lapsLine].compactMap(\.self).joined(separator: " ")
             }
             fillDetails(fromEntry: entry)
-            if case .joined = filing { model.reload() }
             if let before { model.record(name, since: before, undo: model.windowUndo) }
             // Just added to its session: read with it once it is lined up, which the match alone may do (#936). The
-            // session says how it went, and the video's own line-up is not touched.
+            // session says how it went, and the video follows it.
             if case .joined(let session, isNew: true) = filing, let file = session.furtherFile(for: url) {
                 Task { await model.lineUpLogger(file.contentHash, of: session.id, undo: model.windowUndo) }
             }
@@ -127,6 +126,21 @@ extension EditorModel {
             statusMessage =
                 "Could not enter \(url.lastPathComponent) in the logbook: \(error.localizedDescription)"
         }
+    }
+
+    /// Another logger's file is read as its session is, and lined up as that has it: where this video puts it only when
+    /// its driver has already put it somewhere (#936).
+    private func followSession(_ session: LogbookEntry, asOtherLogger id: InputID) {
+        // The glance may have read the Logbook before the file was with the session.
+        LogbookModel.shared.reload()
+        let mappings = AppLogbook.shared.mappingsIfReadable()
+        let link = DataEnrolments.Link(
+            joinedEntryID: session.id,
+            mapping: project.takesMappingFromLogbook(id) ? mappings?.inForce(for: session) : nil,
+            processing: mappings?.processing(for: session),
+            followsLineUp: !(project.input(id).map(following.byHand.moved) ?? false))
+        self.link(id, to: link)
+        notePassedOver(id)
     }
 
     /// The logbook session of the project's first data file: what *This Session* means in the

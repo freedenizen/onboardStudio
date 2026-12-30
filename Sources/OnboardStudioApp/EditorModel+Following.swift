@@ -79,6 +79,7 @@ extension EditorModel {
         let followed = project.followedSessions
         following.sessions = following.sessions.filter { followed.contains($0.key) }
         for sessionID in followed { follow(sessionID) }
+        followLoggers()
     }
 
     /// The Logbook changed: a clip was lined up, given to another session, taken out, or read again.
@@ -205,12 +206,15 @@ extension EditorModel {
 
     /// Whether the data input is the very file the Logbook has the session from. Asked after every compile, so
     /// a file that is not where the Logbook last had it is looked for once, and nothing is mounted for it.
-    func isFile(of entry: LogbookEntry, _ data: Input) -> Bool {
+    func isFile(of entry: LogbookEntry, _ data: Input) -> Bool { isFile(entry.file, data) }
+
+    /// The same of any record the Logbook has of a file.
+    func isFile(_ known: LogbookEntry.SourceFile, _ data: Input) -> Bool {
         let own = dataFileURL(of: data).standardizedFileURL.path
-        if URL(fileURLWithPath: entry.file.path).standardizedFileURL.path == own { return true }
-        if let known = following.sameFiles[[entry.file.path, own]] { return known }
-        let isSame = entry.resolveFile(mounting: false)?.standardizedFileURL.path == own
-        following.sameFiles[[entry.file.path, own]] = isSame
+        if URL(fileURLWithPath: known.path).standardizedFileURL.path == own { return true }
+        if let answer = following.sameFiles[[known.path, own]] { return answer }
+        let isSame = known.resolve(mounting: false)?.standardizedFileURL.path == own
+        following.sameFiles[[known.path, own]] = isSame
         return isSame
     }
 
