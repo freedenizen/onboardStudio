@@ -110,7 +110,11 @@ extension EditorModel {
     func updateInput(
         _ id: InputID, name: String = "Edit Input", byApp: Bool = false, _ change: (inout Input) -> Void
     ) {
-        edit(name) { [lengths = clipLengths] project in
+        let lengths = clipLengths
+        if !byApp, project.answersLineUp(id, { $0.updateInStep(id, lengths: lengths, change) }) {
+            recordLineUpAnswer(id)
+        }
+        edit(name) { project in
             // A clip that follows the Logbook takes the rest of its session with it (#930).
             project.updateInStep(id, lengths: lengths) { input in
                 let before = input

@@ -26,9 +26,6 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
         expectKeyboardFocus(in: start, "The start position")
         app.typeKey("a", modifierFlags: .command)
         app.typeText("5\r")
-        // Leave the field, which keeps the keyboard after Return: Undo would be about what it shows (#1052).
-        sidebarInput("line-up-logger").click()
-        second.click()
 
         let lineUp = app.menuButtons["sync.lineUp"]
         XCTAssertTrue(lineUp.waitForExistence(timeout: Self.timeout), "No Line Up with… for the second file")

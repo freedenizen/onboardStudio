@@ -226,6 +226,7 @@ public enum ProjectCompiler {
         old.mappingDetached = now.mappingDetached
         old.processingDetached = now.processingDetached
         old.isProcessingUnanswered = now.isProcessingUnanswered
+        old.isLineUpUnanswered = now.isLineUpUnanswered
         // Where the file sits is its sync.
         (old.followsLogbookLineUp, old.logbookLineUp) = (now.followsLogbookLineUp, now.logbookLineUp)
         // Whose settings they are decides whether the file is read as recorded: its positions, the speed its runs are
@@ -409,6 +410,7 @@ extension ProjectCompiler {
             case (.data(var x), .data(let y)):
                 // Whose processing it is to have was asked and answered (#935), which changes nothing read or shown.
                 x.isProcessingUnanswered = y.isProcessingUnanswered
+                x.isLineUpUnanswered = y.isLineUpUnanswered
                 // Whose line-up it has (#936) is told by its sync, compared above.
                 (x.followsLogbookLineUp, x.logbookLineUp) = (y.followsLogbookLineUp, y.logbookLineUp)
                 if x != y { return true }

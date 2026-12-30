@@ -236,10 +236,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// The logbook entry made from this file when it was added (#349); `nil` before the logbook
     /// existed, or when the preference was off. Bookkeeping only: it changes no render.
     public var logbookEntryID: UUID?
-    /// The logbook session this file was kept on as another logger (#841), when the user said it
-    /// is a second logger of a drive the Logbook has: its entry lists the file among its
-    /// `furtherFiles`, and the file is not a session of its own. `nil` for every other file, and
-    /// for every file added before #841. Bookkeeping only: it changes no render.
+    /// The logbook session this file was kept on as another logger (#841): its entry lists the file among its
+    /// `furtherFiles`, and the file is no session of its own. `nil` for every other file.
     public var joinedLogbookEntryID: UUID?
     /// The Logbook's attribute mapping for the session in `logbookEntryID`, when this input follows it
     /// (#933): the video's own copy of the whole chain in force there (`LogbookMappings.inForce(for:)`),
@@ -266,16 +264,17 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// Logbook's settings no longer replace. As `mappingDetached` is for the mapping, and told apart from it, as a
     /// file can follow the one and not the other.
     public var processingDetached = false
-    /// Nobody has said yet whether this file is to follow its session's processing (#935): a video that an earlier
-    /// version saved is asked, once (`Project.processingQuestion`). Set by `Project.migrateIfNeeded()` on the inputs of
-    /// a project saved before schema 23; `false` for every input since, whose settings are its own because its driver
-    /// chose so, and for one that has been answered for. It changes no render.
+    /// Nobody has said yet whether this file is to follow its session's processing (#935): the video is asked, once
+    /// (`Project.processingQuestion`). Set by the migration of a project saved before schema 23; `false` for every input
+    /// since, whose settings its driver chose, and for one that has been answered for. It changes no render.
     public var isProcessingUnanswered = false
-    /// The file of a session's other logger (`joinedLogbookEntryID`) lies beside the session's own as it does in the
-    /// Logbook (#936, `Project.followLoggers(_:)`); `false`, as before schema 24, where this video puts it.
+    /// The file of a session's other logger lies beside the session's own as it does in the Logbook (#936); `false`, as
+    /// before schema 24, where the video puts it.
     public var followsLogbookLineUp = false
     /// The copy of that line-up `Input.sync` is worked out from (`Project.seatLoggers()`); `nil` until there is one.
     public var logbookLineUp: LoggerLineUp?
+    /// As `isProcessingUnanswered`, of whose line-up it is to have (`Project.lineUpQuestion`), before schema 24.
+    public var isLineUpUnanswered = false
     /// The file's first lap is read as builds before schema 4 read it (#477): a RaceChrono
     /// archive's first lap runs from the start of the log, out-lap and all, and a lap column
     /// that is blank until the first crossing gives an incomplete first lap. Set by
@@ -390,6 +389,7 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         case cornerLabels, turnNames, turnsSetByHand, trackEdges, configuration, trim
         case logbookEntryID, joinedLogbookEntryID, logbookMapping, mappingDetached, followsLogbookLaps,
             followsLogbookProcessing, processingDetached, isProcessingUnanswered, followsLogbookLineUp, logbookLineUp,
+            isLineUpUnanswered,
             legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
             legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels, legacyFirstRecordingOnly
@@ -440,13 +440,13 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         logbookMapping = try c.decodeIfPresent(AttributeMappingTable.self, forKey: .logbookMapping)
         // Absent before a relinked file could keep its copy: one that has a copy follows, as it did.
         mappingDetached = try c.decodeIfPresent(Bool.self, forKey: .mappingDetached) ?? false
-        // Absent before schema 22, when none did; the migration says so on an older project.
+        // Absent before schemas 22 and 23, when none did; the migration says so on an older project.
         followsLogbookLaps = try c.decodeIfPresent(Bool.self, forKey: .followsLogbookLaps) ?? false
-        // Absent before schema 23, when none did; the migration says so on an older project.
         followsLogbookProcessing = try c.decodeIfPresent(Bool.self, forKey: .followsLogbookProcessing) ?? false
         processingDetached = try c.decodeIfPresent(Bool.self, forKey: .processingDetached) ?? false
-        // Absent in a project of schema 23 from before the question: not asked. The migration sets it on an older one.
+        // Absent in one of schema 23 or 24 from before its question: not asked. The migration sets them.
         isProcessingUnanswered = try c.decodeIfPresent(Bool.self, forKey: .isProcessingUnanswered) ?? false
+        isLineUpUnanswered = try c.decodeIfPresent(Bool.self, forKey: .isLineUpUnanswered) ?? false
         // Absent before schema 24, whose migration sets them. A line-up this build cannot read is none.
         followsLogbookLineUp = try c.decodeIfPresent(Bool.self, forKey: .followsLogbookLineUp) ?? false
         logbookLineUp = try? c.decodeIfPresent(LoggerLineUp.self, forKey: .logbookLineUp)

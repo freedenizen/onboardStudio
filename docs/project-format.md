@@ -181,6 +181,9 @@ resolves to the old values.
   whatever the file says, and keeps its `sync`, its mapping and its settings. A `joinedLogbookEntryID` does not say that it
   follows. A build before this one does not open a project at schema 24: it would read such a file through a mapping whose
   rows are for the session's own file too, and could move one of the two away from the other.
+  The same step gives each file with a `joinedLogbookEntryID` `isLineUpUnanswered` true: it was lined up in the video
+  because there was nothing else, so the editor asks. Nothing that is drawn or read turns on that field. Schema 24 was in no
+  release before the field was; a file that a build of `main` between the two wrote is not asked about.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and
@@ -415,6 +418,7 @@ Data input settings (all optional):
 | `isProcessingUnanswered` | `true` for a file of a project saved before schema 23 until its driver has said whether it is to follow its session's processing (#935): the editor asks, once. See [Following the Logbook](#following-the-logbook). `false`, and when absent, for every other file: a file with settings of its own then has them by choice. It changes no render |
 | `processingDetached` | `true` when a file with `followsLogbookProcessing` was relinked to another than its session's (#935): it is still read with the copy, its positions as recorded, and the Logbook's settings no longer replace it. What `mappingDetached` is for the mapping. `false` in every project saved before schema 23 |
 | `followsLogbookLineUp` | `true` when the file is another logger's of the session in `joinedLogbookEntryID` and lies beside that session's own file as the two are lined up in the Logbook (#936): its `sync` is then worked out from that file's. See [Following the Logbook](#following-the-logbook). `false` for a file with a place of its own; that is every one in a project saved before schema 24 |
+| `isLineUpUnanswered` | `true` for another logger's file of a project saved before schema 24 until its driver has said whether it is to follow its session's line-up (#936): the editor asks, once. See [Following the Logbook](#following-the-logbook). `false`, and when absent, for every other file. It changes no render |
 | `logbookLineUp` | The copy of that line-up, in the shape of the Logbook's `lineUp`. Absent when the Logbook has not lined the file up yet |
 
 Video input settings (all optional; older files decode as neutral):
@@ -531,6 +535,12 @@ worked out from that file's: the same `offsetInProject` and `playSpeed`, and a `
 - When the session has the line-up no more, or the Logbook does not have the file, the copy stays, and the file with it.
 - Without the session's own file in the video there is nothing to lie beside, and its `sync` is its own.
 - An input relinked to a file with other bytes stops following and stays where it is.
+- One with `isLineUpUnanswered` is asked about when it is the file the Logbook has with the session, by its place or its
+  bytes, and does not lie as the line-up there says; or when the Logbook has none and its `sync` is not the one a file is
+  added with. **Use the Logbook's** sets `followsLogbookLineUp` and takes the copy; **Save to the Session** writes the
+  video's line-up on the session first, as `byHand`. Either sets `isLineUpUnanswered` `false`, as does closing the question,
+  or placing the file elsewhere beside the first, for every half of a split file. It is a record, like
+  `isProcessingUnanswered`: no step of Undo, and it marks the document edited.
 
 It has the session's mapping and processing as the session's own file does: a `logbookMapping` and
 `followsLogbookProcessing` on it are of the session in `joinedLogbookEntryID`. With one of the two, a row of the mapping

@@ -14,11 +14,11 @@ import Testing
 struct LoggerFollowingTests {
     init() throws { try AppTestSupport.requireOwnFolders() }
 
-    private static let byRPM = LoggerLineUp(offset: 17.5, origin: .match(role: "rpm", score: 1))
-    private let directory = FileManager.default.temporaryDirectory.appending(path: "following-\(UUID().uuidString)")
+    static let byRPM = LoggerLineUp(offset: 17.5, origin: .match(role: "rpm", score: 1))
+    let directory = FileManager.default.temporaryDirectory.appending(path: "following-\(UUID().uuidString)")
 
     /// A session of the Logbook with the ECU's file, lined up as `lineUp`.
-    private func session(_ lineUp: LoggerLineUp?) throws -> LogbookEntry {
+    func session(_ lineUp: LoggerLineUp?) throws -> LogbookEntry {
         let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Fixtures/.line-up")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -40,7 +40,7 @@ struct LoggerFollowingTests {
     }
 
     /// New Video of the session, once everything in it has been read.
-    private func video(of entry: LogbookEntry, undo: UndoManager) async throws -> EditorModel {
+    func video(of entry: LogbookEntry, undo: UndoManager) async throws -> EditorModel {
         let editor = EditorModel(document: ProjectDocument(), fileURL: nil)
         editor.undoManager = undo
         PendingLogbookOpen.shared.request = LogbookOpenRequest(entry: entry)
@@ -52,26 +52,26 @@ struct LoggerFollowingTests {
         return editor
     }
 
-    private func wait(_ what: Comment, until isDone: () -> Bool) async throws {
+    func wait(_ what: Comment, until isDone: () -> Bool) async throws {
         for _ in 0..<200 where !isDone() { try await Task.sleep(for: .milliseconds(50)) }
         try #require(isDone(), what)
     }
 
     /// The Logbook changed, as the video's window tells its editor, which follows once no compile is under way.
-    private func tell(_ editor: EditorModel) async throws {
+    func tell(_ editor: EditorModel) async throws {
         editor.syncFromDocument()
         try await wait("still compiling") { editor.compileReads == nil }
         editor.logbookChanged()
     }
 
     /// How much later the ECU's file shows a moment than the session's own does, by the video's syncs.
-    private func offset(in editor: EditorModel) throws -> Double {
+    func offset(in editor: EditorModel) throws -> Double {
         let data = editor.project.dataInputs
         try #require(data.count == 2)
         return data[0].sync.inputTime(forProjectTime: 5) - data[1].sync.inputTime(forProjectTime: 5)
     }
 
-    private func ecu(_ entry: LogbookEntry) throws -> LogbookEntry.SourceFile {
+    func ecu(_ entry: LogbookEntry) throws -> LogbookEntry.SourceFile {
         try #require(LogbookModel.shared.entry(id: entry.id)?.furtherFiles.first)
     }
 

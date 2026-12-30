@@ -11,6 +11,8 @@ struct BarAbovePreview: View {
             OldVideoProcessingBar(editor: editor, question: question)
                 // Another file's question is another one, and is read out as that.
                 .id(question.input)
+        } else if let question = editor.lineUpQuestion {
+            OldVideoLineUpBar(editor: editor, question: question).id(question.input)
         } else {
             NextStepBar(editor: editor)
         }
