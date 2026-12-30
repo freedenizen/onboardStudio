@@ -98,4 +98,30 @@ extension OnboardStudioUITestCase {
         XCTAssertEqual(titles.undo, undo, when, file: file, line: line)
         XCTAssertEqual(titles.redo, redo, when, file: file, line: line)
     }
+
+    /// Return in `field`, which has had the keyboard since it was typed in, makes a step of its own over the one named
+    /// `step`, made elsewhere meanwhile.
+    @MainActor
+    func expectReturnToWrite(
+        in field: XCUIElement, _ what: String, over step: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        // Were the keyboard gone, leaving the field would have written it and Return would show nothing (#1058).
+        expectKeyboardFocus(in: field, what, file: file, line: line)
+        app.typeKey(.return, modifierFlags: [])
+        let written = undoRedoTitles().undo
+        XCTAssertFalse(
+            [step, "Undo Typing", "Undo"].contains(written), "\(what) wrote nothing with Return: \(written)",
+            file: file, line: line)
+    }
+
+    @MainActor
+    func expect(
+        _ checkbox: XCUIElement, isOn: Bool, _ when: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let expected = NSPredicate { _, _ in "\(checkbox.value ?? "")" == (isOn ? "1" : "0") }
+        let read = XCTNSPredicateExpectation(predicate: expected, object: nil)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [read], timeout: Self.timeout), .completed,
+            "\(when), the checkbox reads \(checkbox.value ?? "nothing")", file: file, line: line)
+    }
 }
