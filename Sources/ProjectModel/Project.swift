@@ -104,7 +104,7 @@ public struct ProjectSettings: Hashable, Codable, Sendable {
 
 /// The document model. Pure data; saved as `project.json` inside a `.onboardproj` package.
 public struct Project: Hashable, Codable, Sendable {
-    public static let currentSchemaVersion = 23
+    public static let currentSchemaVersion = 24
 
     public var schemaVersion: Int
     public var settings: ProjectSettings
@@ -236,7 +236,8 @@ public struct Project: Hashable, Codable, Sendable {
     /// placed against a video. A project with no video has nothing to line it up with, and the
     /// step is not ticked for it (#845).
     public var isDataLinedUpWithVideo: Bool {
-        !videoInputs.isEmpty && dataInputs.contains { $0.sync != .identity }
+        // Another logger lined up with its session's own file (#936) says nothing of the video.
+        !videoInputs.isEmpty && dataInputs.contains { $0.sync != .identity && !takesLineUpFromLogbook($0.id) }
     }
 
     /// The camera that filmed a data input: the video it shares a clock with — embedded telemetry
@@ -244,6 +245,10 @@ public struct Project: Hashable, Codable, Sendable {
     /// Logbook (#930), else the video in the same place in the list.
     public func camera(for dataInputID: InputID) -> InputID? {
         let videos = videoInputs
+        // Another logger lined up with its session's own file has that one's camera (#936).
+        if takesLineUpFromLogbook(dataInputID), let own = ownFile(besideLogger: dataInputID) {
+            return camera(for: own.id)
+        }
         guard let data = input(dataInputID), !videos.isEmpty else { return nil }
         if let shared = videos.first(where: { $0.sync == data.sync }) { return shared.id }
         if let session = data.dataSettings.flatMap({ $0.logbookEntryID ?? $0.joinedLogbookEntryID }),

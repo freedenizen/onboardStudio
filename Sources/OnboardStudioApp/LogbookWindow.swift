@@ -113,6 +113,8 @@ import UniformTypeIdentifiers
     var requestedView: ImportProgress.Destination?
     /// Line Up… was chosen (#929): the window goes to the session's laps, which take it from there.
     var lineUpRequest: ClipLineUpRequest?
+    /// Line Up in Logbook… for another logger's file (#936): the window shows this session, which lists it.
+    var loggersRequest: UUID?
     /// The day chosen in the sidebar, for the Testing menu and the ways in.
     private(set) var selectedDay: TrackDay?
     /// The years of the sidebar's Track Days that are folded open, once there is more than one.
@@ -266,6 +268,7 @@ struct LogbookWindow: View {
             .onChange(of: carRows) { followTheChosenCar() }
             .onChange(of: model.requestedView, initial: true) { showRequestedView() }
             .onChange(of: model.lineUpRequest, initial: true) { showRequestedLineUp() }
+            .onChange(of: model.loggersRequest, initial: true) { showRequestedLoggers() }
             .onDrop(of: [.fileURL], isTargeted: $isDropTarget) { providers in
                 let day = selectedDay
                 Task { @MainActor in

@@ -12,6 +12,7 @@ struct InputSyncSection: View {
     var body: some View {
         Section("Synchronization") {
             LogbookLineUpRows(editor: editor, input: input)
+            if input.kind.isData { LoggerFollowingRows(editor: editor, input: input) }
             if !editor.project.takesSyncFromLogbook(input.id) {
                 fields
                 if input.kind.isVideo { clipRows } else { dataRows }

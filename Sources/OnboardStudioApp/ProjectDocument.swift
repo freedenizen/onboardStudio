@@ -112,6 +112,8 @@ final class ProjectDocument: ReferenceFileDocument, @unchecked Sendable {
         let before = project
         var after = project
         edit(&after)
+        // Another logger's file goes with its session's own, whatever moved that (#936).
+        after.seatLoggers()
         guard after != before else { return }
         project = after
         let moment = moment

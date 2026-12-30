@@ -236,9 +236,9 @@ Before #931 the Logbook read every session with **no** mapping, the one in Setti
   on one side. A Coaching window opened from the Logbook reads both through the Logbook's chain, and so does `onboard
   coach <file>` when the Logbook has the file as a session (`LogbookReferences.mappingInForce(forFileAt:in:)`); a file
   it does not have, and a video's `--project`, are read as before.
-- **Another logger's file in a video** (`furtherFiles`, #841). The Logbook reads one that is lined up through the
-  session's whole chain (#936, *What is read from another logger*, below); the video it was added to reads it through
-  its own.
+- **Another logger's file in a video saved before schema 24** (`furtherFiles`, #841). The Logbook reads one that is lined
+  up through the session's whole chain (#936, *What is read from another logger*, below), and so does a video whose file
+  follows it; a file of an earlier video is read through its own.
 - **The app's setting, from the command line.** `onboard` has preferences of its own, so it reads a session through
   the session's and the car's mapping but not through the app's one for all sessions. A session added with
   `onboard logbook add` is read again for that one when the app next opens the Logbook.
@@ -881,7 +881,15 @@ A try that changed nothing is not kept; its reason is on the row until the app i
 `LoggerMatching.Outcome.reason`). The menu's channels are found when the session's detail is on show, after a moment, so
 that going through the table does not read every session's files.
 
-Tests: `LoggerMatchingTests`, `UnaskedAlignmentTests`, `SessionLoggersUITests` (J104), `LoggerByHandTests`,
+**Videos.** A video that has the session's own file and the other logger's lays the second beside the first by the same
+`LoggerLineUp`, of which it keeps a copy (`DataInputSettings.followsLogbookLineUp`, `Project.followLoggers`). **New Video**
+brings the lined-up files along (`EditorModel.addSessionLoggers`). A change of the line-up, by any of the ways above or by
+Undo, reaches an open video at once (`EditorModel.loggersDue`) and a closed one when it is next opened. **Clear Line-Up**
+moves nothing there: the file stays where it last was, and its inspector says so. A video can have a line-up of its own,
+which nothing here touches. What is in the file is in `docs/project-format.md`, *Another logger's file*.
+
+Tests: `VideoLoggerFollowingTests`, `LoggerFollowingTests`, `Schema23ProjectTests`, `VideoLoggersUITests` (J106),
+`LoggerMatchingTests`, `UnaskedAlignmentTests`, `SessionLoggersUITests` (J104), `LoggerByHandTests`,
 `ChannelTraceTests`, `LoggerByHandSheetTests`, `LoggerByHandUITests` (J105),
 `LoggerLineUpTests`, `ConfigurationChoicesTests.anEditOfAnOlderCopyLeavesALoggerLinedUp`,
 `WhoseFileTests` (a file that moved).

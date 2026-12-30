@@ -136,7 +136,11 @@ struct EditorView: View {
         editor.addingFiles {
             // They follow the Logbook's line-up from the start (#930).
             if !request.clips.isEmpty { editor.addClips(request.clips, ofSession: request.entry.id) }
-            if let url = request.entry.resolveFile() { editor.addSessionData(at: url, entryID: request.entry.id) }
+            if let url = request.entry.resolveFile() {
+                editor.addSessionData(at: url, entryID: request.entry.id)
+                // And its lined-up other loggers' (#936), as they are in the Logbook now.
+                editor.addSessionLoggers(of: editor.logbookEntry(request.entry.id) ?? request.entry)
+            }
         }
         // Adding a data file selects it, for whoever added it by hand. Here nobody did: a first
         // project opened on Start position in file, Offset in project and Play speed (#668). With
