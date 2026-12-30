@@ -23,12 +23,12 @@ enum MappingAnswer {
 }
 
 extension EditorModel {
-    /// Which data files are the very file the Logbook has as a session, and which of those have a mapping of their own
-    /// and could follow the Logbook's. Looked up after every compile, and when the Logbook changes.
+    /// Which data files are the very file the Logbook has as a session, or as another of its loggers', and which
+    /// of those have a mapping of their own and could follow the Logbook's. Looked up after every compile, and when the Logbook changes.
     func lookForMappingOffers() {
         var (files, found): ([InputID: UUID], [InputID: UUID]) = ([:], [:])
         for input in project.dataInputs {
-            guard let settings = input.dataSettings, let entry = settings.logbookEntryID.flatMap(logbookEntry),
+            guard let settings = input.dataSettings, let entry = settings.settingsSessionID.flatMap(logbookEntry),
                 isWhole(entry, input)
             else { continue }
             files[input.id] = entry.id
@@ -44,10 +44,11 @@ extension EditorModel {
     private func isWhole(_ entry: LogbookEntry, _ input: Input) -> Bool {
         // One relinked to another file is the session's again by its bytes alone.
         let isRelinked = input.dataSettings.map { $0.mappingDetached || $0.processingDetached } ?? false
-        if !isRelinked, isFile(of: entry, input) { return true }
+        guard let known = record(of: input, on: entry) else { return false }
+        if !isRelinked, isFile(known, input) { return true }
         let url = dataFileURL(of: input)
         guard let stamp = FileContents.Stamp(of: url) else { return false }
-        let answer = mapping.contents.compare(stamp, with: entry.file)
+        let answer = mapping.contents.compare(stamp, with: known)
         if answer == .unread {
             Task { [weak self] in
                 let hash = await Task.detached(priority: .utility) { try? LogbookEntry.hash(of: url).hex }.value
@@ -56,6 +57,11 @@ extension EditorModel {
             }
         }
         return answer == .same
+    }
+
+    /// What the Logbook has of the file on the session: its own file's record, or another logger's.
+    func record(of input: Input, on entry: LogbookEntry) -> LogbookEntry.SourceFile? {
+        input.dataSettings?.isOtherLogger == true ? entry.furtherFile(for: dataFileURL(of: input)) : entry.file
     }
 
     /// A session's file has just been added: whether it is read otherwise than the Logbook reads it is said.

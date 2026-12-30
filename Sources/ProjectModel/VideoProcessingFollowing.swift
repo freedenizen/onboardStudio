@@ -78,7 +78,7 @@ extension Project {
         var changes: [ProcessingRefresh] = []
         for index in inputs.indices {
             guard var settings = inputs[index].dataSettings, settings.takesLogbookProcessing,
-                let session = settings.logbookEntryID, let now = inForce(session)
+                let session = settings.settingsSessionID, let now = inForce(session)
             else { continue }
             let before = settings.processing
             settings.takeProcessing(now)

@@ -12,12 +12,12 @@ extension EditorModel {
     /// The same for a data file that follows its session; `nil` for one that does not, or whose session is not here.
     func processingInForce(for input: Input) -> DataProcessing? {
         guard let settings = input.dataSettings, settings.takesLogbookProcessing else { return nil }
-        return settings.logbookEntryID.flatMap(logbookEntry).flatMap(processingInForce(for:))
+        return settings.settingsSessionID.flatMap(logbookEntry).flatMap(processingInForce(for:))
     }
 
     /// Whose settings a data file has, for its inspector.
     func processingSource(_ settings: DataInputSettings) -> ProcessingSource {
-        ProcessingSource(settings, isInLogbook: settings.logbookEntryID.flatMap(logbookEntry) != nil)
+        ProcessingSource(settings, isInLogbook: settings.settingsSessionID.flatMap(logbookEntry) != nil)
     }
 
     /// What the inspector's pop-up offers of a data file; empty for one that has no session to follow.
@@ -32,7 +32,7 @@ extension EditorModel {
         else { return }
         switch source {
         case .logbook:
-            guard let entry = settings.logbookEntryID.flatMap(logbookEntry), let now = processingInForce(for: entry)
+            guard let entry = settings.settingsSessionID.flatMap(logbookEntry), let now = processingInForce(for: entry)
             else {
                 statusMessage = ProcessingWording.unreadable
                 return

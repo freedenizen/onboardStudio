@@ -969,7 +969,7 @@ sidebar:
 
 It is there for a video from an earlier version, which goes on drawing as it did; for a file that is no
 session of the Logbook, or another export of one, whose columns have other names; for a second logger's
-file kept with a session; and for any file added while something is set for **This Video**, by you or by
+file in a video from an earlier version; and for any file added while something is set for **This Video**, by you or by
 the template the video was made from: that is for every file of the video, so a new one reads it too.
 The status line says so when the file is a session of the Logbook.
 
@@ -1804,7 +1804,8 @@ it **Belongs to**, a row for each file:
   logger's file beside the GPS logger's. It joins the video and is kept with that session in the
   logbook, which still lists one session: its laps, best, distance, grip range and every count
   are its first file's. Lined up with it, the second file gives the session the channels the first
-  lacks ([A session's other loggers](#a-sessions-other-loggers)).
+  lacks ([A session's other loggers](#a-sessions-other-loggers)), and lies beside the first in the
+  video as the logbook has the two lined up.
 - **New Session**: a session of its own — another car, another circuit, another run — entered as
   the first file was. The row shows the **Car** it will be filed under (the video's car, else
   the session's) and lets you type another or choose one the logbook knows; left blank, it is
@@ -1873,8 +1874,12 @@ session's own file is read. Everything the Logbook keeps of the session stays th
 distance, top speed, corners and grip. A lap the second logger did not record from end to end is
 compared without its channels. What its columns mean is set where the first file's is, for the session, its car or all
 sessions ([Attributes](#attributes-what-your-channels-mean)): the **Attributes** window lists the columns of both,
-the second file's with its name beside them. A video lines its files up itself, as before
-([Clips](#clips)): what is set here does not change it.
+the second file's with its name beside them.
+
+**Videos of the session.** **New Video** brings every lined-up logger's file along with the session's own, lined up and
+read as the session is here. When you line the file up another way, or undo that, a video of the session follows: at once if
+it is open, else when you next open it. A video can have a line-up of its own instead ([Clips](#clips)). A file that is not
+lined up is not brought along.
 
 ### The menu bar and the keyboard
 
@@ -1970,6 +1975,7 @@ instead](#starting-from-files-instead) covers the rest. This chapter is the edit
 - **Transport and timeline (below the preview)**: play, step, scrub. The timeline has a time
   ruler (click or drag it to scrub), a marker lane ([Markers](#markers)), a lane with one bar per clip, a lane
   for each data file showing where its laps fall ([Laps](#laps)), and the segment strip ([The timeline](#the-timeline)).
+  The lane of a file that has nothing in the video, as it begins after the last clip has ended, is empty.
   Drag a clip bar to move it, drag its left or right edge to trim it (the head trim keeps the
   picture where it was), click it to select the clip. A click anywhere in the clip or data lanes
 also puts the playhead where you clicked, as in any editor. The magnet button (N) snaps drags to other
@@ -2067,13 +2073,32 @@ and Coaching, Analysis and every video of the session agree. Select the clip or 
 **A second logger.** An ECU or CAN logger's file has RPM, throttle and pressures but often no GPS,
 and its clock seldom agrees with the GPS logger's. Added to the video, it is asked about: answer
 **This Session**, and the logbook keeps it with the session rather than counting the drive twice
-([A second logger's file](#a-second-loggers-file)). **Line Up with *the first file*** is a
-menu of the channels both files recorded, RPM first, then speed, throttle and G, then any your
+([A second logger's file](#a-second-loggers-file)). A video made with **New Video** has the file of every logger that is
+lined up with the session already.
+
+The file then lies beside the first as the Logbook has the two lined up, and moves with it. **Line-Up**, in the second
+file's *Synchronization* section, says whose the line-up is, and the line under it how it was reached:
+
+- **As in the Logbook**: *Lined up with “gps” by RPM (match 0.98) in the Logbook, and moves with it.* **Line Up in
+  Logbook…** shows the session, where you line the file up by another channel or by hand
+  ([A session's other loggers](#a-sessions-other-loggers)). Every video of the session follows, and the status line says how
+  far the file moved. While the Logbook has not lined it up, the file is where you put it in this video, and placing it
+  gives the video a line-up of its own. If its line-up is cleared there, the file stays where it was.
+- **This Video's Own** is for a video that is to say so itself. The file stays where it is; the fields and
+  **Line Up with** below are there to move it, and nothing in the Logbook does.
+
+Changing from one to the other is a step of **Edit ▸ Undo**. The file's columns and its **Processing** follow the session
+too, each with its own way out, as for the first file. A video saved by an earlier version keeps the place, the columns and
+the settings it had, and reads *This Video's Own*; choose **As in the Logbook** to have it follow. On a Mac without that
+Logbook the menu reads *As Last in the Logbook*, and the file is where it was saved.
+
+**Line Up with *the first file*** is for a file with this video's own line-up, and for a second file that is a session of its
+own. It is a menu of the channels both files recorded, RPM first, then speed, throttle and G, then any your
 logger named itself, each named as everywhere else in the app (*front_brake (CAN bus)*). It is in
 three places: the second file's *Synchronization* section in the inspector, the file's right-click
 menu in the sidebar (beside **Remove**), and the **Session** menu for the data file selected. For the
-video's first file, or with no second file to line up, the Session menu's item is dimmed and its
-help tag says why. Only channels that can place one file against the other are offered. One that
+video's first file, for one that is lined up in the Logbook, or with no second file to line up, the
+Session menu's item is dimmed and its help tag says why. Only channels that can place one file against the other are offered. One that
 barely changes, only counts up (a fragment number, an elapsed time) or steps between a few states
 (a GPS fix type, a satellite count) reads alike wherever the file is slid to, so it is left out; so
 are the clock, the lap and the position, what Onboard Studio works out itself (the lap delta, the

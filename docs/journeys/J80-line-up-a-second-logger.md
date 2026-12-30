@@ -5,8 +5,9 @@ file only by its timestamps or by hand, so its channels drifted against the lap.
 
 1. Add the GPS logger's file to a video, then the second logger's. The video asks whose the
    second file is: answer **This Session**, and the logbook keeps it with the drive it shares
-   (J84, #841).
-2. Select the second file. Its **Synchronization** gains **Line Up with *first file***, a menu of the
+   (J84, #841). It lies as the Logbook has the two lined up ([J106](J106-a-video-has-its-sessions-second-logger.md)).
+2. Select the second file and, to line it up for this video alone, choose **This Video's Own** under **Line-Up**. (A file
+   that is a session of its own has no such menu, and this step is not needed.) Its **Synchronization** gains **Line Up with *first file***, a menu of the
    channels both files recorded that can place one against the other, RPM first, then speed,
    throttle and G, then any the logger named itself, named as the app names it everywhere
    (*front_brake (CAN bus)*). The same menu is on the file's right-click menu in the sidebar and in

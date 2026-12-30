@@ -218,6 +218,7 @@ public enum ProjectCompiler {
     /// Whether two settings read a file into the same session, their attribute mappings aside. The circuit's
     /// edges (#918) are drawn and not read, so taking them reads no file again.
     private static func readsTheSame(_ before: DataInputSettings, _ now: DataInputSettings) -> Bool {
+        guard before.readsAsOtherLogger == now.readsAsOtherLogger else { return false }
         var old = before
         old.trackEdges = now.trackEdges
         old.attributeMappings = now.attributeMappings
@@ -225,6 +226,8 @@ public enum ProjectCompiler {
         old.mappingDetached = now.mappingDetached
         old.processingDetached = now.processingDetached
         old.isProcessingUnanswered = now.isProcessingUnanswered
+        // Where the file sits is its sync.
+        (old.followsLogbookLineUp, old.logbookLineUp) = (now.followsLogbookLineUp, now.logbookLineUp)
         // Whose settings they are decides whether the file is read as recorded: its positions, the speed its runs are
         // told apart by and the rating of its GPS. Only where none of them can differ is it the same session.
         if now.readsAlikeAsRecorded { old.followsLogbookProcessing = now.followsLogbookProcessing }
@@ -406,6 +409,8 @@ extension ProjectCompiler {
             case (.data(var x), .data(let y)):
                 // Whose processing it is to have was asked and answered (#935), which changes nothing read or shown.
                 x.isProcessingUnanswered = y.isProcessingUnanswered
+                // Whose line-up it has (#936) is told by its sync, compared above.
+                (x.followsLogbookLineUp, x.logbookLineUp) = (y.followsLogbookLineUp, y.logbookLineUp)
                 if x != y { return true }
             case (.image, .image), (.audio, .audio):
                 if a.kind != b.kind { return true }

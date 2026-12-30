@@ -1,0 +1,613 @@
+{
+  "details" : {
+    "car" : "",
+    "date" : "",
+    "driver" : "",
+    "event" : "",
+    "extras" : [
+
+    ],
+    "session" : "",
+    "track" : ""
+  },
+  "displayObjects" : [
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 1,
+        "width" : 1,
+        "x" : 0,
+        "y" : 0
+      },
+      "id" : "6EB1716C-39C4-43AC-8411-F4414E49BA06",
+      "inputID" : "CD5E73C5-DD2C-41FC-8760-7A55F25F9C3C",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "video" : {
+          "_0" : {
+            "channelMask" : {
+              "blue" : true,
+              "green" : true,
+              "red" : true
+            },
+            "mirror" : {
+              "horizontal" : false,
+              "vertical" : false
+            }
+          }
+        }
+      },
+      "label" : "Clip",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.38,
+        "width" : 0.22,
+        "x" : 0.72,
+        "y" : 0.58
+      },
+      "id" : "61FC13D2-8F8F-4854-9DCA-603FFE95C444",
+      "inputID" : "974E974B-4E76-4002-B4EE-DCD83044126E",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "gauge" : {
+          "_0" : {
+            "arcTrackColor" : "#FFFFFF26",
+            "arcWidth" : 0.14,
+            "channel" : "rpm",
+            "counterClockwise" : false,
+            "decimals" : 0,
+            "faceColor" : "#14141ABF",
+            "majorTick" : 1000,
+            "maxValue" : 8000,
+            "minValue" : 0,
+            "minorTick" : 500,
+            "needle" : {
+              "hubRadius" : 0.08,
+              "length" : 0.86,
+              "smoothingSeconds" : 0,
+              "tailLength" : 0.15,
+              "tapered" : true,
+              "width" : 0.06
+            },
+            "needleColor" : "#FF9E1A",
+            "rotation" : 0,
+            "scaleAwaitsData" : false,
+            "secondChannel" : "",
+            "secondNeedleColor" : "#FFFFFF",
+            "showFace" : true,
+            "showValue" : true,
+            "speedUnit" : "automatic",
+            "style" : "needle",
+            "sweep" : 270,
+            "textColor" : "#FFFFFF",
+            "ticks" : {
+              "declutter" : true,
+              "labelDecimals" : 0,
+              "labelRadius" : 0.58,
+              "labelScale" : 0.13,
+              "majorLength" : 0.16,
+              "minorLength" : 0.08,
+              "outerRadius" : 0.88,
+              "showLabels" : true,
+              "showMajor" : true,
+              "showMinor" : true
+            },
+            "title" : "RPM",
+            "unitLabel" : "rpm",
+            "valueDivisor" : 1,
+            "zoneTargets" : {
+              "face" : true,
+              "gradient" : false,
+              "marks" : false,
+              "needle" : false
+            },
+            "zones" : [
+              {
+                "color" : "#E62626",
+                "from" : 6500,
+                "id" : "C81A9F6E-3E18-4928-90EE-10F3A45A6F35"
+              }
+            ]
+          }
+        }
+      },
+      "label" : "Gauge",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.38,
+        "width" : 0.22,
+        "x" : 0.72,
+        "y" : 0.17999999999999994
+      },
+      "id" : "CA5E1D7B-90EC-4076-8DC1-588D883FA44D",
+      "inputID" : "B7DDB331-D810-42BC-8BDB-72C6D6360EAC",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "gauge" : {
+          "_0" : {
+            "arcTrackColor" : "#FFFFFF26",
+            "arcWidth" : 0.14,
+            "channel" : "rpm",
+            "counterClockwise" : false,
+            "decimals" : 0,
+            "faceColor" : "#14141ABF",
+            "majorTick" : 1000,
+            "maxValue" : 8000,
+            "minValue" : 0,
+            "minorTick" : 500,
+            "needle" : {
+              "hubRadius" : 0.08,
+              "length" : 0.86,
+              "smoothingSeconds" : 0,
+              "tailLength" : 0.15,
+              "tapered" : true,
+              "width" : 0.06
+            },
+            "needleColor" : "#FF9E1A",
+            "rotation" : 0,
+            "scaleAwaitsData" : false,
+            "secondChannel" : "",
+            "secondNeedleColor" : "#FFFFFF",
+            "showFace" : true,
+            "showValue" : true,
+            "speedUnit" : "automatic",
+            "style" : "needle",
+            "sweep" : 270,
+            "textColor" : "#FFFFFF",
+            "ticks" : {
+              "declutter" : true,
+              "labelDecimals" : 0,
+              "labelRadius" : 0.58,
+              "labelScale" : 0.13,
+              "majorLength" : 0.16,
+              "minorLength" : 0.08,
+              "outerRadius" : 0.88,
+              "showLabels" : true,
+              "showMajor" : true,
+              "showMinor" : true
+            },
+            "title" : "RPM",
+            "unitLabel" : "rpm",
+            "valueDivisor" : 1,
+            "zoneTargets" : {
+              "face" : true,
+              "gradient" : false,
+              "marks" : false,
+              "needle" : false
+            },
+            "zones" : [
+              {
+                "color" : "#E62626",
+                "from" : 6500,
+                "id" : "81658881-A1AD-4386-8CC9-E1C6D7D29D5D"
+              }
+            ]
+          }
+        }
+      },
+      "label" : "Gauge",
+      "opacity" : 1
+    },
+    {
+      "followsComparedLap" : false,
+      "frame" : {
+        "height" : 0.38,
+        "width" : 0.22,
+        "x" : 0.48,
+        "y" : 0.58
+      },
+      "id" : "06CF6632-8862-4747-A3BA-1A3C44F8E1AE",
+      "inputID" : "6AE922C9-0C30-4788-8DD4-2279E48639DC",
+      "isLocked" : false,
+      "isVisible" : true,
+      "kind" : {
+        "gauge" : {
+          "_0" : {
+            "arcTrackColor" : "#FFFFFF26",
+            "arcWidth" : 0.14,
+            "channel" : "rpm",
+            "counterClockwise" : false,
+            "decimals" : 0,
+            "faceColor" : "#14141ABF",
+            "majorTick" : 1000,
+            "maxValue" : 8000,
+            "minValue" : 0,
+            "minorTick" : 500,
+            "needle" : {
+              "hubRadius" : 0.08,
+              "length" : 0.86,
+              "smoothingSeconds" : 0,
+              "tailLength" : 0.15,
+              "tapered" : true,
+              "width" : 0.06
+            },
+            "needleColor" : "#FF9E1A",
+            "rotation" : 0,
+            "scaleAwaitsData" : false,
+            "secondChannel" : "",
+            "secondNeedleColor" : "#FFFFFF",
+            "showFace" : true,
+            "showValue" : true,
+            "speedUnit" : "automatic",
+            "style" : "needle",
+            "sweep" : 270,
+            "textColor" : "#FFFFFF",
+            "ticks" : {
+              "declutter" : true,
+              "labelDecimals" : 0,
+              "labelRadius" : 0.58,
+              "labelScale" : 0.13,
+              "majorLength" : 0.16,
+              "minorLength" : 0.08,
+              "outerRadius" : 0.88,
+              "showLabels" : true,
+              "showMajor" : true,
+              "showMinor" : true
+            },
+            "title" : "RPM",
+            "unitLabel" : "rpm",
+            "valueDivisor" : 1,
+            "zoneTargets" : {
+              "face" : true,
+              "gradient" : false,
+              "marks" : false,
+              "needle" : false
+            },
+            "zones" : [
+              {
+                "color" : "#E62626",
+                "from" : 6500,
+                "id" : "E6BF806A-9FB2-4709-B3D6-93666C9F5539"
+              }
+            ]
+          }
+        }
+      },
+      "label" : "Gauge",
+      "opacity" : 1
+    }
+  ],
+  "export" : {
+    "audioBitrate" : 192000,
+    "audioChannels" : 2,
+    "audioSampleRate" : 48000,
+    "background" : {
+      "video" : {
+
+      }
+    },
+    "codec" : "h264",
+    "frameRate" : 30,
+    "height" : 1080,
+    "range" : {
+      "whole" : {
+
+      }
+    },
+    "spherical" : false,
+    "videoBitrate" : 16000000,
+    "width" : 1920
+  },
+  "exported" : false,
+  "inputs" : [
+    {
+      "id" : "CD5E73C5-DD2C-41FC-8760-7A55F25F9C3C",
+      "kind" : {
+        "video" : {
+          "_0" : {
+            "audio" : {
+              "balance" : 0,
+              "channels" : "stereo",
+              "isMuted" : false,
+              "volume" : 1
+            },
+            "clips" : [
+
+            ],
+            "color" : {
+              "brightness" : 1,
+              "contrast" : 1,
+              "hue" : 0,
+              "saturation" : 1,
+              "sharpness" : 1
+            },
+            "crop" : {
+              "bottom" : 0,
+              "left" : 0,
+              "right" : 0,
+              "top" : 0
+            },
+            "includeAudio" : true,
+            "lens" : {
+              "fov" : 180,
+              "mode" : "none",
+              "outputFov" : 90,
+              "pitch" : 0,
+              "roll" : 0,
+              "yaw" : 0
+            },
+            "mirror" : {
+              "horizontal" : false,
+              "vertical" : false
+            },
+            "rotation" : 0,
+            "stabilisation" : {
+              "gyroflowFiles" : [
+
+              ],
+              "method" : "off",
+              "smoothing" : 0.5,
+              "zoom" : 1.15
+            },
+            "trim" : {
+
+            }
+          }
+        }
+      },
+      "label" : "Clip",
+      "source" : {
+        "path" : "..\/test-3s.mp4"
+      },
+      "sync" : {
+        "offsetInProject" : 0,
+        "playSpeed" : 1,
+        "startPositionInInput" : 0
+      }
+    },
+    {
+      "id" : "974E974B-4E76-4002-B4EE-DCD83044126E",
+      "kind" : {
+        "data" : {
+          "_0" : {
+            "attributeMappings" : {
+
+            },
+            "calculatedFields" : [
+
+            ],
+            "cornerLabels" : [
+
+            ],
+            "deriveHeadingFromPosition" : true,
+            "deriveSpeedFromPosition" : true,
+            "followsLogbookLaps" : false,
+            "followsLogbookProcessing" : false,
+            "isProcessingUnanswered" : false,
+            "legacyCornersOnlyDropped" : false,
+            "legacyCornersPerLap" : false,
+            "legacyExactDistances" : false,
+            "legacyFirstLap" : false,
+            "legacyFirstRecordingOnly" : false,
+            "legacyGapAtReferenceEnd" : false,
+            "legacyGripTurnsAsRecorded" : false,
+            "legacyGripUsedUnchecked" : false,
+            "legacyMappedGUnchecked" : false,
+            "legacyNoGripNotes" : false,
+            "legacyNumberedChannels" : false,
+            "legacyUnsoundSpeedShown" : false,
+            "logbookEntryID" : "5BB56677-78AC-4EAB-A8B5-086609534E6F",
+            "mappingDetached" : false,
+            "processingDetached" : false,
+            "roleOverrides" : {
+
+            },
+            "sectors" : {
+              "count" : 3,
+              "lines" : [
+
+              ],
+              "mode" : "equalDistance"
+            },
+            "smoothingSeconds" : 0,
+            "trim" : {
+
+            },
+            "turnNames" : [
+
+            ],
+            "turnsSetByHand" : false,
+            "unitOverrides" : {
+
+            },
+            "unsoundBridgeSeconds" : 3
+          }
+        }
+      },
+      "label" : "Logger",
+      "source" : {
+        "path" : "..\/.line-up\/line-up-logger.csv"
+      },
+      "sync" : {
+        "offsetInProject" : 0.5,
+        "playSpeed" : 1,
+        "startPositionInInput" : 30
+      }
+    },
+    {
+      "id" : "B7DDB331-D810-42BC-8BDB-72C6D6360EAC",
+      "kind" : {
+        "data" : {
+          "_0" : {
+            "attributeMappings" : {
+              "oilPressure" : {
+                "source" : "Throttle"
+              }
+            },
+            "calculatedFields" : [
+
+            ],
+            "cornerLabels" : [
+
+            ],
+            "deriveHeadingFromPosition" : true,
+            "deriveSpeedFromPosition" : true,
+            "followsLogbookLaps" : false,
+            "followsLogbookProcessing" : false,
+            "isProcessingUnanswered" : false,
+            "joinedLogbookEntryID" : "5BB56677-78AC-4EAB-A8B5-086609534E6F",
+            "legacyCornersOnlyDropped" : false,
+            "legacyCornersPerLap" : false,
+            "legacyExactDistances" : false,
+            "legacyFirstLap" : false,
+            "legacyFirstRecordingOnly" : false,
+            "legacyGapAtReferenceEnd" : false,
+            "legacyGripTurnsAsRecorded" : false,
+            "legacyGripUsedUnchecked" : false,
+            "legacyMappedGUnchecked" : false,
+            "legacyNoGripNotes" : false,
+            "legacyNumberedChannels" : false,
+            "legacyUnsoundSpeedShown" : false,
+            "mappingDetached" : false,
+            "processingDetached" : false,
+            "roleOverrides" : {
+
+            },
+            "sectors" : {
+              "count" : 3,
+              "lines" : [
+
+              ],
+              "mode" : "equalDistance"
+            },
+            "smoothingSeconds" : 0.4,
+            "trim" : {
+
+            },
+            "turnNames" : [
+
+            ],
+            "turnsSetByHand" : false,
+            "unitOverrides" : {
+
+            },
+            "unsoundBridgeSeconds" : 3
+          }
+        }
+      },
+      "label" : "ECU by hand",
+      "source" : {
+        "path" : "..\/.line-up\/line-up-ecu.csv"
+      },
+      "sync" : {
+        "offsetInProject" : 0.5,
+        "playSpeed" : 1,
+        "startPositionInInput" : 15.2
+      }
+    },
+    {
+      "id" : "6AE922C9-0C30-4788-8DD4-2279E48639DC",
+      "kind" : {
+        "data" : {
+          "_0" : {
+            "attributeMappings" : {
+
+            },
+            "calculatedFields" : [
+
+            ],
+            "cornerLabels" : [
+
+            ],
+            "deriveHeadingFromPosition" : true,
+            "deriveSpeedFromPosition" : true,
+            "followsLogbookLaps" : false,
+            "followsLogbookProcessing" : false,
+            "isProcessingUnanswered" : false,
+            "joinedLogbookEntryID" : "5BB56677-78AC-4EAB-A8B5-086609534E6F",
+            "legacyCornersOnlyDropped" : false,
+            "legacyCornersPerLap" : false,
+            "legacyExactDistances" : false,
+            "legacyFirstLap" : false,
+            "legacyFirstRecordingOnly" : false,
+            "legacyGapAtReferenceEnd" : false,
+            "legacyGripTurnsAsRecorded" : false,
+            "legacyGripUsedUnchecked" : false,
+            "legacyMappedGUnchecked" : false,
+            "legacyNoGripNotes" : false,
+            "legacyNumberedChannels" : false,
+            "legacyUnsoundSpeedShown" : false,
+            "mappingDetached" : false,
+            "processingDetached" : false,
+            "roleOverrides" : {
+
+            },
+            "sectors" : {
+              "count" : 3,
+              "lines" : [
+
+              ],
+              "mode" : "equalDistance"
+            },
+            "smoothingSeconds" : 0,
+            "trim" : {
+
+            },
+            "turnNames" : [
+
+            ],
+            "turnsSetByHand" : false,
+            "unitOverrides" : {
+
+            },
+            "unsoundBridgeSeconds" : 3
+          }
+        }
+      },
+      "label" : "ECU as added",
+      "source" : {
+        "path" : "..\/.line-up\/line-up-ecu.csv"
+      },
+      "sync" : {
+        "offsetInProject" : 0,
+        "playSpeed" : 1,
+        "startPositionInInput" : 0
+      }
+    }
+  ],
+  "markers" : [
+
+  ],
+  "retimes" : [
+
+  ],
+  "schemaVersion" : 23,
+  "settings" : {
+    "attributeMappings" : {
+
+    },
+    "frameRate" : 30,
+    "framing" : {
+      "centerX" : 0.5,
+      "centerY" : 0.5,
+      "crop" : {
+        "bottom" : 0,
+        "left" : 0,
+        "right" : 0,
+        "top" : 0
+      },
+      "zoom" : 1
+    },
+    "legacyAutomaticUnits" : false,
+    "legacyBestLapPhrase" : false,
+    "legacyKphLabel" : false,
+    "outputHeight" : 1080,
+    "outputWidth" : 1920,
+    "overlayOpacity" : 1,
+    "speedUnit" : "automatic"
+  },
+  "timeline" : {
+    "segments" : [
+
+    ]
+  }
+}

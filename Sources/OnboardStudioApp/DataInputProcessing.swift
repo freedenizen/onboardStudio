@@ -46,7 +46,7 @@ extension DataInputInspector {
     /// For a file that has its settings from there now: a copy that is kept is no longer the Logbook's to change.
     /// `what` is said beside the title, which both sections have, to who hears them without the section.
     @ViewBuilder private func editInLogbook(_ what: String, identifier: String) -> some View {
-        if source == .logbook, let entry = settings.logbookEntryID.flatMap(editor.logbookEntry) {
+        if source == .logbook, let entry = settings.settingsSessionID.flatMap(editor.logbookEntry) {
             OpenAttributeWindowButton(
                 "Edit in the Logbook…", identifier: identifier, tab: .processing, entry: entry
             )

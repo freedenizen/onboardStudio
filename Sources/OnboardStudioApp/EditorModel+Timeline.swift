@@ -106,10 +106,17 @@ extension EditorModel {
         }
     }
 
-    func updateInput(_ id: InputID, name: String = "Edit Input", _ change: (inout Input) -> Void) {
+    /// `byApp`: the app does it by itself to a file just added, and nobody chose the place it gives it.
+    func updateInput(
+        _ id: InputID, name: String = "Edit Input", byApp: Bool = false, _ change: (inout Input) -> Void
+    ) {
         edit(name) { [lengths = clipLengths] project in
             // A clip that follows the Logbook takes the rest of its session with it (#930).
-            project.updateInStep(id, lengths: lengths, change)
+            project.updateInStep(id, lengths: lengths) { input in
+                let before = input
+                change(&input)
+                if !byApp { input.keepPlaceByHand(since: before) }
+            }
         }
     }
 }

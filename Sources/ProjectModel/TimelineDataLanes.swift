@@ -40,6 +40,15 @@ public struct TimelineDataLanes: Equatable, Sendable {
         min(max(available, minimumHeight), idealHeight)
     }
 
+    /// The part of a file from `start` to `end`, in the video's time, that a timeline `duration` long has room for, which
+    /// is what its bar covers; `nil` for a file none of which falls there, whose lane is empty. A log that outlasts the
+    /// video is cut off where the timeline ends rather than drawn to its own end: a bar wider than the lane was centred
+    /// in it, its laps and the playhead minutes off the ruler (#463).
+    public static func shown(from start: Double, to end: Double, in duration: Double) -> (start: Double, end: Double)? {
+        let shown = (start: max(start, 0), end: min(end, duration))
+        return shown.end > shown.start ? shown : nil
+    }
+
     /// Whether some lane is out of sight in `height` points, so that the lanes must scroll.
     public func scrolls(in height: Double) -> Bool {
         contentHeight > height + 0.5
