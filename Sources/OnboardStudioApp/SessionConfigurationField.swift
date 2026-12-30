@@ -11,6 +11,8 @@ struct SessionConfigurationField: View {
     /// The configurations already named at this circuit, to choose without retyping.
     let known: [String]
     @State private var name = ""
+    /// How many times the field took words nobody typed in it, for `fieldUndo`.
+    @State private var taken = 0
     @Environment(\.undoManager) private var undoManager
     private var model = LogbookModel.shared
     @FocusState private var focused: Bool
@@ -48,6 +50,7 @@ struct SessionConfigurationField: View {
                 TextField("Configuration", text: $name, prompt: Text("The usual layout")).labelsHidden()
                     .focused($focused)
                     .onSubmit(commit)
+                    .fieldUndo(taken: taken)
                     .onAppear(perform: load)
                     .onChange(of: entry.id) { load() }
                     .onChange(of: configuration) { load() }
@@ -79,10 +82,14 @@ struct SessionConfigurationField: View {
         }
     }
 
-    private func load() { name = configuration ?? "" }
+    private func load() {
+        name = configuration ?? ""
+        taken += 1
+    }
 
     private func choose(_ known: String) {
         name = known
+        taken += 1
         commit()
     }
 

@@ -52,6 +52,8 @@ struct SourceColumnField: View {
     var typing: ((Bool) -> Void)?
 
     @State private var text: String = ""
+    /// How many times the field took words nobody typed in it, for `fieldUndo`.
+    @State private var taken = 0
 
     private var focused: Bool { focus.wrappedValue == focusValue }
     private var trimmed: String { text.trimmingCharacters(in: .whitespaces) }
@@ -72,6 +74,7 @@ struct SourceColumnField: View {
                 .background(AttributeFieldAnchor(identifier: identifier).accessibilityHidden(true))
                 .focused(focus, equals: focusValue)
                 .onSubmit { commit() }
+                .fieldUndo(taken: taken)
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
                 // Completions as you type, chosen with ↓ and Return, so a column can be picked
                 // without leaving the keyboard.
@@ -127,7 +130,7 @@ struct SourceColumnField: View {
         .onAppear { text = pinned ?? "" }
         // With the keyboard in the field too, unless something is being typed: a mapping taken back by
         // Undo left its column in the field, which wrote it again when the keyboard left (#932).
-        .onChange(of: pinned) { old, new in if !focused || trimmed == (old ?? "") { text = new ?? "" } }
+        .onChange(of: pinned) { old, new in if !focused || trimmed == (old ?? "") { take(new) } }
         .onChange(of: isTyping) { _, now in typing?(now) }
         .onDisappear { typing?(false) }
     }
@@ -162,7 +165,7 @@ struct SourceColumnField: View {
     /// A likely column chosen: read reversed when it follows the car the other way round.
     private func setLikely(_ column: String) {
         guard let writeLikely else { return set(column) }
-        text = column
+        take(column)
         writeLikely(column, reversedLikely.contains(column))
     }
 
@@ -180,8 +183,14 @@ struct SourceColumnField: View {
     }
 
     private func set(_ column: String?) {
-        text = column ?? ""
+        take(column)
         write(column)
+    }
+
+    /// Shows a column nobody typed.
+    private func take(_ column: String?) {
+        text = column ?? ""
+        taken += 1
     }
 
     /// Committed on submit or on losing focus rather than per keystroke, so typing a column name

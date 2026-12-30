@@ -12,6 +12,8 @@ struct SessionCarFields: View {
     let save: (LogbookEntry) -> Void
     @State private var car = ""
     @State private var driver = ""
+    /// How many times the fields took words nobody typed in them, for `fieldUndo`.
+    @State private var taken = 0
     @FocusState private var focus: Field?
 
     enum Field: Hashable { case car, driver }
@@ -28,6 +30,7 @@ struct SessionCarFields: View {
                 TextField("Car", text: $car, prompt: Text("What was driven")).labelsHidden()
                     .focused($focus, equals: .car)
                     .onSubmit(commit)
+                    .fieldUndo(taken: taken)
                     // A hidden label is not read out: VoiceOver had "edit text" for this field,
                     // the driver's and the configuration's, three alike (#673).
                     .accessibilityLabel("Car")
@@ -48,6 +51,7 @@ struct SessionCarFields: View {
                         ForEach(others, id: \.self) { known in
                             Button(known) {
                                 car = known
+                                taken += 1
                                 commit()
                             }
                         }
@@ -65,6 +69,7 @@ struct SessionCarFields: View {
             TextField("Driver", text: $driver, prompt: Text("Who drove")).labelsHidden()
                 .focused($focus, equals: .driver)
                 .onSubmit(commit)
+                .fieldUndo(taken: taken)
                 .accessibilityLabel("Driver")
                 .accessibilityIdentifier("logbook.detail.driver")
         }
@@ -73,6 +78,7 @@ struct SessionCarFields: View {
     private func load() {
         car = entry.car
         driver = entry.driver
+        taken += 1
     }
 
     private func commit() {
