@@ -57,6 +57,8 @@ struct SessionLogger: Hashable {
     var problem: Problem?
     /// The file being lined up by hand, in its sheet.
     var byHand: LoggerByHandRequest?
+    /// Line-ups taken from a video while the Logbook had no window to undo them in.
+    var waitingForUndo: [LineUpStep] = []
 }
 
 // MARK: - A session's other loggers, lined up with its file (#936)

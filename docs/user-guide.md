@@ -2088,9 +2088,27 @@ file's *Synchronization* section, says whose the line-up is, and the line under 
   **Line Up with** below are there to move it, and nothing in the Logbook does.
 
 Changing from one to the other is a step of **Edit ▸ Undo**. The file's columns and its **Processing** follow the session
-too, each with its own way out, as for the first file. A video saved by an earlier version keeps the place, the columns and
-the settings it had, and reads *This Video's Own*; choose **As in the Logbook** to have it follow. On a Mac without that
-Logbook the menu reads *As Last in the Logbook*, and the file is where it was saved.
+too, each with its own way out, as for the first file. On a Mac without that Logbook the menu reads *As Last in the
+Logbook*, and the file is where it was saved.
+
+**A video saved by an earlier version asks you once.** It opens as you left it, and the file reads *This Video's Own*. When
+the Logbook has the two lined up another way, a bar above the preview says how, and by how many seconds that differs:
+
+- **Use the Logbook's**: the file moves there, and follows the session from then on.
+- **Save to the Session** lines the two up in the Logbook as they are in this video, in place of the line-up there. Nothing
+  moves here, and the file follows the session. Coaching, and every other video that follows the session, has it too.
+- The **✕** keeps the video as it is.
+
+When the session has the file and nobody has lined it up there, the bar offers what you did in this video:
+**Save to the Session**, and the Logbook reads the file with the session. It does not ask about a file that you never placed
+in the video either. Nor is saving offered when the file plays at another speed than the first, or when none of it would
+fall within the session.
+
+**Edit ▸ Undo** in the video puts the file back, and does not take the line-up from the session: **Edit ▸ Undo** in the
+Logbook does that, until you quit. Each file is asked about once, one you split as one, and Undo does not bring the question
+back. Moving the file against the first one is an answer too: its line-up is this video's own. The **Line-Up** menu is always
+there to change over. The columns and the **Processing** of the second file stay the video's own whatever you answer, and you
+change them in its inspector.
 
 **Line Up with *the first file*** is for a file with this video's own line-up, and for a second file that is a session of its
 own. It is a menu of the channels both files recorded, RPM first, then speed, throttle and G, then any your

@@ -140,8 +140,9 @@ extension CircuitRetimerTests {
         await retimer.finished()
         let landed = try now(all[1])
         undo.undo()
-        // As if it had been read while the step was undone.
-        try logbook.save(landed)
+        // As if it had been read while the step was undone. Its date stays the one noted below, which is to the second:
+        // with a later one, it was edited since, and keeps that (#1053).
+        try logbook.save(landed, keepingModified: true)
         let step = try CircuitTimingStep(
             name: "", backName: "", kept: KeptCircuit(move(all[0], to: first), in: tracks), due: [],
             activity: CircuitTimingActivity(.line, title: "", total: 1))
