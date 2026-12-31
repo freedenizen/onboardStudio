@@ -17,5 +17,5 @@ a plan that never reached the circuit would be out of sight in the old video.*
 6. Where the circuit's plan is as new or newer nothing is asked, nor while the app does not know the circuit. A video that also
    asks about its data's processing (J103) or line-up (J107) asks that first.
 
-Tests: `PlanQuestionUITests` for steps 1 to 4, but for the Logbook's window in 2 and 3 (`CoachingPlanTests`). What is asked, and steps
-5 and 6: `PlanQuestionTests` of the model, and `CoachingPlanTests`.
+Tests: `PlanQuestionUITests` for steps 1 to 5, but for the Logbook's window in 2 and 3 (`CoachingPlanTests`). What is asked, and step
+6: `PlanQuestionTests` of the model, and `CoachingPlanTests`.
