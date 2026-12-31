@@ -413,6 +413,7 @@ struct UITestCommands: Commands {
                 // A clip on the logbook's session that nothing lines up with it yet (#929).
                 Button("Add Fixture Clip to First Session") { UITestSupport.addClipToFirstSession() }
                 Button("Add Fixture Clip Over the Best Lap") { UITestSupport.addClipOverTheBestLap() }
+                Button("Add Missing Clip Over the Best Lap") { UITestSupport.addClipOverTheBestLap(isGone: true) }
                 Button("Show the Air in Fahrenheit") {
                     UITestSupport.setArgument(Preferences.temperatureUnit.key, to: "F")
                 }

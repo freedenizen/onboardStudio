@@ -20,6 +20,8 @@ import TelemetryKit
     private(set) var analysis: LapAnalysis?
     /// The picture of each trace that has one, by trace id (#556).
     private(set) var footage: [Int: AnalysisFootage] = [:]
+    /// Why the clip that covers a chosen lap shows no picture of it, by trace (#1016).
+    private var footageProblems: [Int: MissingPicture] = [:]
     /// What the friction circle reads the laps against (#631).
     private(set) var gripTarget: GripTarget?
     let picture = AnalysisPicture()
@@ -142,7 +144,7 @@ import TelemetryKit
         chosen = []
         problem = nil
         analysis = nil
-        footage = [:]
+        (footage, footageProblems) = ([:], [:])
         gripTarget = nil
         lineUp?.stopMatching()
         lineUp = nil
@@ -290,8 +292,9 @@ import TelemetryKit
             guard generation == mine else { return }
             picture.stop()
             builtPicks = built?.picks ?? []
-            footage = await loadFootage(for: builtPicks)
+            let found = await loadFootage(for: builtPicks)
             guard generation == mine else { return }
+            (footage, footageProblems) = (found.shown, found.problems)
             if footage[picture.trace] == nil { picture.trace = footage.keys.min() ?? 0 }
             isBuilding = false
             if lengthChanged {
@@ -427,9 +430,10 @@ extension LapAnalysisModel {
         Task { @MainActor in
             let found = await loadFootage(for: builtPicks, reusing: footage)
             guard generation == mine, footageRequest == request, !isBuilding else { return }
-            if found.mapValues(\.source) != footage.mapValues(\.source) {
+            footageProblems = found.problems
+            if found.shown.mapValues(\.source) != footage.mapValues(\.source) {
                 picture.stop()
-                footage = found
+                footage = found.shown
                 if footage[picture.trace] == nil { picture.trace = footage.keys.min() ?? 0 }
                 showPicture()
             }
@@ -448,6 +452,7 @@ extension LapAnalysisModel {
                 let entry = groups.first(where: { $0.id == builtPicks[trace.id].groupID })?.entry
             else { return nil }
             if let said = lineUpMissingPicture(of: entry) { return said.map { $0.line(lap: trace.label) } }
+            if let problem = footageProblems[trace.id] { return problem.line(lap: trace.label) }
             let lineUp = ClipLineUps.shared.state(ofSession: entry.id)?.standing
             let sessionHasClips = !LogbookModel.shared.clips(of: entry).isEmpty
             return MissingPicture(lineUp: lineUp, sessionHasClips: sessionHasClips).line(lap: trace.label)

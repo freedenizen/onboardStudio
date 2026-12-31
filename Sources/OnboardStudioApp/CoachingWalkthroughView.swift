@@ -36,7 +36,7 @@ struct CoachingWalkthroughView<Change: View>: View {
     /// The lap, what it is compared with and how the two are lined up, in a popover.
     let change: () -> Change
     /// What Watch plays for a corner (#516).
-    let watch: (CornerComparison) async -> [WatchClip]
+    let watch: (CornerComparison) async -> WatchFootage
     /// Marks a corner as held up by traffic or a flag (#571); the reading then leaves it out.
     var markTraffic: ((CornerComparison, TrafficSpan.Kind) -> Void)?
     /// Answers the telemetry's traffic suggestion for a corner (#572): traffic, or not.
@@ -318,7 +318,7 @@ struct CoachingWalkthroughView<Change: View>: View {
 extension CoachingWalkthroughView {
     init(
         analysis: CoachingAnalysis, lapNumber: Int, units: CoachingUnits, others: [LapProfile], road: CoachingRoad?,
-        source: any CoachingSource, gps: GPSQuality? = nil, watch: @escaping (CornerComparison) async -> [WatchClip],
+        source: any CoachingSource, gps: GPSQuality? = nil, watch: @escaping (CornerComparison) async -> WatchFootage,
         markTraffic: ((CornerComparison, TrafficSpan.Kind) -> Void)? = nil,
         answerSuggestion: ((TrafficSuggestion, Bool) -> Void)? = nil,
         lapMarking: LapMarking? = nil,

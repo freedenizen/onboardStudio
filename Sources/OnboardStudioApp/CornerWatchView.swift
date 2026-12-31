@@ -8,13 +8,15 @@ struct CornerWatchView: View {
     /// The logbook session shown, whose clips given by hand may still be being lined up (#751);
     /// `nil` for a project.
     var entry: LogbookEntry?
-    let load: () async -> [WatchClip]
+    let load: () async -> WatchFootage
 
     @State private var playback = WatchPlayback()
+    /// Counts Try Again, so that the clip is looked for again (#1016).
+    @State private var tries = 0
     private var lineUps = ClipLineUps.shared
     @Environment(\.openWindow) private var openWindow
 
-    init(entry: LogbookEntry? = nil, load: @escaping () async -> [WatchClip]) {
+    init(entry: LogbookEntry? = nil, load: @escaping () async -> WatchFootage) {
         self.entry = entry
         self.load = load
     }
@@ -44,16 +46,45 @@ struct CornerWatchView: View {
                 ProgressView().controlSize(.small)
             }
         }
-        // Looked for again each time one of the session's clips has been lined up with it.
-        .task(id: entry.map { lineUps.finished[$0.id] ?? 0 }) { await playback.load(await load()) }
+        // Looked for again each time one of the session's clips has been lined up with it, and on Try Again.
+        .task(id: [entry.map { lineUps.finished[$0.id] ?? 0 } ?? 0, tries]) { await playback.load(await load()) }
         .onDisappear { playback.stop() }
     }
 }
 
 extension CornerWatchView {
     /// Why there is nothing to watch: a clip given to the session by hand is still being lined up
-    /// with it, or could not be (#751); else no clip covers the corner.
+    /// with it, or could not be (#751); the clip that covers the corner cannot be opened (#1016);
+    /// else no clip covers it.
     @ViewBuilder private var noVideo: some View {
+        if let problem = playback.problem {
+            cannotOpen(problem)
+        } else {
+            notCovered
+        }
+    }
+
+    /// The clip that covers the corner is lined up, and its file is not where it was or cannot be read.
+    private func cannotOpen(_ problem: MissingPicture) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(
+                problem == .notFound
+                    ? "The clip of this corner could not be found where it was. Put the file back, then try again."
+                    : "The picture of the clip that covers this corner cannot be read."
+            )
+            .font(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("coaching.walkthrough.cannotOpen")
+            if problem == .notFound {
+                Button("Try Again") { tries += 1 }
+                    .controlSize(.small)
+                    .help("Look for the clip again")
+                    .accessibilityIdentifier("coaching.walkthrough.openAgain")
+            }
+        }
+    }
+
+    @ViewBuilder private var notCovered: some View {
         switch entry.flatMap({ lineUps.state(ofSession: $0.id) }) {
         case .working(let progress):
             HStack(spacing: 8) {
@@ -104,6 +135,8 @@ extension CornerWatchView {
 @MainActor @Observable final class WatchPlayback {
     let player = AVPlayer()
     private(set) var clips: [WatchClip]?
+    /// Why there is nothing to play, when a clip covers the corner (#1016).
+    private(set) var problem: MissingPicture?
     /// The clip playing, by its place in `clips`.
     private(set) var playing: Int?
     @ObservationIgnored private var boundary: Any?
@@ -111,9 +144,9 @@ extension CornerWatchView {
     @ObservationIgnored private var run = 0
 
     /// The clips, the first one's opening frame shown.
-    func load(_ clips: [WatchClip]) async {
-        self.clips = clips
-        if let first = clips.first { await cue(first) }
+    func load(_ found: WatchFootage) async {
+        (clips, problem) = (found.clips, found.clips.isEmpty ? found.problem : nil)
+        if let first = found.clips.first { await cue(first) }
     }
 
     func play() {
