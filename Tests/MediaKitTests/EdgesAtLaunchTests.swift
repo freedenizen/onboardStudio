@@ -21,6 +21,7 @@ struct EdgesAtLaunchTests {
         /// Those whose file is there all the same.
         var unreadable: Set<UUID> = []
         var lines: [UUID: LapLines] = [:]
+        var files: [UUID: URL] = [:]
         private(set) var filesRead = 0
 
         init(sessions: Int) {
@@ -43,7 +44,8 @@ struct EdgesAtLaunchTests {
 
         func source(of entry: LogbookEntry) -> EdgeNote.LapsSource? {
             if unread.contains(entry.id), !unreadable.contains(entry.id) { return nil }
-            return .init(lines: lines[entry.id] ?? LapLines())
+            return .init(
+                lines: lines[entry.id] ?? LapLines(), file: files[entry.id].flatMap(EdgeNote.FileMark.init(of:)))
         }
 
         /// What `LogbookModel.measureNewEdges` does at a launch. Returns how many files that read.
@@ -140,6 +142,56 @@ struct EdgesAtLaunchTests {
         #expect(try app.launch() == 0)
     }
 
+    /// A file that was cut short, a copy not finished, has no laps; the whole one at the same place has. Nothing else
+    /// says so: the session, the photo, the mapping and the lines are as they were.
+    @Test func anotherFileAtTheSamePlaceIsTried() throws {
+        let app = App(sessions: 2)
+        let id = app.entries[1].id
+        let file = FileManager.default.temporaryDirectory.appending(path: "cut-\(UUID().uuidString).csv")
+        defer { try? FileManager.default.removeItem(at: file) }
+        app.files[id] = file
+        try Data("short".utf8).write(to: file)
+        app.untimed = [id]
+        #expect(try app.launch() == 2)
+        #expect(try app.launch() == 0)
+        app.untimed = []
+        try Data("the whole of it".utf8).write(to: file)
+        #expect(try app.launch() == 2)
+        #expect(try app.launch() == 0)
+    }
+
+    /// By its size or by when it was written, and through a link; one that is not there has none.
+    @Test func whatTellsAFileFromAnother() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: "mark-\(UUID().uuidString).csv")
+        let link = file.appendingPathExtension("link")
+        defer { for url in [file, link] { try? FileManager.default.removeItem(at: url) } }
+        #expect(EdgeNote.FileMark(of: file) == nil)
+        func write(_ text: String, at seconds: Double) throws -> EdgeNote.FileMark {
+            try Data(text.utf8).write(to: file)
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date(timeIntervalSince1970: seconds)], ofItemAtPath: file.path)
+            return try #require(EdgeNote.FileMark(of: file))
+        }
+        let first = try write("one", at: 1000)
+        #expect(first.bytes == 3 && first.modified == 1_000_000)
+        #expect(try write("one", at: 1000) == first)
+        #expect(try write("two", at: 2000) != first && write("four", at: 1000) != first)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file)
+        #expect(EdgeNote.FileMark(of: link) == EdgeNote.FileMark(of: file))
+    }
+
+    /// A file being copied is another each time it is looked at: `withoutFile` leaves that out.
+    @Test func whetherItIsAsTriedCanLeaveTheFileOut() throws {
+        let app = App(sessions: 2)
+        let sessions = try #require(EdgeMeasurementPlan.sessions(at: EdgeMeasurementPlanTests.sonoma, in: app.entries))
+        let mark = try #require(EdgeNote.FileMark(of: URL(fileURLWithPath: #filePath)))
+        let source = EdgeNote.LapsSource(mappingKey: "a", file: mark)
+        let missing = [EdgeNote.Missing(session: app.entries[1].id, tried: source.withoutFile)]
+        #expect(!missing.areAsTried(in: sessions) { _ in source })
+        #expect(missing.areAsTried(in: sessions) { _ in source.withoutFile })
+        #expect(!missing.areAsTried(in: sessions) { _ in EdgeNote.LapsSource(mappingKey: "b") })
+    }
+
     // MARK: - The notes kept
 
     static let line = LapLineSpec(latitude: 38.161_400_123_456_7, longitude: -122.454_700_765_432_1)
@@ -167,7 +219,9 @@ struct EdgesAtLaunchTests {
                 .init(session: UUID(), tried: nil),
                 .init(
                     session: UUID(),
-                    tried: .init(mappingKey: "speed", lines: LapLines(own: Self.line, circuit: Self.line))),
+                    tried: .init(
+                        mappingKey: "speed", lines: LapLines(own: Self.line, circuit: Self.line),
+                        file: EdgeNote.FileMark(of: URL(fileURLWithPath: #filePath)))),
             ])
         try store.setEdgeNote(note, for: "here")
         #expect(store.edgeNotes() == ["here": note])

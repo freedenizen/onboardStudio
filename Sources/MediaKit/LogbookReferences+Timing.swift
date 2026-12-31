@@ -54,17 +54,21 @@ extension LogbookReferences {
 // MARK: - What a session would be read with (#992)
 
 extension LogbookReferences {
-    /// What says which laps each of `entries` has when its file is read now, by its id.
+    /// What says which laps each of `entries` has when its file is read now, by its id. No file is opened, and no drive
+    /// mounted.
     public static func lapsSources(
         of entries: [LogbookEntry], through mappings: LogbookMappings, tracks: TrackLibrary
     ) -> [UUID: EdgeNote.LapsSource] {
-        let keys = mappings.figuresKeys(of: entries)
-        return lapLines(for: entries, in: tracks).reduce(into: [:]) { sources, lines in
-            sources[lines.key] = .init(mappingKey: keys[lines.key] ?? "", lines: lines.value)
+        let (keys, lines) = (mappings.figuresKeys(of: entries), lapLines(for: entries, in: tracks))
+        return entries.reduce(into: [:]) { sources, entry in
+            guard let lines = lines[entry.id] else { return }
+            sources[entry.id] = .init(
+                mappingKey: keys[entry.id] ?? "", lines: lines,
+                file: entry.resolveFile(mounting: false).flatMap(EdgeNote.FileMark.init(of:)))
         }
     }
 
-    /// The same of one; `nil` when its file is not there. No drive is mounted to find out.
+    /// The same of one; `nil` when its file is not there.
     public static func lapsSource(
         of entry: LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary
     ) -> EdgeNote.LapsSource? {

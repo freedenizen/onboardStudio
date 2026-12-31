@@ -26,6 +26,9 @@ public struct EdgeNote: Codable, Equatable, Sendable {
             self.session = session
             self.tried = tried
         }
+
+        /// The same, whatever the file.
+        public var withoutFile: Missing { .init(session: session, tried: tried?.withoutFile) }
     }
 
     /// What says which laps the file of a session has when it is read.
@@ -33,10 +36,31 @@ public struct EdgeNote: Codable, Equatable, Sendable {
         /// How it is read, by its `SessionReading.figuresKey`.
         public var mappingKey: String
         public var lines: LapLines
+        /// The file itself: one that was cut short, and is whole later at the same place, has laps then.
+        public var file: FileMark?
 
-        public init(mappingKey: String = "", lines: LapLines = LapLines()) {
+        public init(mappingKey: String = "", lines: LapLines = LapLines(), file: FileMark? = nil) {
             self.mappingKey = mappingKey
             self.lines = lines
+            self.file = file
+        }
+
+        public var withoutFile: LapsSource { .init(mappingKey: mappingKey, lines: lines) }
+    }
+
+    /// What tells a file from the one that was at its place before, without opening it.
+    public struct FileMark: Codable, Equatable, Sendable {
+        public var bytes: Int
+        /// In whole milliseconds since 1970, which a note keeps exactly.
+        public var modified: Int
+
+        /// `nil` when the file does not say, or is not there.
+        public init?(of file: URL) {
+            guard let about = try? FileManager.default.attributesOfItem(atPath: file.resolvingSymlinksInPath().path),
+                let bytes = about[.size] as? Int, let modified = about[.modificationDate] as? Date
+            else { return nil }
+            self.bytes = bytes
+            self.modified = Int((modified.timeIntervalSince1970 * 1000).rounded())
         }
     }
 
@@ -67,12 +91,16 @@ public struct EdgeNote: Codable, Equatable, Sendable {
         }
     }
 
-    /// Whether it waits for nothing that there is now, `source` giving what each of `sessions` would be read with, and
-    /// `nil` for a file that is not there. One that has no say any more is not waited for.
-    func holds(
-        for sessions: EdgeMeasurementPlan.Sessions, source: (LogbookEntry) -> LapsSource?
+}
+
+extension [EdgeNote.Missing] {
+    /// Whether these are as they were tried, so that measuring again would find what it did: `source` gives what each of
+    /// `sessions` would be read with now, and `nil` for a file that is not there. One that has no say any more is not
+    /// waited for.
+    public func areAsTried(
+        in sessions: EdgeMeasurementPlan.Sessions, source: (LogbookEntry) -> EdgeNote.LapsSource?
     ) -> Bool {
-        missing.allSatisfy { missing in
+        allSatisfy { missing in
             guard let entry = sessions.all.first(where: { $0.id == missing.session }), let now = source(entry) else {
                 return true
             }
@@ -117,6 +145,14 @@ public enum EdgeMeasurementPlan {
                 }
             }
             return EdgeNote(session: sessions.newest.id, picture: picture, refusal: refusal, missing: missing)
+        }
+
+        /// The sessions `reading` had no laps of, and what each was `tried` with.
+        public func missing(
+            from reading: EdgeMeasurement.Reading, tried: [UUID: EdgeNote.LapsSource]
+        ) -> [EdgeNote.Missing] {
+            sessions.all.filter { reading.unread.contains($0.id) || reading.untimed.contains($0.id) }
+                .map { .init(session: $0.id, tried: tried[$0.id]) }
         }
     }
 
@@ -191,7 +227,7 @@ public enum EdgeMeasurementPlan {
             if let note = notes[key] {
                 guard !note.isRemoved else { return nil }
                 let isTried = note.session == sessions.newest.id && note.picture == picture
-                guard !isTried || !note.holds(for: sessions, source: source) else { return nil }
+                guard !isTried || !note.missing.areAsTried(in: sessions, source: source) else { return nil }
             }
             return Due(key: key, circuit: circuit, sessions: sessions, picture: picture)
         }
