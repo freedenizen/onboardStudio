@@ -5,6 +5,9 @@ import XCTest
 /// opportunities, the driver edits them, and each step is one undo (#330). The plan is the
 /// circuit's, and needs no video (#937).
 final class CoachingPlanUITests: OnboardStudioUITestCase {
+    /// The plan is on the circuit's card at the same time, in the same rows, when the Logbook shows the circuit.
+    private var coaching: XCUIElement { app.windows["Coaching"] }
+
     @MainActor
     func testAPlanIsMadeEditedAndUndone() throws {
         launch()
@@ -28,7 +31,7 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         let lapPicker = app.popUpButtons["coaching.lap"]
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout * 2), "The Coaching window did not open")
         choosePopUpItem("Lap 3 — 0:44.40", in: lapPicker)
-        let makePlan = app.buttons["coaching.makePlan"]
+        let makePlan = coaching.buttons["coaching.makePlan"]
         XCTAssertTrue(makePlan.isThere(within: Self.timeout * 2), "No Make a Plan button")
         expectEnabled(makePlan)
         // The lap is a change of the video, and saved with it.
@@ -37,9 +40,9 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         XCTAssertTrue(saved.waitForExistence(timeout: Self.timeout * 2), "Not saved")
 
         makePlan.click()
-        let line = app.textFields["coaching.plan.experiment.2"]
+        let line = coaching.textFields["coaching.plan.experiment.2"]
         XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "No plan was made")
-        app.buttons["coaching.plan.remove.2"].click()
+        coaching.buttons["coaching.plan.remove.2"].click()
         XCTAssertTrue(line.waitForNonExistence(timeout: Self.timeout))
         menu("Edit", "Undo Remove from Plan")
         XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "The video's Undo does not have the plan")
@@ -71,19 +74,19 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         XCTAssertTrue(coach.isReady(within: Self.timeout), "The card does not offer Coaching on the last visit")
         coach.click()
         try makeEditAndUndoAPlan(from: "Lap 3 — 0:44.60")
-        XCTAssertTrue(app.buttons["coaching.makeProject"].exists, "No Make a Video for the picture")
+        XCTAssertTrue(coaching.buttons["coaching.makeProject"].exists, "No Make a Video for the picture")
         XCTAssertEqual(projectWindows.count, 0, "Coaching opened a video")
 
         // Made again, it is on the card, and taken back there it is gone from the Coaching window.
-        app.buttons["coaching.makePlan"].click()
-        XCTAssertTrue(app.textFields["coaching.plan.experiment.1"].waitForExistence(timeout: Self.timeout))
+        coaching.buttons["coaching.makePlan"].click()
+        XCTAssertTrue(coaching.textFields["coaching.plan.experiment.1"].waitForExistence(timeout: Self.timeout))
         menu("Window", "Logbook")
         XCTAssertTrue(start.waitForNonExistence(timeout: Self.timeout), "The card does not show the plan")
         menu("Edit", "Undo Make Plan")
         XCTAssertTrue(start.waitForExistence(timeout: Self.timeout), "The Logbook's Undo left the plan")
         menu("Window", "Coaching")
         XCTAssertTrue(
-            app.buttons["coaching.makePlan"].waitForExistence(timeout: Self.timeout),
+            coaching.buttons["coaching.makePlan"].waitForExistence(timeout: Self.timeout),
             "The Coaching window still shows the plan")
     }
 
@@ -101,20 +104,20 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         let lapPicker = app.popUpButtons["coaching.lap"]
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout * 2), "The Coaching window did not open")
         choosePopUpItem(slowLap, in: lapPicker)
-        let makePlan = app.buttons["coaching.makePlan"]
+        let makePlan = coaching.buttons["coaching.makePlan"]
         XCTAssertTrue(makePlan.isThere(within: Self.timeout * 2), "No Make a Plan button")
         expectEnabled(makePlan)
         makePlan.click()
 
         // The slow lap loses time in both corners: two experiments, no third.
-        let first = app.textFields["coaching.plan.experiment.1"]
+        let first = coaching.textFields["coaching.plan.experiment.1"]
         XCTAssertTrue(first.waitForExistence(timeout: Self.timeout), "No plan was made")
-        XCTAssertTrue(app.textFields["coaching.plan.experiment.2"].exists)
-        XCTAssertFalse(app.textFields["coaching.plan.experiment.3"].exists)
+        XCTAssertTrue(coaching.textFields["coaching.plan.experiment.2"].exists)
+        XCTAssertFalse(coaching.textFields["coaching.plan.experiment.3"].exists)
         let suggested = first.value as? String ?? ""
         XCTAssertFalse(suggested.isEmpty, "The experiment should be worded from the opportunity")
 
-        let provenance = app.staticTexts["coaching.plan.provenance"]
+        let provenance = coaching.staticTexts["coaching.plan.provenance"]
         expect(provenance, toContain: "Kept for Thunderhill Raceway Park", settled: true)
 
         // Editing commits on Return and is one undo step.
@@ -128,10 +131,10 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [restored], timeout: Self.timeout), .completed, "Undo did not restore")
 
         // Removing one and undoing it.
-        app.buttons["coaching.plan.remove.2"].click()
-        XCTAssertTrue(app.textFields["coaching.plan.experiment.2"].waitForNonExistence(timeout: Self.timeout))
+        coaching.buttons["coaching.plan.remove.2"].click()
+        XCTAssertTrue(coaching.textFields["coaching.plan.experiment.2"].waitForNonExistence(timeout: Self.timeout))
         menu("Edit", "Undo Remove from Plan")
-        XCTAssertTrue(app.textFields["coaching.plan.experiment.2"].isThere(within: Self.timeout))
+        XCTAssertTrue(coaching.textFields["coaching.plan.experiment.2"].isThere(within: Self.timeout))
 
         // And the plan itself.
         menu("Edit", "Undo Make Plan")
