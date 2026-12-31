@@ -644,7 +644,17 @@ back so that the video is not left with a change to save — and of the Logbook 
 order: a step taken back in one is dropped from the other, and so is one from before a change that
 the other window made. Redone in one window, it is no step of the other while that has something of
 its own to redo, which a new step would take away. `Project.plan` is what a project from before #937 has; it is read, shown while the circuit
-is not known, and never written. The plan's date is whole seconds, because the track library writes
+is not known, and never written.
+
+**The plan of an old video** (#937). `Project.planQuestion(circuits:)` says whether it is to be asked about: the circuit has
+no plan, or one with an earlier `made`. A bar above the preview asks (`OldVideoPlanBar`), after the questions about the
+data's processing and line-up. The circuit is the one the Coaching window has for the video (`ProjectCoachingSource.planKey`),
+and nothing is asked before the Logbook, and with it the circuits' plans, has been read (`EditorModel.readPlansForQuestion`,
+which reads it only for a video that can be asked). **Save to the Circuit** goes through `savePlan` like any other change of
+a plan. The answer is `Project.isPlanAnswered`, a record that Undo keeps. Tests: `PlanQuestionTests`,
+`CoachingPlanTests`, `PlanQuestionUITests` (J108).
+
+The plan's date is whole seconds, because the track library writes
 ISO 8601 and a plan read back must still equal the one that was made.
 
 **Lining up two laps of one session by position** (#333): the window's *Line up by position*

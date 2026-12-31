@@ -3392,6 +3392,16 @@ choose it: for a session in the Logbook, on its track day; for a data file that 
 under **Track** in the file's inspector. A video saved by an earlier version can have a plan of its
 own. While its circuit is not known the window shows that plan under the same words.
 
+**A video saved by an earlier version asks you once.** When the plan in it is not with its circuit, a bar above the preview
+says when the plan was made, what the circuit has, and what the plan says:
+
+- **Save to the Circuit** makes it the circuit's plan, in place of an older one if there is one. Coaching and the circuit's
+  card in the Logbook have it from then on. **Edit ▸ Undo Save Plan to the Circuit** gives the circuit back what it had.
+- The **✕** leaves it out. The circuit stays as it is, and the plan stays in the video's file, where the app shows it no more.
+
+It does not ask when the circuit's plan is as new or newer, and not until the circuit is known. Neither answer changes the
+picture. Undo does not bring the question back, and once the video is saved it is not asked when you open it again.
+
 ### On paper
 
 **On paper.** While the Coaching window is in front with a lap read, **File ▸ Export Coaching

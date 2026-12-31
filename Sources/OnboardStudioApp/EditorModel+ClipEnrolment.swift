@@ -15,6 +15,7 @@ extension EditorModel {
         enterPendingInLogbook()
         applyPendingTrackDefinition()
         lookForMappingOffers()
+        readPlansForQuestion()
         askForClips()
     }
 

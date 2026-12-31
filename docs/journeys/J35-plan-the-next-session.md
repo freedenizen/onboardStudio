@@ -17,6 +17,7 @@ when the video closed.*
 5. Next time out at the same circuit, the Coaching window opens with that plan, whether the
    session has a video or not; the circuit's card in the Logbook has it too (J63).
 6. With a circuit the app does not know there is no plan to make: the window says where to choose it.
+7. A video that an earlier version saved can have a plan that its circuit has not, and asks about it once (J108).
 
 Tests: `CoachingPlanUITests.testAPlanIsMadeEditedAndUndone`, `CoachingPlanUITests.testAPlanNeedsNoVideo`,
 `CoachingFromLogbookUITests.testASessionIsCoachedWithNoProjectOpen` (no circuit). Model:
