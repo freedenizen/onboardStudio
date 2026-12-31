@@ -52,7 +52,7 @@ extension LogbookWindow {
                 model.newDayCircuit = course.map(LogbookFilter.venueKey(of:)) ?? CircuitKey.base(of: key)
                 model.newDayRequested = true
             },
-            makePlan: lastVisitSession(at: key).map { entry in { coach(entry) } },
+            makePlan: CircuitBrief.sessionToCoach(in: model.entries, circuitKey: key).map { entry in { coach(entry) } },
             nameTurns: nameTurns(at: key, title: title), trackEdges: trackEdges(at: key, title: title),
             turns: turnsLine(at: key), timing: circuitTimingRow(at: key), aerial: aerialRow(at: key),
             definition: definitionActions(at: key),
@@ -91,14 +91,6 @@ extension LogbookWindow {
             get: canGet ? { await model.getAerialPhoto(of: circuit) } : nil,
             key: AerialPhotoPlan.keyWanted(at: circuit, record: record, keys: keys)
                 ?? AerialPhotoPlan.measuringKeyWanted(at: circuit, record: record, keys: keys))
-    }
-
-    /// The quickest session of the latest day at the circuit: what Make a Plan in Coaching… reads.
-    func lastVisitSession(at key: String) -> LogbookEntry? {
-        let here = model.entries.filter { LogbookFilter.circuitKey(of: $0) == key && $0.bestLap != nil }
-        let calendar = Calendar.current
-        guard let latest = here.compactMap({ $0.date.map(calendar.startOfDay) }).max() else { return nil }
-        return here.filter { $0.date.map(calendar.startOfDay) == latest }.min { ($0.bestLap ?? 0) < ($1.bestLap ?? 0) }
     }
 }
 

@@ -16,6 +16,8 @@ struct CoachingPlanTests {
     private let directory = FileManager.default.temporaryDirectory.appending(path: "plan-\(UUID().uuidString)")
     private var model: LogbookModel { .shared }
     private var kept: NextSessionPlan? { TrackLibrary.app.definition(id: key)?.plan }
+    /// What the test run's own library had for the circuit, which each test puts back: the suites share it.
+    private let earlier: Data?
 
     init() throws {
         try AppTestSupport.requireOwnFolders()
@@ -24,8 +26,18 @@ struct CoachingPlanTests {
         // The fixture laps' circuit.
         let session = try FormatDetector.importSession(at: Self.fixture(".circuit/coaching-laps-at-circuit.csv"))
         key = try #require(CircuitCatalog.identify(session)).circuit.id
+        earlier = try? Data(contentsOf: TrackLibrary.app.url(for: key))
         try TrackLibrary.app.forgetPlan(id: key)
         LogbookModel.shared.reload()
+    }
+
+    /// Each test ends with it: the library, the logbook and the disk as they were before.
+    private func leaveNothing(_ entries: LogbookEntry...) {
+        try? TrackLibrary.app.remove(id: key)
+        if let earlier { try? earlier.write(to: TrackLibrary.app.url(for: key)) }
+        entries.forEach { try? AppLogbook.shared.remove(id: $0.id) }
+        try? FileManager.default.removeItem(at: directory)
+        model.reload()
     }
 
     private static func fixture(_ name: String) -> URL {
@@ -45,17 +57,46 @@ struct CoachingPlanTests {
         return undo
     }
 
-    /// One event of the app, in which each window's Undo closes its groups. The Logbook's window is there for as long,
-    /// or is not: other suites run in between, and a step of this one in theirs would drop what they can redo.
-    private func step(_ undos: [UndoManager], logbook: UndoManager? = nil, _ body: () throws -> Void) rethrows {
+    /// Runs `body` with the Logbook's window there, or not, and nothing in between: the other suites have a window of
+    /// theirs, or none.
+    private func with(logbook: UndoManager?, _ body: () throws -> Void) rethrows {
         let window = model.windowUndo
+        defer { model.windowUndo = window }
         model.windowUndo = logbook
-        undos.forEach { $0.beginUndoGrouping() }
-        defer {
-            undos.forEach { $0.endUndoGrouping() }
-            model.windowUndo = window
-        }
         try body()
+    }
+
+    /// One group of steps, as an event of the app is.
+    private func group(_ undo: UndoManager, _ body: () throws -> Void) rethrows {
+        undo.beginUndoGrouping()
+        defer { undo.endUndoGrouping() }
+        try body()
+    }
+
+    /// Changes the plan with the Logbook's window there or not.
+    private func save(
+        _ plan: NextSessionPlan, _ name: String = "Make Plan", undo: UndoManager, logbook: UndoManager? = nil
+    ) throws {
+        try with(logbook: logbook) { try model.savePlan(plan, for: key, name: name, undo: undo) }
+    }
+
+    /// An open document whose Undo is `undo`, for as long as `body` runs.
+    private func withDocument(_ undo: UndoManager, _ body: (NSDocument) throws -> Void) rethrows {
+        let document = NSDocument()
+        document.undoManager = undo
+        NSDocumentController.shared.addDocument(document)
+        defer { NSDocumentController.shared.removeDocument(document) }
+        try body(document)
+    }
+
+    /// A change of the document that is no plan's.
+    @MainActor private final class Edits {
+        func make(in undo: UndoManager) {
+            undo.registerUndo(withTarget: self) { [weak undo] edits in
+                MainActor.assumeIsolated { undo.map(edits.make) }
+            }
+            undo.setActionName("Edit")
+        }
     }
 
     private func entry(_ fixture: String = "coaching-laps.csv", at circuit: String?) throws -> LogbookEntry {
@@ -96,10 +137,11 @@ struct CoachingPlanTests {
 
     /// The Coaching window's change is a step of the Logbook's Undo too, and is taken back once.
     @Test func aPlanIsTakenBackInEitherWindow() throws {
+        defer { leaveNothing() }
         let (coaching, logbook) = (manager(), manager())
         let plan = Self.plan("Brake later")
         let all = [coaching, logbook]
-        try step(all, logbook: logbook) { try model.savePlan(plan, for: key, name: "Make Plan", undo: coaching) }
+        try save(plan, undo: coaching, logbook: logbook)
         #expect(kept == plan && model.plans[key] == plan)
         #expect(all.allSatisfy { $0.undoMenuItemTitle == "Undo Make Plan" })
 
@@ -107,9 +149,7 @@ struct CoachingPlanTests {
         #expect(kept == nil && !coaching.canUndo && !logbook.canUndo, "a second Undo would undo nothing")
         #expect(logbook.redoMenuItemTitle == "Redo Make Plan" && !coaching.canRedo)
         // Made again, it is a step of both again.
-        coaching.beginUndoGrouping()
         logbook.redo()
-        coaching.endUndoGrouping()
         #expect(kept == plan && all.allSatisfy { $0.undoMenuItemTitle == "Undo Make Plan" })
         coaching.undo()
         #expect(kept == nil && !logbook.canUndo && !logbook.canRedo && coaching.canRedo)
@@ -117,12 +157,11 @@ struct CoachingPlanTests {
 
     /// Two changes taken back one by one in one window leave the first in the other until it is taken back.
     @Test func stepsAreTakenBackInOrderAcrossTheWindows() throws {
+        defer { leaveNothing() }
         let (coaching, logbook) = (manager(), manager())
         let (first, second) = (Self.plan("Brake later"), Self.plan("Brake later", "Look up"))
         for (plan, name) in [(first, "Make Plan"), (second, "Add to Plan")] {
-            try step([coaching, logbook], logbook: logbook) {
-                try model.savePlan(plan, for: key, name: name, undo: coaching)
-            }
+            try save(plan, name, undo: coaching, logbook: logbook)
         }
         coaching.undo()
         #expect(kept == first && logbook.undoMenuItemTitle == "Undo Make Plan" && !logbook.canRedo)
@@ -134,14 +173,11 @@ struct CoachingPlanTests {
 
     /// What was changed on the circuit's card since is not written over by an Undo in the Coaching window.
     @Test func aStepFromBeforeAChangeMadeElsewhereIsGone() throws {
+        defer { leaveNothing() }
         let (coaching, logbook) = (manager(), manager())
-        try step([coaching, logbook], logbook: logbook) {
-            try model.savePlan(Self.plan("Brake later"), for: key, name: "Make Plan", undo: coaching)
-        }
+        try save(Self.plan("Brake later"), undo: coaching, logbook: logbook)
         let changed = Self.plan("Brake at the 2 board")
-        try step([logbook], logbook: logbook) {
-            try model.savePlan(changed, for: key, name: "Edit Plan", undo: logbook)
-        }
+        try save(changed, "Edit Plan", undo: logbook, logbook: logbook)
         #expect(!coaching.canUndo && kept == changed)
         #expect(logbook.undoMenuItemTitle == "Undo Edit Plan")
         logbook.undo()
@@ -152,13 +188,11 @@ struct CoachingPlanTests {
 
     /// With no Logbook window it can be taken back all the same (#937), and emptied it is no plan.
     @Test func aPlanIsTakenBackWithNoLogbookWindow() throws {
+        defer { leaveNothing() }
         let coaching = manager()
         let plan = Self.plan("Brake later")
-        try step([coaching]) { try model.savePlan(plan, for: key, name: "Make Plan", undo: coaching) }
-        try step([coaching]) {
-            try model.savePlan(
-                plan.removing(plan.experiments[0].id), for: key, name: "Remove from Plan", undo: coaching)
-        }
+        try save(plan, undo: coaching)
+        try save(plan.removing(plan.experiments[0].id), "Remove from Plan", undo: coaching)
         #expect(kept == nil && model.plans[key] == nil)
         coaching.undo()
         #expect(kept == plan)
@@ -166,62 +200,173 @@ struct CoachingPlanTests {
         #expect(kept == nil && !coaching.canUndo)
     }
 
-    // MARK: - What Coaching reads
+    /// A plan made again in the Logbook does not take away what the video has to redo (review of #1063): a new step
+    /// there would. The step is the Logbook's alone then.
+    @Test func aRedoLeavesTheOtherWindowsRedo() throws {
+        defer { leaveNothing() }
+        let (video, logbook, edits) = (manager(), manager(), Edits())
+        let plan = Self.plan("Brake later")
+        try save(plan, undo: video, logbook: logbook)
+        logbook.undo()
+        group(video) { edits.make(in: video) }
+        video.undo()
+        #expect(video.redoMenuItemTitle == "Redo Edit")
+        logbook.redo()
+        #expect(kept == plan && logbook.undoMenuItemTitle == "Undo Make Plan")
+        #expect(video.redoMenuItemTitle == "Redo Edit" && !video.canUndo)
+        video.redo()
+        #expect(video.undoMenuItemTitle == "Undo Edit" && kept == plan)
+        // With nothing to redo in the video, the next one is a step of both again.
+        logbook.undo()
+        logbook.redo()
+        #expect(kept == plan && video.undoMenuItemTitle == "Undo Make Plan")
+    }
+}
 
+// MARK: - Nothing to save in the video
+
+extension CoachingPlanTests {
+    /// An edit of the video in the same group as a plan is a change to save, whichever came first.
+    @Test func anEditBesideAPlanIsStillToBeSaved() throws {
+        defer { leaveNothing() }
+        let (undo, edits) = (manager(), Edits())
+        try withDocument(undo) { document in
+            try group(undo) {
+                edits.make(in: undo)
+                try save(Self.plan("Brake later"), undo: undo)
+            }
+            #expect(document.isDocumentEdited, "the edit would be lost")
+            undo.undo()
+            #expect(!document.isDocumentEdited && kept == nil && !undo.canUndo)
+            undo.redo()
+            #expect(document.isDocumentEdited && kept != nil)
+            undo.undo()
+            try group(undo) {
+                try save(Self.plan("Brake later"), undo: undo)
+                edits.make(in: undo)
+            }
+            #expect(document.isDocumentEdited)
+            undo.undo()
+            #expect(!document.isDocumentEdited)
+        }
+    }
+
+    /// As the app has it, where an event's group is opened by the first step in it: a plan has a group of its own, which
+    /// is closed at once, and leaves none open for an edit after it in the same event to join.
+    @Test func aPlanHasAGroupOfItsOwnInAnEvent() throws {
+        defer { leaveNothing() }
+        let (undo, edits) = (UndoManager(), Edits())
+        try withDocument(undo) { document in
+            try save(Self.plan("Brake later"), undo: undo)
+            try save(Self.plan("Brake later", "Look up"), "Add to Plan", undo: undo)
+            #expect(undo.groupingLevel == 0 && undo.groupsByEvent && !document.isDocumentEdited)
+            // An event's group is AppKit's to close, with the event: the edit's is one of the test's own.
+            undo.groupsByEvent = false
+            group(undo) { edits.make(in: undo) }
+            #expect(document.isDocumentEdited)
+            undo.undo()
+            #expect(!document.isDocumentEdited && undo.undoMenuItemTitle == "Undo Add to Plan")
+            undo.undo()
+            #expect(!document.isDocumentEdited && kept?.experiments.count == 1)
+            undo.redo()
+            #expect(!document.isDocumentEdited && kept?.experiments.count == 2)
+            undo.redo()
+            #expect(document.isDocumentEdited)
+        }
+    }
+
+    /// Two plans in one group are counted back neither once nor twice, nor when they are taken back.
+    @Test func twoPlansInOneGroupAreNotCountedBackTwice() throws {
+        defer { leaveNothing() }
+        let (undo, edits) = (manager(), Edits())
+        try withDocument(undo) { document in
+            group(undo) { edits.make(in: undo) }
+            try group(undo) {
+                try save(Self.plan("Brake later"), undo: undo)
+                try save(Self.plan("Look up"), "Edit Plan", undo: undo)
+            }
+            #expect(document.isDocumentEdited)
+            undo.undo()
+            #expect(document.isDocumentEdited && kept == nil, "the edit is still to be saved")
+            undo.undo()
+            #expect(!document.isDocumentEdited)
+        }
+    }
+
+    /// Undone past what was saved, the video differs from its file, and a plan made then does not hide it.
+    @Test func aPlanDoesNotHideAnUndoPastTheSave() throws {
+        defer { leaveNothing() }
+        let (undo, edits) = (manager(), Edits())
+        try withDocument(undo) { document in
+            group(undo) { edits.make(in: undo) }
+            document.updateChangeCount(.changeCleared)
+            undo.undo()
+            #expect(document.isDocumentEdited)
+            try save(Self.plan("Brake later"), undo: undo)
+            #expect(document.isDocumentEdited)
+            group(undo) { edits.make(in: undo) }
+            #expect(document.isDocumentEdited, "one edit on is not the file either")
+            undo.undo()
+            undo.undo()
+            #expect(document.isDocumentEdited && kept == nil)
+        }
+    }
+}
+
+// MARK: - What Coaching reads
+
+extension CoachingPlanTests {
     @Test func aSessionsPlanNeedsNoVideo() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let source = LogbookCoachingSource(entry: try entry(at: key))
+        let entry = try entry(at: key)
+        defer { leaveNothing(entry) }
+        let source = LogbookCoachingSource(entry: entry)
         let undo = manager()
         #expect(source.planCircuitName != nil && source.circuitPlan == nil)
         let plan = Self.plan("Brake later")
-        step([undo]) { source.savePlan(plan, name: "Make Plan", undo: undo) }
+        with(logbook: nil) { source.savePlan(plan, name: "Make Plan", undo: undo) }
         #expect(source.circuitPlan == plan && kept == plan && undo.undoMenuItemTitle == "Undo Make Plan")
     }
 
     /// A plan made with a video in front is the circuit's: nothing in the project changes, nor is there anything to
     /// save, and it is a step of the video's Undo, which is the Coaching window's.
     @Test func aVideosPlanIsTheCircuitsAlone() async throws {
+        defer { leaveNothing() }
         let editor = try await video(".circuit/coaching-laps-at-circuit.csv")
         let undo = try #require(editor.undoManager)
-        let document = NSDocument()
-        document.undoManager = undo
-        let finding = model.planSteps.document
-        defer { model.planSteps.document = finding }
-        model.planSteps.document = { $0 === undo ? document : nil }
-        /// The document counts a step as it closes, and is told to count it back on the turn after.
-        func isEdited() async throws -> Bool {
-            try await Task.sleep(for: .milliseconds(20))
-            return document.isDocumentEdited
-        }
         let source = ProjectCoachingSource(editor: editor)
         let before = editor.project
         let plan = Self.plan("Brake later")
         #expect(source.planKey == key)
-        step([undo]) { source.savePlan(plan, name: "Make Plan", undo: nil) }
-        #expect(kept == plan && source.circuitPlan == plan && editor.project == before)
-        #expect(try await !isEdited() && undo.undoMenuItemTitle == "Undo Make Plan")
-        undo.undo()
-        #expect(try await !isEdited() && kept == nil && source.circuitPlan == nil)
-        undo.redo()
-        #expect(try await !isEdited() && kept == plan)
-        // A change of the video is one to save as ever, and taken back it is none.
-        let input = try #require(editor.project.dataInputs.first)
-        step([undo]) {
-            editor.edit("Change Coaching Lap") { $0.coaching = CoachingSettings(dataInputID: input.id, lap: 2) }
+        let input = try #require(before.dataInputs.first)
+        func save(_ plan: NextSessionPlan, _ name: String) {
+            with(logbook: nil) { source.savePlan(plan, name: name, undo: nil) }
         }
-        step([undo]) { source.savePlan(plan.addingLine(), name: "Add to Plan", undo: nil) }
-        #expect(try await isEdited())
-        undo.undo()
-        #expect(try await isEdited())
-        undo.undo()
-        editor.syncFromDocument()
-        #expect(try await !isEdited())
-        #expect(editor.project == before)
+        withDocument(undo) { document in
+            save(plan, "Make Plan")
+            #expect(kept == plan && source.circuitPlan == plan && editor.project == before)
+            #expect(!document.isDocumentEdited && undo.undoMenuItemTitle == "Undo Make Plan")
+            undo.undo()
+            #expect(!document.isDocumentEdited && kept == nil && source.circuitPlan == nil)
+            undo.redo()
+            #expect(!document.isDocumentEdited && kept == plan)
+            // A change of the video is one to save as ever, and taken back it is none.
+            group(undo) {
+                editor.edit("Change Coaching Lap") { $0.coaching = CoachingSettings(dataInputID: input.id, lap: 2) }
+            }
+            save(plan.addingLine(), "Add to Plan")
+            #expect(document.isDocumentEdited)
+            undo.undo()
+            #expect(document.isDocumentEdited)
+            undo.undo()
+            editor.syncFromDocument()
+            #expect(!document.isDocumentEdited && editor.project == before)
+        }
     }
 
     /// With no known circuit there is no plan to make. What a video from before had planned is still shown, and stays in
     /// its file.
     @Test func withNoCircuitThereIsNoPlan() async throws {
+        defer { leaveNothing() }
         let old = Self.plan("Brake later")
         let editor = try await video("coaching-laps.csv", plan: old)
         let source = ProjectCoachingSource(editor: editor)
@@ -231,15 +376,15 @@ struct CoachingPlanTests {
         #expect(editor.project.plan == old && editor.undoManager?.canUndo == false)
         // The circuit chosen, the plan there is the circuit's.
         let input = try #require(editor.project.dataInputs.first)
-        step([try #require(editor.undoManager)]) {
+        group(try #require(editor.undoManager)) {
             editor.updateInput(input.id, name: "Set Circuit") { $0.changeDataSettings { $0.circuitID = key } }
         }
         #expect(source.planKey == key && source.planWithoutCircuit == nil && editor.project.plan == old)
     }
 
     @Test func aSessionWithNoCircuitSaysWhereToChooseIt() throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
         var entry = try entry(at: nil)
+        defer { leaveNothing(entry) }
         let source = LogbookCoachingSource(entry: entry)
         #expect(source.planKey == nil && source.circuitChoice == .logbook)
         #expect(source.planNeedsCircuit.contains("track day in the Logbook"))
@@ -249,7 +394,7 @@ struct CoachingPlanTests {
         try AppLogbook.shared.save(entry)
         model.reload()
         #expect(source.planKey == key)
-        step([]) { source.savePlan(Self.plan("Brake later"), name: "Make Plan", undo: nil) }
+        with(logbook: nil) { source.savePlan(Self.plan("Brake later"), name: "Make Plan", undo: nil) }
         #expect(source.circuitPlan == kept && kept != nil)
     }
 

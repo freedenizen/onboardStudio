@@ -13,7 +13,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
     func testTheLapItsCornersAndAPlanOneStepAtATime() throws {
         launch()
         testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
-        XCTAssertTrue(sidebarInput("coaching-laps-at-circuit").isThere(within: Self.timeout), "No fixture data")
+        XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isThere(within: Self.timeout), "No fixture data")
         menu("Video", "Coaching…")
 
         // The lap: chosen under Change…, said in a sentence.
@@ -23,7 +23,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         change.click()
         let lapPicker = app.popUpButtons["coaching.lap"]
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
-        choosePopUpItem("Lap 3 — 0:44.60", in: lapPicker)
+        choosePopUpItem("Lap 3 — 0:44.40", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
         let headline = app.staticTexts["coaching.walkthrough.headline"]
         XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "No sentence for the lap")
@@ -167,8 +167,29 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         XCTAssertFalse(startOver.exists)
         savePlan.click()
         XCTAssertTrue(startOver.waitForExistence(timeout: Self.timeout), "No Start Over after saving the edit")
+        undoTheSecondSave(of: experiment, saying: words)
         startOver.click()
         expect(step, toRead: "The Lap", settled: true)
+    }
+
+    /// The second save taken back, the circuit has the first plan again and the page still has the second's words (#937):
+    /// they are not said to be saved, and can be, with no further edit.
+    @MainActor
+    private func undoTheSecondSave(of experiment: XCUIElement, saying words: String) {
+        let savePlan = app.buttons["coaching.walkthrough.savePlan"]
+        let startOver = app.buttons["coaching.walkthrough.startOver"]
+        let previous = app.staticTexts["coaching.walkthrough.previous"]
+        XCTAssertFalse(previous.exists, "The plan just saved is shown a second time")
+        menu("Edit", "Undo Make Plan")
+        XCTAssertTrue(
+            savePlan.waitForExistence(timeout: Self.timeout), "The second save taken back is said to be saved")
+        XCTAssertTrue(savePlan.isEnabled)
+        XCTAssertFalse(startOver.exists)
+        XCTAssertFalse(app.descendants(matching: .any)["coaching.walkthrough.saved"].exists)
+        XCTAssertTrue((experiment.value as? String)?.hasSuffix(words) == true, "The words went with the Undo")
+        XCTAssertTrue(previous.exists, "The page does not show the plan the circuit has")
+        savePlan.click()
+        XCTAssertTrue(startOver.waitForExistence(timeout: Self.timeout), "The words could not be saved again")
     }
 
     /// Taken back, the page does not say the plan is saved; and it does again with Redo (#937).

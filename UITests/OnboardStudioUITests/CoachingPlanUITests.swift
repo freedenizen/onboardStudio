@@ -10,10 +10,10 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         launch()
         addFixtureVideo()
         testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
-        XCTAssertTrue(sidebarInput("coaching-laps-at-circuit").isThere(within: Self.timeout), "No fixture data")
+        XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isThere(within: Self.timeout), "No fixture data")
 
         menu("Video", "Coaching…")
-        try makeEditAndUndoAPlan()
+        try makeEditAndUndoAPlan(from: "Lap 3 — 0:44.40")
     }
 
     /// A plan is no part of the video it is made beside (#937): a saved video closes with nothing to save, though the
@@ -22,12 +22,12 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
     func testAPlanLeavesTheVideoSaved() throws {
         launch()
         testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
-        XCTAssertTrue(sidebarInput("coaching-laps-at-circuit").isThere(within: Self.timeout), "No fixture data")
+        XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isThere(within: Self.timeout), "No fixture data")
         menu("Video", "Coaching…")
         showAllCorners()
         let lapPicker = app.popUpButtons["coaching.lap"]
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout * 2), "The Coaching window did not open")
-        choosePopUpItem("Lap 3 — 0:44.60", in: lapPicker)
+        choosePopUpItem("Lap 3 — 0:44.40", in: lapPicker)
         let makePlan = app.buttons["coaching.makePlan"]
         XCTAssertTrue(makePlan.isThere(within: Self.timeout * 2), "No Make a Plan button")
         expectEnabled(makePlan)
@@ -66,8 +66,11 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         let start = app.buttons["circuit.plan.start"]
         XCTAssertTrue(start.waitForExistence(timeout: Self.timeout), "The card does not offer to start a plan")
 
-        app.buttons["circuit.plan.coach"].click()
-        try makeEditAndUndoAPlan()
+        // The file says no date, and its session counts on its day's: the card's last visit, which Coaching reads.
+        let coach = app.buttons["circuit.plan.coach"]
+        XCTAssertTrue(coach.isReady(within: Self.timeout), "The card does not offer Coaching on the last visit")
+        coach.click()
+        try makeEditAndUndoAPlan(from: "Lap 3 — 0:44.60")
         XCTAssertTrue(app.buttons["coaching.makeProject"].exists, "No Make a Video for the picture")
         XCTAssertEqual(projectWindows.count, 0, "Coaching opened a video")
 
@@ -91,13 +94,13 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: Self.timeout * 2), .completed, "Never enabled")
     }
 
-    /// In a Coaching window that has opened on laps at Thunderhill, with no plan for it.
+    /// In a Coaching window that has opened on laps at Thunderhill, with no plan for it. `slowLap` is the one to read.
     @MainActor
-    private func makeEditAndUndoAPlan() throws {
+    private func makeEditAndUndoAPlan(from slowLap: String) throws {
         showAllCorners()
         let lapPicker = app.popUpButtons["coaching.lap"]
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout * 2), "The Coaching window did not open")
-        choosePopUpItem("Lap 3 — 0:44.60", in: lapPicker)
+        choosePopUpItem(slowLap, in: lapPicker)
         let makePlan = app.buttons["coaching.makePlan"]
         XCTAssertTrue(makePlan.isThere(within: Self.timeout * 2), "No Make a Plan button")
         expectEnabled(makePlan)

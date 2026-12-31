@@ -639,10 +639,11 @@ the circuit's card. `TrackDefinition.plan` keeps it, one for each circuit and co
 nothing else does (#937): `CoachingSource.planKey` says which circuit, from the session's Logbook
 entry, else from what the video has for its file, and is `nil` where there is none to keep it for, or
 for a course set out for the day. Every change goes through `LogbookModel.savePlan`. It is a step of the
-Coaching window's Undo — the video's, where the window has one, counted back so that the video
-is not left with a change to save — and of the Logbook window's. `PlanSteps` keeps the two in
+Coaching window's Undo — the video's, where the window has one, in an undo group of its own, which is counted
+back so that the video is not left with a change to save — and of the Logbook window's. `PlanSteps` keeps the two in
 order: a step taken back in one is dropped from the other, and so is one from before a change that
-the other window made. `Project.plan` is what a project from before #937 has; it is read, shown while the circuit
+the other window made. Redone in one window, it is no step of the other while that has something of
+its own to redo, which a new step would take away. `Project.plan` is what a project from before #937 has; it is read, shown while the circuit
 is not known, and never written. The plan's date is whole seconds, because the track library writes
 ISO 8601 and a plan read back must still equal the one that was made.
 

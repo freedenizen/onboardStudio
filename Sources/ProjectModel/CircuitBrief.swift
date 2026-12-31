@@ -78,6 +78,17 @@ public struct CircuitBrief: Sendable, Equatable {
             visits: byDay.count, lastVisit: last, cornersToWorkOn: corners)
     }
 
+    /// The quickest session of the latest day at the circuit with a lap: what Make a Plan in Coaching… reads. By the
+    /// date a session counts on, as the visits are: a file that says no date has its day's (#937).
+    public static func sessionToCoach(in entries: [LogbookEntry], circuitKey: String, calendar: Calendar = .current)
+        -> LogbookEntry?
+    {
+        let timed = entries.filter { LogbookFilter.circuitKey(of: $0) == circuitKey && $0.bestLap != nil }
+        guard let latest = timed.map({ calendar.startOfDay(for: $0.when) }).max() else { return nil }
+        return timed.filter { calendar.startOfDay(for: $0.when) == latest }
+            .min { ($0.bestLap ?? 0) < ($1.bestLap ?? 0) }
+    }
+
     /// Nothing to say: no session at the circuit.
     public var isEmpty: Bool { visits == 0 }
 

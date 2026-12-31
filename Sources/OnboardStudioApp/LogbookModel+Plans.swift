@@ -76,6 +76,8 @@ extension LogbookModel {
         /// Registered by an Undo, so a Redo.
         let isRedo: Bool
         let undos: NSHashTable<UndoManager> = .weakObjects()
+        /// Those where nothing else is in the step's group: only there is the document's count put right.
+        let alone: NSHashTable<UndoManager> = .weakObjects()
 
         init(circuitKey: String, isRedo: Bool) {
             self.circuitKey = circuitKey
@@ -85,15 +87,18 @@ extension LogbookModel {
 
     /// Only those an undo manager still has.
     private let steps: NSHashTable<Step> = .weakObjects()
+    /// The step being taken back or made again.
+    private var running: Step?
 
     /// `undos` are the managers of the windows the change can be taken back in; `undoing` the one that is making it.
     func record(
         at circuitKey: String, name: String, in undos: [UndoManager], by undoing: UndoManager?,
         takeBack: @escaping TakeBack
     ) {
-        // An Undo leaves its Redo where it was chosen; a change, or a change made again, is one for all of them.
+        // An Undo leaves its Redo where it was chosen. A change is one for all of them, and so is a change made again,
+        // but for a window with something of its own to redo: a new step there would take that away.
         let isRedo = undoing?.isUndoing == true
-        let targets = isRedo ? undos.filter { $0 === undoing } : undos
+        let targets = undos.filter { $0 === undoing || !isRedo && (undoing == nil || !$0.canRedo) }
         for step in steps.allObjects where step.circuitKey == circuitKey && (!isRedo || step.isRedo) {
             drop(step, keeping: targets)
         }
@@ -102,50 +107,75 @@ extension LogbookModel {
         steps.add(step)
         // Every one the change belongs to, for the change made again to be a step of.
         let all = undos.map { WeakUndo(undo: $0) }
-        for undo in targets {
+        for undo in targets where undo.isUndoRegistrationEnabled {
             step.undos.add(undo)
-            undo.registerUndo(withTarget: step) { [weak self, weak undo, step] _ in
-                MainActor.assumeIsolated {
-                    guard let undo else { return }
-                    self?.drop(step, keeping: [undo])
-                    takeBack(all.compactMap(\.undo), undo)
+            let isAlone = register(in: undo) {
+                undo.registerUndo(withTarget: step) { [weak self, weak undo, step] _ in
+                    MainActor.assumeIsolated {
+                        guard let self, let undo else { return }
+                        if step.alone.contains(undo) { self.countBack(undo) }
+                        self.drop(step, keeping: [undo])
+                        self.running = step
+                        defer { self.running = nil }
+                        takeBack(all.compactMap(\.undo), undo)
+                    }
                 }
+                undo.setActionName(name)
             }
-            undo.setActionName(name)
-            leaveDocumentUnchanged(undo)
+            if isAlone { step.alone.add(undo) }
         }
     }
 
-    /// The document whose Undo has these steps too; a test has its own.
-    var document: @MainActor (UndoManager) -> NSDocument? = { undo in
-        NSDocumentController.shared.documents.first { $0.undoManager === undo }
+    // MARK: - The video whose Undo it is
+
+    /// Makes the step, in a group of its own when that can be; returns whether it is alone in it.
+    ///
+    /// A plan is no part of the video whose Undo it is a step of, and nothing in the video is to be saved for it. But
+    /// AppKit counts each group as one change of the document, and it is counted back. That is right only for a group
+    /// that holds the step and nothing else: one with an edit of the video in it is a change to save, and stays one.
+    private func register(in undo: UndoManager, _ make: () -> Void) -> Bool {
+        if undo.isUndoing || undo.isRedoing {
+            // In the group AppKit makes in place of the one taken back, which holds what that one did.
+            make()
+            return running?.alone.contains(undo) == true
+        }
+        // Something else has begun a group, and may have a change in it.
+        guard undo.groupingLevel == 0 else {
+            make()
+            return false
+        }
+        let groupsByEvent = undo.groupsByEvent
+        undo.groupsByEvent = false
+        undo.beginUndoGrouping()
+        make()
+        undo.endUndoGrouping()
+        undo.groupsByEvent = groupsByEvent
+        Self.document(of: undo)?.updateChangeCount(.changeUndone)
+        return true
     }
 
-    /// A plan is no part of the video whose Undo it is a step of, and nothing in the video is to be saved for it. But
-    /// AppKit counts every step as a change of the document, one marked discardable too: it is counted back.
-    private func leaveDocumentUnchanged(_ undo: UndoManager) {
-        guard undo.isUndoRegistrationEnabled, let document = document(undo) else { return }
-        let counted: Notification.Name =
-            undo.isUndoing
-            ? .NSUndoManagerDidUndoChange
-            : undo.isRedoing ? .NSUndoManagerDidRedoChange : .NSUndoManagerDidCloseUndoGroup
+    /// Counts back an Undo or a Redo that is running, as soon as AppKit has counted it.
+    private func countBack(_ undo: UndoManager) {
+        guard let document = Self.document(of: undo) else { return }
+        let counted: Notification.Name = undo.isUndoing ? .NSUndoManagerDidUndoChange : .NSUndoManagerDidRedoChange
         // Not `.changeDone`, a new change: after an Undo past the save it says the saved state is out of reach.
         let back: NSDocument.ChangeType = undo.isUndoing ? .changeRedone : .changeUndone
         let hearing = Hearing()
         hearing.observer = NotificationCenter.default.addObserver(forName: counted, object: undo, queue: nil) {
-            [weak undo, weak document] _ in
+            [weak document] _ in
             MainActor.assumeIsolated {
-                // A group inside another closes first: the document counts the outermost.
-                guard let observer = hearing.observer, undo?.groupingLevel ?? 0 == 0 else { return }
-                NotificationCenter.default.removeObserver(observer)
+                hearing.observer.map(NotificationCenter.default.removeObserver)
                 hearing.observer = nil
-                // Once everyone has heard, the document among them.
-                DispatchQueue.main.async { MainActor.assumeIsolated { document?.updateChangeCount(back) } }
+                document?.updateChangeCount(back)
             }
         }
     }
 
     @MainActor private final class Hearing { var observer: (any NSObjectProtocol)? }
+
+    private static func document(of undo: UndoManager) -> NSDocument? {
+        NSDocumentController.shared.documents.first { $0.undoManager === undo }
+    }
 
     /// Takes the step out of every undo manager but `kept`.
     private func drop(_ step: Step, keeping kept: [UndoManager]) {

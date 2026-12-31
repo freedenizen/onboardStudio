@@ -49,10 +49,10 @@ struct CoachingWalkthroughView<Change: View>: View {
     @State private var chosen: Set<Int>
     @State private var draft: NextSessionPlan?
     @State private var showingChange = false
-    /// The circuit the plan was kept for, once it has been.
-    @State private var savedFor: String?
-    /// The same while the circuit has it: Edit ▸ Undo takes it away again, and Redo brings it back (#937).
-    private var saved: String? { source.circuitPlan?.made == draft?.made ? savedFor : nil }
+    /// The plan as Save Plan kept it, and the circuit it was kept for, until a note is changed.
+    @State private var kept: (plan: NextSessionPlan, circuit: String)?
+    /// That circuit while it has that plan: Edit ▸ Undo takes it away again, and Redo brings it back (#937).
+    private var saved: String? { kept.flatMap { $0.plan == source.circuitPlan ? $0.circuit : nil } }
     @Environment(\.undoManager) private var undoManager
 
     private var walkthrough: CoachingWalkthrough { CoachingWalkthrough(analysis: analysis) }
@@ -188,11 +188,11 @@ struct CoachingWalkthroughView<Change: View>: View {
                 Text("Nothing to try has been chosen. Go back to a corner and turn on Add to the plan for next time.")
                     .foregroundStyle(.secondary)
             }
-            if let previous = source.circuitPlan ?? source.planWithoutCircuit, previous.made != draft?.made,
-                previous.experiments.map(\.text) != draft?.experiments.map(\.text)
-            {
+            if let previous = source.circuitPlan ?? source.planWithoutCircuit, Self.said(previous) != Self.said(draft) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Planned last time").font(.headline)
+                    // This walk's own, saved before a note was changed, is not from last time.
+                    Text(previous.made == draft?.made ? "Saved plan" : "Planned last time").font(.headline)
+                        .accessibilityIdentifier("coaching.walkthrough.previous")
                     if canSave {
                         Text("Save Plan puts the new plan in its place.").font(.caption).foregroundStyle(.secondary)
                     }
@@ -239,13 +239,17 @@ struct CoachingWalkthroughView<Change: View>: View {
             if let text = edited[plan.experiments[index].cornerLabel] { plan.experiments[index].text = text }
         }
         // A plan chosen differently on the way round again is not the one saved.
-        func said(_ plan: NextSessionPlan?) -> [String] {
-            plan?.experiments.map { "\($0.cornerLabel)\n\($0.text)" } ?? []
-        }
-        guard said(plan) != said(draft) else { return }
-        savedFor = nil
+        guard Self.said(plan) != Self.said(draft) else { return }
+        kept = nil
         draft = plan
     }
+
+    /// What a plan says to try and where, as it would be saved.
+    private static func said(_ plan: NextSessionPlan?) -> [String] {
+        plan?.experiments.map { "\($0.cornerLabel)\n\(trimmed($0.text))" } ?? []
+    }
+
+    private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func experimentText(_ index: Int) -> Binding<String> {
         Binding(
@@ -254,8 +258,7 @@ struct CoachingWalkthroughView<Change: View>: View {
                 guard let experiments = draft?.experiments, experiments.indices.contains(index) else { return }
                 let old = experiments[index].text
                 // A click into a note sets it unchanged: only new words make the plan unsaved (#760).
-                let trimmed = { (text: String) in text.trimmingCharacters(in: .whitespacesAndNewlines) }
-                if trimmed(text) != trimmed(old) { savedFor = nil }
+                if Self.trimmed(text) != Self.trimmed(old) { kept = nil }
                 draft?.experiments[index].text = text
             })
     }
@@ -264,10 +267,11 @@ struct CoachingWalkthroughView<Change: View>: View {
         guard var plan = draft else { return }
         plan.experiments = plan.experiments.map { experiment in
             var trimmed = experiment
-            trimmed.text = experiment.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            trimmed.text = Self.trimmed(experiment.text)
             return trimmed
         }
-        if source.savePlan(plan, name: "Make Plan", undo: undoManager) { savedFor = source.planCircuitName }
+        guard source.savePlan(plan, name: "Make Plan", undo: undoManager) else { return }
+        kept = source.planCircuitName.map { (plan, $0) }
     }
 
     // MARK: - Moving through

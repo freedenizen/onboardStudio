@@ -9,7 +9,9 @@ coordinate for Thunderhill Raceway Park, so the circuit is recognised and a sess
 under one of its configurations (#549). It is in a hidden folder, which a whole-folder
 import skips, so the UI tests that add every fixture as a track day are unchanged. And
 .circuit/start-gate.vbo: the circuit in the same place, with no laps counted and the gate its logger timed it
-by, half a lap from where the driving begins (#934). Deterministic: run it again and the files do not change."""
+by, half a lap from where the driving begins (#934). And .circuit/coaching-corners-at-circuit.csv: the laps in the
+same place, the slow one slow in a way of its own in each bend, so that each has its own advice whatever the units and
+the rounding (#937). Deterministic: run it again and the files do not change."""
 import math
 import os
 
@@ -21,6 +23,8 @@ STEP_SECONDS = 0.2
 
 FAST = dict(top=40.0, minimum=15.0, offset=0.0, decel=4.0, accel=2.0)
 SLOW = dict(top=40.0, minimum=13.0, offset=20.0, decel=3.0, accel=2.0)
+# Slow in the first bend as SLOW is, and in the second braking later than that and picking the throttle up far later.
+UNEVEN = dict(SLOW, second=dict(top=40.0, minimum=12.0, offset=45.0, decel=4.0, accel=2.0))
 DRIVINGS = [FAST, SLOW, FAST, FAST]
 
 
@@ -44,12 +48,12 @@ def speed(into, d):
     apexes = [half + BEND / 2 for half in (STRAIGHT / 2, 1.5 * STRAIGHT + BEND)]
     v = d["top"]
     for lap_offset in (-LAP, 0.0, LAP):
-        for apex in apexes:
-            slowest = apex + d["offset"] + lap_offset
+        for apex, b in zip(apexes, (d, d.get("second", d))):
+            slowest = apex + b["offset"] + lap_offset
             if into < slowest:
-                curve = math.sqrt(d["minimum"] ** 2 + 2 * d["decel"] * (slowest - into))
+                curve = math.sqrt(b["minimum"] ** 2 + 2 * b["decel"] * (slowest - into))
             else:
-                curve = math.sqrt(d["minimum"] ** 2 + 2 * d["accel"] * (into - slowest))
+                curve = math.sqrt(b["minimum"] ** 2 + 2 * b["accel"] * (into - slowest))
             v = min(v, curve)
     return v
 
@@ -157,3 +161,7 @@ if __name__ == "__main__":
         note="Placed at the catalogue's Thunderhill Raceway Park so the circuit is recognised (#549), "
         "and driven in another order so the logbook does not take it for the same drive.",
         drivings=[FAST, FAST, SLOW, FAST])
+    main(
+        origin=(39.54033, -122.33069), name=".circuit/coaching-corners-at-circuit.csv",
+        note="Placed at the catalogue's Thunderhill Raceway Park, the slow lap slow in its own way in each bend (#937).",
+        drivings=[FAST, FAST, UNEVEN, FAST])

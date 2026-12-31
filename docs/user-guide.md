@@ -3200,8 +3200,8 @@ lined up as the session's detail says, by the clocks, by the clip's sound and mo
 (see [Line a clip up with its data](#line-a-clip-up-with-its-data)). When no clip covers the corner it says so. Last, the **Plan for Next Time**:
 the corners you chose, as things to try in the analysis's own words, which you can
 edit before **Save Plan**. Once it is saved the page says the walk is over and where the plan now
-is, and **Start Over** (Return) takes the place of **Save Plan**, back to the lap; change a note and
-**Save Plan** is back. **Next** (Return) and **Back** (⌘[) move between the steps. The plan is
+is, and **Start Over** (Return) takes the place of **Save Plan**, back to the lap; change a note, or
+undo the save, and **Save Plan** is back, with the plan the circuit has shown below yours. **Next** (Return) and **Back** (⌘[) move between the steps. The plan is
 kept for the circuit, in place of the one that was there, so it is there when you prepare to go back
 and on the Season page. It needs no video, only a circuit the app knows, and **Undo Make Plan**
 takes it back ([A plan for next session](#a-plan-for-next-session)). **All Corners**, beside **Walkthrough** in the toolbar, shows the whole analysis at
@@ -3388,7 +3388,9 @@ own. While its circuit is not known the window shows that plan under the same wo
 Sheet as PDF…** writes the debrief on one page — the track and the day, the headline, the circuit
 with every corner numbered, the top opportunities with their evidence and what to try, every
 corner's numbers, and the circuit's plan for next time — black on white, for printing or handing to an
-instructor; **File ▸ Export Coaching Sheet as Markdown…** writes the same as text for a message or
+instructor. The plan is the one the circuit has now: from a video saved by an earlier version, a sheet
+can have another plan than it had then, or none, and has the video's own only while its circuit is not
+known. **File ▸ Export Coaching Sheet as Markdown…** writes the same as text for a message or
 a notes app. Files are named for the track and the lap (`Sonoma – Lap 2 coaching sheet.pdf`).
 `onboard coach … --markdown` prints the Markdown from the command line.
 
