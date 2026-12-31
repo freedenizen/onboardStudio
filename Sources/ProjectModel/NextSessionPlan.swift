@@ -28,8 +28,8 @@ public struct PlannedExperiment: Hashable, Codable, Sendable, Identifiable {
 }
 
 /// What to try next session (#330): a few experiments written from the opportunities and edited
-/// by the driver, kept with the project and on the circuit's track definition so the next project
-/// at that circuit opens knowing what was planned. Instructors end a debrief with three.
+/// by the driver, kept on the circuit's track definition, so the next session there is coached
+/// knowing what was planned. Instructors end a debrief with three.
 public struct NextSessionPlan: Hashable, Codable, Sendable {
     public var experiments: [PlannedExperiment]
     /// The lap the opportunities were read from, and what it was read against.
@@ -44,7 +44,7 @@ public struct NextSessionPlan: Hashable, Codable, Sendable {
         self.fromLap = fromLap
         self.referencePhrase = referencePhrase
         // Whole seconds: the track library writes dates as ISO 8601, and a plan read back from
-        // it must still equal the one in the project.
+        // it must still equal the one that was made.
         self.made = Date(timeIntervalSince1970: made.timeIntervalSince1970.rounded())
     }
 
@@ -69,6 +69,28 @@ public struct NextSessionPlan: Hashable, Codable, Sendable {
         }
         return NextSessionPlan(
             experiments: experiments, fromLap: lapNumber, referencePhrase: analysis.referencePhrase, made: made)
+    }
+
+    /// The plan with the experiment `id` worded as `text`, and any other as it is.
+    public func wording(_ id: UUID, as text: String) -> NextSessionPlan {
+        var changed = self
+        if let index = experiments.firstIndex(where: { $0.id == id }) {
+            changed.experiments[index].text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return changed
+    }
+
+    /// The plan with a line more, for the lap as a whole, to write in.
+    public func addingLine() -> NextSessionPlan {
+        var changed = self
+        changed.experiments.append(PlannedExperiment(cornerLabel: "", text: ""))
+        return changed
+    }
+
+    public func removing(_ id: UUID) -> NextSessionPlan {
+        var changed = self
+        changed.experiments.removeAll { $0.id == id }
+        return changed
     }
 
     /// "Turn 4: brake where lap 5 did… · Turn 7: …", for a status line or a card.

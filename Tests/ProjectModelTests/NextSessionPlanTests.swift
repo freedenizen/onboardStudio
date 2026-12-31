@@ -44,6 +44,23 @@ struct NextSessionPlanTests {
         #expect(byPosition.corners.count == byDistance.corners.count)
     }
 
+    @Test func aPlanIsChangedALineAtATime() {
+        let plan = NextSessionPlan(experiments: [
+            PlannedExperiment(cornerLabel: "4", text: "Brake later."),
+            PlannedExperiment(cornerLabel: "7", text: "Look up."),
+        ])
+        let (first, second) = (plan.experiments[0], plan.experiments[1])
+        let worded = plan.wording(first.id, as: " Brake at the 2 board.\n")
+        #expect(worded.experiments.map(\.text) == ["Brake at the 2 board.", "Look up."])
+        #expect(worded.experiments[0].id == first.id && worded.made == plan.made)
+        #expect(plan.wording(UUID(), as: "Nothing") == plan)
+        #expect(plan.removing(first.id).experiments == [second])
+        let longer = plan.addingLine()
+        #expect(longer.experiments.count == 3 && longer.experiments[2].title == "Anywhere")
+        #expect(longer.experiments[2].text.isEmpty)
+    }
+
+    /// A project from before the plan was the circuit's alone (#937) keeps it as it is.
     @Test func thePlanRoundTripsInTheProjectAndIsAbsentInOlderFiles() throws {
         let plan = NextSessionPlan(
             experiments: [

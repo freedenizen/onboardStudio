@@ -2,153 +2,91 @@ import ProjectModel
 import SwiftUI
 import TelemetryKit
 
-extension EditorModel {
-    /// Video ▸ Coaching… ▸ Make a Plan: the top opportunities as experiments (#330).
-    func makePlan(from analysis: CoachingAnalysis, lapNumber: Int, for input: Input) {
-        let plan = NextSessionPlan.suggested(from: analysis, lapNumber: lapNumber)
-        edit("Make Plan") { $0.plan = plan }
-        rememberPlan(for: input)
-    }
-
-    func setExperimentText(_ text: String, id: UUID, for input: Input) {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let index = project.plan?.experiments.firstIndex(where: { $0.id == id }),
-            project.plan?.experiments[index].text != trimmed
-        else { return }
-        edit("Edit Plan") { $0.plan?.experiments[index].text = trimmed }
-        rememberPlan(for: input)
-    }
-
-    func addExperiment(for input: Input) {
-        edit("Add to Plan") { $0.plan?.experiments.append(PlannedExperiment(cornerLabel: "", text: "")) }
-    }
-
-    func removeExperiment(id: UUID, for input: Input) {
-        edit("Remove from Plan") { $0.plan?.experiments.removeAll { $0.id == id } }
-        rememberPlan(for: input)
-    }
-
-    func usePreviousPlan(_ plan: NextSessionPlan) {
-        edit("Use Previous Plan") { $0.plan = plan }
-    }
-
-    /// The plan the circuit remembers from last time, when it is not the one in this project.
-    func previousPlan(for input: Input) -> NextSessionPlan? {
-        guard let key = trackKey(for: input.id), let plan = trackLibrary.definition(id: key)?.plan,
-            !plan.experiments.isEmpty, plan != project.plan
-        else { return nil }
-        return plan
-    }
-
-    /// Where the plan is kept besides the project: the circuit's name, or `nil` when none is
-    /// recognised.
-    func planCircuitName(for input: Input) -> String? {
-        circuit(for: input.id).map { match in
-            let name = trackLibrary.definition(id: match.circuit.id)?.name ?? match.circuit.name
-            return CircuitKey.title(name, configuration: configuration(for: input.id))
-        }
-    }
-
-    /// Writes the project's plan onto the circuit's track definition, so the next project here
-    /// opens knowing it. A circuit with no definition yet gets one from this input's settings, as
-    /// Save Track Definition would make it.
-    func rememberPlan(for input: Input) {
-        guard let plan = project.plan, let match = circuit(for: input.id) else { return }
-        try? trackLibrary.remember(plan, id: trackKey(for: input.id) ?? match.circuit.id) {
-            guard case .data(let settings) = input.kind else { return nil }
-            return TrackDefinition(
-                circuitID: match.circuit.id, configuration: settings.configuration, name: match.circuit.name,
-                latitude: match.circuit.latitude,
-                longitude: match.circuit.longitude, startFinish: settings.lapLine, sectors: settings.sectors,
-                cornerLabels: settings.cornerLabels, turnNames: settings.turnNames,
-                turnsSetByHand: settings.turnsSetByHand)
-        }
-        // The circuit's card in the Logbook shows the plan as it is now (#543).
-        LogbookModel.shared.reloadPlans()
-    }
-}
-
-/// The Next Session section of the Coaching window (#330): the plan's experiments, editable, and
-/// what was planned last time at this circuit.
+/// The Plan for Next Time section of the Coaching window (#330): the circuit's plan, editable, whichever session it was
+/// made from, with a video of this one or without (#937).
 struct NextSessionPlanView: View {
-    let editor: EditorModel
-    let input: Input
+    let source: any CoachingSource
     let analysis: CoachingAnalysis?
     let lapNumber: Int
+    @Environment(\.undoManager) private var undoManager
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Plan for Next Time").font(.subheadline.weight(.semibold))
-            if let plan = editor.project.plan {
+            if source.planKey == nil {
+                needsCircuit
+            } else if let plan = source.circuitPlan {
                 experiments(plan)
             } else {
-                Text(
-                    "Three things to try next time, written from the opportunities, kept with the video and "
-                        + "remembered for the circuit."
+                note(
+                    "Three things to try next time, written from the opportunities and kept for "
+                        + "\(source.planCircuitName ?? "the circuit")."
                 )
-                .foregroundStyle(.secondary)
-                HStack {
-                    Button("Make a Plan") {
-                        if let analysis { editor.makePlan(from: analysis, lapNumber: lapNumber, for: input) }
-                    }
-                    .disabled(analysis?.opportunities.isEmpty != false)
-                    .accessibilityIdentifier("coaching.makePlan")
-                }
-            }
-            if let previous = editor.previousPlan(for: input) {
-                DisclosureGroup {
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(previous.experiments) { experiment in
-                            Text("\(experiment.title): \(experiment.text)").font(.callout)
-                        }
-                        Button("Use It Again") { editor.usePreviousPlan(previous) }
-                            .accessibilityIdentifier("coaching.plan.previous.use")
-                    }
-                    .padding(.top, 4)
-                } label: {
-                    Text("Last time at \(editor.planCircuitName(for: input) ?? "this circuit") you planned to try…")
-                        .font(.callout)
-                }
-                .accessibilityIdentifier("coaching.plan.previous")
+                makeButton("Make a Plan").accessibilityIdentifier("coaching.makePlan")
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("coaching.plan")
     }
 
+    /// Nothing to keep a plan for: what to do about it, and what a video from before had planned.
+    @ViewBuilder private var needsCircuit: some View {
+        note(source.planNeedsCircuit).accessibilityIdentifier("coaching.plan.needsCircuit")
+        if let old = source.planWithoutCircuit {
+            ForEach(old.experiments) { experiment in
+                Text("\(experiment.title): \(experiment.text)")
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("coaching.plan.old")
+            }
+            Text(PlanWording.provenance(old, circuit: nil)).font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func note(_ words: String) -> some View {
+        Text(words)
+            .font(.callout).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func makeButton(_ title: String) -> some View {
+        Button(title) {
+            guard let analysis else { return }
+            source.savePlan(
+                .suggested(from: analysis, lapNumber: lapNumber), name: "Make Plan", undo: undoManager)
+        }
+        .disabled(analysis?.opportunities.isEmpty != false)
+    }
+
     private func experiments(_ plan: NextSessionPlan) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             ForEach(Array(plan.experiments.enumerated()), id: \.element.id) { index, experiment in
                 ExperimentRow(experiment: experiment, number: index + 1) { text in
-                    editor.setExperimentText(text, id: experiment.id, for: input)
+                    change("Edit Plan") { $0.wording(experiment.id, as: text) }
                 } remove: {
-                    editor.removeExperiment(id: experiment.id, for: input)
+                    change("Remove from Plan") { $0.removing(experiment.id) }
                 }
             }
             HStack {
-                Button("Add to Plan") { editor.addExperiment(for: input) }
+                Button("Add to Plan") { change("Add to Plan") { $0.addingLine() } }
                     .accessibilityIdentifier("coaching.plan.add")
-                if let analysis, !analysis.opportunities.isEmpty {
-                    Button("Start Over") { editor.makePlan(from: analysis, lapNumber: lapNumber, for: input) }
+                if analysis?.opportunities.isEmpty == false {
+                    makeButton("Start Over")
+                        .help("Put a plan made from the opportunities above in place of this one")
                         .accessibilityIdentifier("coaching.plan.startOver")
                 }
                 Spacer()
-                Text(provenance(plan)).font(.caption).foregroundStyle(.secondary)
+                Text(PlanWording.provenance(plan, circuit: source.planCircuitName))
+                    .font(.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("coaching.plan.provenance")
             }
         }
     }
 
-    private func provenance(_ plan: NextSessionPlan) -> String {
-        var parts: [String] = []
-        if let lap = plan.fromLap, let phrase = plan.referencePhrase {
-            parts.append("From lap \(lap) against \(phrase)")
-        }
-        if let name = editor.planCircuitName(for: input) {
-            parts.append("remembered for \(name)")
-        } else {
-            parts.append("kept with the video; no circuit recognised to remember it for")
-        }
-        return parts.joined(separator: " · ")
+    /// Of the plan as it is when it is changed: a field gives its words up after another change was made.
+    private func change(_ name: String, _ change: (NextSessionPlan) -> NextSessionPlan) {
+        guard let plan = source.circuitPlan else { return }
+        source.savePlan(change(plan), name: name, undo: undoManager)
     }
 }
 

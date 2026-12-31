@@ -47,6 +47,23 @@ struct CircuitBriefTests {
         ]
     }
 
+    /// Coaching from the card reads the last visit's best: the visit the card names, whether or not the file says when
+    /// it was (#937).
+    @Test func theSessionToCoachIsTheLastVisitsBest() {
+        func session(_ entries: [LogbookEntry]) -> String? {
+            CircuitBrief.sessionToCoach(in: entries, circuitKey: "Stadium", calendar: Self.calendar)?.file.contentHash
+        }
+        #expect(session(Self.entries) == "b")
+        var undated = Self.session("undated", on: Self.date(1, 1), best: 62.5)
+        undated.date = nil
+        undated.dayDate = Self.date(12, 5)
+        #expect(session(Self.entries + [undated]) == "undated")
+        // A later day with no lap has nothing to coach, and another circuit's is not this one's.
+        let camera = Self.session("camera", on: Self.date(12, 20), best: nil)
+        #expect(session(Self.entries + [camera]) == "b")
+        #expect(session(Self.entries.filter { $0.trackName != "Stadium" }) == nil)
+    }
+
     @Test func theBriefHasTheBestTheLastVisitAndTheCornersThatLostMost() throws {
         let brief = CircuitBrief.make(entries: Self.entries, circuitKey: "Stadium", calendar: Self.calendar)
         #expect(brief.visits == 2)

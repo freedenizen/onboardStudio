@@ -40,8 +40,8 @@ public struct TrackDefinition: Hashable, Codable, Sendable, Identifiable {
     public var turnsSetByHand: Bool
     /// When it was last written. Two drivers swapping definitions need to know which is newer.
     public var modified: Date
-    /// What the driver planned to try next time here (#330), kept so the next project at this
-    /// circuit opens knowing it.
+    /// What the driver planned to try next time here (#330): the only place a plan is kept
+    /// (#937).
     public var plan: NextSessionPlan?
     /// Who made a definition that ships with the app, and under what licence (#584): "LapViz
     /// (Mengal SRL), MIT". `nil` for the driver's own and for every file saved before.
