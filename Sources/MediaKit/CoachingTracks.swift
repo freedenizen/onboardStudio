@@ -45,13 +45,13 @@ enum CoachingTracks {
         let bestPhrase = project.settings.legacyBestLapPhrase ? CoachingReference.legacySessionBestPhrase : nil
         for input in project.dataInputs {
             guard let session = sessions[input.id] else { continue }
-            // Reuse when nothing it was read from changed: the inputs, their sessions and the
-            // chosen reference, with the mapping it is read through. A session object is replaced on
-            // re-import, so identity is enough.
+            // Reuse when nothing it was read from changed: the inputs, the chosen reference with the mapping it is
+            // read through, and the sessions, which a mapping of the project's or of every session's reads again
+            // though the input is as it was (#988).
             if let previous, previous.project.coaching == settings, previous.project.inputs == project.inputs,
                 previous.coachingReadings[input.id] == readings[input.id],
-                let cached = previous.coaching[input.id], previous.sessions[input.id]?.laps == session.laps,
-                previous.sessions[input.id]?.duration == session.duration
+                let cached = previous.coaching[input.id],
+                filesRead(for: input.id, settings).allSatisfy({ isSame(previous.sessions[$0], sessions[$0]) })
             {
                 tracks[input.id] = cached
                 holders[input.id] = previous.coachingHolders[input.id]
@@ -101,6 +101,22 @@ enum CoachingTracks {
             if let track { tracks[input.id] = track }
         }
         return (tracks, holders)
+    }
+
+    /// The data files whose sessions an input's coaching is read from: its own, and the one with the lap it is read
+    /// against.
+    private static func filesRead(for input: InputID, _ settings: CoachingSettings?) -> [InputID] {
+        guard let settings, settings.dataInputID == input, case .otherInput(let other, _) = settings.reference else {
+            return [input]
+        }
+        return [input, other]
+    }
+
+    /// Whether a file was read into the same laps and channels. Cheap while it was not read again: an array compared
+    /// with a copy of itself is equal without a sample being looked at.
+    private static func isSame(_ before: TelemetrySession?, _ now: TelemetrySession?) -> Bool {
+        guard let before, let now else { return before == nil && now == nil }
+        return before.laps == now.laps && before.duration == now.duration && before.channels == now.channels
     }
 
     /// The notes are written in the app's speed unit: mph gives mph and feet, the rest km/h and metres. The
