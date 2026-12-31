@@ -45,5 +45,19 @@ struct ResumedSessionMigrationTests {
         ])
         let text = try #require(String(bytes: try project.encoded(), encoding: .utf8))
         #expect(text.contains("\"legacyFirstRecordingOnly\""))
+        #expect(text.contains("\"legacyLapsAcrossStops\""))
+    }
+
+    /// #1004: the lap at each stop of a resumed session's CSV ran on into the next recording.
+    @Test func aProjectSavedAtSchema24KeepsALapAcrossEachStop() throws {
+        let opened = try Project.decode(try saved(schema: 24))
+        let settings = try #require(opened.dataInputs.first?.dataSettings)
+        #expect(settings.legacyLapsAcrossStops && !settings.legacyFirstRecordingOnly, "only the step it missed")
+        #expect(opened.schemaVersion == Project.currentSchemaVersion && Project.currentSchemaVersion >= 25)
+        let again = try Project.decode(try opened.encoded())
+        #expect(again.dataInputs.first?.dataSettings?.legacyLapsAcrossStops == true)
+        #expect(!DataInputSettings().legacyLapsAcrossStops)
+        let new = try Project.decode(try saved(schema: Project.currentSchemaVersion))
+        #expect(new.dataInputs.first?.dataSettings?.legacyLapsAcrossStops == false)
     }
 }
