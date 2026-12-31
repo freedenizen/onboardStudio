@@ -353,10 +353,6 @@ struct EditorCommands: Commands {
                         editor?.project.videoInputs.isEmpty != false || editor?.project.dataInputs.isEmpty != false)
                 Button("Stop Comparing Laps") { editor?.stopComparingLaps() }
                     .disabled(editor?.project.lapComparison == nil)
-                // ⌃⌘C: where the time went, in a window beside the document (#321). ⌘C copies, ⌥⌘C
-                // copies an object's style; ⌃⌘ is the pattern Show Video Details (⌃⌘I) set.
-                Button("Coaching…") { CoachingWindow.open(openWindow) }
-                    .keyboardShortcut("c", modifiers: [.command, .control], when: live)
                 Divider()
                 Button("Upload Video to YouTube…") {
                     if let url = OpenPanels.chooseVideo(title: "Upload Video to YouTube") { editor?.uploadURL = url }

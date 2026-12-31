@@ -11,7 +11,8 @@ a plan that never reached the circuit would be out of sight in the old video.*
 3. **Edit ▸ Undo Save Plan to the Circuit**, in the video or in the Logbook: the circuit has none again, and the bar does not
    come back.
 4. In another such video, the bar's **✕** (*Leave the Plan in This Video*). The circuit stays as it is, and once the video is
-   saved it is not asked again when you open it.
+   saved it is not asked again when you open it. Coaching's plan section says that the open video has a plan of its own, and
+   **Save to the Circuit** there still puts it with the circuit. It says so after step 3 too.
 5. Where the circuit has an older plan the bar says when that was made, and saving puts this one in its place. Undo brings the
    older one back.
 6. Where the circuit's plan is as new or newer nothing is asked, nor while the app does not know the circuit. A video that also

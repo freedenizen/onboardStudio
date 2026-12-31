@@ -57,6 +57,12 @@ extension ProjectCompiler.LoadedProject {
         }
     }
 
+    /// Puts the driver's traffic marks (#571) on the sessions, once they are imported, so marking a corner re-reads no
+    /// file: everything that reads the session for coaching sees them.
+    mutating func markTraffic() {
+        for id in Array(sessions.keys) { sessions[id]?.traffic = project.traffic(for: id) }
+    }
+
     /// Measures the sessions' channels, taking from `previous` what it measured of the same ones:
     /// the app loads the project again after every edit, and few edits read a file again.
     mutating func measureChannels(reusing previous: Self? = nil) {

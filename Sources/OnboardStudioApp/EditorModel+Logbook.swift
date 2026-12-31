@@ -180,9 +180,11 @@ extension EditorModel {
 
     /// Whether Coaching, opened on this project, would read the logbook session `entry` (#462):
     /// the data file it reads is that session's. A project that only has the session among other
-    /// data files, and reads another, is not the session's project.
+    /// data files, and reads another, is not the session's project; nor is one relinked to another file.
     func coaches(_ entry: LogbookEntry) -> Bool {
-        guard let input = ProjectCoachingSource(editor: self).input else { return false }
+        guard let input = ProjectCoachingSource(editor: self).input, input.dataSettings?.mappingDetached != true else {
+            return false
+        }
         return entry.isSession(of: input, at: dataFileURL(of: input))
     }
 

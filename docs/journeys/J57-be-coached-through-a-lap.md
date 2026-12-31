@@ -3,7 +3,7 @@
 line, a plan, a table of every corner and a detail pane. A driver who wanted to be taken through
 the session had to assemble it from the parts.*
 
-1. **Video ▸ Coaching…** (⌃⌘C), or **Coach…** on a session in the Logbook. The window opens on
+1. **Session ▸ Coach…** (⌃⌘C) from a video, or **Coach…** on a session in the Logbook. The window opens on
    the walkthrough: **The Lap** says, in a sentence, how far behind the lap finished and against
    what; **Change…** chooses the lap, what it is compared with and how the two are lined up.
 2. **Next** (Return): the biggest loss first, one corner per step — *Turn 4 · 1 of 3* — with what

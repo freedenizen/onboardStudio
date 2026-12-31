@@ -50,14 +50,26 @@ extension PlanWording {
 
     /// When it was made, what the circuit has, what each answer does, and what the plan says.
     static func words(_ question: PlanQuestion) -> String {
-        let there =
-            question.circuits.map {
-                "The circuit has an older one, made \($0.made.formatted(date: .abbreviated, time: .omitted)), which it "
-                    + "would replace."
-            } ?? "The circuit has none."
-        let lines = question.plan.experiments.filter { !$0.text.isEmpty }.map { "\($0.title): \($0.text)" }
         let answers = "Save it, and Coaching and the circuit’s card in the Logbook have it. Close this to leave it out."
-        return (["\(provenance(question.plan, circuit: nil)) \(there) \(answers)"] + lines).joined(separator: "\n")
+        return (["\(provenance(question.plan, circuit: nil)) \(there(question)) \(answers)"] + lines(question))
+            .joined(separator: "\n")
+    }
+
+    /// The same of a plan that was left where it is.
+    static func leftInVideo(_ question: PlanQuestion) -> String {
+        (["The open video has a plan of its own. \(provenance(question.plan, circuit: nil)) \(there(question))"]
+            + lines(question)).joined(separator: "\n")
+    }
+
+    private static func there(_ question: PlanQuestion) -> String {
+        question.circuits.map {
+            "The circuit has an older one, made \($0.made.formatted(date: .abbreviated, time: .omitted)), which it "
+                + "would replace."
+        } ?? "The circuit has none."
+    }
+
+    private static func lines(_ question: PlanQuestion) -> [String] {
+        question.plan.experiments.filter { !$0.text.isEmpty }.map { "\($0.title): \($0.text)" }
     }
 
     static func saved(for circuit: String) -> String {

@@ -17,19 +17,19 @@ extension CoachingContent {
     func setLap(_ number: Int, selection: CoachingSelection) {
         var settings = selection.settings
         settings.lap = number
-        source.setSettings(settings, undoName: "Change Coaching Lap")
+        source.setSettings(settings, undoName: "Change Coaching Lap", undo: undoManager)
     }
 
     func setReference(_ reference: CoachingSettings.Reference, selection: CoachingSelection) {
         var settings = selection.settings
         settings.reference = reference
-        source.setSettings(settings, undoName: "Change Coaching Reference")
+        source.setSettings(settings, undoName: "Change Coaching Reference", undo: undoManager)
     }
 
     func setAlignByPosition(_ byPosition: Bool, selection: CoachingSelection) {
         var settings = selection.settings
         settings.alignByPosition = byPosition
-        source.setSettings(settings, undoName: "Change Coaching Alignment")
+        source.setSettings(settings, undoName: "Change Coaching Alignment", undo: undoManager)
     }
 
     /// "Sonoma, 23 Aug 2026, lap 4 · Miata", with the time of day when another of `others` was

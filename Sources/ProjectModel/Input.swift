@@ -343,6 +343,11 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// `Project.migrateIfNeeded()` on the inputs of a project saved at schema 24 or earlier; `false`
     /// for every input since.
     public var legacyLapsAcrossStops = false
+    /// The corners marked as traffic or a flag are those in the project's `coaching`, as before #937, not the session's.
+    /// Set by `Project.migrateIfNeeded()` at schema 25 or earlier, and by `Project.followTraffic(_:)`.
+    public var legacyOwnTraffic = false
+    /// The copy of those marked on its session in the Logbook, which any other file is read with.
+    public var sessionTraffic: [TrafficSpan] = []
     /// The longest stretch of unsound GPS, in seconds, whose speed is bridged from the sound
     /// readings either side (#780); a longer one shows no reading. Read only when
     /// `legacyUnsoundSpeedShown` is off.
@@ -400,7 +405,7 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
             legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
             legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels, legacyFirstRecordingOnly,
-            legacyLapsAcrossStops
+            legacyLapsAcrossStops, legacyOwnTraffic, sessionTraffic
         case measuresPerformance, unsoundBridgeSeconds
     }
 
@@ -484,6 +489,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         legacyFirstRecordingOnly = try c.decodeIfPresent(Bool.self, forKey: .legacyFirstRecordingOnly) ?? false
         // Absent before schema 25; the migration sets it on an older project.
         legacyLapsAcrossStops = try c.decodeIfPresent(Bool.self, forKey: .legacyLapsAcrossStops) ?? false
+        legacyOwnTraffic = try c.decodeIfPresent(Bool.self, forKey: .legacyOwnTraffic) ?? false
+        sessionTraffic = try c.decodeIfPresent([TrafficSpan].self, forKey: .sessionTraffic) ?? []
         // Absent before schema 10, where the flag above keeps every reading, so it is never read.
         unsoundBridgeSeconds =
             try c.decodeIfPresent(Double.self, forKey: .unsoundBridgeSeconds) ?? Self.defaultUnsoundBridgeSeconds

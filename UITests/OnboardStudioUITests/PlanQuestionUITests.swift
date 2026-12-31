@@ -11,6 +11,7 @@ final class PlanQuestionUITests: OnboardStudioUITestCase {
     private var leave: XCUIElement { app.buttons["planQuestion.leave"] }
     private var makePlan: XCUIElement { coaching.buttons["coaching.makePlan"] }
     private var firstLine: XCUIElement { coaching.textFields["coaching.plan.experiment.1"] }
+    private var planInVideo: XCUIElement { coaching.staticTexts["coaching.plan.inVideo"] }
     private var video: XCUIElement {
         // The title has the file's extension on a Mac that shows them.
         app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
@@ -22,7 +23,7 @@ final class PlanQuestionUITests: OnboardStudioUITestCase {
         launch()
         testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
         XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isThere(within: Self.timeout), "No fixture data")
-        menu("Video", "Coaching…")
+        menu("Session", "Coach…")
         showAllCorners()
         let lapPicker = app.popUpButtons["coaching.lap"]
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout * 2), "The Coaching window did not open")
@@ -82,6 +83,8 @@ final class PlanQuestionUITests: OnboardStudioUITestCase {
         menu("Edit", "Undo Save Plan to the Circuit")
         XCTAssertTrue(makePlan.waitForExistence(timeout: Self.timeout), "Undo left the plan with the circuit")
         XCTAssertFalse(question.exists, "Undo asks again")
+        // The way back to it is in Coaching from now on.
+        expect(planInVideo, toContain: "The circuit has none.")
     }
 
     /// Closed, the bar is gone and the circuit has no plan.
@@ -91,6 +94,18 @@ final class PlanQuestionUITests: OnboardStudioUITestCase {
         leave.click()
         XCTAssertTrue(question.waitForNonExistence(timeout: Self.timeout), "The question is still there")
         XCTAssertTrue(makePlan.exists, "The circuit has a plan")
+
+        // Coaching says that the video has it, and the circuit can still take it.
+        menu("Window", "Coaching")
+        expect(planInVideo, toContain: "The open video has a plan of its own.")
+        let saveNow = coaching.buttons["coaching.plan.inVideo.save"]
+        expect(saveNow, isNamedOnce: "Save to the Circuit")
+        saveNow.click()
+        XCTAssertTrue(firstLine.waitForExistence(timeout: Self.timeout), "The circuit did not take the plan")
+        XCTAssertTrue(planInVideo.waitForNonExistence(timeout: Self.timeout), "Still offered once the circuit has it")
+        menu("Edit", "Undo Save Plan to the Circuit")
+        XCTAssertTrue(planInVideo.waitForExistence(timeout: Self.timeout), "Undo did not bring the way back")
+        XCTAssertTrue(makePlan.exists, "Undo left the plan with the circuit")
     }
 
     /// Where the circuit's plan is an older one, the bar says so, saving puts the video's in its place, and Undo brings
@@ -125,6 +140,8 @@ final class PlanQuestionUITests: OnboardStudioUITestCase {
         XCTAssertTrue(question.waitForNonExistence(timeout: Self.timeout), "The question is still there")
         menu("Window", "Coaching")
         expect(provenance, toContain: "against the rolling lap", settled: true)
+        // Saved in the video, it is taken back there.
+        menu("Window", video.title)
         menu("Edit", "Undo Save Plan to the Circuit")
         expect(provenance, toContain: "against your session best", settled: true)
     }

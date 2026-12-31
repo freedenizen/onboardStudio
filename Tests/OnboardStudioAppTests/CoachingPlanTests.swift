@@ -51,10 +51,14 @@ struct CoachingPlanTests {
         .joined(separator: "\n") + "\n"
     }
 
+    /// When its sessions were driven, which no other suite's were: without a date one can go on another suite's day.
+    private static let day = Date(timeIntervalSince1970: 1_010_000_000)
+
     /// Each test ends with it: the library, the logbook and the disk as they were before.
     func leaveNothing(_ entries: LogbookEntry...) {
         try? TrackLibrary.app.remove(id: key)
         entries.forEach { try? AppLogbook.shared.remove(id: $0.id) }
+        Set(entries.compactMap(\.trackDayID)).forEach { try? AppLogbook.shared.removeDay(id: $0) }
         try? FileManager.default.removeItem(at: directory)
         model.reload()
     }
@@ -122,9 +126,10 @@ struct CoachingPlanTests {
         let url = directory.appending(path: "laps.csv")
         // Its own bytes, so that each test's is a session of its own.
         try (Data(contentsOf: Self.fixture(fixture)) + Data("# \(directory.path)\n".utf8)).write(to: url)
-        let entry = try LogbookEntry.make(
+        var entry = try LogbookEntry.make(
             session: FormatDetector.importSession(at: url), file: url, importerID: "racerender-csv",
             circuitID: circuit, car: "Red")
+        entry.date = Self.day
         try AppLogbook.shared.save(entry)
         model.reload()
         return try #require(model.entry(id: entry.id))

@@ -35,5 +35,11 @@ extension Project {
             onEveryDataInput { $0.legacyLapsAcrossStops = true }
             schemaVersion = 25
         }
+        if schemaVersion < 26 {
+            // 25 → 26 (#937): the traffic marks a video read its laps with were its own, in `coaching`, whatever was
+            // marked on the session in the Logbook.
+            onEveryDataInput { $0.legacyOwnTraffic = true }
+            schemaVersion = 26
+        }
     }
 }

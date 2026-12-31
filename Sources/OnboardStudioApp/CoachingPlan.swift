@@ -24,6 +24,7 @@ struct NextSessionPlanView: View {
                 )
                 makeButton("Make a Plan").accessibilityIdentifier("coaching.makePlan")
             }
+            PlanLeftInVideo(source: source)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("coaching.plan")

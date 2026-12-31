@@ -13,7 +13,7 @@ final class CoachingSheetUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
         let folder = Self.exportDirectory
 
-        menu("Video", "Coaching…")
+        menu("Session", "Coach…")
         showAllCorners()
         let lapPicker = app.popUpButtons["coaching.lap"]
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout * 2), "The Coaching window did not open")

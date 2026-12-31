@@ -36,7 +36,8 @@ public struct CoachingSettings: Hashable, Codable, Sendable {
     /// Stretches of `dataInputID`'s session the driver marked as held up by traffic or a flag
     /// (#571), in the data file's own time. The coaching leaves the corners they cover out of the
     /// opportunities and the consistency figures. Absent before #571; no marks reads every corner,
-    /// as every reading did then.
+    /// as every reading did then. A video reads its own only for a data file with no session in the Logbook, or
+    /// one it had before #937 (`Project.marksSession(of:)`).
     public var traffic: [TrafficSpan]
     /// Stretches of the same session where the driver said a traffic suggestion was wrong (#572):
     /// the window does not offer a suggestion they cover again. Absent before #572; suggestions

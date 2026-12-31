@@ -30,15 +30,16 @@ extension CoachingAnalysis {
 
 /// A project plays the corner in its own picture, overlays and all: the preview's composition,
 /// from where the data's sync and any retimes put it.
-extension ProjectCoachingSource {
-    func watchClips(
+extension CoachingSource {
+    func clipsInVideo(
         for comparison: CornerComparison, analysis: CoachingAnalysis, selection: CoachingSelection
-    ) async -> [WatchClip] {
-        guard let editor, let compiled = editor.preview.compiled, editor.camera(for: selection.input.id) != nil
+    ) -> [WatchClip] {
+        guard let editor, let shown = inputInVideo, let compiled = editor.preview.compiled,
+            editor.camera(for: shown.id) != nil
         else { return [] }
         let referenceInput: Input? =
             switch selection.reference {
-            case .sessionBest, .lap, .fastestRolling: selection.input
+            case .sessionBest, .lap, .fastestRolling: shown
             case .otherInput(let id, _): editor.camera(for: id) != nil ? editor.project.input(id) : nil
             case .compositeOptimal, .logbook: nil
             }
@@ -47,7 +48,7 @@ extension ProjectCoachingSource {
         item.audioMix = compiled.audioMix
         let pieces = CornerFootage.pieces(of: comparison, in: analysis, referenceIsFootage: referenceInput != nil)
         return pieces.compactMap { piece in
-            guard let input = piece.side == .lap ? selection.input : referenceInput,
+            guard let input = piece.side == .lap ? shown : referenceInput,
                 let range = CornerFootage.outputRange(
                     of: piece.sessionTimes, sync: input.sync, timeMap: compiled.timeMap)
             else { return nil }
@@ -57,14 +58,23 @@ extension ProjectCoachingSource {
     }
 }
 
-/// A logbook session plays the corner from the day's own clips, lined up by the camera's clock
+extension ProjectCoachingSource {
+    func watchClips(
+        for comparison: CornerComparison, analysis: CoachingAnalysis, selection: CoachingSelection
+    ) async -> [WatchClip] {
+        clipsInVideo(for: comparison, analysis: analysis, selection: selection)
+    }
+}
+
+/// A logbook session with no video open on it plays the corner from the day's own clips, lined up by the camera's clock
 /// and the logger's, or — for a clip given to the session by hand — by its sound and movement
 /// (#751), as a project made from the session would line them up.
 extension LogbookCoachingSource {
     func watchClips(
         for comparison: CornerComparison, analysis: CoachingAnalysis, selection: CoachingSelection
     ) async -> [WatchClip] {
-        guard let session else { return [] }
+        let shown = clipsInVideo(for: comparison, analysis: analysis, selection: selection)
+        guard shown.isEmpty, let session else { return shown }
         let placed = LogbookModel.shared.placedClips(of: entry, session: session)
         let records = placed.map(\.clip)
         let recordings = placed.map { CornerFootage.Recording(start: $0.start, duration: $0.clip.durationSeconds ?? 0) }

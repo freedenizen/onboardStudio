@@ -148,8 +148,7 @@ struct EditorView: View {
         editor.showProjectInspector()
         switch request.then {
         case .coaching:
-            // The Coaching window was reading the session; now it reads this project.
-            CoachingTarget.shared.showFrontProject()
+            // The Coaching window goes on reading the session, and finds this video open on it.
             openWindow(id: CoachingWindow.windowID)
         case .debrief: editor.showDebrief = true
         case nil: break

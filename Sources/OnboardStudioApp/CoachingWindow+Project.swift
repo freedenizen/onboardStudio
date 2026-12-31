@@ -2,68 +2,35 @@ import AppKit
 import ProjectModel
 import SwiftUI
 
-/// The project behind a logbook session's coaching (#396, #462).
+/// The video that shows a logbook session's coaching (#396, #462).
 extension CoachingWindow {
-    /// The Logbook's Coach… (#462). A project already open on the session has what the session's
-    /// numbers alone do not — Show Me on the picture, Compare in Video — so the window
-    /// reads that project, which comes forward behind it; with none open it reads the session
-    /// with no project (#396).
+    /// The Logbook's Coach… (#462). A video already open on the session has what the session's numbers alone do not —
+    /// Show Me on the picture, Compare in Video — and comes forward behind the window, which finds it.
     static func open(_ openWindow: OpenWindowAction, coaching entry: LogbookEntry) {
-        guard let editor = ActiveEditor.shared.editor(coaching: entry) else { return open(openWindow, entry: entry) }
-        ActiveEditor.shared.window(of: editor)?.orderFront(nil)
-        ActiveEditor.shared.editor = editor
-        open(openWindow)
+        if let editor = ActiveEditor.shared.editor(coaching: entry) {
+            ActiveEditor.shared.window(of: editor)?.orderFront(nil)
+            ActiveEditor.shared.editor = editor
+        }
+        open(openWindow, entry: entry)
     }
 }
 
 extension CoachingContent {
-    /// The project open on the session this window reads from the logbook, when there is one.
-    private var openProject: EditorModel? {
-        (source as? LogbookCoachingSource).flatMap { ActiveEditor.shared.editor(coaching: $0.entry) }
-    }
-
-    /// In place of the picture for a logbook session: a project from it, which the
-    /// window then follows (#396) — the one already open on the session when there is one, rather
-    /// than a second beside it (#462).
-    var makeProject: some View {
-        let open = openProject
-        return HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(Self.projectNeeded(openTitle: open.map { ActiveEditor.shared.window(of: $0)?.title ?? "A video" }))
-                .font(.callout).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            if open != nil {
-                Button("Use the Open Video") { followOrMakeProject() }
-                    .accessibilityIdentifier("coaching.useOpenProject")
+    /// Where Compare in Video stands while no video is open on the session (#937): one made from it, which the window
+    /// then finds open. `nil` with one open, and for a data file the Logbook has no session of, which is in a video.
+    var makeVideo: (() -> Void)? {
+        guard source.editor == nil, let source = source as? LogbookCoachingSource else { return nil }
+        return {
+            // Looked for again: a video may have been opened since the window was drawn, and is brought to it.
+            if let editor = source.editor {
+                if let own = NSApp.keyWindow {
+                    ActiveEditor.shared.window(of: editor)?.order(.below, relativeTo: own.windowNumber)
+                }
+                ActiveEditor.shared.editor = editor
             } else {
-                Button("Make a Video") { followOrMakeProject() }
-                    .accessibilityIdentifier("coaching.makeProject")
+                LogbookModel.shared.openAsProject(
+                    source.entry, template: LogbookModel.lastTemplate(), then: .coaching)
             }
         }
-    }
-
-    /// Why there is no picture here, and what the button does about it.
-    static func projectNeeded(openTitle: String?) -> String {
-        let need = "Show Me on the picture and Compare in Video need a video of the session. "
-        guard let openTitle else {
-            return need
-                + "Make one from this session — its data file, its clips and the last layout used — and the "
-                + "window follows it."
-        }
-        return need + "“\(openTitle)” is open on this session, and the window can follow it."
-    }
-
-    /// Looked for again when the button is pressed: a project may have opened or closed since the
-    /// window was drawn. The project goes behind this window, not over it.
-    private func followOrMakeProject() {
-        guard let source = source as? LogbookCoachingSource else { return }
-        guard let editor = ActiveEditor.shared.editor(coaching: source.entry) else {
-            LogbookModel.shared.openAsProject(source.entry, template: LogbookModel.lastTemplate(), then: .coaching)
-            return
-        }
-        if let own = NSApp.keyWindow {
-            ActiveEditor.shared.window(of: editor)?.order(.below, relativeTo: own.windowNumber)
-        }
-        ActiveEditor.shared.editor = editor
-        CoachingTarget.shared.showFrontProject()
     }
 }

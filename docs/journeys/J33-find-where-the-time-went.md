@@ -2,12 +2,12 @@
 *Source: #321, #322 — every coaching product surveyed ranks the corners by time lost and says what to
 change; the app showed sector deltas and left the rest to the driver.*
 
-1. **Video ▸ Coaching…** (⌃⌘C), then **All Corners** in the toolbar (the window opens on the
+1. **Session ▸ Coach…** (⌃⌘C), then **All Corners** in the toolbar (the window opens on the
    walkthrough, J57, until All Corners was used last). It reads the lap at the playhead against
    the session's best lap. The headline says how far behind it finished and how the two were
    lined up.
 2. Choose the **Lap** to read and what it is **Compared with**: the best lap, the fastest rolling
-   lap, the optimal lap spliced from the best sectors, another lap, or a lap of another data file.
+   lap, the optimal lap spliced from the best sectors, another lap, or another session's in the Logbook.
    **Line up by position** matches two laps of one session by where the car was instead of metre
    for metre, for a corner driven two different ways on purpose (#333).
 3. Read the **Opportunities**: the three corners that cost the most, each with the phase, what
@@ -20,8 +20,9 @@ change; the app showed sector deltas and left the rest to the driver.*
    edges are known the lines lie on the road between them, dashed where an edge is still to be checked,
    and the line below says how far they can be trusted (#918).
 5. **Compare in Video** lays the video out with both laps' pictures over that corner, the
-   export range set to it; **Undo Compare Laps** puts the layout back.
-6. **Undo** steps back through the lap and reference choices; both are saved with the video.
+   export range set to it, and the video comes forward; its **Undo Compare Laps** puts the layout back.
+6. **Undo**, with the Coaching window in front, steps back through the lap and reference choices. Both are kept with the
+   session in the Logbook, and the video is not changed by them (#937).
 
 Tests: `CoachingUITests.testTheCoachingWindowRanksCornersAndShowsThem`,
 `TrackEdgesUITests.testCoachingDrawsACornerOnTheRoadUntilTheEdgesAreRemoved`. Model: `CornerPictureTests`,

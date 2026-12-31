@@ -3,7 +3,7 @@
 best at this circuit, last visit's best, the same corner in the other car. It meant finding the
 file and adding it as an input first.*
 
-1. **Video ▸ Coaching…**. When the logbook has other sessions at this circuit, **Compared with**
+1. **Session ▸ Coach…**. When the logbook has other sessions at this circuit, **Compared with**
    gains a **Logbook** section: **Personal best here**, **Last visit**, then every session by date
    and car.
 2. Choose one. Its file is read in on demand and the lap is read against that session's best lap

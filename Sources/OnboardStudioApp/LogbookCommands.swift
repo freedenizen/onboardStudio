@@ -76,7 +76,7 @@ extension FocusedValues {
 ///
 /// A dimmed menu item still takes its key and does nothing with it, and of two items on one key a
 /// dimmed one listed first blocks the other (measured with `NSMenu.performKeyEquivalent`). So a key
-/// another window or a text field also uses — ⌃⌘C, ⌘1, ⌘⌫ — is given only while it is this
+/// another window or a text field also uses — ⌘1, ⌘⌫ — is given only while it is this
 /// window's to use.
 struct LogbookCommands: Commands {
     @FocusedValue(\.logbook) private var logbook
@@ -143,6 +143,7 @@ private struct SessionMenuItems: View {
     let logbook: LogbookCommandContext?
     /// The project in front, for Line Up with on its selected data file (#865).
     let editor: EditorModel?
+    @Environment(\.openWindow) private var openWindow
 
     private var session: LogbookEntry? { logbook?.session }
 
@@ -172,10 +173,17 @@ private struct SessionMenuItems: View {
             LineUpMenu(editor: editor, dataID: editor?.selectedInputID)
         }
         Divider()
-        // ⌃⌘C, the key of Video ▸ Coaching…: each window's own item holds it while it is in front.
-        Button("Coach…") { act { logbook?.coach($0) } }
-            .keyboardShortcut("c", modifiers: [.command, .control], when: logbook != nil)
-            .disabled(session == nil)
+        // The one way to Coaching in the menu bar (#937): the session on show in the Logbook, and in a video its own.
+        // ⌃⌘C: ⌘C copies, ⌥⌘C copies an object's style; ⌃⌘ is the pattern Show Video Details (⌃⌘I) set.
+        Button("Coach…") {
+            if logbook != nil {
+                act { logbook?.coach($0) }
+            } else {
+                CoachingWindow.open(openWindow, video: editor)
+            }
+        }
+        .keyboardShortcut("c", modifiers: [.command, .control])
+        .disabled(logbook == nil ? editor == nil : session == nil)
         // No key: ⌃⌘R opens the Replay window from the Window menu.
         Button("Replay…") { act { logbook?.replay($0) } }
             .disabled(session == nil)

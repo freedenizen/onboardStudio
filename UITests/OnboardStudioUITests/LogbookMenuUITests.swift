@@ -78,7 +78,7 @@ final class LogbookMenuUITests: OnboardStudioUITestCase {
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(coaching.waitForNonExistence(timeout: Self.timeout))
 
-        // ⌃⌘C from the Logbook does the same: Video ▸ Coaching…, dimmed, does not take the key.
+        // ⌃⌘C from the Logbook does the same.
         menu("Window", "Logbook")
         XCTAssertTrue(detail.waitForExistence(timeout: Self.timeout))
         app.typeKey("c", modifierFlags: [.command, .control])

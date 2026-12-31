@@ -69,6 +69,17 @@ extension CoachingPlanTests {
         #expect(editor.planQuestion == nil && kept == nil && editor.undoManager?.canUndo == false)
         let saved = try Project.decode(editor.document.project.encoded())
         #expect(saved.plan == old && !saved.isAskedAboutPlan)
+
+        // Coaching has the way back to it, until the circuit has it, and again once that is taken back (#937).
+        let source = ProjectCoachingSource(editor: editor)
+        @MainActor func left() -> PlanQuestion? { editor.project.planLeft(circuits: source.circuitPlan) }
+        let question = try #require(left())
+        #expect(PlanWording.leftInVideo(question).contains("Turn 4: Brake later"))
+        let undo = manager()
+        with(logbook: nil) { source.savePlan(question.plan, name: PlanWording.undoSave, undo: undo) }
+        #expect(kept == old && left() == nil)
+        editor.undoManager?.undo()
+        #expect(kept == nil && left() == question)
     }
 
     /// The question waits for a circuit to ask about. A video with nothing planned has none.

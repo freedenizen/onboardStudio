@@ -18,8 +18,8 @@ final class CornerClipsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(slow.waitForExistence(timeout: Self.timeout), "No braking-zone switch")
         XCTAssertEqual("\(slow.value ?? "")", "1", "The braking zone should be slowed by default")
         XCTAssertEqual("\(hold.value ?? "")", "1", "The sight picture should be held by default")
-        XCTAssertTrue(app.popUpButtons["export.brakingRate"].exists)
-        XCTAssertTrue(app.popUpButtons["export.referenceHold"].exists)
+        expect(app.popUpButtons["export.brakingRate"], isNamedOnce: "Speed")
+        expect(app.popUpButtons["export.referenceHold"], isNamedOnce: "Hold")
         // The sheet says what the clips will do before it writes them.
         let files = app.staticTexts["export.cornerFiles"]
         expect(files, toContain: "Turn 1")

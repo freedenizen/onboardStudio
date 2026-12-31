@@ -154,11 +154,7 @@ public enum ProjectCompiler {
                 loaded.problems[input.id] = Diagnostics.failedToLoad(url, error)
             }
         }
-        // The driver's traffic marks (#571) go onto the session after it is imported, so marking a
-        // corner re-reads no file: everything that reads the session for coaching sees them.
-        for id in Array(loaded.sessions.keys) {
-            loaded.sessions[id]?.traffic = project.coaching?.traffic(for: id) ?? []
-        }
+        loaded.markTraffic()
         loaded.measureChannels(reusing: previous)
         for request in RenderPlanner.mapBackgroundRequests(for: project, sessions: loaded.sessions) {
             if let cached = previous?.mapBackgrounds[request] {
@@ -227,6 +223,8 @@ public enum ProjectCompiler {
         old.processingDetached = now.processingDetached
         old.isProcessingUnanswered = now.isProcessingUnanswered
         old.isLineUpUnanswered = now.isLineUpUnanswered
+        // The marks go onto the session once it is read (`markTraffic()`).
+        (old.legacyOwnTraffic, old.sessionTraffic) = (now.legacyOwnTraffic, now.sessionTraffic)
         // Where the file sits is its sync.
         (old.followsLogbookLineUp, old.logbookLineUp) = (now.followsLogbookLineUp, now.logbookLineUp)
         // Whose settings they are decides whether the file is read as recorded: its positions, the speed its runs are
@@ -411,6 +409,8 @@ extension ProjectCompiler {
                 // Whose processing it is to have was asked and answered (#935), which changes nothing read or shown.
                 x.isProcessingUnanswered = y.isProcessingUnanswered
                 x.isLineUpUnanswered = y.isLineUpUnanswered
+                // A corner marked changes what is drawn, and not what plays (#937).
+                (x.legacyOwnTraffic, x.sessionTraffic) = (y.legacyOwnTraffic, y.sessionTraffic)
                 // Whose line-up it has (#936) is told by its sync, compared above.
                 (x.followsLogbookLineUp, x.logbookLineUp) = (y.followsLogbookLineUp, y.logbookLineUp)
                 if x != y { return true }

@@ -70,13 +70,13 @@ struct LogbookClipLinkTests {
             ])
         #expect(opened.followedSessions.isEmpty)
         // Nothing but the version is changed by opening it, and a data file is pinned to the reading its
-        // build had of a RaceChrono session that was resumed (#1002, #1004), and to be asked about its processing (#935).
+        // build had of a RaceChrono session that was resumed (#1002, #1004), to its own traffic marks (#937), and to be asked about its processing (#935).
         var expected = raw
         expected.schemaVersion = Project.currentSchemaVersion
         for index in expected.inputs.indices {
             expected.inputs[index].changeDataSettings {
                 ($0.legacyFirstRecordingOnly, $0.isProcessingUnanswered) = (true, true)
-                $0.legacyLapsAcrossStops = true
+                ($0.legacyLapsAcrossStops, $0.legacyOwnTraffic) = (true, true)
             }
         }
         #expect(opened == expected)

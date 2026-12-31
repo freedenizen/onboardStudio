@@ -15,18 +15,18 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
         XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isThere(within: Self.timeout), "No fixture data")
 
-        menu("Video", "Coaching…")
+        menu("Session", "Coach…")
         try makeEditAndUndoAPlan(from: "Lap 3 — 0:44.40")
     }
 
-    /// A plan is no part of the video it is made beside (#937): a saved video closes with nothing to save, though the
-    /// plan is a step of its Undo.
+    /// A plan is no part of the video it is made beside, nor is what is chosen in Coaching (#937): a saved video closes
+    /// with nothing to save, and Undo is the Coaching window's own.
     @MainActor
     func testAPlanLeavesTheVideoSaved() throws {
         launch()
         testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
         XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isThere(within: Self.timeout), "No fixture data")
-        menu("Video", "Coaching…")
+        menu("Session", "Coach…")
         showAllCorners()
         let lapPicker = app.popUpButtons["coaching.lap"]
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout * 2), "The Coaching window did not open")
@@ -34,22 +34,26 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         let makePlan = coaching.buttons["coaching.makePlan"]
         XCTAssertTrue(makePlan.isThere(within: Self.timeout * 2), "No Make a Plan button")
         expectEnabled(makePlan)
-        // The lap is a change of the video, and saved with it.
         testing("Save Project as Scratch File")
         let saved = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Saved Track Day'")).firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: Self.timeout * 2), "Not saved")
 
+        // The session is compared another way, and planned from.
+        choosePopUpItem("Fastest rolling lap", in: coaching.popUpButtons["coaching.reference"])
+        expect(coaching.staticTexts["coaching.headline"], toContain: "the rolling lap", settled: true)
+        expectEnabled(makePlan)
         makePlan.click()
         let line = coaching.textFields["coaching.plan.experiment.2"]
         XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "No plan was made")
         coaching.buttons["coaching.plan.remove.2"].click()
         XCTAssertTrue(line.waitForNonExistence(timeout: Self.timeout))
         menu("Edit", "Undo Remove from Plan")
-        XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "The video's Undo does not have the plan")
+        XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "The window's Undo does not have the plan")
 
         menu("Window", saved.title)
         app.typeKey("w", modifierFlags: .command)
-        XCTAssertTrue(saved.waitForNonExistence(timeout: Self.timeout), "The video asks to be saved for a plan")
+        XCTAssertTrue(
+            saved.waitForNonExistence(timeout: Self.timeout), "The video asks to be saved for a plan, or for the lap")
     }
 
     /// The same from the Logbook with no video: made, changed and taken back in the Coaching window, and on the
@@ -74,7 +78,6 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         XCTAssertTrue(coach.isReady(within: Self.timeout), "The card does not offer Coaching on the last visit")
         coach.click()
         try makeEditAndUndoAPlan(from: "Lap 3 — 0:44.60")
-        XCTAssertTrue(coaching.buttons["coaching.makeProject"].exists, "No Make a Video for the picture")
         XCTAssertEqual(projectWindows.count, 0, "Coaching opened a video")
 
         // Made again, it is on the card, and taken back there it is gone from the Coaching window.

@@ -11,7 +11,7 @@ final class CoachingUITests: OnboardStudioUITestCase {
         testing("Add Fixture Data (Coaching Laps)")
         XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
 
-        menu("Video", "Coaching…")
+        menu("Session", "Coach…")
         showAllCorners()
         expect(app.buttons["coaching.replay"], isBeside: segment("Data"), "Replay")
         let table = app.descendants(matching: .any).matching(identifier: "coaching.table").firstMatch
@@ -49,10 +49,11 @@ final class CoachingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(compareInVideo.isReady(within: Self.timeout), "No Compare in Video for a real lap")
         compareInVideo.click()
         XCTAssertTrue(sidebarObject("Compared Lap Picture").isThere(within: Self.timeout), "No comparison")
-        menu("Edit", "Undo Compare Laps")
-        XCTAssertTrue(sidebarObject("Compared Lap Picture").waitForNonExistence(timeout: Self.timeout))
+        takeBackTheComparison()
 
-        // The reference is a choice too, and both choices are one undo step each.
+        // The reference is a choice too, and both choices are one undo step each, of the Coaching window: they are the
+        // session's, not the video's (#937).
+        expect(app.popUpButtons["coaching.lap"], isNamedOnce: "Lap")
         expect(app.popUpButtons["coaching.reference"], isNamedOnce: "Compared with")
         choosePopUpItem("Fastest rolling lap", in: app.popUpButtons["coaching.reference"])
         let rolling = XCTNSPredicateExpectation(
@@ -79,5 +80,13 @@ final class CoachingUITests: OnboardStudioUITestCase {
         let notSlow = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "NOT (value BEGINSWITH %@)", "Lap 2 "), object: headline)
         XCTAssertEqual(XCTWaiter().wait(for: [notSlow], timeout: Self.timeout * 2), .completed, headlineText())
+    }
+
+    /// The video comes forward with the comparison, and its Undo takes it back; then Coaching again.
+    @MainActor
+    private func takeBackTheComparison() {
+        menu("Edit", "Undo Compare Laps")
+        XCTAssertTrue(sidebarObject("Compared Lap Picture").waitForNonExistence(timeout: Self.timeout))
+        menu("Window", "Coaching")
     }
 }

@@ -198,12 +198,14 @@ struct VideoLapFollowingTests {
         #expect(settings[0].lapLine != nil && settings[0].sectors.mode == .manual && !settings[0].turnNames.isEmpty)
         // Nothing but the version is changed by opening it, and the step does it: a file that said otherwise is
         // the same project. That its processing is to be asked about (#935) is no setting, and a data file is
-        // pinned to the laps its build read in a RaceChrono CSV of a resumed session (#1004).
+        // pinned to the laps its build read in a RaceChrono CSV of a resumed session (#1004) and to the video's
+        // own traffic marks (#937).
         var expected = raw
         expected.schemaVersion = Project.currentSchemaVersion
         for index in expected.inputs.indices {
             expected.inputs[index].changeDataSettings {
                 ($0.isProcessingUnanswered, $0.legacyLapsAcrossStops) = (true, true)
+                $0.legacyOwnTraffic = true
             }
         }
         #expect(opened == expected)

@@ -45,7 +45,7 @@ one. Lining the clips up is ticked once every clip that goes with a session has 
 the clocks of the camera and the logger usually see to; **Line Up a Clip…** opens the newest that has
 none ([Line a clip up with its data](#line-a-clip-up-with-its-data)). Making a video is ticked once one made from a session has been saved or
 exported. Coaching is ticked once it has been opened on a session with a complete lap, with
-**Coach…** in the Logbook or **Video ▸ Coaching…** on a video with a data file; opened on a
+**Coach…** in the Logbook or **Session ▸ Coach…** on a video with a data file; opened on a
 session with none, it says *No Complete Laps* and the step stays. With every step done the list
 says so in a last line and stays until you **Hide** it; **Help ▸ Show Getting Started** brings it
 back, finished or not.
@@ -3170,28 +3170,33 @@ one-time Google API setup described in [youtube.md](youtube.md).
 ## 4. Being coached
 
 The **Coaching** window reads one lap against a reference and says where the time went: the corners
-that cost the most, what happened in which phase, and what to try next time. Open it on a session
-in the Logbook with **Coach…** (⌃⌘C), with no video needed, or beside a video with **Video ▸
-Coaching…** (⌃⌘C).
+that cost the most, what happened in which phase, and what to try next time. Open it with **Session
+▸ Coach…** (⌃⌘C): on the session chosen in the Logbook, with no video needed, or from a video, on
+the session its data is from.
+
+What you choose here belongs to the session: the lap, what it is compared with, how the two are lined
+up, and the corners marked as traffic are the same whether you came from the Logbook or from a video of
+it, and nothing you choose changes a finished video. A video keeps a comparison of its own, which it
+draws ([What the video compares with](#what-the-video-compares-with)). **Edit ▸ Undo**, with the Coaching
+window in front, takes back what was chosen in it. When a video's data file has no session in the
+Logbook, the choices are kept in the video, and are steps of the video's Undo.
 
 ### From the Logbook
 
-A session in the **Logbook** is coached without a video: select it and **Coach…**. The window
-reads its file and offers the same lap and reference choices (the logbook's other sessions at the
-circuit among them), keeps the choices with the session, and writes the coaching sheet from
-**File ▸ Export Coaching Sheet**. The plan for next time is made and changed here as beside a video. What
-needs a picture is replaced by **Make a
-Video**, which opens a video from the session and brings the window to it. With a video on
-the session already open, **Coach…** reads that video instead — **Show Me** on the
-picture and **Compare in Video** are there, and the video comes forward behind the window — and
-a Coaching window that was already reading the session offers **Use the Open Video** in place of
-Make a Video; neither makes a second video of the same session. Beside **Coach…**,
-**Compare With ▸** lists the logbook's other sessions at the circuit and opens the window with the
-one you choose as the reference. Two come first: **Personal Best Here** — or **Next Best Here**,
-when the session you are on holds the personal best itself — and **Last Visit**, the quickest
-session of the day you were there before this one, never another session of the same day. Sessions
-of one day carry their time of day, so they can be told apart. **Export Coaching
-Debrief…** (once the session has a clip) opens a video laid out for a debrief with the sheet up.
+A session in the **Logbook** is coached without a video: select it and **Coach…**. The window reads
+its file and offers the same lap and reference choices (the logbook's other sessions at the circuit
+among them), keeps the choices with the session, and writes the coaching sheet from **File ▸ Export
+Coaching Sheet**. The plan for next time is made and changed here as beside a video. While a video
+of the session is open the window has its picture: **Show Me** moves the video to the corner, and a
+corner's detail has **Compare in Video**. With none open **Make a Video** stands there instead: it
+opens a video from the session, and the window finds it and goes on where it was. It finds one you
+open yourself too, so there is never a second video to make. Beside **Coach…**, **Compare With ▸**
+lists the logbook's other sessions at the circuit and opens the window with the one you choose as
+the reference. Two come first: **Personal Best Here** — or **Next Best Here**, when the session you
+are on holds the personal best itself — and **Last Visit**, the quickest session of the day you were
+there before this one, never another session of the same day. Sessions of one day carry their time
+of day, so they can be told apart. **Export Coaching Debrief…** (once the session has a clip) opens
+a video laid out for a debrief with the sheet up.
 
 ### The walkthrough
 
@@ -3227,20 +3232,21 @@ the circuit's.
 
 ### All corners
 
-In All Corners, choose the **Lap** (it starts on the lap at the playhead)
-and what it is **Compared with**: the **session best lap**; the **fastest rolling lap**, often quicker
-than any timed lap; the **optimal lap (spliced)**, the best sector of each lap joined into one (the
-three are explained under
-[Best lap, optimal lap and fastest rolling lap](#best-lap-optimal-lap-and-fastest-rolling-lap), and
-each has that sentence as its help tag in the menu); **another lap**; or a lap of
-**another data file** in the video, which is how you compare with a friend's or an instructor's
-session (the two lines are matched by position, so a different line through a corner still meets
-the same corner); or, when the logbook has other sessions at this circuit, a **Logbook** session —
-**Personal best here** (**Next best here** when the session being coached holds the best itself),
-**Last visit** (the visit before this session's day), or any by date and car — read in on demand
-without adding its file to the video. Two laps of one session are matched metre for metre, which is right when they
-follow the same line; when you drove a corner two different ways on purpose, turn on **Line up by
-position** and they are matched by where the car was instead (undoable, saved with the video).
+In All Corners, choose the **Lap** (it starts on the lap at the playhead) and what it is **Compared
+with**: the **session best lap**; the **fastest rolling lap**, often quicker than any timed lap; the
+**optimal lap (spliced)**, the best sector of each lap joined into one (the three are explained
+under [Best lap, optimal lap and fastest rolling
+lap](#best-lap-optimal-lap-and-fastest-rolling-lap), and each has that sentence as its help tag in
+the menu); **another lap**; or, when the logbook has other sessions at this circuit, a **Logbook**
+session — **Personal best here** (**Next best here** when the session being coached holds the best
+itself), **Last visit** (the visit before this session's day), or any by date and car — read in on
+demand without adding its file to a video. A friend's or an instructor's session is compared with
+the same way once it is in the Logbook: the two lines are matched by position, so a different line
+through a corner still meets the same corner. (Coaching a data file that has no session in the
+Logbook offers the laps of the video's **other data files** too.) Two laps of one session are
+matched metre for metre, which is right when they follow the same line; when you drove a corner two
+different ways on purpose, turn on **Line up by position** and they are matched by where the car was
+instead (undoable, kept with the session).
 
 The headline says how far behind the lap finished: the difference of the two lap times printed
 beside it, so *Lap 2 (1:56.90) against your session best (Lap 4, 1:56.88): 0.02 s behind* adds up
@@ -3317,12 +3323,15 @@ Traffic Mark**), or use the mark at the top of the corner's detail. A marked cor
 - reads "Turn 4: held up by traffic" on a Corner Callout, and is skipped by the Coaching Debrief
   and by **Only corners that lost time** when exporting one file per corner.
 
-The mark covers the stretch of the session the corner was read over, so it applies whatever the
-lap is compared with; when the compared lap is from the same session and was held up there
-itself, the corner is left out too, and its detail says so. Marks are kept with the video's
-coaching choices (or with the session, from the Logbook), and each one is an undo step. A video
-with no marks reads exactly as it did. `onboard coach --traffic 312.5-330,1204-1215:flag` does the
-same from the command line, in seconds of the data file.
+The mark covers the stretch of the session the corner was read over, so it applies whatever the lap
+is compared with; when the compared lap is from the same session and was held up there itself, the
+corner is left out too, and its detail says so. Marks are kept with the session, and each one is an
+undo step. A video made from the
+session leaves the same corners out. One that is open follows when you mark another; one that was closed takes
+the marks when you open it, and the status line says so. It keeps a copy, so it plays and exports the same on
+a Mac without that Logbook. A video saved by an earlier version keeps the marks it was saved with, and a corner
+you mark on the session now does not reach it. A session with no marks reads exactly as it did. `onboard coach --traffic 312.5-330,1204-1215:flag`
+does the same from the command line, in seconds of the data file.
 
 **A whole lap that doesn't count.** When the lap as a whole should not count — spent behind a car,
 under a full-course yellow, or with an off or a cut — choose it in **Lap** and set the picker beside
@@ -3399,10 +3408,12 @@ says when the plan was made, what the circuit has, and what the plan says:
 
 - **Save to the Circuit** makes it the circuit's plan, in place of an older one if there is one. Coaching and the circuit's
   card in the Logbook have it from then on. **Edit ▸ Undo Save Plan to the Circuit** gives the circuit back what it had.
-- The **✕** leaves it out. The circuit stays as it is, and the plan stays in the video's file, where the app shows it no more.
+- The **✕** leaves it out. The circuit stays as it is, and the plan stays in the video's file. While the circuit has no
+  plan, or an older one, Coaching's plan section says that the open video has a plan of its own, with a **Save to the
+  Circuit** of its own, so changing your mind later is one click.
 
 It does not ask when the circuit's plan is as new or newer, and not until the circuit is known. Neither answer changes the
-picture. Undo does not bring the question back, and once the video is saved it is not asked when you open it again.
+picture. Undo does not bring the bar back, and once the video is saved it is not asked when you open it again.
 
 ### On paper
 
@@ -3429,8 +3440,7 @@ sheet and `onboard coach` say the same. Under the headline the window says how t
 each other — by distance travelled, or by where the car was on the track — and, when that match is
 rough, that small gaps may not be real. Notes are in mph and feet when the
 app's speed unit is mph — chosen in Settings, or your region's when Settings say *Automatic* — and
-in km/h and metres otherwise. The lap and reference you chose are saved with the
-video; changing them is undoable. The method, its thresholds and the research behind it are in
+in km/h and metres otherwise. The lap and reference you chose are kept with the session; changing them is undoable. The method, its thresholds and the research behind it are in
 [coaching.md](coaching.md); `onboard coach` does the same from the command line ([Command line](#8-command-line)).
 
 ### In the video
@@ -3469,8 +3479,9 @@ saved with the video.
 
 A new video of a session in the Logbook begins with the lap and the comparison you last chose for that session in Coaching —
 or with the session's best lap, where the Logbook cannot say what timed that session's laps.
-From then on it is the video's: another lap tried on the session in the Logbook changes no video. The Coaching window
-opened on a video reads and changes that video's.
+From then on it is the video's: another lap tried in Coaching changes no video, even with the video open beside it. The
+corners you mark there as [traffic or driven under a flag](#traffic-and-flags) are the session's, and the video leaves them
+out as well. A video saved by an earlier version does not: it keeps the marks it was saved with.
 
 With two data files in a video, only one file's laps have a comparison to choose; the other's are read against their own
 best lap. The inspector of an object on the other file says so, and **Compare This File's Laps** changes over.
@@ -3946,7 +3957,7 @@ ahead (any file not read before) and suggests the corners with one. `onboard tra
 reads clips on their own and lists the stretches of each with a car close ahead, in the file's
 seconds; `--again` reads a file afresh. `--leave-out 5,9:flag` leaves laps out of the best, optimal
 and rolling laps and the consistency ([Laps that don't count](#laps-that-dont-count)), with
-`:traffic` (the default), `:flag`, `:offtrack` or `:other`; a video's own marks apply without it.
+`:traffic` (the default), `:flag`, `:offtrack` or `:other`; without either, a video is read with the marks in its file.
 A data file that is a session in your Logbook is read through that session's attribute mapping, or its
 car's, as the Coaching window reads it. The method is in [coaching.md](coaching.md).
 
