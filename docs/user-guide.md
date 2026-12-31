@@ -3326,9 +3326,11 @@ Traffic Mark**), or use the mark at the top of the corner's detail. A marked cor
 The mark covers the stretch of the session the corner was read over, so it applies whatever the lap
 is compared with; when the compared lap is from the same session and was held up there itself, the
 corner is left out too, and its detail says so. Marks are kept with the session, and each one is an
-undo step. A video made from the session leaves the same corners out, and follows when you mark
-another. A video saved by an earlier version keeps the marks it was saved with, and draws as it did.
-A session with no marks reads exactly as it did. `onboard coach --traffic 312.5-330,1204-1215:flag`
+undo step. A video made from the
+session leaves the same corners out. One that is open follows when you mark another; one that was closed takes
+the marks when you open it, and the status line says so. It keeps a copy, so it plays and exports the same on
+a Mac without that Logbook. A video saved by an earlier version keeps the marks it was saved with, and a corner
+you mark on the session now does not reach it. A session with no marks reads exactly as it did. `onboard coach --traffic 312.5-330,1204-1215:flag`
 does the same from the command line, in seconds of the data file.
 
 **A whole lap that doesn't count.** When the lap as a whole should not count — spent behind a car,
@@ -3438,8 +3440,7 @@ sheet and `onboard coach` say the same. Under the headline the window says how t
 each other — by distance travelled, or by where the car was on the track — and, when that match is
 rough, that small gaps may not be real. Notes are in mph and feet when the
 app's speed unit is mph — chosen in Settings, or your region's when Settings say *Automatic* — and
-in km/h and metres otherwise. The lap and reference you chose are saved with the
-video; changing them is undoable. The method, its thresholds and the research behind it are in
+in km/h and metres otherwise. The lap and reference you chose are kept with the session; changing them is undoable. The method, its thresholds and the research behind it are in
 [coaching.md](coaching.md); `onboard coach` does the same from the command line ([Command line](#8-command-line)).
 
 ### In the video
@@ -3479,8 +3480,8 @@ saved with the video.
 A new video of a session in the Logbook begins with the lap and the comparison you last chose for that session in Coaching —
 or with the session's best lap, where the Logbook cannot say what timed that session's laps.
 From then on it is the video's: another lap tried in Coaching changes no video, even with the video open beside it. The
-corners you mark there as [traffic or driven under a flag](#traffic-and-flags) do reach the video, because they are the
-session's.
+corners you mark there as [traffic or driven under a flag](#traffic-and-flags) are the session's, and the video leaves them
+out as well. A video saved by an earlier version does not: it keeps the marks it was saved with.
 
 With two data files in a video, only one file's laps have a comparison to choose; the other's are read against their own
 best lap. The inspector of an object on the other file says so, and **Compare This File's Laps** changes over.
@@ -3956,7 +3957,7 @@ ahead (any file not read before) and suggests the corners with one. `onboard tra
 reads clips on their own and lists the stretches of each with a car close ahead, in the file's
 seconds; `--again` reads a file afresh. `--leave-out 5,9:flag` leaves laps out of the best, optimal
 and rolling laps and the consistency ([Laps that don't count](#laps-that-dont-count)), with
-`:traffic` (the default), `:flag`, `:offtrack` or `:other`; a video's own marks apply without it.
+`:traffic` (the default), `:flag`, `:offtrack` or `:other`; without either, a video is read with the marks in its file.
 A data file that is a session in your Logbook is read through that session's attribute mapping, or its
 car's, as the Coaching window reads it. The method is in [coaching.md](coaching.md).
 

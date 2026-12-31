@@ -20,8 +20,13 @@ struct VideoComparisonTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
+    /// When its sessions were driven, which no other suite's were. With no date and no circuit a session goes on the
+    /// day that has the most sessions today, another suite's, whose clean-up then finds it there.
+    private static let day = Date(timeIntervalSince1970: 1_000_000_000)
+
     func leaveNothing(_ entries: LogbookEntry...) {
         entries.forEach { try? AppLogbook.shared.remove(id: $0.id) }
+        Set(entries.compactMap(\.trackDayID)).forEach { try? AppLogbook.shared.removeDay(id: $0) }
         try? FileManager.default.removeItem(at: directory)
         LogbookModel.shared.reload()
     }
@@ -41,6 +46,7 @@ struct VideoComparisonTests {
         var entry = try LogbookEntry.make(
             session: FormatDetector.importSession(at: url), file: url, importerID: "racerender-csv", circuitID: nil,
             car: "Red")
+        entry.date = Self.day
         entry.coaching = settings
         entry.lapTiming = timing
         try AppLogbook.shared.save(entry)

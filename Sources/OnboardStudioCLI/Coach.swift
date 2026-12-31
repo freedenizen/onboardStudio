@@ -52,7 +52,8 @@ struct Coach: AsyncParsableCommand {
         name: .long,
         help: """
             Stretches held up by traffic or a flag, in seconds of the data file: start-end[:flag], comma-separated \
-            (312.5-330,1204-1215:flag). Corners they cover are not coached. A video's own marks apply without it.
+            (312.5-330,1204-1215:flag). Corners they cover are not coached. Without it, a \
+            video is read with the marks in its file.
             """)
     var traffic: String?
 

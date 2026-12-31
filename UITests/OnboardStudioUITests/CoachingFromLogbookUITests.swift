@@ -72,7 +72,14 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.staticTexts["coaching.headline"].isThere(within: Self.timeout * 2), "No reading")
         showACornerOfTheSlowLap()
         XCTAssertFalse(makeVideo.exists, "A video is offered beside the one open")
-        // Show Me took that video there.
+
+        // With data alone it has nothing to play. Given a clip, Show Me takes it there.
+        menu("Window", projectWindows.firstMatch.title)
+        addFixtureVideo()
+        XCTAssertEqual(transportTime.value as? String, "0:00.00")
+        menu("Window", "Coaching")
+        app.buttons["coaching.showMe.1"].click()
+        XCTAssertFalse(makeVideo.exists, "A video is offered beside the one open")
         let moved = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value != %@", "0:00.00"), object: transportTime)
         XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: Self.timeout), .completed, "The playhead did not move")
@@ -199,7 +206,7 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
     /// The Logbook at launch, a day added, and the coaching fixture's session selected; with two
     /// visits, a second visit to its circuit too, and the first of the two selected.
     @MainActor
-    private func selectTheCoachingSession(visits: Int = 1) {
+    func selectTheCoachingSession(visits: Int = 1) {
         launch(logbook: true)
         XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
         testing("Add Fixture Track Day")
@@ -219,11 +226,7 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         XCTAssertTrue(search.isReady(within: Self.timeout))
         search.click()
         search.typeText("coaching-laps")
-        let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
-        let rowTypes = NSPredicate(
-            format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
-            XCUIElement.ElementType.outlineRow.rawValue)
-        let rows = table.descendants(matching: .any).matching(rowTypes)
+        let rows = sessionRows
         let narrowed = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "count == %d", visits), object: rows)
         XCTAssertEqual(XCTWaiter().wait(for: [narrowed], timeout: Self.timeout), .completed, "Search did not narrow")
@@ -231,7 +234,7 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
     }
 
     @MainActor
-    private func pressCoach() {
+    func pressCoach() {
         let coach = app.buttons["logbook.coach"]
         XCTAssertTrue(coach.isReady(within: Self.timeout), "No Coach… in the detail")
         coach.click()

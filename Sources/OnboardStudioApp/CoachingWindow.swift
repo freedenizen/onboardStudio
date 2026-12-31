@@ -147,7 +147,7 @@ struct CoachingContent: View {
                 }
                 guard let corner, let analysis, let comparison = analysis.corners.first(where: { $0.index == corner })
                 else { return }
-                seek(to: comparison.lap.corner.startDistance, in: analysis)
+                source.seek(to: comparison.lap.corner.startDistance, in: analysis)
             }
         }
     }
@@ -348,7 +348,7 @@ extension CoachingContent {
                                 selectingForShowMe = true
                                 selectedCorner = opportunity.corner.index
                             }
-                            seek(to: opportunity.corner.lap.phaseStart, in: analysis)
+                            source.seek(to: opportunity.corner.lap.phaseStart, in: analysis)
                         }
                     }
                 }
@@ -433,36 +433,11 @@ extension CoachingContent {
         for comparison: CornerComparison, analysis: CoachingAnalysis, selection: CoachingSelection,
         session: TelemetrySession
     ) -> (() -> Void)? {
-        // With no video open on the session there is no picture to compare (#396).
         guard let editor = source.editor, let input = source.inputInVideo,
-            let coached = source.lapInVideo(selection.lapNumber)
+            let settings = source.picturesCompared(
+                lap: selection.lapNumber, with: selection.reference,
+                sessionBest: LapDeltas.sessionBest(in: session)?.number)
         else { return nil }
-        let referenceSide: (input: InputID, lap: Int)?
-        var splice: LapComparisonSettings.ComparedSplice?
-        switch selection.reference {
-        case .sessionBest:
-            referenceSide = LapDeltas.sessionBest(in: session).flatMap { source.lapInVideo($0.number) }.map {
-                (input.id, $0)
-            }
-        case .lap(let number): referenceSide = source.lapInVideo(number).map { (input.id, $0) }
-        case .otherInput(let id, let number): referenceSide = (id, number)
-        case .logbook: return nil  // its video is not in the project; add the session as an input to compare pictures
-        case .fastestRolling:
-            // A spliced lap's picture is cut from the laps it came from (#328).
-            referenceSide = (input.id, coached)
-            splice = .fastestRolling
-        case .compositeOptimal:
-            referenceSide = (input.id, coached)
-            splice = .compositeOptimal
-        }
-        guard let side = referenceSide,
-            splice != nil || side.lap != coached || side.input != input.id,
-            let camera = editor.camera(for: input.id), let referenceCamera = editor.camera(for: side.input)
-        else { return nil }
-        let settings = LapComparisonSettings(
-            lap: .init(dataInputID: input.id, videoInputID: camera, lap: coached),
-            comparedLap: .init(dataInputID: side.input, videoInputID: referenceCamera, lap: side.lap),
-            layout: .sideBySide, comparedSplice: splice)
         let start = input.sync.projectTime(forInputTime: analysis.lap.time(atDistance: comparison.lap.phaseStart))
         let endDistance = min(analysis.lap.lengthMeters, comparison.lap.corner.endDistance + 100)
         let end = input.sync.projectTime(forInputTime: analysis.lap.time(atDistance: endDistance))

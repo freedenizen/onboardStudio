@@ -111,22 +111,3 @@ extension Project {
         coaching = kept.beginning(videoOf: input)
     }
 }
-
-extension Project {
-    /// The Logbook's session whose traffic marks the data file `input` is read with (#937); `nil` for one read with
-    /// the project's own: a file that is no session's, or that was in the video before, or was relinked to another.
-    public func marksSession(of input: InputID) -> UUID? {
-        guard let settings = self.input(input)?.dataSettings, !settings.legacyOwnTraffic, !settings.mappingDetached
-        else { return nil }
-        return settings.logbookEntryID
-    }
-
-    /// The marks `input` is read with, `entry` being the Logbook's answer for its session. One the Logbook does not
-    /// have leaves the project's own.
-    public func traffic(for input: InputID, entry: (UUID) -> LogbookEntry?) -> [TrafficSpan] {
-        guard let session = marksSession(of: input), let entry = entry(session) else {
-            return coaching?.traffic(for: input) ?? []
-        }
-        return entry.coaching?.traffic(for: InputID(session)) ?? []
-    }
-}

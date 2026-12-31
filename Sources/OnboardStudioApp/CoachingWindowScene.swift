@@ -42,6 +42,12 @@ struct CoachingWindow: View {
         openWindow(id: windowID)
     }
 
+    /// Whose Undo the window has. It can have none yet when it first appears.
+    private struct UndoOf: Equatable {
+        let source: String?
+        let undo: ObjectIdentifier?
+    }
+
     /// What the window reads: a session asked for in the Logbook, else that of the video in front.
     private var source: (any CoachingSource)? {
         if case .logbook = target.kind { return target.logbookSource }
@@ -68,8 +74,9 @@ struct CoachingWindow: View {
                             + "Coach… to see where its laps lost time."))
             }
         }
-        // Undo takes back what was done to what is on show, not to another session no longer seen.
-        .onChange(of: source?.id) { undoManager?.removeAllActions() }
+        .onChange(of: UndoOf(source: source?.id, undo: undoManager.map(ObjectIdentifier.init)), initial: true) {
+            target.keepUndo(undoManager, of: source?.id)
+        }
         .frame(minWidth: 880, minHeight: 480)
         .toolbar {
             // In the window's own toolbar from the start: an item that came with the analysis

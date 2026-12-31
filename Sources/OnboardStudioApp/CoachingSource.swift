@@ -26,6 +26,17 @@ enum CoachingSourceKind: Hashable {
     /// was left on, a corner page further in (#760).
     private(set) var requests = 0
 
+    /// The source whose steps are in the window's Undo. It outlives the window, whose undo manager may too.
+    @ObservationIgnored private var undoOf: String?
+
+    /// Undo takes back what was done to what is on show, not to another session no longer seen: not after the window
+    /// turns to another, and not after it is closed and opened on another.
+    func keepUndo(_ undo: UndoManager?, of source: String?) {
+        guard let undo else { return }
+        if source != undoOf { undo.removeAllActions() }
+        undoOf = source
+    }
+
     func showFrontProject() {
         requests += 1
         kind = .frontProject
@@ -156,9 +167,11 @@ enum CoachingSourceKind: Hashable {
         model.edit(undoName) { $0.coaching = settings }
     }
 
-    /// The Logbook entry the input was entered as, while it is still in the Logbook.
+    /// The Logbook entry the input was entered as, while it is still in the Logbook; `nil` for one relinked to another
+    /// file than that session's, whose laps those are not.
     var logbookEntry: LogbookEntry? {
-        input?.dataSettings?.logbookEntryID.flatMap { LogbookModel.shared.entry(id: $0) }
+        guard let settings = input?.dataSettings, !settings.mappingDetached else { return nil }
+        return settings.logbookEntryID.flatMap { LogbookModel.shared.entry(id: $0) }
     }
 
     var lapMarks: [LapMark] {

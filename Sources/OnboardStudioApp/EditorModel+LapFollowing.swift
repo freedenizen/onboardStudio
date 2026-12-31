@@ -177,25 +177,6 @@ extension EditorModel {
     }
 }
 
-// MARK: - Traffic marked on the session (#937)
-
-extension EditorModel {
-    /// The corners left out in each data file that reads its session's marks, as the Logbook has them now.
-    var trafficDue: [InputID: [TrafficSpan]] {
-        let marked = project.dataInputs.map(\.id).filter { project.marksSession(of: $0) != nil }
-        return Dictionary(marked.map { id in (id, project.traffic(for: id) { logbookEntry($0) }) }) { first, _ in first
-        }
-    }
-
-    /// A corner was marked in Coaching, or a mark taken back: what the picture says of the laps is worked out again.
-    func logbookTrafficChanged() {
-        guard let loaded else { return }
-        if trafficDue.contains(where: { id, spans in loaded.sessions[id].map { $0.traffic != spans } ?? false }) {
-            scheduleCompile()
-        }
-    }
-}
-
 // MARK: - A file just added
 
 extension EditorModel {

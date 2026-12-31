@@ -51,6 +51,9 @@ struct CoachingWalkthroughView<Change: View>: View {
     @State private var showingChange = false
     /// The plan as Save Plan kept it, and the circuit it was kept for, until a note is changed.
     @State private var kept: (plan: NextSessionPlan, circuit: String)?
+    /// How many times the words in the notes were saved, for `fieldUndo`: a note being edited keeps its own typing over
+    /// the window's steps, and Edit ▸ Undo would take that back before the plan saved after it (#937).
+    @State private var saves = 0
     /// That circuit while it has that plan: Edit ▸ Undo takes it away again, and Redo brings it back (#937).
     private var saved: String? { kept.flatMap { $0.plan == source.circuitPlan ? $0.circuit : nil } }
     @Environment(\.undoManager) private var undoManager
@@ -179,6 +182,7 @@ struct CoachingWalkthroughView<Change: View>: View {
                         Text(experiment.title).font(.headline)
                         TextField(experiment.title, text: experimentText(index), axis: .vertical)
                             .lineLimit(2...6)
+                            .fieldUndo(taken: saves)
                             // The title is only the hint inside the field, and the draft hides it (#1030).
                             .accessibilityLabel(experiment.title)
                             .accessibilityIdentifier("coaching.walkthrough.experiment.\(index)")
@@ -271,6 +275,7 @@ struct CoachingWalkthroughView<Change: View>: View {
         }
         guard source.savePlan(plan, name: "Make Plan", undo: undoManager) else { return }
         kept = source.planCircuitName.map { (plan, $0) }
+        saves += 1
     }
 
     // MARK: - Moving through
@@ -307,17 +312,6 @@ struct CoachingWalkthroughView<Change: View>: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
     }
-
-    private var stepTitle: String {
-        switch step {
-        case .lap: return "The Lap"
-        case .corner(let index):
-            let label = analysis.top.first { $0.corner.index == index }?.corner.label ?? "\(index)"
-            guard let position = walkthrough.position(of: step) else { return "Turn \(label)" }
-            return "Turn \(label) · \(position.number) of \(position.count)"
-        case .plan: return "Plan for Next Time"
-        }
-    }
 }
 
 // Outside the type's body, which is long enough with the steps in it.
@@ -347,6 +341,17 @@ extension CoachingWalkthroughView {
 }
 
 extension CoachingWalkthroughView {
+    private var stepTitle: String {
+        switch step {
+        case .lap: return "The Lap"
+        case .corner(let index):
+            let label = analysis.top.first { $0.corner.index == index }?.corner.label ?? "\(index)"
+            guard let position = walkthrough.position(of: step) else { return "Turn \(label)" }
+            return "Turn \(label) · \(position.number) of \(position.count)"
+        case .plan: return "Plan for Next Time"
+        }
+    }
+
     private func go(_ destination: CoachingWalkthrough.Step?) {
         guard let destination else { return }
         if destination == .plan { makeDraft() }

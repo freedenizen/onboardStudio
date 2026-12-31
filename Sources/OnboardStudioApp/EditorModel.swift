@@ -258,6 +258,8 @@ final class EditorModel {
         if followMappings() { return }
         // So has a line, a gate or a turn (#934).
         if followLaps() { return }
+        // And a corner marked, whose copy is another since (#937).
+        if followTraffic() { return }
         let (project, location) = (previewProject, self.location)
         let previous = reusableLoad ?? loaded
         compileReads = firstReads(in: project, after: previous)

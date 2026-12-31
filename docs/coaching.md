@@ -741,14 +741,17 @@ The window reads a `CoachingSource` (`Sources/OnboardStudioApp/CoachingSource.sw
 
 Before #937 a video and its session each had a copy of the choices, and which of the two the window showed depended on how
 it had been opened. `Project.coaching` is now what the video draws: a new video begins with the session's
-(`Project.beginComparison(of:from:)`) and keeps its own, chosen in the video's inspector. The traffic marks are not copied: `Project.traffic(for:entry:)` reads
-them from the session each time the video is compiled, `EditorModel.trafficDue` compiles it again when they change, and
-`legacyOwnTraffic` (schema 26) keeps the video's own marks for a project saved before.
+(`Project.beginComparison(of:from:)`) and keeps its own, chosen in the video's inspector. The
+traffic marks are the session's alone, and a video follows them with a copy, `DataInputSettings.sessionTraffic`, as it
+follows the laps (#934): `EditorModel.followTraffic()` takes them at the start of every compile, `trafficDue` starts one when
+they change, and the file alone draws what it did. `legacyOwnTraffic` (schema 26) keeps the video's own marks for a project
+saved before.
 
 A choice is a step of the Coaching window's own undo manager (`LogbookModel.saveCoaching(_:of:name:undo:)`). It puts back the
 entry's `coaching` alone, so an edit made in the Logbook meanwhile stays; and it puts back nothing once the session's laps have
 been timed again, because the numbers would stand for other laps. The stack is cleared when the window turns to another
-session. Compare in Video changes the video, so the video comes forward and its Undo takes that back.
+session, closed in between or not (`CoachingTarget.keepUndo(_:of:)`). Compare in Video changes the video, so the video comes
+forward and its Undo takes that back.
 
 `CoachingTarget.shared` says what the single Coaching window shows, and hands back the same source while that is the same: the
 Logbook's **Coach…** asks for a session, **Session ▸ Coach…** in a video for the front video's. It is the pattern `ActiveEditor` set,

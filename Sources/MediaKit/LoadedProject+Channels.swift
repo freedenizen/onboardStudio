@@ -58,12 +58,9 @@ extension ProjectCompiler.LoadedProject {
     }
 
     /// Puts the driver's traffic marks (#571) on the sessions, once they are imported, so marking a corner re-reads no
-    /// file: everything that reads the session for coaching sees them. They are the Logbook's for a session it has (#937).
+    /// file: everything that reads the session for coaching sees them.
     mutating func markTraffic() {
-        let logbook = Logbook(directory: ProjectCompiler.effectiveLogbookDirectory)
-        for id in Array(sessions.keys) {
-            sessions[id]?.traffic = project.traffic(for: id) { logbook.entry(id: $0) }
-        }
+        for id in Array(sessions.keys) { sessions[id]?.traffic = project.traffic(for: id) }
     }
 
     /// Measures the sessions' channels, taking from `previous` what it measured of the same ones:
