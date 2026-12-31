@@ -188,9 +188,8 @@ extension Logbook {
         for (id, pair) in change.days {
             if let day = pair.after { try saveDay(day, keepingModified: true) } else { try removeDay(id: id) }
         }
-        if let garage = change.garage {
-            let now = cars()
-            let cars = Self.garage(now, changing: garage, renaming: change.renaming)
+        let now = cars()
+        if let cars = Self.garage(now, changedBy: change) {
             try saveCars(cars)
             change = change.made(from: now, to: cars)
         }
@@ -209,6 +208,20 @@ extension Logbook {
 }
 
 extension Logbook {
+    /// The garage `now` with the change made to it; `nil` where the change is not of the garage.
+    ///
+    /// A car with no record when it was made one with another left the garage out of that edit. It may have been given
+    /// one since, by its first mapping (#990), and the two are then joined as `renameCar` would now.
+    private static func garage(_ now: [Car], changedBy change: LogbookChange) -> [Car]? {
+        if let pair = change.garage { return garage(now, changing: pair, renaming: change.renaming) }
+        guard let renaming = change.renaming, renaming.madeOne, !renaming.isTakenBack,
+            Garage.car(named: renaming.old, in: now) != nil
+        else { return nil }
+        var cars = now
+        Garage.rename(renaming.old, to: renaming.new, in: &cars)
+        return cars
+    }
+
     /// The garage `now` with the change made to it: as it was then, but for the mappings written since,
     /// on a car it has or on one that has come in.
     private static func garage(
