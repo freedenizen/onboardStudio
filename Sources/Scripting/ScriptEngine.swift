@@ -38,7 +38,8 @@ public final class ScriptEngine: @unchecked Sendable {
         return problem
     }
 
-    /// Average seconds spent per `frame` call so far (for the budget test and the inspector).
+    /// Average seconds spent per `frame` call so far (for the budget test and the inspector), without the time it waited
+    /// for others to have drawn.
     public var averageFrameSeconds: Double {
         lock.lock()
         defer { lock.unlock() }
@@ -114,7 +115,7 @@ public final class ScriptEngine: @unchecked Sendable {
         context.objectForKeyedSubscript("__rrBind")?.call(withArguments: [canvas, data])
         frameFunction.call(withArguments: [canvas, data])
         canvas.end()
-        frameSeconds += Double(DispatchTime.now().uptimeNanoseconds - started) / 1e9
+        frameSeconds += Double(DispatchTime.now().uptimeNanoseconds - started - canvas.waited) / 1e9
         frameCount += 1
     }
 

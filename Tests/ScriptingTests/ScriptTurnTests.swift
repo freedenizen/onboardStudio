@@ -106,6 +106,31 @@ struct ScriptTurnTests {
         #expect(others.withLock { $0 } == 0)
     }
 
+    /// Its cost is its own: another's drawing that it waits for is not the script's to answer for.
+    @Test func aScriptIsNotChargedForWaiting() throws {
+        let engine = Self.script("function frame(canvas) { canvas.rect(0, 0, 10, 10); }").engine
+        let context = try #require(
+            CGContext(
+                data: nil, width: 10, height: 10, bitsPerComponent: 8, bytesPerRow: 40, space: PixelBuffers.colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        nonisolated(unsafe) let page = context
+        let (isDrawn, hasBegun) = (DispatchSemaphore(value: 0), DispatchSemaphore(value: 0))
+        let held = DispatchTime.now().uptimeNanoseconds
+        DrawingTurn.take {
+            Thread.detachNewThread {
+                hasBegun.signal()
+                engine.drawFrame(
+                    into: page, size: CGSize(width: 10, height: 10), time: 0, objectContext: ScriptSession.context())
+                isDrawn.signal()
+            }
+            hasBegun.wait()
+            #expect(isDrawn.wait(timeout: .now() + 1) == .timedOut, "drawn in another's turn")
+        }
+        isDrawn.wait()
+        #expect(DispatchTime.now().uptimeNanoseconds - held > 1_000_000_000)
+        #expect(engine.averageFrameSeconds > 0 && engine.averageFrameSeconds < 0.5)
+    }
+
     /// What a script draws is noted and drawn some at a time: in its order, each with the colour, width and opacity it
     /// was asked for with, however many there are, and up to where the script fails.
     @Test func whatAScriptDrawsIsDrawnInItsOrder() throws {

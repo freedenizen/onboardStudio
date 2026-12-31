@@ -49,6 +49,9 @@ final class CanvasBridge: NSObject, CanvasExports {
     private var noted: [(CGContext) -> Void] = []
     private static let mostNoted = 128
 
+    /// How long it has waited for its turns since the last reset, in nanoseconds: others' drawing, not the script's.
+    private(set) var waited: UInt64 = 0
+
     func begin(context: CGContext, width: Double, height: Double, time: Double) {
         self.context = context
         self.width = width
@@ -58,6 +61,7 @@ final class CanvasBridge: NSObject, CanvasExports {
         strokeColor = .white
         lineWidth = 2
         calls = 0
+        waited = 0
         noted.removeAll(keepingCapacity: true)
     }
 
@@ -95,7 +99,11 @@ final class CanvasBridge: NSObject, CanvasExports {
     private func drawNoted() {
         defer { noted.removeAll(keepingCapacity: true) }
         guard let context, !noted.isEmpty else { return }
-        DrawingTurn.take { for draw in noted { draw(context) } }
+        let asked = DispatchTime.now().uptimeNanoseconds
+        DrawingTurn.take {
+            waited += DispatchTime.now().uptimeNanoseconds - asked
+            for draw in noted { draw(context) }
+        }
     }
 
     func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double) {
