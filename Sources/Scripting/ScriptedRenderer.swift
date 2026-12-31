@@ -16,6 +16,9 @@ public struct ScriptedRenderer: OverlayDrawing {
         engine = ScriptEngine(source: params.source)
     }
 
+    /// However long a script runs, or if it never returns, no other drawing waits for it.
+    public var takesItsOwnTurns: Bool { true }
+
     public func draw(in cg: CGContext, size: CGSize, time: Double) {
         let rect = context.rect(in: size)
         guard rect.width > 2, rect.height > 2 else { return }
@@ -27,10 +30,10 @@ public struct ScriptedRenderer: OverlayDrawing {
         if engine.hasBackground {
             let key = context.cacheKey("script|\(params.source.hashValue)", size: size)
             if let image = context.cache.image(
-                for: key, size: rect.size,
+                for: key, size: rect.size, takesItsOwnTurns: true,
                 draw: { faceContext, faceSize in engine.drawBackground(into: faceContext, size: faceSize) })
             {
-                context.cache.drawImage(image, in: rect, context: cg)
+                DrawingTurn.take { context.cache.drawImage(image, in: rect, context: cg) }
             }
         }
         cg.saveGState()
@@ -44,6 +47,10 @@ public struct ScriptedRenderer: OverlayDrawing {
     }
 
     func drawBadge(_ problem: ScriptEngine.Problem, in cg: CGContext, rect: CGRect) {
+        DrawingTurn.take { badge(problem, in: cg, rect: rect) }
+    }
+
+    private func badge(_ problem: ScriptEngine.Problem, in cg: CGContext, rect: CGRect) {
         cg.saveGState()
         cg.setAlpha(1)
         cg.fillRoundedRect(

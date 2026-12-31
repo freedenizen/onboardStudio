@@ -31,21 +31,20 @@ public enum TemplateThumbnail {
             placed.inputID = placeholderInput
             return placed
         }
-        drawBackdrop(in: context, size: size)
-        for object in objects where object.isVisible {
-            guard case .video = object.kind else { continue }
-            drawCameraArea(object.frame.scaled(toWidth: size.width, height: size.height), in: context)
+        let sessions = [placeholderInput: placeholderCircuit]
+        let overlays = RenderPlanner.overlays(for: project, objects: objects, sessions: sessions)
+        DrawingTurn.take {
+            drawBackdrop(in: context, size: size)
+            for object in objects where object.isVisible {
+                guard case .video = object.kind else { continue }
+                drawCameraArea(object.frame.scaled(toWidth: size.width, height: size.height), in: context)
+            }
         }
         context.saveGState()
         context.setAlpha(settings.overlayOpacity)
         context.beginTransparencyLayer(auxiliaryInfo: nil)
-        let sessions = [placeholderInput: placeholderCircuit]
-        for overlay in RenderPlanner.overlays(for: project, objects: objects, sessions: sessions) {
-            context.saveGState()
-            overlay.draw(in: context, size: size, time: 0)
-            context.restoreGState()
-        }
-        context.endTransparencyLayer()
+        overlays.drawInTurns(in: context, size: size, time: 0)
+        DrawingTurn.take { context.endTransparencyLayer() }
         context.restoreGState()
         return context.makeImage()
     }
