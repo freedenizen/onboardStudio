@@ -65,6 +65,11 @@ public enum PixelBuffers {
     /// Runs `body` with a CGContext drawing directly into `buffer`, origin at the top-left.
     /// The buffer is cleared to transparent first.
     public static func draw(into buffer: CVPixelBuffer, _ body: (CGContext, CGSize) throws -> Void) throws {
+        try drawTakingTurns(into: buffer) { context, size in try DrawingTurn.take { try body(context, size) } }
+    }
+
+    /// The same, for a `body` that takes its own turns.
+    static func drawTakingTurns(into buffer: CVPixelBuffer, _ body: (CGContext, CGSize) throws -> Void) throws {
         CVPixelBufferLockBaseAddress(buffer, [])
         defer { CVPixelBufferUnlockBaseAddress(buffer, []) }
         let width = CVPixelBufferGetWidth(buffer)

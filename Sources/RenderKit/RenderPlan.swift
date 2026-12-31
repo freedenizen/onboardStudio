@@ -7,6 +7,10 @@ public protocol OverlayDrawing: Sendable {
     /// Draws into `context` whose coordinate system is `size` pixels with the origin at the
     /// top-left (already flipped for you). `time` is project time in seconds.
     func draw(in context: CGContext, size: CGSize, time: Double)
+
+    /// Whether `draw` takes a `DrawingTurn` itself for what it draws, because what it does between them may
+    /// take any length of time. If not, all of it is drawn within one.
+    var takesItsOwnTurns: Bool { get }
 }
 
 /// One video source placed on the output frame.

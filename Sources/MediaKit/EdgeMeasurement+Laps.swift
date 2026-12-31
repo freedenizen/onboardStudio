@@ -47,28 +47,27 @@ extension EdgeMeasurement {
             _ sessions: EdgeMeasurementPlan.Sessions, options: Options = Options(),
             load: (LogbookEntry) -> TelemetrySession?
         ) -> Reading {
-            var isWhole = true
-            var hasAllLaps = true
+            var (unread, untimed): (Set<UUID>, Set<UUID>) = ([], [])
             func laps(of entry: LogbookEntry) -> SessionLaps? {
                 autoreleasepool {
                     guard let session = load(entry) else {
-                        isWhole = false
+                        unread.insert(entry.id)
                         return nil
                     }
-                    if entry.listsLaps(missingFrom: session) { hasAllLaps = false }
+                    if entry.listsLaps(missingFrom: session) { untimed.insert(entry.id) }
                     return SessionLaps(of: session, options: options)
                 }
             }
             let reference = laps(of: sessions.reference)
-            guard isWhole else { return Reading(laps: nil, isWhole: false) }
+            guard unread.isEmpty else { return Reading(laps: nil, unread: unread) }
             let others = sessions.others.sorted { ($0.bestLap ?? .infinity) < ($1.bestLap ?? .infinity) }
             let read = [reference].compactMap(\.self) + others.compactMap(laps(of:))
             guard let first = read.first else {
-                return Reading(laps: .failure(.noLap), isWhole: isWhole, hasAllLaps: hasAllLaps)
+                return Reading(laps: .failure(.noLap), unread: unread, untimed: untimed)
             }
             var found = Laps(read, of: first)
             found.areSound = sessions.areSound
-            return Reading(laps: .success(found), isWhole: isWhole, hasAllLaps: hasAllLaps)
+            return Reading(laps: .success(found), unread: unread, untimed: untimed)
         }
     }
 
@@ -76,12 +75,17 @@ extension EdgeMeasurement {
     public struct Reading: Sendable {
         /// `nil` when the file of the session to measure along could not be read, and nothing is to be measured yet.
         public let laps: Result<Laps, Refusal>?
-        /// Whether every file was read. When one was not, a drive unplugged or a file not down from iCloud yet, the laps
-        /// are not all there are: they are not kept to measure from again, and what they could not give is not settled.
-        public let isWhole: Bool
-        /// Whether every session read had the laps the Logbook lists. Where no line times them any more (#981) they are
-        /// missing until one does, which settles nothing either.
-        public var hasAllLaps = true
+        /// The sessions whose file was not read, a drive unplugged or a file not down from iCloud yet.
+        public var unread: Set<UUID> = []
+        /// The sessions that were read and had not the laps the Logbook lists: no line times them any more (#981).
+        public var untimed: Set<UUID> = []
+
+        /// Whether every file was read. When one was not, the laps are not all there are: they are not kept to measure
+        /// from again, and what they could not give holds only while the file is away (`EdgeNote.missing`).
+        public var isWhole: Bool { unread.isEmpty }
+        /// Whether every session read had the laps the Logbook lists. Where one had not, what they could not give holds
+        /// only until a line may time them.
+        public var hasAllLaps: Bool { untimed.isEmpty }
     }
 
     /// One session's laps, as the edges are measured from them.

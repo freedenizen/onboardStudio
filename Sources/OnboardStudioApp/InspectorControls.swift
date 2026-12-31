@@ -55,7 +55,7 @@ struct NumberField: View {
             format: .number.precision(.fractionLength(fractionDigits)).grouping(grouped ? .automatic : .never)
         )
         .focused($focused)
-        .onSubmit(commit)
+        .onReturn(perform: commit)
         .onChange(of: draft) { _, new in
             guard focused else { return }
             // Not once it is taken back, with ⌘Z or by hand: an edit made elsewhere after that is not to be undone by
@@ -303,7 +303,7 @@ struct OptionalNumberField: View {
             prompt: Text(placeholder)
         )
         .focused($focused)
-        .onSubmit(commit)
+        .onReturn(perform: commit)
         .onChange(of: draft) { _, new in
             guard focused else { return }
             pending = TypedNumber.isTyped(new, over: value, fractionDigits: Self.fractionDigits)
@@ -357,10 +357,6 @@ struct CommittingTextField: View {
     /// both see the value from before the first of them wrote.
     @State private var pending = false
     @State private var taken = 0
-    /// How many times Return was pressed. SwiftUI goes on calling the `onSubmit` a field had when its words last
-    /// changed: a weather chosen while the tyres were being typed was written back with them by Return, from the
-    /// conditions as they had been. `onChange` calls today's (#1055).
-    @State private var returns = 0
     @FocusState private var focused: Bool
 
     init(_ title: String, text: Binding<String>, prompt: Text? = nil, axis: Axis = .horizontal) {
@@ -374,8 +370,7 @@ struct CommittingTextField: View {
     var body: some View {
         TextField(title, text: $draft, prompt: prompt, axis: axis)
             .focused($focused)
-            .onSubmit { returns += 1 }
-            .onChange(of: returns) { commit() }
+            .onReturn(perform: commit)
             .onChange(of: draft) { _, new in if focused { pending = new != text } }
             .onChange(of: focused) { _, isFocused in if !isFocused { commit() } }
             // Escape abandons the edit and ends it, as it does when renaming in the Finder. Ending

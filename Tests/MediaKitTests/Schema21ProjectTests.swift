@@ -22,6 +22,16 @@ struct Schema21ProjectTests {
         return project
     }
 
+    /// `saved` with what opening it pins of a reading changed since: a lap timed across each stop of a
+    /// RaceChrono CSV (#1004). No file here has a stop, so that is all that differs.
+    static func pinned(_ saved: Project) -> Project {
+        var project = saved
+        for index in project.inputs.indices {
+            project.inputs[index].changeDataSettings { $0.legacyLapsAcrossStops = true }
+        }
+        return project
+    }
+
     /// With the Logbook and the circuits of this test, and never the user's.
     func load(_ project: Project) async throws -> ProjectCompiler.LoadedProject {
         let (directory, tracks) = (files.logbook.directory, files.tracks)
@@ -114,7 +124,7 @@ struct Schema21ProjectTests {
         _ = try fillLogbook()
         let now = try Self.location.load()
         #expect(now.schemaVersion == Project.currentSchemaVersion)
-        #expect(try !ProjectCompiler.needsRecompile(from: Self.before(), to: now))
+        #expect(try !ProjectCompiler.needsRecompile(from: Self.pinned(Self.before()), to: now))
         let (old, new) = (try await load(try Self.before()), try await load(now))
         #expect(old.personalBests.count == 1 && old.coaching.count == 2)
         try await Self.expectTheSame(new, as: old)

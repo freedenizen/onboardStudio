@@ -34,7 +34,9 @@ struct EdgeMeasurementPlanTests {
         _ entries: [LogbookEntry], photos: [String: AerialPhotoRecord]? = nil, notes: [String: EdgeNote] = [:],
         edges: Set<String> = []
     ) throws -> [EdgeMeasurementPlan.Due] {
-        EdgeMeasurementPlan.due(in: entries, photos: try photos ?? photo(), notes: notes) { edges.contains($0) }
+        EdgeMeasurementPlan.due(
+            in: entries, photos: try photos ?? photo(), notes: notes, source: { _ in nil },
+            hasEdges: edges.contains)
     }
 
     @Test func aPhotoAndASessionAndNoEdgesAreMeasured() throws {
