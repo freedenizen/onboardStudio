@@ -21,3 +21,22 @@ public enum InputKind: Hashable, Codable, Sendable {
         return false
     }
 }
+
+/// A source file (video, audio, image or telemetry) with its own sync settings.
+public struct Input: Identifiable, Hashable, Codable, Sendable {
+    public var id: InputID
+    public var label: String
+    public var source: MediaReference
+    public var kind: InputKind
+    public var sync: SyncSettings
+
+    public init(
+        id: InputID = InputID(), label: String, source: MediaReference, kind: InputKind, sync: SyncSettings = .identity
+    ) {
+        self.id = id
+        self.label = label
+        self.source = source
+        self.kind = kind
+        self.sync = sync
+    }
+}

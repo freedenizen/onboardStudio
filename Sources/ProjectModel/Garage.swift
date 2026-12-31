@@ -42,6 +42,31 @@ public enum Garage {
     /// The garage's car for `name`, if it has one.
     public static func car(named name: String, in cars: [Car]) -> Car? { cars.first { same($0.name, name) } }
 
+    /// The garage's part of `Logbook.renameCar`: two records are made one where both names have one, under
+    /// `to`'s, with what each says; a car with none gets one.
+    static func rename(_ from: String, to: String, in cars: inout [Car]) {
+        let source = cars.firstIndex { Garage.same($0.name, from) }
+        let target = Garage.same(from, to) ? nil : cars.firstIndex { Garage.same($0.name, to) }
+        switch (source, target) {
+        case (let source?, let target?):
+            var notes = [cars[target].notes, cars[source].notes]
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+            if notes.count == 2, notes[0] == notes[1] { notes.removeLast() }
+            cars[target].notes = notes.joined(separator: "\n\n")
+            // Both cars' setups (#559); the one it is merged into keeps its starting setup.
+            cars[target].setups += cars[source].setups
+            if cars[target].startingSetup == nil { cars[target].startingSetupID = cars[source].startingSetupID }
+            // And both mappings (#931), and how both have their data read (#935): the surviving car's, its gaps filled from the other's.
+            cars[target].attributeMappings = cars[target].attributeMappings.filled(
+                from: cars[source].attributeMappings)
+            cars[target].processing = cars[target].processing.filled(from: cars[source].processing)
+            cars.remove(at: source)
+        case (let source?, nil): cars[source].name = to
+        case (nil, nil): cars.append(Car(name: to))
+        case (nil, _?): break
+        }
+    }
+
     /// The days that sessions `added` went onto with no car (#489), oldest first: a first import
     /// has no earlier session at the circuit to take one from, so all of them, until the report
     /// asks. A day that names a car, or whose new sessions all have one, is not among them.
@@ -107,26 +132,7 @@ extension Logbook {
             day.car = to
             try saveDay(day)
         }
-        let source = cars.firstIndex { Garage.same($0.name, from) }
-        let target = Garage.same(from, to) ? nil : cars.firstIndex { Garage.same($0.name, to) }
-        switch (source, target) {
-        case (let source?, let target?):
-            var notes = [cars[target].notes, cars[source].notes]
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-            if notes.count == 2, notes[0] == notes[1] { notes.removeLast() }
-            cars[target].notes = notes.joined(separator: "\n\n")
-            // Both cars' setups (#559); the one it is merged into keeps its starting setup.
-            cars[target].setups += cars[source].setups
-            if cars[target].startingSetup == nil { cars[target].startingSetupID = cars[source].startingSetupID }
-            // And both mappings (#931), and how both have their data read (#935): the surviving car's, its gaps filled from the other's.
-            cars[target].attributeMappings = cars[target].attributeMappings.filled(
-                from: cars[source].attributeMappings)
-            cars[target].processing = cars[target].processing.filled(from: cars[source].processing)
-            cars.remove(at: source)
-        case (let source?, nil): cars[source].name = to
-        case (nil, nil): cars.append(Car(name: to))
-        case (nil, _?): break
-        }
+        Garage.rename(from, to: to, in: &cars)
         try saveCars(cars)
         return to
     }

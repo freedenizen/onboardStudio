@@ -39,6 +39,7 @@ is kept in groups sessions under a day or an event first.*
 
 Tests: `TrackDayCreateUITests.testADayIsBegunAndItsSessionsAddedUnderIt`,
 `TrackDayCreateUITests.testFilesOfOtherDaysGoOnTheirOwnDaysWhenToldTo`,
-`TrackDayCreateUITests.testPutOnTheirOwnDaysAsksAboutTheFileDatedApart`. Model: `TrackDayTests`,
+`TrackDayCreateUITests.testPutOnTheirOwnDaysAsksAboutTheFileDatedApart`,
+`TrackDayUITests.testUndoHoldsInADaysCarAndDriver`. Model: `TrackDayTests`,
 `TrackDayImportTests.filesGoOnTheChosenDayOrOnTheDayTheySay`, `TrackDayStraysTests`,
 `TrackDayStraysOwnDaysTests`.

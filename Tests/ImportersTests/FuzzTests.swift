@@ -76,6 +76,7 @@ enum Fuzz {
         "activity.tcx", "track.nmea", "session.vbo", "vbox-canbus.vbo", "dji-mavic.srt", "dji-osmo.srt",
         // A zip read by hand is the likeliest thing here to walk off the end of a buffer.
         "session.rcz", ".archives/named-channels.rcz", ".archives/resumed.rcz",
+        ".resumed/racechrono-v3-resumed.csv",
     ]
 
     static func fixtureURL(_ name: String) throws -> URL {

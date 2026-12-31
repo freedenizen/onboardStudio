@@ -82,6 +82,8 @@ enum AerialPhotoService {
 
     /// What is kept for each circuit, by its key without a configuration.
     private(set) var records: [String: AerialPhotoRecord] = AerialPhotoStore.app.records()
+    /// Reads the records again, for a test that has put a photo there itself.
+    func readRecords() { records = AerialPhotoStore.app.records() }
     /// The circuits somebody is getting a photo of, from before their sessions are read for where the laps
     /// ran until the answer is kept.
     private(set) var underWay: Set<String> = []

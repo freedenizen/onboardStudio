@@ -17,10 +17,12 @@ struct ResumedSessionProjectTests {
     static let archive = TrackDayImportTests.fixtures.appending(path: ".archives/resumed-day.rcz")
     static let location = ProjectLocation(URL(fileURLWithPath: "/tmp/x.onboardproj"))
 
-    /// A project with the archive, saved at `schema` and opened again.
-    func opened(schema: Int) throws -> Project {
+    static let csv = TrackDayImportTests.fixtures.appending(path: ".resumed/racechrono-v3-resumed.csv")
+
+    /// A project with the file, saved at `schema` and opened again.
+    func opened(schema: Int, file: URL = Self.archive) throws -> Project {
         let input = Input(
-            label: "d", source: MediaReference(path: Self.archive.path), kind: .data(DataInputSettings()))
+            label: "d", source: MediaReference(path: file.path), kind: .data(DataInputSettings()))
         var project = Project(inputs: [input])
         project.schemaVersion = schema
         return try Project.decode(try project.encoded())
@@ -48,5 +50,15 @@ struct ResumedSessionProjectTests {
         #expect(SessionStats(session: session).bestLap?.number == 4)
         #expect(abs((session.timeRange?.upperBound ?? 0) - 111.2) < 0.01)
         #expect(abs((session[.distance]?.maxValue ?? 0) - 2_661.9) < 0.01)
+    }
+
+    /// #1004: the CSV of such a session, whose lap at the stop was the only whole one.
+    @Test func theCSVsLapsInANewProjectAndInOneSavedBefore() async throws {
+        let now = try await load(try opened(schema: Project.currentSchemaVersion, file: Self.csv))
+        #expect(now.laps.filter(\.isComplete).map(\.number) == [1, 2, 3, 5, 6, 7])
+        #expect(SessionStats(session: now).bestLap?.number == 6)
+        let before = try await load(try opened(schema: 24, file: Self.csv))
+        #expect(before.laps.filter(\.isComplete).map(\.number) == [4])
+        #expect(SessionStats(session: before).bestLap?.number == 4)
     }
 }

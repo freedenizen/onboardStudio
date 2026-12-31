@@ -440,23 +440,6 @@ extension LineTimedSessionTests {
         #expect(lines[club.id]?.inOrder.count == 2 && lines[elsewhere.id] == LapLines())
     }
 
-    /// Refused for good, the edges would not be measured once the line is put back.
-    @Test func edgesAreNotRefusedForLapsNoLineTimes() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
-        let entry = try await added()
-        let sessions = try #require(EdgeMeasurementPlan.sessions(at: LogbookFilter.circuitKey(of: entry), in: [entry]))
-        let circuit = try #require(CircuitCatalog.identify(try file())).circuit
-        let due = EdgeMeasurementPlan.Due(key: circuit.id, circuit: circuit, sessions: sessions, picture: "a.jpg")
-        func reading() -> EdgeMeasurement.Reading {
-            EdgeMeasurement.Laps.read(sessions) { LogbookReferences.load($0, through: mappings, tracks: tracks) }
-        }
-        #expect(due.note(of: .unclear, from: reading()) != nil)
-        try change(.moved)
-        let without = reading()
-        #expect(without.isWhole && !without.hasAllLaps)
-        #expect(due.note(of: .noLap, from: without) == nil)
-    }
-
     /// What is noted as tried is what the file was read with: not a line saved since, which may time the laps
     /// and would then never be tried.
     @MainActor @Test func figuresNotReadSayWithWhichLinesTheyWereLookedFor() async throws {

@@ -17,13 +17,15 @@ struct Schema18ProjectTests {
             .appending(path: "Fixtures/schema-18.onboardproj"))
 
     /// The saved project with what opening it pins of a reading that has changed since: a RaceChrono
-    /// session that was resumed, read as its first recording alone (#1002). No file here is one, so the
-    /// pin is the whole of the difference between the project as saved and as opened.
+    /// session that was resumed, read as its first recording alone (#1002) or with a lap across each stop
+    /// (#1004). No file here is one, so the pins are the whole of the difference between the project as
+    /// saved and as opened.
     static func pinned(_ saved: Project) -> Project {
         var project = saved
         for index in project.inputs.indices {
             guard case .data(var settings) = project.inputs[index].kind else { continue }
             settings.legacyFirstRecordingOnly = true
+            settings.legacyLapsAcrossStops = true
             project.inputs[index].kind = .data(settings)
         }
         return project

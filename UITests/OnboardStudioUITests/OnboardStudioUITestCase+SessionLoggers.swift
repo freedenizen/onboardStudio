@@ -74,3 +74,54 @@ extension OnboardStudioUITestCase {
         item.click()
     }
 }
+
+/// The keyboard in a field of the Logbook, and what Edit ▸ Undo makes of what is typed there (#1055).
+extension OnboardStudioUITestCase {
+    /// Clicks `field` and types `words` over all it holds; the edit is not ended.
+    @MainActor
+    func typeOver(
+        _ field: XCUIElement, _ words: String, _ what: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        field.click()
+        expectKeyboardFocus(in: field, what, file: file, line: line)
+        field.typeKey("a", modifierFlags: .command)
+        field.typeText(words)
+        expect(field, toRead: words, settled: true, file: file, line: line)
+    }
+
+    /// The Edit menu's Undo and Redo by name; "Undo" and "Redo" alone are what they read with nothing to take back.
+    @MainActor
+    func expectEditMenu(
+        undo: String, redo: String, _ when: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let titles = undoRedoTitles()
+        XCTAssertEqual(titles.undo, undo, when, file: file, line: line)
+        XCTAssertEqual(titles.redo, redo, when, file: file, line: line)
+    }
+
+    /// Return in `field`, which has had the keyboard since it was typed in, makes a step of its own over the one named
+    /// `step`, made elsewhere meanwhile.
+    @MainActor
+    func expectReturnToWrite(
+        in field: XCUIElement, _ what: String, over step: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        // Were the keyboard gone, leaving the field would have written it and Return would show nothing (#1058).
+        expectKeyboardFocus(in: field, what, file: file, line: line)
+        app.typeKey(.return, modifierFlags: [])
+        let written = undoRedoTitles().undo
+        XCTAssertFalse(
+            [step, "Undo Typing", "Undo"].contains(written), "\(what) wrote nothing with Return: \(written)",
+            file: file, line: line)
+    }
+
+    @MainActor
+    func expect(
+        _ toggle: XCUIElement, isOn: Bool, _ when: String, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        let expected = NSPredicate { _, _ in "\(toggle.value ?? "")" == (isOn ? "1" : "0") }
+        let read = XCTNSPredicateExpectation(predicate: expected, object: nil)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [read], timeout: Self.timeout), .completed,
+            "\(when), the switch reads \(toggle.value ?? "nothing")", file: file, line: line)
+    }
+}

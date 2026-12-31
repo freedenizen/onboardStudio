@@ -60,7 +60,7 @@ struct Schema23ProjectTests {
         project.seatLoggers()
         #expect(project.followLoggers { _ in LoggerLineUp(offset: 17, origin: .byHand) }.isEmpty)
         #expect(project.inputs.map(\.sync) == raw.inputs.map(\.sync))
-        #expect(!ProjectCompiler.needsRecompile(from: raw, to: project))
+        #expect(!ProjectCompiler.needsRecompile(from: Schema21ProjectTests.pinned(raw), to: project))
         let (before, now) = (try await Self.load(raw), try await Self.load(project))
         for (id, old) in before.sessions { #expect(now.sessions[id]?.channels == old.channels) }
         try await Schema18ProjectTests.expectTheSameFrames(now, as: before)
@@ -69,7 +69,7 @@ struct Schema23ProjectTests {
         let placed = project.dataInputs[1].id
         project.useLogbookLineUp(placed, copy: LoggerLineUp(offset: 17.5, origin: .byHand))
         #expect(project.input(placed)?.sync.startPositionInInput == 12.5)
-        #expect(ProjectCompiler.needsRecompile(from: raw, to: project))
+        #expect(ProjectCompiler.needsRecompile(from: Schema21ProjectTests.pinned(raw), to: project))
         let moved = try await Schema18ProjectTests.overlays(ProjectCompiler.compile(Self.load(project)), at: 1.2)
         #expect(try await moved != Schema18ProjectTests.overlays(ProjectCompiler.compile(before), at: 1.2))
     }
