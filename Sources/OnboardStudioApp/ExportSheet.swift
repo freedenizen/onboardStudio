@@ -29,7 +29,7 @@ struct ExportSheet: View {
     /// Every-corner export (#326): only the corners that lost time, and the files it would write.
     @State var onlyOpportunityCorners = false
     /// `nil` while they are read.
-    @State var cornerFiles: [CornerExport]?
+    @State var corners: CornerExportList?
     /// A fresh Every Corner export slows the braking zone and holds a sight picture (#360); one
     /// saved without them keeps playing at speed.
     @State var cornerRetime = CornerRetimeChoice(.standard)
@@ -326,7 +326,7 @@ extension ExportSheet {
         }
         if rangeMode == "eachCorner" {
             return startBatch(
-                (cornerFiles ?? []).map { BatchFile(title: $0.title, range: $0.range, retimes: $0.retimes) },
+                (corners?.files ?? []).map { BatchFile(title: $0.title, range: $0.range, retimes: $0.retimes) },
                 noun: "corner")
         }
         let settings = finalSettings

@@ -11,7 +11,7 @@ lap there changed a video that was finished.*
    video has one.
 4. **Edit ▸ Undo Change Comparison** takes the choice back.
 5. **Export** ▸ *Range* ▸ **Every corner, one file each**, or **Video ▸ Export Coaching Debrief…**: choose the **Lap** there as
-   well. The sheet lists what it will write once it has read the lap.
+   well. The sheet lists what it will write once it has read the lap, or says that the lap's corners are outside this video.
 6. Back in the Logbook, **Coach…** on the session once the video is closed, and choose another lap. The video, opened again, draws
    what it did.
 7. With a second data file in the video, an object on that one says whose laps are compared. **Compare This File's Laps** changes

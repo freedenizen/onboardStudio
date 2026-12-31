@@ -372,10 +372,15 @@ extension Render {
         let retime =
             slowBraking == nil && holdReference == nil
             ? nil : CornerClipRetime(brakingRate: slowBraking, referenceHoldSeconds: holdReference)
-        let files = ProjectCompiler.cornerExports(
+        let list = ProjectCompiler.cornerExportList(
             .eachCorner(onlyOpportunities: onlyOpportunities, retime: retime), in: loaded, duration: duration)
-        guard !files.isEmpty else { throw ValidationError("No corners could be read from the video's data.") }
-        return files.map { BatchFile(title: $0.title, range: $0.range, retimes: $0.retimes) }
+        guard !list.files.isEmpty else {
+            throw ValidationError(
+                list.outside > 0
+                    ? "The lap's corners are outside the video."
+                    : "No corners could be read from the video's data.")
+        }
+        return list.files.map { BatchFile(title: $0.title, range: $0.range, retimes: $0.retimes) }
     }
 
     /// Project export settings with CLI overrides applied.

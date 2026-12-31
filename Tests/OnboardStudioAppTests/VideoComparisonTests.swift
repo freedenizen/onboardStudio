@@ -205,6 +205,36 @@ struct VideoComparisonTests {
         #expect(read.lap.number == 2 && read.track.referencePhrase.contains("3"))
     }
 
+    /// The corners listed are of the lap chosen last, each time one is, and what is not in the video is said to be so.
+    @Test func theCornersListedAreOfTheLapChosenLast() async throws {
+        defer { leaveNothing() }
+        let url = try laps()
+        let editor = try await video { $0.addDataInput(at: url) }
+        defer { LogbookModel.shared.entries.filter { $0.file.path == url.path }.forEach { leaveNothing($0) } }
+        let id = try #require(editor.project.dataInputs.first?.id)
+        let clip = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Fixtures/test-3s.mp4")
+        group(editor) {
+            editor.edit("Add Clip") {
+                $0.inputs.append(
+                    Input(label: "clip", source: MediaReference(path: clip.path), kind: .video(VideoInputSettings())))
+                $0.settings.duration = 170
+            }
+        }
+        try await wait("the laps are not all in the video") { editor.duration > 160 }
+        let lost = ExportRange.eachCorner(onlyOpportunities: true)
+        func choose(_ lap: Int) async throws -> CornerExportList {
+            group(editor) { editor.changeComparison(of: id, name: "Change Lap to Export") { $0.lap = lap } }
+            #expect(await ExportSheet.corners(lost, of: editor) == nil, "read before the video was")
+            try await wait("not read again") { editor.comparisonIsRead }
+            return try #require(await ExportSheet.corners(lost, of: editor))
+        }
+        #expect(try await choose(4) == CornerExportList())
+        #expect(try await choose(2).files.contains { $0.title == "Turn 1" })
+        #expect(try await choose(4) == CornerExportList())
+        #expect(try await choose(2).files.contains { $0.title == "Turn 1" })
+    }
+
     /// A video has one comparison: another file's is only changed over to, never silently.
     @Test func anotherFilesLapsAreChangedOverTo() async throws {
         defer { leaveNothing() }
@@ -272,5 +302,20 @@ struct VideoComparisonTests {
         group(editor) { editor.changeComparison(of: id, name: "Change Comparison") { $0.reference = .lap(3) } }
         #expect(!editor.comparisonIsRead && !editor.comparisonFailed)
         try await wait("not read again") { editor.comparisonIsRead }
+    }
+}
+
+@MainActor
+@Suite("What the corner clips are said to be (#937)")
+struct CornerExportWordsTests {
+    @Test func noCornersToWriteSaysWhy() {
+        func words(_ corners: CornerExportList, _ only: Bool) -> String {
+            ExportSheet.words(for: corners, onlyOpportunities: only, retime: "")
+        }
+        #expect(words(CornerExportList(), true).contains("lost no time"))
+        #expect(words(CornerExportList(outside: 2), true).hasSuffix("lost time are outside this video."))
+        #expect(words(CornerExportList(outside: 2), false).hasSuffix("this lap’s are outside this video."))
+        let turn = CornerExport(index: 1, label: "1", range: 0...3, timeLost: 1)
+        #expect(words(CornerExportList(files: [turn], outside: 1), true).hasPrefix("Writes 1 file: Turn 1, each"))
     }
 }

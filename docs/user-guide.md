@@ -3136,7 +3136,8 @@ with `--include-partial-laps` and `--skip-slower-than 10`.
 **Every corner, one file each** writes a video per corner of one lap: the **Lap** you choose there, and until
 you do the lap being compared, else the first. What it is **Compared with** is chosen there too, for
 the [whole video](#what-the-video-compares-with). Each is from two seconds before the brake point to
-two seconds after the corner, named *Video – Turn 4*; **Only corners that lost time** keeps the
+two seconds after the corner, named *Video – Turn 4*; a corner that is not in the video has none, and the sheet
+says so where that leaves nothing to write; **Only corners that lost time** keeps the
 corners where time went against the reference, biggest loss first. With a Compare Laps layout and
 a Corner Callout in the video that is a corner-by-corner debrief, one file per corner, from one
 Export. On the command line: `onboard render --project X --out folder --corners all|opportunities`.

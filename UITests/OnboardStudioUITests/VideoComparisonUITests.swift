@@ -5,6 +5,7 @@ import XCTest
 final class VideoComparisonUITests: OnboardStudioUITestCase {
     private var comparedWith: XCUIElement { app.popUpButtons["comparison.reference"] }
 
+    /// The fixture's clip is three seconds long: of its laps only the first begins in the video.
     @MainActor
     private func openTheLaps() {
         launch()
@@ -49,17 +50,19 @@ final class VideoComparisonUITests: OnboardStudioUITestCase {
         choose("Every corner, one file each", inPopUpShowing: "Whole video")
         let files = app.staticTexts["export.cornerFiles"]
         expect(files, toContain: "Turn 1")
-        let only = app.descendants(matching: .any).matching(identifier: "export.onlyOpportunityCorners").firstMatch
-        reveal(only)
-        only.click()
         let lap = app.popUpButtons["comparison.lap"]
         XCTAssertTrue(lap.waitForExistence(timeout: Self.timeout), "No lap to choose")
         expect(lap, isNamedOnce: "Lap")
-        // The best lap lost nothing to itself; the slow one did.
         choosePopUpItem("Lap 4", in: lap)
-        expect(files, toContain: "No corners", settled: true)
-        choosePopUpItem("Lap 2", in: lap)
+        expect(files, toContain: "outside this video", settled: true)
+        // Read again for the second choice as for the first.
+        choosePopUpItem("Lap 1", in: lap)
         expect(files, toContain: "Turn 1", settled: true)
+        // It lost nothing to the best lap, which is another reason to write none.
+        let only = app.descendants(matching: .any).matching(identifier: "export.onlyOpportunityCorners").firstMatch
+        reveal(only)
+        only.click()
+        expect(files, toContain: "lost no time", settled: true)
     }
 
     /// The debrief's sheet chooses both, and is ready again once it has read them.
