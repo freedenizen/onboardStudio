@@ -11,12 +11,15 @@ final class CoachingTableUITests: OnboardStudioUITestCase {
     private var detail: XCUIElement {
         coaching.descendants(matching: .any).matching(identifier: "coaching.detail").firstMatch
     }
-    /// Each corner's Time Lost, which every row has. One that is not on show has no size.
+    /// Each corner's Time Lost, one to a row: the speeds have a sign too, and are not in seconds. One that is not on
+    /// show has no size.
     private var rows: XCUIElementQuery {
-        table.staticTexts.matching(NSPredicate(format: "value BEGINSWITH '+' OR value BEGINSWITH %@", "\u{2212}"))
+        table.staticTexts.matching(
+            NSPredicate(
+                format: "(value BEGINSWITH '+' OR value BEGINSWITH %@) AND value ENDSWITH ' s'", "\u{2212}"))
     }
 
-    /// The least height is that of two rows and the top of a third.
+    /// The least height is that of two rows and the top of a third, and the laps have two corners.
     @MainActor
     private func expectRowsInReach(_ step: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(rows.firstMatch.isThere(within: Self.timeout), "\(step): no corners", file: file, line: line)
