@@ -69,6 +69,8 @@ final class VideoComparisonUITests: OnboardStudioUITestCase {
         menu("Video", "Export Coaching Debrief…")
         let lap = app.popUpButtons["comparison.lap"]
         XCTAssertTrue(lap.isThere(within: Self.timeout), "No lap to choose")
+        expect(lap, isNamedOnce: "Lap")
+        expect(comparedWith, isNamedOnce: "Compared with")
         choosePopUpItem("Lap 2", in: lap)
         choosePopUpItem("Fastest rolling lap", in: comparedWith)
         expect(comparedWith, toRead: "Fastest rolling lap", settled: true)

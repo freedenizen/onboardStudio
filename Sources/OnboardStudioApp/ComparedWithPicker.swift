@@ -42,6 +42,8 @@ struct ComparedWithPicker: View {
             }
             logbookChoices
         }
+        // The words beside it are not the pop-up's own name to every tool (#1028).
+        .accessibilityLabel("Compared with")
     }
 
     /// The row of a lap chosen before that is not there now, so that the pop-up does not go blank; `nil` where it is.

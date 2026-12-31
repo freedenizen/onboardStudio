@@ -136,6 +136,8 @@ struct VideoComparisonControls: View {
             Text(automatic.map { "Automatic (\($0.title))" } ?? "Automatic").tag(Int?.none)
             ForEach(laps, id: \.number) { Text(CoachingContent.lapTitle($0)).tag(Int?.some($0.number)) }
         }
+        // As in `ComparedWithPicker`.
+        .accessibilityLabel(laps.noun)
         .accessibilityIdentifier("comparison.lap")
     }
 
