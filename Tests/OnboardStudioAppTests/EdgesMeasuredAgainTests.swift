@@ -18,6 +18,9 @@ struct EdgesMeasuredAgainTests {
         .appending(path: "Fixtures")
     let directory = FileManager.default.temporaryDirectory.appending(path: "edges-again-\(UUID().uuidString)")
     let model = LogbookModel.shared
+    /// The day these sessions are on, which no other suite's are: one with no date is put on today's day, with whatever
+    /// else is on it.
+    static let date = Date(timeIntervalSince1970: 992 * 86_400)
 
     /// The invented session at a circuit, with bytes of its own; without the laps its logger counted, as a file
     /// that was cut short may be.
@@ -49,6 +52,7 @@ struct EdgesMeasuredAgainTests {
             circuitID: circuit.id, car: "Red")
         entry.added = Date().addingTimeInterval(60 * place)
         entry.bestLap = entry.bestLap.map { $0 + place }
+        entry.trackDayID = try AppLogbook.shared.day(on: Self.date, circuitID: circuit.id, car: "Red").id
         try AppLogbook.shared.save(entry)
         return entry
     }
@@ -96,7 +100,9 @@ struct EdgesMeasuredAgainTests {
         model.reload()
         try? FileManager.default.removeItem(at: directory)
         #expect(!model.entries.contains { ids.contains($0.id) } && !ids.isEmpty)
-        #expect(!model.days.contains { day in own.contains { $0.trackDayID == day.id } })
+        // A day of theirs stays only with another suite's session on it (#1073).
+        let kept = model.days.filter { day in own.contains { $0.trackDayID == day.id } }
+        #expect(kept.allSatisfy { day in model.entries.contains { $0.trackDayID == day.id } })
     }
 
     @Test func aSessionWithoutItsLapsIsTriedAgainWithAnotherMappingAndAnotherFile() async throws {
