@@ -24,9 +24,11 @@ import Testing
         set(new, name)
     }
 
+    /// The step holds on to this, which an undo manager does not: an Undo with this gone took the test process, and every
+    /// other suite's result, with it (#1068). `FieldStage.close` lets go of the steps, and so of this.
     private func set(_ new: Value, _ name: String) {
         let old = value
-        undo.registerUndo(withTarget: self) { stepped in MainActor.assumeIsolated { stepped.set(old, name) } }
+        undo.registerUndo(withTarget: self) { _ in MainActor.assumeIsolated { self.set(old, name) } }
         undo.setActionName(name)
         value = new
     }
@@ -35,7 +37,8 @@ import Testing
 /// A window nobody sees that holds a view's real text fields, with the keyboard in one of them.
 ///
 /// One at a time, whatever suites run together: the keyboard leaves the field of one window for that of the next. Close
-/// it for the next to begin.
+/// it for the next to begin. A stage that finds it is not alone, or that its Undo went to another's document, fails its
+/// test and says so (#1068).
 ///
 /// The app's own event loop runs meanwhile. Without it AppKit closes a group of undo steps with the turn of the run
 /// loop; an app closes it with its next event, and until then it is open (#1052).
@@ -53,7 +56,9 @@ import Testing
         func windowWillReturnUndoManager(_ window: NSWindow) -> UndoManager? { steps }
     }
 
-    private static var isTaken = false
+    /// Whether a stage is not closed yet, and whether the app's event loop runs for one. The next waits for both to end.
+    private static var isOpen = false
+    private static var isLooping = false
     /// The window with the keyboard, as `NSApp.keyWindow` has it.
     private static weak var keyWindow: NSWindow?
     /// Has `NSApp.keyWindow` answer with the stage's window while there is one: macOS makes none key for a process that is
@@ -77,17 +82,17 @@ import Testing
     init(
         _ view: some View, undo: UndoManager, field index: Int = 0, size: CGSize = CGSize(width: 480, height: 480)
     ) async throws {
-        while Self.isTaken { try await Task.sleep(for: .milliseconds(20)) }
-        Self.isTaken = true
+        while Self.isOpen || Self.isLooping { try await Task.sleep(for: .milliseconds(20)) }
+        (Self.isOpen, Self.isLooping) = (true, true)
         var isReady = false
         defer { if !isReady { Self.leave() } }
         // From the run loop: from a task, which is on the main queue, nothing else of that queue would run in it.
         RunLoop.main.perform {
             MainActor.assumeIsolated {
-                NSApplication.shared.run()
+                if Self.isOpen { NSApplication.shared.run() }
                 // Not when it is told to stop: it says at once that it is not running, and goes on until it has handled
                 // an event. The next stage's run would be inside this one.
-                Self.isTaken = false
+                Self.isLooping = false
             }
         }
         while !NSApplication.shared.isRunning { try await Task.sleep(for: .milliseconds(10)) }
@@ -126,11 +131,25 @@ import Testing
     }
 
     func close() {
+        expectToBeAlone()
+        // The fields of all windows are edited in one text view, SwiftUI's, which goes from window to window with the undo
+        // manager it has until its editing ends. Where this window was freed with its field still being edited, the next
+        // stage's field was undone with this one's document (#1068).
+        window.makeFirstResponder(nil)
         window.close()
+        // Nothing is to undo a step of this one's later: what it was done to may be gone.
+        window.steps?.removeAllActions()
         Self.leave()
     }
 
+    /// Fails the test where the window is not the app's, or the app's event loop has ended under it.
+    private func expectToBeAlone() {
+        #expect(Self.isOpen && Self.isLooping, "The app's event loop ended while the stage was open")
+        #expect(NSApp.keyWindow === window, "Another window is the app's key window")
+    }
+
     private static func leave() {
+        isOpen = false
         keyWindow = nil
         NSApp.stop(nil)
         // It stops once it has handled an event.
@@ -166,6 +185,7 @@ import Testing
     /// Does what a key or a click does between two events, it going down and it going up: the app closes the groups of undo
     /// steps with each. A change nobody at the keyboard makes comes with none, so there are none in `settle`.
     private func strike(_ act: () -> Void) async throws {
+        expectToBeAlone()
         NSApp.postEmptyEvent()
         try await settle()
         act()
@@ -185,9 +205,26 @@ import Testing
     func undo() async throws { try await send("undo:") }
     func redo() async throws { try await send("redo:") }
 
-    /// As the Edit menu's items do.
+    /// As the Edit menu's items do. Only the field's own undo manager may answer, and the document's under it.
     private func send(_ action: String) async throws {
-        try await strike { window.firstResponder?.tryToPerform(Selector((action)), with: nil) }
+        try await strike {
+            let own = [editor?.undoManager, window.steps].compactMap(\.self).map(ObjectIdentifier.init)
+            let answered = UndoneBy()
+            for name in [Notification.Name.NSUndoManagerWillUndoChange, .NSUndoManagerWillRedoChange] {
+                NotificationCenter.default.addObserver(
+                    answered, selector: #selector(UndoneBy.add(_:)), name: name, object: nil)
+            }
+            window.firstResponder?.tryToPerform(Selector((action)), with: nil)
+            #expect(answered.managers.subtracting(own).isEmpty, "\(action) went to another document")
+        }
+    }
+
+    /// The undo managers that undo or redo something for as long as this is there.
+    private final class UndoneBy: NSObject {
+        private(set) var managers: Set<ObjectIdentifier> = []
+        @objc func add(_ note: Notification) {
+            if let manager = note.object as? UndoManager { managers.insert(ObjectIdentifier(manager)) }
+        }
     }
 
     /// Over all that is in the field, a character at a time; nothing empties it.

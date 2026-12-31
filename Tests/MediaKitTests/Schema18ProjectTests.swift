@@ -49,20 +49,15 @@ struct Schema18ProjectTests {
         }
     }
 
-    /// That the two draw the same overlays at `times`. Frames drawn while others are being drawn can differ
-    /// by a few edge pixels, one plan from itself included, so two that differ are compiled and drawn again:
-    /// ones that are the same soon agree, and ones that are not never do.
+    /// That the two draw the same overlays at `times`, whatever else is being drawn meanwhile (#987).
     static func expectTheSameFrames(
         _ now: ProjectCompiler.LoadedProject, as before: ProjectCompiler.LoadedProject, at times: [Double] = [0.3, 1.2]
     ) async throws {
+        let (new, old) = (try await ProjectCompiler.compile(now), try await ProjectCompiler.compile(before))
         for time in times {
-            var agree = false
-            for _ in 0..<12 where !agree {
-                let drawn = try overlays(try await ProjectCompiler.compile(now), at: time)
-                #expect(Set(drawn).count > 10, "nothing was drawn at \(time)")
-                agree = try await drawn == overlays(ProjectCompiler.compile(before), at: time)
-            }
-            #expect(agree, "drawn otherwise at \(time)")
+            let drawn = try overlays(new, at: time)
+            #expect(Set(drawn).count > 10, "nothing was drawn at \(time)")
+            #expect(try drawn == overlays(old, at: time), "drawn otherwise at \(time)")
         }
     }
 
