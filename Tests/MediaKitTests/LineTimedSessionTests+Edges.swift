@@ -17,7 +17,7 @@ extension LineTimedSessionTests {
             EdgeMeasurement.Laps.read(sessions) { LogbookReferences.load($0, through: mappings, tracks: tracks) }
         }
         func source(_ entry: LogbookEntry) -> EdgeNote.LapsSource? {
-            LogbookReferences.lapsSource(of: entry, through: mappings, tracks: tracks)
+            LogbookReferences.lapsSources(of: [entry], through: mappings, tracks: tracks)[entry.id]
         }
         func isDue(_ note: EdgeNote) throws -> Bool {
             let photo = try #require(try EdgeMeasurementPlanTests.photo().values.first)

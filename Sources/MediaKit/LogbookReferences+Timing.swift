@@ -54,25 +54,20 @@ extension LogbookReferences {
 // MARK: - What a session would be read with (#992)
 
 extension LogbookReferences {
-    /// What says which laps each of `entries` has when its file is read now, by its id. No file is opened, and no drive
-    /// mounted.
+    /// What says which laps each of `entries` has when its file is read now, by its id; without those whose file is not
+    /// there. No file is opened, and no drive mounted; but each is looked for, which on a drive in the network can take
+    /// long, so not on the main thread.
+    ///
+    /// The session's own file is all there is to tell: its laps are that one's, and what is measured from them reads no
+    /// other. Another logger's file (#936) adds channels to a session, and never a lap or a position
+    /// (`TelemetrySession.join(_:fields:)`).
     public static func lapsSources(
         of entries: [LogbookEntry], through mappings: LogbookMappings, tracks: TrackLibrary
     ) -> [UUID: EdgeNote.LapsSource] {
         let (keys, lines) = (mappings.figuresKeys(of: entries), lapLines(for: entries, in: tracks))
         return entries.reduce(into: [:]) { sources, entry in
-            guard let lines = lines[entry.id] else { return }
-            sources[entry.id] = .init(
-                mappingKey: keys[entry.id] ?? "", lines: lines,
-                file: entry.resolveFile(mounting: false).flatMap(EdgeNote.FileMark.init(of:)))
+            guard let lines = lines[entry.id], let file = entry.resolveFile(mounting: false) else { return }
+            sources[entry.id] = .init(mappingKey: keys[entry.id] ?? "", lines: lines, file: EdgeNote.FileMark(of: file))
         }
-    }
-
-    /// The same of one; `nil` when its file is not there.
-    public static func lapsSource(
-        of entry: LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary
-    ) -> EdgeNote.LapsSource? {
-        guard entry.resolveFile(mounting: false) != nil else { return nil }
-        return lapsSources(of: [entry], through: mappings, tracks: tracks)[entry.id]
     }
 }

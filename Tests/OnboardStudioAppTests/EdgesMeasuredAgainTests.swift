@@ -65,8 +65,42 @@ struct EdgesMeasuredAgainTests {
         throw CancellationError()
     }
 
+    /// Every suite has the one Logbook, and what the model has read of it: nothing of these sessions stays in either.
+    func cleanUp() {
+        let (logbook, photos) = (AppLogbook.shared, AerialPhotoStore.app)
+        let own = logbook.entries().filter { $0.file.path.hasPrefix(directory.path) }
+        let ids = Set(own.map(\.id))
+        for id in ids { try? logbook.remove(id: id) }
+        for day in Set(own.compactMap(\.trackDayID)) where !logbook.entries().contains(where: { $0.trackDayID == day })
+        {
+            try? logbook.removeDay(id: day)
+        }
+        for key in Set(own.map(LogbookFilter.circuitKey(of:))) {
+            try? photos.setEdgeNote(nil, for: key)
+            model.edgesAttempted = model.edgesAttempted.filter { !$0.key.hasPrefix("\(key)|") }
+        }
+        for circuit in Set(own.compactMap(\.circuitID)) {
+            for name in ["\(TrackDefinition.slug(circuit)).json", photos.record(for: circuit)?.picture].compactMap(
+                \.self)
+            {
+                try? FileManager.default.removeItem(at: photos.directory.appending(path: name))
+            }
+            #expect(photos.record(for: circuit) == nil)
+        }
+        model.edgeLaps.forget(from: ids)
+        for id in ids {
+            model.sessions[id] = nil
+            model.sessionLines.note(nil, for: id)
+        }
+        AerialPhotos.shared.readRecords()
+        model.reload()
+        try? FileManager.default.removeItem(at: directory)
+        #expect(!model.entries.contains { ids.contains($0.id) } && !ids.isEmpty)
+        #expect(!model.days.contains { day in own.contains { $0.trackDayID == day.id } })
+    }
+
     @Test func aSessionWithoutItsLapsIsTriedAgainWithAnotherMappingAndAnotherFile() async throws {
-        defer { try? FileManager.default.removeItem(at: directory) }
+        defer { cleanUp() }
         let (whole, cut) = (try write("whole.csv"), try write("cut.csv"))
         let circuit = try #require(CircuitCatalog.identify(try FormatDetector.importSession(at: whole))).circuit
         // A photo that shows nothing of the road, over the whole place and more.
@@ -95,14 +129,14 @@ struct EdgesMeasuredAgainTests {
             $0.missing.first?.tried?.mappingKey.isEmpty == false
         }
         #expect(mapped.missing.map(\.session) == [second.id])
-        model.measureNewEdges()
-        #expect(!model.isMeasuringEdges, "measured again for nothing")
+        #expect(await model.nextEdges() == nil, "due again for nothing")
 
         // The whole file at the same place.
         _ = try write("cut.csv")
         model.reload()
         let settled = try await note(of: key, "not measured again with the whole file") { $0.missing.isEmpty }
         #expect(settled.refusal != nil)
+        #expect(await model.nextEdges() == nil, "due again for nothing")
 
         // One whose file is away when it is added, and which the app has not read either: tried once it is back.
         let late = try add(try write("late.csv"), at: circuit, place: 3)

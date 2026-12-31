@@ -83,6 +83,7 @@ import UniformTypeIdentifiers
     @ObservationIgnored var circuitDefinitions = CircuitDefinitionAsking()
     /// Circuits' edges are being measured, one after another (#918), and what this run has tried.
     @ObservationIgnored var isMeasuringEdges = false
+    @ObservationIgnored var edgesAskedForAgain = false
     /// By its attempt, with the sessions each was tried without: once one of them has another line or mapping, or its
     /// file is back or another, it is due again (#981, #992).
     @ObservationIgnored var edgesAttempted: [String: [EdgeNote.Missing]] = [:]
