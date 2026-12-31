@@ -973,6 +973,8 @@ sidebar:
   sessions.
 - **A data file**, by its name — where one of those files is the exception.
 
+What you set is drawn at once, by the gauges and by whatever compares laps, such as a Corner Callout.
+
 It is there for a video from an earlier version, which goes on drawing as it did; for a file that is no
 session of the Logbook, or another export of one, whose columns have other names; for a second logger's
 file in a video from an earlier version; and for any file added while something is set for **This Video**, by you or by
