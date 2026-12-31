@@ -12,7 +12,7 @@ import Testing
 @MainActor
 @Suite("A video has its own comparison (#937)", .serialized)
 struct VideoComparisonTests {
-    private let directory = FileManager.default.temporaryDirectory.appending(path: "comparison-\(UUID().uuidString)")
+    let directory = FileManager.default.temporaryDirectory.appending(path: "comparison-\(UUID().uuidString)")
 
     init() throws {
         try AppTestSupport.requireOwnFolders()
@@ -20,7 +20,7 @@ struct VideoComparisonTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
-    private func leaveNothing(_ entries: LogbookEntry...) {
+    func leaveNothing(_ entries: LogbookEntry...) {
         entries.forEach { try? AppLogbook.shared.remove(id: $0.id) }
         try? FileManager.default.removeItem(at: directory)
         LogbookModel.shared.reload()
@@ -36,7 +36,7 @@ struct VideoComparisonTests {
     }
 
     /// `timing`: what the Logbook notes that timed its laps; `nil` as an earlier build left it.
-    private func session(_ settings: CoachingSettings?, timing: SessionTiming? = .file()) throws -> LogbookEntry {
+    func session(_ settings: CoachingSettings?, timing: SessionTiming? = .file()) throws -> LogbookEntry {
         let url = try laps()
         var entry = try LogbookEntry.make(
             session: FormatDetector.importSession(at: url), file: url, importerID: "racerender-csv", circuitID: nil,
@@ -48,13 +48,13 @@ struct VideoComparisonTests {
         return try #require(LogbookModel.shared.entry(id: entry.id))
     }
 
-    private func wait(_ what: Comment, until isDone: () -> Bool) async throws {
+    func wait(_ what: Comment, until isDone: () -> Bool) async throws {
         for _ in 0..<400 where !isDone() { try await Task.sleep(for: .milliseconds(25)) }
         try #require(isDone(), what)
     }
 
     /// A new video to which `add` adds data, once all of it has been read.
-    private func video(_ add: (EditorModel) -> Void) async throws -> EditorModel {
+    func video(_ add: (EditorModel) -> Void) async throws -> EditorModel {
         let editor = EditorModel(document: ProjectDocument(), fileURL: nil)
         let undo = UndoManager()
         undo.groupsByEvent = false
@@ -67,14 +67,14 @@ struct VideoComparisonTests {
         return editor
     }
 
-    private func group(_ editor: EditorModel, _ body: () -> Void) {
+    func group(_ editor: EditorModel, _ body: () -> Void) {
         editor.undoManager?.beginUndoGrouping()
         body()
         editor.undoManager?.endUndoGrouping()
     }
 
     /// The session's choices as Coaching keeps them, under an id that is no file's of a video.
-    private static func kept(
+    static func kept(
         _ reference: CoachingSettings.Reference = .fastestRolling, lap: Int? = 2
     ) -> CoachingSettings {
         CoachingSettings(

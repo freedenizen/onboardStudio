@@ -3,7 +3,7 @@
 and open the next one by asking how they went. The app found the opportunities and forgot them
 when the video closed.*
 
-1. **Coach…** on a session in the Logbook, or **Video ▸ Coaching…**; **All Corners**, choose the lap to read and what it is compared with.
+1. **Coach…** on a session in the Logbook, or **Session ▸ Coach…** from a video; **All Corners**, choose the lap to read and what it is compared with.
    (The walkthrough ends with the same plan made from the corners chosen on the way: J57.)
 2. Under the opportunities, **Plan for Next Time ▸ Make a Plan** writes up to three experiments, one per
    corner that cost the most, in the window's own words ("Turn 4: brake where your session best did,

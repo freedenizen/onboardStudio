@@ -14,7 +14,7 @@ with it. The tour covered the editor only, Help ▸ Take the Tour was dimmed in 
 2. With no session chosen, the detail column holds **Getting Started**: add a track day's files,
    say what was driven, line the clips up with the data (#929), make a video of a session, be coached through a lap, see how you are getting
    on. Each step is ticked from what the logbook holds (a car on every session, a place for every clip that goes with one, a video made from
-   one) or once you have done it (Coach…, or Video ▸ Coaching… on a video with a data file,
+   one) or once you have done it (Coach…, or Session ▸ Coach… on a video with a data file,
    on a session with a complete lap — #891; Trends or Season).
 3. Each step left has its button: **Add Files…**, **Show the Day** (the newest day with a session
    that has no car), **Line Up a Clip…** (the newest session's that nothing lines up), **Choose the Newest Session with Laps**, **Coach the Newest Session with

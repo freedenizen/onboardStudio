@@ -183,7 +183,7 @@ Two details worth noting because they contradict what is widely repeated online:
 
 ## The Coaching window (#321)
 
-- **⌃⌘C — Coaching…** ⌘C copies and ⌥⌘C copies an object's style, so the plain and option forms
+- **⌃⌘C — Session ▸ Coach…** ⌘C copies and ⌥⌘C copies an object's style, so the plain and option forms
   are taken; ⌃⌘ is the pattern Show Video Details (⌃⌘I) set for "show me a view of the
   project". Unused elsewhere in the app and not a system shortcut.
 
@@ -209,8 +209,8 @@ Finder on 2026-11-11:
 - **⌘⌫ — Session ▸ Remove from Logbook**, as the Finder's Move to Trash and Photos' delete from the
   library. Only while the table of sessions has the keyboard: in a text field ⌘⌫ deletes to the
   start of the line. It does not ask first: like Move to Trash, Edit ▸ Undo takes it back (#454).
-- **⌃⌘C — Session ▸ Coach…**, the key of Video ▸ Coaching…: the same verb, held by whichever
-  window is in front.
+- **⌃⌘C — Session ▸ Coach…**, one command in the Logbook and in a video (#937): on the session chosen, or the one the
+  video's data is from.
 - **Session ▸ Name Turns…** (#819) has no key: it is not done often, and the card's button opens
   the same sheet. It acts on the circuit whose card is showing, else on the circuit of the session
   on show, and is dimmed when the Logbook is not in front or there is no lap to name turns on.
@@ -222,7 +222,7 @@ Not from an editor, so not verified against one; chosen against the Mac's own co
 
 - **⌥⌘A — Map Attributes…** ⌘A is Select All and ⇧⌘A is Deselect All in text and lists across
   the system, so the plain and shifted forms are taken. ⌥⌘A is unused in this app and, in the
-  Finder, is only the option-variant of Select All. Two commands have it, as two have ⌃⌘C: **Session ▸
+  Finder, is only the option-variant of Select All. Two commands have it: **Session ▸
   Map Attributes…** while the Logbook is in front with a session chosen, and **Video ▸ Map Attributes…**
   the rest of the time. The one without the key stays enabled.
 - **Edit ▸ Attribute Row** has no keys: what a row's own menu does, for the row the keyboard is in.

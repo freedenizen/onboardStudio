@@ -50,8 +50,8 @@ enum CoachingTracks {
             // re-import, so identity is enough.
             if let previous, previous.project.coaching == settings, previous.project.inputs == project.inputs,
                 previous.coachingReadings[input.id] == readings[input.id],
-                let cached = previous.coaching[input.id], previous.sessions[input.id]?.laps == session.laps,
-                previous.sessions[input.id]?.duration == session.duration
+                let cached = previous.coaching[input.id], let read = previous.sessions[input.id],
+                read.laps == session.laps, read.duration == session.duration, read.traffic == session.traffic
             {
                 tracks[input.id] = cached
                 holders[input.id] = previous.coachingHolders[input.id]

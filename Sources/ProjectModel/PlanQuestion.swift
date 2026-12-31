@@ -21,7 +21,16 @@ extension Project {
     /// The question that is due, beside the plan the circuit has now; `nil` when none is. A plan made since the video's,
     /// or that is the video's, is the one to keep: the driver is past this one.
     public func planQuestion(circuits: NextSessionPlan?) -> PlanQuestion? {
-        guard isAskedAboutPlan, let plan else { return nil }
+        isAskedAboutPlan ? ownPlan(circuits: circuits) : nil
+    }
+
+    /// The same once it was answered: the video was closed to it, or what was saved was taken back.
+    public func planLeft(circuits: NextSessionPlan?) -> PlanQuestion? {
+        isPlanAnswered ? ownPlan(circuits: circuits) : nil
+    }
+
+    private func ownPlan(circuits: NextSessionPlan?) -> PlanQuestion? {
+        guard let plan, !plan.isBlank else { return nil }
         let circuits = circuits.flatMap { $0.isBlank ? nil : $0 }
         if let circuits, circuits.made >= plan.made { return nil }
         return PlanQuestion(plan: plan, circuits: circuits)

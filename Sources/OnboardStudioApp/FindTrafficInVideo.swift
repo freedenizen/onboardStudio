@@ -113,7 +113,10 @@ struct FindTrafficBar: View {
                 Color.clear.frame(height: 0).accessibilityHidden(true)
             }
         }
-        .task(id: [source.id, input.id.rawValue.uuidString, "\(jobs.generation)", "\(linedUp)"]) {
+        .task(id: [
+            source.id, input.id.rawValue.uuidString, "\(jobs.generation)", "\(linedUp)",
+            "\(source.editor?.loaded != nil)",
+        ]) {
             files = source.trafficVideoFiles(for: input)
             let candidates = files
             unread = await Task.detached(priority: .utility) {
@@ -147,20 +150,26 @@ struct FindTrafficBar: View {
 }
 
 // The video that shows a session (#573): the project's camera, or the Logbook's clips by their clock.
-extension ProjectCoachingSource {
-    func trafficVideoFiles(for input: Input) -> [URL] {
-        guard let editor, let loaded = editor.loaded, let id = editor.project.camera(for: input.id),
+extension CoachingSource {
+    fileprivate var filesInVideo: [URL] {
+        guard let editor, let loaded = editor.loaded,
+            let id = inputInVideo.flatMap({ editor.project.camera(for: $0.id) }),
             let camera = editor.project.input(id)
         else { return [] }
         return VideoTraffic.files(of: camera, in: loaded)
     }
 
-    func pictureSamples(for input: Input, session: TelemetrySession) -> [PictureSample]? {
-        guard let editor, let loaded = editor.loaded, let id = editor.project.camera(for: input.id),
-            let camera = editor.project.input(id)
+    fileprivate var samplesInVideo: [PictureSample]? {
+        guard let editor, let loaded = editor.loaded, let input = inputInVideo,
+            let id = editor.project.camera(for: input.id), let camera = editor.project.input(id)
         else { return nil }
         return VideoTraffic.samples(of: camera, for: input, in: loaded)
     }
+}
+
+extension ProjectCoachingSource {
+    func trafficVideoFiles(for input: Input) -> [URL] { filesInVideo }
+    func pictureSamples(for input: Input, session: TelemetrySession) -> [PictureSample]? { samplesInVideo }
 }
 
 extension LogbookCoachingSource {
@@ -174,9 +183,15 @@ extension LogbookCoachingSource {
         }
     }
 
-    func trafficVideoFiles(for input: Input) -> [URL] { recordings.flatMap(\.files) }
+    /// The day's clips, or those of a video open on the session when the Logbook has none of it.
+    func trafficVideoFiles(for input: Input) -> [URL] {
+        let files = recordings.flatMap(\.files)
+        return files.isEmpty ? filesInVideo : files
+    }
 
     func pictureSamples(for input: Input, session: TelemetrySession) -> [PictureSample]? {
+        let recordings = recordings
+        guard !recordings.isEmpty else { return samplesInVideo }
         let read = recordings.compactMap { VideoTraffic.samples(ofRecording: $0.files, startingAt: $0.start) }
         return read.isEmpty ? nil : read.flatMap { $0 }
     }

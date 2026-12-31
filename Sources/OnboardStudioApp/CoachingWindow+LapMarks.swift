@@ -164,9 +164,9 @@ struct LapTrafficNotes: View {
 }
 
 extension CoachingContent {
-    /// Moves the playhead to `distance` metres into the lap being read.
-    func seek(to distance: Double, in analysis: CoachingAnalysis, input: Input) {
-        guard let editor = source.editor else { return }
+    /// Moves the playhead of the video open on the session to `distance` metres into the lap being read.
+    func seek(to distance: Double, in analysis: CoachingAnalysis) {
+        guard let editor = source.editor, let input = source.inputInVideo else { return }
         let dataTime = analysis.lap.time(atDistance: distance)
         editor.seek(to: max(0, input.sync.projectTime(forInputTime: dataTime)))
     }

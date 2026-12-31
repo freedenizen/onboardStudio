@@ -184,6 +184,11 @@ resolves to the old values.
   The same step gives each file with a `joinedLogbookEntryID` `isLineUpUnanswered` true: it was lined up in the video
   because there was nothing else, so the editor asks. Nothing that is drawn or read turns on that field. Schema 24 was in no
   release before the field was; a file that a build of `main` between the two wrote is not asked about.
+- **Schema 26 (#937).** The corners marked as traffic or driven under a flag are read from the data file's session in the
+  Logbook, where Coaching keeps them, and a video holds no copy. Before, a video had marks of its own in `coaching.traffic`,
+  and a mark changes the video: a Corner Callout on that corner, the opportunities, the consistency. So every data input of
+  a project at schema 25 or earlier is given `legacyOwnTraffic` true and reads the video's own marks, whatever is marked in the
+  Logbook.
 - **Schema 25 (#1004).** In a RaceChrono CSV of a session that was stopped and resumed, the lap being
   driven at each stop ends there, unfinished. Before, it ran on through the paddock to the first
   crossing after the resume, and could be the session's best lap and the only one counted whole. A
@@ -310,8 +315,8 @@ comparing, which is what every project saved before it was. A timer's `deltaRefe
 spliced lap of `comparedLap`'s data input — its picture cut from the laps it came from, jumping at
 each join — and `comparedLap.lap` a placeholder; absent means the lap itself.
 
-`coaching` (optional, #321) is what the video compares its laps with, and what the Coaching window reads while the video is
-in front:
+`coaching` (optional, #321) is what the video compares its laps with. The Coaching window reads the session's own choices from
+the Logbook instead (#937), and this only for a data file the Logbook has no session of:
 `{ "dataInputID", "lap": 5, "reference": { "sessionBest": {} } | { "lap": { "_0": 3 } } | { "fastestRolling": {} } | { "compositeOptimal": {} } | { "otherInput": { "dataInputID", "lap": 2 } } | { "logbook": { "entryID": <uuid>, "lap": 4 } } }`
 (`logbook`, #352: a logbook entry at the same circuit, its `lap` or, absent, its best lap; read on demand).
 `alignByPosition` (optional, #333, default false) lines two laps of one session up by place rather than
@@ -320,8 +325,9 @@ metre for metre, for laps driven on different lines; absent means off, how every
 as held up by another car or a flag: `[{ "id": <uuid>, "start": 312.5, "end": 330.0, "kind": "traffic" | "flag" }]`,
 in seconds of the data file's own time (the timebase trim keeps). The coaching leaves the corners they
 cover out of the opportunities and the consistency figures, and a Corner Callout on such a corner says
-only what happened. Absent means no marks, which reads every corner as every earlier build did, so no
-migration pins anything.
+only what happened. Absent means no marks, which reads every corner as every earlier build did.
+Since schema 26 (#937) they are read only where the data input has no session in the Logbook, was relinked
+(`mappingDetached`), or has `legacyOwnTraffic`; any other input reads the marks kept with its session.
 `dismissedTraffic` (optional, #572, default empty) is the stretches of the same session whose traffic
 suggestion the driver answered **Not Traffic**: `[{ "start": 210.0, "end": 224.5 }]`, in the same
 seconds. The Coaching window does not suggest a corner again when a dismissed stretch covers half of
@@ -336,7 +342,7 @@ with its driving when the laps are found again from another line. Only the Coach
 leave those laps out. The compile never puts them on the session it renders, so a project's video
 counts every lap whatever the marks say, and absent (none) needs no migration.
 `lap` absent follows the playhead. It is kept with the project so the same analysis comes back on
-reopening; the reference and `traffic` are also what the Corner Callout, the Track Map's coaching
+reopening; the reference and the marks are also what the Corner Callout, the Track Map's coaching
 options and the corner exports read. Absent means nothing has been chosen for this project, which draws the session's
 best. A project whose first data file is a session of the Logbook begins with that session's `lap`, `reference` and
 `alignByPosition` (#937), unless the Logbook does not know what timed the session's laps, whose numbers these are, or the

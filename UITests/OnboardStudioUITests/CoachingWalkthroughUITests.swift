@@ -14,7 +14,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         launch()
         testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
         XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isThere(within: Self.timeout), "No fixture data")
-        menu("Video", "Coaching…")
+        menu("Session", "Coach…")
 
         // The lap: chosen under Change…, said in a sentence.
         let change = app.buttons["coaching.walkthrough.change"]

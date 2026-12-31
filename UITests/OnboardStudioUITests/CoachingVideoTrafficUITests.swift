@@ -12,7 +12,7 @@ final class CoachingVideoTrafficUITests: OnboardStudioUITestCase {
         testing("Add Fixture Video")
         testing("Add Fixture Data (Coaching Laps)")
         XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
-        menu("Video", "Coaching…")
+        menu("Session", "Coach…")
         let find = app.buttons["coaching.findTraffic"]
         XCTAssertTrue(find.isReady(within: Self.timeout * 2), "No offer to read the video for traffic")
         find.click()

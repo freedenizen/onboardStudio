@@ -25,7 +25,7 @@ struct CoachingContent: View {
     /// The walkthrough or every corner, as the driver last left it (#458); under the UI tests, in
     /// a store emptied at launch, so every test opens on the walkthrough.
     @AppStorage("coaching.mode", store: UITestSupport.paneDefaults) private var mode = CoachingMode.walkthrough
-    @Environment(\.undoManager) private var undoManager
+    @Environment(\.undoManager) var undoManager
 
     /// The app's units; a project saved before the region decided *Automatic* (#464) keeps the
     /// metric notes its video is rendered with, so the window and the picture agree.
@@ -85,10 +85,10 @@ struct CoachingContent: View {
         case .lap(let number): excluded = number
         case .fastestRolling, .compositeOptimal, .otherInput, .logbook: excluded = nil
         }
-        // The lap at the playhead, when there is one: a logbook session has none.
-        if let editor = source.editor,
+        // The lap at the playhead, when there is one: there is none with no video open on the session.
+        if let editor = source.editor, let shown = source.inputInVideo,
             let atPlayhead = laps.first(where: {
-                $0.contains(input.sync.inputTime(forProjectTime: editor.currentTime))
+                $0.contains(shown.sync.inputTime(forProjectTime: editor.currentTime))
             }), atPlayhead.number != excluded
         {
             return atPlayhead
@@ -147,7 +147,7 @@ struct CoachingContent: View {
                 }
                 guard let corner, let analysis, let comparison = analysis.corners.first(where: { $0.index == corner })
                 else { return }
-                seek(to: comparison.lap.corner.startDistance, in: analysis, input: input)
+                seek(to: comparison.lap.corner.startDistance, in: analysis)
             }
         }
     }
@@ -185,6 +185,8 @@ struct CoachingContent: View {
                 Text(lapTitle(lap, selection: selection)).tag(lap.number)
             }
         }
+        // The words beside it are not the pop-up's own name to every tool (#1028).
+        .accessibilityLabel(laps.noun)
         .accessibilityIdentifier("coaching.lap")
         if let lap = laps.first(where: { $0.number == selection.lapNumber }) {
             LapCountsPicker(lapTitle: lap.title, reason: selection.lapMarks.mark(of: lap)?.reason) {
@@ -258,7 +260,7 @@ extension CoachingContent {
             VStack(spacing: 0) {
                 choices(selection: selection, laps: laps)
                 Divider()
-                results(selection: selection, input: input, session: session)
+                results(selection: selection, session: session)
             }
             .frame(minWidth: 560)
             .layoutPriority(1)
@@ -269,6 +271,7 @@ extension CoachingContent {
                     analysis: analysis, comparison: comparison, units: units, others: otherProfiles, road: road,
                     compareInVideo: compareAction(
                         for: comparison, analysis: analysis, selection: selection, session: session),
+                    makeVideo: makeVideo,
                     lapNumber: selection.lapNumber,
                     markTraffic: { setTraffic($0, corner: comparison.index, analysis: analysis, selection: selection) },
                     answerSuggestion: { answer($0, isTraffic: $1, analysis: analysis, selection: selection) }
@@ -279,7 +282,7 @@ extension CoachingContent {
     }
 
     @ViewBuilder
-    private func results(selection: CoachingSelection, input: Input, session: TelemetrySession) -> some View {
+    private func results(selection: CoachingSelection, session: TelemetrySession) -> some View {
         if let analysis, analysed == selection {
             VStack(alignment: .leading, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -295,13 +298,10 @@ extension CoachingContent {
                 // Where the corners are read, what the Logbook says of positions too coarse or
                 // patchy for them (#908).
                 CornerAdviceCaution(measured: session.gpsQuality, units: units).padding(.horizontal)
-                opportunities(analysis, input: input)
-                VStack(alignment: .leading, spacing: 12) {
-                    NextSessionPlanView(source: source, analysis: analysis, lapNumber: selection.lapNumber)
-                    if source.editor == nil { makeProject }
-                }
-                .padding(.horizontal)
-                .focusedSceneValue(\.coachingSheet, sheetAction(analysis, selection: selection, session: session))
+                opportunities(analysis)
+                NextSessionPlanView(source: source, analysis: analysis, lapNumber: selection.lapNumber)
+                    .padding(.horizontal)
+                    .focusedSceneValue(\.coachingSheet, sheetAction(analysis, selection: selection, session: session))
                 CornerTable(
                     rows: analysis.rows(units: units), selection: $selectedCorner, sortOrder: $sortOrder, units: units,
                     mark: { setTraffic($1, corner: $0, analysis: analysis, selection: selection) },
@@ -312,12 +312,13 @@ extension CoachingContent {
                             Label(line, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
                         }
                         if analysis.warnings.contains(.gChannelsDoNotFollowCar(mappedByUser: true)) {
-                            mapAttributes(input)
+                            mapAttributes(selection.input)
                         }
                     }
                     .padding([.horizontal, .bottom])
                 }
-                if source.editor == nil, let message = source.message {
+                // A video has its status line for it.
+                if source.ownVideo == nil, let message = source.message {
                     Text(message).font(.callout).foregroundStyle(.secondary).padding([.horizontal, .bottom])
                         .accessibilityIdentifier("coaching.message")
                 }
@@ -333,7 +334,7 @@ extension CoachingContent {
         }
     }
 
-    private func opportunities(_ analysis: CoachingAnalysis, input: Input) -> some View {
+    private func opportunities(_ analysis: CoachingAnalysis) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Opportunities").font(.subheadline.weight(.semibold)).padding(.horizontal)
             if analysis.top.isEmpty {
@@ -347,7 +348,7 @@ extension CoachingContent {
                                 selectingForShowMe = true
                                 selectedCorner = opportunity.corner.index
                             }
-                            seek(to: opportunity.corner.lap.phaseStart, in: analysis, input: input)
+                            seek(to: opportunity.corner.lap.phaseStart, in: analysis)
                         }
                     }
                 }
@@ -432,35 +433,43 @@ extension CoachingContent {
         for comparison: CornerComparison, analysis: CoachingAnalysis, selection: CoachingSelection,
         session: TelemetrySession
     ) -> (() -> Void)? {
-        // A logbook session has no picture in any project: nothing to compare (#396).
-        guard let editor = source.editor else { return nil }
+        // With no video open on the session there is no picture to compare (#396).
+        guard let editor = source.editor, let input = source.inputInVideo,
+            let coached = source.lapInVideo(selection.lapNumber)
+        else { return nil }
         let referenceSide: (input: InputID, lap: Int)?
         var splice: LapComparisonSettings.ComparedSplice?
         switch selection.reference {
-        case .sessionBest: referenceSide = LapDeltas.sessionBest(in: session).map { (selection.input.id, $0.number) }
-        case .lap(let number): referenceSide = (selection.input.id, number)
+        case .sessionBest:
+            referenceSide = LapDeltas.sessionBest(in: session).flatMap { source.lapInVideo($0.number) }.map {
+                (input.id, $0)
+            }
+        case .lap(let number): referenceSide = source.lapInVideo(number).map { (input.id, $0) }
         case .otherInput(let id, let number): referenceSide = (id, number)
         case .logbook: return nil  // its video is not in the project; add the session as an input to compare pictures
         case .fastestRolling:
             // A spliced lap's picture is cut from the laps it came from (#328).
-            referenceSide = (selection.input.id, selection.lapNumber)
+            referenceSide = (input.id, coached)
             splice = .fastestRolling
         case .compositeOptimal:
-            referenceSide = (selection.input.id, selection.lapNumber)
+            referenceSide = (input.id, coached)
             splice = .compositeOptimal
         }
         guard let side = referenceSide,
-            splice != nil || side.lap != selection.lapNumber || side.input != selection.input.id,
-            let camera = editor.camera(for: selection.input.id), let referenceCamera = editor.camera(for: side.input)
+            splice != nil || side.lap != coached || side.input != input.id,
+            let camera = editor.camera(for: input.id), let referenceCamera = editor.camera(for: side.input)
         else { return nil }
         let settings = LapComparisonSettings(
-            lap: .init(dataInputID: selection.input.id, videoInputID: camera, lap: selection.lapNumber),
+            lap: .init(dataInputID: input.id, videoInputID: camera, lap: coached),
             comparedLap: .init(dataInputID: side.input, videoInputID: referenceCamera, lap: side.lap),
             layout: .sideBySide, comparedSplice: splice)
-        let input = selection.input
         let start = input.sync.projectTime(forInputTime: analysis.lap.time(atDistance: comparison.lap.phaseStart))
         let endDistance = min(analysis.lap.lengthMeters, comparison.lap.corner.endDistance + 100)
         let end = input.sync.projectTime(forInputTime: analysis.lap.time(atDistance: endDistance))
-        return { editor.compareLaps(settings, range: end > start ? max(0, start)...end : nil) }
+        return {
+            editor.compareLaps(settings, range: end > start ? max(0, start)...end : nil)
+            // It is the video that changed: its window is where that is seen, and taken back.
+            ActiveEditor.shared.window(of: editor)?.makeKeyAndOrderFront(nil)
+        }
     }
 }

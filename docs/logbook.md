@@ -143,8 +143,7 @@ that exist for two windows hold their key only while their own window is in fron
 (`keyboardShortcut(_:modifiers:when:)`): a dimmed menu item still takes its key and does nothing
 with it, and of two items on one key a dimmed one listed first blocks the other (measured with
 `NSMenu.performKeyEquivalent`). That is why the editor's menus (`EditorCommands`,
-`TimelineCommands`) give up their keys with no video in front, why ⌃⌘C is Coaching… in a
-video and Coach… in the Logbook, and why ⌘⌫ removes a session only while the table has the
+`TimelineCommands`) give up their keys with no video in front, and why ⌘⌫ removes a session only while the table has the
 keyboard. The toolbar is customizable (`.toolbar(id: "logbook")` over the list, `"logbook.session"` over the session).
 
 The window comes back where it was (#701). `LogbookPlace` (ProjectModel) is the sidebar's

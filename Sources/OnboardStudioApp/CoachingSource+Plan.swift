@@ -25,8 +25,8 @@ extension CoachingSource {
     func savePlan(_ plan: NextSessionPlan?, name: String, undo: UndoManager?) -> Bool {
         guard let planKey else { return false }
         do {
-            // The Coaching window's Undo is its video's, where it has one.
-            try LogbookModel.shared.savePlan(plan, for: planKey, name: name, undo: editor?.undoManager ?? undo)
+            // The Coaching window's Undo is its video's, where that keeps the choices.
+            try LogbookModel.shared.savePlan(plan, for: planKey, name: name, undo: ownVideo?.undoManager ?? undo)
             return true
         } catch {
             let circuit = planCircuitName ?? "the circuit"

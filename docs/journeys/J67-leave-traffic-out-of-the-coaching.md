@@ -4,7 +4,7 @@ advice on the driver's braking and throttle, and the lap's slow corner widened t
 consistency spread, though nothing the driver did there was their choice; and every such corner had
 to be found by watching the clip.*
 
-1. **Video ▸ Coaching…** (⌃⌘C), or **Coach…** on a session in the Logbook, and the lap to read.
+1. **Session ▸ Coach…** (⌃⌘C) from a video, or **Coach…** on a session in the Logbook, and the lap to read.
 2. On a corner's step of the walkthrough, **Leave This Corner Out ▸ Held Up by Traffic** (or
    **Under a Flag**). The reading starts again without it: the lap's sentence ends "…, 1.20 s of it
    held up by traffic", and the corner is listed as left out. In the video, its Corner Callout

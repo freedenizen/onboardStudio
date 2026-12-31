@@ -8,8 +8,8 @@ the Video menu stood enabled with no video open, its items doing nothing.*
    Video from Session with Template**, **Add to Current Video**, **Coach…** (⌃⌘C), **Replay…**,
    **Map Attributes…** (⌥⌘A, #932), **Compare With**, **Export Coaching Debrief…**, **Show in Finder** (⇧⌘R) and **Remove from
    Logbook…** (⌘⌫). With no session on show they are dimmed.
-2. **Session ▸ Coach…**, or ⌃⌘C, opens Coaching on that session. In a video ⌃⌘C is Video ▸
-   Coaching…, as before: each window's item holds the key while it is in front.
+2. **Session ▸ Coach…**, or ⌃⌘C, opens Coaching on that session. In a video the same command
+   opens it on the session the video's data is from (#937).
 3. ⌘2 shows Trends, ⌘3 the Season, ⌘4 Analysis, ⌘1 the sessions again — also under **View**, with a check by
    the one on show. **View ▸ Customize Toolbar…** can show the toolbar's names under its icons.
 4. ⌘F puts the keyboard in the search field. While typing there, ⌘⌫ deletes to the start of the

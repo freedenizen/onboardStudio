@@ -10,15 +10,19 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         XCTAssertEqual(projectWindows.count, 0, "Still no project")
         pressCoach()
 
-        // The window reads the session: a headline, the corner table, Make a Video for the picture.
+        // The window reads the session: a headline and the corner table.
         let headline = app.staticTexts["coaching.headline"]
         XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "No coaching reading")
         expect(headline, toContain: "against your session best", settled: true)
-        XCTAssertTrue(app.buttons["coaching.makeProject"].exists, "No Make a Video")
         // The fixture's circuit is not one that is known: no plan, and what to do about it (#937).
         XCTAssertFalse(app.buttons["coaching.makePlan"].exists, "A plan with no circuit to keep it for")
         expect(app.staticTexts["coaching.plan.needsCircuit"], toContain: "Choose the circuit", settled: true)
         XCTAssertEqual(projectWindows.count, 0, "Coaching opened no project")
+
+        // Where a corner would be compared in the picture, a video can be made (#937).
+        showACornerOfTheSlowLap()
+        XCTAssertTrue(makeVideo.isReady(within: Self.timeout), "No Make a Video beside the corner")
+        expect(makeVideo, isNamedOnce: "Make a Video")
 
         // A choice is kept on the entry: the fastest rolling lap, read again after a round trip.
         let reference = app.popUpButtons["coaching.reference"]
@@ -27,6 +31,13 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         let rolling = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value CONTAINS[c] 'rolling'"), object: reference)
         XCTAssertEqual(XCTWaiter().wait(for: [rolling], timeout: Self.timeout), .completed)
+        expect(headline, toContain: "the rolling lap", settled: true)
+
+        // A step of the window's Undo, each by its name (#937).
+        menu("Edit", "Undo Change Coaching Reference")
+        expect(headline, toContain: "against your session best", settled: true)
+        menu("Edit", "Redo Change Coaching Reference")
+        expect(headline, toContain: "the rolling lap", settled: true)
 
         // The sheet writes from here too, with no project: the export directory takes it.
         menu("File", "Export Coaching Sheet as Markdown…")
@@ -37,43 +48,72 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         XCTAssertTrue(written.contains { $0.hasSuffix(".md") }, "No Markdown written: \(written)")
     }
 
-    /// #462: with the session's project open, Coach… reads that project, and nothing offers a
-    /// second one.
-    @MainActor
-    func testCoachFindsTheProjectOpenOnTheSession() throws {
-        selectTheCoachingSession()
-        newProjectFromTheSession()
-        menu("Window", "Logbook")
-        pressCoach()
+    private var makeVideo: XCUIElement { app.buttons["coaching.makeProject"] }
 
-        XCTAssertTrue(app.staticTexts["coaching.headline"].isThere(within: Self.timeout * 2), "No reading")
-        // The offer of a video is what a session read without one has.
-        XCTAssertTrue(app.staticTexts["coaching.plan.needsCircuit"].exists, "No plan section")
-        XCTAssertFalse(app.buttons["coaching.makeProject"].exists, "A project is offered beside the one open")
-        XCTAssertFalse(app.buttons["coaching.useOpenProject"].exists)
-        XCTAssertEqual(projectWindows.count, 1, "A second project")
+    /// The slow lap, and its biggest loss chosen, whose detail opens beside the table.
+    @MainActor
+    private func showACornerOfTheSlowLap() {
+        choosePopUpItem("Lap 2 — 0:44.60", in: app.popUpButtons["coaching.lap"])
+        expect(app.staticTexts["coaching.headline"], toContain: "Lap 2 ", settled: true)
+        let showMe = app.buttons["coaching.showMe.1"]
+        XCTAssertTrue(showMe.isReady(within: Self.timeout * 2), "No opportunity for the slow lap")
+        showMe.click()
+        XCTAssertTrue(app.staticTexts["Time lost by phase"].isThere(within: Self.timeout), "No corner's detail")
     }
 
-    /// #462: a project made after the Coaching window opened on the session is followed, not
-    /// made again — the button says so.
+    /// #462: with a video of the session open, Coaching has its picture, and nothing offers a second one.
     @MainActor
-    func testMakeAProjectFollowsTheProjectAlreadyOpen() throws {
+    func testCoachFindsTheVideoOpenOnTheSession() throws {
+        selectTheCoachingSession()
+        newProjectFromTheSession()
+        menu("Window", "Logbook")
+        pressCoach()
+
+        XCTAssertTrue(app.staticTexts["coaching.headline"].isThere(within: Self.timeout * 2), "No reading")
+        showACornerOfTheSlowLap()
+        XCTAssertFalse(makeVideo.exists, "A video is offered beside the one open")
+        // Show Me took that video there.
+        let moved = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "value != %@", "0:00.00"), object: transportTime)
+        XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: Self.timeout), .completed, "The playhead did not move")
+        XCTAssertEqual(projectWindows.count, 1, "A second video")
+    }
+
+    /// #937: a video made from Coaching is found by the window, which goes on reading the session as it was chosen;
+    /// from the video, Session ▸ Coach… comes back to the same.
+    @MainActor
+    func testAVideoMadeInCoachingIsItsPicture() throws {
         selectTheCoachingSession()
         pressCoach()
-        XCTAssertTrue(app.buttons["coaching.makeProject"].isThere(within: Self.timeout * 2))
+        let headline = app.staticTexts["coaching.headline"]
+        XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "No coaching reading")
+        choosePopUpItem("Fastest rolling lap", in: app.popUpButtons["coaching.reference"])
+        expect(headline, toContain: "the rolling lap", settled: true)
+        showACornerOfTheSlowLap()
+        XCTAssertTrue(makeVideo.isReady(within: Self.timeout), "No Make a Video beside the corner")
+        makeVideo.click()
 
-        menu("Window", "Logbook")
-        newProjectFromTheSession()
+        XCTAssertTrue(projectWindows.firstMatch.isThere(within: Self.timeout * 2), "No video")
+        XCTAssertTrue(sidebarInput("coaching-laps").waitForExistence(timeout: Self.timeout * 2), "No data in it")
+        XCTAssertTrue(makeVideo.waitForNonExistence(timeout: Self.timeout * 2), "The window does not find the video")
+        expect(headline, toContain: "Lap 2 ")
+        expect(headline, toContain: "the rolling lap")
+
+        // What was chosen before the video was there is still the window's to take back.
         menu("Window", "Coaching")
-        let use = app.buttons["coaching.useOpenProject"]
-        XCTAssertTrue(use.waitForExistence(timeout: Self.timeout), "Still offers to make a project")
-        XCTAssertFalse(app.buttons["coaching.makeProject"].exists)
-        use.click()
+        menu("Edit", "Undo Change Coaching Lap")
+        menu("Edit", "Undo Change Coaching Reference")
+        expect(headline, toContain: "your session best", settled: true)
 
-        XCTAssertTrue(use.waitForNonExistence(timeout: Self.timeout * 2), "The window does not follow the project")
-        XCTAssertTrue(app.staticTexts["coaching.headline"].isThere(within: Self.timeout * 2), "No reading")
-        XCTAssertFalse(app.buttons["coaching.makeProject"].exists)
-        XCTAssertEqual(projectWindows.count, 1, "A second project")
+        // Closed, it opens again from the video.
+        let coaching = app.windows["Coaching"]
+        app.typeKey("w", modifierFlags: .command)
+        XCTAssertTrue(coaching.waitForNonExistence(timeout: Self.timeout))
+        menu("Window", projectWindows.firstMatch.title)
+        menu("Session", "Coach…")
+        XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "Session ▸ Coach… did not open it from the video")
+        expect(headline, toContain: "your session best", settled: true)
+        XCTAssertEqual(projectWindows.count, 1, "A second video")
     }
 
     /// #760: Coach… and Compare With, asked for while the walk was left on a corner page, start

@@ -492,7 +492,7 @@ every later piece is checked against the real sessions before it reaches the win
 ## In the app (#321, #322)
 
 A **Coaching window** beside the document (`Sources/OnboardStudioApp/CoachingWindow.swift`,
-Video ▸ Coaching…, ⌃⌘C), built in #321: a *Lap* picker and a *Compared with* picker (this
+Session ▸ Coach…, ⌃⌘C), built in #321: a *Lap* picker and a *Compared with* picker (this
 session's best, rolling and optimal laps and its other laps, then each other data file's laps);
 the headline; the top three opportunities as cards with a *Show Me* button that moves the
 playhead to where braking began for that corner on the lap being read; and the corner table,
@@ -500,9 +500,9 @@ sortable by any column, whose selection moves the playhead to the corner's turn-
 the table cells are the ones `onboard coach` prints (`CoachingRows.swift`), so the two never
 disagree. The analysis runs off the main thread and is re-read when the lap, the reference or the
 data changes. The window follows the front document through `ActiveEditor`, as the attribute
-window does, and its choices live in `Project.coaching`, so they come back on reopening and each
-change is one undo step ("Change Coaching Lap", "Change Coaching Reference"). Edit ▸ Undo works
-from the window: a separate window has its own, empty undo manager, so the window registers itself
+window does. Its choices are the session's, kept on its Logbook entry (#937, below), so they come back on reopening and each
+change is one undo step ("Change Coaching Lap", "Change Coaching Reference") of the window's own undo
+manager. Only for a data file with no session do they live in `Project.coaching`: then the window registers itself
 (`DocumentWindowTag`) and `UndoMenuState` names and performs the document's undo while it is key;
 the editor is published to the menu bar from the window too, so the Video menu applies.
 
@@ -725,34 +725,42 @@ printable one-page debrief with the map (#331); per-corner trends across visits 
 alignment for two laps of one session that took different lines (#333); a line heat map (#334); a
 spoken debrief (#335).
 
-## From the logbook, with no project (#396, v0.34.0)
+## The window reads the session (#396, v0.34.0; #937)
 
-The window reads a `CoachingSource` (`Sources/OnboardStudioApp/CoachingSource.swift`) rather than
-the front editor: `ProjectCoachingSource` is the front project as it always was — the input the
-settings name or the laps' input, its session and problem from the editor, settings on the
-project through an undoable edit, a playhead to follow and seek, a camera to compare in —
-and `LogbookCoachingSource` is one logbook entry: its file read once through
-`LogbookModel.session(for:)`, a stand-in `Input` whose id is the entry's, the choices kept on the
-entry as `LogbookEntry.coaching` (a `CoachingSettings`; a library file, so not undoable), no
-editor at all. `CoachingTarget.shared` says which the single Coaching window shows — Video ▸
-Coaching… asks for the front project, the Logbook's **Coach…** for the session — the pattern
-`ActiveEditor` set, rather than a value-keyed window group that would change restoration and the
-follow-the-front-document behaviour. What needs a project — Show Me moving the playhead, Compare
-in Video, "Add Data File…" — is simply not there for a logbook session,
-and **Make a Video** is offered for it, under the plan: it opens a project from the session (data
-file, clips, the last template used; `LogbookOpenRequest.then = .coaching`) and the window turns
-to it. A project already open on the session is found rather than made again (#462):
-`ActiveEditor` keeps every project that has been the active one with its window
-(`EditorWindowLink`), and `ActiveEditor.editor(coaching:)` returns the first whose coaching input
-is the session — `LogbookEntry.isSession(of:at:)`: the entry the input remembers, else the same
-file, for a project that entered nothing in the logbook or has not finished loading — and whose
-window is on screen or in the Dock. The Logbook's Coach… (`CoachingWindow.open(_:coaching:)`)
-reads that project and brings it forward behind the window; in a window already reading the
-session, Make a Video becomes **Use the Open Video** and follows it. A project that holds the
-session among other data files and reads another is not the session's project. The sheet export is `CoachingSheetExporter` now, called by the editor (status line) and
-the logbook source (a line in the window's footer) alike, through a `CoachingSheetAction` focused
-value so File ▸ Export Coaching Sheet needs no editor. The CLI did this from the start:
-`onboard coach session.csv`.
+The window reads a `CoachingSource` (`Sources/OnboardStudioApp/CoachingSource.swift`), and there are two:
+
+- `LogbookCoachingSource` is one Logbook entry, and what the window reads whenever there is one, from the Logbook or from
+  a video: its file read once through `LogbookModel.session(for:)`, a stand-in `Input` whose id is the entry's, and the
+  choices kept on the entry as `LogbookEntry.coaching` (a `CoachingSettings`). A video open on the session (`editor`)
+  gives the picture and nothing else: the playhead, Show Me, Compare in Video, the search for traffic in its picture.
+  Its laps may be its own, so a lap is found in it by when it was driven (`lapInVideo`), not by its number. When the
+  Logbook cannot find the file and the video can, the video's reading of it is used.
+- `ProjectCoachingSource` is a data file of a video that the Logbook has no session of, or that was relinked to another
+  file than its session's (`mappingDetached`). It works as the window did before #937: the choices are `Project.coaching`,
+  through an undoable edit of the project. `ownVideo` is that video, and nil for a session.
+
+Before #937 a video and its session each had a copy of the choices, and which of the two the window showed depended on how
+it had been opened. `Project.coaching` is now what the video draws: a new video begins with the session's
+(`Project.beginComparison(of:from:)`) and keeps its own, chosen in the video's inspector. The traffic marks are not copied: `Project.traffic(for:entry:)` reads
+them from the session each time the video is compiled, `EditorModel.trafficDue` compiles it again when they change, and
+`legacyOwnTraffic` (schema 26) keeps the video's own marks for a project saved before.
+
+A choice is a step of the Coaching window's own undo manager (`LogbookModel.saveCoaching(_:of:name:undo:)`). It puts back the
+entry's `coaching` alone, so an edit made in the Logbook meanwhile stays; and it puts back nothing once the session's laps have
+been timed again, because the numbers would stand for other laps. The stack is cleared when the window turns to another
+session. Compare in Video changes the video, so the video comes forward and its Undo takes that back.
+
+`CoachingTarget.shared` says what the single Coaching window shows, and hands back the same source while that is the same: the
+Logbook's **Coach…** asks for a session, **Session ▸ Coach…** in a video for the front video's. It is the pattern `ActiveEditor` set,
+rather than a value-keyed window group that would change restoration. **Make a Video** stands where Compare in Video does while
+no video of the session is open: it opens a project from the session (data file, clips, the last template used;
+`LogbookOpenRequest.then = .coaching`). A project open on the session is found rather than made again (#462):
+`ActiveEditor` keeps every project that has been the active one with its window (`EditorWindowLink`), and
+`ActiveEditor.editor(coaching:)` returns the first whose coaching input is the session — `LogbookEntry.isSession(of:at:)`: the
+entry the input remembers, else the same file, for a project that entered nothing in the logbook or has not finished loading
+— and whose window is on screen or in the Dock. A project that holds the session among other data files and reads another is
+not the session's project. The sheet export is `CoachingSheetExporter`, called through a `CoachingSheetAction` focused value so
+File ▸ Export Coaching Sheet needs no editor. The CLI did this from the start: `onboard coach session.csv`.
 
 ## Measurements
 

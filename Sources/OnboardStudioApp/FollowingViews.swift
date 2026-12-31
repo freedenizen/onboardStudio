@@ -23,6 +23,7 @@ struct LogbookFollower: View {
             .onChange(of: editor.loggersDue) { editor.logbookChanged() }
             .onChange(of: editor.mappingsDue) { editor.logbookMappingsChanged() }
             .onChange(of: editor.lapsDue) { editor.logbookLapsChanged() }
+            .onChange(of: editor.trafficDue) { editor.logbookTrafficChanged() }
             .onChange(of: logbook.circuitRetimer.activity) { editor.sayCircuitChange() }
             .alert(
                 "Follow the Logbook's line-up?",

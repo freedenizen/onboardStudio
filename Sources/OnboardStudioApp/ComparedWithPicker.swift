@@ -27,7 +27,7 @@ struct ComparedWithPicker: View {
                 }
                 if let lost { Text(lost).tag(reference) }
             }
-            if let editor = source.editor {
+            if let editor = source.ownVideo {
                 ForEach(editor.project.dataInputs.filter { $0.id != input.id }) { other in
                     if let session = editor.sessions[other.id] {
                         Section(other.label) {
@@ -54,7 +54,7 @@ struct ComparedWithPicker: View {
             guard source.session != nil else { return "Lap \(number)" }
             return laps.contains { $0.number == number } ? nil : "Lap \(number), which is not in the file"
         case .otherInput(let id, let number):
-            guard let editor = source.editor, editor.project.input(id) != nil else {
+            guard let editor = source.ownVideo, editor.project.input(id) != nil else {
                 return "Lap \(number) of a file that is not here"
             }
             guard let session = editor.sessions[id] else { return "Lap \(number) of another file" }
@@ -75,7 +75,7 @@ struct ComparedWithPicker: View {
         let followsLaps = input.dataSettings?.followsLogbookLaps == true
         let choices = LogbookReferences.choices(
             among: candidates, for: own, stored: reference, entries: entries,
-            inVideo: source.editor != nil && !followsLaps)
+            inVideo: source.ownVideo != nil && !followsLaps)
         if !choices.isEmpty {
             Section("Logbook") {
                 ForEach(choices, id: \.reference) { Text($0.title).tag($0.reference) }

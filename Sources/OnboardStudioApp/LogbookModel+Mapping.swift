@@ -169,7 +169,7 @@ extension LogbookModel {
         carComparisons.forget(from: reached)
         edgeLaps.forget(from: reached)
         readingsDropped += 1
-        if let source = CoachingTarget.shared.logbookSource, source.readsAny(of: reached) {
+        for source in CoachingTarget.shared.sessionSources where source.readsAny(of: reached) {
             source.mappingChanged()
         }
         LapAnalysisModel.sessionsChanged(reached)

@@ -29,6 +29,40 @@ struct CoachingSettingsTests {
         #expect(older.coaching == nil)
     }
 
+    /// A data file reads the marks of its session, and the project's own where there is none, where it was in the
+    /// video before (schema 25), or was relinked to another file (#937).
+    @Test func aDataFileIsReadWithTheMarksOfItsSession() throws {
+        var entry = LogbookEntry(
+            file: .init(path: "/nowhere/s.csv", contentHash: "a", byteCount: 1, importerID: "x"), date: nil)
+        let (theirs, own) = ([TrafficSpan(start: 1, end: 2)], [TrafficSpan(start: 5, end: 6, kind: .flag)])
+        entry.coaching = CoachingSettings(dataInputID: InputID(entry.id), traffic: theirs)
+        var settings = DataInputSettings()
+        settings.logbookEntryID = entry.id
+        let input = Input(label: "s", source: MediaReference(path: "/tmp/s.csv"), kind: .data(settings))
+        var project = Project(inputs: [input])
+        project.coaching = CoachingSettings(dataInputID: input.id, traffic: own)
+        func marks(_ project: Project, _ entry: LogbookEntry?) -> [TrafficSpan] {
+            project.traffic(for: input.id) { id in entry.flatMap { $0.id == id ? $0 : nil } }
+        }
+        #expect(marks(project, entry) == theirs)
+        #expect(marks(project, nil) == own, "a session the Logbook has not")
+        entry.coaching = nil
+        #expect(marks(project, entry).isEmpty, "none marked is none")
+        entry.coaching = CoachingSettings(dataInputID: InputID(entry.id), traffic: theirs)
+
+        var relinked = project
+        relinked.inputs[0].changeDataSettings { $0.mappingDetached = true }
+        #expect(marks(relinked, entry) == own)
+
+        var root = try #require(try JSONSerialization.jsonObject(with: project.encoded()) as? [String: Any])
+        root["schemaVersion"] = 25
+        let opened = try Project.decode(JSONSerialization.data(withJSONObject: root))
+        #expect(opened.dataInputs.first?.dataSettings?.legacyOwnTraffic == true && marks(opened, entry) == own)
+        #expect(opened.schemaVersion == Project.currentSchemaVersion && Project.currentSchemaVersion >= 26)
+        #expect(try marks(Project.decode(opened.encoded()), entry) == own, "and once it is saved again")
+        #expect(try marks(Project.decode(project.encoded()), entry) == theirs)
+    }
+
     /// A new video of a session begins with the lap and the comparison, and with no copy of what is marked on it (#937).
     @Test func aVideoBeginsWithWhatItsSessionIsComparedWith() {
         func file(_ name: String) -> Input {

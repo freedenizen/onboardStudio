@@ -63,6 +63,26 @@ extension LogbookModel {
         }
     }
 
+    /// Keeps what the session is coached with — its lap, what that is compared with, its traffic marks — as a step of
+    /// `undo`, the Coaching window's (#937). Taking it back puts back these alone, and leaves what the Logbook's window
+    /// changed since.
+    func saveCoaching(_ settings: CoachingSettings?, of given: LogbookEntry, name: String, undo: UndoManager?) {
+        // On the entry as it is: the one given may be from before its laps were timed another way (#934).
+        var entry = entry(id: given.id) ?? given
+        let (before, laps) = (entry.coaching, LogbookEntry.LapsRead(entry))
+        guard before != settings else { return }
+        entry.coaching = settings
+        save(entry)
+        undo?.registerUndo(withTarget: self) { model in
+            MainActor.assumeIsolated {
+                // Lap 7 is another lap since (#934), and a session removed is not brought back by this.
+                guard let now = model.entry(id: given.id), now.isTimed(as: laps) else { return }
+                model.saveCoaching(before, of: now, name: name, undo: undo)
+            }
+        }
+        undo?.setActionName(name)
+    }
+
     /// Writes an edited day — its car, driver, conditions, notes, clips — and shows it. A change
     /// of car or driver goes to the sessions that took them from the day (#453). One step of Undo
     /// in the Logbook window, named for the field (#454). With `noteSetup`, the day's setup goes

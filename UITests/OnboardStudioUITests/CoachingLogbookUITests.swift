@@ -19,7 +19,7 @@ final class CoachingLogbookUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout), "No fixture data")
         expectStatus(containing: "in the logbook")
 
-        menu("Video", "Coaching…")
+        menu("Session", "Coach…")
         showAllCorners()
         let reference = app.popUpButtons["coaching.reference"]
         XCTAssertTrue(reference.isReady(within: Self.timeout * 2), "The Coaching window did not open")

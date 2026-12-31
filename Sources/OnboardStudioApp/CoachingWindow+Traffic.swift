@@ -15,7 +15,7 @@ extension CoachingContent {
         var settings = selection.settings
         settings.traffic = settings.traffic.marking(times.lowerBound, times.upperBound, as: kind)
         guard settings.traffic != selection.traffic else { return }
-        source.setSettings(settings, undoName: Self.undoName(for: kind))
+        source.setSettings(settings, undoName: Self.undoName(for: kind), undo: undoManager)
     }
 
     /// Answers a traffic suggestion (#572): marks the corner as traffic, over the corner's stretch
@@ -30,10 +30,10 @@ extension CoachingContent {
             settings.traffic = settings.traffic.marking(
                 min(times.lowerBound, suggestion.window.start), max(times.upperBound, suggestion.window.end),
                 as: .traffic)
-            source.setSettings(settings, undoName: Self.undoName(for: .traffic))
+            source.setSettings(settings, undoName: Self.undoName(for: .traffic), undo: undoManager)
         } else {
             settings.dismissedTraffic.append(suggestion.window)
-            source.setSettings(settings, undoName: "Dismiss Traffic Suggestion")
+            source.setSettings(settings, undoName: "Dismiss Traffic Suggestion", undo: undoManager)
         }
     }
 

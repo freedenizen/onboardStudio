@@ -36,7 +36,8 @@ public struct CoachingSettings: Hashable, Codable, Sendable {
     /// Stretches of `dataInputID`'s session the driver marked as held up by traffic or a flag
     /// (#571), in the data file's own time. The coaching leaves the corners they cover out of the
     /// opportunities and the consistency figures. Absent before #571; no marks reads every corner,
-    /// as every reading did then.
+    /// as every reading did then. A video reads its own only for a data file with no session in the Logbook, or
+    /// one it had before #937 (`Project.marksSession(of:)`).
     public var traffic: [TrafficSpan]
     /// Stretches of the same session where the driver said a traffic suggestion was wrong (#572):
     /// the window does not offer a suggestion they cover again. Absent before #572; suggestions
@@ -108,5 +109,24 @@ extension Project {
     public mutating func beginComparison(of input: InputID, from entry: LogbookEntry) {
         guard coaching == nil, dataInputs.first?.id == input, let kept = entry.coaching else { return }
         coaching = kept.beginning(videoOf: input)
+    }
+}
+
+extension Project {
+    /// The Logbook's session whose traffic marks the data file `input` is read with (#937); `nil` for one read with
+    /// the project's own: a file that is no session's, or that was in the video before, or was relinked to another.
+    public func marksSession(of input: InputID) -> UUID? {
+        guard let settings = self.input(input)?.dataSettings, !settings.legacyOwnTraffic, !settings.mappingDetached
+        else { return nil }
+        return settings.logbookEntryID
+    }
+
+    /// The marks `input` is read with, `entry` being the Logbook's answer for its session. One the Logbook does not
+    /// have leaves the project's own.
+    public func traffic(for input: InputID, entry: (UUID) -> LogbookEntry?) -> [TrafficSpan] {
+        guard let session = marksSession(of: input), let entry = entry(session) else {
+            return coaching?.traffic(for: input) ?? []
+        }
+        return entry.coaching?.traffic(for: InputID(session)) ?? []
     }
 }

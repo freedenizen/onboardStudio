@@ -23,11 +23,12 @@ struct Schema21ProjectTests {
     }
 
     /// `saved` with what opening it pins of a reading changed since: a lap timed across each stop of a
-    /// RaceChrono CSV (#1004). No file here has a stop, so that is all that differs.
+    /// RaceChrono CSV (#1004), and whose the traffic marks are (#937). No file here has a stop, nor a mark, so that is
+    /// all that differs.
     static func pinned(_ saved: Project) -> Project {
         var project = saved
         for index in project.inputs.indices {
-            project.inputs[index].changeDataSettings { $0.legacyLapsAcrossStops = true }
+            project.inputs[index].changeDataSettings { ($0.legacyLapsAcrossStops, $0.legacyOwnTraffic) = (true, true) }
         }
         return project
     }

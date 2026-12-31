@@ -42,6 +42,11 @@ struct PlanQuestionTests {
         var now = before
         now.answerPlanQuestion()
         #expect(now.planQuestion(circuits: nil) == nil && now.plan == before.plan)
+        // It can still be had from the video, by the same rule, and not while it is to be asked about.
+        #expect(now.planLeft(circuits: nil)?.plan == now.plan && before.planLeft(circuits: nil) == nil)
+        #expect(now.planLeft(circuits: Self.plan("Look up", made: 999)) != nil)
+        #expect(
+            now.planLeft(circuits: Self.plan("Look up", made: 1_001)) == nil && now.planLeft(circuits: now.plan) == nil)
         #expect(before.keepingRecords(of: now) == now)
         #expect(try Project.decode(now.encoded()) == now)
     }

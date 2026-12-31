@@ -45,7 +45,7 @@ struct ResumedSessionMigrationTests {
         ])
         let text = try #require(String(bytes: try project.encoded(), encoding: .utf8))
         #expect(text.contains("\"legacyFirstRecordingOnly\""))
-        #expect(text.contains("\"legacyLapsAcrossStops\""))
+        #expect(text.contains("\"legacyLapsAcrossStops\"") && text.contains("\"legacyOwnTraffic\""))
     }
 
     /// #1004: the lap at each stop of a resumed session's CSV ran on into the next recording.

@@ -4,22 +4,24 @@ import ProjectModel
 import SwiftUI
 import TelemetryKit
 
-/// What the Coaching window reads (#396): the front project's lap, as it always has, or one
-/// logbook session with no project open at all.
+/// What the Coaching window reads (#396): the session of the video in front, whichever that is, or one session
+/// asked for in the Logbook.
 enum CoachingSourceKind: Hashable {
     case frontProject
     case logbook(UUID)
 }
 
-/// Which of the two the window shows, the pattern `ActiveEditor` set: Video ▸ Coaching… asks
-/// for the front project, the Logbook's Coach… for a session.
+/// Which of the two the window shows, the pattern `ActiveEditor` set: Session ▸ Coach… asks for the front video's in
+/// a video, and for the session selected in the Logbook.
 @MainActor @Observable final class CoachingTarget {
     static let shared = CoachingTarget()
 
     private(set) var kind: CoachingSourceKind = .frontProject
     /// The session being read, kept while the window shows it so its file is read once.
     private(set) var logbookSource: LogbookCoachingSource?
-    /// Steps each time Coach…, Compare With or Video ▸ Coaching… asks for a reading, so the
+    /// The session of the video in front, kept for the same reason. The window finds it as it is drawn.
+    @ObservationIgnored private var followed: LogbookCoachingSource?
+    /// Steps each time Coach… or Compare With asks for a reading, so the
     /// Walkthrough starts again at The Lap even when the lap and the reference are the ones it
     /// was left on, a corner page further in (#760).
     private(set) var requests = 0
@@ -27,7 +29,25 @@ enum CoachingSourceKind: Hashable {
     func showFrontProject() {
         requests += 1
         kind = .frontProject
+        followed = logbookSource ?? followed
         logbookSource = nil
+    }
+
+    /// Both, whose files are read again when their mapping changes.
+    var sessionSources: [LogbookCoachingSource] {
+        guard let followed, followed !== logbookSource else { return [logbookSource].compactMap(\.self) }
+        return [logbookSource, followed].compactMap(\.self)
+    }
+
+    /// What the window reads beside `editor`, the video in front (#937): its session, as the Logbook has it; the data
+    /// file itself where the Logbook has no session of it.
+    func source(beside editor: EditorModel) -> any CoachingSource {
+        let own = ProjectCoachingSource(editor: editor)
+        guard let entry = own.logbookEntry, editor.coaches(entry) else { return own }
+        if let followed, followed.entry.id == entry.id { return followed }
+        let source = LogbookCoachingSource(entry: entry)
+        followed = source
+        return source
     }
 
     func show(_ entry: LogbookEntry) {
@@ -36,13 +56,16 @@ enum CoachingSourceKind: Hashable {
             logbookSource.entry = entry
             return
         }
-        logbookSource = LogbookCoachingSource(entry: entry)
+        let kept = followed.flatMap { $0.entry.id == entry.id ? $0 : nil }
+        kept?.entry = entry
+        logbookSource = kept ?? LogbookCoachingSource(entry: entry)
         kind = .logbook(entry.id)
     }
 }
 
-/// Where the lap being read comes from, and what the window may do with it. A project can seek
-/// and film; a logbook session is the numbers alone, and offers to make a project instead. Both plan.
+/// Where the lap being read comes from, and what the window may do with it: a session in the Logbook, which keeps
+/// what is chosen, or a video's data file with no session there, for which the video does (#937). Either has the
+/// picture of a video open on it.
 @MainActor protocol CoachingSource: AnyObject {
     /// Changes when the thing being read does, so the window reads it again.
     var id: String { get }
@@ -52,15 +75,21 @@ enum CoachingSourceKind: Hashable {
     /// Why the session could not be read, when it could not.
     var problem: String? { get }
     var settings: CoachingSettings? { get }
-    func setSettings(_ settings: CoachingSettings, undoName: String)
+    /// One step of `undo`, the window's own, or of the video that keeps them.
+    func setSettings(_ settings: CoachingSettings, undoName: String, undo: UndoManager?)
     /// The laps of the session the driver said do not count (#554): the Logbook entry's when the
     /// session has one, so the Logbook and the project read the same marks.
     var lapMarks: [LapMark] { get }
     /// Leaves `lap` out for `reason`, or counts it again when `reason` is `nil`: one step of Undo.
     func markLap(_ lap: Lap, as reason: LapMark.Reason?, undo: UndoManager?) async
-    /// The project behind the reading; `nil` for a logbook session, which has no playhead and no
-    /// picture.
+    /// The video that shows the session, for its picture and its playhead; `nil` with none open.
     var editor: EditorModel? { get }
+    /// The data file in that video that is the session, where the video has it on its timeline.
+    var inputInVideo: Input? { get }
+    /// The number lap `number` has in that video, whose laps may be its own; `nil` where it has no such lap.
+    func lapInVideo(_ number: Int) -> Int?
+    /// The video the choices are kept in, and whose Undo they are steps of; `nil` when the session keeps them.
+    var ownVideo: EditorModel? { get }
     /// The logbook's key for the circuit the session is at, for the references offered.
     func circuitKey(for session: TelemetrySession) -> String
     /// The session's own bytes, so it is not offered as its own reference.
@@ -86,7 +115,8 @@ enum CoachingSourceKind: Hashable {
     func pictureSamples(for input: Input, session: TelemetrySession) -> [PictureSample]?
 }
 
-/// The front project, as the window has always read it.
+/// A video's data file, whose choices the video keeps: what the window reads when the Logbook has no session of it,
+/// and what the video itself is compared by.
 @MainActor final class ProjectCoachingSource: CoachingSource {
     let editor: EditorModel?
     private let model: EditorModel
@@ -115,8 +145,11 @@ enum CoachingSourceKind: Hashable {
     var session: TelemetrySession? { input.flatMap { model.sessions[$0.id] } }
     var problem: String? { input.flatMap { model.problems[$0.id] } }
     var settings: CoachingSettings? { model.project.coaching }
+    var inputInVideo: Input? { input }
+    var ownVideo: EditorModel? { model }
+    func lapInVideo(_ number: Int) -> Int? { number }
 
-    func setSettings(_ settings: CoachingSettings, undoName: String) {
+    func setSettings(_ settings: CoachingSettings, undoName: String, undo: UndoManager?) {
         var settings = settings
         // The window's choices do not carry the laps left out; keep them for the input (#554).
         settings.lapMarks = model.project.coaching?.lapMarks(for: settings.dataInputID) ?? []
@@ -174,17 +207,25 @@ enum CoachingSourceKind: Hashable {
 }
 
 /// One logbook session, read in on demand (#396): its choices are kept on the entry, a library
-/// file, so they are not undoable — the Logbook's Undo is its own window's (#454), and the
-/// Coaching window has none of its own for a session.
+/// file, and each is a step of the Coaching window's own Undo (#937).
 @MainActor @Observable final class LogbookCoachingSource: CoachingSource {
-    var entry: LogbookEntry
+    /// As the Logbook has it now, so that what Undo puts back, or the Logbook's window changes, is read here too.
+    var entry: LogbookEntry {
+        get {
+            let logbook = LogbookModel.shared
+            return logbook.hasLoaded ? logbook.entry(id: given.id) ?? given : given
+        }
+        set { given = newValue }
+    }
+    /// As it was given or last changed here, for before the Logbook has been read.
+    private var given: LogbookEntry
     /// What the file was read with (#931), once it has been.
     private var reading = SessionReading.asInTheFile
     /// The file as read, without the marks.
     private var loaded: TelemetrySession?
     /// The session with the traffic marks kept on the entry (#571).
     var session: TelemetrySession? {
-        guard var session = loaded else { return nil }
+        guard var session = loaded ?? sessionInVideo else { return nil }
         session.traffic = entry.coaching?.traffic(for: InputID(entry.id)) ?? []
         return session
     }
@@ -200,11 +241,49 @@ enum CoachingSourceKind: Hashable {
     var message: String?
 
     init(entry: LogbookEntry) {
-        self.entry = entry
+        given = entry
     }
 
-    var id: String { "logbook-\(entry.id.uuidString)" }
-    let editor: EditorModel? = nil
+    var id: String { "logbook-\(given.id.uuidString)" }
+
+    /// The video open on the session: the one in front, if that is one.
+    var editor: EditorModel? {
+        let videos = ActiveEditor.shared
+        if let open = videos.editor(coaching: entry) { return open }
+        // The one the window follows, whose own window may not have told of itself yet.
+        guard case .frontProject = CoachingTarget.shared.kind, let front = videos.editor, front.coaches(entry) else {
+            return nil
+        }
+        return front
+    }
+
+    var inputInVideo: Input? { editor.flatMap { ProjectCoachingSource(editor: $0).input } }
+    var ownVideo: EditorModel? { nil }
+
+    /// The video's reading of the file, where the Logbook cannot find it and the video can: it has the session's laps.
+    private var sessionInVideo: TelemetrySession? {
+        guard problem != nil, let input = inputInVideo, input.dataSettings?.followsLogbookLaps == true else {
+            return nil
+        }
+        return editor?.sessions[input.id]
+    }
+
+    /// By when it was driven, which is the same in both: a video can have laps of its own.
+    func lapInVideo(_ number: Int) -> Int? {
+        guard let lap = session?.laps.first(where: { $0.number == number }), let input = inputInVideo else {
+            return nil
+        }
+        return Self.lap(as: lap, in: editor?.sessions[input.id]?.laps ?? [])?.number
+    }
+
+    /// The one of `laps` driven when `lap` was. A crossing can fall a little elsewhere in a file worked on another way.
+    static func lap(as lap: Lap, in laps: [Lap]) -> Lap? {
+        laps.first {
+            guard abs($0.start - lap.start) < 0.25 else { return false }
+            guard let end = $0.end, let other = lap.end else { return $0.end == nil && lap.end == nil }
+            return abs(end - other) < 0.25
+        }
+    }
 
     /// A stand-in for the input a project would have: its id is the entry's, so settings saved
     /// on the entry name it.
@@ -219,12 +298,10 @@ enum CoachingSourceKind: Hashable {
 
     var settings: CoachingSettings? { entry.coaching }
 
-    func setSettings(_ settings: CoachingSettings, undoName: String) {
-        // On the entry as it is: this one may be from before its laps were timed another way (#934).
-        var changed = LogbookModel.shared.entry(id: entry.id) ?? entry
-        changed.coaching = settings
-        entry = changed
-        LogbookModel.shared.save(changed)
+    func setSettings(_ settings: CoachingSettings, undoName: String, undo: UndoManager?) {
+        let logbook = LogbookModel.shared
+        logbook.saveCoaching(settings, of: entry, name: undoName, undo: undo)
+        if let changed = logbook.entry(id: entry.id) { entry = changed }
     }
 
     func circuitKey(for session: TelemetrySession) -> String { LogbookFilter.circuitKey(of: entry) }

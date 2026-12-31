@@ -3,7 +3,8 @@ import ProjectModel
 import SwiftUI
 import TelemetryKit
 
-/// Where the time went (#321): one lap of the front project's data read against a reference —
+/// Where the time went (#321): one lap of a session, that of the video in front or one of the
+/// Logbook's, read against a reference —
 /// the best lap, the fastest rolling lap, the optimal lap spliced from the best sectors, another
 /// lap, or a lap of another data file — as the top opportunities with what to try, and every
 /// corner in a table. Selecting a corner, or Show Me, moves the playhead there.
@@ -17,12 +18,14 @@ struct CoachingWindow: View {
     private var active = ActiveEditor.shared
     private var target = CoachingTarget.shared
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.undoManager) private var undoManager
     /// The walkthrough or every corner (#458), as `CoachingContent` reads it.
     @AppStorage("coaching.mode", store: UITestSupport.paneDefaults) private var mode = CoachingMode.walkthrough
 
-    /// The front project's coaching. On a session's data it ticks the Logbook's *Be coached through
+    /// The coaching of the session in `video`, or in the one in front. It ticks the Logbook's *Be coached through
     /// a lap*, as Coach… there does at the same moment (#864).
-    static func open(_ openWindow: OpenWindowAction) {
+    static func open(_ openWindow: OpenWindowAction, video: EditorModel? = nil) {
+        if let video, ActiveEditor.shared.editor !== video { ActiveEditor.shared.editor = video }
         if let editor = ActiveEditor.shared.editor {
             let source = ProjectCoachingSource(editor: editor)
             LogbookChecklist.noteCoaching(
@@ -39,26 +42,34 @@ struct CoachingWindow: View {
         openWindow(id: windowID)
     }
 
+    /// What the window reads: a session asked for in the Logbook, else that of the video in front.
+    private var source: (any CoachingSource)? {
+        if case .logbook = target.kind { return target.logbookSource }
+        return active.editor.map { target.source(beside: $0) }
+    }
+
     var body: some View {
+        let source = source
         Group {
-            if case .logbook = target.kind, let source = target.logbookSource {
+            if let source {
                 CoachingContent(source: source)
                     .id(source.id)
-            } else if let editor = active.editor {
-                CoachingContent(source: ProjectCoachingSource(editor: editor))
-                    .id(ObjectIdentifier(editor))
-                    // The menu bar reaches this document from here too: Edit ▸ Undo names and takes
-                    // back the last edit, and the Video menu's items apply to it.
-                    .focusedSceneValue(\.editor, editor)
-                    .background(DocumentWindowTag())
+                    // The menu bar reaches the video from here too: its items apply to it.
+                    .focusedSceneValue(\.editor, source.editor)
+                    .background {
+                        // Choices the video keeps are steps of its Undo; a session's are the window's own.
+                        if source.ownVideo != nil { DocumentWindowTag() }
+                    }
             } else {
                 ContentUnavailableView(
                     "No Video Open", systemImage: "flag.checkered",
                     description: Text(
-                        "Open a video with a data file and choose Video ▸ Coaching…, or select a session in "
-                            + "the Logbook and choose Coach…, to see where its laps lost time."))
+                        "Open a video with a data file, or select a session in the Logbook, and choose Session ▸ "
+                            + "Coach… to see where its laps lost time."))
             }
         }
+        // Undo takes back what was done to what is on show, not to another session no longer seen.
+        .onChange(of: source?.id) { undoManager?.removeAllActions() }
         .frame(minWidth: 880, minHeight: 480)
         .toolbar {
             // In the window's own toolbar from the start: an item that came with the analysis
@@ -73,7 +84,7 @@ struct CoachingWindow: View {
                     "Be taken through the lap's biggest losses, see every corner at once, or lay the laps over "
                         + "each other"
                 )
-                .disabled(active.editor == nil && target.logbookSource == nil)
+                .disabled(source == nil)
                 .accessibilityIdentifier("coaching.mode")
             }
             // Beside the picker, not at the far end: a toolbar button that a flexible space pushes

@@ -12,20 +12,20 @@ video just to see where its laps lost time was a detour.*
    ticked and drawn beside this one's.
 2. The walkthrough (J57), the opportunities, the corner table and a corner's detail read as they
    do from a video, and a plan is made, changed and kept for the circuit with no video (#458, #937).
-   What needs a picture — Show Me moving a playhead, Compare in Video — is not
-   there; for that, **Make a Video** opens a video from the session (its data file, its
-   clips, the last template used) and the window follows it.
+   What needs a picture — Show Me moving a playhead, Compare in Video — is not there. Beside a corner's
+   detail **Make a Video** stands instead: it opens a video from the session (its data file, its clips, the last
+   template used), and the window finds it and stays on the session as you had it.
 3. **File ▸ Export Coaching Sheet as PDF…** and **as Markdown…** write the sheet from the window
    as they do from a video; the window's footer says where it went.
-4. **Video ▸ Coaching…** (⌃⌘C) from an open video brings the window back to that video.
-5. With a video on the session already open — made with New Video a moment ago, say —
-   **Coach…** in the Logbook opens the window on that video, with Show Me on the
-   picture and Compare in Video, and the video comes forward behind it. A Coaching window that
-   was reading the session before the video opened says the video is open and offers **Use
-   the Open Video** in place of Make a Video. Neither makes a second video (#462).
+4. **Edit ▸ Undo**, with the Coaching window in front, takes back the lap, the reference and the marks one by one.
+5. **Session ▸ Coach…** (⌃⌘C) from an open video opens the window on the same session, with the same choices (#937):
+   they are the session's, wherever you come from.
+6. With a video of the session already open — made with New Video a moment ago, say — **Coach…** in the Logbook has Show Me on
+   its picture and Compare in Video, and the video comes forward behind the window. A window that was reading the session
+   before the video opened finds it too. Neither makes a second video (#462).
 
 Tests: `CoachingFromLogbookUITests.testASessionIsCoachedWithNoProjectOpen`,
-`testCoachFindsTheProjectOpenOnTheSession`, `testMakeAProjectFollowsTheProjectAlreadyOpen`,
+`testCoachFindsTheVideoOpenOnTheSession`, `testAVideoMadeInCoachingIsItsPicture`,
 `testCoachAndCompareWithStartTheWalkAtTheLap`. Model:
-`CoachingSettingsTests` (the choices on an entry), `LogbookTests`, `LogbookLinkTests` (which
+`VideoComparisonTests` (whose the choices are, and their Undo), `CoachingSettingsTests` (the choices on an entry), `LogbookTests`, `LogbookLinkTests` (which
 video is a session's).

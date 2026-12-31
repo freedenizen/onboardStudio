@@ -15,6 +15,8 @@ struct CornerDetailView: View {
     var road: CoachingRoad?
     /// `nil` when the reference cannot be filmed: a spliced lap, or a file without a camera.
     let compareInVideo: (() -> Void)?
+    /// Makes a video of the session, while none is open on it (#937).
+    var makeVideo: (() -> Void)?
     /// The lap being read, for the traffic mark's label.
     var lapNumber: Int?
     /// Marks the corner as held up by traffic or a flag, or clears it (#571).
@@ -35,6 +37,13 @@ struct CornerDetailView: View {
                         Button("Compare in Video", action: compareInVideo)
                             .help("Lay the video out with both laps' pictures over this corner")
                             .accessibilityIdentifier("coaching.compareInVideo")
+                    } else if let makeVideo {
+                        Button("Make a Video", action: makeVideo)
+                            .help(
+                                "Make a video from this session, with its data, its clips and the last layout used, to "
+                                    + "see the corner in its picture"
+                            )
+                            .accessibilityIdentifier("coaching.makeProject")
                     }
                 }
                 if let markTraffic, let lapNumber {

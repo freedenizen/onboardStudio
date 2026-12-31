@@ -58,6 +58,8 @@ struct CornerRetimeOptions: View {
             Picker("Speed", selection: $choice.rate) {
                 ForEach(CornerClipRetime.rates, id: \.self) { Text("\(Int(($0 * 100).rounded()))%").tag($0) }
             }
+            // Beside it in the form, but not its own name to every tool (#1028).
+            .accessibilityLabel("Speed")
             .accessibilityIdentifier("export.brakingRate")
         }
         Toggle("Hold where the reference braked", isOn: $choice.holdReference)
@@ -72,6 +74,7 @@ struct CornerRetimeOptions: View {
                     Text(seconds == 1 ? "1 second" : "\(seconds.formatted()) seconds").tag(seconds)
                 }
             }
+            .accessibilityLabel("Hold")
             .accessibilityIdentifier("export.referenceHold")
         }
     }
