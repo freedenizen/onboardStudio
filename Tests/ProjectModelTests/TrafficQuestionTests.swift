@@ -111,30 +111,41 @@ struct TrafficQuestionTests {
     }
 
     @Test func theSessionTakesWhatTheVideoHas() throws {
-        let laps = [LapMark(time: 5, reason: .flag), LapMark(time: 9, reason: .other)]
         var marked = entry([Self.there])
-        let own = LapMark(time: 5, reason: .traffic)
-        marked.lapMarks = [own]
-        var project = video(of: marked, own: [Self.here], laps: laps)
+        let project = video(of: marked, own: [Self.here], laps: [LapMark(time: 5, reason: .flag)])
         let question = try #require(asked(project, marked))
-        #expect(question.ownLaps == [laps[1]])
+        #expect(question.ownLaps == project.coaching?.lapMarks)
         let settings = try #require(project.coaching)
-        marked.takeMarks(of: settings, lapsAreIts: true)
-        #expect(marked.traffic == [Self.here] && marked.lapMarks == [own, laps[1]])
+        marked.takeMarks(of: settings, lapsAreIts: true, in: nil)
+        #expect(marked.traffic == [Self.here] && marked.lapMarks.isEmpty, "laps need the session's file")
         #expect(marked.coaching?.dismissedTraffic == settings.dismissedTraffic)
         #expect(marked.coaching?.lap == nil && marked.coaching?.reference == .sessionBest, "what it is coached with")
-        let before = project.traffic(for: project.inputs[0].id)
-        project.useSessionTraffic(question, marks: marked.traffic, took: true)
-        #expect(project.traffic(for: project.inputs[0].id) == before && project.coaching?.lapMarks.isEmpty == true)
+        var after = project
+        after.useSessionTraffic(question, marks: marked.traffic, took: true)
+        #expect(after.traffic(for: after.inputs[0].id) == project.traffic(for: project.inputs[0].id))
+        #expect(after.coaching?.lapMarks.isEmpty == true)
 
         // A session that nobody has coached has the lap and the comparison too, by the numbers the video has.
         var fresh = entry()
-        fresh.takeMarks(of: settings, lapsAreIts: true)
+        fresh.takeMarks(of: settings, lapsAreIts: true, in: nil)
         #expect(
             fresh.coaching?.lap == 3 && fresh.coaching?.reference == .fastestRolling && fresh.traffic == [Self.here])
         var others = entry()
-        others.takeMarks(of: settings, lapsAreIts: false)
+        others.takeMarks(of: settings, lapsAreIts: false, in: nil)
         #expect(others.coaching?.lap == nil && others.traffic == [Self.here])
+    }
+
+    /// Both parts of a file split in the video follow. The part that had none of the marks reads them from then on.
+    @Test func bothPartsOfASplitFileReadWhatIsSaved() throws {
+        let nothing = entry()
+        var project = video(of: nothing, own: [Self.here])
+        var half = project.inputs[0]
+        half.id = InputID(UUID())
+        project.inputs.append(half)
+        #expect(project.traffic(for: half.id).isEmpty)
+        let question = try #require(asked(project, nothing))
+        project.useSessionTraffic(question, marks: [Self.here], took: true)
+        #expect(question.inputs.count == 2 && project.traffic(for: half.id) == [Self.here])
     }
 
     /// Laps left out are no part of the picture, and follow the corners: they are not saved past the session's own.
@@ -150,18 +161,18 @@ struct TrafficQuestionTests {
     }
 
     @Test func whatIsPutBackIsWhatIsStillThere() {
-        var entry = entry([Self.there])
-        let before = entry.marks
-        entry.takeMarks(of: CoachingSettings(dataInputID: InputID(entry.id), traffic: [Self.here]), lapsAreIts: false)
-        let made = entry.marks
-        var back = entry
-        #expect(back.putBack(before, after: made) && back.marks == before)
+        let before = entry([Self.there])
+        var made = before
+        made.takeMarks(
+            of: CoachingSettings(dataInputID: InputID(before.id), traffic: [Self.here]), lapsAreIts: false, in: nil)
+        var back = made
+        #expect(back.putBack(before, after: made) && back == before)
         // Another lap chosen since stays.
-        var chosen = entry
+        var chosen = made
         chosen.coaching?.lap = 7
         #expect(chosen.putBack(before, after: made) && chosen.traffic == [Self.there] && chosen.coaching?.lap == 7)
         // Marks made since are nobody's to take back.
-        var marked = entry
+        var marked = made
         marked.coaching?.traffic.append(Self.there)
         let since = marked
         #expect(!marked.putBack(before, after: made) && marked == since)

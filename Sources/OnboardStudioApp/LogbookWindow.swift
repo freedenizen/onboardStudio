@@ -98,6 +98,8 @@ import UniformTypeIdentifiers
     var goals: [Goal] = []
     /// The changes of plans that can be taken back (#937).
     @ObservationIgnored let planSteps = PlanSteps()
+    /// The Coaching window's choices that can be taken back (#937).
+    @ObservationIgnored let coachingSteps = CoachingSteps()
     /// The Logbook window's Undo, for a Logbook edit made in another window: a plan saved for the
     /// circuit in the Coaching window is a step of it, as the card's own edits are (#543).
     @ObservationIgnored weak var windowUndo: UndoManager?
@@ -148,6 +150,7 @@ import UniformTypeIdentifiers
         reloadPlans()
         goals = logbook.goals()
         hasLoaded = true
+        coachingSteps.dropOvertaken { entry(id: $0) }
         lookUpNewWeather()
         fetchNewAerialPhotos()
         measureNewEdges()
@@ -160,6 +163,7 @@ import UniformTypeIdentifiers
     /// Shows `entry` as it was just written, without reading the whole logbook again.
     func replaceEntry(with entry: LogbookEntry) {
         if let index = entries.firstIndex(where: { $0.id == entry.id }) { entries[index] = entry }
+        coachingSteps.dropOvertaken { self.entry(id: $0) }
     }
 
     /// Shows `day` as it was just written, without reading the whole logbook again.

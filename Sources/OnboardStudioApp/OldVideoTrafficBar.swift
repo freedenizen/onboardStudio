@@ -8,22 +8,24 @@ struct OldVideoTrafficBar: View {
     let editor: EditorModel
     let question: TrafficQuestion
 
-    private var words: String { TrafficWording.words(question) }
+    private var title: String { TrafficWording.title(question) }
+    private var words: String { TrafficWording.words(question, file: editor.trafficFile(question)) }
 
     var body: some View {
         PromptBar(
-            symbol: "questionmark.circle.fill", title: TrafficWording.title, detail: words,
+            symbol: "questionmark.circle.fill", title: title, detail: words,
             identifier: "trafficQuestion",
             close: .init(
                 name: TrafficWording.keep, help: TrafficWording.keepHelp, identifier: "trafficQuestion.keep",
                 action: { editor.keepOwnTraffic(question) }),
-            wordsWidth: 560, detailLines: 6
+            wordsWidth: 560, detailLines: 7
         ) {
             TrafficChangeOver(
-                editor: editor, question: question, offersUse: !question.sessions.isEmpty, identifier: "trafficQuestion"
+                editor: editor, question: question, offersUse: question.differs && !question.sessions.isEmpty,
+                identifier: "trafficQuestion"
             )
         }
-        .onAppear { AccessibilityNotification.Announcement("\(TrafficWording.title). \(words)").post() }
+        .onAppear { AccessibilityNotification.Announcement("\(title). \(words)").post() }
     }
 }
 
@@ -35,6 +37,8 @@ struct TrafficChangeOver: View {
     let identifier: String
     /// Told once the video has changed.
     var changed: () -> Void = {}
+    /// Reading the session's file for the laps left out takes a moment.
+    @State private var isSaving = false
 
     var body: some View {
         if offersUse {
@@ -43,14 +47,19 @@ struct TrafficChangeOver: View {
                 changed()
             }
             .help(TrafficWording.useHelp)
+            .disabled(isSaving)
             .accessibilityIdentifier("\(identifier).use")
         }
         if question.canSave {
             Button("Save to the Session") {
-                editor.saveTrafficToSession(question)
-                changed()
+                isSaving = true
+                Task {
+                    if await editor.saveTrafficToSession(question) { changed() }
+                    isSaving = false
+                }
             }
             .help(TrafficWording.saveHelp)
+            .disabled(isSaving)
             .accessibilityIdentifier("\(identifier).save")
         }
     }

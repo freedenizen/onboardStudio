@@ -3333,20 +3333,29 @@ a Mac without that Logbook. A session with no marks reads exactly as it did. `on
 does the same from the command line, in seconds of the data file.
 
 **A video saved by an earlier version asks you once.** It opens as you left it, with the marks it was saved with, or none.
-When a corner is marked in it or on its session and not in the other, a bar above the preview says how many each has:
+When a corner is marked in it or on its session and not in the other, a bar above the preview says how many each has, and
+in which file where the video has several:
 
 - **Use the Session's** has the video leave out the corners marked on the session, and follow what is marked there from then
   on. **Edit ▸ Undo Use the Session's Marks** in the video gives it its own again.
 - **Save to the Session** gives the session the video's marks, in place of its own if it has any, and any laps left out in the
-  video. The video then follows the session, and its picture does not change; other videos that follow the session do.
-  When nobody has coached the session yet, it takes the video's lap and comparison too. **Edit ▸ Undo Save Traffic Marks** in
-  the Logbook gives the session back what it had.
+  video, which its best lap and other figures are then read without. When nobody has coached the session yet, it takes the
+  video's lap and comparison too. The video follows the session from then on, as every video of it that follows does. It looks
+  the same as before, unless its data file is split: a corner marked in one part is then left out in the other as well.
 - The **✕** leaves both as they are.
 
-It asks only while the two differ: with nothing marked, or the same corners in both, it waits until one is. Undo does not
-bring the bar back, and once the video is saved it is not asked when you open it again. Until the video follows its session,
-that is said under the mark in a corner's detail in Coaching, and under **Compared With** in the inspector of a Corner
-Callout or anything else that draws the comparison, with the same two buttons, so changing your mind later is one click.
+After **Save to the Session** there are two ways back. **Edit ▸ Undo Save Traffic Marks** in the Logbook gives the session back
+what it had, and the videos that follow it change with it, this one too. **Edit ▸ Undo Save Traffic Marks to the Session** in the
+video gives the video its own marks again, and the session keeps what it took. The video's own marks are then only in its
+Undo: once it is saved and closed, the session has them and the video follows.
+
+With no corner marked in either, or the same ones in both, the bar comes up only for laps left out in the video that count in
+the session. It offers **Save to the Session** for those. Otherwise it waits until a corner is marked. Laps left out need the
+session's data file: when the Logbook cannot read it, nothing is saved, and the status line says why.
+
+Undo does not bring the bar back, and once the video is saved it is not asked when you open it again. Until the video follows
+its session, that is said under the mark in a corner's detail in Coaching, and under **Compared With** in the inspector of a
+Corner Callout or anything else that draws the comparison, with the same two buttons, so changing your mind later is one click.
 
 **A whole lap that doesn't count.** When the lap as a whole should not count — spent behind a car,
 under a full-course yellow, or with an off or a cut — choose it in **Lap** and set the picker beside

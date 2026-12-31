@@ -90,21 +90,13 @@ extension Project {
 }
 
 extension LogbookEntry {
-    /// The marks kept with the session, which Coaching reads: corners, suggestions said to be wrong, laps left out.
-    public struct Marks: Hashable, Sendable {
-        public var coaching: CoachingSettings?
-        public var laps: [LapMark]
-    }
-
-    public var marks: Marks {
-        get { Marks(coaching: coaching, laps: lapMarks) }
-        set { (coaching, lapMarks) = (newValue.coaching, newValue.laps) }
-    }
-
     /// Takes what was marked in a video of the session, for its own: the corners in place of those it has, and beside
     /// what it has the laps left out and the suggestions said to be wrong. A session that nobody has coached has the
     /// video's lap and comparison too; `lapsAreIts` says that the video numbers the laps as the session does.
-    public mutating func takeMarks(of video: CoachingSettings, lapsAreIts: Bool) {
+    ///
+    /// `session` is its file as the Logbook reads it, which laps to leave out need: the best lap, the optimal and the
+    /// corners are read again without them (#554).
+    public mutating func takeMarks(of video: CoachingSettings, lapsAreIts: Bool, in session: TelemetrySession?) {
         let id = InputID(id)
         var kept =
             coaching ?? (lapsAreIts ? video.beginning(videoOf: id) : CoachingSettings(dataInputID: id))
@@ -112,20 +104,33 @@ extension LogbookEntry {
         if !video.traffic.isEmpty { kept.traffic = video.traffic }
         kept.dismissedTraffic += video.dismissedTraffic.filter { !kept.dismissedTraffic.contains($0) }
         coaching = kept
-        lapMarks += video.lapMarks.filter { mark in !lapMarks.contains { $0.time == mark.time } }
+        guard let session else { return }
+        let before = lapMarks
+        for lap in session.laps.listed where lapMarks.mark(of: lap) == nil {
+            guard let mark = video.lapMarks.mark(of: lap) else { continue }
+            lapMarks = lapMarks.marking(lap, as: mark.reason)
+        }
+        if lapMarks != before { readLaps(of: session) }
     }
 
-    /// Has the marks `other` again, or once more, after `now` were made: only those that are still as they were made.
-    /// What else is chosen in Coaching since stays. Returns whether there was anything to put back.
-    public mutating func putBack(_ other: Marks, after now: Marks) -> Bool {
-        let before = marks
+    /// Has what was marked as on `other` again, or once more, after it was made as on `now`: only what is still as it
+    /// was made, and with the laps left out the figures read without them. What else is chosen in Coaching since stays.
+    /// Returns whether there was anything to put back.
+    public mutating func putBack(_ other: LogbookEntry, after now: LogbookEntry) -> Bool {
+        let before = self
         if coaching == now.coaching {
             coaching = other.coaching
-        } else if traffic == (now.coaching?.traffic ?? []) {
-            coaching?.traffic = other.coaching?.traffic ?? []
+        } else if traffic == now.traffic {
+            coaching?.traffic = other.traffic
             coaching?.dismissedTraffic = other.coaching?.dismissedTraffic ?? []
         }
-        if lapMarks == now.laps { lapMarks = other.laps }
-        return marks != before
+        if lapMarks == now.lapMarks, lapMarks != other.lapMarks {
+            // What timed them may have been noted since, and was not this change's.
+            let timing = (lapTiming, circuitLineTried)
+            self = takingLaps(from: other)
+            (lapTiming, circuitLineTried) = timing
+            lapMarks = other.lapMarks
+        }
+        return self != before
     }
 }

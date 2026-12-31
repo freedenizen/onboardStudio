@@ -62,7 +62,7 @@ final class TrafficQuestionUITests: OnboardStudioUITestCase {
 
         choosePopUpItem("Held Up by Traffic", in: mark)
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 2), "The first mark does not have it ask")
-        expect(detail, toContain: "The session in the Logbook has 1 corner marked")
+        expect(detail, toContain: "The session in the Logbook has 1.")
         XCTAssertTrue(app.buttons["trafficQuestion.use"].exists)
         XCTAssertFalse(app.buttons["trafficQuestion.save"].exists, "Nothing is marked in the video to save")
         bringTheVideoForward()
@@ -88,16 +88,13 @@ final class TrafficQuestionUITests: OnboardStudioUITestCase {
         XCTAssertFalse(saidInCoaching.exists, "A new video is said to have marks of its own")
         choosePopUpItem("Held Up by Traffic", in: mark)
         expect(mark, toRead: "Held Up by Traffic", settled: true)
-        menu("Window", "Coaching")
-        app.typeKey("w", modifierFlags: .command)
-        XCTAssertTrue(app.windows["Coaching"].waitForNonExistence(timeout: Self.timeout))
 
+        // Coaching stays open on that corner. Its row in the table is not on show in a window of the default size.
         reopenAsAnEarlierVersion()
-        menu("Session", "Coach…")
-        let marked = app.staticTexts.matching(NSPredicate(format: "value == 'traffic'")).firstMatch
-        XCTAssertTrue(marked.isReady(within: Self.timeout * 2), "The table does not say the corner was traffic")
+        menu("Window", "Coaching")
+        XCTAssertTrue(saidInCoaching.waitForExistence(timeout: Self.timeout * 2), "Not said of the earlier video")
+        expect(mark, toRead: "Held Up by Traffic", settled: true)
         XCTAssertFalse(question.exists, "Asked while both have the same marks")
-        marked.click()
         choosePopUpItem("Driven Freely", in: mark)
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 2), "Not asked")
         expect(detail, toContain: "The video has 1 corner marked")
@@ -110,5 +107,12 @@ final class TrafficQuestionUITests: OnboardStudioUITestCase {
         menu("Window", "Coaching")
         expect(mark, toRead: "Held Up by Traffic", settled: true)
         XCTAssertFalse(saidInCoaching.exists, "The video that follows is said to have marks of its own")
+
+        // The video's Undo is the video's alone.
+        bringTheVideoForward()
+        menu("Edit", "Undo Save Traffic Marks to the Session")
+        menu("Window", "Coaching")
+        XCTAssertTrue(saidInCoaching.waitForExistence(timeout: Self.timeout * 2), "The video still follows")
+        expect(mark, toRead: "Held Up by Traffic", settled: true)
     }
 }
