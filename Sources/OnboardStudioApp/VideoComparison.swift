@@ -24,18 +24,28 @@ extension EditorModel {
         edit(name) { $0.coaching = settings }
     }
 
-    /// A file just added that has proved to be the session `entry` begins with its choices, as part of being added. Only
-    /// once it has the session's laps, whose numbers those go by.
-    func beginComparison(of id: InputID, from entry: LogbookEntry) {
-        guard let settings = project.input(id)?.dataSettings, settings.logbookEntryID == entry.id,
-            settings.followsLogbookLaps, lapSetup(ofSession: entry.id) != nil
-        else { return }
-        edit("Change Comparison") { $0.beginComparison(of: id, from: entry) }
-    }
+    /// Whether what has loaded is read against the comparison in force, so that an export draws that one.
+    var comparisonIsRead: Bool { loaded?.project.coaching == project.coaching }
 
-    /// Whether what has loaded is read against the comparison in force, so that an export draws that one. A video that
-    /// failed to load says so itself, and is not waited for.
-    var comparisonIsRead: Bool { loaded?.project.coaching == project.coaching || errorMessage != nil }
+    /// The compile that was to read it failed, and there is none under way to wait for.
+    var comparisonFailed: Bool { !comparisonIsRead && compileFailed }
+
+    static let comparisonFailedWords =
+        "The video could not be read with what it is compared with now. Choose another lap, or close this and look at "
+        + "its files."
+
+    /// What an object on the data file `id` says while the video compares another's laps, and what changing over does.
+    func changeOverWords(of id: InputID) -> String {
+        let other = project.coaching.flatMap { project.input($0.dataInputID) }?.label ?? "another file"
+        // The video keeps the marks of one file.
+        let marks =
+            project.coaching?.hasMarks == true
+            ? " The traffic marked and the laps left out on it in this video go." : ""
+        let own = project.input(id)?.label ?? ""
+        return
+            "This video compares the laps of “\(other)”, and those of “\(own)” with their own "
+            + "best lap. Change over to choose here: “\(other)” is then compared with its own best lap.\(marks)"
+    }
 
     /// The data file whose laps the debrief and the corner clips are of (`ProjectCompiler.coachingLap(in:)`).
     var fileOfCoachingExports: InputID? {
@@ -82,7 +92,7 @@ struct VideoComparisonControls: View {
                     // A video opened on its own has not read the Logbook, whose sessions are offered here.
                     .task { LogbookModel.shared.loadIfNeeded() }
             } else {
-                anotherFile(input)
+                anotherFile
             }
         }
     }
@@ -130,19 +140,11 @@ struct VideoComparisonControls: View {
     }
 
     /// The video compares another file's laps, and this one's are read against their own best.
-    @ViewBuilder private func anotherFile(_ input: Input) -> some View {
-        let other = editor.project.coaching.flatMap { editor.project.input($0.dataInputID) }?.label ?? "another file"
-        // The video keeps those of one file.
-        let marks =
-            editor.project.coaching?.hasMarks == true
-            ? " The traffic marked and the laps left out on it in this video go." : ""
-        Text(
-            "This video compares the laps of “\(other)”, and those of “\(input.label)” with their own best lap. "
-                + "Change over to choose here: “\(other)” is then compared with its own best lap.\(marks)"
-        )
-        .font(.caption).foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
-        .accessibilityIdentifier("comparison.otherFile")
+    @ViewBuilder private var anotherFile: some View {
+        Text(editor.changeOverWords(of: file))
+            .font(.caption).foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("comparison.otherFile")
         Button("Compare This File’s Laps") { editor.changeComparison(of: file, name: "Change Compared File") }
             .accessibilityIdentifier("comparison.changeOver")
     }

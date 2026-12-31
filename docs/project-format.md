@@ -332,7 +332,9 @@ counts every lap whatever the marks say, and absent (none) needs no migration.
 reopening; the reference and `traffic` are also what the Corner Callout, the Track Map's coaching
 options and the corner exports read. Absent means nothing has been chosen for this project, which draws the session's
 best. A project whose first data file is a session of the Logbook begins with that session's `lap`, `reference` and
-`alignByPosition` (#937), and nothing in the file ties the two together afterwards. No schema step goes with that: a saved
+`alignByPosition` (#937), unless the Logbook does not know what timed the session's laps, whose numbers these are, or the
+file was not added from the Logbook and *Enter files and clips in the logbook when they are added to a video* is off, so that it is not known to be the
+session's. Nothing in the file ties the two together afterwards. No schema step goes with that: a saved
 project's field draws what it did.
 
 `plan` (optional, #330) is what to try next session, in a project saved before the plan was the circuit's alone (#937):

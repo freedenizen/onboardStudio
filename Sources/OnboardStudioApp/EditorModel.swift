@@ -101,6 +101,8 @@ final class EditorModel {
     /// While a compile is in flight, the names of the data files it reads for the first time
     /// (`dataFilesBeingRead`); `nil` with none in flight.
     private(set) var compileReads: [String]?
+    /// The last compile ended in an error; `false` again once the next begins.
+    private(set) var compileFailed = false
     private var compilePending = false
     private var lastCompiledProject: Project?
     private var documentSubscription: AnyCancellable?
@@ -259,6 +261,7 @@ final class EditorModel {
         let (project, location) = (previewProject, self.location)
         let previous = reusableLoad ?? loaded
         compileReads = firstReads(in: project, after: previous)
+        compileFailed = false
         let needsRecompile = lastCompiledProject.map { ProjectCompiler.needsRecompile(from: $0, to: project) } ?? true
         Task { [weak self] in
             guard let self else { return }
@@ -301,6 +304,7 @@ final class EditorModel {
                     compilePending = true  // superseded by a newer edit
                 }
             } catch {
+                compileFailed = true
                 // An empty project has nothing to compile yet; that is not a problem to report.
                 if case ProjectCompiler.LoadError.noPlayableVideo = error, project.videoInputs.isEmpty {
                     errorMessage = nil

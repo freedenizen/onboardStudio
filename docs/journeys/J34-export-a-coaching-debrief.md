@@ -8,9 +8,10 @@ coaches send one; Garmin builds one. Here it was a day of manual editing.*
    following track map on the corners; any layout works, including Compare Laps' two pictures.
 3. **Video ▸ Export Coaching Debrief…**. The sheet lists what it will write: the title card, the
    corners that cost the most (biggest loss first, with the seconds lost), and the closing card,
-   with the running time. **Lap** and **Compared with** say which lap it reads and against what: until
-   you choose, the lap being compared, else the first, against the best lap. **Corners** sets how many; **Read the notes aloud** adds the system
-   voice over the cards and the corners (#335).
+   with the running time. **Lap** and **Compared with** say which lap it reads and against what. A
+   video of a session begins with what you last chose for that in Coaching (J109); with nothing
+   chosen it reads the lap being compared, else the first, against the best lap. **Corners** sets how
+   many; **Read the notes aloud** adds the system voice over the cards and the corners (#335).
 4. **Export…**, choose where. One progress bar covers the cards and the corners; the pieces are
    joined into one file named `<video> – Coaching Debrief.mp4`, in the video's codec and size.
 5. When it finishes, **Reveal in Finder** or **Upload to YouTube…**. The video is left exactly

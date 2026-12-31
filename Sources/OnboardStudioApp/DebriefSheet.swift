@@ -91,7 +91,9 @@ struct DebriefSheet: View {
     }
 
     @ViewBuilder private var segments: some View {
-        if reading {
+        if editor.comparisonFailed {
+            Text(EditorModel.comparisonFailedWords).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+        } else if reading {
             ProgressView().controlSize(.small)
         } else if let plan {
             VStack(alignment: .leading, spacing: 3) {

@@ -45,15 +45,16 @@ struct ComparedWithPicker: View {
     }
 
     /// The row of a lap chosen before that is not there now, so that the pop-up does not go blank; `nil` where it is.
-    private var lost: String? {
+    var lost: String? {
         switch reference {
         case .lap(let number):
+            // Still being read, the file says nothing yet.
+            guard source.session != nil else { return "Lap \(number)" }
             return laps.contains { $0.number == number } ? nil : "Lap \(number), which is not in the file"
         case .otherInput(let id, let number):
             guard let editor = source.editor, editor.project.input(id) != nil else {
                 return "Lap \(number) of a file that is not here"
             }
-            // Still being read, it says nothing yet.
             guard let session = editor.sessions[id] else { return "Lap \(number) of another file" }
             return CoachingContent.completeLaps(of: session).contains { $0.number == number }
                 ? nil : "Lap \(number), which is not in the other file"

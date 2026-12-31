@@ -126,6 +126,16 @@ struct VideoComparisonTests {
         #expect(editor.project.dataInputs.isEmpty && editor.project.coaching == nil)
     }
 
+    /// The same of New Video: with nothing known to time the session, the video may find other laps for itself, and
+    /// begins with the best one.
+    @Test func aNewVideoTakesNoLapsByNumbersThatMayBeOthers() async throws {
+        let entry = try session(Self.kept(.lap(3)), timing: nil)
+        defer { leaveNothing(entry) }
+        let editor = try await video { $0.addSessionData(at: directory.appending(path: "laps.csv"), entryID: entry.id) }
+        #expect(editor.project.dataInputs.first?.dataSettings?.logbookEntryID == entry.id)
+        #expect(editor.project.coaching == nil)
+    }
+
     /// While the Logbook does not know what timed the laps, their numbers may stand for others in the file dropped.
     @Test func aDroppedFileTakesNoLapsByNumbersThatMayBeOthers() async throws {
         let entry = try session(Self.kept(.lap(3)), timing: nil)
@@ -207,10 +217,60 @@ struct VideoComparisonTests {
             $0.coaching = CoachingSettings(dataInputID: files[0].id, lap: 2, reference: .lap(3))
         }
         #expect(editor.comparison(of: files[0].id)?.lap == 2 && editor.comparison(of: files[1].id) == nil)
-        editor.changeComparison(of: files[1].id, name: "Change Compared File")
+        let words = editor.changeOverWords(of: files[1].id)
+        #expect(words.contains("compares the laps of “a”, and those of “b”") && !words.contains("left out"))
+        editor.edit("Mark") { $0.coaching?.lapMarks = [LapMark(time: 1, reason: .traffic)] }
+        #expect(editor.changeOverWords(of: files[1].id).hasSuffix("laps left out on it in this video go."))
+        let marked = editor.project.coaching
+
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        editor.undoManager = undo
+        group(editor) { editor.changeComparison(of: files[1].id, name: "Change Compared File") }
         #expect(editor.project.coaching == CoachingSettings(dataInputID: files[1].id))
+        // Taken back, the other file has its comparison and its marks again.
+        undo.undo()
+        editor.syncFromDocument()
+        #expect(editor.project.coaching == marked && marked?.hasMarks == true)
+        undo.redo()
+        editor.syncFromDocument()
         // A comparison of a file that is gone stands in no other's way.
-        editor.edit("Delete Input") { $0.inputs.removeAll { $0.id == files[1].id } }
+        group(editor) { editor.edit("Delete Input") { $0.inputs.removeAll { $0.id == files[1].id } } }
         #expect(editor.comparison(of: files[0].id) == CoachingSettings(dataInputID: files[0].id))
+    }
+
+    /// A lap chosen before is only said to be missing once the file has been read without it.
+    @Test func aLapIsNotMissingWhileItsFileIsRead() async throws {
+        defer { leaveNothing() }
+        func lost(_ editor: EditorModel, _ reference: CoachingSettings.Reference) throws -> String? {
+            let input = try #require(editor.project.dataInputs.first)
+            let laps = editor.sessions[input.id].map(CoachingContent.completeLaps) ?? []
+            return ComparedWithPicker(
+                source: ProjectCoachingSource(editor: editor, of: input.id), input: input, laps: laps,
+                reference: .constant(reference)
+            ).lost
+        }
+        let unread = EditorModel(document: ProjectDocument(), fileURL: nil)
+        unread.edit("Add Data") {
+            $0.inputs = [Input(label: "a", source: MediaReference(path: "/nowhere/a.csv"), kind: .data(.init()))]
+        }
+        #expect(try lost(unread, .lap(3)) == "Lap 3" && lost(unread, .sessionBest) == nil)
+        let url = try laps()
+        let editor = try await video { $0.addDataInput(at: url) }
+        defer { LogbookModel.shared.entries.filter { $0.file.path == url.path }.forEach { leaveNothing($0) } }
+        #expect(try lost(editor, .lap(3)) == nil && lost(editor, .lap(9)) == "Lap 9, which is not in the file")
+    }
+
+    /// An alert about something else does not make a choice read, nor does it stand for a failure to read it.
+    @Test func anAlertIsNoAnswerToWhetherTheChoiceIsRead() async throws {
+        defer { leaveNothing() }
+        let url = try laps()
+        let editor = try await video { $0.addDataInput(at: url) }
+        defer { LogbookModel.shared.entries.filter { $0.file.path == url.path }.forEach { leaveNothing($0) } }
+        let id = try #require(editor.project.dataInputs.first?.id)
+        editor.errorMessage = "The template could not be saved"
+        group(editor) { editor.changeComparison(of: id, name: "Change Comparison") { $0.reference = .lap(3) } }
+        #expect(!editor.comparisonIsRead && !editor.comparisonFailed)
+        try await wait("not read again") { editor.comparisonIsRead }
     }
 }

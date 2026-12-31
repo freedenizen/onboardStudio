@@ -571,7 +571,10 @@ built-in object does not offer; the compile reads the track when the script ment
 with a lap to choose in the debrief's sheet and with the corner clips, which are read again once the choice has been
 compiled (`EditorModel.comparisonIsRead`). The menu is `ComparedWithPicker`, the Coaching window's own. A video made from a
 session, or one whose first data file proves to be a session's, begins with that session's `lap`, `reference` and
-`alignByPosition` (`Project.beginComparison(of:from:)`) and shares nothing with it afterwards; the marks are not copied.
+`alignByPosition` (`Project.beginComparison(of:from:)`) and shares nothing with it afterwards; the marks are not copied. That is done where the
+file takes the session's laps (`EditorModel.setUpLaps(of:)`), as the choices go by their numbers. So it is not done where the
+Logbook does not know what timed the laps, or cannot read the circuit's definition; nor for a file that was not added from
+the Logbook while files are not entered there automatically. Such a video begins with the session's best.
 There is one comparison for one data file: for an object on another, the inspector offers to change over rather than doing
 it unasked, as the marks kept with it would go. The Coaching window with a video in front still reads and writes the same
 field. Tests: `VideoComparisonTests`, `CoachingSettingsTests`, `VideoComparisonUITests` (J109).

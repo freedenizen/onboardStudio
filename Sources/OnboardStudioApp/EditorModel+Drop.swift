@@ -286,7 +286,6 @@ extension EditorModel {
             edit("Add Data") { project in
                 project.inputs.append(input)
                 project.bindOrphanObjects()
-                if let entry = entryID.flatMap(logbookEntry) { project.beginComparison(of: input.id, from: entry) }
             }
             noteAdded(input.id, isData: true)
             following.addedData.insert(input.id)

@@ -53,6 +53,12 @@ struct CoachingSettingsTests {
         var second = Project(inputs: [other, data])
         second.beginComparison(of: data.id, from: entry)
         #expect(second.coaching == nil)
+        // Another file added with it takes nothing from it.
+        var both = Project(inputs: [data, other])
+        both.beginComparison(of: other.id, from: entry)
+        #expect(both.coaching == nil)
+        both.beginComparison(of: data.id, from: entry)
+        #expect(both.coaching?.dataInputID == data.id)
         // A lap of another file of some video is not one this has.
         entry.coaching?.reference = .otherInput(dataInputID: other.id, lap: 4)
         video.coaching = nil

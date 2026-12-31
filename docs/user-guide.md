@@ -3456,7 +3456,8 @@ Coaching options on, a Graph with the coaching reference as its ghost, or a Scri
 the whole video, wherever you make it: every callout, map and ghost, the debrief and the corner clips. It is undoable and
 saved with the video.
 
-A new video of a session in the Logbook begins with the lap and the comparison you last chose for that session in Coaching.
+A new video of a session in the Logbook begins with the lap and the comparison you last chose for that session in Coaching —
+or with the session's best lap, where the Logbook cannot say what timed that session's laps.
 From then on it is the video's: another lap tried on the session in the Logbook changes no video. The Coaching window
 opened on a video reads and changes that video's.
 

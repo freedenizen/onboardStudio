@@ -243,6 +243,8 @@ extension EditorModel {
                 updateInput(id, name: "Use the Logbook's Laps") {
                     $0.takeLaps(sessions[id].map(setup.forAdding) ?? setup)
                 }
+                // Only now: the session's choices go by the numbers of its laps (#937).
+                edit("Change Comparison") { $0.beginComparison(of: id, from: entry) }
             }
             laps.runs.agree(on: entry.runLines, of: id)
             let line = LapsFollowingWording.added(at: entry.circuitID == nil ? nil : entry.circuitTitle, setup)

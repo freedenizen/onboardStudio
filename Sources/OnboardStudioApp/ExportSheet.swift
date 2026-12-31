@@ -28,7 +28,8 @@ struct ExportSheet: View {
     @State private var batchLabel: String?
     /// Every-corner export (#326): only the corners that lost time, and the files it would write.
     @State var onlyOpportunityCorners = false
-    @State private var cornerFiles: [CornerExport] = []
+    /// `nil` while they are read.
+    @State var cornerFiles: [CornerExport]?
     /// A fresh Every Corner export slows the braking zone and holds a sight picture (#360); one
     /// saved without them keeps playing at speed.
     @State var cornerRetime = CornerRetimeChoice(.standard)
@@ -154,6 +155,7 @@ struct ExportSheet: View {
                 }
             }
             if let failure { Text(failure).foregroundStyle(.red) }
+            if editor.comparisonFailed { Text(EditorModel.comparisonFailedWords).foregroundStyle(.red) }
             if let cancelled {
                 Text(cancelled).foregroundStyle(.secondary).accessibilityIdentifier("export.cancelled")
             }
@@ -164,7 +166,7 @@ struct ExportSheet: View {
                 } else if let finishedURL {
                     // Once a file is written, Return ends the sheet at Done, on the right: it used
                     // to export the video again, Export… being the default button still (#668).
-                    Button("Export Again…") { start() }.accessibilityIdentifier("export.start")
+                    Button("Export Again…") { start() }.disabled(isReading).accessibilityIdentifier("export.start")
                     Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([finishedURL]) }
                         .accessibilityIdentifier("export.reveal")
                     if !finishedURL.hasDirectoryPath {
@@ -178,8 +180,8 @@ struct ExportSheet: View {
                 } else {
                     Button("Close") { dismiss() }.keyboardShortcut(.cancelAction).accessibilityIdentifier(
                         "export.close")
-                    Button("Export…") { start() }.keyboardShortcut(.defaultAction).accessibilityIdentifier(
-                        "export.start")
+                    Button("Export…") { start() }.keyboardShortcut(.defaultAction).disabled(isReading)
+                        .accessibilityIdentifier("export.start")
                 }
             }
         }
@@ -324,7 +326,8 @@ extension ExportSheet {
         }
         if rangeMode == "eachCorner" {
             return startBatch(
-                cornerFiles.map { BatchFile(title: $0.title, range: $0.range, retimes: $0.retimes) }, noun: "corner")
+                (cornerFiles ?? []).map { BatchFile(title: $0.title, range: $0.range, retimes: $0.retimes) },
+                noun: "corner")
         }
         let settings = finalSettings
         rememberRange()
@@ -376,43 +379,6 @@ extension ExportSheet {
 }
 
 extension ExportSheet {
-    /// Every corner's clip, read off the main thread when the choice changes (#326).
-    @ViewBuilder var eachCornerOptions: some View {
-        if let file = editor.fileOfCoachingExports {
-            VideoComparisonControls(editor: editor, file: file, choosesLap: true)
-        }
-        Toggle("Only corners that lost time", isOn: $onlyOpportunityCorners)
-            .accessibilityIdentifier("export.onlyOpportunityCorners")
-            .help("Leave out the corners where no time was lost against the lap compared with")
-        CornerRetimeOptions(choice: $cornerRetime)
-        Text(
-            cornerFiles.isEmpty
-                ? "No corners read yet; the lap needs position, distance and a reference lap."
-                : "Writes \(cornerFiles.count) \(cornerFiles.count == 1 ? "file" : "files"): "
-                    + cornerFiles.map(\.title).joined(separator: ", ")
-                    + ", each from two seconds before the brake point to two seconds after the corner"
-                    + cornerRetime.summary + "."
-        )
-        .font(.caption).foregroundStyle(.secondary)
-        .accessibilityIdentifier("export.cornerFiles")
-        .task(
-            id: CornerFilesKey(
-                onlyOpportunities: onlyOpportunityCorners, retime: cornerRetime.value,
-                comparison: editor.project.coaching, isRead: editor.comparisonIsRead)
-        ) {
-            // Nothing to write until what was chosen has been read.
-            guard editor.comparisonIsRead else { return cornerFiles = [] }
-            guard let loaded = editor.loadedForExport else { return }
-            let range = ExportRange.eachCorner(onlyOpportunities: onlyOpportunityCorners, retime: cornerRetime.value)
-            let duration = editor.duration
-            let files = await Task.detached(priority: .userInitiated) {
-                ProjectCompiler.cornerExports(range, in: loaded, duration: duration)
-            }.value
-            // Another choice made meanwhile lists its own.
-            if !Task.isCancelled { cornerFiles = files }
-        }
-    }
-
     /// One file of a batch export: a lap or a corner.
     struct BatchFile {
         let title: String
