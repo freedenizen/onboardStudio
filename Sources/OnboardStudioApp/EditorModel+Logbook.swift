@@ -157,7 +157,8 @@ extension EditorModel {
     func syncRunsToLogbook() {
         guard let loaded,
             ProjectLogbook.keepRuns(
-                of: project, read: loaded, recorded: laps.recorded, agreed: &laps.runs, in: AppLogbook.shared)
+                of: project, read: loaded, recorded: laps.recorded, agreed: &laps.runs, in: AppLogbook.shared,
+                tracks: trackLibrary)
         else { return }
         LogbookModel.shared.reload()
     }

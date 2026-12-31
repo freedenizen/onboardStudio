@@ -401,7 +401,9 @@ those (`TelemetrySession.positionsWorkedOn`). It writes laps to the Logbook in t
 (`ProjectLogbook.enter`), and when its runs are placed, moved or put back to laps (`keepRuns` for a file with laps of
 its own, `keep(runsOf:)` for one that has the Logbook's). For each, the file is first read once more off the main
 thread, with all the video says of it, its line and trim too, and the positions left alone
-(`LoadedProject.asRecorded(_:)`). So the Logbook has the laps the same video hands over without the smoothing. The two
+(`LoadedProject.asRecorded(_:)`). So the Logbook has the laps the same video hands over without the smoothing. In all
+three places laps that a line of the video's own timed are noted with that line (`LogbookEntry.noteTiming(by:of:tracks:)`,
+and `TimedFile` for a file being added), or the Logbook would later read the file's other laps (#985). The two
 that write runs refuse a session whose positions were worked on, and what was not written then is still to be at the
 next compile. `TimedFile`, which times a file being added, reads it the same way. This has to be right as it is
 written: the background reading for another key puts the figures right, never the numbers and times of the laps.

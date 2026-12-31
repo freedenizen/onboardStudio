@@ -4,7 +4,8 @@
 # added again — showed only in an optimised build: two releases shipped with it.
 #
 #   Scripts/smoke-release.sh cli    the release-built `onboard` adds a day's folder to a logbook,
-#                                   then adds it again
+#                                   then adds it again; and a file with no laps at a circuit whose
+#                                   line ships with the app
 #   Scripts/smoke-release.sh app    one XCUITest class against a Release build of the app
 #                                   (CLASS=TrackDayUITests by default: it adds a day, twice)
 #
@@ -38,6 +39,27 @@ cli() {
   # The clip's line is the lookup that read freed memory (#653).
   grep -q 'clip already on the day' <<< "$second" || fail "no clip was said to be there already:"$'\n'"$second"
   echo "Release onboard: $before sessions added, and all of them known the second time"
+  lapless "$bin" "$logbook"
+}
+
+# A file with no laps at a circuit whose line ships with the app is timed by that line, as the app times it: the
+# command had no such circuits (#989). An invented drive, five times round a circle through the line of Oschersleben.
+lapless() {
+  local bin=$1 logbook=$2/lapless listed
+  mkdir -p "$logbook"
+  awk 'BEGIN {
+    print "<?xml version=\"1.0\"?><gpx version=\"1.1\" creator=\"smoke\"><trk><trkseg>"
+    turn = 8 * atan2(1, 1)
+    for (s = 0; s <= 500; s++) {
+      a = turn * (s / 100 + 0.5)
+      printf "<trkpt lat=\"%.7f\" lon=\"%.7f\"><time>2026-05-04T10:%02d:%02dZ</time></trkpt>\n", \
+        52.0270935 + 0.0027 * sin(a), 11.2759565 + 0.00438 * cos(a), int(s / 60), s % 60
+    }
+    print "</trkseg></trk></gpx>"
+  }' > "$logbook/drive.gpx"
+  listed=$("$bin" logbook add "$logbook/drive.gpx" --logbook "$logbook/Logbook")
+  grep -Eq '[1-9][0-9]* laps' <<< "$listed" || fail "a file with no laps was not timed by its circuit's line:"$'\n'"$listed"
+  echo "Release onboard: a file with no laps has those its circuit's line gives"
 }
 
 app() {

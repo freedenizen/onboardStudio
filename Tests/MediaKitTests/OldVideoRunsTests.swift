@@ -33,10 +33,12 @@ struct OldVideoRunsTests {
     struct Editor {
         var project: Project { didSet { agreed.look(at: project) } }
         let logbook: Logbook
+        let tracks: TrackLibrary
         var agreed = RunAgreements()
 
-        init(project: Project, logbook: Logbook) {
+        init(project: Project, logbook: Logbook, tracks: TrackLibrary? = nil) {
             (self.project, self.logbook) = (project, logbook)
+            self.tracks = tracks ?? TrackLibrary(directory: logbook.directory.appending(path: "Tracks"))
             agreed.look(at: project)
         }
 
@@ -55,7 +57,8 @@ struct OldVideoRunsTests {
             let loaded = try loaded ?? read()
             let due = loaded.runsToReadAsRecorded(agreed: agreed, in: logbook)
             return ProjectLogbook.keepRuns(
-                of: project, read: loaded, recorded: loaded.asRecorded(due), agreed: &agreed, in: logbook)
+                of: project, read: loaded, recorded: loaded.asRecorded(due), agreed: &agreed, in: logbook,
+                tracks: tracks)
         }
 
         mutating func place(_ lines: RunLines?) {

@@ -86,7 +86,8 @@ runs the ffprobe-backed media tests (no PR runner has ffprobe, so they skip ther
 as a release packs it and run from where it is unpacked (`Scripts/make-cli-archive.sh`, #662) and
 the overlay benchmark against a budget, and opens `nightly-red` when it fails. A second job of the
 nightly runs the optimised build, which nothing else does (#675): `Scripts/smoke-release.sh cli`
-builds `onboard` as a release builds it and adds `Tests/Fixtures` to a logbook twice, and
+builds `onboard` as a release builds it, adds `Tests/Fixtures` to a logbook twice, and then a file with no laps
+at a circuit whose line ships with the app, which is to time it (#989); and
 `Scripts/smoke-release.sh app` runs one XCUITest class (`TrackDayUITests`, which adds a day and adds
 it again) against a Release build of the app. The crash of #653 — the released app going down
 whenever a folder already in the logbook was added again — showed only in an optimised build, and

@@ -182,7 +182,8 @@ struct LapsTakingReadingTests {
             }
             #expect(changes.isEmpty && opened == project)
             let wrote = ProjectLogbook.keepRuns(
-                of: project, read: read, recorded: [:], agreed: &agreed, in: files.logbook)
+                of: project, read: read, recorded: [:], agreed: &agreed, in: files.logbook,
+                tracks: files.tracks)
             #expect(!wrote)
             let again = try await saved.load(project)
             #expect(again.sessions[id]?.laps == read.sessions[id]?.laps)
