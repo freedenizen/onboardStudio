@@ -295,17 +295,15 @@ extension CoachingContent {
                 }
                 .padding(.horizontal)
                 .padding(.top, 12)
-                // Where the corners are read, what the Logbook says of positions too coarse or
-                // patchy for them (#908).
-                CornerAdviceCaution(measured: session.gpsQuality, units: units).padding(.horizontal)
-                opportunities(analysis)
-                NextSessionPlanView(source: source, analysis: analysis, lapNumber: selection.lapNumber)
-                    .padding(.horizontal)
-                    .focusedSceneValue(\.coachingSheet, sheetAction(analysis, selection: selection, session: session))
-                CornerTable(
-                    rows: analysis.rows(units: units), selection: $selectedCorner, sortOrder: $sortOrder, units: units,
-                    mark: { setTraffic($1, corner: $0, analysis: analysis, selection: selection) },
-                    dismissSuggestion: { answer($0, isTraffic: false, analysis: analysis, selection: selection) })
+                AdviceAboveTable(planLines: source.circuitPlan?.experiments.count ?? 0) {
+                    advice(analysis, selection: selection, session: session)
+                } table: {
+                    CornerTable(
+                        rows: analysis.rows(units: units), selection: $selectedCorner, sortOrder: $sortOrder,
+                        units: units,
+                        mark: { setTraffic($1, corner: $0, analysis: analysis, selection: selection) },
+                        dismissSuggestion: { answer($0, isTraffic: false, analysis: analysis, selection: selection) })
+                }
                 if !analysis.warnings.isEmpty {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(analysis.warnings.map(describe), id: \.self) { line in
@@ -331,6 +329,21 @@ extension CoachingContent {
                 description: Text(
                     "This lap could not be read against \(referenceName(selection.reference)). The optimal lap needs "
                         + "every sector timed once; a lap from another file needs that file to have loaded."))
+        }
+    }
+
+    /// What stands above the table: how far to trust it, the opportunities and the plan.
+    private func advice(
+        _ analysis: CoachingAnalysis, selection: CoachingSelection, session: TelemetrySession
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            // Where the corners are read, what the Logbook says of positions too coarse or
+            // patchy for them (#908).
+            CornerAdviceCaution(measured: session.gpsQuality, units: units).padding(.horizontal)
+            opportunities(analysis)
+            NextSessionPlanView(source: source, analysis: analysis, lapNumber: selection.lapNumber)
+                .padding(.horizontal)
+                .focusedSceneValue(\.coachingSheet, sheetAction(analysis, selection: selection, session: session))
         }
     }
 
