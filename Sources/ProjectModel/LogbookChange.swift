@@ -1,8 +1,9 @@
 import Foundation
 
 /// One edit of the logbook, as what it changed (#454): each session and day it touched, and the
-/// garage, before and after. Edit ▸ Undo writes back the `before` of exactly these and nothing
-/// else, so a session the Coaching window or an import wrote since is left as it is.
+/// garage, before and after. Edit ▸ Undo puts back what differs between the two on exactly these, and
+/// nothing else (#1076): what the Coaching window or a video wrote since, on another session or on the
+/// same one, is left as it is.
 public struct LogbookChange: Sendable, Equatable {
     /// The logbook as read at one moment.
     public struct Snapshot: Sendable, Equatable {
@@ -138,56 +139,42 @@ extension Logbook {
         LogbookChange.Snapshot(entries: entries(), days: days(), cars: cars())
     }
 
-    /// Writes the `after` side of the change: each session and day as it was then, with its own
-    /// modification date, and taken out where it did not exist.
+    /// Writes the `after` side of the change: on each session and day what the change made of it, field by field, and
+    /// nothing else (#1076). What something else wrote there since stays: a corner marked in Coaching, the weather
+    /// looked up, a video made from it (`EditSince`). One nothing was written on is as it was then, with its own
+    /// modification date. One that did not exist is taken out whole, and one that was taken out comes back whole.
     ///
-    /// An attribute mapping is the exception: a row is written only where the change is what last wrote
-    /// it. Mappings have an Undo of their own (`LogbookMappingUndo`), so one made since may still be there
-    /// when an edit from before it is taken back (#932). How the data is worked on goes with them (#935). So is what was only noted of the same laps since, and the
-    /// laps a session was given since while its circuit's sessions were timed again (#934).
+    /// An attribute mapping, and how the data is worked on, is written only where the change is what last wrote it:
+    /// mappings have an Undo of their own (`LogbookMappingUndo`), so one made since may still be there when an edit
+    /// from before it is taken back (#932, #935). So are how the sessions' other loggers are lined up (#936). What was
+    /// read from a session's file is of one reading, and goes together (`LogbookEntry.reading(from:to:)`, #934).
     ///
     /// Returns the change with the garage, and how the sessions' other loggers are lined up (#936), as they were found
     /// and left: what the step that takes this one back is made of.
     @discardableResult
     public func apply(_ change: LogbookChange, defaults: UserDefaults = .standard) throws -> LogbookChange {
         var change = change
+        var moved: [UUID: (from: UUID, to: UUID)] = [:]
         for (id, pair) in change.entries {
             if var entry = pair.after {
                 if let now = self.entry(id: id) {
-                    entry.ownMapping = now.ownMapping.changing(
-                        pair.before?.ownMapping ?? AttributeMappingTable(), to: entry.ownMapping)
-                    entry.ownProcessing = now.ownProcessing.changing(
-                        pair.before?.ownProcessing ?? DataProcessing(), to: entry.ownProcessing)
-                    // Noted since what timed laps an earlier build did not say it of (#934): it still did. Not
-                    // where this edit is what timed them another way: taken back, all of that is.
-                    if pair.before?.lapTiming == entry.lapTiming, entry.lapTiming == nil,
-                        entry.isTimed(as: .init(now))
-                    {
-                        entry.lapTiming = now.lapTiming
-                    }
-                    // Its circuit's line was tried since, and gave it no laps: it did, whatever is undone.
-                    if pair.before?.circuitLineTried == entry.circuitLineTried {
-                        entry.circuitLineTried = now.circuitLineTried
-                    }
-                    // Timed another way since by its circuit's line, in a step of its own that is still there
-                    // (#934): this edit was not of its laps, so those it has now stay.
-                    if let before = pair.before, before.isTimed(as: .init(entry)), before.lapMarks == entry.lapMarks,
-                        !now.isTimed(as: .init(before))
-                    {
-                        entry = entry.keepingReading(of: now)
+                    if let before = pair.before {
+                        entry = now.taking(from: before, to: entry)
+                    } else {
+                        entry.ownMapping = now.ownMapping.changing(AttributeMappingTable(), to: entry.ownMapping)
+                        entry.ownProcessing = now.ownProcessing.changing(DataProcessing(), to: entry.ownProcessing)
                     }
                     // Another logger lined up since (#936).
                     entry = entry.keepingLineUps(of: now, madeSince: pair.before)
                     change.made(to: id, from: now, writing: entry)
+                    if let from = now.trackDayID, let to = entry.trackDayID, from != to { moved[id] = (from, to) }
                 }
                 try save(entry, keepingModified: true)
             } else {
                 try remove(id: id)
             }
         }
-        for (id, pair) in change.days {
-            if let day = pair.after { try saveDay(day, keepingModified: true) } else { try removeDay(id: id) }
-        }
+        try writeDays(of: change, moved: moved)
         let now = cars()
         if let cars = Self.garage(now, changedBy: change) {
             try saveCars(cars)
