@@ -18,13 +18,14 @@ change; the app showed sector deltas and left the rest to the driver.*
    opens beside the table: the time lost per phase, both laps' readings with their sources, and
    the two lines through the corner with brake points and slowest points marked. At a circuit whose
    edges are known the lines lie on the road between them, dashed where an edge is still to be checked,
-   and the line below says how far they can be trusted (#918).
+   and the line below says how far they can be trusted (#918). The table keeps its next corners in reach beside the
+   detail, whatever the window's size: the opportunities above it scroll (#1077).
 5. **Compare in Video** lays the video out with both laps' pictures over that corner, the
    export range set to it, and the video comes forward; its **Undo Compare Laps** puts the layout back.
 6. **Undo**, with the Coaching window in front, steps back through the lap and reference choices. Both are kept with the
    session in the Logbook, and the video is not changed by them (#937).
 
-Tests: `CoachingUITests.testTheCoachingWindowRanksCornersAndShowsThem`,
+Tests: `CoachingUITests.testTheCoachingWindowRanksCornersAndShowsThem`, `CoachingTableUITests`,
 `TrackEdgesUITests.testCoachingDrawsACornerOnTheRoadUntilTheEdgesAreRemoved`. Model: `CornerPictureTests`,
 `CoachingAnalysisTests`, `CornerMetricsTests`, `CoachingReferenceTests`, `LapAlignmentTests`,
-`CoachingSettingsTests`.
+`CoachingSettingsTests`. Layout: `AdviceAboveTableTests`.
