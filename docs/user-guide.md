@@ -3280,7 +3280,8 @@ Poor*, then what counts against it, such as *Only 4 positions a second; corner-l
 10 or more.* The notes still follow: read where each corner's brake point and turn-in fall as rough.
 A session rated Good or Fair, or one whose GPS was never judged, shows no such line.
 
-Every corner is in the table below, sortable by any column: time lost, the phase, and how the
+Every corner is in the table below. In a window with no room for all of it, the opportunities and the plan scroll,
+and the table keeps some of its corners on show. It sorts by any column: time lost, the phase, and how the
 brake point, minimum speed and where it fell, exit speed and throttle pick-up compare with the
 reference, plus whether the corner is consistent across your flying laps (the spread of brake
 points in brackets). Selecting a row moves the playhead to that corner's turn-in and opens the

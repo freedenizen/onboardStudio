@@ -1417,10 +1417,21 @@ Logbook files are not a document, so there was no undo: a removal asked first an
 taken back, and a mistaken import was put right one session at a time. Every edit made in the
 Logbook window now goes through `LogbookModel.edit(_:undo:_:)`, which reads the logbook before and
 after and records the difference as a `LogbookChange`: each session and day it touched, and the
-garage, before and after. Undo writes back the `before` of exactly those (`Logbook.apply`, with
-their own modification dates) and nothing else, so what the Coaching window or an import wrote
-since is left alone, and so is an attribute mapping set since, on those too: mappings have an Undo of
-their own (above); Redo writes the `after`. The names come from what changed
+garage, before and after. Undo puts back, on each of those, what differs between the two, and nothing
+else (`Logbook.apply`, `LogbookChange+Since.swift`, #1076). What the Coaching window, a video or a
+background read wrote since stays, on another session or the same one: a corner marked, the weather looked
+up, a link to an export. A field that both changed gets the value from before the edit. Where nothing
+was written since, the session is as it was, with its own modification date. Redo does the edit again in
+the same way.
+
+What was read from a session's file is of one reading, and goes together. An edit that was not of the
+laps leaves it alone; one that replaced it, as an import of a newer copy does, has it taken back whole;
+and a lap left out is taken back by itself, with another left out since still out. The optimal and the
+rolling lap are then empty until the file is read again, rather than of the wrong laps. An edit that gave
+the session other laps takes a lap left out since with it. An attribute mapping set since is left alone
+too: mappings have an Undo of their own (above).
+
+The names come from what changed
 (`LogbookEditName`: *Change Car*, *Change Circuit*, *Assign Clip*, *Remove 3 Sessions*). The undo
 manager is the Logbook window's: an import from a video's window is not recorded, since on the
 document's undo manager it would mark the video edited.

@@ -540,6 +540,8 @@ with a camera, because a rolling or spliced lap has no single picture until #328
 
 A window rather than an inspector section because a corner table needs width and the inspector is a
 column (#192, `.claude/rules/appui.md`); rather than a sheet because it exists to drive the preview.
+What stands above the table is as tall as its words, and taller beside a corner's detail, so it scrolls where the window
+has not the room, and the table keeps its header and two rows and a part (`CoachingAdvice.swift`, #1077).
 The chosen reference is saved in the project (`Project.coaching`, optional, so no migration) and
 changing it is undoable; the selected row is view state.
 
