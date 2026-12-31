@@ -42,9 +42,11 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         choosePopUpItem("Fastest rolling lap", in: coaching.popUpButtons["coaching.reference"])
         expect(coaching.staticTexts["coaching.headline"], toContain: "the rolling lap", settled: true)
         expectEnabled(makePlan)
+        reveal(makePlan)
         makePlan.click()
         let line = coaching.textFields["coaching.plan.experiment.2"]
         XCTAssertTrue(line.waitForExistence(timeout: Self.timeout), "No plan was made")
+        reveal(coaching.buttons["coaching.plan.remove.2"])
         coaching.buttons["coaching.plan.remove.2"].click()
         XCTAssertTrue(line.waitForNonExistence(timeout: Self.timeout))
         menu("Edit", "Undo Remove from Plan")
@@ -81,6 +83,7 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         XCTAssertEqual(projectWindows.count, 0, "Coaching opened a video")
 
         // Made again, it is on the card, and taken back there it is gone from the Coaching window.
+        reveal(coaching.buttons["coaching.makePlan"])
         coaching.buttons["coaching.makePlan"].click()
         XCTAssertTrue(coaching.textFields["coaching.plan.experiment.1"].waitForExistence(timeout: Self.timeout))
         menu("Window", "Logbook")
@@ -110,6 +113,7 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         let makePlan = coaching.buttons["coaching.makePlan"]
         XCTAssertTrue(makePlan.isThere(within: Self.timeout * 2), "No Make a Plan button")
         expectEnabled(makePlan)
+        reveal(makePlan)
         makePlan.click()
 
         // The slow lap loses time in both corners: two experiments, no third.
@@ -124,6 +128,7 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         expect(provenance, toContain: "Kept for Thunderhill Raceway Park", settled: true)
 
         // Editing commits on Return and is one undo step.
+        reveal(first)
         first.click()
         first.typeKey("a", modifierFlags: .command)
         first.typeText("Brake at the 2 board.\n")
@@ -134,6 +139,7 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [restored], timeout: Self.timeout), .completed, "Undo did not restore")
 
         // Removing one and undoing it.
+        reveal(coaching.buttons["coaching.plan.remove.2"])
         coaching.buttons["coaching.plan.remove.2"].click()
         XCTAssertTrue(coaching.textFields["coaching.plan.experiment.2"].waitForNonExistence(timeout: Self.timeout))
         menu("Edit", "Undo Remove from Plan")
