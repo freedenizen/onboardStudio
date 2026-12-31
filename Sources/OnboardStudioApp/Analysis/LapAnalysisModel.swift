@@ -109,7 +109,12 @@ import TelemetryKit
     func show(entry: LogbookEntry, laps: [Int] = [], other: AnalysisOtherLap? = nil) {
         // Or on its way: asked for again while it is read, it is the same session (#929).
         if case .logbook(let id) = kind, id == entry.id, !groups.isEmpty || isLoading {
-            if !laps.isEmpty, laps != preferredLaps || other != preferredOther { choose(laps, other: other) }
+            if !laps.isEmpty, laps != preferredLaps || other != preferredOther {
+                choose(laps, other: other)
+            } else {
+                // The Analysis window's model outlives the window: a clip whose file was missing may be back (#1016).
+                refreshFootage()
+            }
             return
         }
         kind = .logbook(entry.id)

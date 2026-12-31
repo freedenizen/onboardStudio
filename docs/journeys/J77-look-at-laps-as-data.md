@@ -22,7 +22,8 @@ meant building a video.*
    lap, where it is lined up (J4) — **Picture** above the map shows it at the cursor. **Play** runs it from
    there, the cursor following round every trace; with more than one lap filmed, the pop-up beside
    it chooses whose picture. A lap without one says why under it: no clip covers it, or the clip that does could not be
-   found where it was (#1016).
+   found where it was, or is a recording in several files of which one cannot be read (#1016). Opened again once the file is
+   back, the view has the picture.
 7. The same view is in two more places: **Data** in the Coaching window's toolbar, which starts
    on the coached lap against Coaching's reference, and **Analysis** in the Logbook (**View ▸
    Analysis**, ⌘4), which shows the session selected under Sessions.

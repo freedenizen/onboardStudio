@@ -2,7 +2,7 @@ import XCTest
 
 // ci-shard: 3
 /// J77 and J57: a session's clip that has the lap, its file not where it was (#1016). Analysis and Coaching said that no
-/// clip covered it; they say what is the matter, and Watch plays it once the file is back.
+/// clip covered it; they say what is the matter, and both have its picture once the file is back.
 final class MissingClipUITests: OnboardStudioUITestCase {
     private var cannotOpen: XCUIElement { app.staticTexts["coaching.walkthrough.cannotOpen"] }
 
@@ -43,7 +43,7 @@ final class MissingClipUITests: OnboardStudioUITestCase {
         app.buttons["coaching.walkthrough.change"].click()
         let lapPicker = app.popUpButtons["coaching.lap"]
         XCTAssertTrue(lapPicker.isThere(within: Self.timeout), "No lap to choose under Change…")
-        choosePopUpItem("Lap 3 — 0:44.40", in: lapPicker)
+        choosePopUpItem("Lap 3 — 0:44.60", in: lapPicker)
         app.typeKey(.escape, modifierFlags: [])
         expect(app.staticTexts["coaching.walkthrough.headline"], toContain: "Lap 3", settled: true)
         app.buttons["coaching.walkthrough.next"].click()
@@ -51,11 +51,17 @@ final class MissingClipUITests: OnboardStudioUITestCase {
         expect(cannotOpen, toContain: "could not be found where it was")
         XCTAssertFalse(app.staticTexts["coaching.walkthrough.noVideo"].exists, "Watch says no clip covers the corner")
 
-        // Back where it was, Try Again finds it.
-        testing("More Fixtures", "Add Fixture Clip Over the Best Lap")
+        // The same clip's file back where it was, Try Again finds it.
+        testing("More Fixtures", "Put the Missing Clip Back")
         app.buttons["coaching.walkthrough.openAgain"].click()
         XCTAssertTrue(
             app.buttons["coaching.walkthrough.watch"].isThere(within: Self.timeout), "Try Again did not find the clip")
         XCTAssertFalse(cannotOpen.exists)
+
+        // So does Analyse Laps… on the session the window had, which had it missing.
+        menu("Window", "Logbook")
+        toolbarMenu("logbook.more", "Analyse Laps…")
+        XCTAssertTrue(analysis.isThere(within: Self.timeout), "No Analysis window")
+        XCTAssertTrue(gone.firstMatch.waitForNonExistence(timeout: Self.timeout * 2), "Analysis did not look again")
     }
 }

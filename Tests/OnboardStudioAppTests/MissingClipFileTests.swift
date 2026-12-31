@@ -92,6 +92,31 @@ struct MissingClipFileTests {
         #expect(model.missingPictures(in: analysis) == laps.map { "No picture of \($0): \(clip.words)." })
     }
 
+    /// The Analysis window's model outlives the window. Asked for the session it has, once the file is back, it has the
+    /// picture and says nothing more of it.
+    @Test func analysisOpenedAgainLooksForTheClipAgain() async throws {
+        let entry = try session(.gone)
+        defer { leaveNothing(entry) }
+        let model = LapAnalysisModel()
+        model.show(entry: entry)
+        for _ in 0..<400 where model.analysis == nil || model.isBuilding {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        let analysis = try #require(model.analysis)
+        #expect(model.missingPictures(in: analysis).count == 2 && model.pictured == nil)
+
+        let video = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Fixtures/test-3s.mp4")
+        for name in ["one.mp4", "two.mp4"] {
+            try FileManager.default.copyItem(at: video, to: directory.appending(path: name))
+        }
+        model.show(entry: entry)
+        for _ in 0..<200 where !model.missingPictures(in: analysis).isEmpty {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        #expect(model.missingPictures(in: analysis).isEmpty && model.pictured != nil)
+    }
+
     @Test(arguments: Clip.allCases)
     func watchSaysWhatIsWrongWithTheClip(clip: Clip) async throws {
         let entry = try session(clip)
