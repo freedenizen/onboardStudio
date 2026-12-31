@@ -23,6 +23,7 @@ public final class ScriptEngine: @unchecked Sendable {
     private var problem: Problem?
     private var frameCount = 0
     private var frameSeconds = 0.0
+    private var listener: ((String) -> Void)?
 
     public init(source: String) {
         context = JSContext()
@@ -56,7 +57,7 @@ public final class ScriptEngine: @unchecked Sendable {
         }
         context.setObject(canvas, forKeyedSubscript: "canvas" as NSString)
         context.setObject(data, forKeyedSubscript: "data" as NSString)
-        let log: @convention(block) (String) -> Void = { _ in }
+        let log: @convention(block) (String) -> Void = { [weak self] in self?.listener?($0) }
         context.setObject(["log": log] as [String: Any], forKeyedSubscript: "console" as NSString)
         context.evaluateScript(ScriptPrelude.source, withSourceURL: URL(fileURLWithPath: "/prelude.js"))
         // A syntax error in the prelude would be ours, not the user's; scripts start at line 1.
@@ -115,6 +116,13 @@ public final class ScriptEngine: @unchecked Sendable {
         canvas.end()
         frameSeconds += Double(DispatchTime.now().uptimeNanoseconds - started) / 1e9
         frameCount += 1
+    }
+
+    /// Gives what the script logs from now on to `listener`, in the middle of its run; for tests.
+    func onLog(_ listener: @escaping (String) -> Void) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.listener = listener
     }
 
     /// Evaluates an expression and returns its string form; for tests and the console.

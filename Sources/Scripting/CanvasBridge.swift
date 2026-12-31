@@ -44,6 +44,11 @@ final class CanvasBridge: NSObject, CanvasExports {
     /// Number of drawing calls since the last reset (a cheap per-frame work measure).
     private(set) var calls = 0
 
+    /// What the script has drawn and is not in `context` yet, in its order; never more than `mostNoted`, however long
+    /// it runs.
+    private var noted: [(CGContext) -> Void] = []
+    private static let mostNoted = 128
+
     func begin(context: CGContext, width: Double, height: Double, time: Double) {
         self.context = context
         self.width = width
@@ -53,9 +58,14 @@ final class CanvasBridge: NSObject, CanvasExports {
         strokeColor = .white
         lineWidth = 2
         calls = 0
+        noted.removeAll(keepingCapacity: true)
     }
 
-    func end() { context = nil }
+    /// The script has returned, or failed: what it drew until then is there.
+    func end() {
+        drawNoted()
+        context = nil
+    }
 
     // MARK: - State
 
@@ -66,128 +76,152 @@ final class CanvasBridge: NSObject, CanvasExports {
         lineWidth = max(0, width)
     }
 
-    func opacity(_ alpha: Double) { context?.setAlpha(min(max(alpha, 0), 1)) }
+    func opacity(_ alpha: Double) { if context != nil { note { $0.setAlpha(min(max(alpha, 0), 1)) } } }
 
-    // MARK: - Shapes
+    /// Notes one thing to draw, for `drawNoted` to draw after those before it.
+    private func paint(_ draw: @escaping (CGContext) -> Void) {
+        guard context != nil else { return }
+        calls += 1
+        note(draw)
+    }
+
+    private func note(_ draw: @escaping (CGContext) -> Void) {
+        noted.append(draw)
+        if noted.count >= Self.mostNoted { drawNoted() }
+    }
+
+    /// Draws what the script has asked for so far, within one `DrawingTurn`. The script's own running time is in none, and
+    /// it does not wait for a turn for each thing it draws, of which there may be hundreds in a frame.
+    private func drawNoted() {
+        defer { noted.removeAll(keepingCapacity: true) }
+        guard let context, !noted.isEmpty else { return }
+        DrawingTurn.take { for draw in noted { draw(context) } }
+    }
 
     func rect(_ x: Double, _ y: Double, _ w: Double, _ h: Double) {
-        guard let cg = context else { return }
-        calls += 1
-        cg.setFillColor(fillColor.cgColor)
-        cg.fill(CGRect(x: x, y: y, width: w, height: h))
+        paint { [fillColor] cg in
+            cg.setFillColor(fillColor.cgColor)
+            cg.fill(CGRect(x: x, y: y, width: w, height: h))
+        }
     }
 
     func strokeRect(_ x: Double, _ y: Double, _ w: Double, _ h: Double) {
-        guard let cg = context else { return }
-        calls += 1
-        cg.setStrokeColor(strokeColor.cgColor)
-        cg.setLineWidth(lineWidth)
-        cg.stroke(CGRect(x: x, y: y, width: w, height: h))
+        paint { [strokeColor, lineWidth] cg in
+            cg.setStrokeColor(strokeColor.cgColor)
+            cg.setLineWidth(lineWidth)
+            cg.stroke(CGRect(x: x, y: y, width: w, height: h))
+        }
     }
 
     func roundRect(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ radius: Double) {
-        guard let cg = context else { return }
-        calls += 1
-        let r = min(max(radius, 0), min(w, h) / 2)
-        cg.setFillColor(fillColor.cgColor)
-        cg.addPath(
-            CGPath(
-                roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerWidth: r, cornerHeight: r, transform: nil))
-        cg.fillPath()
+        paint { [fillColor] cg in
+            let r = min(max(radius, 0), min(w, h) / 2)
+            cg.setFillColor(fillColor.cgColor)
+            cg.addPath(
+                CGPath(
+                    roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerWidth: r, cornerHeight: r,
+                    transform: nil))
+            cg.fillPath()
+        }
     }
 
     func strokeRoundRect(_ x: Double, _ y: Double, _ w: Double, _ h: Double, _ radius: Double) {
-        guard let cg = context else { return }
-        calls += 1
-        let r = min(max(radius, 0), min(w, h) / 2)
-        cg.setStrokeColor(strokeColor.cgColor)
-        cg.setLineWidth(lineWidth)
-        cg.addPath(
-            CGPath(
-                roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerWidth: r, cornerHeight: r, transform: nil))
-        cg.strokePath()
+        paint { [strokeColor, lineWidth] cg in
+            let r = min(max(radius, 0), min(w, h) / 2)
+            cg.setStrokeColor(strokeColor.cgColor)
+            cg.setLineWidth(lineWidth)
+            cg.addPath(
+                CGPath(
+                    roundedRect: CGRect(x: x, y: y, width: w, height: h), cornerWidth: r, cornerHeight: r,
+                    transform: nil))
+            cg.strokePath()
+        }
     }
 
     func circle(_ cx: Double, _ cy: Double, _ r: Double) {
-        guard let cg = context else { return }
-        calls += 1
-        cg.setFillColor(fillColor.cgColor)
-        cg.fillEllipse(in: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r))
+        paint { [fillColor] cg in
+            cg.setFillColor(fillColor.cgColor)
+            cg.fillEllipse(in: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r))
+        }
     }
 
     func strokeCircle(_ cx: Double, _ cy: Double, _ r: Double) {
-        guard let cg = context else { return }
-        calls += 1
-        cg.setStrokeColor(strokeColor.cgColor)
-        cg.setLineWidth(lineWidth)
-        cg.strokeEllipse(in: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r))
+        paint { [strokeColor, lineWidth] cg in
+            cg.setStrokeColor(strokeColor.cgColor)
+            cg.setLineWidth(lineWidth)
+            cg.strokeEllipse(in: CGRect(x: cx - r, y: cy - r, width: 2 * r, height: 2 * r))
+        }
     }
 
     func line(_ x1: Double, _ y1: Double, _ x2: Double, _ y2: Double) {
-        guard let cg = context else { return }
-        calls += 1
-        cg.setStrokeColor(strokeColor.cgColor)
-        cg.setLineWidth(lineWidth)
-        cg.setLineCap(.round)
-        cg.move(to: CGPoint(x: x1, y: y1))
-        cg.addLine(to: CGPoint(x: x2, y: y2))
-        cg.strokePath()
+        paint { [strokeColor, lineWidth] cg in
+            cg.setStrokeColor(strokeColor.cgColor)
+            cg.setLineWidth(lineWidth)
+            cg.setLineCap(.round)
+            cg.move(to: CGPoint(x: x1, y: y1))
+            cg.addLine(to: CGPoint(x: x2, y: y2))
+            cg.strokePath()
+        }
     }
 
-    private func addPolygon(_ points: [Double], to cg: CGContext) -> Bool {
-        guard points.count >= 6 else { return false }
+    /// `points` are three corners or more.
+    private static func addPolygon(_ points: [Double], to cg: CGContext) {
         cg.move(to: CGPoint(x: points[0], y: points[1]))
         for index in stride(from: 2, to: points.count - 1, by: 2) {
             cg.addLine(to: CGPoint(x: points[index], y: points[index + 1]))
         }
         cg.closePath()
-        return true
     }
 
     func polygon(_ points: [Double]) {
-        guard let cg = context, addPolygon(points, to: cg) else { return }
-        calls += 1
-        cg.setFillColor(fillColor.cgColor)
-        cg.fillPath()
+        guard points.count >= 6 else { return }
+        paint { [fillColor] cg in
+            Self.addPolygon(points, to: cg)
+            cg.setFillColor(fillColor.cgColor)
+            cg.fillPath()
+        }
     }
 
     func strokePolygon(_ points: [Double]) {
-        guard let cg = context, addPolygon(points, to: cg) else { return }
-        calls += 1
-        cg.setStrokeColor(strokeColor.cgColor)
-        cg.setLineWidth(lineWidth)
-        cg.setLineJoin(.round)
-        cg.strokePath()
+        guard points.count >= 6 else { return }
+        paint { [strokeColor, lineWidth] cg in
+            Self.addPolygon(points, to: cg)
+            cg.setStrokeColor(strokeColor.cgColor)
+            cg.setLineWidth(lineWidth)
+            cg.setLineJoin(.round)
+            cg.strokePath()
+        }
     }
 
     /// Strokes an arc; angles in degrees, 0 = right, clockwise on screen.
     func arc(_ cx: Double, _ cy: Double, _ r: Double, _ startDegrees: Double, _ endDegrees: Double) {
-        guard let cg = context else { return }
-        calls += 1
-        cg.setStrokeColor(strokeColor.cgColor)
-        cg.setLineWidth(lineWidth)
-        cg.setLineCap(.butt)
-        cg.addArc(
-            center: CGPoint(x: cx, y: cy), radius: r, startAngle: startDegrees * .pi / 180,
-            endAngle: endDegrees * .pi / 180, clockwise: false)
-        cg.strokePath()
+        paint { [strokeColor, lineWidth] cg in
+            cg.setStrokeColor(strokeColor.cgColor)
+            cg.setLineWidth(lineWidth)
+            cg.setLineCap(.butt)
+            cg.addArc(
+                center: CGPoint(x: cx, y: cy), radius: r, startAngle: startDegrees * .pi / 180,
+                endAngle: endDegrees * .pi / 180, clockwise: false)
+            cg.strokePath()
+        }
     }
 
     // swiftlint:disable:next function_parameter_count
     func gradientRect(
         _ x: Double, _ y: Double, _ w: Double, _ h: Double, _ from: String, _ to: String, _ vertical: Bool
     ) {
-        guard let cg = context, let a = RGBAColor(css: from), let b = RGBAColor(css: to),
+        guard let a = RGBAColor(css: from), let b = RGBAColor(css: to),
             let gradient = CGGradient(
                 colorsSpace: PixelBuffers.colorSpace, colors: [a.cgColor, b.cgColor] as CFArray, locations: [0, 1])
         else { return }
-        calls += 1
-        cg.saveGState()
-        cg.clip(to: CGRect(x: x, y: y, width: w, height: h))
-        let start = CGPoint(x: x, y: y)
-        let end = vertical ? CGPoint(x: x, y: y + h) : CGPoint(x: x + w, y: y)
-        cg.drawLinearGradient(gradient, start: start, end: end, options: [])
-        cg.restoreGState()
+        paint { cg in
+            cg.saveGState()
+            cg.clip(to: CGRect(x: x, y: y, width: w, height: h))
+            let start = CGPoint(x: x, y: y)
+            let end = vertical ? CGPoint(x: x, y: y + h) : CGPoint(x: x + w, y: y)
+            cg.drawLinearGradient(gradient, start: start, end: end, options: [])
+            cg.restoreGState()
+        }
     }
 
     // MARK: - Text
@@ -209,8 +243,7 @@ final class CanvasBridge: NSObject, CanvasExports {
 
     /// Draws `text` with its baseline box anchored at (x, y): y is the top of the text.
     func text(_ text: String, _ x: Double, _ y: Double, _ options: [String: Any]?) {
-        guard let cg = context else { return }
-        calls += 1
+        guard context != nil else { return }
         let (style, alignment) = style(from: options)
         let anchorY: Double
         if (options?["baseline"] as? String) == "middle" {
@@ -218,7 +251,9 @@ final class CanvasBridge: NSObject, CanvasExports {
         } else {
             anchorY = y
         }
-        TextDrawing.draw(text, at: CGPoint(x: x, y: anchorY), alignment: alignment, style: style, in: cg)
+        paint { cg in
+            TextDrawing.draw(text, at: CGPoint(x: x, y: anchorY), alignment: alignment, style: style, in: cg)
+        }
     }
 
     func textWidth(_ text: String, _ options: [String: Any]?) -> Double {

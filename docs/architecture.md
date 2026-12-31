@@ -32,7 +32,10 @@ two thin executables.
   translucent fills, strokes and text in one table for the process, with room for about eight colours. Two threads that
   draw at once, an export and the preview, could disturb each other through it, and a few edge pixels came out with
   another colour's strength. Overlays, cached faces, template pictures and Replay's labels are therefore drawn one
-  after another; a new bitmap that translucent things are drawn into takes its turn too. Core Image is not part of it.
+  after another; a new bitmap that translucent things are drawn into takes its turn too. A script takes one for what it
+  has drawn and none for its own running time (`takesItsOwnTurns`), so one that is slow or never returns stops its own
+  video and no other. Core Image is not part of it, nor is what a view draws in a window: that is recorded, and makes no
+  pixels in a bitmap of the app's.
 - **Single time mapping.** `SyncSettings` (start position in input, offset within project, play
   speed) converts project time to input time identically for video tracks and telemetry sampling.
 - **One routine lines a clip up with its data (#928).** `ClipPlacing` asks the clocks, then matches

@@ -8,6 +8,11 @@ import Testing
 @testable import RenderKit
 
 /// A frame is the same whatever else is being drawn (#987): an export's while the preview draws, or two tests'.
+///
+/// Tests of other suites draw meanwhile, in the same process. They cannot make these fail: overlays are drawn by the
+/// compositor or a thumbnail, and pictures with `PixelBuffers.draw`, all in turns, and what they put into a context of
+/// their own is opaque or an image, for which Core Graphics does not use its table. It also takes seven translucent
+/// colours or more, drawn without a turn, to disturb another drawing. Other test targets are other processes.
 @Suite("Drawings on several threads do not disturb each other (#987)")
 struct DrawingTurnTests {
     /// Something translucent with soft edges, beside dots of more colours than Core Graphics has room for.
@@ -75,6 +80,33 @@ struct DrawingTurnTests {
             try #require(TemplateThumbnail.image(of: template)?.dataProvider?.data) as Data
         }
         #expect(disturbed == 0)
+    }
+
+    /// Three that take turn after turn, as other windows' frames do, each get one for every one of a fourth. With a lock
+    /// that may be taken again by whoever has just given it up they had 30 to 350, and thousands in a row.
+    @Test func whoeverHasWaitedLongestIsNext() {
+        let others = Atomic(0)
+        let isDone = Atomic(false)
+        let threads = DispatchGroup()
+        for _ in 0..<3 {
+            threads.enter()
+            Thread.detachNewThread {
+                while !isDone.load(ordering: .relaxed) {
+                    DrawingTurn.take {
+                        others.add(1, ordering: .relaxed)
+                        usleep(100)
+                    }
+                }
+                threads.leave()
+            }
+        }
+        while others.load(ordering: .relaxed) < 10 { usleep(100) }
+        let before = others.load(ordering: .relaxed)
+        for _ in 0..<200 { DrawingTurn.take {} }
+        let each = Double(others.load(ordering: .relaxed) - before) / 200
+        isDone.store(true, ordering: .relaxed)
+        threads.wait()
+        #expect(each < 12, "\(each) turns of the others for each of its own")
     }
 
     /// A face is drawn into the cache in the middle of a frame.
