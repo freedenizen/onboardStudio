@@ -14,8 +14,9 @@ public struct TimedFile: Sendable {
     /// The definitions its circuit has.
     private let kept: [TrackDefinition]
 
-    /// Of `session`, the file at `url` as `settings` and `mappings` read it, with no line; `nil` for a course it
-    /// recorded a start and a finish of, which is timed in runs.
+    /// Of `session`, the file at `url` as `settings` and `mappings` read it; `nil` for a course it recorded a start and
+    /// a finish of, which is timed in runs. A line the driver has already set in the video times it, and is noted
+    /// (#985): what the file counted is not what `session` has then.
     public init?(
         of session: TelemetrySession, at url: URL, settings: DataInputSettings, mappings: AttributeMappingResolver,
         tracks: TrackLibrary
@@ -25,7 +26,7 @@ public struct TimedFile: Sendable {
         // On the positions as recorded, whatever the video does with them (#935).
         var settings = settings
         settings.positionsAsRecorded = true
-        let session = ProjectCompiler.asRecorded(session, at: url, settings: settings, mappings: mappings) ?? session
+        var session = ProjectCompiler.asRecorded(session, at: url, settings: settings, mappings: mappings) ?? session
         kept = CircuitCatalog.identify(session).map { tracks.configurations(of: $0.circuit.id) } ?? []
         func read(_ line: LapLineSpec?, _ sectors: SectorSpec = SectorSpec(), _ turns: TrackDefinition? = nil)
             -> TelemetrySession?
@@ -34,6 +35,13 @@ public struct TimedFile: Sendable {
             (settings.lapLine, settings.sectors, settings.followsLogbookLaps) = (line, sectors, false)
             if let turns { settings.takeTurns(of: turns) }
             return try? ProjectCompiler.importData(at: url, settings: settings, mappings: mappings)
+        }
+        if let line = settings.lapLine {
+            if session.crossedItsLine {
+                timing = FileTiming(of: session, by: line, sectors: settings.sectors, among: kept)
+                return
+            }
+            session = read(nil) ?? session
         }
         var timing = FileTiming(of: session, among: kept) { read($0) }
         let definition = kept.first { $0.configuration == timing.configuration }
@@ -82,18 +90,30 @@ extension ProjectLogbook {
         guard !session.positionsWorkedOn else { return false }
         let lines = RunLines(settings)
         entry.readRuns(lines, of: session, among: logbook.entries())
-        guard lines == nil, !session.laps.isEmpty, session.crossedItsLine || settings.lapLine == nil else {
-            return true
-        }
-        let sectors = settings.sectors
-        guard let line = settings.lapLine else {
-            entry.lapTiming = .file(sectors: sectors)
-            return true
-        }
-        let circuit = LogbookReferences.circuitLine(for: entry, in: tracks)
-        entry.lapTiming =
+        entry.noteTiming(by: settings, of: session, tracks: tracks)
+        return true
+    }
+}
+
+extension LogbookEntry {
+    /// Notes what `settings` time the laps by that were just read of `session`, the file read with them (#934): without
+    /// it the Logbook would read other laps of the file than those listed (#985). Nothing for runs, which have their
+    /// lines, nor for a line that was never crossed.
+    mutating func noteTiming(by settings: DataInputSettings, of session: TelemetrySession, tracks: TrackLibrary) {
+        guard !isRuns, !session.laps.isEmpty, session.crossedItsLine || settings.lapLine == nil else { return }
+        lapTiming =
+            settings.lapLine.map {
+                SessionTiming(
+                    by: $0, ofCircuit: LogbookReferences.circuitLine(for: self, in: tracks), sectors: settings.sectors)
+            } ?? .file(sectors: settings.sectors)
+    }
+}
+
+extension SessionTiming {
+    /// By `line`: the circuit's, where that is the one its circuit has, else one of the session's own.
+    init(by line: LapLineSpec, ofCircuit circuit: (line: LapLineSpec, configuration: String?)?, sectors: SectorSpec) {
+        self =
             circuit?.line.isSameLine(as: line) == true
             ? .circuit(line, configuration: circuit?.configuration, sectors: sectors) : .own(line, sectors: sectors)
-        return true
     }
 }

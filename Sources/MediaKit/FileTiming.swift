@@ -29,6 +29,17 @@ struct FileTiming {
         }
     }
 
+    /// The timing of `session`, a file that `line`, set for it, has timed and split into `sectors`.
+    init(of session: TelemetrySession, by line: LapLineSpec, sectors: SectorSpec, among kept: [TrackDefinition]) {
+        self.init(session: session, timing: nil, among: kept)
+        let definition = kept.first { $0.configuration == configuration }
+        let its = definition?.startFinish == nil ? kept.first { $0.configuration == nil } : definition
+        timing = SessionTiming(
+            by: line, ofCircuit: its.flatMap { its in its.startFinish.map { ($0, its.configuration) } },
+            sectors: sectors)
+        if self.session.turnNames.isEmpty, let definition { takeTurns(of: definition) }
+    }
+
     private init(session: TelemetrySession, timing: SessionTiming? = nil, configuration: String? = nil) {
         (self.session, self.timing, self.configuration) = (session, timing, configuration)
     }
@@ -49,11 +60,7 @@ struct FileTiming {
         _ definition: TrackDefinition?, reading: (LapLineSpec?, SectorSpec) -> TelemetrySession?
     ) {
         timing?.sectors = SectorSpec()
-        if let definition {
-            session.turnNames = definition.turnNames
-            session.turnsSetByHand = definition.turnsSetByHand
-            session.cornerLabels = definition.cornerLabels
-        }
+        if let definition { takeTurns(of: definition) }
         guard timing != nil else { return }
         if definition?.hasChosenSectors != true, let gates = session.recordedSectors, session.drives(gates),
             let again = reading(timing?.line ?? gate, gates)
@@ -66,6 +73,12 @@ struct FileTiming {
             session = again
             timing?.sectors = sectors
         }
+    }
+
+    private mutating func takeTurns(of definition: TrackDefinition) {
+        session.turnNames = definition.turnNames
+        session.turnsSetByHand = definition.turnsSetByHand
+        session.cornerLabels = definition.cornerLabels
     }
 
     /// The file timed by the start gate it recorded; `nil` when it has none, or was never driven a whole

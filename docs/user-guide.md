@@ -2982,6 +2982,8 @@ from the Data** asks again; **Use Current Preview Position as Start** and **…a
 to the preview, or type where it is, which way it is crossed and how wide it is. With nothing that
 sets off from a standstill to go on, both are put where the preview is. A Racelogic VBO file that
 recorded a start and a finish gate is timed in runs between them as soon as it is added.
+Set **Timing** back to **Laps** and the start stays as the start/finish line. The session in the Logbook then has the laps
+it gives, and says so under **Laps timed by**: the circuit's line, or a line of its own.
 
 Runs are told apart by the car **stopping** between them, as it does when it is staged at the start
 and after it slows down past the finish, so a course may pass through either line on the way round:
@@ -4003,7 +4005,8 @@ the runs, each with its time or *DNF*.
 **The logbook.** `onboard logbook new-day --date 2026-08-23 --circuit Sonoma --car Miata` begins a
 day, `onboard logbook add <files or folders> --day <id or date>` puts files on it (`--car`,
 `--driver`; without `--day`, each file goes on the day its date and circuit say; with it, every
-file goes on that day and the line of one dated otherwise says so), `onboard logbook days` lists
+file goes on that day and the line of one dated otherwise says so; a file with no laps of its own is
+timed by its circuit's start/finish line, as in the app), `onboard logbook days` lists
 the days and `onboard logbook list` the sessions with their day. `onboard logbook export
 <folder|.csv|.md>` and `onboard logbook import` take it with you.
 
