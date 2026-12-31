@@ -1,32 +1,13 @@
-import MediaKit
 import ProjectModel
 import SwiftUI
 import TelemetryKit
 
 /// The Corner Callout's inspector (#323): when the card appears and leaves, what it says, and its
-/// colours. What it compares with is the project's coaching reference, set in Video ▸ Coaching….
+/// colours. What it compares with is under Compared With, below it (`VideoComparisonSection`).
 struct CornerCalloutInspector: View {
     @Bindable var editor: EditorModel
     let object: DisplayObject
     let params: CornerCalloutParams
-
-    /// What the card measures against, in the words the Coaching window uses.
-    private var reference: String {
-        let sessionBest = CoachingReference.sessionBest.phrase
-        guard let settings = editor.project.coaching, settings.dataInputID == object.inputID else {
-            return sessionBest
-        }
-        switch settings.reference {
-        case .sessionBest: return sessionBest
-        case .lap(let number): return "lap \(number)"
-        case .fastestRolling: return "the fastest rolling lap"
-        case .compositeOptimal: return "the optimal lap"
-        case .otherInput(let id, let lap): return "\(editor.project.input(id)?.label ?? "another file") lap \(lap)"
-        case .logbook(let entryID, let lap):
-            return LogbookModel.shared.entries.first { $0.id == entryID }
-                .map { LogbookReferences.phrase(for: $0, lap: lap) } ?? "a logbook session"
-        }
-    }
 
     var body: some View {
         Section("Corner Callout") {
@@ -38,8 +19,6 @@ struct CornerCalloutInspector: View {
             Toggle("Evidence lines", isOn: field(\.showEvidence, "Evidence"))
             Toggle("What to try", isOn: field(\.showSuggestion, "Suggestion"))
             Toggle("Only corners that lost time", isOn: field(\.onlyOpportunities, "Only Opportunities"))
-            Text("Each corner is read against \(reference). Choose the lap and the reference in Video ▸ Coaching….")
-                .font(.caption).foregroundStyle(.secondary)
         }
         Section("Look") {
             ColorPicker("Text", selection: color(\.textColor, "Text Colour"))

@@ -29,6 +29,51 @@ struct CoachingSettingsTests {
         #expect(older.coaching == nil)
     }
 
+    /// A new video of a session begins with the lap and the comparison, and with no copy of what is marked on it (#937).
+    @Test func aVideoBeginsWithWhatItsSessionIsComparedWith() {
+        func file(_ name: String) -> Input {
+            Input(label: name, source: MediaReference(path: "/tmp/\(name).csv"), kind: .data(DataInputSettings()))
+        }
+        let (data, other) = (file("s"), file("o"))
+        var entry = LogbookEntry(
+            file: .init(path: "/nowhere/s.csv", contentHash: "a", byteCount: 1, importerID: "x"), date: nil)
+        entry.coaching = CoachingSettings(
+            dataInputID: InputID(UUID()), lap: 2, reference: .lap(3), alignByPosition: true,
+            dismissedTraffic: [.init(start: 1, end: 2)])
+        #expect(entry.coaching?.hasMarks == true)
+
+        var video = Project(inputs: [data])
+        video.beginComparison(of: data.id, from: entry)
+        let begun = CoachingSettings(dataInputID: data.id, lap: 2, reference: .lap(3), alignByPosition: true)
+        #expect(video.coaching == begun && !begun.hasMarks)
+        // What is chosen stays, and so does a video that has data already.
+        entry.coaching?.lap = 1
+        video.beginComparison(of: data.id, from: entry)
+        #expect(video.coaching == begun)
+        var second = Project(inputs: [other, data])
+        second.beginComparison(of: data.id, from: entry)
+        #expect(second.coaching == nil)
+        // A lap of another file of some video is not one this has.
+        entry.coaching?.reference = .otherInput(dataInputID: other.id, lap: 4)
+        video.coaching = nil
+        video.beginComparison(of: data.id, from: entry)
+        #expect(video.coaching?.reference == .sessionBest && video.coaching?.lap == 1)
+    }
+
+    /// What asks for the comparison beside it, which is what draws from it.
+    @Test func whatComparesLapsIsWhatDrawsThem() {
+        var graph = GraphParams(series: [])
+        #expect(!DisplayObjectKind.graph(graph).comparesLaps)
+        (graph.axis, graph.compareBestLap, graph.ghost) = (.lap, true, .coachingReference)
+        #expect(DisplayObjectKind.graph(graph).comparesLaps)
+        var map = TrackMapParams()
+        #expect(!DisplayObjectKind.trackMap(map).comparesLaps)
+        map.colorByDelta = true
+        #expect(DisplayObjectKind.trackMap(map).comparesLaps)
+        #expect(DisplayObjectKind.cornerCallout(CornerCalloutParams()).comparesLaps)
+        #expect(!DisplayObjectKind.text(TextParams(text: "A")).comparesLaps)
+    }
+
     @Test func liningUpByPositionIsOffUnlessAskedAndAbsentInOlderSettings() throws {
         let data = Input(label: "Data", source: MediaReference(path: "/tmp/s.csv"), kind: .data(DataInputSettings()))
         var project = Project(inputs: [data])

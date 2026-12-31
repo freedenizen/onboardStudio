@@ -8,6 +8,13 @@ import TelemetryKit
 /// the corners that cost the most as clips in the project's own layout, and a closing card with
 /// what to try next session. The project itself is not touched.
 struct DebriefSheet: View {
+    /// What the plan depends on, so that it is read again when that changes.
+    private struct DebriefKey: Hashable {
+        let corners: Int
+        let comparison: CoachingSettings?
+        let isRead: Bool
+    }
+
     @Bindable var editor: EditorModel
     @Environment(\.dismiss) private var dismiss
     @State private var cornerCount = 3
@@ -40,7 +47,7 @@ struct DebriefSheet: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(
                         "One video: a title card with the session's numbers, the corners that cost the most "
-                            + "against the coaching reference, each in this video's layout, and a closing "
+                            + "against the lap chosen here, each in this video's layout, and a closing "
                             + "card with what to try next session."
                     )
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -52,6 +59,10 @@ struct DebriefSheet: View {
                         .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
+            }
+            if let file = editor.fileOfCoachingExports {
+                Form { VideoComparisonControls(editor: editor, file: file, choosesLap: true) }
+                    .disabled(task != nil)
             }
             Stepper(value: $cornerCount, in: 1...6) {
                 Text("Corners: \(cornerCount)")
@@ -73,7 +84,10 @@ struct DebriefSheet: View {
         }
         .padding(20)
         .frame(width: 520)
-        .task(id: cornerCount) { await read() }
+        .task(
+            id: DebriefKey(
+                corners: cornerCount, comparison: editor.project.coaching, isRead: editor.comparisonIsRead)
+        ) { await read() }
     }
 
     @ViewBuilder private var segments: some View {
@@ -96,8 +110,11 @@ struct DebriefSheet: View {
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("debrief.segments")
         } else {
-            Text("Coaching needs a data file with at least two complete laps and a GPS trace.")
-                .foregroundStyle(.secondary)
+            Text(
+                "There is nothing to compare. A debrief needs a data file with at least two complete laps and a GPS "
+                    + "trace, and a lap to compare with that can be read."
+            )
+            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -108,6 +125,7 @@ struct DebriefSheet: View {
                 Button("Cancel") { task?.cancel() }
             } else {
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("debrief.close")
                 if let finishedURL {
                     Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([finishedURL]) }
                         .accessibilityIdentifier("debrief.reveal")
@@ -117,7 +135,7 @@ struct DebriefSheet: View {
                     }
                 }
                 Button("Export…", action: start).keyboardShortcut(.defaultAction)
-                    .disabled(plan == nil)
+                    .disabled(plan == nil || reading)
                     .accessibilityIdentifier("debrief.export")
             }
         }
@@ -126,6 +144,8 @@ struct DebriefSheet: View {
     /// The plan, read off the main thread: the coaching read is the expensive part.
     func read() async {
         reading = true
+        // Asked again once what was chosen has been read.
+        guard editor.comparisonIsRead else { return }
         guard let loaded = editor.loadedForExport else {
             plan = nil
             reading = false

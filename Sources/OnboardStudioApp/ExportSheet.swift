@@ -378,9 +378,12 @@ extension ExportSheet {
 extension ExportSheet {
     /// Every corner's clip, read off the main thread when the choice changes (#326).
     @ViewBuilder var eachCornerOptions: some View {
+        if let file = editor.fileOfCoachingExports {
+            VideoComparisonControls(editor: editor, file: file, choosesLap: true)
+        }
         Toggle("Only corners that lost time", isOn: $onlyOpportunityCorners)
             .accessibilityIdentifier("export.onlyOpportunityCorners")
-            .help("Leave out the corners where no time was lost against the coaching reference")
+            .help("Leave out the corners where no time was lost against the lap compared with")
         CornerRetimeOptions(choice: $cornerRetime)
         Text(
             cornerFiles.isEmpty
@@ -392,13 +395,21 @@ extension ExportSheet {
         )
         .font(.caption).foregroundStyle(.secondary)
         .accessibilityIdentifier("export.cornerFiles")
-        .task(id: CornerFilesKey(onlyOpportunities: onlyOpportunityCorners, retime: cornerRetime.value)) {
+        .task(
+            id: CornerFilesKey(
+                onlyOpportunities: onlyOpportunityCorners, retime: cornerRetime.value,
+                comparison: editor.project.coaching, isRead: editor.comparisonIsRead)
+        ) {
+            // Nothing to write until what was chosen has been read.
+            guard editor.comparisonIsRead else { return cornerFiles = [] }
             guard let loaded = editor.loadedForExport else { return }
             let range = ExportRange.eachCorner(onlyOpportunities: onlyOpportunityCorners, retime: cornerRetime.value)
             let duration = editor.duration
-            cornerFiles = await Task.detached(priority: .userInitiated) {
+            let files = await Task.detached(priority: .userInitiated) {
                 ProjectCompiler.cornerExports(range, in: loaded, duration: duration)
             }.value
+            // Another choice made meanwhile lists its own.
+            if !Task.isCancelled { cornerFiles = files }
         }
     }
 

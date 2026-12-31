@@ -61,6 +61,19 @@ public struct CoachingSettings: Hashable, Codable, Sendable {
         self.lapMarks = lapMarks
     }
 
+    /// Whether a driver marked anything on the session here, besides choosing what to compare.
+    public var hasMarks: Bool { !traffic.isEmpty || !dismissedTraffic.isEmpty || !lapMarks.isEmpty }
+
+    /// What a video made from the session these are kept on begins with (#937): the lap and what it is compared with,
+    /// for its data file `input`, which has the Logbook's laps and so their numbers. The marks stay with the session.
+    public func beginning(videoOf input: InputID) -> CoachingSettings {
+        var reference = reference
+        // A lap of another file of some video, which this one has not.
+        if case .otherInput = reference { reference = .sessionBest }
+        return CoachingSettings(
+            dataInputID: input, lap: lap, reference: reference, alignByPosition: alignByPosition)
+    }
+
     /// The marks that apply to `input`'s session: none for an input the settings do not name.
     public func traffic(for input: InputID) -> [TrafficSpan] { input == dataInputID ? traffic : [] }
 
@@ -85,5 +98,14 @@ public struct CoachingSettings: Hashable, Codable, Sendable {
         traffic = try c.decodeIfPresent([TrafficSpan].self, forKey: .traffic) ?? []
         dismissedTraffic = try c.decodeIfPresent([LapProfile.Window].self, forKey: .dismissedTraffic) ?? []
         lapMarks = try c.decodeIfPresent([LapMark].self, forKey: .lapMarks) ?? []
+    }
+}
+
+extension Project {
+    /// Has a video of the session `entry` begin with what the session is compared with (#937), and its own from then on.
+    /// Only for a file just added, the video's first data, which has the session's laps; what is chosen already stays.
+    public mutating func beginComparison(of input: InputID, from entry: LogbookEntry) {
+        guard coaching == nil, dataInputs.map(\.id) == [input], let kept = entry.coaching else { return }
+        coaching = kept.beginning(videoOf: input)
     }
 }

@@ -566,6 +566,16 @@ A Script object reads the same track as `data.reference`, `data.corners` and `da
 play with both laps' metrics and the callout's own words — so a user can draw a callout the
 built-in object does not offer; the compile reads the track when the script mentions them.
 
+**The video's own comparison** (#937). `Project.coaching` is what the video draws, and it is set where it is drawn:
+`VideoComparisonSection` stands in the inspector of every object whose kind `comparesLaps`, and `VideoComparisonControls`
+with a lap to choose in the debrief's sheet and with the corner clips, which are read again once the choice has been
+compiled (`EditorModel.comparisonIsRead`). The menu is `ComparedWithPicker`, the Coaching window's own. A video made from a
+session, or one whose first data file proves to be a session's, begins with that session's `lap`, `reference` and
+`alignByPosition` (`Project.beginComparison(of:from:)`) and shares nothing with it afterwards; the marks are not copied.
+There is one comparison for one data file: for an object on another, the inspector offers to change over rather than doing
+it unasked, as the marks kept with it would go. The Coaching window with a video in front still reads and writes the same
+field. Tests: `VideoComparisonTests`, `CoachingSettingsTests`, `VideoComparisonUITests` (J109).
+
 **Corner Callout** (`RenderKit/CornerCalloutRenderer.swift`, #323): the card for the corner in
 play — the headline coloured by loss or gain, the evidence, what to try wrapped to the card's width,
 the headline shrunk to fit rather than clipped. With no session at all (a template's picture) it

@@ -1,0 +1,216 @@
+import AppKit
+import Importers
+import MediaKit
+import ProjectModel
+import SwiftUI
+import TelemetryKit
+import Testing
+
+@testable import OnboardStudioApp
+
+/// What a video compares its laps with (#937): its own, begun with the session's and set where it is drawn.
+@MainActor
+@Suite("A video has its own comparison (#937)", .serialized)
+struct VideoComparisonTests {
+    private let directory = FileManager.default.temporaryDirectory.appending(path: "comparison-\(UUID().uuidString)")
+
+    init() throws {
+        try AppTestSupport.requireOwnFolders()
+        _ = NSApplication.shared
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+    }
+
+    private func leaveNothing(_ entries: LogbookEntry...) {
+        entries.forEach { try? AppLogbook.shared.remove(id: $0.id) }
+        try? FileManager.default.removeItem(at: directory)
+        LogbookModel.shared.reload()
+    }
+
+    /// The fixture's laps in a file of the test's own, so that each is a session of its own.
+    private func laps(_ name: String = "laps") throws -> URL {
+        let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Fixtures/coaching-laps.csv")
+        let url = directory.appending(path: "\(name).csv")
+        try (Data(contentsOf: fixture) + Data("# \(url.path)\n".utf8)).write(to: url)
+        return url
+    }
+
+    /// `timing`: what the Logbook notes that timed its laps; `nil` as an earlier build left it.
+    private func session(_ settings: CoachingSettings?, timing: SessionTiming? = .file()) throws -> LogbookEntry {
+        let url = try laps()
+        var entry = try LogbookEntry.make(
+            session: FormatDetector.importSession(at: url), file: url, importerID: "racerender-csv", circuitID: nil,
+            car: "Red")
+        entry.coaching = settings
+        entry.lapTiming = timing
+        try AppLogbook.shared.save(entry)
+        LogbookModel.shared.reload()
+        return try #require(LogbookModel.shared.entry(id: entry.id))
+    }
+
+    private func wait(_ what: Comment, until isDone: () -> Bool) async throws {
+        for _ in 0..<400 where !isDone() { try await Task.sleep(for: .milliseconds(25)) }
+        try #require(isDone(), what)
+    }
+
+    /// A new video to which `add` adds data, once all of it has been read.
+    private func video(_ add: (EditorModel) -> Void) async throws -> EditorModel {
+        let editor = EditorModel(document: ProjectDocument(), fileURL: nil)
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        editor.undoManager = undo
+        group(editor) { add(editor) }
+        try await wait("the files are not read") {
+            !editor.sessions.isEmpty && editor.sessions.count == editor.project.dataInputs.count
+                && !editor.addedDataIsPending && editor.compileReads == nil
+        }
+        return editor
+    }
+
+    private func group(_ editor: EditorModel, _ body: () -> Void) {
+        editor.undoManager?.beginUndoGrouping()
+        body()
+        editor.undoManager?.endUndoGrouping()
+    }
+
+    /// The session's choices as Coaching keeps them, under an id that is no file's of a video.
+    private static func kept(
+        _ reference: CoachingSettings.Reference = .fastestRolling, lap: Int? = 2
+    ) -> CoachingSettings {
+        CoachingSettings(
+            dataInputID: InputID(UUID()), lap: lap, reference: reference, alignByPosition: true,
+            lapMarks: [LapMark(time: 1, reason: .traffic)])
+    }
+
+    // MARK: - What it begins with
+
+    @Test func aNewVideoBeginsWithTheSessionsChoicesAndKeepsItsOwn() async throws {
+        var entry = try session(Self.kept())
+        defer { leaveNothing(entry) }
+        let editor = try await video { editor in
+            PendingLogbookOpen.shared.request = LogbookOpenRequest(entry: entry)
+            EditorView.openFromLogbook(into: editor, openWindow: EnvironmentValues().openWindow)
+        }
+        let input = try #require(editor.project.dataInputs.first)
+        let begun = CoachingSettings(
+            dataInputID: input.id, lap: 2, reference: .fastestRolling, alignByPosition: true)
+        #expect(editor.project.coaching == begun, "the lap and the comparison, and no copy of the marks")
+
+        // Another lap tried in Coaching on the session changes no video.
+        entry.coaching?.reference = .lap(3)
+        entry.coaching?.lap = 1
+        try AppLogbook.shared.save(entry)
+        LogbookModel.shared.reload()
+        editor.logbookChanged()
+        try await wait("still compiling") { editor.compileReads == nil }
+        #expect(editor.project.coaching == begun)
+
+        // It came with the file, and goes with it.
+        editor.undoManager?.undo()
+        editor.syncFromDocument()
+        #expect(editor.project.dataInputs.isEmpty && editor.project.coaching == nil)
+    }
+
+    /// The file dropped on an empty video is the session's too, and is found to be once it has been read.
+    @Test func aDroppedFileOfASessionBeginsWithItsChoices() async throws {
+        let entry = try session(Self.kept(.lap(3)))
+        defer { leaveNothing(entry) }
+        let editor = try await video { $0.addDataInput(at: directory.appending(path: "laps.csv")) }
+        let input = try #require(editor.project.dataInputs.first)
+        #expect(input.dataSettings?.logbookEntryID == entry.id)
+        #expect(
+            editor.project.coaching
+                == CoachingSettings(dataInputID: input.id, lap: 2, reference: .lap(3), alignByPosition: true))
+        editor.undoManager?.undo()
+        editor.syncFromDocument()
+        #expect(editor.project.dataInputs.isEmpty && editor.project.coaching == nil)
+    }
+
+    /// While the Logbook does not know what timed the laps, their numbers may stand for others in the file dropped.
+    @Test func aDroppedFileTakesNoLapsByNumbersThatMayBeOthers() async throws {
+        let entry = try session(Self.kept(.lap(3)), timing: nil)
+        defer { leaveNothing(entry) }
+        let editor = try await video { $0.addDataInput(at: directory.appending(path: "laps.csv")) }
+        #expect(editor.project.dataInputs.first?.dataSettings?.logbookEntryID == entry.id)
+        #expect(editor.project.coaching == nil)
+    }
+
+    @Test func aSessionWithNoChoicesGivesNone() async throws {
+        let entry = try session(nil)
+        defer { leaveNothing(entry) }
+        let editor = try await video { $0.addSessionData(at: directory.appending(path: "laps.csv"), entryID: entry.id) }
+        #expect(editor.project.coaching == nil)
+    }
+
+    // MARK: - Set in the video
+
+    @Test func aChangeIsOneStepAndKeepsTheMarks() async throws {
+        defer { leaveNothing() }
+        let url = try laps()
+        let editor = try await video { $0.addDataInput(at: url) }
+        defer { LogbookModel.shared.entries.filter { $0.file.path == url.path }.forEach { leaveNothing($0) } }
+        let id = try #require(editor.project.dataInputs.first?.id)
+        #expect(editor.comparison(of: id) == CoachingSettings(dataInputID: id) && editor.project.coaching == nil)
+        let marks = [LapMark(time: 1, reason: .traffic)]
+        group(editor) {
+            editor.edit("Mark") { $0.coaching = CoachingSettings(dataInputID: id, lap: 2, lapMarks: marks) }
+        }
+        group(editor) { editor.changeComparison(of: id, name: "Change Comparison") { $0.reference = .fastestRolling } }
+        #expect(
+            editor.project.coaching
+                == CoachingSettings(dataInputID: id, lap: 2, reference: .fastestRolling, lapMarks: marks))
+        #expect(editor.undoManager?.undoMenuItemTitle == "Undo Change Comparison")
+        editor.undoManager?.undo()
+        editor.syncFromDocument()
+        #expect(editor.project.coaching == CoachingSettings(dataInputID: id, lap: 2, lapMarks: marks))
+        // The same again is no step.
+        let title = editor.undoManager?.undoMenuItemTitle
+        group(editor) { editor.changeComparison(of: id, name: "Change Comparison") { $0.lap = 2 } }
+        #expect(editor.project.coaching?.lap == 2 && title == "Undo Mark")
+    }
+
+    /// The exports of one lap are of the lap chosen, once the video has been read with it.
+    @Test func theExportsFollowTheChoice() async throws {
+        defer { leaveNothing() }
+        let url = try laps()
+        let editor = try await video { $0.addDataInput(at: url) }
+        defer { LogbookModel.shared.entries.filter { $0.file.path == url.path }.forEach { leaveNothing($0) } }
+        let id = try #require(editor.project.dataInputs.first?.id)
+        #expect(editor.fileOfCoachingExports == id && editor.comparisonIsRead)
+        let session = try #require(editor.sessions[id])
+        let laps = CoachingContent.completeLaps(of: session)
+        let automatic = try #require(editor.lapOfCoachingExports(of: id, among: laps))
+        let loaded = try #require(editor.loadedForExport)
+        #expect(ProjectCompiler.coachingLap(in: loaded)?.lap.number == automatic.number)
+        group(editor) {
+            editor.changeComparison(of: id, name: "Change Lap to Export") {
+                $0.lap = 2
+                $0.reference = .lap(3)
+            }
+        }
+        #expect(!editor.comparisonIsRead, "what is loaded is of the choice before")
+        try await wait("not read again") { editor.comparisonIsRead }
+        let again = try #require(editor.loadedForExport)
+        let read = try #require(ProjectCompiler.coachingLap(in: again))
+        #expect(read.lap.number == 2 && read.track.referencePhrase.contains("3"))
+    }
+
+    /// A video has one comparison: another file's is only changed over to, never silently.
+    @Test func anotherFilesLapsAreChangedOverTo() async throws {
+        defer { leaveNothing() }
+        let editor = EditorModel(document: ProjectDocument(), fileURL: nil)
+        let files = ["a", "b"].map {
+            Input(label: $0, source: MediaReference(path: "/nowhere/\($0).csv"), kind: .data(DataInputSettings()))
+        }
+        editor.edit("Add Data") {
+            $0.inputs = files
+            $0.coaching = CoachingSettings(dataInputID: files[0].id, lap: 2, reference: .lap(3))
+        }
+        #expect(editor.comparison(of: files[0].id)?.lap == 2 && editor.comparison(of: files[1].id) == nil)
+        editor.changeComparison(of: files[1].id, name: "Change Compared File")
+        #expect(editor.project.coaching == CoachingSettings(dataInputID: files[1].id))
+        // A comparison of a file that is gone stands in no other's way.
+        editor.edit("Delete Input") { $0.inputs.removeAll { $0.id == files[1].id } }
+        #expect(editor.comparison(of: files[0].id) == CoachingSettings(dataInputID: files[0].id))
+    }
+}

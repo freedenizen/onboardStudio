@@ -303,7 +303,8 @@ comparing, which is what every project saved before it was. A timer's `deltaRefe
 spliced lap of `comparedLap`'s data input — its picture cut from the laps it came from, jumping at
 each join — and `comparedLap.lap` a placeholder; absent means the lap itself.
 
-`coaching` (optional, #321) is what the Coaching window reads:
+`coaching` (optional, #321) is what the video compares its laps with, and what the Coaching window reads while the video is
+in front:
 `{ "dataInputID", "lap": 5, "reference": { "sessionBest": {} } | { "lap": { "_0": 3 } } | { "fastestRolling": {} } | { "compositeOptimal": {} } | { "otherInput": { "dataInputID", "lap": 2 } } | { "logbook": { "entryID": <uuid>, "lap": 4 } } }`
 (`logbook`, #352: a logbook entry at the same circuit, its `lap` or, absent, its best lap; read on demand).
 `alignByPosition` (optional, #333, default false) lines two laps of one session up by place rather than
@@ -329,7 +330,10 @@ leave those laps out. The compile never puts them on the session it renders, so 
 counts every lap whatever the marks say, and absent (none) needs no migration.
 `lap` absent follows the playhead. It is kept with the project so the same analysis comes back on
 reopening; the reference and `traffic` are also what the Corner Callout, the Track Map's coaching
-options and the corner exports read. Absent means the window has not been opened for this project.
+options and the corner exports read. Absent means nothing has been chosen for this project, which draws the session's
+best. A project whose first data file is a session of the Logbook begins with that session's `lap`, `reference` and
+`alignByPosition` (#937), and nothing in the file ties the two together afterwards. No schema step goes with that: a saved
+project's field draws what it did.
 
 `plan` (optional, #330) is what to try next session, in a project saved before the plan was the circuit's alone (#937):
 `{ "experiments": [{ "id", "cornerLabel": "4", "text": "…" }], "fromLap": 5, "referencePhrase": "your best lap", "made": <date> }`.

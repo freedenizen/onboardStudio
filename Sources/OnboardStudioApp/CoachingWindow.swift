@@ -64,7 +64,7 @@ struct CoachingContent: View {
 
     // MARK: - What is being read
 
-    private func completeLaps(of session: TelemetrySession) -> [Lap] {
+    static func completeLaps(of session: TelemetrySession) -> [Lap] {
         LapDeltas.demotingShortLaps(session.laps, distance: session[.distance])
             .filter { $0.isComplete && $0.end != nil }
     }
@@ -98,7 +98,7 @@ struct CoachingContent: View {
     }
 
     private func selection(input: Input, session: TelemetrySession) -> CoachingSelection? {
-        let laps = completeLaps(of: session)
+        let laps = Self.completeLaps(of: session)
         let saved = source.settings
         let reference = saved?.reference ?? .sessionBest
         let lap =
@@ -117,7 +117,7 @@ struct CoachingContent: View {
 
     @ViewBuilder
     private func content(input: Input, session: TelemetrySession) -> some View {
-        let laps = completeLaps(of: session)
+        let laps = Self.completeLaps(of: session)
         if laps.isEmpty {
             ContentUnavailableView(
                 "No Complete Laps", systemImage: "flag.checkered",
@@ -155,47 +155,17 @@ struct CoachingContent: View {
     private func choices(selection: CoachingSelection, laps: [Lap]) -> some View {
         HStack(spacing: 16) {
             lapChoice(selection: selection, laps: laps)
-            Picker(
-                "Compared with",
-                selection: Binding(
-                    get: { selection.reference }, set: { setReference($0, selection: selection) })
-            ) {
-                Section("This session") {
-                    // A run's course ends at the finish: there is no rolling lap to offer (#552).
-                    ForEach(CoachingSettings.Reference.sessionLaps(runs: laps.areRuns), id: \.self) { reference in
-                        reference.sessionLapChoice
-                    }
-                    ForEach(laps.filter { $0.number != selection.lapNumber }, id: \.number) { lap in
-                        Text(lapTitle(lap, selection: selection)).tag(CoachingSettings.Reference.lap(lap.number))
-                    }
-                }
-                if let editor = source.editor {
-                    ForEach(editor.project.dataInputs.filter { $0.id != selection.input.id }) { other in
-                        if let session = editor.sessions[other.id] {
-                            Section(other.label) {
-                                ForEach(completeLaps(of: session), id: \.number) { lap in
-                                    Text(Self.lapTitle(lap))
-                                        .tag(
-                                            CoachingSettings.Reference.otherInput(
-                                                dataInputID: other.id, lap: lap.number))
-                                }
-                            }
-                        }
-                    }
-                }
-                logbookChoices(selection: selection)
-            }
+            ComparedWithPicker(
+                source: source, input: selection.input, laps: laps,
+                reference: Binding(get: { selection.reference }, set: { setReference($0, selection: selection) }),
+                leavingOut: selection.lapNumber, lapTitle: { lapTitle($0, selection: selection) }
+            )
             .accessibilityIdentifier("coaching.reference")
-            Toggle(
-                "Line up by position",
+            LineUpByPositionToggle(
+                reference: selection.reference,
                 isOn: Binding(
                     get: { selection.alignByPosition }, set: { setAlignByPosition($0, selection: selection) })
             )
-            .help(
-                "Match the two laps by where the car was rather than metre for metre: for two laps of one session "
-                    + "driven on different lines. A lap from another file is always matched by position."
-            )
-            .disabled(Self.isAlwaysByPosition(selection.reference))
             .accessibilityIdentifier("coaching.alignByPosition")
             Spacer()
             if isAnalysing { ProgressView().controlSize(.small) }
@@ -450,7 +420,7 @@ extension CoachingContent {
         analysis = result
         analysed = selection
         let excluded = [selection.lapNumber] + (result.map { Self.lapNumbers(in: $0.reference) } ?? [])
-        let laps = completeLaps(of: session).filter { !excluded.contains($0.number) }
+        let laps = Self.completeLaps(of: session).filter { !excluded.contains($0.number) }
         otherProfiles = await Task.detached(priority: .utility) {
             laps.compactMap { LapProfile(lap: $0, in: session) }
         }.value

@@ -35,7 +35,7 @@ extension ProjectCompiler {
     public static let cornerClipHoldSeconds = 2.0
 
     /// The files an every-corner export writes: the corners of the coaching lap — the lap chosen
-    /// in Video ▸ Coaching…, else the lap being compared, else the first lap read — each from
+    /// for the video, else the lap being compared, else the first lap read — each from
     /// `cornerClipLeadSeconds` before its brake point to `cornerClipHoldSeconds` after its end,
     /// in project time and clipped to it. With `onlyOpportunities`, the corners that lost time,
     /// biggest loss first. Empty for any other kind of range, or without a data input that reads.
@@ -100,7 +100,12 @@ extension ProjectCompiler {
         public let analysis: CoachingAnalysis
     }
 
-    /// The coaching lap of the first data input that reads: the lap chosen in Video ▸ Coaching…,
+    /// The lap of `input` a coaching export is of when none is chosen: the one being compared; `nil` for the first read.
+    public static func lapWithoutAChoice(for input: InputID, in project: Project) -> Int? {
+        project.lapComparison.flatMap { $0.lap.dataInputID == input ? $0.lap.lap : nil }
+    }
+
+    /// The coaching lap of the first data input that reads: the lap chosen for the video,
     /// else the lap being compared, else the first lap read, against the project's reference.
     /// The track is the compile's when it carried one, else read now.
     public static func coachingLap(in loaded: LoadedProject) -> CoachingLap? {
@@ -116,7 +121,7 @@ extension ProjectCompiler {
             guard let track, !track.laps.isEmpty else { continue }
             let chosen =
                 project.coaching.flatMap { $0.dataInputID == input.id ? $0.lap : nil }
-                ?? project.lapComparison.flatMap { $0.lap.dataInputID == input.id ? $0.lap.lap : nil }
+                ?? lapWithoutAChoice(for: input.id, in: project)
             let lap = track.laps.first { $0.number == chosen } ?? track.laps[0]
             guard let analysis = track.analyses[lap.number] else { continue }
             return CoachingLap(input: input, session: session, track: track, lap: lap, analysis: analysis)

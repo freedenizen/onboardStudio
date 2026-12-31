@@ -122,7 +122,8 @@ public struct Project: Hashable, Codable, Sendable {
     /// Two laps side by side, the second kept level with the first by distance (#154); `nil` when
     /// the project is not comparing laps.
     public var lapComparison: LapComparisonSettings?
-    /// What the Coaching window reads (#321); `nil` until it has been opened for this project.
+    /// What the video compares its laps with (#321, #937), and which lap a debrief and the corner clips are of; `nil`
+    /// until one is chosen, and then the session's best. The Coaching window reads the same while a video is in front.
     public var coaching: CoachingSettings?
     /// What to try next session (#330), in a project saved before a plan was the circuit's alone (#937). Read, and
     /// never written: a plan made since is on the circuit's track definition.

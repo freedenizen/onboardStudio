@@ -109,6 +109,7 @@ extension EditorModel {
                 followSession(session, asOtherLogger: id)
             }
             let lapsLine = setUpLaps(of: id)
+            beginComparison(of: id, from: entry)
             let file = url.lastPathComponent
             if let line = filing.statusLine(of: file, fromLogbook: fromLogbook, title: Self.sessionTitle) {
                 statusMessage = [line, lapsLine].compactMap(\.self).joined(separator: " ")

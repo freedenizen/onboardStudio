@@ -3133,8 +3133,9 @@ percentage you set. The sheet says which files it will write before you start, a
 covers them all. From the command line: `onboard render --project X --laps each --out <folder>`,
 with `--include-partial-laps` and `--skip-slower-than 10`.
 
-**Every corner, one file each** writes a video per corner of the coaching lap (the lap chosen in
-Video ▸ Coaching…, else the lap being compared), each from two seconds before the brake point to
+**Every corner, one file each** writes a video per corner of one lap: the **Lap** you choose there, and until
+you do the lap being compared, else the first. What it is **Compared with** is chosen there too, for
+the [whole video](#what-the-video-compares-with). Each is from two seconds before the brake point to
 two seconds after the corner, named *Video – Turn 4*; **Only corners that lost time** keeps the
 corners where time went against the reference, biggest loss first. With a Compare Laps layout and
 a Corner Callout in the video that is a corner-by-corner debrief, one file per corner, from one
@@ -3427,7 +3428,7 @@ video; changing them is undoable. The method, its thresholds and the research be
 rendered lap carries its own debrief: as the car approaches each corner the card appears with that
 corner's headline ("Turn 4: 0.31 s lost on entry"), the evidence and what to try, stays through
 the corner and a moment after, and is blank on the straights. It reads the lap being driven
-against the reference chosen in Video ▸ Coaching… (the session's best lap until you choose one), so a
+against the lap the video compares with (the session's best lap until you choose another), so a
 rendered session comments on every lap, not only the one the window shows. The inspector sets how
 early it appears and how long it stays, whether to show the evidence and the suggestion, whether to
 keep quiet on corners where no time was lost, and the colours. Notes follow the object's speed unit.
@@ -3443,9 +3444,24 @@ under the outline with the quickest of them at full strength — the spread of l
 corner, and the one that worked, seen rather than inferred. They read the same reference as the
 callout. The Coaching window's corner detail draws the other laps' lines through the corner too.
 
-A lap-axis **Graph** can draw the coaching reference as its ghost instead of the session's best
+A lap-axis **Graph** can draw the lap the video compares with as its ghost instead of the session's best
 lap (Ghost ▸ Coaching reference): the fastest rolling lap, the spliced optimal lap or another
-driver's lap behind the live trace. A channel the reference does not carry draws no ghost.
+driver's lap behind the live trace. A channel that lap does not carry draws no ghost.
+
+#### What the video compares with
+
+A video has a comparison of its own. Select anything that draws it — a Corner Callout, a Track Map with one of its
+Coaching options on, a Graph with the coaching reference as its ghost, or a Script that reads it — and the inspector has
+**Compared With**, with the same choices as [Coaching](#all-corners) and **Line up by position**. It is one choice for
+the whole video, wherever you make it: every callout, map and ghost, the debrief and the corner clips. It is undoable and
+saved with the video.
+
+A new video of a session in the Logbook begins with the lap and the comparison you last chose for that session in Coaching.
+From then on it is the video's: another lap tried on the session in the Logbook changes no video. The Coaching window
+opened on a video reads and changes that video's.
+
+With two data files in a video, only one file's laps have a comparison to choose; the other's are read against their own
+best lap. The inspector of an object on the other file says so, and **Compare This File's Laps** changes over.
 
 **Compare Laps** can put the **fastest rolling lap** or the **optimal lap (spliced)** beside a lap
 as a picture: choose it where the compared lap is chosen, or press Compare in Video in the Coaching
@@ -3457,8 +3473,8 @@ lap you have already driven in pieces, watched as one.
 
 **Export Coaching Debrief…** (Video menu) writes the session as one short video to watch
 before the next one: a title card with the track, the day, the best lap, the optimal lap and the
-fastest rolling lap; then the corners of the coaching lap that cost the most against the reference
-(three at first; **Corners** sets how many), biggest loss first, each in your video's own
+fastest rolling lap; then the corners that cost the most in the **Lap** you choose in the sheet, against
+what it is **Compared with** there, which is the [whole video's](#what-the-video-compares-with) (three at first; **Corners** sets how many), biggest loss first, each in your video's own
 layout from two seconds before the brake point to two seconds after the corner; then a closing
 card, *Next session, try…*, with one thing to try per corner from the Coaching window's notes. The
 sheet lists the pieces and the running time before you start; one progress bar covers them all,

@@ -60,9 +60,7 @@ struct GraphInspector: View {
                     }
                     if params.ghost == .coachingReference {
                         Text(
-                            "The lap chosen in Video ▸ Coaching… — the session best lap, the fastest rolling "
-                                + "lap, the optimal lap or another file's lap. Channels the reference does not "
-                                + "carry draw no ghost."
+                            "The lap chosen under Compared With. Channels that lap does not carry draw no ghost."
                         )
                         .font(.caption).foregroundStyle(.secondary)
                     }
