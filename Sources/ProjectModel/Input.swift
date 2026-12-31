@@ -338,7 +338,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     public var legacyFirstRecordingOnly = false
     /// The lap being driven when a session was stopped is timed on through the paddock to the first
     /// crossing after the resume, as builds before #1004 read a RaceChrono CSV of a resumed session, so
-    /// the best lap and the lap count its objects show stay what they were. Set by
+    /// the best lap and the lap count its objects show stay what they were. An archive's laps keep the
+    /// numbers its list gives them, even where that starts again after a stop. Set by
     /// `Project.migrateIfNeeded()` on the inputs of a project saved at schema 24 or earlier; `false`
     /// for every input since.
     public var legacyLapsAcrossStops = false

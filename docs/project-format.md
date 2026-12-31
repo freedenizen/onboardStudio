@@ -188,8 +188,9 @@ resolves to the old values.
   driven at each stop ends there, unfinished. Before, it ran on through the paddock to the first
   crossing after the resume, and could be the session's best lap and the only one counted whole. A
   timer, a delta or a stat card shows those, so every data input of a project at schema 24 or earlier
-  is given `legacyLapsAcrossStops` true and times such a file as it did. A file recorded in one go,
-  and every other format, reads the same either way.
+  is given `legacyLapsAcrossStops` true and times such a file as it did. The laps of a resumed `.rcz`
+  whose list gives a number twice also keep those numbers, where a new input counts them on. A file
+  recorded in one go, and every other format, reads the same either way.
 - **Schema 12 (#818).** Coaching's gap between two laps is the difference of the two lap times
   printed beside it, where it was the delta where the reference lap ended on the track, a few
   hundredths short when the lap ran longer. And Coaching checks the mapped Lateral G and

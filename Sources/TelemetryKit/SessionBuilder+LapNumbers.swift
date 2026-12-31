@@ -16,8 +16,7 @@ extension SessionBuilder {
     /// either way. That number where the line is crossed is the next lap, given it again. One numbered from a later
     /// recording's first sample began with it and not at the line.
     ///
-    /// Laps are looked up by their numbers, so no two may have the same: a recording that begins with a number
-    /// already given, the lap cut short once more or 1 again, is counted on from the last instead.
+    /// Laps are looked up by their numbers, so no two may have the same (`LapCount`).
     static func lapsFromLapNumbers(
         _ channel: Channel, recordings: [ClosedRange<Double>], sessionStart: Double, sessionEnd: Double?,
         legacyFirstLap: Bool
@@ -45,26 +44,21 @@ extension SessionBuilder {
             runs.append(Run(number: number, start: time, recording: recording, isWayBack: carriesOn))
         }
         var laps: [Lap] = []
-        // The highest number given, and what is added to those of `counted`, the recording of the lap before.
-        var (highest, added, counted) = (Int.min, 0, 0)
+        var count = LapCount()
         for (index, run) in runs.enumerated() where !run.isWayBack {
-            if run.recording != counted {
-                counted = run.recording
-                added = run.number > highest ? 0 : highest + 1 - run.number
-            }
-            let number = run.number + added
+            let number = count.number(of: run.number, in: run.recording)
             let next = index + 1 < runs.count ? runs[index + 1] : nil
             if run.recording < recordings.count - 1, next?.recording != run.recording {
                 let stop = min(recordings[run.recording].upperBound, sessionEnd ?? .infinity)
                 if run.start < stop {
                     laps.append(Lap(number: number, start: run.start, end: stop, isComplete: false))
-                    highest = max(highest, number)
+                    count.give(number)
                 }
                 continue
             }
             let isFirstPartial = index == 0 && run.number != 0 && beginsWithTheData
             let beganWithItsRecording = run.recording > 0 && run.start <= recordings[run.recording].lowerBound
-            highest = max(highest, number)
+            count.give(number)
             laps.append(
                 Lap(
                     number: number, start: run.start, end: next?.start ?? sessionEnd,
@@ -72,4 +66,42 @@ extension SessionBuilder {
         }
         return laps
     }
+
+    /// `markers`, in the order of their times, with a number each where the file's list of laps starts again in one of
+    /// `recordings`.
+    static func numberedOn(_ markers: [RawLapMarker], recordings: [ClosedRange<Double>]) -> [RawLapMarker] {
+        guard recordings.count > 1 else { return markers }
+        var count = LapCount()
+        return markers.map { marker in
+            let began = marker.start ?? marker.time
+            let recording = recordings.firstIndex { began <= $0.upperBound } ?? recordings.count - 1
+            var numbered = marker
+            numbered.number = count.number(of: marker.number, in: recording)
+            count.give(numbered.number)
+            return numbered
+        }
+    }
+}
+
+/// The numbers of the laps of a session that was stopped and resumed (#1004), taken in the order they were driven. A
+/// recording that begins with a number already given, that of the lap cut short once more or 1 again, is counted on from
+/// the last instead: laps are looked up by their numbers, and of two alike the wrong one would be found. A corrupt file
+/// may have any number, so what is added may go round, and does not trap.
+private struct LapCount {
+    private var highest = Int.min
+    /// What is added to the numbers of `recording`, that of the lap before.
+    private var added = 0
+    private var recording = 0
+
+    /// The number of a lap that the file gives `number` in `recording`.
+    mutating func number(of number: Int, in recording: Int) -> Int {
+        if recording != self.recording {
+            self.recording = recording
+            added = number > highest ? 0 : highest &+ 1 &- number
+        }
+        return number &+ added
+    }
+
+    /// There is a lap of this number.
+    mutating func give(_ number: Int) { highest = max(highest, number) }
 }

@@ -79,7 +79,8 @@ public enum SessionBuilder {
         /// importer, not the builder.
         public var legacyFirstRecordingOnly = false
         /// The lap being driven when a session was stopped timed on into the next recording, as before
-        /// #1004 a RaceChrono CSV was read. Read by the importer, not the builder.
+        /// #1004 a RaceChrono CSV was read; the importer reads that. And the laps of a list that starts again after
+        /// a stop with the numbers it gives them, which the builder does.
         public var legacyLapsAcrossStops = false
         /// The file is another logger's of a session (#936, `readable(in:)`).
         public var isOtherLogger = false
@@ -280,13 +281,16 @@ public enum SessionBuilder {
 
     /// Explicit markers take precedence; otherwise laps come from transitions of a lap-number
     /// channel. Returns an empty array if neither is available.
-    static func deriveLaps(table: RawTable, session: TelemetrySession, legacyFirstLap: Bool = false) -> [Lap] {
+    static func deriveLaps(
+        table: RawTable, session: TelemetrySession, legacyFirstLap: Bool = false, legacyNumbers: Bool = false
+    ) -> [Lap] {
         let start = session.recordedRange?.lowerBound ?? 0
         let end = session.recordedRange?.upperBound
         if !table.lapMarkers.isEmpty {
+            let markers = table.lapMarkers.sorted { $0.time < $1.time }
             return lapsFromMarkers(
-                table.lapMarkers.sorted { $0.time < $1.time }, sessionStart: start, sessionEnd: end,
-                legacyFirstLap: legacyFirstLap)
+                legacyNumbers ? markers : numberedOn(markers, recordings: table.recordings), sessionStart: start,
+                sessionEnd: end, legacyFirstLap: legacyFirstLap)
         }
         if let lapChannel = session[.lap] {
             return lapsFromLapNumbers(
@@ -329,7 +333,7 @@ public enum SessionBuilder {
         // file says was never finished (#1002) ended with its recording and not at the line, so no
         // lap began there.
         if let sessionEnd, sessionEnd > start, let last = markers.last, last.isComplete {
-            laps.append(Lap(number: last.number + 1, start: start, end: sessionEnd, isComplete: false))
+            laps.append(Lap(number: last.number &+ 1, start: start, end: sessionEnd, isComplete: false))
         }
         return laps
     }
@@ -396,7 +400,9 @@ extension SessionBuilder {
             return LapDetector.detect(
                 in: session, line: line, ignoreFirst: options.ignoreFirstCrossings, recordings: table.recordings)
         }
-        return deriveLaps(table: table, session: session, legacyFirstLap: options.legacyFirstLap)
+        return deriveLaps(
+            table: table, session: session, legacyFirstLap: options.legacyFirstLap,
+            legacyNumbers: options.legacyLapsAcrossStops)
     }
 }
 
