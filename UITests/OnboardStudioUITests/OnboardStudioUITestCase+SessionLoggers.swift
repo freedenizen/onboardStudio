@@ -116,12 +116,12 @@ extension OnboardStudioUITestCase {
 
     @MainActor
     func expect(
-        _ checkbox: XCUIElement, isOn: Bool, _ when: String, file: StaticString = #filePath, line: UInt = #line
+        _ toggle: XCUIElement, isOn: Bool, _ when: String, file: StaticString = #filePath, line: UInt = #line
     ) {
-        let expected = NSPredicate { _, _ in "\(checkbox.value ?? "")" == (isOn ? "1" : "0") }
+        let expected = NSPredicate { _, _ in "\(toggle.value ?? "")" == (isOn ? "1" : "0") }
         let read = XCTNSPredicateExpectation(predicate: expected, object: nil)
         XCTAssertEqual(
             XCTWaiter().wait(for: [read], timeout: Self.timeout), .completed,
-            "\(when), the checkbox reads \(checkbox.value ?? "nothing")", file: file, line: line)
+            "\(when), the switch reads \(toggle.value ?? "nothing")", file: file, line: line)
     }
 }
