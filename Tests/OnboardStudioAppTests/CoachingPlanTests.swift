@@ -12,12 +12,12 @@ import Testing
 @MainActor
 @Suite("The plan belongs to the circuit (#937)", .serialized)
 struct CoachingPlanTests {
-    private let key: String
+    let key: String
     private let directory = FileManager.default.temporaryDirectory.appending(path: "plan-\(UUID().uuidString)")
-    private var model: LogbookModel { .shared }
-    private var kept: NextSessionPlan? { TrackLibrary.app.definition(id: key)?.plan }
+    var model: LogbookModel { .shared }
+    var kept: NextSessionPlan? { TrackLibrary.app.definition(id: key)?.plan }
     /// The fixture laps, driven at a circuit that is this suite's alone.
-    private let laps: URL
+    let laps: URL
 
     init() throws {
         try AppTestSupport.requireOwnFolders()
@@ -52,25 +52,25 @@ struct CoachingPlanTests {
     }
 
     /// Each test ends with it: the library, the logbook and the disk as they were before.
-    private func leaveNothing(_ entries: LogbookEntry...) {
+    func leaveNothing(_ entries: LogbookEntry...) {
         try? TrackLibrary.app.remove(id: key)
         entries.forEach { try? AppLogbook.shared.remove(id: $0.id) }
         try? FileManager.default.removeItem(at: directory)
         model.reload()
     }
 
-    private static func fixture(_ name: String) -> URL {
+    static func fixture(_ name: String) -> URL {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Fixtures/\(name)")
     }
 
-    private static func plan(_ texts: String...) -> NextSessionPlan {
+    static func plan(_ texts: String...) -> NextSessionPlan {
         NextSessionPlan(
             experiments: texts.map { PlannedExperiment(cornerLabel: "4", text: $0) }, fromLap: 2,
             referencePhrase: "your session best")
     }
 
-    private func manager() -> UndoManager {
+    func manager() -> UndoManager {
         let undo = UndoManager()
         undo.groupsByEvent = false
         return undo
@@ -78,7 +78,7 @@ struct CoachingPlanTests {
 
     /// Runs `body` with the Logbook's window there, or not, and nothing in between: the other suites have a window of
     /// theirs, or none.
-    private func with(logbook: UndoManager?, _ body: () throws -> Void) rethrows {
+    func with(logbook: UndoManager?, _ body: () throws -> Void) rethrows {
         let window = model.windowUndo
         defer { model.windowUndo = window }
         model.windowUndo = logbook
@@ -86,14 +86,14 @@ struct CoachingPlanTests {
     }
 
     /// One group of steps, as an event of the app is.
-    private func group(_ undo: UndoManager, _ body: () throws -> Void) rethrows {
+    func group(_ undo: UndoManager, _ body: () throws -> Void) rethrows {
         undo.beginUndoGrouping()
         defer { undo.endUndoGrouping() }
         try body()
     }
 
     /// Changes the plan with the Logbook's window there or not.
-    private func save(
+    func save(
         _ plan: NextSessionPlan, _ name: String = "Make Plan", undo: UndoManager, logbook: UndoManager? = nil
     ) throws {
         try with(logbook: logbook) { try model.savePlan(plan, for: key, name: name, undo: undo) }
@@ -131,7 +131,7 @@ struct CoachingPlanTests {
     }
 
     /// A video of a data file that is in no logbook.
-    private func video(_ file: URL, plan: NextSessionPlan? = nil) async throws -> EditorModel {
+    func video(_ file: URL, plan: NextSessionPlan? = nil) async throws -> EditorModel {
         var project = Project()
         project.plan = plan
         var settings = DataInputSettings()

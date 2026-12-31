@@ -338,6 +338,11 @@ app no longer writes the field. One that is in a file stays there, and changes n
 while the circuit is not known, as there is nowhere to keep another then. Its presence is what tells an earlier project
 apart, so no schema step goes with this.
 
+`isPlanAnswered` (always written, #937) is `true` once the driver has said whether the plan in the file is to go to its
+circuit, or has closed that question: the editor asks once, where the circuit has no plan or one with an earlier `made`. A
+record, like `exported`: set with no step in Undo, and undoing an edit keeps it. `plan` stays in the file whatever the
+answer. Absent in a file saved before, which reads as `false`. It changes no render, so no schema step is needed.
+
 `exported` (always written, #793) is `true` once a video has been exported from the project. It
 is what ticks Getting Started's **Export** step and keeps it from being the next step when the
 project is opened again. A record of what happened to the project rather than part of what it

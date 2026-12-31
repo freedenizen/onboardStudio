@@ -127,6 +127,8 @@ public struct Project: Hashable, Codable, Sendable {
     /// What to try next session (#330), in a project saved before a plan was the circuit's alone (#937). Read, and
     /// never written: a plan made since is on the circuit's track definition.
     public var plan: NextSessionPlan?
+    /// The driver has said whether `plan` is to go to the circuit (`planQuestion(circuits:)`). A record, like `exported`.
+    public var isPlanAnswered: Bool
     /// Stretches that play slower or faster, and moments that hold (#442), in project time.
     public var retimes: [Retime]
     /// A video has been exported from the project (#793): Getting Started's last step stays done
@@ -151,6 +153,7 @@ public struct Project: Hashable, Codable, Sendable {
         lapComparison: LapComparisonSettings? = nil,
         coaching: CoachingSettings? = nil,
         plan: NextSessionPlan? = nil,
+        isPlanAnswered: Bool = false,
         retimes: [Retime] = [],
         exported: Bool = false,
         draftName: String? = nil
@@ -166,6 +169,7 @@ public struct Project: Hashable, Codable, Sendable {
         self.lapComparison = lapComparison
         self.coaching = coaching
         self.plan = plan
+        self.isPlanAnswered = isPlanAnswered
         self.retimes = retimes
         self.exported = exported
         self.draftName = draftName
@@ -173,7 +177,7 @@ public struct Project: Hashable, Codable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, settings, inputs, displayObjects, export, timeline, markers, details, lapComparison
-        case coaching, plan, retimes, exported, draftName
+        case coaching, plan, isPlanAnswered, retimes, exported, draftName
     }
 
     public init(from decoder: any Decoder) throws {
@@ -195,6 +199,8 @@ public struct Project: Hashable, Codable, Sendable {
         coaching = try c.decodeIfPresent(CoachingSettings.self, forKey: .coaching)
         // Absent before plans existed; a plan changes no render.
         plan = try c.decodeIfPresent(NextSessionPlan.self, forKey: .plan)
+        // Absent before it was asked (#937), and in a project saved then nobody has answered. It changes no render.
+        isPlanAnswered = try c.decodeIfPresent(Bool.self, forKey: .isPlanAnswered) ?? false
         // Absent before retimes existed, and absent means none: output time is project time, so
         // no render changes.
         retimes = try c.decodeIfPresent([Retime].self, forKey: .retimes) ?? []
@@ -204,17 +210,6 @@ public struct Project: Hashable, Codable, Sendable {
         // Absent before it was kept (#845), and in every project not made from a session: the
         // project is called by its Details, as it was. It changes no render.
         draftName = try c.decodeIfPresent(String.self, forKey: .draftName)
-    }
-
-    /// This project with what `current` records of what happened to it rather than what it draws
-    /// — that a video was exported from it, that a question was answered (#935) — which an undo restoring this snapshot
-    /// keeps (#793).
-    public func keepingRecords(of current: Project) -> Project {
-        var kept = self
-        kept.exported = current.exported
-        kept.draftName = current.draftName
-        kept.keepAnswers(of: current)
-        return kept
     }
 
     /// The objects as they appear at project `time`, with timeline overrides applied.
