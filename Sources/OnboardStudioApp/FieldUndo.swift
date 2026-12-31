@@ -6,13 +6,10 @@ extension View {
     /// (#1052). `taken` counts the times the field took words nobody typed in it.
     ///
     /// A field being edited has an undo manager of its own (`NSCellUndoManager`) laid over the document's, for ⌘Z to
-    /// take back what is typed. SwiftUI is at odds with it both ways:
-    /// - It puts a new value in such a field through the field editor, as typing is, and AppKit records that: a step
-    ///   with no name, over the document's last, whose undo put the old words back in the field and changed nothing
-    ///   else. So the words the field has recorded are dropped each time it takes some. What was typed before goes
-    ///   with them: it is in the document, or was never to be.
-    /// - It is not told when ⌘Z changes the words, so the draft kept what had been taken back, and leaving the field
-    ///   wrote it. So it is told.
+    /// take back what is typed. SwiftUI puts a new value in such a field through the field editor, as typing is, and
+    /// AppKit records that: a step with no name, over the document's last, whose undo put the old words back in the
+    /// field and changed nothing else. So the words the field has recorded are dropped each time it takes some. What was
+    /// typed before goes with them: it is in the document, or was never to be.
     func fieldUndo(taken: Int) -> some View {
         background(FieldUndo(taken: taken).accessibilityHidden(true))
     }
@@ -26,8 +23,6 @@ private struct FieldUndo: NSViewRepresentable {
         var taken = 0
         /// Whether words are to be dropped once the group they are recorded in has closed.
         private var isWaiting = false
-        /// The words in the field as an Undo or a Redo begins.
-        private var wordsBefore: String?
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
@@ -36,12 +31,6 @@ private struct FieldUndo: NSViewRepresentable {
             let center = NotificationCenter.default
             center.removeObserver(self)
             guard window != nil else { return }
-            for name in [Notification.Name.NSUndoManagerWillUndoChange, .NSUndoManagerWillRedoChange] {
-                center.addObserver(self, selector: #selector(willUndo), name: name, object: nil)
-            }
-            for name in [Notification.Name.NSUndoManagerDidUndoChange, .NSUndoManagerDidRedoChange] {
-                center.addObserver(self, selector: #selector(didUndo), name: name, object: nil)
-            }
             center.addObserver(
                 self, selector: #selector(didCloseGroup), name: .NSUndoManagerDidCloseUndoGroup, object: nil)
         }
@@ -52,14 +41,6 @@ private struct FieldUndo: NSViewRepresentable {
                 convert(bounds, to: nil).intersects(editor.convert(editor.visibleRect, to: nil))
             else { return nil }
             return editor
-        }
-
-        @objc private func willUndo() { wordsBefore = editor?.string }
-
-        @objc private func didUndo() {
-            defer { wordsBefore = nil }
-            guard let wordsBefore, let editor, editor.string != wordsBefore else { return }
-            editor.didChangeText()
         }
 
         @objc private func didCloseGroup() {
@@ -81,7 +62,6 @@ private struct FieldUndo: NSViewRepresentable {
                 NSApp.postEmptyEvent()
                 return
             }
-            editor.breakUndoCoalescing()
             undo.removeAllActions(withTarget: words)
             // Nobody is told of steps dropped, and Edit ▸ Undo may have been named for them.
             UndoMenuState.shared.scheduleRefresh()

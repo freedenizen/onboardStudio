@@ -128,4 +128,31 @@ final class PrepareForACircuitUITests: OnboardStudioUITestCase {
         menu("Edit", "Redo Make Plan")
         XCTAssertTrue(experiment.waitForExistence(timeout: Self.timeout), "Redo did not bring the plan back")
     }
+
+    /// #1058: a line added to the plan while another is being typed. Return writes the words, and took the added line
+    /// out of the plan again.
+    @MainActor
+    func testReturnInAPlansLineKeepsALineAddedMeanwhile() throws {
+        launch(logbook: true)
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
+        testing("Add Fixture Track Day")
+        XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
+        app.buttons["trackday.done"].click()
+        let sonoma = sidebar.staticTexts["Sonoma Raceway"]
+        XCTAssertTrue(sonoma.isReady(within: Self.timeout), "No Sonoma Raceway in the sidebar")
+        sonoma.click()
+        let start = app.buttons["circuit.plan.start"]
+        XCTAssertTrue(start.isReady(within: Self.timeout), "The card does not offer to start a plan")
+        start.click()
+        XCTAssertTrue(experiment.isReady(within: Self.timeout), "Start a Plan gave no line to write in")
+        let added = app.descendants(matching: .any).matching(identifier: "coaching.plan.experiment.2").firstMatch
+        XCTAssertFalse(added.exists, "The plan begins with two lines")
+
+        typeOver(experiment, "Brake later", "The plan's line")
+        app.buttons["circuit.plan.add"].click()
+        XCTAssertTrue(added.waitForExistence(timeout: Self.timeout), "Add to Plan gave no line")
+        expectReturnToWrite(in: experiment, "The plan's line, with another added,", over: "Undo Add to Plan")
+        expect(experiment, toRead: "Brake later")
+        XCTAssertTrue(added.exists, "Return took the added line out of the plan")
+    }
 }
