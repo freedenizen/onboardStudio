@@ -172,6 +172,7 @@ extension DataInputSettings {
         (cornerLabels, turnNames, turnsSetByHand) = (other.cornerLabels, other.turnNames, other.turnsSetByHand)
         trackEdges = other.trackEdges
         (legacyFirstLap, legacyFirstRecordingOnly) = (other.legacyFirstLap, other.legacyFirstRecordingOnly)
+        legacyLapsAcrossStops = other.legacyLapsAcrossStops
         (legacyCornersPerLap, legacyCornersOnlyDropped) = (other.legacyCornersPerLap, other.legacyCornersOnlyDropped)
     }
 }

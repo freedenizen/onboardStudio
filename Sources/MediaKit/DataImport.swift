@@ -112,6 +112,7 @@ extension ProjectCompiler {
         options.legacyGripTurnsAsRecorded = settings.legacyGripTurnsAsRecorded
         options.legacyNumberedChannels = settings.legacyNumberedChannels
         options.legacyFirstRecordingOnly = settings.legacyFirstRecordingOnly
+        options.legacyLapsAcrossStops = settings.legacyLapsAcrossStops
     }
 
     /// Leaves the speed readings inside the stretches where the GPS was unsound out of what the
