@@ -309,7 +309,8 @@ by one keeps those laps, so choose **Remove from Logbook** and add its file agai
 day.
 
 RaceChrono's CSV export of such a session reads the same: the lap you were on at each stop is an
-unfinished lap and the laps either side of it are whole. An earlier version timed that lap on through
+unfinished lap and the laps either side of it are whole. Laps are numbered on from the last outing's,
+even if the export begins again. An earlier version timed that lap on through
 the paddock to your next crossing of the line, and could take it for the best lap and every real one
 for a partial. A session added by one keeps those laps too, until you remove it and add its file again.
 

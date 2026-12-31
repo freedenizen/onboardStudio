@@ -13,7 +13,11 @@ extension SessionBuilder {
     /// No lap runs from one of `recordings` into the next (#1004), as none does that is timed from a line
     /// (`LapDetector`): the one being driven at a stop ends there, unfinished. After the resume the column may
     /// be blank until the line is crossed, or still have that lap's number: the way back to the line is no lap
-    /// either way. One numbered from a later recording's first sample began with it and not at the line.
+    /// either way. That number where the line is crossed is the next lap, given it again. One numbered from a later
+    /// recording's first sample began with it and not at the line.
+    ///
+    /// Laps are looked up by their numbers, so no two may have the same: a recording that begins with a number
+    /// already given, the lap cut short once more or 1 again, is counted on from the last instead.
     static func lapsFromLapNumbers(
         _ channel: Channel, recordings: [ClosedRange<Double>], sessionStart: Double, sessionEnd: Double?,
         legacyFirstLap: Bool
@@ -25,31 +29,45 @@ extension SessionBuilder {
         struct Run {
             var number: Int
             var start: Double
-            /// The recording it began in.
+            /// The recording it is in.
             var recording: Int
+            /// Still the number of the lap that the stop cut short, from the first sample after the resume.
+            var isWayBack = false
         }
         var runs: [Run] = []
         var recording = 0
         for (time, value) in zip(channel.times, channel.values) {
             while recording + 1 < recordings.count, time > recordings[recording].upperBound { recording += 1 }
             let number = lapNumber(value)
-            if number != runs.last?.number { runs.append(Run(number: number, start: time, recording: recording)) }
+            let last = runs.last
+            guard number != last?.number || recording != last?.recording else { continue }
+            let carriesOn = number == last?.number && time <= recordings[recording].lowerBound
+            runs.append(Run(number: number, start: time, recording: recording, isWayBack: carriesOn))
         }
         var laps: [Lap] = []
-        for (index, run) in runs.enumerated() {
+        // The highest number given, and what is added to those of `counted`, the recording of the lap before.
+        var (highest, added, counted) = (Int.min, 0, 0)
+        for (index, run) in runs.enumerated() where !run.isWayBack {
+            if run.recording != counted {
+                counted = run.recording
+                added = run.number > highest ? 0 : highest + 1 - run.number
+            }
+            let number = run.number + added
             let next = index + 1 < runs.count ? runs[index + 1] : nil
             if run.recording < recordings.count - 1, next?.recording != run.recording {
                 let stop = min(recordings[run.recording].upperBound, sessionEnd ?? .infinity)
                 if run.start < stop {
-                    laps.append(Lap(number: run.number, start: run.start, end: stop, isComplete: false))
+                    laps.append(Lap(number: number, start: run.start, end: stop, isComplete: false))
+                    highest = max(highest, number)
                 }
                 continue
             }
             let isFirstPartial = index == 0 && run.number != 0 && beginsWithTheData
             let beganWithItsRecording = run.recording > 0 && run.start <= recordings[run.recording].lowerBound
+            highest = max(highest, number)
             laps.append(
                 Lap(
-                    number: run.number, start: run.start, end: next?.start ?? sessionEnd,
+                    number: number, start: run.start, end: next?.start ?? sessionEnd,
                     isComplete: next != nil && !isFirstPartial && !beganWithItsRecording))
         }
         return laps

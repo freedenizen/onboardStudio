@@ -65,10 +65,15 @@ unix time,,,s,m,m,deg,…,m/s,…,rpm,…
   stopped and resumed (#1004), and where it changes a recording ended. Such a file has the laps its
   `.rcz` archive has (below): the lap being driven at a stop ends with its recording, unfinished, and
   the next begins at the first crossing of the line after the resume, whole. What the lap column has
-  between the two is not known, since no real export of a resumed session has been seen, so it does
-  not matter: blank, or still the number of the lap the stop cut short, the way back to the line is
-  no lap. If it has a new number from the recording's first row, that run began with the recording
-  and is partial. Laps timed from a start/finish line, and runs, stay within a recording too. Before,
+  after a resume is not known, since no real export of a resumed session has been seen. These read alike:
+  blank until the line is crossed, or still the number of the lap the stop cut short from the
+  recording's first row (the way back to the line is no lap); and at the line the next number, the
+  number of the lap cut short again, or 1 again. Laps are looked up by number, so a recording that begins
+  with a number already given is counted on from the last one, and its laps then have other numbers than
+  the column. If it has a new number from the recording's first row, that run began with the recording
+  and is partial. One way cannot be read right: the number of the lap cut short both on the way back and
+  for the lap after it, as nothing then says where the line was crossed; neither is listed.
+  Laps timed from a start/finish line, and runs, stay within a recording too. Before,
   `fragment_id` was a channel and nothing more, so the lap at a stop ran on through the paddock and
   the out-lap; as the longest lap by distance it could be the only one counted whole. A project saved
   then keeps that reading (`legacyLapsAcrossStops`, `docs/project-format.md`).

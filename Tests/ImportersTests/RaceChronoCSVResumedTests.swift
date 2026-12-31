@@ -12,9 +12,15 @@ import Testing
 /// recordings, three timed laps in each, an out-lap before them and a lap cut short after.
 @Suite("A RaceChrono CSV of a resumed session (#1004)")
 struct RaceChronoCSVResumedTests {
-    /// What the lap column has between a resume and the first crossing of the line. No real export
-    /// has been seen, so every way it could be written is read alike.
-    enum AfterResume: CaseIterable { case blank, lapBefore }
+    /// What the lap column has after a resume. No real export has been seen, so every way it could be written that
+    /// says where the line was crossed is read alike.
+    enum AfterResume: CaseIterable {
+        /// Nothing until the line is crossed, or still the number of the lap cut short; then the next number.
+        case blank, lapBefore
+        /// Nothing until the line is crossed, then the number of the lap cut short again, as that was never finished;
+        /// or 1 again.
+        case sameNumber, fromOne
+    }
 
     static let resumedAt = 1_767_151_852.0
 
@@ -33,9 +39,14 @@ struct RaceChronoCSVResumedTests {
     }
 
     static func text(_ after: AfterResume) throws -> String {
-        guard after == .lapBefore else { return try fixture() }
-        return try rewritten { time, fields in
-            if time >= resumedAt, fields[2].isEmpty { fields[2] = "4" }
+        try rewritten { time, fields in
+            guard time >= resumedAt else { return }
+            switch (after, Int(fields[2])) {
+            case (.lapBefore, nil): fields[2] = "4"
+            case (.sameNumber, let number?): fields[2] = String(number - 1)
+            case (.fromOne, let number?): fields[2] = String(number - 4)
+            default: break
+            }
         }
     }
 
@@ -73,14 +84,52 @@ struct RaceChronoCSVResumedTests {
 
     /// Numbered from the resume itself, the way back to the line would be a run of its own: it began with the
     /// recording and not at the line, so it is no whole lap, and the timed ones keep their standing.
-    @Test func aRunNumberedFromTheResumeIsPartial() throws {
+    @Test(arguments: [5, 1]) func aRunNumberedFromTheResumeIsPartial(first: Int) throws {
         let text = try Self.rewritten { time, fields in
             guard time >= Self.resumedAt else { return }
-            fields[2] = fields[2].isEmpty ? "5" : String((Int(fields[2]) ?? 0) + 1)
+            fields[2] = String((Int(fields[2]) ?? 4) - 4 + first)
         }
         #expect(
             Self.listed(try Self.read(text).laps) == Self.asDriven.prefix(4) + [
                 "5: 10.0 partial", "6: 11.0 complete", "7: 9.8 complete", "8: 10.2 complete", "9: 9.6 partial",
+            ])
+    }
+
+    /// Whoever asks for a lap by its number, as a comparison or the best lap's row does, is given that one.
+    @Test(arguments: AfterResume.allCases) func eachLapHasANumberOfItsOwn(after: AfterResume) throws {
+        let session = try Self.read(try Self.text(after))
+        #expect(Set(session.laps.map(\.number)).count == session.laps.count)
+        let best = try #require(LapDeltas.sessionBest(in: session))
+        #expect(session.laps.first { $0.number == best.number } == best && best.isComplete)
+    }
+
+    /// The number of the lap cut short on the way back and for the lap after it as well: nothing says where the line was
+    /// crossed, so that lap cannot be told from the way back, and the others keep their standing.
+    @Test func theSameNumberAllAlongSaysNothingOfTheLine() throws {
+        let text = try Self.rewritten { time, fields in
+            if time >= Self.resumedAt { fields[2] = String((Int(fields[2]) ?? 5) - 1) }
+        }
+        #expect(
+            Self.listed(try Self.read(text).laps) == Self.asDriven.prefix(4) + [
+                "5: 9.8 complete", "6: 10.2 complete", "7: 9.6 partial",
+            ])
+    }
+
+    /// Three goes, of which each begins to count with the lap the last one left unfinished.
+    @Test func eachStopMayGiveItsNumberAgain() throws {
+        let lines = try Self.text(.sameNumber).components(separatedBy: "\n").filter { !$0.isEmpty }
+        let first = try #require(lines.firstIndex { $0.hasPrefix("1767151852") })
+        // The second go once more, an hour later: its laps 4 to 7 are 7 to 10 of the third.
+        let third = lines[first...].map { line in
+            var fields = line.components(separatedBy: ",")
+            (fields[0], fields[1]) = (String(format: "%.3f", (Double(fields[0]) ?? 0) + 3600), "2")
+            if let number = Int(fields[2]) { fields[2] = String(number + 3) }
+            return fields.joined(separator: ",")
+        }
+        let laps = try Self.read((lines + third).joined(separator: "\n")).laps
+        #expect(
+            Self.listed(laps) == Self.asDriven + [
+                "9: 11.0 complete", "10: 9.8 complete", "11: 10.2 complete", "12: 9.6 partial",
             ])
     }
 
@@ -153,7 +202,8 @@ struct RaceChronoCSVResumedTests {
         var options = SessionBuilder.Options()
         options.legacyLapsAcrossStops = true
         let session = try Self.read(try Self.text(after), options: options)
-        #expect(session.laps.count == 8 && session.laps.filter(\.isComplete).map(\.number) == [4])
+        #expect(session.laps.count == (after == .sameNumber ? 7 : 8))
+        #expect(session.laps.filter(\.isComplete).map(\.number) == [4])
         #expect(LapDeltas.sessionBest(in: session)?.number == 4)
     }
 }
