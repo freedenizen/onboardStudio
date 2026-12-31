@@ -76,7 +76,10 @@ extension LogbookModel {
         undo?.registerUndo(withTarget: self) { model in
             MainActor.assumeIsolated {
                 // Lap 7 is another lap since (#934), and a session removed is not brought back by this.
-                guard let now = model.entry(id: given.id), now.isTimed(as: laps) else { return }
+                // Nor is what a video saved to it since (#937) lost to it.
+                guard let now = model.entry(id: given.id), now.isTimed(as: laps), now.coaching == settings else {
+                    return
+                }
                 model.saveCoaching(before, of: now, name: name, undo: undo)
             }
         }

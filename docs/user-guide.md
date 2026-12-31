@@ -3329,9 +3329,24 @@ corner is left out too, and its detail says so. Marks are kept with the session,
 undo step. A video made from the
 session leaves the same corners out. One that is open follows when you mark another; one that was closed takes
 the marks when you open it, and the status line says so. It keeps a copy, so it plays and exports the same on
-a Mac without that Logbook. A video saved by an earlier version keeps the marks it was saved with, and a corner
-you mark on the session now does not reach it. A session with no marks reads exactly as it did. `onboard coach --traffic 312.5-330,1204-1215:flag`
+a Mac without that Logbook. A session with no marks reads exactly as it did. `onboard coach --traffic 312.5-330,1204-1215:flag`
 does the same from the command line, in seconds of the data file.
+
+**A video saved by an earlier version asks you once.** It opens as you left it, with the marks it was saved with, or none.
+When a corner is marked in it or on its session and not in the other, a bar above the preview says how many each has:
+
+- **Use the Session's** has the video leave out the corners marked on the session, and follow what is marked there from then
+  on. **Edit ▸ Undo Use the Session's Marks** in the video gives it its own again.
+- **Save to the Session** gives the session the video's marks, in place of its own if it has any, and any laps left out in the
+  video. The video then follows the session, and its picture does not change; other videos that follow the session do.
+  When nobody has coached the session yet, it takes the video's lap and comparison too. **Edit ▸ Undo Save Traffic Marks** in
+  the Logbook gives the session back what it had.
+- The **✕** leaves both as they are.
+
+It asks only while the two differ: with nothing marked, or the same corners in both, it waits until one is. Undo does not
+bring the bar back, and once the video is saved it is not asked when you open it again. Until the video follows its session,
+that is said under the mark in a corner's detail in Coaching, and under **Compared With** in the inspector of a Corner
+Callout or anything else that draws the comparison, with the same two buttons, so changing your mind later is one click.
 
 **A whole lap that doesn't count.** When the lap as a whole should not count — spent behind a car,
 under a full-course yellow, or with an off or a cut — choose it in **Lap** and set the picker beside
@@ -3481,7 +3496,7 @@ A new video of a session in the Logbook begins with the lap and the comparison y
 or with the session's best lap, where the Logbook cannot say what timed that session's laps.
 From then on it is the video's: another lap tried in Coaching changes no video, even with the video open beside it. The
 corners you mark there as [traffic or driven under a flag](#traffic-and-flags) are the session's, and the video leaves them
-out as well. A video saved by an earlier version does not: it keeps the marks it was saved with.
+out as well. A video saved by an earlier version keeps its own until you say otherwise, under **Compared With** too.
 
 With two data files in a video, only one file's laps have a comparison to choose; the other's are read against their own
 best lap. The inspector of an object on the other file says so, and **Compare This File's Laps** changes over.

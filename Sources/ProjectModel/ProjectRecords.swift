@@ -9,6 +9,7 @@ extension Project {
         kept.exported = current.exported
         kept.draftName = current.draftName
         kept.isPlanAnswered = current.isPlanAnswered
+        kept.answeredTraffic = current.answeredTraffic
         kept.keepAnswers(of: current)
         return kept
     }

@@ -17,5 +17,7 @@ lap there changed a video that was finished.*
 7. With a second data file in the video, an object on that one says whose laps are compared. **Compare This File's Laps** changes
    over, in one step of Undo.
 
+A video saved by an earlier version keeps its own traffic marks until it is asked (J110).
+
 Tests: `VideoComparisonUITests` for steps 2 to 5. Steps 1, 4, 6 and 7: `VideoComparisonTests`. What begins and what asks:
 `CoachingSettingsTests`.

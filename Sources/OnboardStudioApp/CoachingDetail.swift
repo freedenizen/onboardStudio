@@ -19,6 +19,8 @@ struct CornerDetailView: View {
     var makeVideo: (() -> Void)?
     /// The lap being read, for the traffic mark's label.
     var lapNumber: Int?
+    /// Whose video may have marks of its own, which is said under the corner's.
+    var source: (any CoachingSource)?
     /// Marks the corner as held up by traffic or a flag, or clears it (#571).
     var markTraffic: ((TrafficSpan.Kind?) -> Void)?
     /// Answers the telemetry's traffic suggestion for the corner (#572).
@@ -50,6 +52,7 @@ struct CornerDetailView: View {
                     CornerMarkPicker(
                         comparison: comparison, referencePhrase: analysis.referencePhrase, lapNumber: lapNumber,
                         mark: markTraffic)
+                    if let source { AnyView(source.ownTrafficNote) }
                 }
                 if let suggestion = comparison.suggestion, let answerSuggestion {
                     TrafficSuggestionNote(suggestion: suggestion, units: units) { answerSuggestion(suggestion, $0) }

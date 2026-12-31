@@ -58,6 +58,20 @@ extension UITestSupport {
         // The circuit's plan was kept in the video, too, before #937.
         project.plan = ProjectCoachingSource(editor: editor).circuitPlan
         project.isPlanAnswered = false
+        // So were the corners marked as traffic: a video had no copy of its session's.
+        if let input = project.dataInputs.first {
+            let marks = project.traffic(for: input.id)
+            project.inputs = project.inputs.map { given in
+                var input = given
+                input.changeDataSettings { $0.sessionTraffic = [] }
+                return input
+            }
+            if !marks.isEmpty {
+                var settings = project.coaching ?? CoachingSettings(dataInputID: input.id)
+                settings.traffic = marks
+                project.coaching = settings
+            }
+        }
         project.schemaVersion = 19
         let folder = FileManager.default.temporaryDirectory.appending(
             path: "onboard-uitests-earlier-\(UUID().uuidString)/Earlier Track Day.onboardproj",

@@ -26,7 +26,8 @@ to be found by watching the clip.*
    Traffic Suggestion**). In the table a suggested corner has a small car by its number, and its
    context menu has **Dismiss Traffic Suggestion**.
 5. Every mark is one undo step — **Edit ▸ Undo Mark Traffic**, **Undo Mark Flag**, **Undo Clear
-   Traffic Mark** — in a video; from the Logbook the mark is kept with the session.
+   Traffic Mark** — in the Coaching window. The mark is kept with the session, and the videos that follow it leave the corner out;
+   one saved by an earlier version asks first (J110).
 
 Tests: `CoachingTrafficUITests.testACornerHeldUpByTrafficIsLeftOutOfTheCoaching`,
 `CoachingTrafficUITests.testTheTelemetrysTrafficSuggestionsAreTakenOrDismissed`,

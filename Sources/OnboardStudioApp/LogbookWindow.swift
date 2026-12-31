@@ -101,6 +101,8 @@ import UniformTypeIdentifiers
     /// The Logbook window's Undo, for a Logbook edit made in another window: a plan saved for the
     /// circuit in the Coaching window is a step of it, as the card's own edits are (#543).
     @ObservationIgnored weak var windowUndo: UndoManager?
+    /// What videos saved to their sessions while there was no window (#937), for its Undo.
+    @ObservationIgnored var marksWaitingForUndo: [MarksStep] = []
     /// New Track Day Here… on a circuit's card: the circuit the sheet begins with (#460).
     var newDayCircuit: String?
     /// Sessions read in for coaching references (#352), by entry, kept for the app's life.

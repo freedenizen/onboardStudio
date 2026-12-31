@@ -130,6 +130,8 @@ public struct Project: Hashable, Codable, Sendable {
     public var plan: NextSessionPlan?
     /// The driver has said whether `plan` is to go to the circuit (`planQuestion(circuits:)`). A record, like `exported`.
     public var isPlanAnswered: Bool
+    /// The sessions the driver has said of whose traffic marks the video has (`trafficQuestion(entry:)`). A record too.
+    public var answeredTraffic: [UUID] = []
     /// Stretches that play slower or faster, and moments that hold (#442), in project time.
     public var retimes: [Retime]
     /// A video has been exported from the project (#793): Getting Started's last step stays done
@@ -178,7 +180,7 @@ public struct Project: Hashable, Codable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case schemaVersion, settings, inputs, displayObjects, export, timeline, markers, details, lapComparison
-        case coaching, plan, isPlanAnswered, retimes, exported, draftName
+        case coaching, plan, isPlanAnswered, answeredTraffic, retimes, exported, draftName
     }
 
     public init(from decoder: any Decoder) throws {
@@ -202,6 +204,7 @@ public struct Project: Hashable, Codable, Sendable {
         plan = try c.decodeIfPresent(NextSessionPlan.self, forKey: .plan)
         // Absent before it was asked (#937), and in a project saved then nobody has answered. It changes no render.
         isPlanAnswered = try c.decodeIfPresent(Bool.self, forKey: .isPlanAnswered) ?? false
+        answeredTraffic = try c.decodeIfPresent([UUID].self, forKey: .answeredTraffic) ?? []
         // Absent before retimes existed, and absent means none: output time is project time, so
         // no render changes.
         retimes = try c.decodeIfPresent([Retime].self, forKey: .retimes) ?? []
