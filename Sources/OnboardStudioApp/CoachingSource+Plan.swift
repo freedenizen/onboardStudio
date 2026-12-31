@@ -47,6 +47,12 @@ enum PlanCircuitChoice {
 }
 
 enum PlanWording {
+    /// What the circuit's plan is called beside a new one. One made today is not from last time: it was saved before a
+    /// note, the corners or the lap was changed.
+    static func heading(_ plan: NextSessionPlan, now: Date = Date(), calendar: Calendar = .current) -> String {
+        calendar.isDate(plan.made, inSameDayAs: now) ? "Saved plan" : "Planned last time"
+    }
+
     static func needsCircuit(chosenIn place: PlanCircuitChoice) -> String {
         switch place {
         case .logbook:

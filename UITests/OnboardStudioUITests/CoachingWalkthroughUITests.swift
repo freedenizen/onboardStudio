@@ -72,6 +72,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
 
         let edited = second + " Twice."
         endTheWalk(editing: experiment, adding: " Twice.")
+        walkAgainWithBothCorners()
 
         // All Corners shows the same plan, beside every corner.
         showAllCorners()
@@ -170,6 +171,28 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
         undoTheSecondSave(of: experiment, saying: words)
         startOver.click()
         expect(step, toRead: "The Lap", settled: true)
+    }
+
+    /// Round again with the corner left out turned on: the plan is another one, and the one saved a minute ago is shown
+    /// as saved, not as last time's (#937).
+    @MainActor
+    private func walkAgainWithBothCorners() {
+        next.click()
+        let tryIt = app.checkBoxes["coaching.walkthrough.try"]
+        XCTAssertTrue(tryIt.waitForExistence(timeout: Self.timeout))
+        XCTAssertEqual(tryIt.value as? Int, 0, "Start Over forgot the choice")
+        tryIt.click()
+        next.click()
+        expect(step, toContain: "2 of 2", settled: true)
+        next.click()
+        expect(step, toRead: "Plan for Next Time", settled: true)
+        XCTAssertTrue(
+            app.textFields["coaching.walkthrough.experiment.1"].waitForExistence(timeout: Self.timeout),
+            "The corner turned on is not planned")
+        XCTAssertTrue(app.buttons["coaching.walkthrough.savePlan"].exists, "Another plan is said to be saved")
+        let previous = app.staticTexts["coaching.walkthrough.previous"]
+        XCTAssertTrue(previous.exists, "The page does not show the plan the circuit has")
+        expect(previous, toRead: "Saved plan")
     }
 
     /// The second save taken back, the circuit has the first plan again and the page still has the second's words (#937):

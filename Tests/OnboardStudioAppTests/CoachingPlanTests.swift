@@ -16,25 +16,44 @@ struct CoachingPlanTests {
     private let directory = FileManager.default.temporaryDirectory.appending(path: "plan-\(UUID().uuidString)")
     private var model: LogbookModel { .shared }
     private var kept: NextSessionPlan? { TrackLibrary.app.definition(id: key)?.plan }
-    /// What the test run's own library had for the circuit, which each test puts back: the suites share it.
-    private let earlier: Data?
+    /// The fixture laps, driven at a circuit that is this suite's alone.
+    private let laps: URL
 
     init() throws {
         try AppTestSupport.requireOwnFolders()
         // Edit ▸ Undo is told of steps dropped, and asks the app for its key window.
         _ = NSApplication.shared
-        // The fixture laps' circuit.
-        let session = try FormatDetector.importSession(at: Self.fixture(".circuit/coaching-laps-at-circuit.csv"))
-        key = try #require(CircuitCatalog.identify(session)).circuit.id
-        earlier = try? Data(contentsOf: TrackLibrary.app.url(for: key))
-        try TrackLibrary.app.forgetPlan(id: key)
-        LogbookModel.shared.reload()
+        // Anglesey. The suites share the library and run in between where a test here waits, so what it keeps for the
+        // circuit must be nobody else's: the fixture's own circuit may be another's at any time.
+        key = "Q4763391"
+        laps = directory.appending(path: "laps-at-circuit.csv")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try Self.moved(Self.fixture(".circuit/coaching-laps-at-circuit.csv"), to: key)
+            .write(to: laps, atomically: true, encoding: .utf8)
+        try #require(CircuitCatalog.identify(FormatDetector.importSession(at: laps))?.circuit.id == key)
+        try #require(TrackLibrary.app.definition(id: key) == nil, "another suite keeps something for the circuit")
+    }
+
+    /// The laps at Thunderhill in `file`, as far from the circuit `id` as they were from there.
+    private static func moved(_ file: URL, to id: String) throws -> String {
+        let from = try #require(CircuitCatalog.circuit(id: "Q7799154"))
+        let place = try #require(CircuitCatalog.circuit(id: id))
+        let wider = cos(from.latitude * .pi / 180) / cos(place.latitude * .pi / 180)
+        return try String(contentsOf: file, encoding: .utf8).split(separator: "\n").map { line in
+            var cells = line.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+            guard cells.count > 3, let latitude = Double(cells[1]), let longitude = Double(cells[2]) else {
+                return String(line)
+            }
+            cells[1] = String(format: "%.6f", latitude - from.latitude + place.latitude)
+            cells[2] = String(format: "%.6f", (longitude - from.longitude) * wider + place.longitude)
+            return cells.joined(separator: ",")
+        }
+        .joined(separator: "\n") + "\n"
     }
 
     /// Each test ends with it: the library, the logbook and the disk as they were before.
     private func leaveNothing(_ entries: LogbookEntry...) {
         try? TrackLibrary.app.remove(id: key)
-        if let earlier { try? earlier.write(to: TrackLibrary.app.url(for: key)) }
         entries.forEach { try? AppLogbook.shared.remove(id: $0.id) }
         try? FileManager.default.removeItem(at: directory)
         model.reload()
@@ -100,7 +119,6 @@ struct CoachingPlanTests {
     }
 
     private func entry(_ fixture: String = "coaching-laps.csv", at circuit: String?) throws -> LogbookEntry {
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let url = directory.appending(path: "laps.csv")
         // Its own bytes, so that each test's is a session of its own.
         try (Data(contentsOf: Self.fixture(fixture)) + Data("# \(directory.path)\n".utf8)).write(to: url)
@@ -113,14 +131,14 @@ struct CoachingPlanTests {
     }
 
     /// A video of a data file that is in no logbook.
-    private func video(_ fixture: String, plan: NextSessionPlan? = nil) async throws -> EditorModel {
+    private func video(_ file: URL, plan: NextSessionPlan? = nil) async throws -> EditorModel {
         var project = Project()
         project.plan = plan
         var settings = DataInputSettings()
         settings.importerID = "racerender-csv"
         project.inputs = [
             Input(
-                label: "laps", source: MediaReference(path: Self.fixture(fixture).path), kind: .data(settings),
+                label: "laps", source: MediaReference(path: file.path), kind: .data(settings),
                 sync: .identity)
         ]
         let document = ProjectDocument()
@@ -331,7 +349,7 @@ extension CoachingPlanTests {
     /// save, and it is a step of the video's Undo, which is the Coaching window's.
     @Test func aVideosPlanIsTheCircuitsAlone() async throws {
         defer { leaveNothing() }
-        let editor = try await video(".circuit/coaching-laps-at-circuit.csv")
+        let editor = try await video(laps)
         let undo = try #require(editor.undoManager)
         let source = ProjectCoachingSource(editor: editor)
         let before = editor.project
@@ -368,7 +386,7 @@ extension CoachingPlanTests {
     @Test func withNoCircuitThereIsNoPlan() async throws {
         defer { leaveNothing() }
         let old = Self.plan("Brake later")
-        let editor = try await video("coaching-laps.csv", plan: old)
+        let editor = try await video(Self.fixture("coaching-laps.csv"), plan: old)
         let source = ProjectCoachingSource(editor: editor)
         #expect(source.planKey == nil && source.planCircuitName == nil && source.circuitPlan == nil)
         #expect(source.planWithoutCircuit == old && source.circuitChoice == .inspector)
@@ -398,7 +416,17 @@ extension CoachingPlanTests {
         #expect(source.circuitPlan == kept && kept != nil)
     }
 
+    /// A plan saved a minute ago is not from last time, whatever has been changed on the page since.
+    @Test func onlyAnEarlierDaysPlanIsLastTimes() throws {
+        defer { leaveNothing() }
+        let plan = Self.plan("Brake later")
+        #expect(PlanWording.heading(plan, now: plan.made) == "Saved plan")
+        let tomorrow = try #require(Calendar.current.date(byAdding: .day, value: 1, to: plan.made))
+        #expect(PlanWording.heading(plan, now: tomorrow) == "Planned last time")
+    }
+
     @Test func aPlanSaysWhatItWasMadeFrom() {
+        defer { leaveNothing() }
         var plan = Self.plan("Brake later")
         let day = plan.made.formatted(date: .abbreviated, time: .omitted)
         #expect(

@@ -190,8 +190,7 @@ struct CoachingWalkthroughView<Change: View>: View {
             }
             if let previous = source.circuitPlan ?? source.planWithoutCircuit, Self.said(previous) != Self.said(draft) {
                 VStack(alignment: .leading, spacing: 4) {
-                    // This walk's own, saved before a note was changed, is not from last time.
-                    Text(previous.made == draft?.made ? "Saved plan" : "Planned last time").font(.headline)
+                    Text(PlanWording.heading(previous)).font(.headline)
                         .accessibilityIdentifier("coaching.walkthrough.previous")
                     if canSave {
                         Text("Save Plan puts the new plan in its place.").font(.caption).foregroundStyle(.secondary)
