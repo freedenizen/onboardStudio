@@ -212,7 +212,8 @@ struct SmoothingVideoTests {
     ) -> Bool {
         guard let settings = input.dataSettings, settings.followsLogbookLaps else {
             return ProjectLogbook.keepRuns(
-                of: loaded.project, read: loaded, recorded: recorded, agreed: &agreed, in: files.logbook)
+                of: loaded.project, read: loaded, recorded: recorded, agreed: &agreed, in: files.logbook,
+                tracks: files.tracks)
         }
         guard var entry = settings.logbookEntryID.flatMap({ files.logbook.entry(id: $0) }),
             let session = recorded[input.id] ?? loaded.sessions[input.id],

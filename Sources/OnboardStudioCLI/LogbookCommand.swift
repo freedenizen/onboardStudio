@@ -158,8 +158,10 @@ struct LogbookCommand: AsyncParsableCommand {
             let book = Logbook(directory: logbook.map { URL(fileURLWithPath: $0, isDirectory: true) })
             let chosen = try day.map { try LogbookCommand.day(named: $0, circuit: circuit, in: book) }
             let urls = paths.map { URL(fileURLWithPath: $0) }
+            // With the circuits that ship with the app, as it adds a file itself: one of their lines may time it (#989).
+            let tracks = TrackLibrary(builtIn: TrackLibrary.bundled)
             let reports = await TrackDayImport.run(
-                urls, into: book, tracks: TrackLibrary(), car: car, driver: driver, day: chosen)
+                urls, into: book, tracks: tracks, car: car, driver: driver, day: chosen)
             for report in reports { print(report.line) }
             // A recording read as a session of its own is one of them (#665).
             let added = reports.compactMap(\.addedEntry).count
