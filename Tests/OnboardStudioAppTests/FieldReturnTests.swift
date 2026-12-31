@@ -37,6 +37,42 @@ struct FieldReturnTests {
         #expect(document.edits == ["Change Conditions", "Type"])
     }
 
+    /// Writes a copy of the plan it was drawn with, as the circuit's card does.
+    private struct PlanLines: View {
+        let plan: [PlannedExperiment]
+        let write: ([PlannedExperiment]) -> Void
+        var body: some View {
+            ForEach(Array(plan.enumerated()), id: \.element.id) { index, line in
+                ExperimentRow(experiment: line, number: index + 1) { text in
+                    var new = plan
+                    new[index].text = text
+                    write(new)
+                } remove: {
+                }
+            }
+        }
+    }
+
+    private struct Plan: View {
+        let document: Stepped<[PlannedExperiment]>
+        var body: some View {
+            VStack { PlanLines(plan: document.value) { new in document.edit("Edit Plan") { $0 = new } } }
+        }
+    }
+
+    @Test(arguments: [true, false])
+    func aLineOfAPlan(withReturn: Bool) async throws {
+        let document = Stepped([PlannedExperiment(cornerLabel: "3", text: "Old")])
+        let stage = try await FieldStage(Plan(document: document), undo: document.undo)
+        defer { stage.close() }
+        try await stage.type("New")
+        document.edit("Add to Plan") { $0.append(PlannedExperiment(cornerLabel: "", text: "")) }
+        try await stage.settle()
+        if withReturn { try await stage.pressReturn() } else { try await stage.leave() }
+        #expect(document.value.map(\.text) == ["New", ""])
+        #expect(document.edits == ["Add to Plan", "Edit Plan"])
+    }
+
     struct Values: Equatable, Sendable {
         var number = 1.0
         var optional: Double? = 1
