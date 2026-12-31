@@ -314,4 +314,52 @@ extension LogbookMappingUndoTests {
         #expect(bench.column(ofCar: "Blue") == nil && bench.column(ofCar: "Blue", Self.speed) == "blue")
         #expect(bench.column(ofCar: "Spare", Self.speed) == "spare")
     }
+
+    /// The same for a car that had no record in the garage when it was renamed (#990), as one named on sessions alone
+    /// has none: it gets one with its first mapping, and Redo has to find that.
+    @Test func aCarGivenARecordAfterTheMergeWasTakenBackIsMadeOneWithIt() throws {
+        let bench = try Bench()
+        defer { bench.close() }
+        for (hash, car) in [("a", "Red"), ("b", "Blue")] {
+            try bench.logbook.save(LogbookMappingsTests.entry(hash, car: car))
+        }
+        try bench.logbook.addToGarage("Blue")
+        let before = bench.logbook.snapshot()
+        let name = try bench.logbook.renameCar("Red", to: "Blue")
+        let merge = LogbookChange(
+            from: before, to: bench.logbook.snapshot(), renaming: Garage.renaming("Red", to: name, in: before))
+        try #require(merge.garage == nil && merge.renaming?.madeOne == true)
+        let undone = try bench.logbook.apply(merge.reversed)
+        bench.map(.car("Red"), [Self.brake: Self.from("red"), Self.speed: Self.from("red")])
+        bench.map(.car("Blue"), [Self.speed: Self.from("blue")])
+        #expect(bench.logbook.cars().map(\.name).sorted() == ["Blue", "Red"])
+
+        let again = try bench.logbook.apply(undone.reversed)
+        #expect(bench.logbook.entries().allSatisfy { $0.car == "Blue" })
+        #expect(bench.logbook.cars().map(\.name) == ["Blue"])
+        #expect(bench.column(ofCar: "Blue") == "red" && bench.column(ofCar: "Blue", Self.speed) == "blue")
+        // Undo parts them with their own, and Redo makes them one as before.
+        let parted = try bench.logbook.apply(again.reversed)
+        #expect(bench.column(ofCar: "Red") == "red" && bench.column(ofCar: "Red", Self.speed) == "red")
+        #expect(bench.column(ofCar: "Blue") == nil && bench.column(ofCar: "Blue", Self.speed) == "blue")
+        try bench.logbook.apply(parted.reversed)
+        #expect(bench.logbook.cars().map(\.name) == ["Blue"] && bench.column(ofCar: "Blue") == "red")
+    }
+
+    /// With no record made since there is nothing to join, and the garage is left as it is.
+    @Test func aCarWithNoRecordIsMadeOneAgainWithoutTouchingTheGarage() throws {
+        let bench = try Bench()
+        defer { bench.close() }
+        for (hash, car) in [("a", "Red"), ("b", "Blue")] {
+            try bench.logbook.save(LogbookMappingsTests.entry(hash, car: car))
+        }
+        try bench.logbook.addToGarage("Blue")
+        let before = bench.logbook.snapshot()
+        let name = try bench.logbook.renameCar("Red", to: "Blue")
+        let merge = LogbookChange(
+            from: before, to: bench.logbook.snapshot(), renaming: Garage.renaming("Red", to: name, in: before))
+        let again = try bench.logbook.apply(try bench.logbook.apply(merge.reversed).reversed)
+        #expect(again.garage == nil && bench.logbook.cars() == before.cars)
+        #expect(bench.logbook.entries().allSatisfy { $0.car == "Blue" })
+    }
 }
