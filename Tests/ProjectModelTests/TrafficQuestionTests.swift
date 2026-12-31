@@ -159,22 +159,4 @@ struct TrafficQuestionTests {
         has.lapMarks = laps
         #expect(asked(video(of: has, laps: laps), has) == nil)
     }
-
-    @Test func whatIsPutBackIsWhatIsStillThere() {
-        let before = entry([Self.there])
-        var made = before
-        made.takeMarks(
-            of: CoachingSettings(dataInputID: InputID(before.id), traffic: [Self.here]), lapsAreIts: false, in: nil)
-        var back = made
-        #expect(back.putBack(before, after: made) && back == before)
-        // Another lap chosen since stays.
-        var chosen = made
-        chosen.coaching?.lap = 7
-        #expect(chosen.putBack(before, after: made) && chosen.traffic == [Self.there] && chosen.coaching?.lap == 7)
-        // Marks made since are nobody's to take back.
-        var marked = made
-        marked.coaching?.traffic.append(Self.there)
-        let since = marked
-        #expect(!marked.putBack(before, after: made) && marked == since)
-    }
 }

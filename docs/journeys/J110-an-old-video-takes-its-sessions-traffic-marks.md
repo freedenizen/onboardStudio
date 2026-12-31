@@ -16,7 +16,7 @@ marked on its session would change nothing in it and say nothing.*
    split in the video: the other part then leaves those corners out too.
 5. **Edit ▸ Undo Save Traffic Marks to the Session** in the video: it has its own marks again, and the session keeps what it
    took. Instead, **Edit ▸ Undo Save Traffic Marks** in the Logbook takes them off the session again, and this video, which
-   follows it, with them.
+   follows it, with them. A corner marked in Coaching since stays marked.
 6. The bar's **✕** (*Keep the Video as It Is*) leaves both as they are, and once the video is saved it is not asked again. To
    change over later, use the same two buttons under the corner's mark in Coaching, or select a Corner Callout and use those
    under **Compared With**, where the video says that it does not follow, and how many corners it has marked itself, if any.
@@ -25,5 +25,5 @@ marked on its session would change nothing in it and say nothing.*
 
 A video that also asks about its data's processing (J103), its line-up (J107) or its plan (J108) asks that first.
 
-Tests: `TrafficQuestionUITests` for steps 1, 2 and 6, and for 4 and 5 but for the split file and the Logbook's Undo. Steps 3, 4, 5
+Tests: `TrafficQuestionUITests` for steps 1, 2 and 6, and for 4 and 5 but for the split file. Steps 3, 4, 5
 and 7: `VideoComparisonTests`. What is asked: `TrafficQuestionTests`.

@@ -138,6 +138,57 @@ extension LogbookUndoSinceTests {
         #expect(redone.coaching?.traffic == [first, second] && redone.coaching?.lap == 2)
     }
 
+    /// Marks a video saved in place of the session's own (#1081): its own come back beside the one made since. A corner
+    /// marked again since is as it was marked then, not twice.
+    @Test func marksSavedInPlaceOfOthersGiveThoseBack() throws {
+        let (own, saved) = (TrafficSpan(start: 1, end: 3), TrafficSpan(start: 5, end: 6))
+        let (elsewhere, again) = (TrafficSpan(start: 8, end: 9), TrafficSpan(start: 1.2, end: 3.1, kind: .flag))
+        for (since, back) in [(elsewhere, [own, elsewhere]), (again, [again])] {
+            var entry = Self.entry()
+            entry.coaching = CoachingSettings(dataInputID: InputID(entry.id), traffic: [own])
+            let (undone, redone) = try Self.undone(entry) {
+                $0.coaching?.traffic = [saved]
+            } since: {
+                $0.coaching?.traffic.append(since)
+            }
+            #expect(undone.traffic == back)
+            #expect(redone.traffic == [saved, since])
+        }
+    }
+
+    /// The marks are moments of the session and go whatever times its laps. Its lap 2 is another lap by then: the lap
+    /// it is coached with stays as it is.
+    @Test func marksTakenBackAfterTheLapsAreTimedAgainLeaveTheLapAlone() throws {
+        let (saved, since) = (TrafficSpan(start: 5, end: 6), TrafficSpan(start: 8, end: 9))
+        let (undone, redone) = try Self.undone(Self.entry()) {
+            $0.coaching = CoachingSettings(dataInputID: InputID($0.id), lap: 2, traffic: [saved])
+        } since: {
+            $0.laps = [90, 91].enumerated().map { .init(number: $0.offset + 1, seconds: $0.element, isComplete: true) }
+            ($0.bestLap, $0.bestLapNumber) = (90, 1)
+            $0.coaching?.lap = nil
+            $0.coaching?.traffic.append(since)
+        }
+        #expect(undone.traffic == [since] && undone.coaching?.lap == nil && undone.laps.map(\.seconds) == [90, 91])
+        #expect(redone.traffic == [saved, since] && redone.coaching?.lap == nil)
+    }
+
+    @Test func aChangeSaysWhetherAnythingOfItIsLeftToTakeBack() {
+        let before = Self.entry()
+        let (saved, since) = (TrafficSpan(start: 5, end: 6), TrafficSpan(start: 8, end: 9))
+        var after = before
+        after.coaching = CoachingSettings(dataInputID: InputID(before.id), traffic: [saved])
+        let undo = LogbookChange(of: before, to: after).reversed
+        #expect(undo.alters(after) && !undo.alters(before))
+        var now = after
+        now.coaching?.traffic = [saved, since]
+        #expect(undo.alters(now))
+        now.coaching?.traffic = [since]
+        #expect(!undo.alters(now))
+        now.coaching?.traffic = []
+        #expect(!undo.alters(now), "no marks, and nothing else chosen, is as before")
+        #expect(!undo.alters(Self.entry()), "another session")
+    }
+
     @Test func choicesASessionHadNoneOfAreTakenBackToNone() throws {
         let (undone, _) = try Self.undone(Self.entry()) {
             $0.coaching = CoachingSettings(dataInputID: InputID($0.id), traffic: [.init(start: 1, end: 2)])

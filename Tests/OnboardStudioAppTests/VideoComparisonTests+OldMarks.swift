@@ -173,7 +173,71 @@ extension VideoComparisonTests {
         #expect(editor.document.project.answeredTraffic.isEmpty)
     }
 
-    /// Without a Logbook window the step is there when it opens, and takes back nothing marked in Coaching since.
+    private func coach(_ entry: LogbookEntry, marking marks: [TrafficSpan]) {
+        let settings = CoachingSettings(dataInputID: InputID(entry.id), traffic: marks)
+        LogbookModel.shared.saveCoaching(settings, of: entry, name: "Mark Traffic", undo: nil)
+    }
+
+    /// Another corner marked in Coaching since stays, and what the video saved is taken off, or put on, beside it (#1081).
+    @Test func aCornerMarkedSinceStaysWhenTheSaveIsTakenBack() async throws {
+        let entry = try marked([])
+        defer { leaveNothing(entry) }
+        let editor = try await oldVideo(of: entry, marks: [Self.here])
+        let question = try #require(editor.trafficQuestion)
+        let undo = UndoManager()
+        inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
+        coach(entry, marking: [Self.here, Self.there])
+        #expect(undo.undoMenuItemTitle == "Undo Save Traffic Marks")
+        undo.undo()
+        #expect(marks(on: entry) == [Self.there])
+        undo.redo()
+        #expect(marks(on: entry).map(Set.init) == [Self.here, Self.there])
+        undo.undo()
+        #expect(marks(on: entry) == [Self.there])
+    }
+
+    /// Once what it saved is cleared in Coaching, the step would do nothing and is not named; the others stay (#1081).
+    @Test func aSaveWithNothingLeftOfItIsNoStep() async throws {
+        let entry = try marked([])
+        defer { leaveNothing(entry) }
+        let editor = try await oldVideo(of: entry, marks: [Self.here])
+        let question = try #require(editor.trafficQuestion)
+        let undo = UndoManager()
+        inLogbook(undo) {
+            LogbookModel.shared.edit("Change Notes", undo: undo) {
+                guard var changed = $0.entry(id: entry.id) else { return }
+                changed.notes = "Windy"
+                try $0.save(changed)
+            }
+        }
+        inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
+        #expect(undo.undoMenuItemTitle == "Undo Save Traffic Marks")
+        coach(entry, marking: [Self.there])
+        #expect(undo.undoMenuItemTitle == "Undo Change Notes")
+        undo.undo()
+        #expect(LogbookModel.shared.entry(id: entry.id)?.notes.isEmpty == true && marks(on: entry) == [Self.there])
+    }
+
+    /// Two videos' marks, the second in place of the first: with the second taken back, so can the first be.
+    @Test func aSaveUnderAnotherIsKept() async throws {
+        let entry = try marked([])
+        defer { leaveNothing(entry) }
+        let undo = UndoManager()
+        for span in [Self.here, Self.there] {
+            let editor = try await oldVideo(of: entry, marks: [span])
+            let question = try #require(editor.trafficQuestion)
+            inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
+        }
+        #expect(marks(on: entry) == [Self.there])
+        let since = TrafficSpan(start: 70, end: 75)
+        coach(entry, marking: [Self.there, since])
+        undo.undo()
+        #expect(marks(on: entry) == [Self.here, since])
+        undo.undo()
+        #expect(marks(on: entry) == [since])
+    }
+
+    /// Without a Logbook window the step is there when it opens, and puts back nothing cleared in Coaching since.
     @Test func theStepWaitsForTheLogbooksWindow() async throws {
         let entry = try marked([Self.there])
         defer { leaveNothing(entry) }
@@ -190,7 +254,7 @@ extension VideoComparisonTests {
         let settings = CoachingSettings(dataInputID: InputID(entry.id), traffic: [])
         LogbookModel.shared.saveCoaching(settings, of: entry, name: "Clear Traffic Mark", undo: nil)
         undo.undo()
-        #expect(marks(on: entry)?.isEmpty == true, "a mark cleared since came back")
+        #expect(marks(on: entry) == [Self.there], "the session's own, and not the one cleared since")
     }
 
     /// Two data files of two sessions: each is asked about on its own, by its name, and an answer is of that one alone.
@@ -253,7 +317,7 @@ extension VideoComparisonTests {
         let editor = try await oldVideo(of: entry, marks: [Self.here])
         let question = try #require(editor.trafficQuestion)
         with(logbook: nil) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
-        LogbookModel.shared.marksWaitingForUndo = []
+        (LogbookModel.shared.marksWaitingForUndo, LogbookModel.shared.marksSteps) = ([], [])
         #expect(!undo.canUndo && !undo.canRedo && marks(on: entry) == [Self.here])
 
         // Compared with a lap of the other session, whose laps are then timed again: it is compared with the best.

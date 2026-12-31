@@ -58,6 +58,23 @@ public struct LogbookChange: Sendable, Equatable {
         }
     }
 
+    /// An edit of one session, from `before` to `after`.
+    public init(of before: LogbookEntry, to after: LogbookEntry) {
+        self.init(
+            from: Snapshot(entries: [before], days: [], cars: []), to: Snapshot(entries: [after], days: [], cars: []))
+    }
+
+    /// Whether writing this on the session `entry`, as it is, would make anything else of it.
+    public func alters(_ entry: LogbookEntry) -> Bool {
+        guard let pair = entries[entry.id], let before = pair.before, let after = pair.after else { return false }
+        var made = entry.taking(from: before, to: after)
+        // Choices that are all as they begin are none.
+        let none = CoachingSettings(dataInputID: InputID(entry.id))
+        if (made.coaching ?? none) == (entry.coaching ?? none) { made.coaching = entry.coaching }
+        made.modified = entry.modified
+        return made != entry
+    }
+
     private init(
         entries: [UUID: Pair<LogbookEntry>], days: [UUID: Pair<TrackDay>], garage: Pair<[Car]>?,
         allSessionsMapping: [String: Pair<AttributeMapping>], allSessionsFields: Pair<DataProcessing>?,

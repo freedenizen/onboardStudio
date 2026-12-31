@@ -97,7 +97,11 @@ extension LogbookEntry {
         // The course is found with the runs' lines: it goes with them.
         if entry.runLines != runLines || old.course != new.course { entry.course = new.course }
         // Coaching keeps laps by number, and those are of the laps there were (#934).
-        if !entry.hasSameLaps(as: LapsRead(self)) { entry.takeCoachedLap(of: new) }
+        if !entry.hasSameLaps(as: LapsRead(self)) {
+            entry.takeCoachedLap(of: new)
+        } else if !entry.hasSameLaps(as: LapsRead(new)) {
+            entry.takeCoachedLap(of: self)
+        }
         entry.applyPenalties()
         // Written on since the edit, it is no longer the session the edit found or left.
         if modified == old.modified { entry.modified = new.modified }
@@ -113,6 +117,12 @@ extension LogbookEntry {
         edit.put(\.reference)
         edit.put(\.alignByPosition)
         edit.put(\.traffic, by: \.id)
+        // A corner marked again since is as it was marked then (#1081).
+        let since = (coaching?.traffic ?? []).filter { !edit.old.traffic.contains($0) }
+        edit.now.traffic.removeAll { span in
+            let middle = (span.start + span.end) / 2
+            return !since.contains(span) && since.contains { $0.overlaps(middle, middle) }
+        }
         edit.put(\.dismissedTraffic, by: \.self)
         edit.put(\.lapMarks, by: \.time)
         return new.coaching == nil && edit.now == nothing ? nil : edit.now

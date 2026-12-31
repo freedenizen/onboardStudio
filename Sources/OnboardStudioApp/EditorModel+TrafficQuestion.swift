@@ -76,12 +76,14 @@ extension EditorModel {
 }
 
 extension LogbookModel {
-    /// Marks made in a video that its session took, for the Logbook's Undo: the session with them and as it was.
-    struct MarksStep {
-        let now: LogbookEntry
-        let other: LogbookEntry
+    /// Marks made in a video that its session took, as a step of the Logbook's Undo. It takes back these alone, as every
+    /// edit there does (#1076): marks and other choices made in Coaching since stay (#1081).
+    final class MarksStep {
+        /// What choosing it writes: the save taken back, or made again.
+        fileprivate(set) var next: LogbookChange
+        fileprivate weak var undo: UndoManager?
 
-        var reversed: MarksStep { .init(now: other, other: now) }
+        fileprivate init(takingBack change: LogbookChange) { next = change.reversed }
     }
 
     /// Has the session take what was marked in a video of it, and returns the session as it is then; `nil` when the
@@ -96,7 +98,7 @@ extension LogbookModel {
         guard entry != before else { return entry }
         do { try logbook.save(entry) } catch { return nil }
         reload()
-        let step = MarksStep(now: entry, other: before)
+        let step = MarksStep(takingBack: LogbookChange(of: before, to: logbook.entry(id: entry.id) ?? entry))
         if let windowUndo { register(step, windowUndo) } else { marksWaitingForUndo.append(step) }
         return entry
     }
@@ -116,21 +118,32 @@ extension LogbookModel {
         }
     }
 
-    /// Takes back these marks alone, and only while they are the ones that were made: others, and other choices, may
-    /// have been made in Coaching since. None once the session's laps have been timed again.
     private func register(_ step: MarksStep, _ undo: UndoManager) {
-        undo.registerUndo(withTarget: self) { [weak undo] model in
+        step.undo = undo
+        if !marksSteps.contains(where: { $0 === step }) { marksSteps.append(step) }
+        undo.registerUndo(withTarget: step) { [weak self, weak undo] step in
             MainActor.assumeIsolated {
-                let logbook = AppLogbook.shared
-                if var entry = logbook.entry(id: step.now.id), entry.isTimed(as: .init(step.now)),
-                    entry.putBack(step.other, after: step.now)
-                {
-                    try? logbook.save(entry)
-                    model.reload()
-                }
-                if let undo { model.register(step.reversed, undo) }
+                guard let self else { return }
+                let made = try? AppLogbook.shared.apply(step.next)
+                self.reload()
+                step.next = (made ?? step.next).reversed
+                if let undo { self.register(step, undo) }
             }
         }
         undo.setActionName(TrafficWording.undoSave)
+    }
+
+    /// A session was written outside the window's Undo, as Coaching does. Where that took away the last of what a step
+    /// saved, the step goes, so that Edit ▸ Undo does not name one that does nothing (#1081). One with nothing to do
+    /// already stays: an edit above it in the menu, taken back, gives it that again.
+    func dropMarksSteps(overtakenBy written: LogbookEntry, on before: LogbookEntry) {
+        func isOvertaken(_ step: MarksStep) -> Bool { step.next.alters(before) && !step.next.alters(written) }
+        marksWaitingForUndo.removeAll(where: isOvertaken)
+        for step in marksSteps where isOvertaken(step) {
+            step.undo?.removeAllActions(withTarget: step)
+            marksSteps.removeAll { $0 === step }
+            // Nobody is told of steps dropped, and Edit ▸ Undo may have been named for them.
+            UndoMenuState.shared.scheduleRefresh()
+        }
     }
 }

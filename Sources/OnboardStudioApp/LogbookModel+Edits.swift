@@ -61,6 +61,7 @@ extension LogbookModel {
             try logbook.save(entry)
             try logbook.addToGarage(entry.car)
         }
+        if undo == nil, let latest { dropMarksSteps(overtakenBy: entry, on: latest) }
     }
 
     /// Keeps what the session is coached with — its lap, what that is compared with, its traffic marks — as a step of
