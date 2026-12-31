@@ -89,7 +89,7 @@ final class TrafficQuestionUITests: OnboardStudioUITestCase {
         choosePopUpItem("Held Up by Traffic", in: mark)
         expect(mark, toRead: "Held Up by Traffic", settled: true)
 
-        // Coaching stays open on that corner. Its row in the table is not on show in a window of the default size.
+        // Coaching stays open on that corner.
         reopenAsAnEarlierVersion()
         menu("Window", "Coaching")
         XCTAssertTrue(saidInCoaching.waitForExistence(timeout: Self.timeout * 2), "Not said of the earlier video")

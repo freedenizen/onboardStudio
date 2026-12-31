@@ -31,6 +31,7 @@ final class PlanQuestionUITests: OnboardStudioUITestCase {
         XCTAssertTrue(makePlan.isReady(within: Self.timeout * 2), "No Make a Plan button")
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == true"), object: makePlan)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: Self.timeout * 2), .completed, "Never enabled")
+        reveal(makePlan)
         makePlan.click()
         XCTAssertTrue(firstLine.waitForExistence(timeout: Self.timeout), "No plan was made")
     }
@@ -57,6 +58,7 @@ final class PlanQuestionUITests: OnboardStudioUITestCase {
         for line in [2, 1] {
             let remove = coaching.buttons["coaching.plan.remove.\(line)"]
             XCTAssertTrue(remove.isReady(within: Self.timeout), "No line \(line)")
+            reveal(remove)
             remove.click()
             XCTAssertTrue(remove.waitForNonExistence(timeout: Self.timeout), "Line \(line) was not removed")
         }
@@ -100,6 +102,7 @@ final class PlanQuestionUITests: OnboardStudioUITestCase {
         expect(planInVideo, toContain: "The open video has a plan of its own.")
         let saveNow = coaching.buttons["coaching.plan.inVideo.save"]
         expect(saveNow, isNamedOnce: "Save to the Circuit")
+        reveal(saveNow)
         saveNow.click()
         XCTAssertTrue(firstLine.waitForExistence(timeout: Self.timeout), "The circuit did not take the plan")
         XCTAssertTrue(planInVideo.waitForNonExistence(timeout: Self.timeout), "Still offered once the circuit has it")
