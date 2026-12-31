@@ -17,13 +17,15 @@ struct Schema18ProjectTests {
             .appending(path: "Fixtures/schema-18.onboardproj"))
 
     /// The saved project with what opening it pins of a reading that has changed since: a RaceChrono
-    /// session that was resumed, read as its first recording alone (#1002). No file here is one, so the
-    /// pin is the whole of the difference between the project as saved and as opened.
+    /// session that was resumed, read as its first recording alone (#1002) or with a lap across each stop
+    /// (#1004). No file here is one, so the pins are the whole of the difference between the project as
+    /// saved and as opened.
     static func pinned(_ saved: Project) -> Project {
         var project = saved
         for index in project.inputs.indices {
             guard case .data(var settings) = project.inputs[index].kind else { continue }
             settings.legacyFirstRecordingOnly = true
+            settings.legacyLapsAcrossStops = true
             project.inputs[index].kind = .data(settings)
         }
         return project
@@ -46,20 +48,15 @@ struct Schema18ProjectTests {
         }
     }
 
-    /// That the two draw the same overlays at `times`. Frames drawn while others are being drawn can differ
-    /// by a few edge pixels, one plan from itself included, so two that differ are compiled and drawn again:
-    /// ones that are the same soon agree, and ones that are not never do.
+    /// That the two draw the same overlays at `times`, whatever else is being drawn meanwhile (#987).
     static func expectTheSameFrames(
         _ now: ProjectCompiler.LoadedProject, as before: ProjectCompiler.LoadedProject, at times: [Double] = [0.3, 1.2]
     ) async throws {
+        let (new, old) = (try await ProjectCompiler.compile(now), try await ProjectCompiler.compile(before))
         for time in times {
-            var agree = false
-            for _ in 0..<12 where !agree {
-                let drawn = try overlays(try await ProjectCompiler.compile(now), at: time)
-                #expect(Set(drawn).count > 10, "nothing was drawn at \(time)")
-                agree = try await drawn == overlays(ProjectCompiler.compile(before), at: time)
-            }
-            #expect(agree, "drawn otherwise at \(time)")
+            let drawn = try overlays(new, at: time)
+            #expect(Set(drawn).count > 10, "nothing was drawn at \(time)")
+            #expect(try drawn == overlays(old, at: time), "drawn otherwise at \(time)")
         }
     }
 

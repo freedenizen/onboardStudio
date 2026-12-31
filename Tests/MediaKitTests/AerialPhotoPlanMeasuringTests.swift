@@ -157,7 +157,8 @@ struct AerialPhotoPlanMeasuringTests {
         entry.bestLap = 80
         let note = EdgeNote(session: entry.id, refusal: .unclear)
         let due = EdgeMeasurementPlan.due(
-            in: [entry], photos: [circuit.id: record], notes: [circuit.id: note], hasEdges: { _ in false })
+            in: [entry], photos: [circuit.id: record], notes: [circuit.id: note], source: { _ in nil },
+            hasEdges: { _ in false })
         #expect(due.count == 1)
     }
 }

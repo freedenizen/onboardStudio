@@ -78,10 +78,38 @@ public struct RaceChronoCSVImporter: TelemetryImporter {
                     values: values
                 ))
         }
-        return RawTable(info: preamble.info, times: times, columns: columns)
+        var table = RawTable(info: preamble.info, times: times, columns: columns)
+        table.recordings = Self.recordings(of: table.column(named: "fragment_id")?.values ?? [], times: times)
+        return table
+    }
+
+    /// A project saved before a lap ended with its recording times one across each stop, as it did (#1004).
+    public func table(_ table: RawTable, readWith options: SessionBuilder.Options) -> RawTable {
+        guard options.legacyLapsAcrossStops else { return table }
+        var earlier = table
+        earlier.recordings = []
+        return earlier
     }
 
     // MARK: - Parsing stages
+
+    /// The stretches of `times` the session was recorded in (#1004): one was stopped and resumed for the
+    /// next where `fragment_id`, which counts them, changes. Empty for a session recorded in one go. A row
+    /// with no fragment is of the one before it.
+    static func recordings(of fragments: [Double?], times: [Double]) -> [ClosedRange<Double>] {
+        var stretches: [(fragment: Double, range: ClosedRange<Double>)] = []
+        // A mangled file's times may be out of order here: the builder drops those rows, not the importer.
+        for (value, time) in zip(fragments, times) where time.isFinite {
+            guard let fragment = value ?? stretches.last?.fragment, fragment.isFinite else { continue }
+            if let last = stretches.last, last.fragment == fragment {
+                let end = max(last.range.upperBound, time)
+                stretches[stretches.count - 1].range = last.range.lowerBound...end
+            } else {
+                stretches.append((fragment, time...time))
+            }
+        }
+        return stretches.count > 1 ? stretches.map(\.range) : []
+    }
 
     struct Preamble {
         var info: SessionInfo

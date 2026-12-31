@@ -55,8 +55,6 @@ struct UndoCommands: Commands {
 
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
     @ObservationIgnored private var refreshPending = false
-    /// The window whose Undo the menu names; a test has its own, which the app never makes key.
-    @ObservationIgnored var keyWindow: @MainActor () -> NSWindow? = { NSApp.keyWindow }
 
     private init() {
         // Not `NSUndoManagerCheckpoint`: it is posted whenever a group opens or closes, including
@@ -107,7 +105,7 @@ struct UndoCommands: Commands {
     /// The undo manager the key window's edits are steps of when it is not the window's own, else
     /// `nil` and the responder chain decides as usual.
     var documentUndoManagerForKeyWindow: UndoManager? {
-        guard let window = keyWindow() else { return nil }
+        guard let window = NSApp.keyWindow else { return nil }
         return documentWindows[ObjectIdentifier(window)]?.manager()
     }
 
@@ -115,7 +113,7 @@ struct UndoCommands: Commands {
     /// window's unless a view keeps its own — or the document's, from a window that edits it.
     private var undoManager: UndoManager? {
         if let document = documentUndoManagerForKeyWindow { return document }
-        guard let window = keyWindow() else { return nil }
+        guard let window = NSApp.keyWindow else { return nil }
         return window.firstResponder?.undoManager ?? window.undoManager
     }
 

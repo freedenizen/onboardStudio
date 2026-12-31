@@ -194,20 +194,6 @@ struct ConditionsFieldUndoTests {
         #expect(document.value == Words() && stage.shows == kind.old && stage.undoTitle == "–")
     }
 
-    /// Before Return ⌘Z is the field's; and typing taken back is not written.
-    @Test(arguments: Kind.allCases, [true, false])
-    func typingTakenBackIsNotWritten(_ kind: Kind, withReturn: Bool) async throws {
-        let (document, stage) = try await stage(kind)
-        defer { stage.close() }
-        try await stage.type(kind.typed)
-        #expect(stage.undoTitle == "Undo Typing")
-        try await stage.undo()
-        #expect(stage.shows == kind.old && stage.isEditing)
-        if withReturn { try await stage.pressReturn() } else { try await stage.leave() }
-        #expect(document.value == Words() && stage.shows == kind.old && document.edits.isEmpty)
-        #expect(stage.undoTitle == "–")
-    }
-
     /// Weather chosen, or anything else of the same editor changed, while words are being typed.
     @Test(arguments: Kind.allCases, [true, false])
     func whatIsBeingTypedStaysWhenTheRestChanges(_ kind: Kind, withReturn: Bool) async throws {

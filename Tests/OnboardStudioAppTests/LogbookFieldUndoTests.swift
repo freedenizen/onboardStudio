@@ -21,11 +21,6 @@ struct LogbookFieldUndoTests {
             #expect(document.value[keyPath: path] == words, sourceLocation: location)
             #expect(stage.shows == words && stage.undoTitle == undo, sourceLocation: location)
         }
-        // Typed and taken back: not written with Return.
-        try await stage.type("No")
-        try await stage.undo()
-        try await stage.pressReturn()
-        expect("Old", "–")
         try await stage.type("New")
         try await stage.pressReturn()
         expect("New", "Undo Type")

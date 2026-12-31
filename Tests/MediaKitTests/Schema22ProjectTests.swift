@@ -54,7 +54,7 @@ struct Schema22ProjectTests {
             .replacing("\"logbookEntryID\"", with: "\"followsLogbookProcessing\" : true, \"logbookEntryID\"")
         var project = try Project.decode(Data(text.utf8))
         #expect(project.followProcessing { _ in DataProcessing(smoothingSeconds: 0) }.isEmpty)
-        #expect(!ProjectCompiler.needsRecompile(from: raw, to: project))
+        #expect(!ProjectCompiler.needsRecompile(from: Schema21ProjectTests.pinned(raw), to: project))
         let (before, now) = (try await Self.load(raw), try await Self.load(project))
         for (id, old) in before.sessions {
             #expect(now.sessions[id]?.laps == old.laps && now.sessions[id]?.channels == old.channels)
