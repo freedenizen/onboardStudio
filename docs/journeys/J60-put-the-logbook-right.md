@@ -10,6 +10,7 @@ another day — only removed and added again.*
 2. **Remove 3 Sessions** takes them out with no question. **Edit ▸ Undo Remove 3 Sessions** (⌘Z)
    brings them back, and **Redo** removes them again. Every change in the Logbook is undone the same
    way, named for what it did: a car, a circuit, a day's notes, an import, a car renamed.
+   It takes back that change alone: a corner you marked in Coaching since stays marked (#1076).
 3. Right-click a session that is on the wrong day: **Move to Day** lists the day its own date and
    circuit say, the days at its circuit, then the others. Choose one and the session moves, with
    its clips; it takes the new day's car and driver if it had the old day's.
@@ -19,6 +20,7 @@ another day — only removed and added again.*
    the window carries on taking clicks, and **Edit ▸ Undo Change Date** takes the date back.
 
 Tests: `LogbookCorrectionsUITests.testSeveralSessionsAreRemovedAndUndone`,
+`LogbookUndoSinceUITests.testUndoOfTheCarLeavesTheCornerMarkedInCoachingSince`,
 `LogbookCorrectionsUITests.testASessionIsMovedByItsMenuAndByADrag`,
 `LogbookCorrectionsUITests.testEscapeOnADaysCalendarLeavesTheLogbookTakingClicks` (a day's date
 put right and the rows following it, its calendar closed with Escape, #788, #790), `LogbookMenuUITests` (⌘⌫ and
