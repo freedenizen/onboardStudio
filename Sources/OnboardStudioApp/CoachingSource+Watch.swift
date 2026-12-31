@@ -11,6 +11,12 @@ struct WatchClip {
     let range: ClosedRange<Double>
 }
 
+/// What Watch has of a corner: what it plays, or why the clip that covers the corner shows nothing (#1016).
+struct WatchFootage {
+    var clips: [WatchClip] = []
+    var problem: MissingPicture?
+}
+
 extension CoachingSelection {
     /// The reference was driven as one stretch of this lap's own session.
     var referenceIsThisSession: Bool {
@@ -61,8 +67,8 @@ extension CoachingSource {
 extension ProjectCoachingSource {
     func watchClips(
         for comparison: CornerComparison, analysis: CoachingAnalysis, selection: CoachingSelection
-    ) async -> [WatchClip] {
-        clipsInVideo(for: comparison, analysis: analysis, selection: selection)
+    ) async -> WatchFootage {
+        WatchFootage(clips: clipsInVideo(for: comparison, analysis: analysis, selection: selection))
     }
 }
 
@@ -72,31 +78,34 @@ extension ProjectCoachingSource {
 extension LogbookCoachingSource {
     func watchClips(
         for comparison: CornerComparison, analysis: CoachingAnalysis, selection: CoachingSelection
-    ) async -> [WatchClip] {
-        let shown = clipsInVideo(for: comparison, analysis: analysis, selection: selection)
-        guard shown.isEmpty, let session else { return shown }
+    ) async -> WatchFootage {
+        var found = WatchFootage(clips: clipsInVideo(for: comparison, analysis: analysis, selection: selection))
+        guard found.clips.isEmpty, let session else { return found }
         let placed = LogbookModel.shared.placedClips(of: entry, session: session)
         let records = placed.map(\.clip)
         let recordings = placed.map { CornerFootage.Recording(start: $0.start, duration: $0.clip.durationSeconds ?? 0) }
-        guard !recordings.isEmpty else { return [] }
+        guard !recordings.isEmpty else { return found }
         let pieces = CornerFootage.pieces(
             of: comparison, in: analysis, referenceIsFootage: selection.referenceIsThisSession)
         var items: [Int: AVPlayerItem] = [:]
-        var clips: [WatchClip] = []
         for piece in pieces {
-            guard
-                let found = CornerFootage.recordingRange(of: piece.sessionTimes, recordings: recordings)
-            else { continue }
-            if items[found.recording] == nil {
-                guard let asset = try? await RecordingAsset.open(records[found.recording]) else { continue }
-                items[found.recording] = AVPlayerItem(asset: asset)
+            guard let place = CornerFootage.recordingRange(of: piece.sessionTimes, recordings: recordings) else {
+                continue
             }
-            guard let item = items[found.recording] else { continue }
-            clips.append(
+            if items[place.recording] == nil {
+                do {
+                    items[place.recording] = AVPlayerItem(
+                        asset: try await RecordingAsset.open(records[place.recording]))
+                } catch {
+                    found.problem = found.problem ?? error.missingPicture
+                }
+            }
+            guard let item = items[place.recording] else { continue }
+            found.clips.append(
                 WatchClip(
                     title: analysis.watchTitle(piece.side, lapNumber: selection.lapNumber), item: item,
-                    range: found.range))
+                    range: place.range))
         }
-        return clips
+        return found
     }
 }

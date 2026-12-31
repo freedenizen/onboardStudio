@@ -19,16 +19,20 @@ struct AnalysisFootage {
     }
 }
 
+/// The chosen laps' pictures, by trace, and why a clip that covers a lap shows none (#1016).
+struct LapFootage {
+    var shown: [Int: AnalysisFootage] = [:]
+    var problems: [Int: MissingPicture] = [:]
+}
+
 extension LapAnalysisModel {
     /// The picture of every chosen lap that has one: in a project, its own composition, overlays
     /// and all, from where the data's sync and any retimes put it; for a logbook session, the day's
     /// clip that the session's clock puts the lap in, as Coaching's Watch finds it. While a clip is
     /// being lined up its session's laps show that clip and no other (#929). `known` is what the
     /// laps have already: a clip only moved keeps its player item, so a nudge does not open it again.
-    func loadFootage(for picks: [ReplayPick], reusing known: [Int: AnalysisFootage] = [:]) async
-        -> [Int: AnalysisFootage]
-    {
-        var found: [Int: AnalysisFootage] = [:]
+    func loadFootage(for picks: [ReplayPick], reusing known: [Int: AnalysisFootage] = [:]) async -> LapFootage {
+        var found = LapFootage()
         var projectItem: AVPlayerItem?
         for (index, pick) in picks.enumerated() {
             guard let session = pick.session, let lap = session.laps.first(where: { $0.number == pick.number }) else {
@@ -37,10 +41,11 @@ extension LapAnalysisModel {
             let group = groups.first { $0.id == pick.groupID }
             if let entry = group?.entry {
                 let only = lineUp?.entryID == entry.id ? lineUp : nil
-                if let footage = await Self.clipFootage(
-                    of: entry, session: session, lap: lap, only: only, known: known[index])
-                {
-                    found[index] = footage
+                do {
+                    found.shown[index] = try await Self.clipFootage(
+                        of: entry, session: session, lap: lap, only: only, known: known[index])
+                } catch {
+                    found.problems[index] = error.missingPicture
                 }
             } else if let editor, let compiled = editor.preview.compiled,
                 let input = editor.project.dataInputs.first(where: { $0.id.rawValue.uuidString == pick.groupID }),
@@ -57,7 +62,7 @@ extension LapAnalysisModel {
                 projectItem = item
                 let sync = input.sync
                 let timeMap = compiled.timeMap
-                found[index] = AnalysisFootage(item: item) { t in
+                found.shown[index] = AnalysisFootage(item: item) { t in
                     CornerFootage.outputRange(of: t...t, sync: sync, timeMap: timeMap)?.lowerBound
                 }
             }
@@ -67,9 +72,10 @@ extension LapAnalysisModel {
 
     /// The day's clip a logbook lap was filmed in, where its session's clock puts it — by the
     /// camera's clock and the logger's, or by its sound and movement for a clip given by hand (#751).
+    /// `nil` when no clip covers the lap; throws when the one that does cannot be opened (#1016).
     private static func clipFootage(
         of entry: LogbookEntry, session: TelemetrySession, lap: Lap, only: ClipLineUpControl?, known: AnalysisFootage?
-    ) async -> AnalysisFootage? {
+    ) async throws(RecordingAsset.OpeningProblem) -> AnalysisFootage? {
         let placed = LogbookModel.shared.placedClips(of: entry, session: session)
             .filter { only == nil || $0.clip.id == only?.clip?.id }
         let records = placed.map(\.clip)
@@ -91,8 +97,7 @@ extension LapAnalysisModel {
                 }, source: source)
         }
         if let known, known.source.clip == record.id { return footage(known.item) }
-        guard let asset = try? await RecordingAsset.open(record) else { return nil }
-        return footage(AVPlayerItem(asset: asset))
+        return footage(AVPlayerItem(asset: try await RecordingAsset.open(record)))
     }
 }
 

@@ -12,7 +12,9 @@ the session had to assemble it from the parts.*
    speed through it with its axes — speed in the app's unit, distance from the apex in feet or
    metres (#760) — and where the time went phase by phase. **Watch** plays the corner in the window — this lap's, then the compared
    lap's when it was filmed — from the video's picture, or from the Logbook from the day's clips;
-   with no clip of the corner it says so (#516). **Try this next time** is on; turn it off for a corner you will leave.
+   with no clip of the corner it says so (#516), and with one whose file is not where it was it says that, and
+   **Try Again** looks for it once the file is back (#1016); with a recording in several files of which one cannot be
+   read, it says that too. **Try this next time** is on; turn it off for a corner you will leave.
    **Back** (⌘[) goes a step back and keeps what was chosen.
 3. After the third corner, the **Plan for Next Time**: the chosen corners as experiments in the analysis's own
    words, editable. **Save Plan** keeps it for the circuit — there when preparing to go back and on
@@ -27,7 +29,8 @@ the session had to assemble it from the parts.*
 
 Tests: `CoachingWalkthroughUITests.testTheLapItsCornersAndAPlanOneStepAtATime`,
 `CoachingWalkthroughUITests.testASessionIsWalkedThroughWithNoProjectOpen`,
-`CoachingFromLogbookUITests.testCoachAndCompareWithStartTheWalkAtTheLap`. Model:
+`CoachingFromLogbookUITests.testCoachAndCompareWithStartTheWalkAtTheLap`,
+`MissingClipUITests.testAClipWhoseFileIsGoneIsSaidToBeMissing`. Model:
 `CoachingWalkthroughTests`, `CoachingHeadlineTests`, `CornerSpeedTraceTests`, `DistanceTicksTests`,
 `CornerFootageTests`, `RecordingAssetTests`. Watch playing real footage
 is checked by hand: the fixtures' clips are seconds long and reach no corner.
