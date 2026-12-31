@@ -107,6 +107,8 @@ import UniformTypeIdentifiers
     @ObservationIgnored var marksWaitingForUndo: [MarksStep] = []
     /// Those that are steps of it: it does not hold on to what a step is of.
     @ObservationIgnored var marksSteps: [MarksStep] = []
+    /// Those with nothing left to do, until there is (#1081).
+    @ObservationIgnored var marksSetAside: [MarksStep] = []
     /// New Track Day Here… on a circuit's card: the circuit the sheet begins with (#460).
     var newDayCircuit: String?
     /// Sessions read in for coaching references (#352), by entry, kept for the app's life.

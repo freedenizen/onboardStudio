@@ -82,6 +82,8 @@ extension LogbookModel {
         /// What choosing it writes: the save taken back, or made again.
         fileprivate(set) var next: LogbookChange
         fileprivate weak var undo: UndoManager?
+        /// It is Redo's: the save has been taken back.
+        fileprivate var isRedo = false
 
         fileprivate init(takingBack change: LogbookChange) { next = change.reversed }
     }
@@ -108,42 +110,90 @@ extension LogbookModel {
     func giveMarks(to undo: UndoManager) {
         let steps = marksWaitingForUndo
         marksWaitingForUndo = []
+        for step in steps { registerAlone(step, undo) }
+    }
+
+    /// As a step of its own, whatever else this turn of the run loop makes one of.
+    private func registerAlone(_ step: MarksStep, _ undo: UndoManager) {
         let groupsByEvent = undo.groupsByEvent
         if undo.groupingLevel == 0 { undo.groupsByEvent = false }
         defer { undo.groupsByEvent = groupsByEvent }
-        for step in steps {
-            undo.beginUndoGrouping()
-            register(step, undo)
-            undo.endUndoGrouping()
-        }
+        undo.beginUndoGrouping()
+        register(step, undo)
+        undo.endUndoGrouping()
     }
 
     private func register(_ step: MarksStep, _ undo: UndoManager) {
-        step.undo = undo
+        (step.undo, step.isRedo) = (undo, undo.isUndoing)
         if !marksSteps.contains(where: { $0 === step }) { marksSteps.append(step) }
         undo.registerUndo(withTarget: step) { [weak self, weak undo] step in
             MainActor.assumeIsolated {
-                guard let self else { return }
+                guard let self, let undo else { return }
                 let made = try? AppLogbook.shared.apply(step.next)
                 self.reload()
                 step.next = (made ?? step.next).reversed
-                if let undo { self.register(step, undo) }
+                // Made again to no effect, it has nothing to take back.
+                if undo.isRedoing, !self.hasWork(step, on: self.marksSessions()) {
+                    self.setAside([step])
+                } else {
+                    self.register(step, undo)
+                }
             }
         }
         undo.setActionName(TrafficWording.undoSave)
     }
 
-    /// A session was written outside the window's Undo, as Coaching does. Where that took away the last of what a step
-    /// saved, the step goes, so that Edit ▸ Undo does not name one that does nothing (#1081). One with nothing to do
-    /// already stays: an edit above it in the menu, taken back, gives it that again.
-    func dropMarksSteps(overtakenBy written: LogbookEntry, on before: LogbookEntry) {
-        func isOvertaken(_ step: MarksStep) -> Bool { step.next.alters(before) && !step.next.alters(written) }
-        marksWaitingForUndo.removeAll(where: isOvertaken)
-        for step in marksSteps where isOvertaken(step) {
-            step.undo?.removeAllActions(withTarget: step)
-            marksSteps.removeAll { $0 === step }
-            // Nobody is told of steps dropped, and Edit ▸ Undo may have been named for them.
-            UndoMenuState.shared.scheduleRefresh()
+    // MARK: Written elsewhere since
+
+    /// The sessions the steps are of, as they are now.
+    func marksSessions() -> [UUID: LogbookEntry] {
+        let ids = Set((marksSteps + marksWaitingForUndo + marksSetAside).flatMap(\.next.entries.keys))
+        return ids.reduce(into: [:]) { $0[$1] = AppLogbook.shared.entry(id: $1) }
+    }
+
+    private func hasWork(_ step: MarksStep, on sessions: [UUID: LogbookEntry]) -> Bool {
+        step.next.entries.keys.contains { sessions[$0].map(step.next.alters) ?? false }
+    }
+
+    /// Sessions were written outside the window's Undo, as Coaching does, and were as in `before`. Where that took away
+    /// the last of what a step saved, the step is set aside, so that Edit ▸ Undo does not name one that does nothing
+    /// (#1081). One with nothing to do already stays: an edit above it in the menu, taken back, gives it that again.
+    /// So does one that Redo would make again: Redo's steps cannot be put back once they are out.
+    func reviseMarksSteps(from before: [UUID: LogbookEntry]) {
+        guard !before.isEmpty else { return }
+        let now = marksSessions()
+        setAside(
+            (marksWaitingForUndo + marksSteps).filter { step in
+                !step.isRedo && hasWork(step, on: before) && !hasWork(step, on: now)
+            })
+        bringBackMarksSteps()
+    }
+
+    private func setAside(_ steps: [MarksStep]) {
+        guard !steps.isEmpty else { return }
+        for step in steps { step.undo?.removeAllActions(withTarget: step) }
+        marksWaitingForUndo.removeAll { step in steps.contains { $0 === step } }
+        marksSteps.removeAll { step in steps.contains { $0 === step } }
+        marksSetAside += steps
+        // Nobody is told of steps taken out, and Edit ▸ Undo may have been named for them.
+        UndoMenuState.shared.scheduleRefresh()
+    }
+
+    /// A step set aside is one again once there is something for it to do, as when Coaching's own Undo puts back the
+    /// mark cleared there. It is then the latest step: where it was among the others cannot be had back, and each takes
+    /// back its own changes alone, in any order. A new step empties Redo, so it waits while the window has something
+    /// there. Asked after every write from elsewhere, and whenever an undo manager has changed (`UndoMenuState`).
+    func bringBackMarksSteps() {
+        guard !marksSetAside.isEmpty else { return }
+        let sessions = marksSessions()
+        for step in marksSetAside where hasWork(step, on: sessions) {
+            if let undo = step.undo ?? windowUndo {
+                guard undo.groupingLevel == 0, !undo.isUndoing, !undo.isRedoing, !undo.canRedo else { continue }
+                registerAlone(step, undo)
+            } else {
+                marksWaitingForUndo.append(step)
+            }
+            marksSetAside.removeAll { $0 === step }
         }
     }
 }

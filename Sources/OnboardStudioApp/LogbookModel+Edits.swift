@@ -17,10 +17,15 @@ extension LogbookModel {
     func edit(_ name: String, undo: UndoManager?, _ body: (Logbook) throws -> Void) {
         let logbook = AppLogbook.shared
         let before = undo == nil ? nil : logbook.snapshot()
+        let marked = marksSessions()
         try? body(logbook)
         reload()
         if let before { record(name, since: before, undo: undo) }
+        if isElsewhere(undo) { reviseMarksSteps(from: marked) }
     }
+
+    /// Whether an edit recorded with `undo` is no step of the window's Undo: Coaching's and a video's are not.
+    private func isElsewhere(_ undo: UndoManager?) -> Bool { undo == nil || undo !== windowUndo }
 
     /// What changed since `before`, recorded as one edit: for work done in steps of its own, as an
     /// import is. The model must have been reloaded since.
@@ -36,12 +41,14 @@ extension LogbookModel {
         guard let undo, !change.isEmpty else { return }
         undo.registerUndo(withTarget: self) { model in
             MainActor.assumeIsolated {
+                let marked = model.marksSessions()
                 let made = try? AppLogbook.shared.apply(change.reversed)
                 if let renaming = made?.renaming { model.attributeSubject.follow(renaming) }
                 model.reload()
                 ClipLineUps.shared.placedAnew(change.clipsPlacedAnew)
                 // Registered while undoing, so it is Redo's.
                 model.register(made ?? change.reversed, name: name, undo: undo)
+                if model.isElsewhere(undo) { model.reviseMarksSteps(from: marked) }
             }
         }
         undo.setActionName(name)
@@ -61,7 +68,6 @@ extension LogbookModel {
             try logbook.save(entry)
             try logbook.addToGarage(entry.car)
         }
-        if undo == nil, let latest { dropMarksSteps(overtakenBy: entry, on: latest) }
     }
 
     /// Keeps what the session is coached with — its lap, what that is compared with, its traffic marks — as a step of

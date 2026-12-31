@@ -116,9 +116,13 @@ extension LogbookEntry {
         edit.put(\.lap)
         edit.put(\.reference)
         edit.put(\.alignByPosition)
+        // Marking the next corner may have cut into a mark this takes away: what was left of it goes too (#1081).
+        let left = Set(edit.new.traffic.map(\.id))
+        let taken = edit.old.traffic.filter { !left.contains($0.id) }
+        edit.now.traffic.removeAll { span in !left.contains(span.id) && taken.contains { span.isLeftOver(from: $0) } }
+        // A corner marked again since is as it was marked then.
+        let since = edit.now.traffic.filter { !edit.old.traffic.contains($0) }
         edit.put(\.traffic, by: \.id)
-        // A corner marked again since is as it was marked then (#1081).
-        let since = (coaching?.traffic ?? []).filter { !edit.old.traffic.contains($0) }
         edit.now.traffic.removeAll { span in
             let middle = (span.start + span.end) / 2
             return !since.contains(span) && since.contains { $0.overlaps(middle, middle) }
@@ -413,5 +417,13 @@ extension EditSince<ClipRecord> {
         put(\.recordedAt)
         put(\.clock)
         put(\.hasGPS)
+    }
+}
+
+extension TrafficSpan {
+    /// Whether this is what was left of `mark` once another stretch cut into it, which is a mark of its own
+    /// (`[TrafficSpan].marking`): it lies within it, is of its kind and has one of its ends.
+    fileprivate func isLeftOver(from mark: TrafficSpan) -> Bool {
+        kind == mark.kind && mark.start <= start && end <= mark.end && (start == mark.start) != (end == mark.end)
     }
 }

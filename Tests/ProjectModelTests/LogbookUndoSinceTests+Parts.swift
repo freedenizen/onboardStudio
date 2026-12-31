@@ -156,6 +156,46 @@ extension LogbookUndoSinceTests {
         }
     }
 
+    /// Marking the next corner as Coaching does may cut into the saved mark, as **Mark as Traffic** marks the stretch the
+    /// suggestion is about with the corner's own (#1081). What is left of the saved mark is the save's, whichever end it
+    /// has, and goes with it; the session's own comes back.
+    @Test(arguments: [(2.0, 4.5, TrafficSpan.Kind?.some(.traffic)), (7.5, 9, .flag), (5.5, 6.5, nil)])
+    func aSavedMarkCutIntoSinceGoesWhole(start: Double, end: Double, kind: TrafficSpan.Kind?) throws {
+        let (own, saved) = (TrafficSpan(start: 5, end: 7), TrafficSpan(start: 4, end: 8))
+        var entry = Self.entry()
+        entry.coaching = CoachingSettings(dataInputID: InputID(entry.id), traffic: [own])
+        let (undone, redone) = try Self.undone(entry) {
+            $0.coaching?.traffic = [saved]
+        } since: {
+            let marks = $0.traffic.marking(start, end, as: kind)
+            $0.coaching?.traffic = marks
+        }
+        func seconds(_ entry: LogbookEntry) -> [[Double]] {
+            entry.traffic.map { [$0.start, $0.end] }.sorted { $0[0] < $1[0] }
+        }
+        let since = kind == nil ? [] : [[start, end]]
+        #expect(seconds(undone) == ([[5, 7]] + since).sorted { $0[0] < $1[0] })
+        #expect(undone.traffic.contains(own))
+        #expect(seconds(redone) == ([[4, 8]] + since).sorted { $0[0] < $1[0] })
+    }
+
+    /// Nothing of the session's own was there: cut into, the saved mark still has something to take back, until all of it
+    /// is cleared.
+    @Test func whatIsLeftOfASavedMarkIsStillToTakeBack() {
+        let before = Self.entry()
+        var now = before
+        now.coaching = CoachingSettings(dataInputID: InputID(before.id), traffic: [TrafficSpan(start: 4, end: 8)])
+        let undo = LogbookChange(of: before, to: now).reversed
+        func mark(_ start: Double, _ end: Double, as kind: TrafficSpan.Kind?) {
+            let marks = now.traffic.marking(start, end, as: kind)
+            now.coaching?.traffic = marks
+        }
+        mark(5, 7, as: nil)
+        #expect(now.traffic.count == 2 && undo.alters(now))
+        mark(3, 9, as: .flag)
+        #expect(now.traffic.count == 1 && !undo.alters(now))
+    }
+
     /// The marks are moments of the session and go whatever times its laps. Its lap 2 is another lap by then: the lap
     /// it is coached with stays as it is.
     @Test func marksTakenBackAfterTheLapsAreTimedAgainLeaveTheLapAlone() throws {

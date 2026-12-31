@@ -3345,8 +3345,10 @@ in which file where the video has several:
 - The **✕** leaves both as they are.
 
 After **Save to the Session** there are two ways back. **Edit ▸ Undo Save Traffic Marks** in the Logbook gives the session back
-what it had, and the videos that follow it change with it, this one too. A corner marked in Coaching since stays marked. Once you
-have cleared there everything that was saved, the step is gone from the menu. **Edit ▸ Undo Save Traffic Marks to the Session** in the
+what it had, and the videos that follow it change with it, this one too. A corner marked in Coaching since stays marked. The
+step is there while it has something to give back or take off. Where the session had no marks before the save, clearing the
+saved ones in Coaching takes it out of the menu, and **Edit ▸ Undo** in Coaching brings it back; where the save took the place
+of marks of the session's own, it stays, and gives those back. **Edit ▸ Undo Save Traffic Marks to the Session** in the
 video gives the video its own marks again, and the session keeps what it took. The video's own marks are then only in its
 Undo: once it is saved and closed, the session has them and the video follows.
 
