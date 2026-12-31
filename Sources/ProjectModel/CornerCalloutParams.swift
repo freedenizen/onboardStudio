@@ -68,20 +68,24 @@ public struct CornerCalloutParams: Hashable, Codable, Sendable {
     }
 }
 
+extension DisplayObjectKind {
+    /// Whether it draws a lap against the one the video compares with (`Project.coaching`).
+    public var comparesLaps: Bool {
+        switch self {
+        case .cornerCallout: true
+        case .trackMap(let params): params.usesCoaching
+        case .scripted(let params): params.usesCoaching
+        case .graph(let params): params.axis == .lap && params.compareBestLap && params.ghost == .coachingReference
+        default: false
+        }
+    }
+}
+
 extension Project {
     /// Whether anything in the project draws from the coaching analysis, which is then read once
     /// per compile for every data input.
     public var needsCoaching: Bool {
         if case .eachCorner = export.range { return true }
-        return displayObjects.contains { object in
-            switch object.kind {
-            case .cornerCallout: return true
-            case .trackMap(let params): return params.usesCoaching
-            case .scripted(let params): return params.usesCoaching
-            case .graph(let params):
-                return params.axis == .lap && params.compareBestLap && params.ghost == .coachingReference
-            default: return false
-            }
-        }
+        return displayObjects.contains(where: \.kind.comparesLaps)
     }
 }

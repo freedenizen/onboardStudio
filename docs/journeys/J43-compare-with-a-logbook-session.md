@@ -9,6 +9,7 @@ file and adding it as an input first.*
 2. Choose one. Its file is read in on demand and the lap is read against that session's best lap
    (or the lap named), lined up by position as a lap from another file is; the headline names the
    session and the date. The choice is saved with the video and is one undo.
+   The same section is in a video's own **Compared With**, beside what draws it (J109).
 3. A Corner Callout, the track map's coaching options and the debrief read the same reference when
    the video renders. Compare in Video is not offered for a logbook session, whose clip is not
    in the video: add the session as an input for that.

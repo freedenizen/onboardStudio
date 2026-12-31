@@ -165,7 +165,7 @@ public enum GraphGhost: String, Codable, Sendable, CaseIterable {
     /// The session's best lap, as the graph always drew.
     case bestLap
     /// The project's coaching reference: the best lap, the fastest rolling lap, the optimal lap or
-    /// another driver's lap, as chosen in Video ▸ Coaching….
+    /// another driver's lap, as chosen for the video.
     case coachingReference
 
     public var displayName: String {

@@ -206,6 +206,9 @@ struct ObjectInspector: View {
         case .textData(let params):
             TextDataInspector(editor: editor, object: object, params: params)
         }
+        if object.kind.comparesLaps, let file = object.inputID {
+            VideoComparisonSection(editor: editor, file: file).id(file)
+        }
     }
 
     func set(_ kind: DisplayObjectKind) {

@@ -53,6 +53,7 @@ final class CoachingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarObject("Compared Lap Picture").waitForNonExistence(timeout: Self.timeout))
 
         // The reference is a choice too, and both choices are one undo step each.
+        expect(app.popUpButtons["coaching.reference"], isNamedOnce: "Compared with")
         choosePopUpItem("Fastest rolling lap", in: app.popUpButtons["coaching.reference"])
         let rolling = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value CONTAINS %@", "the rolling lap"), object: headline)

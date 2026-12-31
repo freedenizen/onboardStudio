@@ -32,47 +32,10 @@ extension CoachingContent {
         source.setSettings(settings, undoName: "Change Coaching Alignment")
     }
 
-    /// Whether the video coached has its laps from the Logbook, whose numbers then stand for the same laps in it (#934).
-    private func followsLaps(_ selection: CoachingSelection) -> Bool {
-        source.editor?.project.input(selection.settings.dataInputID)?.dataSettings?.followsLogbookLaps == true
-    }
-
-    /// The logbook's sessions at this circuit (#352): the personal best and the last visit first,
-    /// then every one by date and car, and the one chosen whatever it is. Nothing when there is none.
-    @ViewBuilder
-    func logbookChoices(selection: CoachingSelection) -> some View {
-        // Read as the window opens (`load`), which may be after this is first asked for.
-        let entries = LogbookModel.shared.hasLoaded ? LogbookModel.shared.entries : nil
-        // The session being coached, when the logbook has it: what the others are to it (#661).
-        let own = source.ownContentHash.flatMap { hash in entries?.first { $0.file.contentHash == hash } }
-        let choices = LogbookReferences.choices(
-            among: logbookCandidates(for: selection), for: own, stored: selection.reference, entries: entries,
-            inVideo: source.editor != nil && !followsLaps(selection))
-        if !choices.isEmpty {
-            Section("Logbook") {
-                ForEach(choices, id: \.reference) { Text($0.title).tag($0.reference) }
-            }
-        }
-    }
-
     /// "Sonoma, 23 Aug 2026, lap 4 · Miata", with the time of day when another of `others` was
     /// driven the same day.
     static func candidateTitle(_ entry: LogbookEntry, among others: [LogbookEntry] = []) -> String {
         [LogbookReferences.phrase(for: entry, lap: nil, among: others), entry.car]
             .filter { !$0.isEmpty }.joined(separator: " · ")
-    }
-
-    /// Whether the reference is another session, which is always matched by position.
-    static func isAlwaysByPosition(_ reference: CoachingSettings.Reference) -> Bool {
-        switch reference {
-        case .otherInput, .logbook: true
-        default: false
-        }
-    }
-
-    func logbookCandidates(for selection: CoachingSelection) -> [LogbookEntry] {
-        guard let session = source.session else { return [] }
-        let key = source.circuitKey(for: session)
-        return LogbookReferences.sessions(at: key, in: LogbookModel.shared.entries, excluding: source.ownContentHash)
     }
 }

@@ -90,9 +90,12 @@ enum CoachingSourceKind: Hashable {
 @MainActor final class ProjectCoachingSource: CoachingSource {
     let editor: EditorModel?
     private let model: EditorModel
+    /// The data file it is of, where that is not the one Coaching reads.
+    private let file: InputID?
 
-    init(editor: EditorModel) {
+    init(editor: EditorModel, of file: InputID? = nil) {
         self.editor = editor
+        self.file = file
         model = editor
     }
 
@@ -100,6 +103,7 @@ enum CoachingSourceKind: Hashable {
 
     /// The input the settings name, else the one the laps come from.
     var input: Input? {
+        if let file { return model.project.input(file) }
         if let id = model.project.coaching?.dataInputID,
             let input = model.project.dataInputs.first(where: { $0.id == id })
         {

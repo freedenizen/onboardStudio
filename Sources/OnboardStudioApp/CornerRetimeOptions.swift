@@ -39,6 +39,8 @@ struct CornerRetimeChoice: Hashable {
 struct CornerFilesKey: Hashable {
     let onlyOpportunities: Bool
     let retime: CornerClipRetime?
+    var comparison: CoachingSettings?
+    var isRead = true
 }
 
 /// Slow the braking zone; hold where the reference braked (#360).

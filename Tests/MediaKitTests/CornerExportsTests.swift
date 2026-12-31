@@ -39,6 +39,11 @@ struct CornerExportsTests {
         // Clipped to the project: a short project cuts the clips.
         let short = ProjectCompiler.cornerExports(.eachCorner(onlyOpportunities: false), in: loaded, duration: 50)
         #expect(short.allSatisfy { $0.range.upperBound <= 50 })
+        // The lap begins at 41 s: of a video that ends before, there is nothing, and that is why (#937).
+        let every = ExportRange.eachCorner(onlyOpportunities: false)
+        #expect(
+            ProjectCompiler.cornerExportList(every, in: loaded, duration: 3) == CornerExportList(files: [], outside: 2))
+        #expect(ProjectCompiler.cornerExportList(every, in: loaded, duration: 170).outside == 0)
         // Any other range writes no corner clips.
         #expect(ProjectCompiler.cornerExports(.whole, in: loaded, duration: 170).isEmpty)
     }

@@ -29,24 +29,43 @@ public struct CornerExport: Sendable, Equatable {
     }
 }
 
+/// What an every-corner export writes, and what of the lap it cannot.
+public struct CornerExportList: Sendable, Equatable {
+    public var files: [CornerExport]
+    /// The lap's corners asked for that are not in the video, whose clip of it begins later or ends sooner (#937).
+    public var outside: Int
+
+    public init(files: [CornerExport] = [], outside: Int = 0) {
+        self.files = files
+        self.outside = outside
+    }
+}
+
 extension ProjectCompiler {
     /// Seconds before the brake point a corner's clip begins, and after the corner it ends.
     public static let cornerClipLeadSeconds = 2.0
     public static let cornerClipHoldSeconds = 2.0
 
     /// The files an every-corner export writes: the corners of the coaching lap — the lap chosen
-    /// in Video ▸ Coaching…, else the lap being compared, else the first lap read — each from
+    /// for the video, else the lap being compared, else the first lap read — each from
     /// `cornerClipLeadSeconds` before its brake point to `cornerClipHoldSeconds` after its end,
     /// in project time and clipped to it. With `onlyOpportunities`, the corners that lost time,
     /// biggest loss first. Empty for any other kind of range, or without a data input that reads.
     public static func cornerExports(_ range: ExportRange, in loaded: LoadedProject, duration: Double)
         -> [CornerExport]
     {
-        guard case .eachCorner(let onlyOpportunities, let retime) = range else { return [] }
-        guard let read = coachingLap(in: loaded) else { return [] }
+        cornerExportList(range, in: loaded, duration: duration).files
+    }
+
+    /// `cornerExports`, with how many corners were left out for being outside the video.
+    public static func cornerExportList(_ range: ExportRange, in loaded: LoadedProject, duration: Double)
+        -> CornerExportList
+    {
+        guard case .eachCorner(let onlyOpportunities, let retime) = range else { return CornerExportList() }
+        guard let read = coachingLap(in: loaded) else { return CornerExportList() }
         let (input, lap, analysis) = (read.input, read.lap, read.analysis)
         let corners = onlyOpportunities ? analysis.opportunities.map(\.corner) : analysis.corners
-        return corners.compactMap { comparison in
+        let files = corners.compactMap { comparison -> CornerExport? in
             let metrics = comparison.lap
             let from = lap.start + analysis.lap.elapsed(atDistance: metrics.phaseStart) - cornerClipLeadSeconds
             let exit = analysis.lap.elapsed(atDistance: metrics.corner.endDistance)
@@ -65,6 +84,7 @@ extension ProjectCompiler {
                     cornerRetimes($0, for: comparison, within: start...stop, projectTime: projectTime(atDistance:))
                 } ?? [])
         }
+        return CornerExportList(files: files, outside: corners.count - files.count)
     }
 
     /// A corner clip's retimes (#360): from the lap's brake point to its slowest point at
@@ -100,7 +120,12 @@ extension ProjectCompiler {
         public let analysis: CoachingAnalysis
     }
 
-    /// The coaching lap of the first data input that reads: the lap chosen in Video ▸ Coaching…,
+    /// The lap of `input` a coaching export is of when none is chosen: the one being compared; `nil` for the first read.
+    public static func lapWithoutAChoice(for input: InputID, in project: Project) -> Int? {
+        project.lapComparison.flatMap { $0.lap.dataInputID == input ? $0.lap.lap : nil }
+    }
+
+    /// The coaching lap of the first data input that reads: the lap chosen for the video,
     /// else the lap being compared, else the first lap read, against the project's reference.
     /// The track is the compile's when it carried one, else read now.
     public static func coachingLap(in loaded: LoadedProject) -> CoachingLap? {
@@ -116,7 +141,7 @@ extension ProjectCompiler {
             guard let track, !track.laps.isEmpty else { continue }
             let chosen =
                 project.coaching.flatMap { $0.dataInputID == input.id ? $0.lap : nil }
-                ?? project.lapComparison.flatMap { $0.lap.dataInputID == input.id ? $0.lap.lap : nil }
+                ?? lapWithoutAChoice(for: input.id, in: project)
             let lap = track.laps.first { $0.number == chosen } ?? track.laps[0]
             guard let analysis = track.analyses[lap.number] else { continue }
             return CoachingLap(input: input, session: session, track: track, lap: lap, analysis: analysis)

@@ -398,9 +398,8 @@ struct TrackMapInspector: View {
             }
             if params.usesCoaching {
                 Text(
-                    "The lap being driven is read against the reference chosen in Video ▸ Coaching… — your best "
-                        + "lap until you choose one. Following frames the corner from its brake point to its exit and "
-                        + "shows the whole circuit on the straights."
+                    "The lap being driven is read against the one chosen under Compared With. Following frames the "
+                        + "corner from its brake point to its exit and shows the whole circuit on the straights."
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }
