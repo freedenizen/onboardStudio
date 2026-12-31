@@ -95,7 +95,7 @@ public struct LapFiguresBehind: Codable, Hashable, Sendable {
 }
 
 /// The start/finish lines a session's laps may have been timed by (#981).
-public struct LapLines: Hashable, Sendable {
+public struct LapLines: Hashable, Codable, Sendable {
     /// The line of its configuration, or of its circuit when it has none.
     public var own: LapLineSpec?
     /// For a session of a configuration, its circuit's: the one that times a file as it is added.

@@ -577,7 +577,9 @@ library**: `LogbookReferences.load(_:mapping:tracks:)` has no default for `track
   read again while they are the same; and whoever asks for a session held in memory with its laps is given it
   without a definition being looked up. A line saved
   while the file is being read has it read again before anybody is given it (`readCurrent`). Edges that could not
-  be measured for want of laps leave no `EdgeNote`, which would keep them from being tried again.
+  be measured are noted with the sessions they were tried without, and what each was read with: the lines, the mapping and the
+  file by its size and date, or that it was away (`EdgeNote.missing`). They are tried again when that is another, and
+  not at each launch (#992).
 - **Videos are left as they were.** One read against a lap of such a session, or against it as the personal best,
   has never had its laps and draws without them (`loadForVideo`, `LogbookDerived.make`): with them, a saved video
   would change. That goes for one whose data follows the Logbook's mapping too: it has the session's mapping and

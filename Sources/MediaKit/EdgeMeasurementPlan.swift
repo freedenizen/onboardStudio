@@ -12,14 +12,67 @@ public struct EdgeNote: Codable, Equatable, Sendable {
     public var refusal: EdgeMeasurement.Refusal?
     /// Somebody removed the edges: only asking for them measures again.
     public var isRemoved: Bool
+    /// The sessions they were tried without (#992), whose laps were not to be had. Empty too in a note of an earlier
+    /// build, which kept none then.
+    public var missing: [Missing]
+
+    /// A session whose laps were not to be had, and what it was tried with: tried again when that is another.
+    public struct Missing: Codable, Equatable, Sendable {
+        public var session: UUID
+        /// What its file was read with and had no laps (#981); `nil` for a file that was not there.
+        public var tried: LapsSource?
+
+        public init(session: UUID, tried: LapsSource?) {
+            self.session = session
+            self.tried = tried
+        }
+
+        /// The same, whatever the file.
+        public var withoutFile: Missing { .init(session: session, tried: tried?.withoutFile) }
+    }
+
+    /// What says which laps the file of a session has when it is read.
+    public struct LapsSource: Codable, Equatable, Sendable {
+        /// How it is read, by its `SessionReading.figuresKey`.
+        public var mappingKey: String
+        public var lines: LapLines
+        /// The file itself: one that was cut short, and is whole later at the same place, has laps then.
+        public var file: FileMark?
+
+        public init(mappingKey: String = "", lines: LapLines = LapLines(), file: FileMark? = nil) {
+            self.mappingKey = mappingKey
+            self.lines = lines
+            self.file = file
+        }
+
+        public var withoutFile: LapsSource { .init(mappingKey: mappingKey, lines: lines) }
+    }
+
+    /// What tells a file from the one that was at its place before, without opening it.
+    public struct FileMark: Codable, Equatable, Sendable {
+        public var bytes: Int
+        /// In whole milliseconds since 1970, which a note keeps exactly.
+        public var modified: Int
+
+        /// `nil` when the file does not say, or is not there.
+        public init?(of file: URL) {
+            guard let about = try? FileManager.default.attributesOfItem(atPath: file.resolvingSymlinksInPath().path),
+                let bytes = about[.size] as? Int, let modified = about[.modificationDate] as? Date
+            else { return nil }
+            self.bytes = bytes
+            self.modified = Int((modified.timeIntervalSince1970 * 1000).rounded())
+        }
+    }
 
     public init(
-        session: UUID? = nil, picture: String? = nil, refusal: EdgeMeasurement.Refusal? = nil, isRemoved: Bool = false
+        session: UUID? = nil, picture: String? = nil, refusal: EdgeMeasurement.Refusal? = nil, isRemoved: Bool = false,
+        missing: [Missing] = []
     ) {
         self.session = session
         self.picture = picture
         self.refusal = refusal
         self.isRemoved = isRemoved
+        self.missing = missing
     }
 
     /// Read as far as it can be: what cannot be must not bring back edges that somebody took away.
@@ -29,6 +82,30 @@ public struct EdgeNote: Codable, Equatable, Sendable {
         picture = try? c.decodeIfPresent(String.self, forKey: .picture)
         refusal = try? c.decodeIfPresent(EdgeMeasurement.Refusal.self, forKey: .refusal)
         isRemoved = (try? c.decode(Bool.self, forKey: .isRemoved)) ?? c.contains(.isRemoved)
+        missing = []
+        do {
+            missing = try c.decodeIfPresent([Missing].self, forKey: .missing) ?? []
+        } catch {
+            // Nobody knows what it waits for: tried once more, rather than never.
+            session = nil
+        }
+    }
+
+}
+
+extension [EdgeNote.Missing] {
+    /// Whether these are as they were tried, so that measuring again would find what it did: `source` gives what each of
+    /// `sessions` would be read with now, and `nil` for a file that is not there. One that has no say any more is not
+    /// waited for.
+    public func areAsTried(
+        in sessions: EdgeMeasurementPlan.Sessions, source: (LogbookEntry) -> EdgeNote.LapsSource?
+    ) -> Bool {
+        allSatisfy { missing in
+            guard let entry = sessions.all.first(where: { $0.id == missing.session }), let now = source(entry) else {
+                return true
+            }
+            return now == missing.tried
+        }
     }
 }
 
@@ -46,11 +123,36 @@ public enum EdgeMeasurementPlan {
         /// What tells one measuring from another: the configuration, the photo and every session with a say.
         public var attempt: String { "\(key)|\(picture)|\(sessions.identity)" }
 
-        /// What to remember when there are no edges for `refusal`; `nil` when a file could not be read, or was
-        /// without the laps the Logbook lists (#981), so that it is tried again when it can.
-        public func note(of refusal: EdgeMeasurement.Refusal, from reading: EdgeMeasurement.Reading) -> EdgeNote? {
-            guard reading.isWhole, reading.hasAllLaps else { return nil }
-            return EdgeNote(session: sessions.newest.id, picture: picture, refusal: refusal)
+        /// What to remember when there are no edges for `refusal`: with the sessions whose file was not there, or was
+        /// without the laps the Logbook lists (#981), so that it is tried again when they have them and not before
+        /// (#992). `tried` is what each was read with, as it was before that, and `source` what it would be now.
+        ///
+        /// `nil` when nothing was measured, or a file is there and could not be read: it may be not down from iCloud,
+        /// and nothing says when it can be.
+        public func note(
+            of refusal: EdgeMeasurement.Refusal, from reading: EdgeMeasurement.Reading,
+            tried: [UUID: EdgeNote.LapsSource] = [:], source: (LogbookEntry) -> EdgeNote.LapsSource? = { _ in nil }
+        ) -> EdgeNote? {
+            guard reading.laps != nil else { return nil }
+            var missing: [EdgeNote.Missing] = []
+            for entry in sessions.all {
+                if reading.unread.contains(entry.id) {
+                    guard source(entry) == nil else { return nil }
+                    missing.append(.init(session: entry.id, tried: nil))
+                } else if reading.untimed.contains(entry.id) {
+                    guard let tried = tried[entry.id] else { return nil }
+                    missing.append(.init(session: entry.id, tried: tried))
+                }
+            }
+            return EdgeNote(session: sessions.newest.id, picture: picture, refusal: refusal, missing: missing)
+        }
+
+        /// The sessions `reading` had no laps of, and what each was `tried` with.
+        public func missing(
+            from reading: EdgeMeasurement.Reading, tried: [UUID: EdgeNote.LapsSource]
+        ) -> [EdgeNote.Missing] {
+            sessions.all.filter { reading.unread.contains($0.id) || reading.untimed.contains($0.id) }
+                .map { .init(session: $0.id, tried: tried[$0.id]) }
         }
     }
 
@@ -70,6 +172,9 @@ public enum EdgeMeasurementPlan {
         public var areSound: Bool
         /// Whether there is a better lap here, in a session that does not count for its poor GPS.
         public var leaveOutTheBest: Bool
+
+        /// Every session that has a say, the `reference` first.
+        public var all: [LogbookEntry] { [reference] + others }
 
         /// Every session that has a say, and in what part.
         var identity: String {
@@ -107,19 +212,23 @@ public enum EdgeMeasurementPlan {
     }
 
     /// The configurations with a photo, a timed session and no edges. Each is measured from its own `sessions`; one
-    /// that was refused is not tried again until another session with a say or another photo comes. Edges that are there, measured or adjusted or somebody else's, are left alone.
+    /// that was refused is not tried again until another session with a say or another photo comes, or the laps of one
+    /// it was tried without (#992), by what `source` says each would be read with now. Edges that are there, measured
+    /// or adjusted or somebody else's, are left alone.
     public static func due(
         in entries: [LogbookEntry], photos: [String: AerialPhotoRecord], notes: [String: EdgeNote],
-        gps: GPSQuality.Options = .init(), hasEdges: (String) -> Bool
+        gps: GPSQuality.Options = .init(), source: (LogbookEntry) -> EdgeNote.LapsSource?, hasEdges: (String) -> Bool
     ) -> [Due] {
         Set(entries.filter(isTimed).map(LogbookFilter.circuitKey(of:))).compactMap { key -> Due? in
             guard let circuit = AerialPhotoPlan.circuit(forKey: key), let record = photos[circuit.id],
                 record.hasPhoto, let picture = record.picture, let sessions = sessions(at: key, in: entries, gps: gps)
             else { return nil }
-            if let note = notes[key] {
-                guard !note.isRemoved, note.session != sessions.newest.id || note.picture != picture else { return nil }
-            }
             guard !hasEdges(key) else { return nil }
+            if let note = notes[key] {
+                guard !note.isRemoved else { return nil }
+                let isTried = note.session == sessions.newest.id && note.picture == picture
+                guard !isTried || !note.missing.areAsTried(in: sessions, source: source) else { return nil }
+            }
             return Due(key: key, circuit: circuit, sessions: sessions, picture: picture)
         }
         .sorted { ($0.sessions.newest.added, $0.key) > ($1.sessions.newest.added, $1.key) }

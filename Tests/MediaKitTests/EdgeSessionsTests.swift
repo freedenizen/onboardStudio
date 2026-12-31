@@ -101,7 +101,7 @@ struct EdgeSessionsTests {
     @Test func withPoorGPSInAllOnlyAnotherBestLapIsSomethingNew() throws {
         let tried = [Self.entry(added: 1, best: 101, hertz: 1), Self.entry(added: 2, best: 103, hertz: 1)]
         let due = try #require(try Plan.due(tried).first)
-        let whole = EdgeMeasurement.Reading(laps: .failure(.noLap), isWhole: true)
+        let whole = EdgeMeasurement.Reading(laps: .failure(.noLap))
         let note = try #require(due.note(of: .unclear, from: whole))
         #expect(note.session == tried[0].id, "the one that was measured along")
         let notes = [Plan.sonoma: note]

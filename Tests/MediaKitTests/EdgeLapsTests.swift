@@ -140,8 +140,8 @@ struct EdgeLapsTests {
         #expect(asked.count == 3 && Set(asked).count == 3, "each once")
     }
 
-    /// Another's file away: measured with what there is, and what it could not give is asked again.
-    @Test func aReadingThatMissedAFileSettlesNothing() throws {
+    /// Another's file away: measured with what there is, and what it could not give is asked again when it is back.
+    @Test func aReadingThatMissedAFileIsSettledOnlyWhileItIsAway() throws {
         let circuit = PaintedCircuit()
         let entries = (0..<3).map { index in
             EdgeMeasurementPlanTests.entry(
@@ -150,7 +150,8 @@ struct EdgeLapsTests {
         let due = try #require(try EdgeMeasurementPlanTests.due(entries).first)
         let part = EdgeMeasurement.Laps.read(due.sessions) { $0.id == entries[1].id ? nil : Self.session(circuit) }
         #expect(try part.laps?.get().driven.count == 8 && !part.isWhole)
-        #expect(due.note(of: .unclear, from: part) == nil)
+        #expect(due.note(of: .unclear, from: part)?.missing == [.init(session: entries[1].id, tried: nil)])
+        #expect(due.note(of: .unclear, from: part) { _ in .init() } == nil, "it is there, and cannot be read yet")
         let whole = EdgeMeasurement.Laps.read(due.sessions) { _ in Self.session(circuit) }
         #expect(
             due.note(of: .unclear, from: whole)
