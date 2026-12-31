@@ -139,36 +139,75 @@ extension LogbookEntry {
         coursePath = other.coursePath
     }
 
-    /// The reading this session has once an edit from `old` to `new` is put on it, on one of the three.
+    /// The reading this session has once an edit from `old` to `new` is put on it: one of the three, with what the
+    /// driver said of each lap put on it lap by lap.
     ///
     /// - An edit that had nothing to do with the laps leaves the reading there is now.
-    /// - One that timed them another way has them timed as it left them, and a lap left out since, which was one of
-    ///   the others, is not kept.
-    /// - One that left a lap out, or gave a run its cones, changes that lap alone.
+    /// - One that changed what is read, as an import of a newer copy of the session does, or left a lap out, has the
+    ///   reading it left: also where some of it was read again since, which its own notes then have read again.
+    /// - One that gave the session other laps has those, and a lap left out since, which was one of the others, is
+    ///   not kept.
     private func reading(from old: LogbookEntry, to new: LogbookEntry) -> LogbookEntry {
         var read = old
         read.takeReading(of: new)
-        let isEdited = read != old
-        let isTimedSince = !isTimed(as: LapsRead(old)) || runLines != old.runLines
-        guard isEdited else {
+        guard read != old else {
             // Read again since for another car's mapping, say: the figures from before the edit are those of the one
             // that is back in force, and need no file.
-            guard old.isReadAnotherWay(than: new), figuresMappingKey != new.figuresMappingKey, !isTimedSince,
-                lapMarks == new.lapMarks, laps.map(\.penalty) == new.laps.map(\.penalty)
+            guard old.isReadAnotherWay(than: new), figuresMappingKey != new.figuresMappingKey,
+                isTimed(as: LapsRead(old)), runLines == old.runLines, lapMarks == new.lapMarks,
+                laps.map(\.penalty) == new.laps.map(\.penalty)
             else { return self }
             return new.notingTiming(of: self, since: old)
         }
-        guard old.lapTiming == new.lapTiming, old.isTimed(as: LapsRead(new)), old.runLines == new.runLines else {
-            return new.notingTiming(of: self, since: old)
-        }
+        guard old.listsLaps(of: new) else { return new.notingTiming(of: self, since: old) }
         let marksLaps = old.lapMarks != new.lapMarks
         // Timed another way since, in a step of its own that is still there (#934): this edit was not of its laps, so
         // those it has now stay. A mark is of the laps there were, which come back with it.
-        guard !isTimedSince else { return marksLaps ? new.notingTiming(of: self, since: old) : self }
+        guard listsLaps(of: old) else { return marksLaps ? new.notingTiming(of: self, since: old) : self }
 
-        // The same laps in all three. A lap's mark comes with the figures read without it.
-        var entry = marksLaps ? new.notingTiming(of: self, since: old) : self
-        var edit = EditSince(now: self, old: old, new: new)
+        // The same laps in all three. Split into other sectors since, they stay so: that is a step of its own too.
+        let isSplitSince = lapTiming != old.lapTiming && laps.map(\.sectors) != old.laps.map(\.sectors)
+        let isEdited = marksLaps || old.hasOtherFigures(than: new, read: read)
+        let isSplitByEdit = old.lapTiming != new.lapTiming
+        var entry = isEdited && (isSplitByEdit || !isSplitSince) ? new.notingTiming(of: self, since: old) : self
+        let readWithout = entry.lapMarks
+        entry.takeWhatWasSaid(ofLapsOf: self, from: old, to: new)
+        if old.measuresPerformance != new.measuresPerformance {
+            entry.performance = new.performance
+            // From another mapping than the rest, as may be: then read again with them.
+            entry.figuresMappingKey = new.figuresMappingKey
+        }
+        // Another lap was left out since, too: no reading there is has been made without both.
+        if entry.lapMarks != readWithout { entry.readBestAgain() }
+        return entry
+    }
+
+    /// Whether `other` has the laps this has, by their numbers and times, whatever sectors either is split into.
+    private func listsLaps(of other: LogbookEntry) -> Bool {
+        hasSameLaps(as: LapsRead(other)) && laps.map(\.number) == other.laps.map(\.number)
+            && laps.map(\.seconds) == other.laps.map(\.seconds) && runLines == other.runLines
+    }
+
+    /// Whether an edit from this to `new` changed what is read from the file, `read` being this with the reading of
+    /// `new`: more than what the driver says of a lap or a run, what a run's cones make of the best, and whether the
+    /// starts and stops are measured.
+    private func hasOtherFigures(than new: LogbookEntry, read: LogbookEntry) -> Bool {
+        var read = read
+        read.lapMarks = lapMarks
+        for (index, lap) in laps.enumerated() where read.laps.indices.contains(index) {
+            read.laps[index].cones = lap.cones
+            read.laps[index].offCourse = lap.offCourse
+            read.laps[index].notCounted = lap.notCounted
+        }
+        if isRuns { (read.bestLap, read.bestLapNumber) = (bestLap, bestLapNumber) }
+        if measuresPerformance != new.measuresPerformance { read.performance = performance }
+        return read != self
+    }
+
+    /// The laps left out, and a run's cones and off-courses, as they are on `now` with an edit from `old` to `new` put
+    /// on them; the laps being the same in all of them.
+    private mutating func takeWhatWasSaid(ofLapsOf now: LogbookEntry, from old: LogbookEntry, to new: LogbookEntry) {
+        var edit = EditSince(now: now, old: old, new: new)
         edit.put(\.lapMarks, by: \.time)
         edit.put(
             \.laps, by: \.number,
@@ -177,22 +216,14 @@ extension LogbookEntry {
                 lap.put(\.offCourse)
                 lap.put(\.notCounted)
             })
-        entry.lapMarks = edit.now.lapMarks
+        lapMarks = edit.now.lapMarks
         let put = Dictionary(edit.now.laps.map { ($0.number, $0) }, uniquingKeysWith: { first, _ in first })
-        for index in entry.laps.indices {
-            guard let lap = put[entry.laps[index].number] else { continue }
-            entry.laps[index].cones = lap.cones
-            entry.laps[index].offCourse = lap.offCourse
-            entry.laps[index].notCounted = lap.notCounted
+        for index in laps.indices {
+            guard let lap = put[laps[index].number] else { continue }
+            laps[index].cones = lap.cones
+            laps[index].offCourse = lap.offCourse
+            laps[index].notCounted = lap.notCounted
         }
-        if old.measuresPerformance != new.measuresPerformance {
-            entry.performance = new.performance
-            // From another mapping than the rest, as may be: then read again with them.
-            entry.figuresMappingKey = new.figuresMappingKey
-        }
-        // Another lap was left out since: what is worked out without both is nowhere, and is to be read.
-        if marksLaps, entry.lapMarks != new.lapMarks { entry.readBestAgain() }
-        return entry
     }
 
     /// Whether something that decides how its file is read, and is not of its laps, is another on `other`.
@@ -212,12 +243,19 @@ extension LogbookEntry {
         return entry
     }
 
-    /// The best of the laps that count, which their times say. The optimal and rolling laps, the grip and the corners
-    /// take the file: they are kept as from a reading that is never in force, so the Logbook reads them again.
+    /// The best of the laps that count, which their times say. The optimal and the rolling lap take the file, and may be
+    /// of a lap now left out: there are none until it is read, rather than wrong ones, should it not be there. So are
+    /// the corners and the grip's trace, which are the best lap's, where another is the best now. The rest is kept as
+    /// from a reading that is never in force, which has the Logbook read them all again.
     private mutating func readBestAgain() {
         let best = laps.filter { $0.isComplete && $0.counts && $0.seconds != nil }
             .min { ($0.seconds ?? .infinity) < ($1.seconds ?? .infinity) }
+        if best?.number != bestLapNumber {
+            corners = []
+            grip?.bestLap = nil
+        }
         (bestLap, bestLapNumber) = (best?.seconds, best?.number)
+        (optimalLap, optimalSources, fastestRollingLap) = (nil, [], nil)
         (figuresMappingKey, unreadMappingKey) = (Self.withOtherLapsLeftOut, nil)
     }
 
@@ -277,6 +315,43 @@ extension EditSince<SessionConditions> {
 }
 
 // MARK: - A day
+
+extension Logbook {
+    /// Writes the `after` side of the days of `change`. `moved` are the sessions it puts on another day, whose clips go
+    /// with them: also one a session was given since, on the day it leaves.
+    func writeDays(of change: LogbookChange, moved: [UUID: (from: UUID, to: UUID)]) throws {
+        // Read before any is written: a clip may go from one to another.
+        let current = change.days.keys.reduce(into: [UUID: TrackDay]()) { $0[$1] = day(id: $1) }
+        let clipsNow = LogbookChange.clips(of: current.values)
+        let clipsBefore = LogbookChange.clips(of: change.days.values.compactMap(\.before))
+        var days: [UUID: TrackDay] = [:]
+        for (id, pair) in change.days {
+            guard let after = pair.after else { continue }
+            guard let now = current[id], let before = pair.before else {
+                days[id] = after
+                continue
+            }
+            days[id] = now.taking(from: before, to: after, clips: clipsBefore, now: clipsNow)
+        }
+        let removed = change.days.filter { $0.value.after == nil }.map(\.key)
+        var following: Set<UUID> = []
+        for (session, way) in moved {
+            guard var target = days[way.to] ?? day(id: way.to), !removed.contains(way.to),
+                var source = days[way.from] ?? day(id: way.from)
+            else { continue }
+            let clips = source.clips.filter { $0.sessionID == session }
+            guard !clips.isEmpty else { continue }
+            source.clips.removeAll { $0.sessionID == session }
+            target.clips += clips.filter { clip in !target.clips.contains { $0.id == clip.id } }
+            days[way.to] = target
+            if !removed.contains(way.from) { days[way.from] = source }
+            following.formUnion([way.from, way.to])
+        }
+        // A day that takes a clip since is neither as the edit found it nor as it left it: its date is now.
+        for (id, day) in days { try saveDay(day, keepingModified: !following.contains(id)) }
+        for id in removed { try removeDay(id: id) }
+    }
+}
 
 extension LogbookChange {
     /// The clips of some days, wherever each is.

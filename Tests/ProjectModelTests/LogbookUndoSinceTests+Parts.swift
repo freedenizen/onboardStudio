@@ -6,7 +6,7 @@ import Testing
 
 // What is put back inside a session's grouped fields, its laps and its day, and what goes whole.
 extension LogbookUndoSinceTests {
-    private static func entry(
+    static func entry(
         coaching: CoachingSettings? = nil, day: UUID? = nil, laps: [Double] = [60, 61, 62]
     ) -> LogbookEntry {
         var entry = LogbookEntry(
@@ -18,7 +18,7 @@ extension LogbookUndoSinceTests {
     }
 
     /// `entry` edited by `edit`, then written by `since`; then as the edit's Undo and its Redo leave it.
-    private static func undone(
+    static func undone(
         _ entry: LogbookEntry, edit: (inout LogbookEntry) -> Void, since: (inout LogbookEntry) -> Void
     ) throws -> (undone: LogbookEntry, redone: LogbookEntry) {
         let logbook = logbook()
@@ -64,6 +64,19 @@ extension LogbookUndoSinceTests {
                 "name", "coldPressure", "hotPressure", "bled", "camber", "toe", "toeUnit", "rideHeight", "bump",
                 "rebound", "antiRollBar", "wing",
             ])
+        #expect(fields(entry.conditions.sheet.camber) == ["frontLeft", "frontRight", "rearLeft", "rearRight"])
+        #expect(fields(entry.conditions.sheet.toe) == ["front", "rear"])
+        #expect(fields(entry.conditions.sheet.antiRollBar) == ["front", "rear"])
+        #expect(
+            fields(entry.file) == ["path", "bookmark", "contentHash", "byteCount", "importerID", "lineUp"])
+        #expect(
+            fields(entry.laps[0]) == [
+                "number", "seconds", "isComplete", "cones", "offCourse", "sectors", "topSpeed", "minSpeed",
+                "notCounted",
+            ])
+        // Put whole, each known by its first field.
+        #expect(fields(TrafficSpan(start: 0, end: 1)) == ["id", "start", "end", "kind"])
+        #expect(fields(LapMark(time: 1, reason: .flag)) == ["id", "time", "reason"])
         #expect(
             fields(TrackDay(date: Date())) == [
                 "id", "date", "circuitID", "trackName", "car", "driver", "notes", "tags", "conditions", "clips",
@@ -163,6 +176,7 @@ extension LogbookUndoSinceTests {
         #expect(undone.lapMarks.map(\.time) == [120] && undone.laps.map(\.counts) == [true, false, true])
         #expect(undone.bestLap == 60 && undone.bestLapNumber == 1)
         #expect(undone.needsReading(withMapping: ""), "the optimal lap was read without lap 1 too, or with both")
+        #expect(undone.optimalLap == nil, "none until it is read, should the file not be there")
         #expect(redone.lapMarks.map(\.time).sorted() == [60, 120])
         #expect(redone.laps.map(\.counts) == [false, false, true] && redone.bestLapNumber == 3)
         #expect(redone.needsReading(withMapping: ""))

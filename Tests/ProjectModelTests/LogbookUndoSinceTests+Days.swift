@@ -100,6 +100,75 @@ extension LogbookUndoSinceTests {
         #expect(logbook.day(id: to.id)?.clips.first { $0.path == "/c/a.mp4" }?.lineUp != nil)
     }
 
+    /// A video entered another clip for the session on the day it was moved to: no edit of the Logbook's.
+    @Test(arguments: [false, true]) func aClipGivenToAMovedSessionSinceGoesBackWithIt(toADayMade: Bool) throws {
+        let logbook = Self.logbook()
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        let (from, to) = (Self.day("Stadium"), Self.day("Hilltop"))
+        let entry = Self.entry("a", on: from)
+        try logbook.saveDay(from)
+        try logbook.save(entry)
+        if !toADayMade { try logbook.saveDay(to) }
+        let before = logbook.snapshot()
+        if toADayMade { try logbook.saveDay(to) }
+        try logbook.move([entry.id], toDay: to.id)
+        let change = LogbookChange(from: before, to: logbook.snapshot())
+        var day = try #require(logbook.day(id: to.id))
+        let clip = ClipRecord(path: "/c/new.mp4", byteCount: 1, fingerprint: "n", sessionID: entry.id)
+        day.clips.append(clip)
+        try logbook.saveDay(day)
+
+        try logbook.apply(change.reversed)
+        #expect(logbook.entry(id: entry.id)?.trackDayID == from.id)
+        #expect(logbook.day(id: from.id)?.clips == [clip])
+        #expect(logbook.day(id: to.id)?.clips == (toADayMade ? nil : []))
+        try logbook.apply(change)
+        #expect(logbook.entry(id: entry.id)?.trackDayID == to.id)
+        #expect(logbook.day(id: from.id)?.clips.isEmpty == true && logbook.day(id: to.id)?.clips == [clip])
+    }
+
+    @Test func aSessionAddedIsTakenOutWholeAndAddedAgainAsItWas() throws {
+        let logbook = Self.logbook()
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        let day = Self.day("Stadium")
+        try logbook.saveDay(day)
+        let before = logbook.snapshot()
+        let entry = Self.entry("a", on: day)
+        try logbook.save(entry)
+        let change = LogbookChange(from: before, to: logbook.snapshot())
+        let added = try #require(logbook.entry(id: entry.id))
+        var written = added
+        written.notes = "Windy"
+        try logbook.save(written)
+        try logbook.apply(change.reversed)
+        #expect(logbook.entries().isEmpty && logbook.days().count == 1)
+        try logbook.apply(change)
+        #expect(logbook.entry(id: entry.id) == added)
+    }
+
+    @Test func anEditOfSeveralSessionsLeavesWhatWasWrittenOnSomeOfThem() throws {
+        let logbook = Self.logbook()
+        defer { try? FileManager.default.removeItem(at: logbook.directory) }
+        let day = Self.day("Stadium")
+        let entries = ["a", "b", "c"].map { Self.entry($0, on: day) }
+        for entry in entries { try logbook.save(entry) }
+        let before = logbook.snapshot()
+        for var entry in entries {
+            entry.car = "Blue"
+            try logbook.save(entry)
+        }
+        let change = LogbookChange(from: before, to: logbook.snapshot())
+        var written = try #require(logbook.entry(id: entries[1].id))
+        written.exports = [.init(path: "/v/a.mp4", name: "a.mp4")]
+        try logbook.save(written)
+        try logbook.apply(change.reversed)
+        for entry in entries {
+            let undone = try #require(logbook.entry(id: entry.id))
+            #expect(undone.car == "Red" && undone.exports.count == (entry.id == written.id ? 1 : 0))
+            #expect(undone == before.entries.first { $0.id == entry.id } || entry.id == written.id)
+        }
+    }
+
     /// A session taken out is a whole one: it comes back as it was, and goes again with whatever was written on it.
     @Test func aSessionTakenOutComesBackWholeAndGoesAgainWhole() throws {
         let logbook = Self.logbook()

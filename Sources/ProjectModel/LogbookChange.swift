@@ -1,8 +1,9 @@
 import Foundation
 
 /// One edit of the logbook, as what it changed (#454): each session and day it touched, and the
-/// garage, before and after. Edit ▸ Undo writes back the `before` of exactly these and nothing
-/// else, so a session the Coaching window or an import wrote since is left as it is.
+/// garage, before and after. Edit ▸ Undo puts back what differs between the two on exactly these, and
+/// nothing else (#1076): what the Coaching window or a video wrote since, on another session or on the
+/// same one, is left as it is.
 public struct LogbookChange: Sendable, Equatable {
     /// The logbook as read at one moment.
     public struct Snapshot: Sendable, Equatable {
@@ -153,6 +154,7 @@ extension Logbook {
     @discardableResult
     public func apply(_ change: LogbookChange, defaults: UserDefaults = .standard) throws -> LogbookChange {
         var change = change
+        var moved: [UUID: (from: UUID, to: UUID)] = [:]
         for (id, pair) in change.entries {
             if var entry = pair.after {
                 if let now = self.entry(id: id) {
@@ -165,26 +167,14 @@ extension Logbook {
                     // Another logger lined up since (#936).
                     entry = entry.keepingLineUps(of: now, madeSince: pair.before)
                     change.made(to: id, from: now, writing: entry)
+                    if let from = now.trackDayID, let to = entry.trackDayID, from != to { moved[id] = (from, to) }
                 }
                 try save(entry, keepingModified: true)
             } else {
                 try remove(id: id)
             }
         }
-        // Read before any is written: a clip may go from one to another.
-        let daysNow = change.days.keys.reduce(into: [UUID: TrackDay]()) { $0[$1] = day(id: $1) }
-        let clipsNow = LogbookChange.clips(of: daysNow.values)
-        let clipsBefore = LogbookChange.clips(of: change.days.values.compactMap(\.before))
-        for (id, pair) in change.days {
-            if let day = pair.after {
-                let taken = pair.before.flatMap { before in
-                    daysNow[id]?.taking(from: before, to: day, clips: clipsBefore, now: clipsNow)
-                }
-                try saveDay(taken ?? day, keepingModified: true)
-            } else {
-                try removeDay(id: id)
-            }
-        }
+        try writeDays(of: change, moved: moved)
         let now = cars()
         if let cars = Self.garage(now, changedBy: change) {
             try saveCars(cars)
