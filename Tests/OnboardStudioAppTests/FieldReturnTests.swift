@@ -36,4 +36,69 @@ struct FieldReturnTests {
         #expect(document.value.conditions.weather == .sunny)
         #expect(document.edits == ["Change Conditions", "Type"])
     }
+
+    struct Values: Equatable, Sendable {
+        var number = 1.0
+        var optional: Double? = 1
+        var isOn = false
+    }
+
+    /// Writes a copy of all the values it was drawn with, as an object's inspector does.
+    private struct Inspector: View {
+        let kind: FieldUndoTests.Kind
+        let values: Values
+        let write: (Values) -> Void
+
+        private func field<Part>(_ path: WritableKeyPath<Values, Part>) -> Binding<Part> {
+            Binding(
+                get: { values[keyPath: path] },
+                set: { part in
+                    var new = values
+                    new[keyPath: path] = part
+                    write(new)
+                })
+        }
+
+        var body: some View {
+            switch kind {
+            case .slider: SliderField("Sweep", value: field(\.number), in: 0...360, step: 1)
+            case .optional: OptionalNumberField("Sweep", value: field(\.optional), placeholder: "None")
+            default: NumberField("Sweep", value: field(\.number))
+            }
+        }
+    }
+
+    private struct Object: View {
+        let kind: FieldUndoTests.Kind
+        let document: Stepped<Values>
+        var body: some View {
+            Form { Inspector(kind: kind, values: document.value) { new in document.edit("Type") { $0 = new } } }
+        }
+    }
+
+    @Test(arguments: [FieldUndoTests.Kind.number, .slider, .optional], [true, false])
+    func aNumberOfAnObject(_ kind: FieldUndoTests.Kind, withReturn: Bool) async throws {
+        let document = Stepped(Values())
+        let stage = try await FieldStage(Object(kind: kind, document: document), undo: document.undo)
+        defer { stage.close() }
+        try await stage.type("25")
+        document.edit("Change Direction") { $0.isOn = true }
+        try await stage.settle()
+        if withReturn { try await stage.pressReturn() } else { try await stage.leave() }
+        #expect((kind == .optional ? document.value.optional : document.value.number) == 25)
+        #expect(document.value.isOn)
+        #expect(document.edits == ["Change Direction", "Type"])
+    }
+
+    /// The default button of a sheet answers the same Return, and reads what was typed.
+    @Test(arguments: FieldUndoTests.Kind.allCases)
+    func whatIsTypedIsWrittenAtOnce(_ kind: FieldUndoTests.Kind) async throws {
+        let document = FieldUndoTests.Document(FieldUndoTests.Values())
+        let stage = try await FieldStage(Form { kind.view(of: document) }, undo: document.undo)
+        defer { stage.close() }
+        try await stage.type("25")
+        try #require(NSApp.keyWindow?.firstResponder as? NSTextView).insertNewline(nil)
+        #expect(kind.value(in: document) == "25")
+        try await stage.settle()
+    }
 }

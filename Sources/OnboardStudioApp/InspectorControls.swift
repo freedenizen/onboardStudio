@@ -55,7 +55,7 @@ struct NumberField: View {
             format: .number.precision(.fractionLength(fractionDigits)).grouping(grouped ? .automatic : .never)
         )
         .focused($focused)
-        .onSubmit(commit)
+        .onReturn(perform: commit)
         .onChange(of: draft) { _, new in
             guard focused else { return }
             // Not once it is taken back, with ⌘Z or by hand: an edit made elsewhere after that is not to be undone by
@@ -303,7 +303,7 @@ struct OptionalNumberField: View {
             prompt: Text(placeholder)
         )
         .focused($focused)
-        .onSubmit(commit)
+        .onReturn(perform: commit)
         .onChange(of: draft) { _, new in
             guard focused else { return }
             pending = TypedNumber.isTyped(new, over: value, fractionDigits: Self.fractionDigits)
