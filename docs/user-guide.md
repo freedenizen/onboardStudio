@@ -973,6 +973,8 @@ sidebar:
   sessions.
 - **A data file**, by its name — where one of those files is the exception.
 
+What you set is drawn at once, by the gauges and by whatever compares laps, such as a Corner Callout.
+
 It is there for a video from an earlier version, which goes on drawing as it did; for a file that is no
 session of the Logbook, or another export of one, whose columns have other names; for a second logger's
 file in a video from an earlier version; and for any file added while something is set for **This Video**, by you or by
@@ -2982,6 +2984,10 @@ from the Data** asks again; **Use Current Preview Position as Start** and **…a
 to the preview, or type where it is, which way it is crossed and how wide it is. With nothing that
 sets off from a standstill to go on, both are put where the preview is. A Racelogic VBO file that
 recorded a start and a finish gate is timed in runs between them as soon as it is added.
+Set **Timing** back to **Laps** and the start stays as the start/finish line. The session in the Logbook then has the laps
+it gives, and says so under **Laps timed by**: the circuit's line, or a line of its own. A line you set in
+the video while a file is still being added is kept there and in the session, in place of the circuit's, as long as the car
+crosses it.
 
 Runs are told apart by the car **stopping** between them, as it does when it is staged at the start
 and after it slows down past the finish, so a course may pass through either line on the way round:
@@ -3214,7 +3220,9 @@ this lap's, then the same corner on the lap it is compared with, when that lap w
 the spliced optimal lap, nor a lap from another session in the Logbook). From a video it plays
 the video's own picture, overlays and all; from the Logbook, the clips of the session's day,
 lined up as the session's detail says, by the clocks, by the clip's sound and movement or by hand
-(see [Line a clip up with its data](#line-a-clip-up-with-its-data)). When no clip covers the corner it says so. Last, the **Plan for Next Time**:
+(see [Line a clip up with its data](#line-a-clip-up-with-its-data)). When no clip covers the corner it says so; when one does and its
+file has been moved, or is on a disk that is not connected, it says that, and **Try Again** looks for it once you have put it back. When one of the files of a recording
+in several cannot be read, it says that the clip's picture cannot be read. Last, the **Plan for Next Time**:
 the corners you chose, as things to try in the analysis's own words, which you can
 edit before **Save Plan**. Once it is saved the page says the walk is over and where the plan now
 is, and **Start Over** (Return) takes the place of **Save Plan**, back to the lap; change a note, or
@@ -3621,8 +3629,10 @@ clip that shows the lap, where it is
 round every trace; **Pause** stops it. With more than one chosen lap filmed, the pop-up beside Play
 chooses whose picture; **Panels ▸ Picture** hides it. A chosen lap of a Logbook session with no
 picture says why under it, or where the picture would be when no chosen lap has one: its clip is
-still being lined up from its sound and movement, could not be lined up, or could not be found
-where it was; its session has no clip; or none of its session's clips covers the lap. The picture, the map and the friction circle
+still being lined up from its sound and movement, could not be lined up, could not be found
+where it was, or is in several files of which one cannot be read; its session has no clip; or none of its session's clips
+covers the lap. A clip of one file that is there but damaged shows an empty picture, and nothing says so. Once a file is back
+where it was, open the view again and the picture is there. The picture, the map and the friction circle
 are one column that scrolls when the window is shorter than the three, as the traces beside them
 do.
 
@@ -4006,7 +4016,8 @@ the runs, each with its time or *DNF*.
 **The logbook.** `onboard logbook new-day --date 2026-08-23 --circuit Sonoma --car Miata` begins a
 day, `onboard logbook add <files or folders> --day <id or date>` puts files on it (`--car`,
 `--driver`; without `--day`, each file goes on the day its date and circuit say; with it, every
-file goes on that day and the line of one dated otherwise says so), `onboard logbook days` lists
+file goes on that day and the line of one dated otherwise says so; a file with no laps of its own is
+timed by its circuit's start/finish line, as in the app), `onboard logbook days` lists
 the days and `onboard logbook list` the sessions with their day. `onboard logbook export
 <folder|.csv|.md>` and `onboard logbook import` take it with you.
 

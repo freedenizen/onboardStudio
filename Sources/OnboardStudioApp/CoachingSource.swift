@@ -116,10 +116,10 @@ enum CoachingSourceKind: Hashable {
     /// Where the circuit is chosen when there is none.
     var circuitChoice: PlanCircuitChoice { get }
     /// What Watch plays for `comparison`: this lap's corner, then the reference's when it has a
-    /// picture; empty when nothing shows the corner (#516).
+    /// picture; nothing when no clip shows the corner (#516), with why when one covers it (#1016).
     func watchClips(
         for comparison: CornerComparison, analysis: CoachingAnalysis, selection: CoachingSelection
-    ) async -> [WatchClip]
+    ) async -> WatchFootage
     /// The video files that show `input`'s session, each recording's first then its chapters (#573).
     func trafficVideoFiles(for input: Input) -> [URL]
     /// What they showed ahead, in the session's time; `nil` until they have been read for traffic.

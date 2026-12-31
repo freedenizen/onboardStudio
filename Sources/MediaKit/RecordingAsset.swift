@@ -49,6 +49,14 @@ extension RecordingAsset {
         case fileMissing
         /// A chapter of it cannot be read. One file alone is only found here, and read when it is played.
         case unreadable
+
+        /// As what says why there is no picture has it.
+        public var missingPicture: MissingPicture {
+            switch self {
+            case .fileMissing: .notFound
+            case .unreadable: .unreadable
+            }
+        }
     }
 
     /// The clip's files that are there, its chapters after the first; `nil` when the first is not. `mounting` as in

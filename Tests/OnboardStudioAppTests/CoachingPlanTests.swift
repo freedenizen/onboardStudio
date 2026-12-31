@@ -35,7 +35,7 @@ struct CoachingPlanTests {
     }
 
     /// The laps at Thunderhill in `file`, as far from the circuit `id` as they were from there.
-    private static func moved(_ file: URL, to id: String) throws -> String {
+    static func moved(_ file: URL, to id: String) throws -> String {
         let from = try #require(CircuitCatalog.circuit(id: "Q7799154"))
         let place = try #require(CircuitCatalog.circuit(id: id))
         let wider = cos(from.latitude * .pi / 180) / cos(place.latitude * .pi / 180)

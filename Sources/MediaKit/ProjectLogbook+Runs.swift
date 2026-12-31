@@ -11,10 +11,12 @@ extension ProjectLogbook {
     ///
     /// Only what was changed in the window goes there, by `agreed`. The two need not agree: another video, or the
     /// Logbook itself, can have timed the session otherwise since this one was saved (#1014).
-    public static func keepRuns(
+    ///
+    /// Put back to laps, the session is noted to be timed by the video's line, if it has one (#985).
+    public static func keepRuns(  // swiftlint:disable:this function_parameter_count
         of project: Project, read loaded: ProjectCompiler.LoadedProject,
         recorded: [InputID: TelemetrySession], agreed: inout RunAgreements,
-        in logbook: Logbook
+        in logbook: Logbook, tracks: TrackLibrary
     ) -> Bool {
         var changed = false
         for input in project.dataInputs {
@@ -30,6 +32,8 @@ extension ProjectLogbook {
             if entry.runLines != lines {
                 guard !session.positionsWorkedOn else { continue }
                 entry.readRuns(lines, of: session, among: logbook.entries())
+                // By the line it was read by: the video may have been given another since.
+                entry.noteTiming(by: read, of: session, tracks: tracks)
                 guard (try? logbook.save(entry)) != nil else { continue }
                 changed = true
             }
