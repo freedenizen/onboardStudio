@@ -10,12 +10,14 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         XCTAssertEqual(projectWindows.count, 0, "Still no project")
         pressCoach()
 
-        // The window reads the session: a headline, the corner table, Make a Video in place of the plan.
+        // The window reads the session: a headline, the corner table, Make a Video for the picture.
         let headline = app.staticTexts["coaching.headline"]
         XCTAssertTrue(headline.isThere(within: Self.timeout * 2), "No coaching reading")
         expect(headline, toContain: "against your session best", settled: true)
         XCTAssertTrue(app.buttons["coaching.makeProject"].exists, "No Make a Video")
-        XCTAssertFalse(app.buttons["coaching.makePlan"].exists, "A plan needs a project")
+        // The fixture's circuit is not one that is known: no plan, and what to do about it (#937).
+        XCTAssertFalse(app.buttons["coaching.makePlan"].exists, "A plan with no circuit to keep it for")
+        expect(app.staticTexts["coaching.plan.needsCircuit"], toContain: "Choose the circuit", settled: true)
         XCTAssertEqual(projectWindows.count, 0, "Coaching opened no project")
 
         // A choice is kept on the entry: the fastest rolling lap, read again after a round trip.
@@ -35,8 +37,8 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         XCTAssertTrue(written.contains { $0.hasSuffix(".md") }, "No Markdown written: \(written)")
     }
 
-    /// #462: with the session's project open, Coach… reads that project — the plan is there, and
-    /// nothing offers a second project.
+    /// #462: with the session's project open, Coach… reads that project, and nothing offers a
+    /// second one.
     @MainActor
     func testCoachFindsTheProjectOpenOnTheSession() throws {
         selectTheCoachingSession()
@@ -45,9 +47,8 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         pressCoach()
 
         XCTAssertTrue(app.staticTexts["coaching.headline"].isThere(within: Self.timeout * 2), "No reading")
-        XCTAssertTrue(
-            app.buttons["coaching.makePlan"].waitForExistence(timeout: Self.timeout),
-            "No plan: Coach… did not find the project open on the session")
+        // The offer of a video is what a session read without one has.
+        XCTAssertTrue(app.staticTexts["coaching.plan.needsCircuit"].exists, "No plan section")
         XCTAssertFalse(app.buttons["coaching.makeProject"].exists, "A project is offered beside the one open")
         XCTAssertFalse(app.buttons["coaching.useOpenProject"].exists)
         XCTAssertEqual(projectWindows.count, 1, "A second project")
@@ -69,7 +70,9 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         XCTAssertFalse(app.buttons["coaching.makeProject"].exists)
         use.click()
 
-        XCTAssertTrue(app.buttons["coaching.makePlan"].waitForExistence(timeout: Self.timeout * 2), "No plan")
+        XCTAssertTrue(use.waitForNonExistence(timeout: Self.timeout * 2), "The window does not follow the project")
+        XCTAssertTrue(app.staticTexts["coaching.headline"].isThere(within: Self.timeout * 2), "No reading")
+        XCTAssertFalse(app.buttons["coaching.makeProject"].exists)
         XCTAssertEqual(projectWindows.count, 1, "A second project")
     }
 

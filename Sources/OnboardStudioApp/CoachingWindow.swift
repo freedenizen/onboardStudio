@@ -326,13 +326,9 @@ extension CoachingContent {
                 // patchy for them (#908).
                 CornerAdviceCaution(measured: session.gpsQuality, units: units).padding(.horizontal)
                 opportunities(analysis, input: input)
-                Group {
-                    if let editor = source.editor {
-                        NextSessionPlanView(
-                            editor: editor, input: input, analysis: analysis, lapNumber: selection.lapNumber)
-                    } else {
-                        makeProject
-                    }
+                VStack(alignment: .leading, spacing: 12) {
+                    NextSessionPlanView(source: source, analysis: analysis, lapNumber: selection.lapNumber)
+                    if source.editor == nil { makeProject }
                 }
                 .padding(.horizontal)
                 .focusedSceneValue(\.coachingSheet, sheetAction(analysis, selection: selection, session: session))

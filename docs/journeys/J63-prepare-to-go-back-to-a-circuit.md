@@ -11,7 +11,7 @@ the circuit in the sidebar only filtered the table.*
    from **Where the Last Visit Lost Time** (the corners slowest against the best lap, with how much
    and why), and **Make a Plan in Coaching…** opens Coaching on the last visit's best session;
    the plan saved there is on the card at once (#543). Every change, that one too, is a step of
-   the Logbook's Edit ▸ Undo.
+   the Logbook's Edit ▸ Undo, and one made in the Coaching window is a step there as well (#937).
 3. **New Track Day Here…** opens New Track Day with the circuit chosen. The new day shows the same
    card, plan and all, until its first session arrives.
 

@@ -5,7 +5,7 @@ import SwiftUI
 /// The project behind a logbook session's coaching (#396, #462).
 extension CoachingWindow {
     /// The Logbook's Coach… (#462). A project already open on the session has what the session's
-    /// numbers alone do not — the plan, Show Me on the picture, Compare in Video — so the window
+    /// numbers alone do not — Show Me on the picture, Compare in Video — so the window
     /// reads that project, which comes forward behind it; with none open it reads the session
     /// with no project (#396).
     static func open(_ openWindow: OpenWindowAction, coaching entry: LogbookEntry) {
@@ -22,15 +22,15 @@ extension CoachingContent {
         (source as? LogbookCoachingSource).flatMap { ActiveEditor.shared.editor(coaching: $0.entry) }
     }
 
-    /// In place of the plan and the picture for a logbook session: a project from it, which the
+    /// In place of the picture for a logbook session: a project from it, which the
     /// window then follows (#396) — the one already open on the session when there is one, rather
     /// than a second beside it (#462).
     var makeProject: some View {
         let open = openProject
-        return VStack(alignment: .leading, spacing: 6) {
-            Text("Plan for Next Time").font(.subheadline.weight(.semibold))
+        return HStack(alignment: .firstTextBaseline, spacing: 12) {
             Text(Self.projectNeeded(openTitle: open.map { ActiveEditor.shared.window(of: $0)?.title ?? "A video" }))
                 .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if open != nil {
                 Button("Use the Open Video") { followOrMakeProject() }
                     .accessibilityIdentifier("coaching.useOpenProject")
@@ -41,9 +41,9 @@ extension CoachingContent {
         }
     }
 
-    /// Why there is no plan here, and what the button does about it.
+    /// Why there is no picture here, and what the button does about it.
     static func projectNeeded(openTitle: String?) -> String {
-        let need = "A plan, Show Me on the picture and Compare in Video need a video of the session. "
+        let need = "Show Me on the picture and Compare in Video need a video of the session. "
         guard let openTitle else {
             return need
                 + "Make one from this session — its data file, its clips and the last layout used — and the "

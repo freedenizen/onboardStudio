@@ -13,6 +13,8 @@ struct BarAbovePreview: View {
                 .id(question.input)
         } else if let question = editor.lineUpQuestion {
             OldVideoLineUpBar(editor: editor, question: question).id(question.input)
+        } else if let (question, circuit) = editor.planQuestion {
+            OldVideoPlanBar(editor: editor, question: question, circuit: circuit).id(circuit)
         } else {
             NextStepBar(editor: editor)
         }

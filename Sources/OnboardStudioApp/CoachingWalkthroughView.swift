@@ -49,8 +49,11 @@ struct CoachingWalkthroughView<Change: View>: View {
     @State private var chosen: Set<Int>
     @State private var draft: NextSessionPlan?
     @State private var showingChange = false
-    /// The circuit the plan was kept for, once it has been; empty when kept in the project alone.
-    @State private var savedFor: String?
+    /// The plan as Save Plan kept it, and the circuit it was kept for, until a note is changed.
+    @State private var kept: (plan: NextSessionPlan, circuit: String)?
+    /// That circuit while it has that plan: Edit ▸ Undo takes it away again, and Redo brings it back (#937).
+    private var saved: String? { kept.flatMap { $0.plan == source.circuitPlan ? $0.circuit : nil } }
+    @Environment(\.undoManager) private var undoManager
 
     private var walkthrough: CoachingWalkthrough { CoachingWalkthrough(analysis: analysis) }
 
@@ -185,11 +188,13 @@ struct CoachingWalkthroughView<Change: View>: View {
                 Text("Nothing to try has been chosen. Go back to a corner and turn on Add to the plan for next time.")
                     .foregroundStyle(.secondary)
             }
-            if let previous = source.circuitPlan, !previous.experiments.isEmpty,
-                previous.experiments.map(\.text) != draft?.experiments.map(\.text)
-            {
+            if let previous = source.circuitPlan ?? source.planWithoutCircuit, Self.said(previous) != Self.said(draft) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Planned last time").font(.headline)
+                    Text(PlanWording.heading(previous)).font(.headline)
+                        .accessibilityIdentifier("coaching.walkthrough.previous")
+                    if canSave {
+                        Text("Save Plan puts the new plan in its place.").font(.caption).foregroundStyle(.secondary)
+                    }
                     ForEach(previous.experiments) { experiment in
                         Text("\(experiment.title): \(experiment.text)")
                             .foregroundStyle(.secondary)
@@ -198,15 +203,12 @@ struct CoachingWalkthroughView<Change: View>: View {
                 }
                 .padding(.top, 6)
             }
-            if let savedFor {
-                Label(
-                    savedFor.isEmpty ? "Saved with the video." : "Saved for \(savedFor).",
-                    systemImage: "checkmark.circle"
-                )
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("coaching.walkthrough.saved")
+            if let saved {
+                Label("Saved for \(saved).", systemImage: "checkmark.circle")
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("coaching.walkthrough.saved")
                 // The walk is over (#760): it said nothing, and still offered Back and Save Plan.
-                Text(Self.walkIsOver(savedFor: savedFor))
+                Text(Self.walkIsOver(savedFor: saved))
                     .accessibilityIdentifier("coaching.walkthrough.over")
             }
         }
@@ -217,14 +219,12 @@ struct CoachingWalkthroughView<Change: View>: View {
         if let circuit = source.planCircuitName {
             return "Kept for \(circuit): it is there when you prepare to go back, and on the Season page."
         }
-        if source.editor != nil { return "Kept with the video. Name the circuit to have it kept for the circuit too." }
-        return "The Logbook does not know this session's circuit, so the plan cannot be kept for it. "
-            + "Choose the circuit for its track day in the Logbook."
+        return source.planNeedsCircuit
     }
 
     private var canSave: Bool {
         guard let draft, !draft.experiments.isEmpty else { return false }
-        return source.planCircuitName != nil || source.editor != nil
+        return source.planKey != nil
     }
 
     /// The plan from the corners chosen, in the order they were gone through; text already edited
@@ -238,12 +238,17 @@ struct CoachingWalkthroughView<Change: View>: View {
             if let text = edited[plan.experiments[index].cornerLabel] { plan.experiments[index].text = text }
         }
         // A plan chosen differently on the way round again is not the one saved.
-        func said(_ plan: NextSessionPlan?) -> [String] {
-            plan?.experiments.map { "\($0.cornerLabel)\n\($0.text)" } ?? []
-        }
-        if said(plan) != said(draft) { savedFor = nil }
+        guard Self.said(plan) != Self.said(draft) else { return }
+        kept = nil
         draft = plan
     }
+
+    /// What a plan says to try and where, as it would be saved.
+    private static func said(_ plan: NextSessionPlan?) -> [String] {
+        plan?.experiments.map { "\($0.cornerLabel)\n\(trimmed($0.text))" } ?? []
+    }
+
+    private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     private func experimentText(_ index: Int) -> Binding<String> {
         Binding(
@@ -252,8 +257,7 @@ struct CoachingWalkthroughView<Change: View>: View {
                 guard let experiments = draft?.experiments, experiments.indices.contains(index) else { return }
                 let old = experiments[index].text
                 // A click into a note sets it unchanged: only new words make the plan unsaved (#760).
-                let trimmed = { (text: String) in text.trimmingCharacters(in: .whitespacesAndNewlines) }
-                if trimmed(text) != trimmed(old) { savedFor = nil }
+                if Self.trimmed(text) != Self.trimmed(old) { kept = nil }
                 draft?.experiments[index].text = text
             })
     }
@@ -262,10 +266,11 @@ struct CoachingWalkthroughView<Change: View>: View {
         guard var plan = draft else { return }
         plan.experiments = plan.experiments.map { experiment in
             var trimmed = experiment
-            trimmed.text = experiment.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            trimmed.text = Self.trimmed(experiment.text)
             return trimmed
         }
-        if source.savePlan(plan) { savedFor = source.planCircuitName ?? "" }
+        guard source.savePlan(plan, name: "Make Plan", undo: undoManager) else { return }
+        kept = source.planCircuitName.map { (plan, $0) }
     }
 
     // MARK: - Moving through
@@ -282,7 +287,7 @@ struct CoachingWalkthroughView<Change: View>: View {
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("coaching.walkthrough.step")
             Spacer()
-            if step == .plan, savedFor != nil {
+            if step == .plan, saved != nil {
                 // Saved and unchanged: the walk is over, and the way on is round again (#760).
                 Button("Start Over") { go(.lap) }
                     .keyboardShortcut(.defaultAction)
@@ -350,10 +355,7 @@ extension CoachingWalkthroughView {
 
     /// What follows a saved plan, in a sentence: where it is now and where to look closer.
     static func walkIsOver(savedFor circuit: String) -> String {
-        let kept =
-            circuit.isEmpty
-            ? "the plan is kept with the video"
-            : "the plan is on \(circuit)'s card in the Logbook when you prepare to go back"
-        return "That is the end of the walk: \(kept). To look closer at the laps, choose Data in the toolbar."
+        "That is the end of the walk: the plan is on \(circuit)'s card in the Logbook when you prepare to go "
+            + "back. To look closer at the laps, choose Data in the toolbar."
     }
 }

@@ -3,49 +3,6 @@ import ProjectModel
 import SwiftUI
 import TelemetryKit
 
-// MARK: - Plans, kept for the circuit (#330, #460)
-
-extension LogbookModel {
-    func reloadPlans() {
-        trackDefinitions = TrackLibrary.app.all()
-        plans = Dictionary(
-            trackDefinitions.compactMap { definition in definition.plan.map { (definition.id, $0) } },
-            uniquingKeysWith: { first, _ in first })
-    }
-
-    /// A plan is kept on the circuit's track definition, so only for a circuit the catalogue knows.
-    static func canPlan(_ circuitKey: String) -> Bool {
-        CircuitCatalog.circuit(id: CircuitKey.base(of: circuitKey)) != nil
-    }
-
-    /// Writes the circuit's plan — none takes it away — as one step of the Logbook window's Undo,
-    /// from the card or the Coaching window (#543).
-    func savePlan(_ plan: NextSessionPlan?, for circuitKey: String, name: String, undo: UndoManager?) throws {
-        guard let circuit = CircuitCatalog.circuit(id: CircuitKey.base(of: circuitKey)) else { return }
-        let configuration = CircuitKey.configuration(of: circuitKey)
-        let before = plans[circuitKey]
-        let kept = plan.flatMap { $0.experiments.isEmpty ? nil : $0 }
-        guard kept != before else { return }
-        defer { reloadPlans() }
-        if let kept {
-            // A circuit planned for the first time keeps the plan alone: the logbook knows no
-            // start/finish or sectors to give it, and a definition without them does not change
-            // how the next file there is set up (`TrackDefinition.hasGeometry`).
-            try TrackLibrary.app.remember(kept, id: circuitKey) {
-                TrackDefinition(
-                    circuitID: circuit.id, configuration: configuration, name: circuit.name,
-                    latitude: circuit.latitude, longitude: circuit.longitude)
-            }
-        } else {
-            try TrackLibrary.app.forgetPlan(id: circuitKey)
-        }
-        undo?.registerUndo(withTarget: self) { model in
-            MainActor.assumeIsolated { try? model.savePlan(before, for: circuitKey, name: name, undo: undo) }
-        }
-        undo?.setActionName(name)
-    }
-}
-
 // MARK: - The circuit's card (#460)
 
 extension LogbookWindow {
@@ -95,7 +52,7 @@ extension LogbookWindow {
                 model.newDayCircuit = course.map(LogbookFilter.venueKey(of:)) ?? CircuitKey.base(of: key)
                 model.newDayRequested = true
             },
-            makePlan: lastVisitSession(at: key).map { entry in { coach(entry) } },
+            makePlan: CircuitBrief.sessionToCoach(in: model.entries, circuitKey: key).map { entry in { coach(entry) } },
             nameTurns: nameTurns(at: key, title: title), trackEdges: trackEdges(at: key, title: title),
             turns: turnsLine(at: key), timing: circuitTimingRow(at: key), aerial: aerialRow(at: key),
             definition: definitionActions(at: key),
@@ -134,14 +91,6 @@ extension LogbookWindow {
             get: canGet ? { await model.getAerialPhoto(of: circuit) } : nil,
             key: AerialPhotoPlan.keyWanted(at: circuit, record: record, keys: keys)
                 ?? AerialPhotoPlan.measuringKeyWanted(at: circuit, record: record, keys: keys))
-    }
-
-    /// The quickest session of the latest day at the circuit: what Make a Plan in Coaching… reads.
-    func lastVisitSession(at key: String) -> LogbookEntry? {
-        let here = model.entries.filter { LogbookFilter.circuitKey(of: $0) == key && $0.bestLap != nil }
-        let calendar = Calendar.current
-        guard let latest = here.compactMap({ $0.date.map(calendar.startOfDay) }).max() else { return nil }
-        return here.filter { $0.date.map(calendar.startOfDay) == latest }.min { ($0.bestLap ?? 0) < ($1.bestLap ?? 0) }
     }
 }
 

@@ -200,7 +200,7 @@ struct CoachingSheetView: View {
 }
 
 extension CoachingContent {
-    /// The page for File ▸ Export Coaching Sheet (#331): this reading, the project's details and plan.
+    /// The page for File ▸ Export Coaching Sheet (#331): this reading, the session's details and the circuit's plan.
     /// The sheet and its export, for File ▸ Export Coaching Sheet.
     func sheetAction(_ analysis: CoachingAnalysis, selection: CoachingSelection, session: TelemetrySession)
         -> CoachingSheetAction
@@ -221,7 +221,7 @@ extension CoachingContent {
             .compactMap { $0 }.joined(separator: " · ")
         return CoachingSheet(
             analysis: analysis, lapNumber: selection.lapNumber, units: units, title: title, subtitle: subtitle,
-            plan: source.editor?.project.plan, warnings: analysis.warnings.map(describe))
+            plan: source.circuitPlan ?? source.planWithoutCircuit, warnings: analysis.warnings.map(describe))
     }
 
     func referenceName(_ reference: CoachingSettings.Reference) -> String {

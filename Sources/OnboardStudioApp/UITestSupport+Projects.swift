@@ -55,6 +55,9 @@ extension UITestSupport {
             settings.logbookMapping = nil
             project.inputs[index].kind = .data(settings)
         }
+        // The circuit's plan was kept in the video, too, before #937.
+        project.plan = ProjectCoachingSource(editor: editor).circuitPlan
+        project.isPlanAnswered = false
         project.schemaVersion = 19
         let folder = FileManager.default.temporaryDirectory.appending(
             path: "onboard-uitests-earlier-\(UUID().uuidString)/Earlier Track Day.onboardproj",
