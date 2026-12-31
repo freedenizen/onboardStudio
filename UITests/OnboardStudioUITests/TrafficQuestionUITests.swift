@@ -121,8 +121,8 @@ final class TrafficQuestionUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheLogbooksUndoLeavesACornerMarkedSince() throws {
         let undoSave = "Undo Save Traffic Marks"
-        let showMe = app.buttons["coaching.showMe.1"]
         addTheLaps()
+        let showMe = app.buttons["coaching.showMe.1"]
         openACornerOfTheSlowLap()
         choosePopUpItem("Held Up by Traffic", in: mark)
         expect(mark, toRead: "Held Up by Traffic", settled: true)
