@@ -116,7 +116,7 @@ struct CoachingWalkthroughView<Change: View>: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            LeftOutCorners(analysis: analysis)
+            LeftOutCorners(analysis: analysis, source: source)
             LapTrafficNotes(analysis: analysis, lapNumber: lapNumber, marking: lapMarking)
         }
     }

@@ -157,6 +157,7 @@ struct LeaveCornerOutMenu: View {
 /// The corners a mark leaves out of the reading, said under the lap's sentence.
 struct LeftOutCorners: View {
     let analysis: CoachingAnalysis
+    let source: any CoachingSource
 
     var body: some View {
         let leftOut = analysis.corners.filter { $0.traffic != nil }
@@ -168,6 +169,7 @@ struct LeftOutCorners: View {
             .font(.callout).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier("coaching.walkthrough.leftOut")
+            AnyView(source.ownTrafficNote)
         }
     }
 }

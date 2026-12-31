@@ -272,7 +272,7 @@ extension CoachingContent {
                     compareInVideo: compareAction(
                         for: comparison, analysis: analysis, selection: selection, session: session),
                     makeVideo: makeVideo,
-                    lapNumber: selection.lapNumber,
+                    lapNumber: selection.lapNumber, source: source,
                     markTraffic: { setTraffic($0, corner: comparison.index, analysis: analysis, selection: selection) },
                     answerSuggestion: { answer($0, isTraffic: $1, analysis: analysis, selection: selection) }
                 )

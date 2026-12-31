@@ -75,6 +75,8 @@ struct VideoComparisonSection: View {
                 )
                 .font(.caption).foregroundStyle(.secondary)
             }
+            OwnTrafficNote(
+                editor: editor, file: file, words: TrafficWording.inVideo, identifier: "comparison.ownTraffic")
         }
     }
 }

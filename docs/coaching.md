@@ -747,9 +747,23 @@ follows the laps (#934): `EditorModel.followTraffic()` takes them at the start o
 they change, and the file alone draws what it did. `legacyOwnTraffic` (schema 26) keeps the video's own marks for a project
 saved before.
 
+**The traffic marks of an old video** (#937). `Project.trafficQuestion(entry:)` is due once the video's marks and the session's
+differ, which for two with none is when the first corner is marked. While they are the same the video is not made to follow:
+a later mark would then change a saved video that nobody was asked about. `OldVideoTrafficBar` asks, after the plan's question.
+**Use the Session's** is a step of the video's Undo. **Save to the Session** (`LogbookModel.takeMarks(of:lapsAreIts:on:)`) is one of
+the Logbook's, which puts back only marks that are still as they were saved, and the video follows as a step of its own. The
+session takes the video's lap and comparison when it has none kept, and laps left out in the video, which are read as in its own
+table (`readLaps(of:)`), so that needs its file (`EditorModel.saveTrafficToSession`). Laps left out are asked about on their own
+where the corners are the same. The answer is
+`Project.answeredTraffic`, a record that Undo keeps. Until the video follows, `OwnTrafficNote` says so beside the mark in
+Coaching and beside **Compared With**, with the same two buttons. Tests: `TrafficQuestionTests`, `VideoComparisonTests`,
+`TrafficQuestionUITests` (J110).
+
 A choice is a step of the Coaching window's own undo manager (`LogbookModel.saveCoaching(_:of:name:undo:)`). It puts back the
 entry's `coaching` alone, so an edit made in the Logbook meanwhile stays; and it puts back nothing once the session's laps have
-been timed again, because the numbers would stand for other laps. The stack is cleared when the window turns to another
+been timed again, because the numbers would stand for other laps. When the choices are changed from outside the window (a video's
+Save to the Session, its Undo, laps timed again) the session's steps are dropped from the window's Undo (`CoachingSteps`), so that
+Edit ▸ Undo names none that would do nothing. The stack is cleared when the window turns to another
 session, closed in between or not (`CoachingTarget.keepUndo(_:of:)`). Compare in Video changes the video, so the video comes
 forward and its Undo takes that back.
 

@@ -69,18 +69,19 @@ extension LogbookModel {
     func saveCoaching(_ settings: CoachingSettings?, of given: LogbookEntry, name: String, undo: UndoManager?) {
         // On the entry as it is: the one given may be from before its laps were timed another way (#934).
         var entry = entry(id: given.id) ?? given
-        let (before, laps) = (entry.coaching, LogbookEntry.LapsRead(entry))
+        let before = entry.coaching
         guard before != settings else { return }
         entry.coaching = settings
+        if undo != nil { coachingSteps.expect(settings, on: entry) }
         save(entry)
-        undo?.registerUndo(withTarget: self) { model in
-            MainActor.assumeIsolated {
-                // Lap 7 is another lap since (#934), and a session removed is not brought back by this.
-                guard let now = model.entry(id: given.id), now.isTimed(as: laps) else { return }
-                model.saveCoaching(before, of: now, name: name, undo: undo)
-            }
+        // Kept as it was, there is nothing to take back.
+        guard let undo, let now = self.entry(id: given.id), now.coaching == settings else { return }
+        // Gone once the choices are changed elsewhere, or lap 7 is another lap (`CoachingSteps`), and a session
+        // removed is not brought back by this.
+        coachingSteps.record(name, of: given.id, undo: undo) { [weak self, weak undo] in
+            guard let self, let now = self.entry(id: given.id), now.coaching == settings else { return }
+            saveCoaching(before, of: now, name: name, undo: undo)
         }
-        undo?.setActionName(name)
     }
 
     /// Writes an edited day — its car, driver, conditions, notes, clips — and shows it. A change

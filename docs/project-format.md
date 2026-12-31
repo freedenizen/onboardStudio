@@ -362,6 +362,10 @@ circuit, or has closed that question: the editor asks once, where the circuit ha
 record, like `exported`: set with no step in Undo, and undoing an edit keeps it. `plan` stays in the file whatever the
 answer. Absent in a file saved before, which reads as `false`. It changes no render, so no schema step is needed.
 
+`answeredTraffic` (always written, #937) lists the sessions, by their ids in the Logbook, for which the driver has said whether
+a video with traffic marks of its own is to follow (`legacyOwnTraffic`), or closed that question; default empty. A record
+that Undo keeps, and no part of the picture.
+
 `exported` (always written, #793) is `true` once a video has been exported from the project. It
 is what ticks Getting Started's **Export** step and keeps it from being the next step when the
 project is opened again. A record of what happened to the project rather than part of what it
