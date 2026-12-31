@@ -38,9 +38,12 @@ public struct TimedFile: Sendable {
         }
         if let line = settings.lapLine {
             if session.crossedItsLine {
-                timing = FileTiming(of: session, by: line, sectors: settings.sectors, among: kept)
+                timing = FileTiming(of: session, by: line, sectors: settings.sectors, among: kept) {
+                    read(line, $1, $0)
+                }
                 return
             }
+            // It times nothing: the file is timed as without it, by its own laps, its gate or its circuit's line.
             session = read(nil) ?? session
         }
         var timing = FileTiming(of: session, among: kept) { read($0) }

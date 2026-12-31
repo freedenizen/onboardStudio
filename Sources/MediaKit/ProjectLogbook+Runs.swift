@@ -32,7 +32,8 @@ extension ProjectLogbook {
             if entry.runLines != lines {
                 guard !session.positionsWorkedOn else { continue }
                 entry.readRuns(lines, of: session, among: logbook.entries())
-                entry.noteTiming(by: settings, of: session, tracks: tracks)
+                // By the line it was read by: the video may have been given another since.
+                entry.noteTiming(by: read, of: session, tracks: tracks)
                 guard (try? logbook.save(entry)) != nil else { continue }
                 changed = true
             }

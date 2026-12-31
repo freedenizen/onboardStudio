@@ -29,10 +29,21 @@ struct FileTiming {
         }
     }
 
-    /// The timing of `session`, a file that `line`, set for it, has timed and split into `sectors`.
-    init(of session: TelemetrySession, by line: LapLineSpec, sectors: SectorSpec, among kept: [TrackDefinition]) {
+    /// The timing of `session`, a file that `line`, set for it, has timed and split into `sectors`. Where those are three
+    /// equal parts, which nobody need have chosen, the circuit's own are what the video takes too: `reading` reads the
+    /// file by the line and those.
+    init(
+        of session: TelemetrySession, by line: LapLineSpec, sectors: SectorSpec, among kept: [TrackDefinition],
+        reading: (TrackDefinition, SectorSpec) -> TelemetrySession?
+    ) {
         self.init(session: session, timing: nil, among: kept)
         let definition = kept.first { $0.configuration == configuration }
+        var sectors = sectors
+        if sectors.cut == SectorSpec(), let definition, definition.sectors.cut != SectorSpec(),
+            let again = reading(definition, definition.sectors)
+        {
+            (self.session, sectors) = (again, definition.sectors)
+        }
         let its = definition?.startFinish == nil ? kept.first { $0.configuration == nil } : definition
         timing = SessionTiming(
             by: line, ofCircuit: its.flatMap { its in its.startFinish.map { ($0, its.configuration) } },

@@ -45,6 +45,36 @@ struct VideosOwnLineTests {
         #expect(now.lapTiming?.source == (isTheCircuits ? .circuit : .own))
     }
 
+    /// The start is moved while the file is being read: the laps are those of the line it was read by, and so is what is
+    /// noted.
+    @Test func aLineMovedSinceTheReadingIsNotNotedWithItsLaps() async throws {
+        defer { files.forget() }
+        let (line, since) = (try FileTimingTests.line(at: 60), try FileTimingTests.line(at: 75))
+        let entry = try await files.add(FileTimingTests.counted)
+        var settings = DataInputSettings(lapLine: line)
+        (settings.importerID, settings.logbookEntryID) = (entry.file.importerID, entry.id)
+        let input = Input(label: "d", source: MediaReference(path: entry.file.path), kind: .data(settings))
+        var editor = OldVideoRunsTests.Editor(project: Project(inputs: [input]), logbook: logbook, tracks: files.tracks)
+        _ = try editor.compile()
+        editor.place(RunLines(start: line, finish: try FileTimingTests.line(at: 90)))
+        _ = try editor.compile()
+        editor.place(nil)
+        let read = try editor.read()
+        editor.project.inputs[0].changeDataSettings { $0.lapLine = since }
+        #expect(try editor.compile(read))
+        try expectItsLapsReadBack(try #require(logbook.entry(id: entry.id)), timedBy: line)
+    }
+
+    /// The session of the file at `url`, added to a video that has been given `settings` meanwhile.
+    private func entered(_ url: URL, with settings: DataInputSettings) throws -> LogbookEntry {
+        let session = try ProjectCompiler.importData(at: url, settings: settings)
+        var request = ProjectLogbook.Request(
+            url: url, session: session, circuitID: CircuitCatalog.identify(session)?.circuit.id)
+        request.timed = TimedFile(
+            of: session, at: url, settings: settings, mappings: AttributeMappingResolver(), tracks: files.tracks)
+        return try ProjectLogbook.enter(request, into: logbook).entry
+    }
+
     /// A line set in the video before the file, just added, has been entered.
     @Test func aLineSetWhileTheFileIsAddedIsNoted() throws {
         defer { files.forget() }
@@ -72,6 +102,33 @@ struct VideosOwnLineTests {
         let entry = try ProjectLogbook.enter(request, into: logbook).entry
         let own = try FormatDetector.importSession(at: FileTimingTests.counted)
         #expect(entry.laps.map(\.seconds) == own.laps.listed.map(\.duration) && entry.lapTiming?.source == .file)
+    }
+
+    /// The same line on a file with no laps of its own: it is timed as if added to the Logbook, by its circuit's line, or
+    /// by nothing.
+    @Test(arguments: [false, true]) func aLineNeverCrossedLeavesALaplessFileItsCircuits(hasLine: Bool) throws {
+        defer { files.forget() }
+        let line = try FileTimingTests.line(at: 20)
+        if hasLine { try files.save(line: line) }
+        let url = try files.lapless()
+        let entry = try entered(url, with: DataInputSettings(lapLine: try FileTimingTests.uncrossed()))
+        #expect(try entry.laps.map(\.seconds) == (hasLine ? FileTimingTests.seconds(of: url, by: line) : []))
+        #expect(entry.lapTiming == (hasLine ? .circuit(line, sectors: SectorSpec()) : nil))
+    }
+
+    /// The driver's line at a circuit whose sectors somebody chose: the laps are split into those, as the video splits
+    /// them, unless the driver chose others with the line.
+    @Test(arguments: [nil, SectorSpec(mode: .equalDistance, count: 5)] as [SectorSpec?])
+    func itsLapsAreSplitAsTheCircuitIs(own: SectorSpec?) throws {
+        defer { files.forget() }
+        let circuits = SectorSpec(mode: .equalDistance, count: 4)
+        try files.save(line: try FileTimingTests.line(at: 20), sectors: circuits)
+        let line = try FileTimingTests.line(at: 60)
+        let entry = try entered(
+            FileTimingTests.counted, with: DataInputSettings(lapLine: line, sectors: own ?? SectorSpec()))
+        #expect(entry.lapTiming == .own(line, sectors: own ?? circuits))
+        #expect(entry.sectorCount == (own ?? circuits).count)
+        try expectItsLapsReadBack(entry, timedBy: line)
     }
 
     // MARK: - #989

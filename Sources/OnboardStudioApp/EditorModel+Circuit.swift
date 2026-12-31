@@ -54,18 +54,25 @@ extension EditorModel {
             }
             return
         }
+        // A line the driver has set meanwhile stays, as the file's own gates leave it (`applyLapGeometry`), and the
+        // session is timed by it too (`TimedFile`). One the car never crossed times nothing.
+        let hasOwnLine = project.input(id)?.dataSettings?.lapLine != nil && session.crossedItsLine
         updateInput(id, name: "Apply Track Definition") {
             guard case .data(var settings) = $0.kind else { return }
             settings.circuitID = match.circuit.id
             settings.configuration = configuration
-            if let line = definition.startFinish { settings.lapLine = line }
-            settings.sectors = definition.sectors
+            if let line = definition.startFinish, !hasOwnLine { settings.lapLine = line }
+            if !hasOwnLine || settings.sectors.cut == SectorSpec() { settings.sectors = definition.sectors }
             settings.cornerLabels = definition.cornerLabels
             settings.turnNames = definition.turnNames
             settings.turnsSetByHand = definition.turnsSetByHand
             $0.kind = .data(settings)
         }
         let place = CircuitKey.title(definition.name, configuration: configuration)
+        guard !hasOwnLine else {
+            statusMessage = "Recognised \(place)."
+            return
+        }
         // One kept for its sectors or its turns alone (#934) gives a file without laps nothing to time it by.
         if definition.startFinish == nil, session.laps.isEmpty, suggestStartFinish(for: id) {
             statusMessage = "Recognised \(place). " + (statusMessage ?? "")
