@@ -23,7 +23,8 @@ struct AddedFileLapsTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
-    /// The fixture's drive at that circuit, without the laps its logger counted.
+    /// The fixture's drive at that circuit, without the laps its logger counted, and stopped some seconds sooner: with
+    /// neither a date nor laps, one as long and as far as another suite's would be another file of that session.
     private func lapless() throws -> URL {
         let text = try CoachingPlanTests.moved(
             CoachingPlanTests.fixture(".circuit/coaching-laps-at-circuit.csv"), to: Self.key)
@@ -35,7 +36,7 @@ struct AddedFileLapsTests {
             return cells.joined(separator: ",")
         }
         let url = directory.appending(path: "phone.csv")
-        try lines.joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
+        try lines.dropLast(37).joined(separator: "\n").write(to: url, atomically: true, encoding: .utf8)
         return url
     }
 
@@ -57,7 +58,7 @@ struct AddedFileLapsTests {
         }
         defer {
             try? TrackLibrary.app.remove(id: Self.key)
-            if let entry {
+            if let entry, entry.file.path == url.path {
                 try? AppLogbook.shared.remove(id: entry.id)
                 entry.trackDayID.map { try? AppLogbook.shared.removeDay(id: $0) }
             }
@@ -70,6 +71,7 @@ struct AddedFileLapsTests {
             try await Task.sleep(for: .milliseconds(25))
         }
         let session = try #require(entry)
+        try #require(session.file.path == url.path, "it is another suite's session")
         let video = try #require(shown())
         #expect(session.completeLapCount > 1 && session.bestLap != nil && !session.corners.isEmpty)
         #expect(session.laps.map(\.seconds) == video.laps.listed.map(\.duration))
