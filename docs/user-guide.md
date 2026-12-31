@@ -308,6 +308,12 @@ the first outing alone and listed the later laps as partial, with no sector time
 by one keeps those laps, so choose **Remove from Logbook** and add its file again to have the whole
 day.
 
+RaceChrono's CSV export of such a session reads the same: the lap you were on at each stop is an
+unfinished lap and the laps either side of it are whole. Laps are numbered on from the last outing's,
+even if the export begins again. An earlier version timed that lap on through
+the paddock to your next crossing of the line, and could take it for the best lap and every real one
+for a partial. A session added by one keeps those laps too, until you remove it and add its file again.
+
 **Add Files…** with no day chosen (or **File ▸ Add Files to Logbook…**) takes a whole day's folders
 at once: each file goes on the day its date and circuit say, made if need be, and the sheet's line
 says which. Files added with no day chosen take the car of an earlier session at the same circuit,
@@ -2892,6 +2898,10 @@ start/finish line and the laps are timed from it within each outing: the lap you
 ends there, and the next begins the first time you cross the line after resuming. A video saved by
 a version that read only the first outing keeps reading only that — its best lap and its lap count
 are what its gauges show — so add the data file again to have the rest.
+
+The CSV export of a resumed session has the same laps. A video saved by a version that timed a lap
+from each stop to the first crossing after it keeps that lap, so add the data file again to have the
+laps as they were driven.
 
 There is no separate "split at marker" or "trim to marker": jump to the marker with **⇧↑** /
 **⇧↓**, which puts the playhead on it, then split or trim. That is how Resolve works too, and one

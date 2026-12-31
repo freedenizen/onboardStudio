@@ -336,6 +336,13 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
     /// show stay what they were. Set by `Project.migrateIfNeeded()` on the inputs of a project saved
     /// at schema 20 or earlier; `false` for every input since.
     public var legacyFirstRecordingOnly = false
+    /// The lap being driven when a session was stopped is timed on through the paddock to the first
+    /// crossing after the resume, as builds before #1004 read a RaceChrono CSV of a resumed session, so
+    /// the best lap and the lap count its objects show stay what they were. An archive's laps keep the
+    /// numbers its list gives them, even where that starts again after a stop. Set by
+    /// `Project.migrateIfNeeded()` on the inputs of a project saved at schema 24 or earlier; `false`
+    /// for every input since.
+    public var legacyLapsAcrossStops = false
     /// The longest stretch of unsound GPS, in seconds, whose speed is bridged from the sound
     /// readings either side (#780); a longer one shows no reading. Read only when
     /// `legacyUnsoundSpeedShown` is off.
@@ -392,7 +399,8 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
             isLineUpUnanswered,
             legacyFirstLap, legacyCornersPerLap, legacyCornersOnlyDropped, legacyExactDistances,
             legacyNoGripNotes, legacyUnsoundSpeedShown, legacyGapAtReferenceEnd, legacyMappedGUnchecked,
-            legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels, legacyFirstRecordingOnly
+            legacyGripUsedUnchecked, legacyGripTurnsAsRecorded, legacyNumberedChannels, legacyFirstRecordingOnly,
+            legacyLapsAcrossStops
         case measuresPerformance, unsoundBridgeSeconds
     }
 
@@ -474,27 +482,10 @@ public struct DataInputSettings: Hashable, Codable, Sendable {
         legacyNumberedChannels = try c.decodeIfPresent(Bool.self, forKey: .legacyNumberedChannels) ?? false
         // Absent before schema 21; the migration sets it on an older project.
         legacyFirstRecordingOnly = try c.decodeIfPresent(Bool.self, forKey: .legacyFirstRecordingOnly) ?? false
+        // Absent before schema 25; the migration sets it on an older project.
+        legacyLapsAcrossStops = try c.decodeIfPresent(Bool.self, forKey: .legacyLapsAcrossStops) ?? false
         // Absent before schema 10, where the flag above keeps every reading, so it is never read.
         unsoundBridgeSeconds =
             try c.decodeIfPresent(Double.self, forKey: .unsoundBridgeSeconds) ?? Self.defaultUnsoundBridgeSeconds
-    }
-}
-
-/// A source file (video, audio, image or telemetry) with its own sync settings.
-public struct Input: Identifiable, Hashable, Codable, Sendable {
-    public var id: InputID
-    public var label: String
-    public var source: MediaReference
-    public var kind: InputKind
-    public var sync: SyncSettings
-
-    public init(
-        id: InputID = InputID(), label: String, source: MediaReference, kind: InputKind, sync: SyncSettings = .identity
-    ) {
-        self.id = id
-        self.label = label
-        self.source = source
-        self.kind = kind
-        self.sync = sync
     }
 }
