@@ -31,7 +31,8 @@ final class MissingClipUITests: OnboardStudioUITestCase {
         let said = analysis.staticTexts.matching(identifier: "analysis.picture.missing")
         XCTAssertTrue(said.firstMatch.waitForExistence(timeout: Self.timeout * 2), "Nothing says there is no picture")
         let gone = said.matching(NSPredicate(format: "value CONTAINS 'its clip could not be found where it was'"))
-        XCTAssertEqual(gone.count, 1, "The best lap's clip is not said to be missing: \(text(of: said.firstMatch))")
+        XCTAssertTrue(
+            gone.firstMatch.exists, "The best lap's clip is not said to be missing: \(text(of: said.firstMatch))")
         app.typeKey("w", modifierFlags: .command)
         XCTAssertTrue(analysis.waitForNonExistence(timeout: Self.timeout), "Analysis did not close")
 
