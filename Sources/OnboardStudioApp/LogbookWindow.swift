@@ -83,9 +83,10 @@ import UniformTypeIdentifiers
     @ObservationIgnored var circuitDefinitions = CircuitDefinitionAsking()
     /// Circuits' edges are being measured, one after another (#918), and what this run has tried.
     @ObservationIgnored var isMeasuringEdges = false
-    @ObservationIgnored var edgesAttempted: Set<String> = []
-    /// The lines that did not time the laps of a measuring tried (#981), by its attempt: with others it is due again.
-    @ObservationIgnored var edgesWithoutLaps: [String: [UUID: LapLines]] = [:]
+    @ObservationIgnored var edgesAskedForAgain = false
+    /// By its attempt, with the sessions each was tried without: once one of them has another line or mapping, or its
+    /// file is back or another, it is due again (#981, #992).
+    @ObservationIgnored var edgesAttempted: [String: [EdgeNote.Missing]] = [:]
     /// The laps edges were last measured from (#956), so that measuring again does not read their files again.
     @ObservationIgnored var edgeLaps = MadeFromSessions<EdgeLapsKey, EdgeMeasurement.Reading>()
     /// The lines that did not time the laps of a session held without them, and of those whose figures

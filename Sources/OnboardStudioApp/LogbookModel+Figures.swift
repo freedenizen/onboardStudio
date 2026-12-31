@@ -82,7 +82,7 @@ extension LogbookModel {
         // A line put back may find the laps whose figures were left behind (#931).
         readForMappings()
         readFiguresAgain()
-        // Or the laps some edges could not be measured from (#981).
-        if !edgesWithoutLaps.isEmpty { measureNewEdges() }
+        // Or the laps some edges could not be measured from (#981), now or in an earlier run (#992).
+        measureNewEdges()
     }
 }

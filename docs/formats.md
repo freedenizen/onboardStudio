@@ -61,6 +61,24 @@ unix time,,,s,m,m,deg,…,m/s,…,rpm,…
   out-lap) is no lap at all (#477; it used to be read as partial because it is numbered 1, not
   0). A lap column that is numbered from the file's first row starts mid-lap, and that first run
   is partial unless it is lap 0. The last run is always partial.
+- `fragment_id` (**Session fragment #** in format 2) counts the recordings of a session that was
+  stopped and resumed (#1004), and where it changes a recording ended. Such a file has the laps its
+  `.rcz` archive has (below): the lap being driven at a stop ends with its recording, unfinished, and
+  the next begins at the first crossing of the line after the resume, whole. What the lap column has
+  after a resume is not known, since no real export of a resumed session has been seen. These read alike:
+  blank until the line is crossed, or still the number of the lap the stop cut short from the
+  recording's first row (the way back to the line is no lap); and at the line the next number, the
+  number of the lap cut short again, or 1 again. Laps are looked up by number, so a recording that begins
+  with a number already given is counted on from the last one, and its laps then have other numbers than
+  the column. The channel *Lap* keeps the column's: an object or a script that reads it can show another
+  number than the lap list, the timer and the lap lines do. If it has a new number from the recording's
+  first row, that run began with the recording and is partial. One way cannot be read right: the number of the lap cut short both on the way back and
+  for the lap after it, as nothing then says where the line was crossed; neither is listed.
+  Laps timed from a start/finish line, and runs, stay within a recording too. Before,
+  `fragment_id` was a channel and nothing more, so the lap at a stop ran on through the paddock and
+  the out-lap; as the longest lap by distance it could be the only one counted whole. A project saved
+  then keeps that reading (`legacyLapsAcrossStops`, `docs/project-format.md`).
+  `Tests/Fixtures/.resumed/racechrono-v3-resumed.csv` is invented.
 - Blank cells (common for vehicle channels) are skipped, so channels may have fewer samples than rows.
 
 ## GPX (`gpx`)
@@ -187,7 +205,9 @@ timestamps, which in every archive seen is the order of their numbers (`resume_1
   ends where its recording did, as an unfinished lap, and the last one's closes the session as it
   always has. A lap whose finish is not in the recording it began in is unfinished too — nothing is
   timed across the paddock. A recording can be seconds long with no laps and no vehicle channels:
-  its folder lists the car's reader all the same, and may have members the others do not;
+  its folder lists the car's reader all the same, and may have members the others do not. In the archive
+  this was reported with, the laps are numbered through the day; a recording whose laps begin with a number
+  already given is counted on from the last, as in the CSV above (#1004);
 - laps timed from a start/finish line, and the runs of a point-to-point course, are timed within
   each recording too (`LapDetector.laps(from:…recordings:)`, `RunDetector`). The lap being driven
   at a stop ends there, unfinished; the driving before the first crossing of a later recording is

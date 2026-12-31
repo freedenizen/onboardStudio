@@ -172,6 +172,45 @@ struct RCZResumedLayoutTests {
         #expect(session.laps.first?.end == 3)
     }
 
+    /// The number of the lap a stop cut short given to the first after the resume, or 1 again: no two laps have the
+    /// same, by which they are looked up, and they have those the CSV of the session gives them (#1004).
+    @Test(arguments: [2, 1]) func aRecordingThatCountsAgainIsCountedOn(from number: Int) throws {
+        let first = Recording(folder: "", start: Self.start, samples: 51)
+        let second = Recording(folder: "resume_1/", start: Self.start + Self.minute, samples: 71)
+        let laps = [
+            Lap(number: 1, start: first.start + 1_000, finish: first.start + 3_000),
+            Lap(number: 2, start: first.start + 3_000),
+            Lap(number: number, start: second.start + 1_000, finish: second.start + 3_000),
+            Lap(number: number + 1, start: second.start + 3_000, finish: second.start + 4_900),
+            Lap(number: number + 2, start: second.start + 4_900),
+        ]
+        let (_, session) = try read([first, second], laps: laps)
+        #expect(self.laps(session) == ["1 complete", "2 partial", "3 complete", "4 complete", "5 partial"])
+        let best = try #require(LapDeltas.sessionBest(in: session))
+        #expect(best.number == 4 && session.laps.first { $0.number == best.number } == best)
+
+        // A project saved before keeps the numbers it had.
+        var options = SessionBuilder.Options()
+        options.legacyLapsAcrossStops = true
+        let (_, saved) = try read([first, second], laps: laps, options: options)
+        #expect(saved.laps.map(\.number) == [1, 2, number, number + 1, number + 2])
+        #expect(saved.laps.map(\.start) == session.laps.map(\.start))
+    }
+
+    /// A mangled list's numbers may be as large as there are.
+    @Test(arguments: [Int.max, .min]) func numbersThatCannotBeCountedOnAreRead(number: Int) throws {
+        let first = Recording(folder: "", start: Self.start, samples: 51)
+        let second = Recording(folder: "resume_1/", start: Self.start + Self.minute, samples: 51)
+        let laps = [
+            Lap(number: .max, start: first.start + 1_000),
+            Lap(number: number, start: second.start + 1_000, finish: second.start + 3_000),
+        ]
+        #expect(try read([first, second], laps: laps).session.laps.count == 3)
+        #expect(
+            try read([first], laps: [Lap(number: number, start: first.start, finish: first.start + 3_000)])
+                .session.laps.count == 2)
+    }
+
     /// The whole day was one lap list: every recording but one a few seconds in the pit lane with
     /// no lap begun in it. Those are read, and have no lap.
     @Test func aRecordingWithNoLapInItIsStillRead() throws {

@@ -110,7 +110,7 @@ struct ExperimentRow: View {
                 // and each thing to try was cut off mid-sentence (#671).
                 .fixedSize(horizontal: false, vertical: true)
                 .focused($focused)
-                .onSubmit { commit(text) }
+                .onReturn { commit(text) }
                 .fieldUndo(taken: taken)
                 .onChange(of: focused) { _, isFocused in if !isFocused { commit(text) } }
                 .accessibilityLabel("Thing to Try \(number)")

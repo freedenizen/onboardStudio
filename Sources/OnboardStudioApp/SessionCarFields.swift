@@ -29,7 +29,7 @@ struct SessionCarFields: View {
                 // The row is labelled already; the prompt is the hint inside the field (#457).
                 TextField("Car", text: $car, prompt: Text("What was driven")).labelsHidden()
                     .focused($focus, equals: .car)
-                    .onSubmit(commit)
+                    .onReturn(perform: commit)
                     .fieldUndo(taken: taken)
                     // A hidden label is not read out: VoiceOver had "edit text" for this field,
                     // the driver's and the configuration's, three alike (#673).
@@ -68,7 +68,7 @@ struct SessionCarFields: View {
             Text("Driver").foregroundStyle(.secondary)
             TextField("Driver", text: $driver, prompt: Text("Who drove")).labelsHidden()
                 .focused($focus, equals: .driver)
-                .onSubmit(commit)
+                .onReturn(perform: commit)
                 .fieldUndo(taken: taken)
                 .accessibilityLabel("Driver")
                 .accessibilityIdentifier("logbook.detail.driver")

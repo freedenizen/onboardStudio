@@ -54,12 +54,8 @@ public final class FrameCompositor: @unchecked Sendable {
         }
         if !plan.overlays.isEmpty {
             let overlayBuffer = try PixelBuffers.makeBuffer(from: overlayPool)
-            try PixelBuffers.draw(into: overlayBuffer) { cgContext, size in
-                for overlay in plan.overlays {
-                    cgContext.saveGState()
-                    overlay.draw(in: cgContext, size: size, time: time)
-                    cgContext.restoreGState()
-                }
+            try PixelBuffers.drawTakingTurns(into: overlayBuffer) { cgContext, size in
+                plan.overlays.drawInTurns(in: cgContext, size: size, time: time)
             }
             var overlay = CIImage(cvPixelBuffer: overlayBuffer)
             if plan.overlayOpacity < 1 {

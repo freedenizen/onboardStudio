@@ -113,4 +113,23 @@ final class LogbookConditionsUITests: OnboardStudioUITestCase {
             app.staticTexts["Sunny · R888R"].waitForExistence(timeout: Self.timeout),
             "Return lost the weather or the tyres")
     }
+
+    /// #1058: a weather chosen while the session's car, or its driver, is being typed. Return writes what was typed,
+    /// and put the weather back to what it was when the last letter went in.
+    @MainActor
+    func testReturnInASessionsCarAndDriverKeepsTheWeather() throws {
+        _ = chooseASession()
+        let weather = app.popUpButtons["logbook.weather"]
+        for (identifier, words, chosen) in [("car", "Club Racer", "Sunny"), ("driver", "Sam", "Overcast")] {
+            let field = app.textFields["logbook.detail.\(identifier)"]
+            XCTAssertTrue(field.isThere(within: Self.timeout), "No \(identifier) field")
+            reveal(field)
+            typeOver(field, words, "The \(identifier)")
+            choosePopUpItem(chosen, in: weather)
+            expect(weather, toContain: chosen, settled: true)
+            expectReturnToWrite(in: field, "The \(identifier), with a weather chosen,", over: "Undo Change Conditions")
+            expect(field, toRead: words)
+            expect(weather, toContain: chosen)
+        }
+    }
 }

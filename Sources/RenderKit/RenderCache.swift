@@ -11,8 +11,10 @@ public final class RenderCache: @unchecked Sendable {
     public init() {}
 
     /// Returns the cached image for `key`, or builds it by drawing `size` pixels with `draw`
-    /// (top-left origin, transparent background).
-    public func image(for key: String, size: CGSize, draw: (CGContext, CGSize) -> Void) -> CGImage? {
+    /// (top-left origin, transparent background), within a `DrawingTurn` unless it takes its own.
+    public func image(
+        for key: String, size: CGSize, takesItsOwnTurns: Bool = false, draw: (CGContext, CGSize) -> Void
+    ) -> CGImage? {
         lock.lock()
         if let cached = images[key] {
             lock.unlock()
@@ -29,7 +31,8 @@ public final class RenderCache: @unchecked Sendable {
         else { return nil }
         context.translateBy(x: 0, y: CGFloat(height))
         context.scaleBy(x: 1, y: -1)
-        draw(context, CGSize(width: width, height: height))
+        let drawn = CGSize(width: width, height: height)
+        if takesItsOwnTurns { draw(context, drawn) } else { DrawingTurn.take { draw(context, drawn) } }
         guard let image = context.makeImage() else { return nil }
         lock.lock()
         images[key] = image
