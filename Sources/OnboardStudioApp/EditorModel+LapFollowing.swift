@@ -277,7 +277,6 @@ extension EditorModel {
     /// them. For a file that has its laps from the Logbook; what was changed there has been taken before the compile.
     func keepRunsInLogbook() {
         let logbook = AppLogbook.shared
-        let marked = LogbookModel.shared.marksSessions()
         var changed = false
         for input in project.dataInputs {
             guard let settings = input.dataSettings, settings.followsLogbookLaps, let session = sessions[input.id],
@@ -302,8 +301,6 @@ extension EditorModel {
             }
             laps.runs.agree(on: lines, of: input.id)
         }
-        guard changed else { return }
-        LogbookModel.shared.reload()
-        LogbookModel.shared.reviseMarksSteps(from: marked)
+        if changed { LogbookModel.shared.reload() }
     }
 }

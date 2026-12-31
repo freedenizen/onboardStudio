@@ -133,8 +133,6 @@ struct UndoCommands: Commands {
     /// Writes only what changed: every write to an observed property rebuilds the menu, even a
     /// write of the same value.
     private func refresh() {
-        // One that waited while Redo had something is named with the rest.
-        LogbookModel.shared.bringBackMarksSteps()
         let manager = undoManager
         let undo = manager?.undoMenuItemTitle ?? "Undo"
         let redo = manager?.redoMenuItemTitle ?? "Redo"

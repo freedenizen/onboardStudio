@@ -196,25 +196,9 @@ extension VideoComparisonTests {
         #expect(marks(on: entry) == [Self.there])
     }
 
-    /// Once what it saved is cleared in Coaching, the step would do nothing and is not named; the others stay (#1081).
-    @Test func aSaveWithNothingLeftOfItIsNoStep() async throws {
-        let entry = try marked([])
-        defer { leaveNothing(entry) }
-        let editor = try await oldVideo(of: entry, marks: [Self.here])
-        let question = try #require(editor.trafficQuestion)
-        let undo = UndoManager()
-        inLogbook(undo) { note("Windy", on: entry, undo) }
-        inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
-        #expect(undo.undoMenuItemTitle == "Undo Save Traffic Marks")
-        coach(entry, marking: [Self.there])
-        #expect(undo.undoMenuItemTitle == "Undo Change Notes")
-        undo.undo()
-        #expect(LogbookModel.shared.entry(id: entry.id)?.notes.isEmpty == true && marks(on: entry) == [Self.there])
-    }
-
-    /// The same with Coaching's own Undo: what was cleared there and put back is there for the Logbook's to take back, as
-    /// its latest step (#1081). While the Logbook has something to redo it waits, as a new step would empty that.
-    @Test(arguments: [false, true]) func aMarkPutBackInCoachingGivesTheStepBack(hasRedo: Bool) async throws {
+    /// The step stays whatever is done in Coaching (#1081). With what it saved cleared there it does nothing, and its Redo
+    /// marks nothing again; with it put back there it takes it off.
+    @Test(arguments: [false, true]) func aSaveClearedInCoachingIsLeftCleared(isPutBack: Bool) async throws {
         let entry = try marked([])
         defer { leaveNothing(entry) }
         let editor = try await oldVideo(of: entry, marks: [Self.here])
@@ -222,54 +206,46 @@ extension VideoComparisonTests {
         let (undo, coaching) = (UndoManager(), UndoManager())
         (undo.groupsByEvent, coaching.groupsByEvent) = (false, false)
         inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
-        inLogbook(undo) { note("Windy", on: entry, undo) }
-        if hasRedo { with(logbook: undo) { undo.undo() } }
         clearMarks(on: entry, coaching)
-        #expect(marks(on: entry)?.isEmpty == true && undo.undoActionName == (hasRedo ? "" : "Change Notes"))
-        #expect(undo.canUndo != hasRedo)
-
+        #expect(marks(on: entry)?.isEmpty == true && undo.undoMenuItemTitle == "Undo Save Traffic Marks")
+        if !isPutBack {
+            undo.undo()
+            #expect((marks(on: entry) ?? []).isEmpty && undo.redoMenuItemTitle == "Redo Save Traffic Marks")
+            undo.redo()
+            #expect((marks(on: entry) ?? []).isEmpty && undo.undoMenuItemTitle == "Undo Save Traffic Marks")
+        }
         coaching.undo()
         #expect(marks(on: entry) == [Self.here])
-        if hasRedo {
-            #expect(!undo.canUndo && undo.redoMenuItemTitle == "Redo Change Notes")
-            with(logbook: undo) { undo.redo() }
-            LogbookModel.shared.bringBackMarksSteps()
-        }
-        #expect(undo.undoMenuItemTitle == "Undo Save Traffic Marks")
-        // As often as it is cleared and put back.
-        coaching.redo()
-        #expect(marks(on: entry)?.isEmpty == true && undo.undoMenuItemTitle == "Undo Change Notes")
-        coaching.undo()
-        #expect(undo.undoMenuItemTitle == "Undo Save Traffic Marks")
-
         undo.undo()
-        #expect(marks(on: entry)?.isEmpty == true && LogbookModel.shared.entry(id: entry.id)?.notes == "Windy")
-        #expect(undo.undoMenuItemTitle == "Undo Change Notes" && undo.redoMenuItemTitle == "Redo Save Traffic Marks")
+        #expect((marks(on: entry) ?? []).isEmpty && !undo.canUndo)
         undo.redo()
         #expect(marks(on: entry) == [Self.here])
     }
 
-    /// With no Logbook window it is a step once there is one, or none.
-    @Test func aMarkPutBackBeforeThereIsAWindowIsAStepOfIt() async throws {
-        let entry = try marked([])
+    /// What the save made is taken back, made again and taken back, with a corner marked over part of it in between.
+    /// The session's own mark is back around that corner each time.
+    @Test func aSavedMarkCutIntoSinceIsTakenBackAndMadeAgain() async throws {
+        let (own, saved) = (TrafficSpan(start: 20, end: 40), TrafficSpan(start: 10, end: 50))
+        let entry = try marked([own])
         defer { leaveNothing(entry) }
-        let editor = try await oldVideo(of: entry, marks: [Self.here])
+        let editor = try await oldVideo(of: entry, marks: [saved])
         let question = try #require(editor.trafficQuestion)
-        let (undo, coaching) = (UndoManager(), UndoManager())
-        (undo.groupsByEvent, coaching.groupsByEvent) = (false, false)
-        with(logbook: nil) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
-        clearMarks(on: entry, coaching)
-        #expect(LogbookModel.shared.marksWaitingForUndo.isEmpty)
-        coaching.undo()
-        LogbookModel.shared.giveMarks(to: undo)
-        #expect(undo.undoMenuItemTitle == "Undo Save Traffic Marks")
-        undo.undo()
-        #expect(marks(on: entry)?.isEmpty == true)
+        let undo = UndoManager()
+        inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
+        coach(entry, marking: [saved].marking(35, 60, as: .flag))
+        func ends() -> [[Double]]? { marks(on: entry)?.map { [$0.start, $0.end] } }
+        #expect(ends() == [[10, 35], [35, 60]])
+        for _ in 0..<2 {
+            undo.undo()
+            #expect(ends() == [[20, 35], [35, 60]] && marks(on: entry)?.first?.id == own.id)
+            undo.redo()
+            #expect(ends() == [[10, 35], [35, 60]] && marks(on: entry)?.first?.id == saved.id)
+        }
     }
 
-    /// A lap the video left out is counted again in Coaching, whose steps are its own and not the Logbook's (#1081): with
-    /// nothing else saved the step goes, and is back when Coaching's Undo leaves the lap out again.
-    @Test func aLapCountedAgainInCoachingLeavesNoStep() async throws {
+    /// A lap the video left out and Coaching counts again stays counted (#1081), and with the lap left out again there it
+    /// is the step's to take back.
+    @Test func aLapCountedAgainInCoachingStaysCounted() async throws {
         let entry = try marked([])
         defer { leaveNothing(entry) }
         let best = try #require(entry.bestLapNumber)
@@ -284,36 +260,27 @@ extension VideoComparisonTests {
         let question = try #require(editor.trafficQuestion)
         let (undo, coaching) = (UndoManager(), UndoManager())
         inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: session) } }
-        #expect(undo.undoMenuItemTitle == "Undo Save Traffic Marks")
+        #expect(LogbookModel.shared.entry(id: entry.id)?.lapMarks.count == 1)
         #expect(await LogbookModel.shared.markLap(best, of: entry.id, as: nil, undo: coaching) == nil)
-        #expect(LogbookModel.shared.entry(id: entry.id)?.lapMarks.isEmpty == true)
-        #expect(!undo.canUndo && coaching.undoMenuItemTitle == "Undo Count Lap \(best)")
+        for step in [undo.undo, undo.redo] {
+            step()
+            let now = try #require(LogbookModel.shared.entry(id: entry.id))
+            #expect(now.lapMarks.isEmpty && now.laps == entry.laps && now.bestLapNumber == best)
+        }
 
         coaching.undo()
         #expect(LogbookModel.shared.entry(id: entry.id)?.lapMarks.count == 1)
-        #expect(undo.undoMenuItemTitle == "Undo Save Traffic Marks")
         undo.undo()
         let back = try #require(LogbookModel.shared.entry(id: entry.id))
         #expect(back.lapMarks.isEmpty && back.laps == entry.laps && back.bestLapNumber == best)
-
-        // Left out in Coaching, it is out already: made again, the save has nothing to take back.
-        #expect(await LogbookModel.shared.markLap(best, of: entry.id, as: .traffic, undo: coaching) == nil)
         undo.redo()
-        #expect(LogbookModel.shared.entry(id: entry.id)?.lapMarks.count == 1 && !undo.canRedo)
+        #expect(LogbookModel.shared.entry(id: entry.id)?.lapMarks.count == 1)
     }
 
     private func grouped(_ undo: UndoManager, _ body: () -> Void) {
         undo.beginUndoGrouping()
         body()
         undo.endUndoGrouping()
-    }
-
-    private func note(_ words: String, on entry: LogbookEntry, _ undo: UndoManager) {
-        LogbookModel.shared.edit("Change Notes", undo: undo) {
-            guard var changed = $0.entry(id: entry.id) else { return }
-            changed.notes = words
-            try $0.save(changed)
-        }
     }
 
     private func clearMarks(on entry: LogbookEntry, _ coaching: UndoManager) {
@@ -422,7 +389,7 @@ extension VideoComparisonTests {
         let editor = try await oldVideo(of: entry, marks: [Self.here])
         let question = try #require(editor.trafficQuestion)
         with(logbook: nil) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
-        (LogbookModel.shared.marksWaitingForUndo, LogbookModel.shared.marksSteps) = ([], [])
+        LogbookModel.shared.marksWaitingForUndo = []
         #expect(!undo.canUndo && !undo.canRedo && marks(on: entry) == [Self.here])
 
         // Compared with a lap of the other session, whose laps are then timed again: it is compared with the best.

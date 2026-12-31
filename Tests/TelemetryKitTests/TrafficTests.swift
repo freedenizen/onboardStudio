@@ -165,6 +165,10 @@ struct TrafficTests {
         #expect(flagged.map(\.kind) == [.traffic, .flag])
         #expect(spans.marking(0, 100, as: nil).isEmpty)
         #expect(spans.marking(50, 60, as: nil) == spans)
+        // What is left of a mark is that mark still. Cut in two, only its first part is.
+        #expect(spans.marking(30, 50, as: .flag).first?.id == spans[0].id)
+        #expect(spans.marking(0, 20, as: .flag).last?.id == spans[0].id)
+        #expect(middle[0].id == spans[0].id && middle[1].id != spans[0].id)
         // Backwards bounds are put the right way round.
         #expect(TrafficSpan(start: 5, end: 2).start == 2)
     }

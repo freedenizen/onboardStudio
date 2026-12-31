@@ -116,8 +116,8 @@ final class TrafficQuestionUITests: OnboardStudioUITestCase {
         expect(mark, toRead: "Held Up by Traffic", settled: true)
     }
 
-    /// The Logbook's Undo takes off what a video saved, and leaves the corner marked in Coaching since (#1081). Once what
-    /// was saved is cleared in Coaching, there is no step left to choose, until Coaching's Undo puts it back.
+    /// The Logbook's Undo takes off what a video saved, and leaves the corner marked in Coaching since (#1081). It does
+    /// so again when that was cleared in Coaching and put back by Coaching's Undo.
     @MainActor
     func testTheLogbooksUndoLeavesACornerMarkedSince() throws {
         let undoSave = "Undo Save Traffic Marks"
@@ -166,15 +166,15 @@ final class TrafficQuestionUITests: OnboardStudioUITestCase {
         expect(mark, toRead: "Driven Freely", settled: true)
         menu("Window", "Logbook")
         XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook")
-        XCTAssertNotEqual(undoRedoTitles().undo, undoSave, "A step with nothing left to take back is offered")
+        XCTAssertEqual(undoRedoTitles().undo, undoSave)
 
-        // Coaching's Undo puts the mark back, and with it what there is to take back.
+        // Coaching's Undo puts the mark back, and the Logbook's takes it off.
         menu("Window", "Coaching")
         menu("Edit", "Undo Clear Traffic Mark")
         expect(mark, toRead: "Held Up by Traffic", settled: true)
         menu("Window", "Logbook")
         XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook")
-        XCTAssertEqual(undoRedoTitles().undo, undoSave, "The step does not come back with the mark")
+        XCTAssertEqual(undoRedoTitles().undo, undoSave)
         menu("Edit", undoSave)
         menu("Window", "Coaching")
         expect(mark, toRead: "Driven Freely", settled: true)
