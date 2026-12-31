@@ -154,4 +154,54 @@ final class TrackDayUITests: OnboardStudioUITestCase {
             "The day lost its place in the sidebar when it was named")
         XCTAssertTrue(app.staticTexts["trackday.header.circuit.chosen"].exists, "The header does not show the choice")
     }
+
+    /// #1055: ⌘Z with the keyboard in a day's Car or Driver took the day's back, and the field went on showing the new
+    /// one, which leaving it for the other field or for the sidebar wrote again.
+    @MainActor
+    func testUndoHoldsInADaysCarAndDriver() throws {
+        launch(logbook: true)
+        XCTAssertTrue(app.windows["Logbook"].waitForExistence(timeout: Self.timeout), "No Logbook at launch")
+        app.buttons["logbook.newTrackDay"].click()
+        let newCar = app.textFields["trackday.new.car"]
+        XCTAssertTrue(newCar.isReady(within: Self.timeout), "No New Track Day sheet")
+        typeOver(newCar, "Miata", "The new day's car")
+        app.buttons["trackday.new.create"].click()
+        let car = app.textFields["trackday.header.car"]
+        let driver = app.textFields["trackday.header.driver"]
+        XCTAssertTrue(car.isReady(within: Self.timeout), "No day header")
+        expect(car, toRead: "Miata", settled: true)
+
+        typeOver(car, "Roadster", "Car")
+        car.typeText("\n")
+        expectEditMenu(undo: "Undo Change Car", redo: "Redo", "After Return in Car")
+        expectKeyboardFocus(in: car, "Car, after Return,")
+        app.typeKey("z", modifierFlags: .command)
+        expect(car, toRead: "Miata", settled: true)
+        expectEditMenu(undo: "Undo New Track Day", redo: "Redo Change Car", "After ⌘Z in Car")
+        driver.click()
+        expectKeyboardFocus(in: driver, "Driver")
+        // Nothing is written again, or Redo would have gone.
+        expectEditMenu(undo: "Undo New Track Day", redo: "Redo Change Car", "With Car left for Driver")
+        expect(car, toRead: "Miata")
+
+        typeOver(driver, "Sam", "Driver")
+        driver.typeText("\n")
+        expectEditMenu(undo: "Undo Change Driver", redo: "Redo", "After Return in Driver")
+        typeOver(driver, "Kim", "Driver")
+        driver.typeText("\n")
+        undoInLogbook("Change Driver")
+        expect(driver, toRead: "Sam", settled: true)
+        expectEditMenu(undo: "Undo Change Driver", redo: "Redo Change Driver", "After Undo in Driver")
+
+        // Left for the sidebar, and the day chosen again: its header is a new one, read from the Logbook.
+        app.staticTexts["logbook.scope.all"].click()
+        XCTAssertTrue(driver.waitForNonExistence(timeout: Self.timeout), "The day's header stayed for All Sessions")
+        expectEditMenu(undo: "Undo Change Driver", redo: "Redo Change Driver", "With the day left")
+        let day = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.day.'")).firstMatch
+        XCTAssertTrue(day.isReady(within: Self.timeout), "The day is not in the sidebar")
+        day.click()
+        XCTAssertTrue(driver.isReady(within: Self.timeout), "No day header")
+        expect(driver, toRead: "Sam", settled: true)
+        expect(car, toRead: "Miata")
+    }
 }
