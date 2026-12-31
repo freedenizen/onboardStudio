@@ -49,7 +49,10 @@ enum SceneImages {
 
     /// `text` on a rounded dark pill in `color`'s hue, sized to fit; `nil` for empty text.
     static func label(_ text: String, color: RGBAColor, pointSize: Double = 28) -> CGImage? {
-        guard !text.isEmpty else { return nil }
+        text.isEmpty ? nil : DrawingTurn.take { pill(text, color: color, pointSize: pointSize) }
+    }
+
+    private static func pill(_ text: String, color: RGBAColor, pointSize: Double) -> CGImage? {
         let style = TextDrawing.Style(fontName: "Helvetica Neue", pointSize: pointSize, color: .white, weightBold: true)
         let measured = TextDrawing.size(of: text, style: style)
         let padding = pointSize * 0.5
@@ -62,11 +65,11 @@ enum SceneImages {
                 space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
         else { return nil }
         let rect = CGRect(x: 0, y: 0, width: width, height: height)
-        let pill = CGPath(roundedRect: rect.insetBy(dx: 1, dy: 1), cornerWidth: 6, cornerHeight: 6, transform: nil)
-        context.addPath(pill)
+        let outline = CGPath(roundedRect: rect.insetBy(dx: 1, dy: 1), cornerWidth: 6, cornerHeight: 6, transform: nil)
+        context.addPath(outline)
         context.setFillColor(CGColor(red: 0.08, green: 0.08, blue: 0.1, alpha: 0.85))
         context.fillPath()
-        context.addPath(pill)
+        context.addPath(outline)
         context.setStrokeColor(color.cgColor)
         context.setLineWidth(2)
         context.strokePath()

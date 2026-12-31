@@ -129,17 +129,22 @@ public struct ReplayStyle: Sendable {
         let high = points.reduce(SIMD3<Float>(repeating: -.infinity), simd_max)
         centre = (low + high) / 2
         extent = max(high.x - low.x, high.z - low.z)
-        var images: [UUID: CGImage] = [:]
-        for (index, lap) in field.laps.enumerated() {
-            images[lap.id] = SceneImages.label(lap.label, color: style.color(forLap: index))
+        // Within one turn: this is the main thread, and for a turn each every label would wait for a frame of an export.
+        let labels = DrawingTurn.take {
+            (
+                laps: field.laps.enumerated().map { SceneImages.label($1.label, color: style.color(forLap: $0)) },
+                corners: track.corners.indices.map {
+                    SceneImages.label("T\($0 + 1)", color: RGBAColor(red: 1, green: 1, blue: 1))
+                }
+            )
         }
-        labelImages = images
+        labelImages = zip(field.laps, labels.laps).reduce(into: [:]) { $0[$1.0.id] = $1.1 }
 
         scene.background.contents = style.sky.cgColor
         scene.fogColor = style.sky.cgColor
         addGround(at: SIMD3(centre.x, low.y, centre.z))
         addRoad(track)
-        addCorners(track)
+        addCorners(track, labels: labels.corners)
         addLaps()
         addLights()
         cameraNode.camera = lens
@@ -178,17 +183,15 @@ public struct ReplayStyle: Sendable {
         scene.rootNode.addChildNode(kerbNode)
     }
 
-    private func addCorners(_ track: TrackModel) {
-        for (index, corner) in track.corners.enumerated() {
+    private func addCorners(_ track: TrackModel, labels: [CGImage?]) {
+        for (index, (corner, image)) in zip(track.corners, labels).enumerated() {
+            guard let image else { continue }
             let sample = track.sample(atDistance: corner.apexDistance)
             // Outside the corner: the left edge of a right-hander.
             let heading = sample.heading * .pi / 180
             let right = SIMD3(cos(heading), -sin(heading), 0)
             let outside = corner.turnsRight ? -(sample.leftWidth + 3) : sample.rightWidth + 3
             let foot = sample.position + right * outside
-            guard let image = SceneImages.label("T\(index + 1)", color: RGBAColor(red: 1, green: 1, blue: 1)) else {
-                continue
-            }
             let marker = Self.billboard(image, height: 1.6)
             marker.name = "corner.\(index + 1)"
             let post = SCNNode(geometry: SCNCylinder(radius: 0.08, height: CGFloat(Sign.height)))
