@@ -21,7 +21,7 @@ video just to see where its laps lost time was a detour.*
 5. **Session ▸ Coach…** (⌃⌘C) from an open video opens the window on the same session, with the same choices (#937):
    they are the session's, wherever you come from.
 6. With a video of the session already open — made with New Video a moment ago, say — **Coach…** in the Logbook has Show Me on
-   its picture and Compare in Video, and the video comes forward behind the window. A window that was reading the session
+   its picture, once it has a clip (#1080), and Compare in Video, and the video comes forward behind the window. A window that was reading the session
    before the video opened finds it too. Neither makes a second video (#462).
 
 Tests: `CoachingFromLogbookUITests.testASessionIsCoachedWithNoProjectOpen`,

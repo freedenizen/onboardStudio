@@ -73,13 +73,22 @@ final class CoachingFromLogbookUITests: OnboardStudioUITestCase {
         showACornerOfTheSlowLap()
         XCTAssertFalse(makeVideo.exists, "A video is offered beside the one open")
 
-        // With data alone it has nothing to play. Given a clip, Show Me takes it there.
+        // With data alone it has nothing to play, and the corner says so (#1080). Given a clip, Show Me takes it there.
+        let noClip = app.staticTexts["coaching.noClip"]
+        XCTAssertTrue(noClip.isThere(within: Self.timeout), "Show Me moved nothing, and nothing says why")
+        expect(noClip, toContain: "The video has no clip, so it cannot show this corner.")
+        XCTAssertTrue(app.buttons["coaching.addClip"].isEnabled, "No clip can be added from there")
+        let traffic = app.staticTexts["coaching.trafficSuggestion"]
+        XCTAssertTrue(traffic.isThere(within: Self.timeout), "No Traffic? card beside the corner")
+        expect(traffic, toContain: "If a car was in the way, mark it")
         menu("Window", projectWindows.firstMatch.title)
         addFixtureVideo()
         XCTAssertEqual(transportTime.value as? String, "0:00.00")
         menu("Window", "Coaching")
         app.buttons["coaching.showMe.1"].click()
         XCTAssertFalse(makeVideo.exists, "A video is offered beside the one open")
+        XCTAssertFalse(noClip.exists, "The video is still said to have no clip")
+        expect(traffic, toContain: "If the clip shows a car in the way, mark it")
         let moved = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "value != %@", "0:00.00"), object: transportTime)
         XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: Self.timeout), .completed, "The playhead did not move")

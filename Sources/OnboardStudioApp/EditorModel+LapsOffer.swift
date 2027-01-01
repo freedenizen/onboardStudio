@@ -111,11 +111,7 @@ extension EditorModel {
         let remembered = exportRangeChoice.flatMap { $0.mode == "laps" ? $0.laps : nil }
         let request = LapsTaking.Request(id, setup: setup, timing: entry.lapTiming, remembered: remembered)
         let (before, location, known) = (project, location, reusableLoad ?? loaded)
-        // Said only where it takes long enough to wonder.
-        let notice = Task { [weak self] in
-            try await Task.sleep(for: .milliseconds(500))
-            self?.statusMessage = LapsFollowingWording.readingBothWays
-        }
+        let notice = sayIfItTakesLong { [weak self] in self?.statusMessage = LapsFollowingWording.readingBothWays }
         Task { [weak self] in
             let taking = await Task.detached(priority: .userInitiated) {
                 try? await LapsTaking.read(request, in: before, location: location, reusing: known)

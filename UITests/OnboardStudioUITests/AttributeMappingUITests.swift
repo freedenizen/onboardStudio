@@ -39,6 +39,24 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
             "The row does not report reading one unit and showing another")
     }
 
+    /// #1015: the data file's inspector lists what is mapped, and a row is read with what the attribute is read
+    /// from, not its name alone, as macOS 27 reads a `LabeledContent` whose parts are combined.
+    @MainActor
+    func testAMappedAttributesRowInTheInspectorIsReadWithItsAnswer() throws {
+        launch()
+        addFixtureData()
+        openWindowOnTheFixtureInput()
+        let reads = app.popUpButtons["attribute.speed.sourceUnit"]
+        XCTAssertTrue(reads.isThere(within: Self.timeout), "No Speed row in the attribute table")
+        choosePopUpItem("mph", in: reads)
+
+        // The window's own row has the same identifier. Read as one element, this one is no static text.
+        let row = projectWindows.firstMatch.descendants(matching: .any)["attribute.speed"].firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: Self.timeout * 2), "The inspector does not list what is mapped")
+        expect(row, toContain: "Speed: ")
+        expect(row, toContain: "mph", settled: true)
+    }
+
     /// An attribute the file does not supply is still mappable — that is the point of asking the
     /// question attribute-first — but it stays out of the way until asked for.
     @MainActor

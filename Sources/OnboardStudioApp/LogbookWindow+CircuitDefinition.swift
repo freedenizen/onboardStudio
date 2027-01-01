@@ -176,10 +176,7 @@ extension LogbookWindow {
     private func begin(_ question: CircuitQuestion) {
         // Where files have to be read to say it, that is seen.
         let looking = CircuitChangeWording.looking(at: question.change.title)
-        let notice = Task {
-            try await Task.sleep(for: .milliseconds(500))
-            message = looking
-        }
+        let notice = sayIfItTakesLong { message = looking }
         model.circuitDefinitions.asking?.cancel()
         model.circuitDefinitions.asking = Task {
             let (question, isAsked) = await model.reachSaid(in: question)
