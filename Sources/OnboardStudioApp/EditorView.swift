@@ -142,6 +142,7 @@ struct EditorView: View {
                 editor.addSessionLoggers(of: editor.logbookEntry(request.entry.id) ?? request.entry)
             }
         }
+        if !request.leftOut.isEmpty { editor.sayLeftOut(request.leftOut.joined(separator: " ")) }
         // Adding a data file selects it, for whoever added it by hand. Here nobody did: a first
         // project opened on Start position in file, Offset in project and Play speed (#668). With
         // nothing selected the inspector is the project's own.

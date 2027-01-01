@@ -1750,7 +1750,12 @@ and the next time the app opens).
   in a file's name on a Mac. A second video from the same session is numbered; once saved, it is
   called by its file, and a video made before keeps its name. It opens with nothing selected, so the inspector shows the video's own page — what to
   do next, the output and its details — and not the data file's settings. A video not made from a
-  session takes its name from its Details when they give the track or the day. The toolbar's **New Video** menu does the same while a session is selected,
+  session takes its name from its Details when they give the track or the day. When a file of a recording is not where the Logbook has it — moved,
+  or on a disk that is not connected — the video is made without it, and the status line says which: the files after it
+  are still at their own moments, in step with the data, and where the missing one was the video is black and silent, with its
+  gauges going on. Where nothing says how long the missing file was, or a file lies between two that are missing, the ones with no known
+  place are left out too, and named. A recording whose *first* file is missing is left out whole. Put the file back and choose
+  **New Video** again for a video with all of it: one already made is not changed. The toolbar's **New Video** menu does the same while a session is selected,
   under a heading that names the session, so the two never disagree; its **New Video Without a
   Session** starts an empty video instead.
 - **Coach…** and **Compare With ▸** read the session's laps and say where the time went

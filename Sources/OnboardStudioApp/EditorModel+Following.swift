@@ -12,6 +12,8 @@ struct FollowingState {
     var offered: [InputID: LogbookClipLink] = [:]
     /// Clips whose place is still to be taken from the Logbook as part of adding them.
     var arriving = ClipArrivals()
+    /// What the status line is still to say was left out of the session's clips (#1089).
+    var leftOut: String?
     /// Every clip added since the window opened, by how often the document had been saved then.
     var added = ClipArrivals()
     /// Whether the driver lines the data up while the Logbook is asked for a clip's place.

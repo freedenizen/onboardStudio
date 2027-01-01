@@ -302,6 +302,7 @@ final class EditorModel {
                     bindEmptyChannels(followingAddition: readsAddedFile)
                     // Last, after the data's follow-ups have joined its step: a step of its own (#705).
                     applyPendingFill()
+                    sayWhatWasLeftOut()
                 } else {
                     compilePending = true  // superseded by a newer edit
                 }
