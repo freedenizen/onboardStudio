@@ -193,7 +193,7 @@ public enum SessionBuilder {
         session.earlierRoles = earlierRoles
         session.sourceColumns = table.columns.map(\.name)
         session.importReport = report
-        session.lapGeometry = rawTable.lapGeometry
+        (session.lapGeometry, session.recordings) = (rawTable.lapGeometry, table.recordings)
         session.noteWork(options, recorded: recorded)
         addDerivedChannels(to: &session, options: options)
         let plain = session
