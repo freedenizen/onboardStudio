@@ -31,11 +31,13 @@ struct DataInputAttributesSection: View {
                         .font(.caption).foregroundStyle(.secondary)
                 } else {
                     ForEach(mapped, id: \.identifier) { role in
+                        let words = summary(of: role)
                         LabeledContent(role.displayName) {
-                            Text(summary(of: role)).foregroundStyle(.secondary).lineLimit(1)
-                                .truncationMode(.middle)
+                            Text(words).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                         }
-                        .accessibilityElement(children: .combine)
+                        // Combined, it is read by its title alone on macOS 27: see `logbookRow`.
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(role.displayName): \(words)")
                         .accessibilityIdentifier("attribute.\(role.identifier)")
                     }
                 }
