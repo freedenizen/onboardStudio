@@ -26,7 +26,7 @@ final class TrafficQuestionUITests: OnboardStudioUITestCase {
 
     @MainActor
     private func reopenAsAnEarlierVersion() {
-        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        testing("Reopen as an Earlier Version Saved It")
         XCTAssertTrue(video.isThere(within: Self.timeout * 2), "Not reopened")
         XCTAssertTrue(sidebarInput("coaching-laps").isReady(within: Self.timeout * 2), "No data in it")
     }

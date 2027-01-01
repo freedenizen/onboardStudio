@@ -12,7 +12,7 @@ final class CoachingWalkthroughUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheLapItsCornersAndAPlanOneStepAtATime() throws {
         launch()
-        testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
+        testing("Add Fixture Data (Laps at a Circuit)")
         XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isThere(within: Self.timeout), "No fixture data")
         menu("Session", "Coach…")
 

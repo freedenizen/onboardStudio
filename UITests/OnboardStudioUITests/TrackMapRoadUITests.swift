@@ -62,7 +62,7 @@ final class TrackMapRoadUITests: OnboardStudioUITestCase {
         reveal(road)
         road.click()
         expectRoad(on: true)
-        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        testing("Reopen as an Earlier Version Saved It")
         // The title has the file's extension on a Mac that shows them.
         let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
         XCTAssertTrue(earlier.isThere(within: Self.timeout * 2), "Not reopened")

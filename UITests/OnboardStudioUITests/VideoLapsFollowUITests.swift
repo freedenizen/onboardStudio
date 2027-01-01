@@ -116,7 +116,7 @@ final class VideoLapsFollowUITests: CircuitTimingTestCase {
     func testAVideoSavesItsSectorsForTheCircuitAndTheLogbookUndoesIt() throws {
         makeAVideo(ofOneItsFileTimes: true)
         XCTAssertFalse(save.exists, "A video that has its session's laps can save others for the circuit")
-        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        testing("Reopen as an Earlier Version Saved It")
         let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
         XCTAssertTrue(earlier.isThere(within: Self.timeout * 2), "Not reopened")
         let data = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'input.'")).firstMatch

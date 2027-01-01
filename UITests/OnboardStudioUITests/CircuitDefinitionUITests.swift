@@ -110,7 +110,7 @@ final class CircuitDefinitionUITests: CircuitTimingTestCase {
     func testTheImportReportOpensTheSheetOnASessionWithNoLaps() throws {
         launch(logbook: true, extraArguments: Self.atFirstLogbookSize)
         expectLogbookAtFirstSize()
-        testing("More Fixtures", "Add Fixture Day Timed by a Line")
+        testing("Add Fixture Day Timed by a Line")
         let summary = app.staticTexts["trackday.summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: Self.timeout * 3), "No import report")
         let set = app.buttons.matching(identifier: "trackday.startFinish")

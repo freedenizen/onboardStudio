@@ -55,7 +55,7 @@ final class GripUITests: OnboardStudioUITestCase {
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()
-        testing("More Fixtures", "Add Second Session in the Car With the Air Noted")
+        testing("Add Second Session in the Car With the Air Noted")
 
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
         let rowTypes = NSPredicate(
@@ -69,7 +69,7 @@ final class GripUITests: OnboardStudioUITestCase {
         XCTAssertTrue(grip.waitForExistence(timeout: Self.timeout * 2), "No grip in the session's details")
         XCTAssertTrue(text(of: grip).contains("°C"), text(of: grip))
 
-        testing("More Fixtures", "Show the Air in Fahrenheit")
+        testing("Show the Air in Fahrenheit")
         let followed = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in self.text(of: grip).contains("°F") }, object: nil)
         XCTAssertEqual(

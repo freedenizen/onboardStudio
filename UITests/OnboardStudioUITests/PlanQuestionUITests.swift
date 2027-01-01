@@ -21,7 +21,7 @@ final class PlanQuestionUITests: OnboardStudioUITestCase {
     @MainActor
     private func makeThePlan() {
         launch()
-        testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
+        testing("Add Fixture Data (Laps at a Circuit)")
         XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isThere(within: Self.timeout), "No fixture data")
         menu("Session", "Coach…")
         showAllCorners()
@@ -39,7 +39,7 @@ final class PlanQuestionUITests: OnboardStudioUITestCase {
     /// The video opened as an earlier version saved it, which kept the circuit's plan in it as well.
     @MainActor
     private func reopenAsAnEarlierVersion() {
-        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        testing("Reopen as an Earlier Version Saved It")
         XCTAssertTrue(video.isThere(within: Self.timeout * 2), "Not reopened")
         XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isReady(within: Self.timeout), "No data in it")
     }

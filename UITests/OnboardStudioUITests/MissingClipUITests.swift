@@ -9,7 +9,7 @@ final class MissingClipUITests: OnboardStudioUITestCase {
     @MainActor
     func testAClipWhoseFileIsGoneIsSaidToBeMissing() throws {
         launchWithASession()
-        testing("More Fixtures", "Add Missing Clip Over the Best Lap")
+        testing("Add Missing Clip Over the Best Lap")
         let clip = app.descendants(matching: .any).matching(identifier: "logbook.clip.gone.mp4").firstMatch
         XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
 
@@ -29,7 +29,7 @@ final class MissingClipUITests: OnboardStudioUITestCase {
         XCTAssertFalse(app.staticTexts["coaching.walkthrough.noVideo"].exists, "Watch says no clip covers the corner")
 
         // The same clip's file back where it was, Try Again finds it.
-        testing("More Fixtures", "Put the Missing Clip Back")
+        testing("Put the Missing Clip Back")
         app.buttons["coaching.walkthrough.openAgain"].click()
         XCTAssertTrue(
             app.buttons["coaching.walkthrough.watch"].isThere(within: Self.timeout), "Try Again did not find the clip")
@@ -47,7 +47,7 @@ final class MissingClipUITests: OnboardStudioUITestCase {
     @MainActor
     func testACornerInAMissingFileOfARecordingNamesTheFile() throws {
         launchWithASession()
-        testing("More Fixtures", "Add Clip Over the Best Lap With a File Missing")
+        testing("Add Clip Over the Best Lap With a File Missing")
         let clip = app.descendants(matching: .any).matching(identifier: "logbook.clip.test-3s.mp4").firstMatch
         XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
 
@@ -74,7 +74,7 @@ final class MissingClipUITests: OnboardStudioUITestCase {
         // The approach begins 0.7 s before the first file ends, and that much of the corner is there to watch.
         let watch = app.buttons["coaching.walkthrough.watch"]
         XCTAssertTrue(watch.exists, "Watch does not offer what there is of the corner")
-        testing("More Fixtures", "Put the Missing Clip Back")
+        testing("Put the Missing Clip Back")
         app.buttons["coaching.walkthrough.openAgain"].click()
         XCTAssertTrue(cannotOpen.waitForNonExistence(timeout: Self.timeout), "Try Again did not find the file")
         XCTAssertTrue(watch.isThere(within: Self.timeout), "Nothing to watch once the file is back")

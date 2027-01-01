@@ -12,7 +12,7 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
     func testAPlanIsMadeEditedAndUndone() throws {
         launch()
         addFixtureVideo()
-        testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
+        testing("Add Fixture Data (Laps at a Circuit)")
         XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isThere(within: Self.timeout), "No fixture data")
 
         menu("Session", "Coach…")
@@ -24,7 +24,7 @@ final class CoachingPlanUITests: OnboardStudioUITestCase {
     @MainActor
     func testAPlanLeavesTheVideoSaved() throws {
         launch()
-        testing("More Fixtures", "Add Fixture Data (Laps at a Circuit)")
+        testing("Add Fixture Data (Laps at a Circuit)")
         XCTAssertTrue(sidebarInput("coaching-corners-at-circuit").isThere(within: Self.timeout), "No fixture data")
         menu("Session", "Coach…")
         showAllCorners()

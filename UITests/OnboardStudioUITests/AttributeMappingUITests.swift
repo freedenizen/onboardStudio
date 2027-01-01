@@ -306,7 +306,7 @@ final class AttributeMappingUITests: OnboardStudioUITestCase {
     @MainActor
     func testTheListOpensWithItsFirstRowInView() throws {
         launch()
-        testing("More Fixtures", "Add Fixture Data (RaceChrono Archive)")
+        testing("Add Fixture Data (RaceChrono Archive)")
         XCTAssertTrue(sidebarInput("session").isReady(within: Self.timeout), "Archive not listed")
         selectFollowingData("session")
         app.typeKey("a", modifierFlags: [.command, .option])
@@ -347,7 +347,7 @@ extension AttributeMappingUITests {
             self?.resize(
                 window, by: CGVector(dx: size.width - window.frame.width, dy: size.height - window.frame.height))
         }
-        testing("More Fixtures", "Add Fixture Data (RaceChrono Archive)")
+        testing("Add Fixture Data (RaceChrono Archive)")
         XCTAssertTrue(sidebarInput("session").waitForExistence(timeout: Self.timeout), "Archive not listed")
         let title = app.staticTexts["nextStep.title"]
         expect(title, toRead: "Next step: Line the data up with the clip", settled: true)

@@ -33,7 +33,7 @@ final class CropAndFrameUITests: OnboardStudioUITestCase {
     @MainActor
     func testACameraOfAnotherShapeFillsTheFrame() throws {
         launch()
-        testing("More Fixtures", "Add Fixture Video (4:3)")
+        testing("Add Fixture Video (4:3)")
         expectStatus(containing: "to fill the frame", settled: true)
         sidebarInput("test-4x3-1s").click()
         let top = app.textFields["crop.top.value"]
@@ -63,7 +63,7 @@ final class CropAndFrameUITests: OnboardStudioUITestCase {
     @MainActor
     func testAChaptersFieldsAreLabelledOnOneLine() throws {
         launch()
-        testing("More Fixtures", "Add Fixture Video With a Second File")
+        testing("Add Fixture Video With a Second File")
         XCTAssertTrue(sidebarInput("test-3s").isReady(within: Self.timeout), "Video not listed")
         sidebarInput("test-3s").click()
         let window = projectWindows.firstMatch

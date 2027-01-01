@@ -10,7 +10,7 @@ extension OnboardStudioUITestCase {
     @MainActor
     func openSessionWithALogger(loggerFile: String, answer: String?) {
         launch(environment: ["ONBOARD_TEST_LOGGER_FILE": loggerFile])
-        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        testing("Add Fixture Data Pair to Line Up")
         XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
         if let answer {
             answerWhoseFile(Self.ecuFile, with: answer)

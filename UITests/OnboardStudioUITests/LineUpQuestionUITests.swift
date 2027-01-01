@@ -31,7 +31,7 @@ final class LineUpQuestionUITests: OnboardStudioUITestCase {
     @MainActor
     private func openTheEarlierVideo() {
         launch()
-        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        testing("Add Fixture Data Pair to Line Up")
         XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
         answerWhoseFile(Self.ecuFile, with: "This Session")
         XCTAssertTrue(sidebarInput("line-up-ecu").isReady(within: Self.timeout), "Second file not listed")
@@ -41,7 +41,7 @@ final class LineUpQuestionUITests: OnboardStudioUITestCase {
         place(at: "-15")
         XCTAssertFalse(question.exists, "A video is asked though its driver chose its own")
 
-        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        testing("Reopen as an Earlier Version Saved It")
         // The title has the file's extension on a Mac that shows them.
         let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
         XCTAssertTrue(earlier.isThere(within: Self.timeout * 2), "Not reopened")
@@ -104,7 +104,7 @@ final class LineUpQuestionUITests: OnboardStudioUITestCase {
         place(at: "-14")
         XCTAssertTrue(question.waitForNonExistence(timeout: Self.timeout), "It asks about what was just set")
 
-        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        testing("Reopen as an Earlier Version Saved It")
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 2), "The earlier video is not asked")
         sidebarInput("line-up-ecu").click()
         keep.click()
