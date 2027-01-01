@@ -110,7 +110,8 @@ struct StartFinishSheet: View {
                 }
                 Spacer()
                 if isSaving {
-                    ProgressView().controlSize(.small).accessibilityLabel("Timing the session's laps")
+                    ProgressView().controlSize(.small).accessibilityLabel(
+                        editor?.isInRuns == true ? "Timing the session's runs" : "Timing the session's laps")
                 }
                 Button("Cancel", role: .cancel) { close() }
                     .keyboardShortcut(.cancelAction)
@@ -145,6 +146,9 @@ struct StartFinishSheet: View {
         .interactiveDismissDisabled(isSaving)
     }
 
+    /// What the session is timed in, before the sheet has read it.
+    private var lapsOrRuns: String { entry.isRuns ? "runs" : "laps" }
+
     private var explanation: String {
         let when = entry.date.map { ", \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""
         if phase == .ready, editor?.isInRuns == true {
@@ -152,7 +156,9 @@ struct StartFinishSheet: View {
                 + "finish. Drag a line to move it, or an end to turn it. The arrow keys move the one last clicked a "
                 + "metre, or ten with Shift, and Space goes to the other."
         }
-        guard phase == .ready else { return "What times the laps of \(entry.circuitTitle)\(when)." }
+        guard phase == .ready else {
+            return "What times the \(lapsOrRuns) of \(entry.circuitTitle)\(when)."
+        }
         guard editor?.clickAddsGate != true else {
             return "What times the laps of \(entry.circuitTitle)\(when). Click the track to add a gate. Drag a gate or "
                 + "the start/finish line to move it, or an end to turn it. The arrow keys move the one last clicked, "
@@ -172,15 +178,17 @@ struct StartFinishSheet: View {
                 "The Session Cannot Be Read", systemImage: "doc.questionmark",
                 description: Text(
                     "Its data file is not where the Logbook has it. Put it back, or add the session again, to change "
-                        + "what times its laps. The Logbook keeps the laps it has.")
+                        + "what times its \(lapsOrRuns). The Logbook keeps the \(lapsOrRuns) it has.")
             )
             .frame(maxWidth: .infinity, minHeight: Self.contentHeight)
         case .noPosition:
             ContentUnavailableView(
                 "No Position in This Session", systemImage: "location.slash",
                 description: Text(
-                    "There is no map to place a line on, so the session has the laps its file has. If the file does "
-                        + "have a position, Map Attributes… in the Session menu says which columns it is read from.")
+                    "There is no map to place a line on, so the session "
+                        + (entry.isRuns ? "keeps the runs it has." : "has the laps its file has.")
+                        + " If the file does have a position, Map Attributes… in the Session menu says which columns "
+                        + "it is read from.")
             )
             .frame(maxWidth: .infinity, minHeight: Self.contentHeight)
         case .ready:
@@ -387,7 +395,7 @@ extension StartFinishSheet {
         let editor = StartFinishEditor(
             timing: basis.timing, hasFileLaps: basis.hasFileLaps, circuit: basis.circuit, sectors: basis.sectors,
             configuration: entry.configuration, knowsCircuit: knowsCircuit, choosing: request.choosing,
-            runs: basis.runLines, fileRuns: basis.fileRunLines)
+            runs: basis.runLines, fileRuns: entry.isUntimed ? basis.fileRunLines : nil)
         editor.undoManager = undoManager
         (self.basis, self.trace, self.editor, suggestedRuns) = (basis, trace, editor, suggested)
         await setStretch()

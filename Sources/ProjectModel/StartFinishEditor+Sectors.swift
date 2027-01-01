@@ -152,8 +152,9 @@ extension StartFinishEditor {
         }
     }
 
-    /// The gate the arrow keys moved may be gone, and so may the finish.
+    /// What the arrow keys moved may be gone, in runs either of the lines: then they move one there is.
     func selectOneThereIs() {
-        if selected != .line, mark(selected) == nil { selected = .line }
+        guard mark(selected) == nil else { return }
+        selected = mark(.line) == nil && mark(.finish) != nil ? .finish : .line
     }
 }

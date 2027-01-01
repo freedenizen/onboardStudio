@@ -95,8 +95,9 @@ public final class StartFinishEditor {
     @ObservationIgnored public weak var undoManager: UndoManager?
 
     /// `choosing` is what is chosen already, for a sheet opened to see to the circuit's line: nothing has changed
-    /// by it until something else has. `runs` are the lines of a session in runs, and `fileRuns` those its file
-    /// recorded, which it opens on, whatever times it, unless `choosing` says otherwise (#1021).
+    /// by it until something else has. `runs` are the lines of a session in runs. It opens on what the session
+    /// has: on `fileRuns`, the lines its file recorded, only where nothing has timed it yet, as the caller says by
+    /// giving them (#1021).
     public init(
         timing: SessionTiming?, hasFileLaps: Bool, circuit: (line: LapLineSpec, configuration: String?)?,
         sectors: SectorSpec = SectorSpec(), configuration: String? = nil, knowsCircuit: Bool = false,
@@ -121,7 +122,7 @@ public final class StartFinishEditor {
             sectors: sectors, isInRuns: runs != nil, start: runs?.start, finish: runs?.finish)
         self.opened = opened
         var first = opened
-        if runs == nil, choosing == nil, let fileRuns {
+        if runs == nil, timing == nil, choosing == nil, let fileRuns {
             (first.isInRuns, first.start, first.finish) = (true, fileRuns.start, fileRuns.finish)
         }
         state = first

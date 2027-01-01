@@ -385,7 +385,7 @@ extension StartFinishMap {
                 defer { gesture = nil }
                 switch gesture {
                 case .mark(let mark, let handle, let moved):
-                    guard moved else { return }
+                    guard moved else { return editor.click(on: mark) }
                     editor.endDrag(name: "\(handle == .body ? "Move" : "Turn") \(editor.title(of: mark))")
                 case .pan, .press:
                     guard hypot(value.translation.width, value.translation.height) < 3,

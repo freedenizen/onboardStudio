@@ -19,10 +19,11 @@ then followed.*
    **Edit ▸ Undo Change Start and Finish** takes that back.
 7. Choose **Laps** to have the session timed in laps: by its file's laps, else its circuit's line, else by what you choose.
    **Edit ▸ Undo Time in Laps** has its runs back, with their course and their cones.
-8. A file that recorded a start and a finish gate opens on **Runs** between those, whatever times its session.
+8. A session in laps whose file recorded a start and a finish gate opens on **Laps**, as it is timed. Choosing **Runs** puts
+   both lines on those gates.
 
-Tests: `LogbookRunsUITests` for steps 1, 2, 4 and 5, and for the keyboard of 3. Model: `StartFinishEditorRunsTests`, `RunTimingTests`,
-`TimedRunsTests`.
+Tests: `LogbookRunsUITests` for steps 1, 2 and 5, for the keyboard and the words of 3, and for 4. Model: `StartFinishEditorRunsTests`, `RunTimingTests`,
+`TimedRunsTests`. `RunsInSheetTests` holds that Done changes nothing until something has been changed.
 
 Held by no test: a line dragged with the pointer and how the two look on the map, the clip's picture of either, and steps 6 to 8
 in the window; what they do is held.

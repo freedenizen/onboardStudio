@@ -37,12 +37,13 @@ struct StartFinishEditorRunsTests {
         #expect(!laps.isInRuns && laps.runLines == nil && laps.mark(.finish) == nil && !laps.hasChanged)
     }
 
-    /// A file that recorded a start and a finish opens on runs whatever times it, and Done then does what it shows.
-    @Test func aFilesOwnGatesOpenInRuns() {
-        let gated = editor(.circuit(Self.circuits), line: Self.circuits, fileRuns: Self.lines)
-        #expect(gated.isInRuns && gated.runLines == Self.lines && gated.hasChanged && gated.editName == "Time in Runs")
-        gated.time(inRuns: false)
-        #expect(!gated.hasChanged && gated.choice == .circuit)
+    /// A file that recorded a start and a finish says nothing of a session that something times: as it opens, Done has
+    /// nothing to do. One that nothing has timed yet opens in runs between them.
+    @Test func aFilesOwnGatesAreForOneNothingHasTimed() {
+        let inLaps = editor(.circuit(Self.circuits), line: Self.circuits, fileRuns: Self.lines)
+        #expect(!inLaps.isInRuns && !inLaps.hasChanged && inLaps.choice == .circuit)
+        let untimed = editor(fileRuns: Self.lines)
+        #expect(untimed.isInRuns && untimed.runLines == Self.lines && untimed.editName == "Time in Runs")
         // Opened from the circuit's card, for its line.
         #expect(!editor(line: Self.circuits, choosing: .circuit, fileRuns: Self.lines).isInRuns)
     }
@@ -66,6 +67,43 @@ struct StartFinishEditorRunsTests {
         #expect(editor(.own(Self.start)).nameOnMap(of: .line) == nil)
     }
 
+    /// The start clicked while there is no finish is where the car comes back to. With both there, a click moves nothing.
+    @Test func aClickOnTheOnlyLineMakesALoop() {
+        let editor = editor(.file(), hasFileLaps: true)
+        editor.click(on: .line)
+        editor.time(inRuns: true)
+        editor.click(on: .line)
+        #expect(editor.runLines == nil && editor.line == nil, "Nothing there to click")
+        editor.place(Self.start, as: .line)
+        editor.click(on: .line)
+        #expect(editor.runLines == RunLines(start: Self.start, finish: Self.start) && editor.selected == .finish)
+        #expect(editor.runLines?.isLoop == true)
+        editor.place(Self.finish, as: .finish)
+        let changes = editor.changes
+        editor.click(on: .line)
+        #expect(editor.changes == changes && editor.selected == .line && editor.runLines?.isLoop == false)
+    }
+
+    /// The finish placed first and then the start: that one undone, the arrow keys move the finish, which is there.
+    @Test func theArrowKeysMoveALineThereIs() {
+        let undo = UndoManager()
+        undo.groupsByEvent = false
+        func step(_ change: () -> Void) {
+            undo.beginUndoGrouping()
+            change()
+            undo.endUndoGrouping()
+        }
+        let editor = editor(.file(), hasFileLaps: true, undo: undo)
+        step { editor.time(inRuns: true) }
+        step { editor.place(Self.finish, as: .finish) }
+        step { editor.place(Self.start, as: .line) }
+        #expect(editor.selected == .line)
+        undo.undo()
+        #expect(editor.line == nil && editor.mark(.finish) == Self.finish && editor.selected == .finish)
+        undo.undo()
+        #expect(editor.mark(.finish) == nil && editor.selected == .line)
+    }
+
     // MARK: - Runs or laps
 
     @Test func runsBeginBetweenTheSuggestedLinesInOneStep() {
@@ -79,7 +117,11 @@ struct StartFinishEditorRunsTests {
         #expect(editor.result == nil && editor.changesTiming && undo.undoActionName == "Time in Runs")
         undo.undo()
         #expect(!editor.isInRuns && !editor.hasChanged && editor.result == .file())
-        // Lines moved are still there when laps were looked at meanwhile.
+    }
+
+    /// Lines moved are still there when laps were looked at meanwhile.
+    @Test func movedLinesAreKeptWhileLapsAreLookedAt() {
+        let editor = editor(.file(), hasFileLaps: true)
         editor.time(inRuns: true, suggested: Self.lines)
         editor.nudge(.finish, east: 5, north: 0)
         let moved = editor.runLines

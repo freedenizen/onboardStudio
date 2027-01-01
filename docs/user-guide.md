@@ -1343,12 +1343,12 @@ venue.
 
 **Start/Finish and Sectors…** opens on a session in runs as on one in laps
 ([Start/finish and sectors](#startfinish-and-sectors)). **Laps** or **Runs**, beside its title, says which
-the session is timed in. It opens on what the session has, and on **Runs** for a file that recorded a start and a finish gate,
-whatever times its session now; **Cancel** then leaves the session as it is.
+the session is timed in. It opens on what the session has, and **Done** changes nothing until you change something.
+Only a session that nothing has timed yet opens on **Runs**, when its file recorded a start and a finish gate.
 
-Choosing **Runs** places both lines where the driving suggests them: the start where runs set off from a
-standstill, the finish where they ended. Each is a few metres off the real line at best, so check them on
-the map. Where no run sets off from a standstill the sheet says so, and you place both. There is a **Start** and a **Finish**:
+Choosing **Runs** places both lines on the gates the file recorded, else where the driving suggests
+them: the start where runs set off from a standstill, the finish where they ended. A suggested line is a few metres off the
+real one at best, so check both on the map. Where no run sets off from a standstill the sheet says so, and you place both. There is a **Start** and a **Finish**:
 
 - **Click the track** to place the one that is missing, the start first. With both there, a click moves the one you last
   clicked.
@@ -1358,7 +1358,8 @@ the map. Where no run sets off from a standstill the sheet says so, and you plac
 - Type it, under **Start Position** or **Finish Position**.
 - **Suggest from the Data** puts both back where the driving suggests them.
 
-A course that comes back to where it began has its start and its finish in one place: put the finish on the start. The sheet
+A course that comes back to where it began has its start and its finish in one place. With only the start on the map, click it
+to put the finish there too; with both, drag one onto the other. The sheet
 then says that each run is a loop, from the line back to it.
 
 The foot of the sheet says what that gives before you keep it: *This session: 3 → 4 runs, best 0:52.04 → 0:51.50. Run 3

@@ -11,7 +11,9 @@ extension StartFinishSheet {
         Picker(
             "Timing",
             selection: Binding(
-                get: { editor.isInRuns }, set: { editor.time(inRuns: $0, suggested: suggestedRuns?.lines) })
+                get: { editor.isInRuns },
+                // Between those its file recorded, which are where the lines were; else where the driving suggests.
+                set: { editor.time(inRuns: $0, suggested: basis?.fileRunLines ?? suggestedRuns?.lines) })
         ) {
             Text("Laps").tag(false)
             Text("Runs").tag(true)
@@ -32,7 +34,10 @@ extension StartFinishSheet {
                 .disabled(suggestedRuns == nil)
                 .help("Places the start where the runs set off, and the finish where they ended")
                 .accessibilityIdentifier("startFinish.suggest")
-            if let suggestedRuns {
+            if let recorded = basis?.fileRunLines, editor.has(recorded) {
+                note("These are the start and the finish the file recorded.")
+                    .accessibilityIdentifier("startFinish.suggestion")
+            } else if let suggestedRuns {
                 if editor.has(suggestedRuns.lines) {
                     note(suggestedRuns.summary).accessibilityIdentifier("startFinish.suggestion")
                 }

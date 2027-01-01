@@ -24,14 +24,21 @@ final class LogbookRunsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No session")
+        start(of: row).click()
+        XCTAssertTrue(timing.isThere(within: Self.timeout), "The detail does not say what times the session")
+    }
+
+    private var row: XCUIElement {
         let table = app.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
         let rowTypes = NSPredicate(
             format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
             XCUIElement.ElementType.outlineRow.rawValue)
-        let row = table.descendants(matching: .any).matching(rowTypes).firstMatch
-        XCTAssertTrue(row.isReady(within: Self.timeout), "No session")
-        row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
-        XCTAssertTrue(timing.isThere(within: Self.timeout), "The detail does not say what times the session")
+        return table.descendants(matching: .any).matching(rowTypes).firstMatch
+    }
+
+    private func start(of row: XCUIElement) -> XCUICoordinate {
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5))
     }
 
     @MainActor
@@ -70,10 +77,12 @@ final class LogbookRunsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.staticTexts["startFinish.suggestion"].exists, "Nothing says the lines are suggested")
         XCTAssertFalse(app.popUpButtons["startFinish.sectorMode"].exists, "Sectors offered for runs")
 
-        // The finish moved, by the keyboard: Space goes to it. The lines are no longer the suggested ones.
+        // The finish moved ten metres back along the track, by the keyboard: Space goes to it. The lines are no longer
+        // the suggested ones, and the best is another.
         let (suggestedStart, suggestedFinish) = (start.label, finish.label)
+        let suggestedOutcome = words(of: outcome)
         app.typeKey(" ", modifierFlags: [])
-        app.typeKey(.upArrow, modifierFlags: .shift)
+        app.typeKey(.rightArrow, modifierFlags: .shift)
         let moved = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label != %@", suggestedFinish), object: finish)
         XCTAssertEqual(XCTWaiter.wait(for: [moved], timeout: Self.timeout), .completed, "The finish did not move")
@@ -81,11 +90,21 @@ final class LogbookRunsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(
             app.staticTexts["startFinish.suggestion"].waitForNonExistence(timeout: Self.timeout),
             "A moved line is still said to be the suggested one")
+        expect(outcome, toContain: "3 runs, best ")
+        XCTAssertNotEqual(words(of: outcome), suggestedOutcome, "The best is said to be as it was")
         menu("Edit", "Undo Move Finish")
         let back = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "label == %@", suggestedFinish), object: finish)
         XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: Self.timeout), .completed, "Undo left the finish there")
-        expect(outcome, toContain: "3 runs, best ")
+        expect(outcome, toRead: suggestedOutcome)
+
+        // Fifty metres off the track, no run goes to it: that is said, and cannot be kept.
+        app.typeKey(.rightArrow, modifierFlags: .shift)
+        for _ in 0..<5 { app.typeKey(.downArrow, modifierFlags: .shift) }
+        expect(outcome, toContain: "No run goes from this start to this finish")
+        XCTAssertFalse(done.isEnabled, "Lines no run goes between can be kept")
+        app.buttons["startFinish.suggest"].click()
+        expect(outcome, toRead: suggestedOutcome)
 
         // Kept: the session has its runs, and one Undo takes them back.
         pressDone()
@@ -98,12 +117,19 @@ final class LogbookRunsUITests: OnboardStudioUITestCase {
         menu("Edit", "Redo Time in Runs")
         expect(timing, toRead: inRuns)
 
-        // Opened again it has the lines it was given, and leaves them.
-        openTheSheet()
+        // Opened again, by its right-click menu, it has the lines it was given, and leaves them.
+        start(of: row).rightClick()
+        try XCTUnwrap(visibleMenuItem("Start/Finish and Sectors…"), "Not in the row's menu").click()
+        XCTAssertTrue(outcome.waitForExistence(timeout: Self.timeout * 2), "The sheet did not read the session")
         XCTAssertTrue(finish.waitForExistence(timeout: Self.timeout), "The session's own lines are not there")
         XCTAssertEqual(finish.label, suggestedFinish, "The finish is not where it was kept")
         expect(outcome, toContain: "This session's runs stay as they are: 3 runs")
         app.buttons["startFinish.cancel"].click()
         XCTAssertTrue(outcome.waitForNonExistence(timeout: Self.timeout), "Cancel left the sheet up")
+
+        // And by the button beside what times it.
+        app.buttons["logbook.detail.startFinish"].click()
+        XCTAssertTrue(outcome.waitForExistence(timeout: Self.timeout * 2), "The button did not open the sheet")
+        app.buttons["startFinish.cancel"].click()
     }
 }

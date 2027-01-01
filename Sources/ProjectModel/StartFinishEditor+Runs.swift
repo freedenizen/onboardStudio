@@ -70,6 +70,14 @@ extension StartFinishEditor {
         selected = mark
     }
 
+    /// A click on the start or the finish while the other is not placed puts that one there too, which is a loop. With
+    /// both there, and in laps, a click only has the arrow keys move what it was on.
+    public func click(on mark: Selection) {
+        selected = mark
+        guard state.isInRuns, let line = self.mark(mark), self.mark(nextPlaced) == nil else { return }
+        place(line, as: nextPlaced)
+    }
+
     /// The state with the start or the finish at `line`; `nil` in laps, and for a gate.
     func having(_ line: LapLineSpec, as mark: Selection) -> State? {
         guard state.isInRuns else { return nil }
