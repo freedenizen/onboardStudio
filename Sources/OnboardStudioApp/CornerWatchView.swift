@@ -40,6 +40,8 @@ struct CornerWatchView: View {
                         .lineLimit(2)
                         .accessibilityIdentifier("coaching.walkthrough.watching")
                 }
+                // Part of what Watch has is in a file that is missing (#1086).
+                if case .filesNotFound = playback.problem, let problem = playback.problem { cannotOpen(problem) }
             } else if playback.clips != nil {
                 noVideo
             } else {
@@ -67,20 +69,27 @@ extension CornerWatchView {
     /// The clip that covers the corner is lined up, and its file is not where it was or cannot be read.
     private func cannotOpen(_ problem: MissingPicture) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(
-                problem == .notFound
-                    ? "The clip of this corner could not be found where it was. Put the file back, then try again."
-                    : "The picture of the clip that covers this corner cannot be read."
-            )
-            .font(.caption).foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("coaching.walkthrough.cannotOpen")
-            if problem == .notFound {
+            Text(Self.words(problem))
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("coaching.walkthrough.cannotOpen")
+            if problem != .unreadable {
                 Button("Try Again") { tries += 1 }
                     .controlSize(.small)
                     .help("Look for the clip again")
                     .accessibilityIdentifier("coaching.walkthrough.openAgain")
             }
+        }
+    }
+
+    private static func words(_ problem: MissingPicture) -> String {
+        switch problem {
+        case .notFound:
+            "The clip of this corner could not be found where it was. Put the file back, then try again."
+        case .filesNotFound(let names):
+            "The clip's \(MissingPicture.couldNotBeFound(names)). Put \(names.count == 1 ? "the file" : "the files") "
+                + "back, then try again."
+        default: "The picture of the clip that covers this corner cannot be read."
         }
     }
 
@@ -135,7 +144,7 @@ extension CornerWatchView {
 @MainActor @Observable final class WatchPlayback {
     let player = AVPlayer()
     private(set) var clips: [WatchClip]?
-    /// Why there is nothing to play, when a clip covers the corner (#1016).
+    /// Why there is nothing to play, when a clip covers the corner (#1016), or why not all of it (#1086).
     private(set) var problem: MissingPicture?
     /// The clip playing, by its place in `clips`.
     private(set) var playing: Int?
@@ -143,9 +152,11 @@ extension CornerWatchView {
     /// Each play counts up, so a clip ending after another play began does not run on.
     @ObservationIgnored private var run = 0
 
-    /// The clips, the first one's opening frame shown.
+    /// The clips, the first one's opening frame shown. What plays is stopped first: there can be fewer of them now, and
+    /// the one playing none of them (#1086).
     func load(_ found: WatchFootage) async {
-        (clips, problem) = (found.clips, found.clips.isEmpty ? found.problem : nil)
+        stop()
+        (clips, problem) = (found.clips, found.problem)
         if let first = found.clips.first { await cue(first) }
     }
 

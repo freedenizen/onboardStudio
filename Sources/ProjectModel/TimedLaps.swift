@@ -99,7 +99,8 @@ extension LogbookEntry {
     /// the driver writes, and the window that made it may have held the entry since before its laps were timed
     /// another way (#934).
     public func keepingReading(of latest: LogbookEntry) -> LogbookEntry {
-        guard latest.id == id, !isRuns else { return self }
+        // Between the same lines a run's cones and its course are the edit's.
+        guard latest.id == id, !isRuns || runLines != latest.runLines else { return self }
         var entry = takingLaps(from: latest)
         entry.lapMarks = latest.lapMarks
         return entry
