@@ -170,10 +170,9 @@ public enum LapDetector {
         return laps
     }
 
-    /// Convenience: detect laps on a session. `recordings` are the stretches it was recorded in,
-    /// when there was more than one (`RawTable.recordings`).
+    /// The laps `line` gives a session, none of them across a stop of its logger (`TelemetrySession.recordings`).
     public static func detect(
-        in session: TelemetrySession, line: FinishLine, ignoreFirst: Int = 0, recordings: [ClosedRange<Double>] = []
+        in session: TelemetrySession, line: FinishLine, ignoreFirst: Int = 0
     ) -> [Lap] {
         guard let lat = session[.latitude], let lon = session[.longitude], let range = session.recordedRange
         else {
@@ -182,7 +181,7 @@ public enum LapDetector {
         let found = crossings(latitude: lat, longitude: lon, line: line)
         return laps(
             from: found, ignoreFirst: ignoreFirst, sessionStart: range.lowerBound, sessionEnd: range.upperBound,
-            recordings: recordings)
+            recordings: session.recordings)
     }
 
     /// The position and heading at `time`, useful for "use the current position as start/finish".

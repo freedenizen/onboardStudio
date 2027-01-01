@@ -133,8 +133,7 @@ extension TelemetrySession {
     public func timed(between lines: RunLines) -> TelemetrySession {
         var session = self
         let runs = RunDetector.detect(
-            in: self, start: ProjectCompiler.finishLine(lines.start), finish: ProjectCompiler.finishLine(lines.finish),
-            recordings: recordings)
+            in: self, start: ProjectCompiler.finishLine(lines.start), finish: ProjectCompiler.finishLine(lines.finish))
         // One much shorter than the rest has no time, as none has once the file is read.
         session.laps = LapDeltas.demotingShortLaps(runs, distance: self[.distance])
         return session

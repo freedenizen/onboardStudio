@@ -171,7 +171,7 @@ struct ResumedRecordingTests {
     /// A run of a point-to-point course is one recording's too: begun before the logger was
     /// stopped, it was not finished, and the finish crossed after the resume ends no run.
     @Test func noRunBeginsInOneRecordingAndFinishesInTheNext() {
-        let session = ScriptedDrive.session(
+        var session = ScriptedDrive.session(
             from: (-10, 0),
             [
                 .stop(seconds: 5), .drive(toX: 200, y: 0, speed: 20), .drive(toX: 200, y: 100, speed: 20),
@@ -182,10 +182,41 @@ struct ResumedRecordingTests {
         #expect(whole.count == 1 && whole.allSatisfy(\.isComplete))
         let end = session.timeRange?.upperBound ?? 0
         // The logger stopped 8 s in, on course, and was started again 4 s later.
-        let stopped = RunDetector.detect(
-            in: session, start: start, finish: finish, recordings: [0...8, 12...end]
-        ).listed
+        session.recordings = [0...8, 12...end]
+        let stopped = RunDetector.detect(in: session, start: start, finish: finish).listed
         #expect(stopped.count == 1)
         #expect(stopped.first?.isComplete == false && stopped.first?.end == 8)
+    }
+
+    // MARK: - Suggested from the driving
+
+    /// Any line of a circuit has a lap across the stop, unless it is known that there was one: then none repeats.
+    @Test func aStopDoesNotHideWhereTheLapsRepeat() throws {
+        let times = Array(stride(from: 0.0, through: 10, by: 0.25)) + Array(stride(from: 100.0, through: 110, by: 0.25))
+        func column(_ name: String, _ role: ChannelRole, _ value: (Double) -> Double) -> RawColumn {
+            RawColumn(name: name, suggestedRole: role, values: times.map { value(($0 - 1) / 4 * 2 * .pi) })
+        }
+        var table = RawTable(
+            info: SessionInfo(sourceFormat: "test"), times: times,
+            columns: [
+                column("latitude", .latitude) { 47 + 0.0005 * cos($0) },
+                column("longitude", .longitude) { 8 + 0.0005 * sin($0) },
+            ])
+        table.recordings = Self.twoOutings
+        let session = SessionBuilder.build(table)
+        let suggestion = try #require(StartFinishFinder.suggest(in: session))
+        #expect(suggestion.source == .trace && suggestion.spread < 0.05, "\(suggestion)")
+    }
+
+    /// A run the logger was stopped in the middle of is not one of those the suggested lines finish.
+    @Test func aRunCutInTwoIsNotSaidToFinish() throws {
+        var session = RunDetectorTests.autocross()
+        let whole = try #require(RunLineFinder.suggest(in: session))
+        let range = try #require(session.timeRange)
+        // The first run sets off at 10 s and takes 52. It passes the finish at 30 s and the start again at 42: stopped
+        // from before the one until after the other, neither part of it goes from line to line.
+        session.recordings = [range.lowerBound...28, 44...range.upperBound]
+        let cut = try #require(RunLineFinder.suggest(in: session))
+        #expect(whole.finished == 2 && cut.finished == 1, "\(cut)")
     }
 }

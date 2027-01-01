@@ -793,7 +793,8 @@ What #66 adds — all of it shipped:
 
   Consistency is measured on lap **distances**, not times, as a fraction of the median. And a
   candidate that finds *more* laps only wins when it is at least as consistent, so a line the car
-  crosses twice a lap cannot buy its way in on count alone.
+  crosses twice a lap cannot buy its way in on count alone. A file whose logger was stopped and started
+  again is judged on the laps within each recording: one across the stop is no lap (#1094).
 
   A derived line is not the same place as the hand-found one — any point on the circuit is a valid
   start/finish — and it does not need to be. It needs to give the same laps, which on the
