@@ -1528,8 +1528,9 @@ video (#1021), and `retime` puts one in runs back in laps, off its course. Both 
 `LogbookFigureWriter` and leave the entry as it was when no run finishes or the car makes no lap. Each
 run then has the cones and the off-course of the one driven at that moment before
 (`LogbookEntry.runs(of:was:)`), whatever its number, and `TimedRuns.lost` counts those whose run is gone. A
-session that goes to laps, in a video too, keeps none of them: they say nothing of a lap. A run goes across no
-stop of the logger (`TelemetrySession.recordings`), before the lines are kept as after. `RunLines.suggested(in:)` is what the driving suggests, for a video and for the Logbook
+session that goes to laps, in a video too, keeps none of them: they say nothing of a lap. No lap and no run
+goes across a stop of the logger: the detectors ask the session for its `recordings`, so what the sheet says of
+a line before it is kept is what reading the file with it gives (#1094). `RunLines.suggested(in:)` is what the driving suggests, for a video and for the Logbook
 alike, and `TimingPreviewer` says what a pair of lines gives before it is kept (`TimedRuns`).
 
 In **Start/Finish and Sectors…** the two lines are `StartFinishEditor`'s `State.start` and `finish`, in force while
