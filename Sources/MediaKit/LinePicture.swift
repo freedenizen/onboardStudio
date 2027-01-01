@@ -55,7 +55,8 @@ public final class LinePicture {
         isOpening = true
         for record in records where found.clips.contains(where: { $0.id == record.id && $0.start != nil }) {
             switch await stills.open(record, mounting: false) {
-            case .success(let duration): found.opened(record.id, duration: duration)
+            case .success(let duration):
+                found.opened(record.id, duration: duration, missing: stills.missing(of: record.id))
             case .failure(let problem): found.failed(record.id, problem.missingPicture)
             case nil: return
             }

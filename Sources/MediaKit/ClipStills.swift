@@ -6,8 +6,14 @@ import ProjectModel
 public protocol ClipStillReading: Sendable {
     /// How long the recording is, seconds.
     var duration: Double { get }
+    /// Its later files that cannot be found, whose stretch has no frames (#1086).
+    var missing: MissingFiles? { get }
     /// The frame shown `seconds` into the recording. It ends soon after the task is cancelled.
     func still(at seconds: Double) async throws -> CGImage
+}
+
+extension ClipStillReading {
+    public var missing: MissingFiles? { nil }
 }
 
 /// Pictures of a session's clips for **Start/Finish and Sectors…** (#934). It alone holds the clips' files, from
@@ -58,6 +64,9 @@ public final class ClipStills {
         }
     }
 
+    /// The files of an open clip that cannot be found.
+    public func missing(of clip: UUID) -> MissingFiles? { readers[clip]?.missing }
+
     /// Reads the frame when the one being read is done, unless another is asked for before that.
     public func read(_ request: Request) {
         guard !isClosed, readers[request.clip] != nil else { return }
@@ -92,20 +101,28 @@ public final class ClipStills {
 /// The frames of a recording's files, its chapters as one.
 public final class FileStills: ClipStillReading {
     public let duration: Double
+    public let missing: MissingFiles?
     /// Asked for one frame at a time (`ClipStills`), and told from any thread to stop.
     nonisolated(unsafe) private let generator: AVAssetImageGenerator
     /// The box it is shown in is 240 points wide, on a screen of two pixels a point.
     static let longestSide = 520.0
 
     public static let open: ClipStills.Opener = { clip, mounting throws(RecordingAsset.OpeningProblem) in
-        let asset = try await RecordingAsset.open(clip, mounting: mounting)
+        let opened = try await RecordingAsset.open(clip, mounting: mounting)
         // The files are opened lazily, so whether there is a picture is known only with one of it.
-        guard let stills = try? await FileStills(asset) else { throw .unreadable }
+        guard
+            let stills = try? await FileStills(
+                opened.asset, missing: opened.missing, length: clip.durationSeconds)
+        else { throw .unreadable }
         return stills
     }
 
-    init(_ asset: AVAsset) async throws {
-        duration = try await asset.load(.duration).seconds
+    /// `length` is the recording's as the Logbook has it, which the files that are there fall short of when its last is
+    /// not.
+    init(_ asset: AVAsset, missing: MissingFiles? = nil, length: Double? = nil) async throws {
+        let played = try await asset.load(.duration).seconds
+        duration = missing == nil ? played : max(played, length ?? 0)
+        self.missing = missing
         generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
         generator.maximumSize = CGSize(width: Self.longestSide, height: Self.longestSide)
