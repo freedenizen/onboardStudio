@@ -276,13 +276,19 @@ extension RetimingTests {
         }
     }
 
-    /// Runs have a start and a finish of their own (#552).
+    /// Runs have a start and a finish of their own (#552): nothing but the driver's choice of laps (`RunTimingTests`)
+    /// times them another way, a configuration or its circuit's line neither.
     @Test func runsAreLeftAlone() async throws {
         defer { files.forget() }
         var entry = try await files.add(RunImportTests.vbo)
         try #require(entry.isRuns)
         let before = entry
-        #expect(try retime(&entry, by: .own(FileTimingTests.line(at: 60))) == .nothingToDo)
+        #expect(
+            LogbookReferences.file(&entry, underConfiguration: "Club", through: mappings, tracks: tracks)
+                == .nothingToDo)
+        #expect(entry.runLines == before.runLines && entry.laps == before.laps && entry.course == before.course)
+        entry = before
+        #expect(LogbookReferences.followLine(of: &entry, through: mappings, tracks: tracks) == .nothingToDo)
         #expect(LogbookReferences.noteTiming(of: &entry, through: mappings, tracks: tracks) == .nothingToDo)
         #expect(entry == before && !entry.mayBeTimedByItsCircuit)
     }
