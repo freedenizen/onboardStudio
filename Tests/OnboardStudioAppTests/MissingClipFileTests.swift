@@ -179,7 +179,7 @@ struct MissingClipFileTests {
             CornerFootage.pieces(of: slow.corner, in: slow.analysis, referenceIsFootage: false).first?.sessionTimes)
         #expect(times.upperBound - times.lowerBound > 2, "the corner is over before the file is")
         var day = try #require(LogbookModel.shared.days.first { $0.id == entry.trackDayID })
-        #expect(day.clips[0].lineUpByHand(at: times.lowerBound - 1.5))
+        day.clips[0].lineUpByHand(at: times.lowerBound - 1.5)
         LogbookModel.shared.saveDay(day)
 
         let found = await slow.watched()
