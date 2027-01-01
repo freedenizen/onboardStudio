@@ -114,6 +114,8 @@ extension EditorModel {
         // Said only where it takes long enough to wonder.
         let notice = Task { [weak self] in
             try await Task.sleep(for: .milliseconds(500))
+            // The half second can be over, and the main thread come to this only after it has come to the outcome.
+            try Task.checkCancellation()
             self?.statusMessage = LapsFollowingWording.readingBothWays
         }
         Task { [weak self] in
