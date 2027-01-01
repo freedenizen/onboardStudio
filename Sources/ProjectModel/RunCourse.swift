@@ -10,6 +10,15 @@ extension LapLineSpec {
     }
 }
 
+extension LapLineSpec {
+    /// A line the app worked out from the data.
+    public init(suggested line: FinishLine) {
+        self.init(
+            latitude: line.latitude, longitude: line.longitude, headingDegrees: line.headingDegrees,
+            halfWidthMeters: line.halfWidthMeters, headingToleranceDegrees: line.headingToleranceDegrees)
+    }
+}
+
 /// The start and the finish of a point-to-point course (#552): how a session's file is timed in
 /// runs, kept on its logbook entry so the file reads the same way every time it is read again.
 public struct RunLines: Hashable, Codable, Sendable {
@@ -31,6 +40,16 @@ public struct RunLines: Hashable, Codable, Sendable {
     public init?(_ settings: DataInputSettings) {
         guard let start = settings.lapLine, let finish = settings.runFinishLine else { return nil }
         self.init(start: start, finish: finish)
+    }
+
+    /// The lines the driving suggests (`RunLineFinder`), and what is said of them; `nil` when no run sets off from a
+    /// standstill. A video and the Logbook's sheet both ask here, so that they suggest the same (#1021).
+    public static func suggested(in session: TelemetrySession) -> (lines: RunLines, summary: String)? {
+        RunLineFinder.suggest(in: session).map { found in
+            let lines = RunLines(
+                start: LapLineSpec(suggested: found.start), finish: LapLineSpec(suggested: found.finish))
+            return (lines, found.summary)
+        }
     }
 }
 
@@ -148,11 +167,12 @@ public enum RunCourse {
 
 extension LogbookEntry {
     /// Its laps read from `session`, which was read between `lines` (or as laps, with none), and,
-    /// for runs, the course they were on: the one it is on when the lines have not moved — a
-    /// course the driver chose stays chosen — else the course in `entries` it matches, else a new
-    /// one.
+    /// for runs, the course they were on: the one it is on when the lines have not moved, or not so
+    /// far that it is another by `RunCourse.matches` — a course the driver named or chose stays
+    /// chosen — else the course in `entries` it matches. Else a new one, unless no other session is
+    /// on the one it has: its lines were only put right.
     public mutating func readRuns(_ lines: RunLines?, of session: TelemetrySession, among entries: [LogbookEntry]) {
-        let moved = lines != runLines
+        let before = self
         runLines = lines
         // Runs have the two lines; what timed laps read here is not known (#934).
         lapTiming = nil
@@ -163,10 +183,17 @@ extension LogbookEntry {
             return
         }
         coursePath = RunCourse.path(of: session)
-        if moved || course == nil {
-            let others = entries.filter { $0.id != id }
-            course = RunCourse.course(lines: lines, path: coursePath, date: date, among: others)
+        if let kept = before.course,
+            lines == before.runLines || RunCourse.matches(lines: lines, path: coursePath, before)
+        {
+            course = kept
+            return
         }
+        let others = entries.filter { $0.id != id }
+        let found = RunCourse.course(lines: lines, path: coursePath, date: date, among: others)
+        let isOfAnother = others.contains { $0.course?.id == found.id }
+        let isShared = others.contains { $0.course?.id == before.course?.id }
+        course = isOfAnother || isShared ? found : before.course ?? found
     }
 }
 

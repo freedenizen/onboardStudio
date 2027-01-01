@@ -1487,6 +1487,9 @@ A session is on the same course as another when both its lines are within 15 m o
 the two paths are within 5 m of each other on average, measured both ways (`RunCourse.matches`). A
 hill climb matches itself visit after visit; an autocross layout with a gate moved does not. The
 first match wins, else the session starts a new course named *Course of 13 Nov 2026*.
+A session whose lines moved stays on its course while they still match where they were, and also where
+it is the only one on that course and the new lines match no other: they were put right, and the name
+the driver gave stays.
 `LogbookFilter.circuitKey` is `course:<id>` for a session on a course, so personal bests, Trends,
 goals, the circuit card and *Compare With* keep a course apart from the venue's other courses and
 its laps. `venueKey` is the circuit without the course — what a track day's circuit is compared
@@ -1519,6 +1522,13 @@ when the file is read again. The penalty per cone is the track day's (`TrackDay.
 2 s when unset), copied onto each of its sessions in runs (`takePenalty(from:)`) wherever a
 session joins a day — an import, `assignDay`, Move to Day — and when the day's changes, as a day's
 car reaches its sessions. The laps CSV ends with `cones` and `official`.
+
+`LogbookReferences.timeInRuns` times a session between another start and finish from its file, with no
+video (#1021), and `retime` puts one in runs back in laps, off its course. Both are written by
+`LogbookFigureWriter` and leave the entry as it was when no run finishes or the car makes no lap. Each
+run then has the cones of the one driven at that moment before (`LogbookEntry.runs(of:was:)`), whatever
+its number. `RunLines.suggested(in:)` is what the driving suggests, for a video and for the Logbook
+alike, and `TimingPreviewer` says what a pair of lines gives before it is kept (`TimedRuns`).
 
 Entries come into runs three ways. A file whose own gates hold a start and a finish is read again
 between them when it is added to the logbook or entered from a video. A video whose data file

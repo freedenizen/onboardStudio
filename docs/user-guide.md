@@ -1315,7 +1315,8 @@ Runs are kept on a **course**. A hill climb is the same road every visit, while 
 park is a new layout every time the cones move, so a personal best is only worth comparing with
 the same course. A session goes onto the course of an earlier one when its start and finish lines
 are where that one's were and its runs followed the same path; otherwise it starts a new course,
-named for its day, *Course of 13 Nov 2026*. The course is listed under **Circuits** in the sidebar
+named for its day, *Course of 13 Nov 2026*. A course only one session was driven on keeps its name when you
+move that session's start or finish. The course is listed under **Circuits** in the sidebar
 as the venue and the course (*Lot 4 – Course of 13 Nov 2026*), with its own personal best, Trends,
 goals and card, apart from the venue's other courses.
 

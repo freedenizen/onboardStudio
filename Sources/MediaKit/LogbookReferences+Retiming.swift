@@ -17,6 +17,11 @@ public struct SessionTimingBasis: Sendable {
     public var circuitConfiguration: String?
     /// How the circuit's laps are split; three equal parts where nothing else is kept.
     public var sectors: SectorSpec
+    /// The start and the finish it is timed in runs between (#1021); `nil` for a session in laps, which is what `timing`
+    /// is of.
+    public var runLines: RunLines?
+    /// Those its file recorded.
+    public var fileRunLines: RunLines? { RunLines(file.lapGeometry) }
 
     public var hasFileLaps: Bool { !file.laps.isEmpty }
     public var hasPosition: Bool { (file[.latitude]?.count ?? 0) > 1 && (file[.longitude]?.count ?? 0) > 1 }
@@ -37,6 +42,10 @@ public struct TimingPreview: Sendable, Equatable {
     public var sectorTimes: [Double]
     /// When it comes to each of the gates, in their order; `nil` for one it does not cross, which divides nothing.
     public var gateTimes: [Double?] = []
+    /// The runs, where it is of a start and a finish (#1021): `laps` is then empty, and `bestLap` is the best run.
+    public var runs: TimedRuns?
+
+    public var times: SessionTimes { runs.map { .runs($0) } ?? .laps(laps) }
 
     public init(laps: TimedLaps = TimedLaps(), bestLap: ClosedRange<Double>? = nil, sectorTimes: [Double] = []) {
         (self.laps, self.bestLap, self.sectorTimes) = (laps, bestLap, sectorTimes)
@@ -62,6 +71,22 @@ public struct TimingPreview: Sendable, Equatable {
         session.lapMarks = marks
         guard !isOvertaken() else { return nil }
         return TimingPreview(of: session, sectors: sectors)
+    }
+
+    /// Of `file` timed in runs between `lines`, the runs with the cones `entry` has for them (#1021); `nil` once
+    /// `isOvertaken` says that others are wanted.
+    static func make(
+        of file: TelemetrySession, between lines: RunLines, for entry: LogbookEntry, isOvertaken: () -> Bool
+    ) -> TimingPreview? {
+        guard !isOvertaken() else { return nil }
+        let session = file.timed(between: lines)
+        guard !isOvertaken() else { return nil }
+        let was = entry.runLines.map { $0 == lines ? session : file.timed(between: $0) }
+        let runs = TimedRuns(of: entry.runs(of: session, was: was), perCone: entry.perCone)
+        let best = session.laps.listed.first { $0.number == runs.bestNumber }
+        var preview = TimingPreview(bestLap: best.flatMap { run in run.end.map { run.start...$0 } })
+        preview.runs = runs
+        return preview
     }
 
     /// Of `session` with the laps it has.
@@ -100,6 +125,16 @@ extension TelemetrySession {
     }
 }
 
+extension TelemetrySession {
+    /// This drive in runs between `lines` (#1021): those that reading its file with them gives.
+    public func timed(between lines: RunLines) -> TelemetrySession {
+        var session = self
+        session.laps = RunDetector.detect(
+            in: self, start: ProjectCompiler.finishLine(lines.start), finish: ProjectCompiler.finishLine(lines.finish))
+        return session
+    }
+}
+
 /// Works out one preview at a time, away from the main actor, for a line that may be dragged on before it is
 /// done (#934): one whose task is cancelled stops at its next step, and those that were waiting are not begun.
 public actor TimingPreviewer {
@@ -120,6 +155,16 @@ public actor TimingPreviewer {
         begun += 1
         begins()
         return TimingPreview.make(of: file, line: line, sectors: sectors, marks: marks) { Task.isCancelled }
+    }
+
+    /// The same between a start and a finish, for the session `entry` (#1021).
+    public func preview(
+        of file: TelemetrySession, between lines: RunLines, for entry: LogbookEntry
+    ) -> TimingPreview? {
+        guard !Task.isCancelled else { return nil }
+        begun += 1
+        begins()
+        return TimingPreview.make(of: file, between: lines, for: entry) { Task.isCancelled }
     }
 }
 
@@ -144,8 +189,11 @@ extension LogbookReferences {
         of entry: LogbookEntry, through mappings: LogbookMappings, tracks: TrackLibrary
     ) -> SessionTimingBasis? {
         guard let (session, timing) = loadTimed(entry, through: mappings, tracks: tracks) else { return nil }
-        let isTimed = !entry.laps.isEmpty && !entry.listsLaps(missingFrom: session) && !session.laps.isEmpty
-        let found = entry.lapTiming ?? (isTimed && (timing.line == nil || session.crossedItsLine) ? timing : nil)
+        let isTimed =
+            !entry.isRuns && !entry.laps.isEmpty && !entry.listsLaps(missingFrom: session) && !session.laps.isEmpty
+        let found =
+            entry.isRuns
+            ? nil : entry.lapTiming ?? (isTimed && (timing.line == nil || session.crossedItsLine) ? timing : nil)
         let file =
             found?.source == .file
             ? session
@@ -154,7 +202,8 @@ extension LogbookReferences {
         let circuit = circuitLine(for: entry, in: tracks)
         return SessionTimingBasis(
             session: session, file: file, timing: found, circuitLine: circuit?.line,
-            circuitConfiguration: circuit?.configuration, sectors: circuitSectors(for: entry, in: tracks))
+            circuitConfiguration: circuit?.configuration, sectors: circuitSectors(for: entry, in: tracks),
+            runLines: entry.runLines)
     }
 
     /// The entry's file read as `timing` has it timed, with its circuit's turns, whatever the entry says now:
@@ -166,7 +215,7 @@ extension LogbookReferences {
     ) -> TelemetrySession? {
         guard let url = entry.resolveFile() else { return nil }
         var timed = entry
-        timed.lapTiming = timing
+        (timed.lapTiming, timed.runLines) = (timing, nil)
         var settings = timed.readingSettings(mappings.reading(for: entry))
         if let definition = tracks.flatMap({ Self.definition(for: entry, in: $0) }) {
             settings.turnNames = definition.turnNames
@@ -185,7 +234,8 @@ extension LogbookReferences {
     /// Times the entry by `timing`, on the entry alone: its laps and every figure of them are read from its file
     /// again. `.missing` when the file could not be read, `.unreadable` when that gives no whole lap where there
     /// are some, or the car never crossed the line: the entry is then as it was. Written by
-    /// `LogbookFigureWriter`, with the laps. `turns` as for `CircuitLineMove`.
+    /// `LogbookFigureWriter`, with the laps. `turns` as for `CircuitLineMove`. One that was in runs is in laps then, and
+    /// on no course (#1021).
     public static func retime(
         _ entry: inout LogbookEntry, by timing: SessionTiming, through mappings: LogbookMappings,
         tracks: TrackLibrary?, turns: [TurnName]? = nil
@@ -198,16 +248,33 @@ extension LogbookReferences {
         _ entry: inout LogbookEntry, by timing: SessionTiming, through mappings: LogbookMappings,
         tracks: TrackLibrary?, turns: [TurnName]? = nil
     ) -> (outcome: MappingReadingQueue.Outcome, session: TelemetrySession?) {
-        guard !entry.isRuns else { return (.nothingToDo, nil) }
         guard let session = read(entry, by: timing, through: mappings, tracks, turns: turns) else {
             return (.missing, nil)
         }
         let isTimed = timing.source == .file ? !session.laps.isEmpty : session.crossedItsLine
         let keepsWholeLaps = entry.completeLapCount == 0 || session.laps.contains(where: \.isComplete)
         guard isTimed, keepsWholeLaps else { return (.unreadable, session) }
-        entry.readLaps(of: session)
+        // With no lines there is no course to look for among the other sessions.
+        entry.readRuns(nil, of: session, among: [])
         entry.lapTiming = timing
         return (.read, session)
+    }
+
+    /// Times the entry in runs between `lines`, on the entry alone (#1021), whatever timed it before: its runs, every
+    /// figure of them and the course they were on, which may be that of one of `entries`, the Logbook's others.
+    /// `.missing` when the file could not be read, `.unreadable` when no run goes from the one to the other: the entry
+    /// is then as it was. Written as `retime` is.
+    public static func timeInRuns(
+        _ entry: inout LogbookEntry, between lines: RunLines, through mappings: LogbookMappings, tracks: TrackLibrary?,
+        among entries: [LogbookEntry]
+    ) -> MappingReadingQueue.Outcome {
+        var timed = entry
+        (timed.runLines, timed.lapTiming) = (lines, nil)
+        guard let session = loadTimed(timed, through: mappings, tracks: tracks)?.session else { return .missing }
+        guard session.laps.listed.contains(where: \.isComplete) else { return .unreadable }
+        entry.laps = entry.runs(of: session, was: entry.runLines.map(session.timed(between:)))
+        entry.readRuns(lines, of: session, among: entries)
+        return .read
     }
 
     /// Files the entry under `configuration` of its circuit, on the entry alone, and times it by that one's line

@@ -53,15 +53,6 @@ nonisolated struct StartFinishTrace: Sendable {
     }
 }
 
-extension LapLineSpec {
-    /// A line the app worked out from the data.
-    nonisolated init(suggested line: FinishLine) {
-        self.init(
-            latitude: line.latitude, longitude: line.longitude, headingDegrees: line.headingDegrees,
-            halfWidthMeters: line.halfWidthMeters, headingToleranceDegrees: line.headingToleranceDegrees)
-    }
-}
-
 /// The drive from above with the start/finish line and the circuit's gates on it (#934): a click on the track places
 /// the line there, or a gate where those divide the lap, a drag moves one, a drag of either end turns it, and with the
 /// map focused the arrow keys move the one last clicked a metre, ten with Shift. The best lap is drawn over the drive as the line stands, with where its sectors begin.
