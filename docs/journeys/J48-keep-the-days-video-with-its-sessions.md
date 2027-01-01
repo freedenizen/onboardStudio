@@ -25,10 +25,15 @@ sent the driver back to the camera's card every time a video was made.*
    the template the last New Video used (Classic Dash to begin with); the arrow on the button
    offers every template, or a blank video. The toolbar's **New Video** menu makes the same
    video while the session is selected, and names the session. The clips and the data are lined up
-   as the Logbook has them, and follow it from then on (J4, #930).
+   as the Logbook has them, and follow it from then on (J4, #930). With a file of a recording not
+   where the Logbook has it, the files after it are at their own moments all the same, the video
+   is black where the missing one was, and the status line names it: *Left out GX020037.MP4, which
+   is not where the Logbook has it: the video is black there.* (#1089)
 5. A logbook exported as files lists the clips by path; the clips are not copied.
 
 Tests: `LogbookClipsUITests.testAClipIsAssignedAndANewProjectHasVideoAndData`,
+`MissingClipUITests.testANewVideoNamesTheFileItWasMadeWithout`,
 `LogbookClipsUITests.testTheClipsHeadingOpensTheListAndTheSessionsStayInView`. Model:
 `ClipMatcherTests`, `SessionNumberTests`, `TrackDayImportTests.aClipGoesOnTheDayAndIsMatchedOrLeftToAssign`,
-`AddFilesSheetTests`, `ClipLineUpRecordTests`, `ClipPlacementTests`, `ClipPlacingTests`.
+`AddFilesSheetTests`, `ClipLineUpRecordTests`, `ClipPlacementTests`, `ClipPlacingTests`,
+`MissingChapterTests`, `MissingClipFileTests`, `LeftOutFilesTests`.

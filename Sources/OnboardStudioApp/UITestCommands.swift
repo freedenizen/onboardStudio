@@ -154,6 +154,8 @@ struct UITestCommands: Commands {
                 Button("Add Fixture Short Visit") { UITestSupport.addShortVisit(to: editor) }
                 // Three sessions at a circuit with no line, two of them without laps of their own (#934).
                 Button("Add Fixture Day Timed by a Line") { UITestSupport.addDayTimedByALine() }
+                // An autocross whose logger recorded no gates, which nothing times yet (#1021).
+                Button("Add Fixture Autocross Without Gates to Logbook") { UITestSupport.addAutocrossWithoutGates() }
                 // The session at a circuit, at one in Denmark, whose photos want a key (#942).
                 Button("Add Fixture Session at a Danish Circuit") { UITestSupport.addMovedSession(to: .djursland) }
                 // And at one nobody has open photos of, for a satellite picture (#942).

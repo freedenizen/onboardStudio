@@ -11,29 +11,84 @@ extension EditorModel {
     /// in the project are skipped. `asCamera` opens a lane that plays alongside the others
     /// (picture-in-picture) rather than after them.
     func addVideos(at urls: [URL], asCamera: Bool = false) {
-        addVideos(at: urls, asCamera: asCamera, links: [:])
-    }
-
-    /// A session's clips from the Logbook (#930), each following the line-up it has there.
-    func addClips(_ clips: [LogbookOpenRequest.Clip], ofSession sessionID: UUID) {
-        let links = clips.compactMap { clip in
-            clip.files.first.map {
-                ($0.standardizedFileURL.path, LogbookClipLink(clipID: clip.record.id, sessionID: sessionID))
-            }
-        }
-        addVideos(at: clips.flatMap(\.files), asCamera: false, links: Dictionary(links) { first, _ in first })
-    }
-
-    private func addVideos(at urls: [URL], asCamera: Bool, links: [String: LogbookClipLink]) {
         let plan = InputPlanning.plan(adding: urls, to: project, asCamera: asCamera) { location.resolve($0) }
+        addingVideos { addVideos(plan, asCamera: asCamera, notes: &$0) }
+    }
+
+    /// A session's clips from the Logbook (#930), each following the line-up it has there. Those with all their files are
+    /// planned as any videos are. A recording with a file missing is one input whatever the plan would make of its names:
+    /// the files after the missing one are still the recording's, at their own moments (#1089).
+    func addClips(_ clips: [LogbookOpenRequest.Clip], ofSession sessionID: UUID) {
+        func link(_ clip: LogbookOpenRequest.Clip) -> LogbookClipLink {
+            LogbookClipLink(clipID: clip.record.id, sessionID: sessionID)
+        }
+        func path(_ url: URL) -> String { url.standardizedFileURL.path }
+        let links = Dictionary(
+            clips.compactMap { clip in clip.recording.files.first.map { (path($0), link(clip)) } }
+        ) { first, _ in first }
+        // The Logbook can have a file of such a recording as a clip of its own too, which is not a second one here.
+        let held = Set(clips.filter { $0.recording.leftOut != nil }.flatMap(\.recording.files).map(path))
+        addingVideos { notes in
+            var whole: [URL] = []
+            @MainActor func addWhole() {
+                let plan = InputPlanning.plan(adding: whole, to: project) { location.resolve($0) }
+                addVideos(plan, asCamera: false, links: links, notes: &notes)
+                whole = []
+            }
+            for clip in clips {
+                let recording = clip.recording
+                guard recording.leftOut != nil else {
+                    whole += recording.files.filter { !held.contains(path($0)) }
+                    continue
+                }
+                addWhole()
+                addVideoGroup(recording.files, gaps: recording.gaps, asCamera: false, link: link(clip))
+                notes += Self.joined(recording.files).map { [$0] } ?? []
+            }
+            addWhole()
+        }
+    }
+
+    /// Runs `add`, which adds videos and notes what the status line says of them.
+    private func addingVideos(_ add: (inout [String]) -> Void) {
         var notes: [String] = []
-        addingFiles { addVideos(plan, asCamera: asCamera, links: links, notes: &notes) }
+        addingFiles { add(&notes) }
         if !notes.isEmpty { statusMessage = notes.joined(separator: " ") }
         videoAddNote = notes.isEmpty ? nil : statusMessage
     }
 
+    private static func joined(_ files: [URL]) -> String? {
+        guard files.count > 1 else { return nil }
+        let names = files.dropFirst().map(\.lastPathComponent).joined(separator: ", ")
+        return "Joined \(files.count - 1) chapter\(files.count == 2 ? "" : "s") (\(names)) onto "
+            + "\(files[0].deletingPathExtension().lastPathComponent); remove any in the Files section."
+    }
+
+    /// Says what of the session's clips the video was made without (#1089), and has it said again with what the first
+    /// compile says (`sayWhatWasLeftOut`).
+    func sayLeftOut(_ words: String) {
+        following.leftOut = words
+        statusMessage = [words, statusMessage].compactMap(\.self).joined(separator: " ")
+    }
+
+    /// Called when the new video's first compile is done: what it said of the files added, their line-up or their crop,
+    /// replaced the words. Once only, and never by a later compile. No Undo takes them away: what the line says of a
+    /// step goes with that step, and the file is still left out.
+    func sayWhatWasLeftOut() {
+        guard let words = following.leftOut else { return }
+        following.leftOut = nil
+        guard let said = statusMessage else {
+            statusMessage = words
+            return
+        }
+        // Nothing was said since.
+        if said.contains(words) { return }
+        if let note = statusNote, note.words == said { statusNote = note.following(words) }
+        statusMessage = words + " " + said
+    }
+
     private func addVideos(
-        _ plan: [VideoAddition], asCamera: Bool, links: [String: LogbookClipLink], notes: inout [String]
+        _ plan: [VideoAddition], asCamera: Bool, links: [String: LogbookClipLink] = [:], notes: inout [String]
     ) {
         for action in plan {
             switch action {
@@ -49,12 +104,7 @@ extension EditorModel {
             case .newInput(let files):
                 addVideoGroup(
                     files, asCamera: asCamera, link: files.first.flatMap { links[$0.standardizedFileURL.path] })
-                if files.count > 1 {
-                    let names = files.dropFirst().map(\.lastPathComponent).joined(separator: ", ")
-                    notes.append(
-                        "Joined \(files.count - 1) chapter\(files.count == 2 ? "" : "s") (\(names)) onto "
-                            + "\(files[0].deletingPathExtension().lastPathComponent); remove any in the Files section.")
-                }
+                notes += Self.joined(files).map { [$0] } ?? []
             }
         }
     }
@@ -64,12 +114,17 @@ extension EditorModel {
         addVideos(at: [url] + CameraChapters.following(url))
     }
 
-    /// `link`: it is a Logbook clip, whose place the Logbook gives it once it has loaded (#930).
-    private func addVideoGroup(_ group: [URL], asCamera: Bool, link: LogbookClipLink?) {
+    /// `link`: it is a Logbook clip, whose place the Logbook gives it once it has loaded (#930), and whose files the
+    /// Logbook has end to end but for `gaps`, the seconds before a file by its index in `group` (#1089).
+    private func addVideoGroup(
+        _ group: [URL], gaps: [Int: Double] = [:], asCamera: Bool, link: LogbookClipLink?
+    ) {
         guard let first = group.first else { return }
         var settings = VideoInputSettings()
         settings.logbookClip = link
-        settings.clips = group.dropFirst().map { VideoClip(source: MediaReference.make(for: $0, relativeTo: fileURL)) }
+        settings.clips = group.indices.dropFirst().map {
+            VideoClip(source: MediaReference.make(for: group[$0], relativeTo: fileURL), gapBefore: gaps[$0] ?? 0)
+        }
         let input = Input(
             label: first.deletingPathExtension().lastPathComponent,
             source: MediaReference.make(for: first, relativeTo: fileURL), kind: .video(settings))
@@ -103,7 +158,7 @@ extension EditorModel {
             setOffset(of: input.id, to: end, name: "Add Clip")
             leaveRecordingPause(before: input.id, after: follows, nextFile: group[0])
         }
-        fillGaps(in: input.id, files: group, firstClipIndex: 0)
+        if gaps.isEmpty { fillGaps(in: input.id, files: group, firstClipIndex: 0) }
     }
 
     /// Called after every compile: crops the videos just added so that each fills the frame, now

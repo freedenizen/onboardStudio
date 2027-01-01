@@ -122,6 +122,7 @@ extension LogbookEntry {
     /// What timed the laps, for the session's row, `search` being how far finding that out has come for one of an
     /// earlier build.
     public func timingWords(search: TimingSearch) -> String {
+        if isRuns { return "A start and a finish of its own" }
         if let lapTiming { return lapTiming.words(circuit: title) }
         return laps.isEmpty ? "Nothing yet" : search.words
     }

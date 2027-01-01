@@ -222,10 +222,4 @@ final class LineUpUITests: OnboardStudioUITestCase {
         let enabled = XCTNSPredicateExpectation(predicate: NSPredicate(format: "enabled == true"), object: element)
         XCTAssertEqual(XCTWaiter().wait(for: [enabled], timeout: Self.timeout), .completed, message)
     }
-
-    @MainActor
-    private func words(of text: XCUIElement) -> String {
-        if let value = text.value as? String, !value.isEmpty { return value }
-        return text.label
-    }
 }
