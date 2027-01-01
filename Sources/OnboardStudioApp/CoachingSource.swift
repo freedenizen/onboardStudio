@@ -126,6 +126,17 @@ enum CoachingSourceKind: Hashable {
     func pictureSamples(for input: Input, session: TelemetrySession) -> [PictureSample]?
 }
 
+extension CoachingSource {
+    /// The video open on the session when it has no clip: it has no corner to show, and a clip can be added to it (#1080).
+    var videoWithoutClip: EditorModel? { editor.flatMap { $0.project.videoInputs.isEmpty ? $0 : nil } }
+
+    /// Whether there is a clip to look at: the video's, or the day's of a Logbook session.
+    var hasClip: Bool {
+        if let editor, !editor.project.videoInputs.isEmpty { return true }
+        return (self as? LogbookCoachingSource).map { !LogbookModel.shared.clips(of: $0.entry).isEmpty } ?? false
+    }
+}
+
 /// A video's data file, whose choices the video keeps: what the window reads when the Logbook has no session of it,
 /// and what the video itself is compared by.
 @MainActor final class ProjectCoachingSource: CoachingSource {
