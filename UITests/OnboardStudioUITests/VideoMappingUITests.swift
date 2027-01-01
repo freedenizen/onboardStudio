@@ -61,6 +61,25 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         expect(throttleSource, toRead: "")
     }
 
+    /// #993: a data file relinked to another day's drive, which the Logbook does not have, goes with no session any
+    /// more, and the inspector says so. Undo gives it its session back.
+    @MainActor
+    func testADataFileRelinkedToAnotherDriveLeavesItsSession() throws {
+        launch()
+        addFixtureData()
+        selectFollowingData()
+        let leftIt = app.staticTexts["input.noSession"]
+        XCTAssertFalse(leftIt.exists, "It has left its session unasked")
+        testing("More Fixtures", "Relink Data to Another Drive")
+        XCTAssertTrue(
+            leftIt.waitForExistence(timeout: Self.timeout * 2), "The inspector does not say it has no session")
+        expect(leftIt, toContain: "Add Files to Logbook…")
+        expect(statusLine, toContain: "It goes with no session in the Logbook")
+        menu("Edit", "Undo Relink Input")
+        XCTAssertTrue(leftIt.waitForNonExistence(timeout: Self.timeout), "Undo did not give the session back")
+        XCTAssertTrue(follows.isThere(within: Self.timeout), "It does not follow its session again")
+    }
+
     /// The video as an earlier version saved it, its session's throttle on `wired_9`, and its data file selected.
     @MainActor
     private func openTheEarlierVideo() {

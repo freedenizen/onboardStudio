@@ -233,18 +233,18 @@ extension EditorModel {
             case .image: OpenPanels.chooseImage()
             case .data: OpenPanels.chooseData()
             }
-        guard let url else { return }
-        // Another data file than the Logbook's session has no mapping (#933), laps (#934), processing (#935) or place
-        // beside the session's own (#936) there.
-        if let settings = input.dataSettings, settings.settingsSessionID != nil,
-            settings.logbookMapping != nil || settings.followsLogbookLaps || settings.followsLogbookProcessing
-                || settings.followsLogbookLineUp
-        {
+        if let url { relink(input, to: url) }
+    }
+
+    func relink(_ input: Input, to url: URL) {
+        // Another data file than the Logbook's session is not that session (#993), and has no mapping (#933), laps
+        // (#934), processing (#935) or place beside the session's own (#936) there.
+        if let settings = input.dataSettings, settings.settingsSessionID != nil || settings.hasLeftItsSession {
             return relinkFollower(input, to: url)
         }
         // Another recording than the Logbook's clip has no line-up there (#930).
         let follows = isSameRecording(input, at: url)
-        updateInput(id, name: "Relink Input") {
+        updateInput(input.id, name: "Relink Input") {
             $0.source = MediaReference.make(for: url, relativeTo: fileURL)
             if !follows { $0.logbookClip = nil }
         }
