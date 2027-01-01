@@ -191,13 +191,10 @@ extension CoachingSource {
         return model.project.coaching?.lapMarks(for: input.id) ?? []
     }
 
+    /// In the video, which has no session in the Logbook: a session's laps are marked there, and the window then reads
+    /// that in place of this (`CoachingTarget.source(beside:)`).
     func markLap(_ lap: Lap, as reason: LapMark.Reason?, undo: UndoManager?) async {
         let name = reason == nil ? "Count \(lap.title)" : "Leave \(lap.title) Out"
-        // A session in the Logbook keeps its marks there, where its figures are read with them.
-        if let entry = logbookEntry {
-            await LogbookModel.shared.markLap(lap.number, of: entry.id, as: reason, undo: undo)
-            return
-        }
         guard let input else { return }
         var settings = model.project.coaching ?? CoachingSettings(dataInputID: input.id)
         guard settings.dataInputID == input.id, settings.lapMarks.mark(of: lap)?.reason != reason else { return }

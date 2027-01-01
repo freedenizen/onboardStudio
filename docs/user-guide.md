@@ -1816,7 +1816,8 @@ the status bar says so, a clip beside it is entered with it when it is known to 
 ([A video follows the Logbook](#a-video-follows-the-logbook)), the same file is never entered twice, nor the same session from another
 export of it, and the video's blank car and driver are filled from what the logbook knows. A
 saved video is listed on its sessions under **Videos**, every file exported from it under
-**Exports**, both as links. A data file you have moved is found again through whichever side still
+**Exports**, both as links. Remove a session's data file from a video, or relink it to another drive, and the video leaves
+that session's list once you have saved and closed it; close it without saving, and it stays. A data file you have moved is found again through whichever side still
 knows where it is, once, when the video opens.
 
 <!-- help-topic -->

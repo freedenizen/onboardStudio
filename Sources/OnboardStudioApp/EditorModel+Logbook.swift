@@ -204,10 +204,44 @@ extension EditorModel {
     /// only as a data file was entered, with the place the window was opened from: a project made
     /// from a session is new then and has no place, so saving it afterwards listed it on no
     /// session, and the Logbook's Getting Started never ticked its video.
+    ///
+    /// A session whose data it no longer has lists it no more (#1096), once what is saved has none of it either: closed
+    /// without saving, it is that session's video still.
     func recordProjectInLogbook() {
+        guard let url = savedURL else { return }
         let ids = logbookEntryIDs
-        guard let url = savedURL, !ids.isEmpty else { return }
-        if ProjectLogbook.record(project: url, in: ids, logbook: AppLogbook.shared) { LogbookModel.shared.reload() }
+        if !ids.isEmpty, ProjectLogbook.record(project: url, in: ids, logbook: AppLogbook.shared) {
+            LogbookModel.shared.reload()
+        }
+        let now = ListedVideo(url: url, sessions: project.dataSessionIDs, saves: document.saves)
+        guard now != listed else { return }
+        listed = now
+        Self.takeOffSessions(now) { [weak self] in self?.project.dataSessionIDs ?? now.sessions }
+    }
+
+    /// The window has closed: only what is saved at `url` says which sessions list the video now.
+    static func closed(_ url: URL?) {
+        guard let url else { return }
+        takeOffSessions(ListedVideo(url: url, sessions: [], saves: 0)) { [] }
+    }
+
+    /// `open` is asked again once the files have been read, as an Undo may have given the video its data back.
+    private static func takeOffSessions(_ video: ListedVideo, open: @escaping @MainActor () -> Set<UUID>) {
+        let logbook = AppLogbook.shared
+        Task {
+            let left = await Task.detached(priority: .utility) {
+                ProjectLogbook.entries(listing: video.url, without: video.sessions, logbook: logbook)
+            }.value.filter { !open().contains($0) }
+            if ProjectLogbook.remove(project: video.url, from: left, logbook: logbook) { LogbookModel.shared.reload() }
+        }
+    }
+
+    /// What decides which sessions list a video: looked at again when one of these is another, not at every compile, as
+    /// it reads the whole Logbook.
+    struct ListedVideo: Equatable {
+        let url: URL
+        let sessions: Set<UUID>
+        let saves: Int
     }
 
     /// An export on each entry, when it finishes.

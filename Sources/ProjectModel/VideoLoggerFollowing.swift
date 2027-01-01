@@ -227,3 +227,8 @@ public enum LoggerFollowingWording {
     public static let help =
         "Where this file lies beside the first: as its session has them lined up in the Logbook, or as this video says"
 }
+
+extension Project {
+    /// The sessions of the Logbook its data files are of: each one's own, or the one it is another logger of.
+    public var dataSessionIDs: Set<UUID> { Set(dataInputs.compactMap { $0.dataSettings?.settingsSessionID }) }
+}
