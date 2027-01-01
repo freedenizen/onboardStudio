@@ -179,7 +179,14 @@ struct LeftOutCorners: View {
 struct TrafficSuggestionNote: View {
     let suggestion: TrafficSuggestion
     let units: CoachingUnits
+    /// Without a clip there is nothing to look at: only the driver knows (#1080).
+    let hasClip: Bool
     let answer: (_ isTraffic: Bool) -> Void
+
+    static func advice(hasClip: Bool) -> String {
+        (hasClip ? "If the clip shows a car in the way" : "If a car was in the way")
+            + ", mark it and the coaching leaves this corner out."
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -187,8 +194,7 @@ struct TrafficSuggestionNote: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Traffic?").font(.headline)
                     Text(
-                        suggestion.sentence(units: units)
-                            + ". If the clip shows a car in the way, mark it and the coaching leaves this corner out."
+                        suggestion.sentence(units: units) + ". " + Self.advice(hasClip: hasClip)
                     )
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -260,13 +266,16 @@ struct SuggestedCorners: View {
 struct CornerTrafficControls: View {
     let corner: CornerComparison
     let units: CoachingUnits
+    let hasClip: Bool
     let markTraffic: ((CornerComparison, TrafficSpan.Kind) -> Void)?
     let answerSuggestion: ((TrafficSuggestion, Bool) -> Void)?
 
     var body: some View {
         if let suggestion = corner.suggestion, let answerSuggestion {
-            TrafficSuggestionNote(suggestion: suggestion, units: units) { answerSuggestion(suggestion, $0) }
-                .padding(.top, 4)
+            TrafficSuggestionNote(suggestion: suggestion, units: units, hasClip: hasClip) {
+                answerSuggestion(suggestion, $0)
+            }
+            .padding(.top, 4)
         }
         if let markTraffic {
             LeaveCornerOutMenu { markTraffic(corner, $0) }

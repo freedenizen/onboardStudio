@@ -43,11 +43,12 @@ struct RecordingAssetTests {
         ClipRecord(path: path, byteCount: 1, fingerprint: "x", chapterPaths: chapters)
     }
 
-    /// A chapter that is not there is left out, and the clip plays without it.
+    /// A chapter that is not there is not among them; where the clip has no picture for it is `MissingChapterTests`.
     @Test func aClipIsItsFilesThatAreThere() async throws {
         let clip = Self.clip(Self.video.path, chapters: ["/nowhere/GX020001.MP4", Self.video.path])
         #expect(RecordingAsset.files(of: clip) == [Self.video, Self.video])
-        #expect(try await abs(RecordingAsset.open(clip).load(.duration).seconds - 6) < 0.2)
+        let whole = Self.clip(Self.video.path, chapters: [Self.video.path])
+        #expect(try await abs(RecordingAsset.open(whole).asset.load(.duration).seconds - 6) < 0.2)
     }
 
     /// Gone and not to be read are two things, though neither has a picture.

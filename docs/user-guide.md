@@ -1003,10 +1003,26 @@ app.
 
 **Relink…** a file that follows to another one, and it stops following the mapping. It is read exactly
 as it was: the video keeps the mapping it had, for this file alone, and nothing set for **This Video**
-or all sessions is added to it. Change it here, under the file's own name. Its place in the video stays
-the session's, and moves with the session's clips. Relink it to the session's file again and it follows
-as before; where the two mappings have come apart since, it keeps its own, and **Follow the Logbook's
-Mapping…** is offered.
+or all sessions is added to it. Change it here, under the file's own name. Relink it to the session's file
+again and it follows as before; where the two mappings have come apart since, it keeps its own, and **Follow
+the Logbook's Mapping…** is offered.
+
+**Which session a relinked file goes with** is told by what is in the file, not by its name:
+
+- **The same drive**, be it the same file elsewhere or another export of it, stays with its session. The session's file
+  and the new one are compared: the car is in the same place, within 5 m, all through the time that both have, so an
+  export trimmed at its start is still that drive. Where they cannot be compared, as the session's file is gone or one
+  of them has no clock or positions, the new one has to be as long, go as far and have the same lap times.
+- **Another drive that the Logbook has** goes with that session from then on, and the status line names it.
+- **Another drive that it does not have** goes with no session, and so does a file that nothing shows to be the same
+  drive, as on a Mac whose Logbook lacks the session when the file it was is gone. The status line says which of the two
+  it is, the inspector says under the file's name that it has no session, and nothing of it is written to the session
+  that was there before. To keep it, choose **File ▸ Add Files to Logbook…**.
+- **The file of another logger**, kept with a session and not one of its own, stays with that session whatever you
+  relink it to, but stops following it when its contents are others.
+
+Where the file lies in the video stays as you have it in each case, so line it up again if it is another drive.
+**Edit ▸ Undo Relink Input** takes all of it back. A video you relinked with an earlier version keeps the session it has.
 
 On a Mac without the session, its file is listed under the video's name, and what you change there is
 the video's own copy. Once the Logbook has the session again, the Logbook's mapping is taken.
@@ -1533,7 +1549,8 @@ is 4 metres. So look at a braking point under **Line Up…** first if you mean t
 ([Line a clip up with its data](#line-a-clip-up-with-its-data)). Where two cameras ran at once, **Picture
 from** chooses between them. When there is no picture the sheet says why: the clip was not running
 there, or does not have the best lap; the car does not come to the line; the clip is being lined up with
-the session, or is not lined up yet; or its file is not where the Logbook has it, or cannot be read. A session
+the session, or is not lined up yet; or its file is not where the Logbook has it, or cannot be read. Of a recording in several
+files, one that is missing is named, and the moments in the others have their picture. A session
 without a clip has the map alone.
 
 **Sectors** says what divides a lap at this circuit, or at the session's configuration of it:
@@ -3233,7 +3250,8 @@ its file and offers the same lap and reference choices (the logbook's other sess
 among them), keeps the choices with the session, and writes the coaching sheet from **File ▸ Export
 Coaching Sheet**. The plan for next time is made and changed here as beside a video. While a video
 of the session is open the window has its picture: **Show Me** moves the video to the corner, and a
-corner's detail has **Compare in Video**. With none open **Make a Video** stands there instead: it
+corner's detail has **Compare in Video**. Show Me needs a clip in the video: with none the corner's detail opens all the
+same, and says that the video has no clip, with **Add Clip…** beside it. With none open **Make a Video** stands there instead: it
 opens a video from the session, and the window finds it and goes on where it was. It finds one you
 open yourself too, so there is never a second video to make. Beside **Coach…**, **Compare With ▸**
 lists the logbook's other sessions at the circuit and opens the window with the one you choose as
@@ -3260,8 +3278,9 @@ the spliced optimal lap, nor a lap from another session in the Logbook). From a 
 the video's own picture, overlays and all; from the Logbook, the clips of the session's day,
 lined up as the session's detail says, by the clocks, by the clip's sound and movement or by hand
 (see [Line a clip up with its data](#line-a-clip-up-with-its-data)). When no clip covers the corner it says so; when one does and its
-file has been moved, or is on a disk that is not connected, it says that, and **Try Again** looks for it once you have put it back. When one of the files of a recording
-in several cannot be read, it says that the clip's picture cannot be read. Last, the **Plan for Next Time**:
+file has been moved, or is on a disk that is not connected, it says that, and **Try Again** looks for it once you have put it back. When a later file of a recording in several is the one missing, **Watch**
+plays what is in the others and names the file that the rest of the corner, or all of it, is in. When one of the files
+cannot be read, it says that the clip's picture cannot be read. Last, the **Plan for Next Time**:
 the corners you chose, as things to try in the analysis's own words, which you can
 edit before **Save Plan**. Once it is saved the page says the walk is over and where the plan now
 is, and **Start Over** (Return) takes the place of **Save Plan**, back to the lap; change a note, or
@@ -3304,7 +3323,8 @@ cards, their advice in full: which turn, how much time and in which phase (braki
 ("Braked 22 m earlier than your session best", "Minimum speed 4 km/h lower, 12 m later", "Coasted
 0.49 s longer") and what to try next time, phrased as something to try and see. A corner you drive
 differently every lap is told so, and asked for the same brake point first. **Show Me** puts the
-playhead where that corner's braking began on the lap being read, so the preview shows it.
+playhead where that corner's braking began on the lap being read, so the preview shows it; a video
+with no clip yet has nothing to show, and the corner's detail says so and offers **Add Clip…**.
 
 **As close as the GPS allows.** Coaching says a distance only as closely as the session's
 positions can place it ([How good the GPS is](#what-the-import-read)). From a logger that gives
@@ -3669,8 +3689,11 @@ round every trace; **Pause** stops it. With more than one chosen lap filmed, the
 chooses whose picture; **Panels ▸ Picture** hides it. A chosen lap of a Logbook session with no
 picture says why under it, or where the picture would be when no chosen lap has one: its clip is
 still being lined up from its sound and movement, could not be lined up, could not be found
-where it was, or is in several files of which one cannot be read; its session has no clip; or none of its session's clips
-covers the lap. A clip of one file that is there but damaged shows an empty picture, and nothing says so. Once a file is back
+where it was, or is in several files of which one cannot be read, or of which the one with the lap could not be found, which it
+names; its session has no clip; or none of its session's clips
+covers the lap. Where only part of the lap is in a missing file, the picture is shown for the rest, and at a place in
+that part the file's name is in the picture's place. Where more than one file of a recording is missing, one between them has no picture either: nothing
+says any more where in the recording it was. A clip of one file that is there but damaged shows an empty picture, and nothing says so. Once a file is back
 where it was, open the view again and the picture is there. The picture, the map and the friction circle
 are one column that scrolls when the window is shorter than the three, as the traces beside them
 do.
@@ -4105,7 +4128,8 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
 - **A file will not open.** MTS, MKV and some AVI files need `ffmpeg` installed
   (`brew install ffmpeg`); Onboard Studio converts them on first use.
 - **Missing media after moving files.** The sidebar marks the input; select it and press
-  **Relink…**.
+  **Relink…**. A data file that is not found to be the drive that was there
+  [leaves its session](#attributes-what-your-channels-mean).
 - **An export is slow.** `onboard bench --export` reports the speed; on Apple silicon 4K HEVC
   runs at about twice real time. Large scripted objects cost the most.
 - **A session went on the wrong day.** Select it (or several) and choose **Session ▸ Move to Day**,

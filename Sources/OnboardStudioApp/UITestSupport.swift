@@ -344,7 +344,7 @@ struct UITestCommands: Commands {
             // this level puts Open Fixture Project below the fold, where a test's click on it does
             // nothing and the test says only that no window came (#655). So what few tests use,
             // and what is here for a check by hand, goes in this submenu:
-            // `testing("More Fixtures", …)` chooses from it.
+            // `testing("More Fixtures", …)` chooses from it. That is full too, at 28 rows: one in, one out (#1106).
             Menu("More Fixtures") {
                 // A third visit to the coaching fixture's circuit, cut short after two laps: too
                 // few flying laps for a spread, so Trends ▸ Consistency has no bar for it (#760).
@@ -352,10 +352,7 @@ struct UITestCommands: Commands {
                 // Three sessions at a circuit with no line, two of them without laps of their own (#934).
                 Button("Add Fixture Day Timed by a Line") { UITestSupport.addDayTimedByALine() }
                 // An autocross whose logger recorded no gates, which nothing times yet (#1021).
-                Button("Add Fixture Autocross Without Gates to Logbook") {
-                    LogbookModel.shared.trackDayRequest = TrackDayRequest(
-                        urls: [".runs/autocross-no-gates.vbo"].compactMap(UITestSupport.fixture))
-                }
+                Button("Add Fixture Autocross Without Gates to Logbook") { UITestSupport.addAutocrossWithoutGates() }
                 // The session at a circuit, at one in Denmark, whose photos want a key (#942).
                 Button("Add Fixture Session at a Danish Circuit") { UITestSupport.addMovedSession(to: .djursland) }
                 // And at one nobody has open photos of, for a satellite picture (#942).
@@ -380,7 +377,13 @@ struct UITestCommands: Commands {
                 }
                 // The RaceChrono logger's archive, whose CAN channels have numbers for names (#657).
                 Button("Add Fixture Data (RaceChrono Archive)") { add(data: "session.rcz") }
-                Button("Add Fixture Data (GPX)") { add(data: "track.gpx") }
+                // Another day's drive in place of the first data file, as Relink… puts it: its panel cannot be scripted (#993).
+                Button("Relink Data to Another Drive") {
+                    guard let editor, let url = UITestSupport.fixture("racechrono-v3.csv"),
+                        let data = editor.project.dataInputs.first
+                    else { return }
+                    editor.relink(data, to: url)
+                }
                 // A GPS logger and an ECU log on its own clock, long enough to line up (#842).
                 Button("Add Fixture Data Pair to Line Up") {
                     add(data: ".line-up/line-up-logger.csv")
@@ -418,7 +421,12 @@ struct UITestCommands: Commands {
                 // A clip on the logbook's session that nothing lines up with it yet (#929).
                 Button("Add Fixture Clip to First Session") { UITestSupport.addClipToFirstSession() }
                 Button("Add Fixture Clip Over the Best Lap") { UITestSupport.addClipOverTheBestLap() }
-                Button("Add Missing Clip Over the Best Lap") { UITestSupport.addClipOverTheBestLap(isGone: true) }
+                Button("Add Missing Clip Over the Best Lap") {
+                    UITestSupport.addClipOverTheBestLap(missing: .firstFile)
+                }
+                Button("Add Clip Over the Best Lap With a File Missing") {
+                    UITestSupport.addClipOverTheBestLap(missing: .middleFile)
+                }
                 Button("Put the Missing Clip Back") { UITestSupport.putMissingClipBack() }
                 Button("Show the Air in Fahrenheit") {
                     UITestSupport.setArgument(Preferences.temperatureUnit.key, to: "F")
