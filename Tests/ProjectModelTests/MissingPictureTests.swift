@@ -63,6 +63,12 @@ struct MissingPictureTests {
         #expect(missing.pictured(of: 12...15) == nil && missing.pictured(of: 10...20) == nil)
         #expect(missing.pictured(of: 8...25) == 8...10)
         #expect(MissingFiles(names: ["2"], start: 10).pictured(of: 12...900) == nil)
+        // Too little before the stretch to show: what is after it, when that is enough, and else nothing.
+        #expect(missing.pictured(of: 9.85...12) == 9.85...10 && missing.pictured(of: 9.95...12) == nil)
+        #expect(missing.pictured(of: 9.95...25) == 20...25)
+        #expect(missing.pictured(of: 12...20.15) == 20...20.15 && missing.pictured(of: 12...20.05) == nil)
+        // A short one that is not cut is as it was asked for.
+        #expect(missing.pictured(of: 9.95...10) == 9.95...10 && missing.pictured(of: 20...20.05) == 20...20.05)
         #expect(missing.contains(10) && !missing.contains(20) && !missing.contains(9.99))
     }
 

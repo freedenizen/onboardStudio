@@ -1495,7 +1495,8 @@ is 4 metres. So look at a braking point under **Line Up…** first if you mean t
 ([Line a clip up with its data](#line-a-clip-up-with-its-data)). Where two cameras ran at once, **Picture
 from** chooses between them. When there is no picture the sheet says why: the clip was not running
 there, or does not have the best lap; the car does not come to the line; the clip is being lined up with
-the session, or is not lined up yet; or its file is not where the Logbook has it, or cannot be read. A session
+the session, or is not lined up yet; or its file is not where the Logbook has it, or cannot be read. Of a recording in several
+files, one that is missing is named, and the moments in the others have their picture. A session
 without a clip has the map alone.
 
 **Sectors** says what divides a lap at this circuit, or at the session's configuration of it:

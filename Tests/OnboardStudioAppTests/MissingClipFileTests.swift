@@ -1,3 +1,4 @@
+import AVFoundation
 import AppKit
 import Foundation
 import Importers
@@ -168,8 +169,61 @@ struct MissingClipFileTests {
         #expect(found.clips.isEmpty && found.problem == .filesNotFound(["two.mp4"]))
     }
 
+    /// The corner begins a second and a half before the missing file does: Watch has that much of it, and names the
+    /// file the rest is in.
+    @Test func watchCutsACornerAtTheMissingFileAndNamesIt() async throws {
+        let entry = try sessionWithTheMiddleFileMissing()
+        defer { leaveNothing(entry) }
+        let slow = try await slowCorner(of: entry)
+        let times = try #require(
+            CornerFootage.pieces(of: slow.corner, in: slow.analysis, referenceIsFootage: false).first?.sessionTimes)
+        #expect(times.upperBound - times.lowerBound > 2, "the corner is over before the file is")
+        var day = try #require(LogbookModel.shared.days.first { $0.id == entry.trackDayID })
+        #expect(day.clips[0].lineUpByHand(at: times.lowerBound - 1.5))
+        LogbookModel.shared.saveDay(day)
+
+        let found = await slow.watched()
+        #expect(found.clips.count == 1 && found.problem == .filesNotFound(["two.mp4"]))
+        let clip = try #require(found.clips.first)
+        #expect(clip.title == "Lap 2")
+        #expect(abs(clip.range.lowerBound - 1.5) < 0.01 && abs(clip.range.upperBound - 3) < 0.1, "\(clip.range)")
+    }
+
+    /// Try Again is there while Watch plays. What it finds can be fewer clips than there were, and the one playing is
+    /// none of them.
+    @Test func whatIsFoundAgainIsNotPlaying() async throws {
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let video = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Fixtures/test-3s.mp4")
+        let clips = ["Lap 2", "Lap 1"].map { WatchClip(title: $0, item: AVPlayerItem(url: video), range: 0...2) }
+        let playback = WatchPlayback()
+        await playback.load(WatchFootage(clips: clips, problem: .filesNotFound(["two.mp4"])))
+        playback.play()
+        for _ in 0..<400 where playback.playing == nil { try await Task.sleep(for: .milliseconds(25)) }
+        #expect(playback.playing == 0)
+        await playback.load(WatchFootage(clips: [], problem: .notFound))
+        #expect(playback.playing == nil && playback.clips?.isEmpty == true && playback.player.rate == 0)
+    }
+
     /// What Watch has of the slow lap's first corner.
     private func watched(_ entry: LogbookEntry) async throws -> WatchFootage {
+        try await slowCorner(of: entry).watched()
+    }
+
+    /// A corner as the walkthrough has it.
+    @MainActor private struct Corner {
+        let source: LogbookCoachingSource
+        let corner: CornerComparison
+        let analysis: CoachingAnalysis
+        let selection: CoachingSelection
+
+        func watched() async -> WatchFootage {
+            await source.watchClips(for: corner, analysis: analysis, selection: selection)
+        }
+    }
+
+    /// The slow lap's first corner, as the walkthrough asks for it.
+    private func slowCorner(of entry: LogbookEntry) async throws -> Corner {
         let source = LogbookCoachingSource(entry: entry)
         await source.load()
         let read = try #require(source.session)
@@ -179,6 +233,6 @@ struct MissingClipFileTests {
         let selection = CoachingSelection(
             input: try #require(source.input), lapNumber: 2, reference: .sessionBest, alignByPosition: false,
             sessionStamp: 0)
-        return await source.watchClips(for: corner, analysis: analysis, selection: selection)
+        return Corner(source: source, corner: corner, analysis: analysis, selection: selection)
     }
 }

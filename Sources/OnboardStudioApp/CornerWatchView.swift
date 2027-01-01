@@ -152,8 +152,10 @@ extension CornerWatchView {
     /// Each play counts up, so a clip ending after another play began does not run on.
     @ObservationIgnored private var run = 0
 
-    /// The clips, the first one's opening frame shown.
+    /// The clips, the first one's opening frame shown. What plays is stopped first: there can be fewer of them now, and
+    /// the one playing none of them (#1086).
     func load(_ found: WatchFootage) async {
+        stop()
         (clips, problem) = (found.clips, found.problem)
         if let first = found.clips.first { await cue(first) }
     }

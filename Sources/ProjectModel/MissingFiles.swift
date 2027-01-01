@@ -17,12 +17,18 @@ public struct MissingFiles: Hashable, Sendable {
 
     public func contains(_ seconds: Double) -> Bool { seconds >= start && seconds < end }
 
+    /// The shortest part left by the cut that is shown: three frames at 30 a second. Anything shorter is a flash nobody
+    /// can make out, and one that begins and ends at the same tick of the player's clock never comes to its end, so it
+    /// would play on into the next file.
+    public static let shortestPart = 0.1
+
     /// The part of `range` that has a picture, cut as at a recording's ends: up to the stretch when it begins before it,
-    /// else from its end on. `nil` when there is none.
+    /// else from its end on. `nil` when there is none, or too little of it to show.
     public func pictured(of range: ClosedRange<Double>) -> ClosedRange<Double>? {
-        if range.lowerBound < start { return range.lowerBound...min(range.upperBound, start) }
-        let from = max(range.lowerBound, end)
-        return from < range.upperBound ? from...range.upperBound : nil
+        let (from, to) = (range.lowerBound, range.upperBound)
+        if (from < start && to <= start) || from >= end { return range }
+        if start - from >= Self.shortestPart { return from...start }
+        return to - end >= Self.shortestPart ? end...to : nil
     }
 
     /// "GX020001.MP4 and GX040001.MP4".
