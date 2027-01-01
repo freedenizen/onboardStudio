@@ -1532,10 +1532,14 @@ session that goes to laps, in a video too, keeps none of them: they say nothing 
 stop of the logger (`TelemetrySession.recordings`), before the lines are kept as after. `RunLines.suggested(in:)` is what the driving suggests, for a video and for the Logbook
 alike, and `TimingPreviewer` says what a pair of lines gives before it is kept (`TimedRuns`).
 
-Entries come into runs three ways. A file whose own gates hold a start and a finish is read again
+In **Start/Finish and Sectors…** the two lines are `StartFinishEditor`'s `State.start` and `finish`, in force while
+`isInRuns`; `line` is then the start, so the map, the picture and the arrow keys treat it as they do a start/finish line.
+Nothing in runs reaches the circuit.
+
+Entries come into runs four ways. A file whose own gates hold a start and a finish is read again
 between them when it is added to the logbook or entered from a video. A video whose data file
 is set to Runs, or whose lines move, brings its entry along after the next compile
-(`EditorModel.syncRunsToLogbook`), and back to laps when it is set back. Entries written before
+(`EditorModel.syncRunsToLogbook`), and back to laps when it is set back. The sheet, as above. Entries written before
 runs have none of these keys and are laps, as they were.
 
 ## On the command line (#398)

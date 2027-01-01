@@ -111,7 +111,10 @@ extension ProjectLogbook {
     /// Where another logger of the session `entryID` is now, when the project's path for it at
     /// `url` no longer resolves; `nil` when the Logbook has lost it too.
     public static func relinkedFurtherURL(for entryID: UUID, at url: URL, logbook: Logbook) -> URL? {
-        logbook.entry(id: entryID)?.furtherFile(for: url)?.resolve()
+        guard let file = logbook.entry(id: entryID)?.furtherFile(for: url), let found = file.resolve(),
+            file.isFile(at: found)
+        else { return nil }
+        return found
     }
 
     /// The other way round: the project still has the logger's file at `url` and the session's
@@ -119,19 +122,13 @@ extension ProjectLogbook {
     /// anything was written.
     @discardableResult
     public static func relinkFurtherFile(of entryID: UUID, to url: URL, logbook: Logbook) -> Bool {
-        guard var entry = logbook.entry(id: entryID), FileManager.default.fileExists(atPath: url.path) else {
-            return false
-        }
-        let lost = entry.furtherFiles.indices.filter { entry.furtherFiles[$0].resolve() == nil }
-        guard !lost.isEmpty else { return false }
-        // The record of that name, else whichever lost record has the file's bytes.
-        var index = lost.first {
-            URL(fileURLWithPath: entry.furtherFiles[$0].path).lastPathComponent == url.lastPathComponent
-        }
-        if index == nil, let hash = try? LogbookEntry.hash(of: url).hex {
-            index = lost.first { entry.furtherFiles[$0].contentHash == hash }
-        }
-        guard let index else { return false }
+        guard var entry = logbook.entry(id: entryID) else { return false }
+        // By its bytes: a file of the same name can be another day's (#993).
+        guard
+            let index = entry.furtherFiles.indices.first(where: {
+                entry.furtherFiles[$0].resolve() == nil && entry.furtherFiles[$0].isFile(at: url)
+            })
+        else { return false }
         entry.furtherFiles[index].path = url.path
         entry.furtherFiles[index].bookmark =
             (try? url.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil))

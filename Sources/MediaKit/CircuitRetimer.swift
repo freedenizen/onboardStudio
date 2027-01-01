@@ -12,6 +12,8 @@ public final class CircuitRetimer {
     public enum Problem: Sendable, Equatable {
         case fileNotRead
         case noLaps
+        /// No run reaches the finish (#1021).
+        case noRuns
         case overtaken
         case notSaved
         /// What of the circuit could not be saved: "line and sectors".

@@ -193,11 +193,20 @@ struct LoggerFollowingTests {
             window.contentViewController = NSHostingController(rootView: form)
             window.orderBack(nil)
             defer { window.close() }
-            try await Task.sleep(for: .milliseconds(300))
-            func count(_ view: NSView) -> Int {
-                ((view as? NSTextField)?.isEditable == true ? 1 : 0) + view.subviews.map(count).reduce(0, +)
+            func all(_ view: NSView) -> [NSView] { [view] + view.subviews.flatMap(all) }
+            let content = try #require(window.contentView)
+            // Asked to lay itself out: after a `FieldStage` has run the app's event loop in this process and ended it, a
+            // window does not do so by itself, and an empty one has no fields either (#1104).
+            var (views, quiet) = (0, 0)
+            for _ in 0..<500 where quiet < 3 {
+                try await Task.sleep(for: .milliseconds(10))
+                content.layoutSubtreeIfNeeded()
+                let now = all(content).count
+                quiet = now > 1 && now == views ? quiet + 1 : 0
+                views = now
             }
-            return try count(#require(window.contentView))
+            try #require(quiet == 3, "the form is not laid out: \(views) views")
+            return all(content).count { ($0 as? NSTextField)?.isEditable == true }
         }
         #expect(try await fields(of: id) == 0)
         #expect(try await fields(of: own) == 3)

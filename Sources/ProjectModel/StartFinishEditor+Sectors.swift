@@ -5,7 +5,10 @@ import Foundation
 extension StartFinishEditor {
     /// What the arrow keys move on the map.
     public enum Selection: Hashable, Sendable {
+        /// The start/finish line, or the start of runs.
         case line
+        /// The finish of runs (#1021).
+        case finish
         /// Its place in `gates`.
         case gate(Int)
     }
@@ -13,14 +16,14 @@ extension StartFinishEditor {
     /// The most sectors a lap can be asked to be divided into.
     public static let sectorCounts = SectorSpec.counts
 
-    /// Whether they can be changed: at a circuit the app knows, which they are kept for.
-    public var canChangeSectors: Bool { knowsCircuit }
+    /// Whether they can be changed: at a circuit the app knows, which they are kept for, and for laps.
+    public var canChangeSectors: Bool { knowsCircuit && !isInRuns }
 
-    /// The sectors as the sheet has them.
-    public var sectors: SectorSpec { state.sectors.cut }
+    /// The sectors as the sheet has them; nothing of its own divides a run.
+    public var sectors: SectorSpec { isInRuns ? SectorSpec() : state.sectors.cut }
 
     /// The gates, where those are what divides the lap.
-    public var gates: [LapLineSpec] { state.sectors.mode == .manual ? state.sectors.lines : [] }
+    public var gates: [LapLineSpec] { !isInRuns && state.sectors.mode == .manual ? state.sectors.lines : [] }
 
     /// What Done gives the circuit; `nil` when it leaves them as they are.
     public var changedSectors: SectorSpec? {
@@ -115,6 +118,7 @@ extension StartFinishEditor {
     public func mark(_ mark: Selection) -> LapLineSpec? {
         switch mark {
         case .line: line
+        case .finish: isInRuns ? state.finish : nil
         case .gate(let index): gates.indices.contains(index) ? gates[index] : nil
         }
     }
@@ -122,6 +126,9 @@ extension StartFinishEditor {
     public func nudge(_ mark: Selection, east: Double, north: Double) {
         switch mark {
         case .line: nudge(east: east, north: north)
+        case .finish:
+            guard let finish = self.mark(.finish) else { return }
+            set(finish.moved(east: east, north: north), as: .finish, name: "Move Finish")
         case .gate(let index): nudgeGate(index, east: east, north: north)
         }
     }
@@ -129,12 +136,25 @@ extension StartFinishEditor {
     public func drag(_ mark: Selection, to line: LapLineSpec) {
         switch mark {
         case .line: drag(to: line)
+        case .finish: if let next = having(line, as: .finish) { drag(to: next) }
         case .gate(let index): dragGate(index, to: line)
         }
     }
 
-    /// The gate the arrow keys moved may be gone.
+    /// Turns the line or a gate by `degrees`, clockwise, from `heading` where it has none of its own.
+    public func turn(_ mark: Selection, by degrees: Double, from heading: Double) {
+        switch mark {
+        case .line: turn(by: degrees, from: heading)
+        case .finish:
+            guard let finish = self.mark(.finish) else { return }
+            set(finish.turned(by: degrees, from: heading), as: .finish, name: "Turn Finish")
+        case .gate(let index): turnGate(index, by: degrees, from: heading)
+        }
+    }
+
+    /// What the arrow keys moved may be gone, in runs either of the lines: then they move one there is.
     func selectOneThereIs() {
-        if case .gate(let index) = selected, !gates.indices.contains(index) { selected = .line }
+        guard mark(selected) == nil else { return }
+        selected = mark(.line) == nil && mark(.finish) != nil ? .finish : .line
     }
 }
