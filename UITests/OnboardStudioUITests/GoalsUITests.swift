@@ -103,6 +103,9 @@ final class GoalsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(second.isThere(within: Self.timeout))
         expect(second, toContain: "Reached on", settled: true)
         app.typeKey("3", modifierFlags: .command)
+        // It was reached in the year its file says. The page opens on the newest, which is today's where the fixtures with
+        // no date of their own are files of today, as on CI (#1087).
+        choosePopUpItem("2026", in: app.popUpButtons["logbook.season.year"])
         let reached = app.descendants(matching: .any).matching(identifier: "logbook.season.goals").firstMatch
         XCTAssertTrue(reached.isThere(within: Self.timeout), "The Season does not list the goal reached")
     }
