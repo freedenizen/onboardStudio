@@ -3221,8 +3221,9 @@ the spliced optimal lap, nor a lap from another session in the Logbook). From a 
 the video's own picture, overlays and all; from the Logbook, the clips of the session's day,
 lined up as the session's detail says, by the clocks, by the clip's sound and movement or by hand
 (see [Line a clip up with its data](#line-a-clip-up-with-its-data)). When no clip covers the corner it says so; when one does and its
-file has been moved, or is on a disk that is not connected, it says that, and **Try Again** looks for it once you have put it back. When one of the files of a recording
-in several cannot be read, it says that the clip's picture cannot be read. Last, the **Plan for Next Time**:
+file has been moved, or is on a disk that is not connected, it says that, and **Try Again** looks for it once you have put it back. When a later file of a recording in several is the one missing, **Watch**
+plays what is in the others and names the file that the rest of the corner, or all of it, is in. When one of the files
+cannot be read, it says that the clip's picture cannot be read. Last, the **Plan for Next Time**:
 the corners you chose, as things to try in the analysis's own words, which you can
 edit before **Save Plan**. Once it is saved the page says the walk is over and where the plan now
 is, and **Start Over** (Return) takes the place of **Save Plan**, back to the lap; change a note, or
@@ -3630,8 +3631,11 @@ round every trace; **Pause** stops it. With more than one chosen lap filmed, the
 chooses whose picture; **Panels ▸ Picture** hides it. A chosen lap of a Logbook session with no
 picture says why under it, or where the picture would be when no chosen lap has one: its clip is
 still being lined up from its sound and movement, could not be lined up, could not be found
-where it was, or is in several files of which one cannot be read; its session has no clip; or none of its session's clips
-covers the lap. A clip of one file that is there but damaged shows an empty picture, and nothing says so. Once a file is back
+where it was, or is in several files of which one cannot be read, or of which the one with the lap could not be found, which it
+names; its session has no clip; or none of its session's clips
+covers the lap. Where only part of the lap is in a missing file, the picture is shown for the rest, and at a place in
+that part the file's name is in the picture's place. Where more than one file of a recording is missing, one between them has no picture either: nothing
+says any more where in the recording it was. A clip of one file that is there but damaged shows an empty picture, and nothing says so. Once a file is back
 where it was, open the view again and the picture is there. The picture, the map and the friction circle
 are one column that scrolls when the window is shorter than the three, as the traces beside them
 do.

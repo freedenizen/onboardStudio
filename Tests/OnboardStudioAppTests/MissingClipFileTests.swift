@@ -121,6 +121,55 @@ struct MissingClipFileTests {
     func watchSaysWhatIsWrongWithTheClip(clip: Clip) async throws {
         let entry = try session(clip)
         defer { leaveNothing(entry) }
+        let found = try await watched(entry)
+        #expect(found.clips.isEmpty && found.problem == clip.problem)
+    }
+
+    // MARK: - A later file missing (#1086)
+
+    /// A recording of three files over the whole session, the second missing: it has all but the first and the last
+    /// three seconds.
+    private func sessionWithTheMiddleFileMissing() throws -> LogbookEntry {
+        let entry = try session(.gone)
+        let video = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .appending(path: "Fixtures/test-3s.mp4")
+        for name in ["one.mp4", "three.mp4"] {
+            try FileManager.default.copyItem(at: video, to: directory.appending(path: name))
+        }
+        var day = try #require(LogbookModel.shared.days.first { $0.id == entry.trackDayID })
+        day.clips[0].chapterPaths.append(directory.appending(path: "three.mp4").path)
+        LogbookModel.shared.saveDay(day)
+        return entry
+    }
+
+    @Test func analysisNamesTheMissingFile() async throws {
+        let entry = try sessionWithTheMiddleFileMissing()
+        defer { leaveNothing(entry) }
+        let model = LapAnalysisModel()
+        model.show(entry: entry)
+        for _ in 0..<400 where model.analysis == nil || model.isBuilding {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        let analysis = try #require(model.analysis)
+        // Each lap has its picture, or says that the file it is in is missing; and none has another file's.
+        let said = model.missingPictures(in: analysis)
+        #expect(said.count + model.footage.count == 2 && !said.isEmpty)
+        #expect(said.allSatisfy { $0.hasSuffix("its clip's file two.mp4 could not be found where it was.") }, "\(said)")
+        for footage in model.footage.values {
+            #expect(footage.time(2.9) != nil && footage.time(300) == nil && footage.time(598) == 598)
+            #expect(footage.missingFiles(at: 300) == ["two.mp4"] && footage.missingFiles(at: 598) == nil)
+        }
+    }
+
+    @Test func watchNamesTheMissingFile() async throws {
+        let entry = try sessionWithTheMiddleFileMissing()
+        defer { leaveNothing(entry) }
+        let found = try await watched(entry)
+        #expect(found.clips.isEmpty && found.problem == .filesNotFound(["two.mp4"]))
+    }
+
+    /// What Watch has of the slow lap's first corner.
+    private func watched(_ entry: LogbookEntry) async throws -> WatchFootage {
         let source = LogbookCoachingSource(entry: entry)
         await source.load()
         let read = try #require(source.session)
@@ -130,8 +179,6 @@ struct MissingClipFileTests {
         let selection = CoachingSelection(
             input: try #require(source.input), lapNumber: 2, reference: .sessionBest, alignByPosition: false,
             sessionStamp: 0)
-        let found = await source.watchClips(
-            for: corner, analysis: analysis, selection: selection)
-        #expect(found.clips.isEmpty && found.problem == clip.problem)
+        return await source.watchClips(for: corner, analysis: analysis, selection: selection)
     }
 }

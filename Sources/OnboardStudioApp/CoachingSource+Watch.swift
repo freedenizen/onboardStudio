@@ -87,24 +87,29 @@ extension LogbookCoachingSource {
         guard !recordings.isEmpty else { return found }
         let pieces = CornerFootage.pieces(
             of: comparison, in: analysis, referenceIsFootage: selection.referenceIsThisSession)
-        var items: [Int: AVPlayerItem] = [:]
+        var items: [Int: (item: AVPlayerItem, opened: RecordingAsset.Opened)] = [:]
         for piece in pieces {
             guard let place = CornerFootage.recordingRange(of: piece.sessionTimes, recordings: recordings) else {
                 continue
             }
-            if items[place.recording] == nil {
-                do {
-                    items[place.recording] = AVPlayerItem(
-                        asset: try await RecordingAsset.open(records[place.recording]))
-                } catch {
-                    found.problem = found.problem ?? error.missingPicture
+            do {
+                let known = items[place.recording]
+                let opened =
+                    if let known { known.opened } else { try await RecordingAsset.open(records[place.recording]) }
+                let item = known?.item ?? AVPlayerItem(asset: opened.asset)
+                items[place.recording] = (item, opened)
+                let range = try opened.pictured(of: place.range)
+                found.clips.append(
+                    WatchClip(
+                        title: analysis.watchTitle(piece.side, lapNumber: selection.lapNumber), item: item, range: range
+                    ))
+                // Cut short where a file is missing, and it says so (#1086).
+                if range != place.range, let missing = opened.missing {
+                    found.problem = found.problem ?? .filesNotFound(missing.names)
                 }
+            } catch {
+                found.problem = found.problem ?? error.missingPicture
             }
-            guard let item = items[place.recording] else { continue }
-            found.clips.append(
-                WatchClip(
-                    title: analysis.watchTitle(piece.side, lapNumber: selection.lapNumber), item: item,
-                    range: place.range))
         }
         return found
     }
