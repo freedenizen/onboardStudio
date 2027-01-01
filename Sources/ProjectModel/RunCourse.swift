@@ -173,6 +173,10 @@ extension LogbookEntry {
     /// on the one it has: its lines were only put right.
     public mutating func readRuns(_ lines: RunLines?, of session: TelemetrySession, among entries: [LogbookEntry]) {
         let before = self
+        // Cones and an off-course are kept by a run's number when its laps are read, and say nothing of a lap's (#1021).
+        if before.isRuns != (lines != nil) {
+            for index in laps.indices { (laps[index].cones, laps[index].offCourse) = (0, false) }
+        }
         runLines = lines
         // Runs have the two lines; what timed laps read here is not known (#934).
         lapTiming = nil

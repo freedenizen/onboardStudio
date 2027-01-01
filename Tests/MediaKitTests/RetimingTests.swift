@@ -287,8 +287,26 @@ extension RetimingTests {
             LogbookReferences.file(&entry, underConfiguration: "Club", through: mappings, tracks: tracks)
                 == .nothingToDo)
         #expect(entry.runLines == before.runLines && entry.laps == before.laps && entry.course == before.course)
+        // On a course it has no circuit's line at all. On none, and noted as timed by a line its circuit has moved since,
+        // it would be timed again but for being in runs.
+        let now = try #require(before.runLines).start
         entry = before
+        (entry.circuitID, entry.course) = ("made-up", nil)
+        var was = now
+        was.longitude += 0.0003
+        entry.lapTiming = .circuit(was)
+        try tracks.save(
+            TrackDefinition(
+                circuitID: "made-up", name: "Lot 4", latitude: now.latitude, longitude: now.longitude, startFinish: now)
+        )
+        let noted = entry
         #expect(LogbookReferences.followLine(of: &entry, through: mappings, tracks: tracks) == .nothingToDo)
+        #expect(entry == noted)
+        entry.runLines = nil
+        #expect(
+            LogbookReferences.followLine(of: &entry, through: mappings, tracks: tracks) != .nothingToDo,
+            "Nothing but the runs held it back")
+        entry = before
         #expect(LogbookReferences.noteTiming(of: &entry, through: mappings, tracks: tracks) == .nothingToDo)
         #expect(entry == before && !entry.mayBeTimedByItsCircuit)
     }

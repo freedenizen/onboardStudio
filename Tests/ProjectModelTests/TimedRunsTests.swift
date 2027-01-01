@@ -51,11 +51,56 @@ struct TimedRunsTests {
         entry.laps[0].cones = 2
         entry.laps[1].offCourse = true
         let (was, now) = (session([100...150, 200...251]), session([10...60, 102...150, 201...251]))
-        let runs = entry.runs(of: now, was: was)
+        let (runs, lost) = entry.runs(of: now, was: was)
         #expect(runs.map(\.number) == [1, 2, 3] && runs.map(\.cones) == [0, 2, 0])
-        #expect(runs.map(\.offCourse) == [false, false, true])
+        #expect(runs.map(\.offCourse) == [false, false, true] && lost == RunPenalties())
         // What was said of a lap is not said of a run.
-        #expect(entry.runs(of: now, was: nil).allSatisfy { $0.cones == 0 && !$0.offCourse })
+        #expect(entry.runs(of: now, was: nil).runs.allSatisfy { $0.cones == 0 && !$0.offCourse })
+    }
+
+    /// Where a run is two now, the cones are on the one that has most of it, once.
+    @Test func conesAreNotGivenTwice() {
+        var entry = RunPenaltyTests.entry()
+        entry.laps[0].cones = 2
+        let runs = entry.runs(of: session([90...105, 106...150]), was: session([100...150])).runs
+        #expect(runs.map(\.cones) == [0, 2])
+    }
+
+    /// What was given to a run that is gone is counted, and said.
+    @Test func whatGoesWithARunIsSaid() {
+        var entry = RunPenaltyTests.entry()
+        (entry.laps[0].cones, entry.laps[1].cones, entry.laps[1].offCourse) = (1, 2, true)
+        #expect(entry.penalties == RunPenalties(cones: 3, offCourse: 1))
+        let lost = entry.runs(of: session([100...150]), was: session([100...150, 200...251])).lost
+        #expect(lost == RunPenalties(cones: 2, offCourse: 1))
+        #expect(lost.wordsOnceLost == "2 cones and 1 DNF you gave would be lost.")
+        #expect(RunPenalties(cones: 1).wordsOnceLost == "1 cone you gave would be lost.")
+        #expect(RunPenalties(offCourse: 2).wordsOnceLost == "2 DNFs you gave would be lost.")
+        #expect(RunPenalties().wordsOnceLost == nil)
+    }
+
+    /// Cones and a DNF say nothing of a lap, and do not wait on the laps to come back on other runs.
+    @Test func lapsHaveNoCones() {
+        var entry = RunPenaltyTests.entry()
+        (entry.laps[1].cones, entry.laps[2].offCourse) = (2, true)
+        let drive = session([0...50, 60...111, 120...170])
+        entry.readRuns(nil, of: drive, among: [])
+        #expect(!entry.isRuns && entry.laps.count == 3 && entry.penalties == RunPenalties())
+        #expect(entry.laps.allSatisfy { $0.cones == 0 && !$0.offCourse })
+        entry.readRuns(RunCourseTests.lines, of: drive, among: [])
+        #expect(entry.isRuns && entry.penalties == RunPenalties())
+    }
+
+    /// Cones typed or a course renamed while the file is read for other lines: what was read is of the session before
+    /// that, and it is read again.
+    @Test func whatIsSaidOfRunsMeanwhileIsNotReadOver() {
+        let (base, _) = named("Spring layout")
+        var (coned, renamed) = (base, base)
+        coned.laps = [Record(number: 1, seconds: 52, isComplete: true, cones: 1)]
+        var unconed = coned
+        unconed.laps[0].cones = 0
+        renamed.course?.name = "Summer layout"
+        #expect(base.isRead(as: base) && !coned.isRead(as: unconed) && !renamed.isRead(as: base))
     }
 
     // MARK: - The course

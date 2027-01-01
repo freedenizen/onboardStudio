@@ -1526,8 +1526,10 @@ car reaches its sessions. The laps CSV ends with `cones` and `official`.
 `LogbookReferences.timeInRuns` times a session between another start and finish from its file, with no
 video (#1021), and `retime` puts one in runs back in laps, off its course. Both are written by
 `LogbookFigureWriter` and leave the entry as it was when no run finishes or the car makes no lap. Each
-run then has the cones of the one driven at that moment before (`LogbookEntry.runs(of:was:)`), whatever
-its number. `RunLines.suggested(in:)` is what the driving suggests, for a video and for the Logbook
+run then has the cones and the off-course of the one driven at that moment before
+(`LogbookEntry.runs(of:was:)`), whatever its number, and `TimedRuns.lost` counts those whose run is gone. A
+session that goes to laps, in a video too, keeps none of them: they say nothing of a lap. A run goes across no
+stop of the logger (`TelemetrySession.recordings`), before the lines are kept as after. `RunLines.suggested(in:)` is what the driving suggests, for a video and for the Logbook
 alike, and `TimingPreviewer` says what a pair of lines gives before it is kept (`TimedRuns`).
 
 Entries come into runs three ways. A file whose own gates hold a start and a finish is read again

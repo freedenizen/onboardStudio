@@ -174,12 +174,16 @@ extension LogbookEntry {
 
     /// Whether nothing read from its file has been written on it since it was `base`, nor anything that
     /// decides what is read: the laps, the ones left out, the lines they are timed by. What was read
-    /// from the file for `base` may then be put on it; else it could be older than what is there.
+    /// from the file for `base` may then be put on it; else it could be older than what is there. Nor, in runs, what
+    /// goes over with them to other lines: the cones, the off-courses and the course (#1021).
     public func isRead(as base: LogbookEntry) -> Bool {
         func timing(_ entry: LogbookEntry) -> [[Double?]] {
-            entry.laps.map { [Double($0.number), $0.seconds, $0.isComplete ? 1 : 0] }
+            entry.laps.map {
+                [Double($0.number), $0.seconds, $0.isComplete ? 1 : 0, Double($0.cones), $0.offCourse ? 1 : 0]
+            }
         }
-        return lapMarks == base.lapMarks && runLines == base.runLines && lapMeasurement == base.lapMeasurement
+        return lapMarks == base.lapMarks && runLines == base.runLines && course == base.course
+            && lapMeasurement == base.lapMeasurement
             && measuresPerformance == base.measuresPerformance && timing(self) == timing(base)
             && takingFigures(from: base) == self
     }

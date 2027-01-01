@@ -73,8 +73,9 @@ public struct TimingPreview: Sendable, Equatable {
         return TimingPreview(of: session, sectors: sectors)
     }
 
-    /// Of `file` timed in runs between `lines`, the runs with the cones `entry` has for them (#1021); `nil` once
-    /// `isOvertaken` says that others are wanted.
+    /// Of `file` timed in runs between `lines`, the runs with the cones `entry` has for them, and those no run has any
+    /// more (#1021); `nil` once `isOvertaken` says that others are wanted. No run goes across a stop of the logger, as
+    /// none does once the file is read with the lines.
     static func make(
         of file: TelemetrySession, between lines: RunLines, for entry: LogbookEntry, isOvertaken: () -> Bool
     ) -> TimingPreview? {
@@ -82,7 +83,9 @@ public struct TimingPreview: Sendable, Equatable {
         let session = file.timed(between: lines)
         guard !isOvertaken() else { return nil }
         let was = entry.runLines.map { $0 == lines ? session : file.timed(between: $0) }
-        let runs = TimedRuns(of: entry.runs(of: session, was: was), perCone: entry.perCone)
+        let carried = entry.runs(of: session, was: was)
+        var runs = TimedRuns(of: carried.runs, perCone: entry.perCone)
+        runs.lost = carried.lost
         let best = session.laps.listed.first { $0.number == runs.bestNumber }
         var preview = TimingPreview(bestLap: best.flatMap { run in run.end.map { run.start...$0 } })
         preview.runs = runs
@@ -129,8 +132,11 @@ extension TelemetrySession {
     /// This drive in runs between `lines` (#1021): those that reading its file with them gives.
     public func timed(between lines: RunLines) -> TelemetrySession {
         var session = self
-        session.laps = RunDetector.detect(
-            in: self, start: ProjectCompiler.finishLine(lines.start), finish: ProjectCompiler.finishLine(lines.finish))
+        let runs = RunDetector.detect(
+            in: self, start: ProjectCompiler.finishLine(lines.start), finish: ProjectCompiler.finishLine(lines.finish),
+            recordings: recordings)
+        // One much shorter than the rest has no time, as none has once the file is read.
+        session.laps = LapDeltas.demotingShortLaps(runs, distance: self[.distance])
         return session
     }
 }
@@ -272,7 +278,7 @@ extension LogbookReferences {
         (timed.runLines, timed.lapTiming) = (lines, nil)
         guard let session = loadTimed(timed, through: mappings, tracks: tracks)?.session else { return .missing }
         guard session.laps.listed.contains(where: \.isComplete) else { return .unreadable }
-        entry.laps = entry.runs(of: session, was: entry.runLines.map(session.timed(between:)))
+        entry.laps = entry.runs(of: session, was: entry.runLines.map(session.timed(between:))).runs
         entry.readRuns(lines, of: session, among: entries)
         return .read
     }

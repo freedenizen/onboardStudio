@@ -1,4 +1,5 @@
 import Foundation
+import Importers
 import ProjectModel
 import TelemetryKit
 import Testing
@@ -84,6 +85,8 @@ struct RunTimingTests {
         var entry = try await files.add(Self.ungated)
         let lines = try suggested(for: entry)
         #expect(time(&entry, between: lines) == .read)
+        (entry.laps[1].cones, entry.laps[2].offCourse) = (2, true)
+        entry.applyPenalties()
         let inRuns = entry
         let own = SessionTiming.own(lines.start)
         // A line the car never crosses leaves it in runs.
@@ -93,8 +96,57 @@ struct RunTimingTests {
         #expect(entry == inRuns)
         #expect(LogbookReferences.retime(&entry, by: own, through: mappings, tracks: tracks) == .read)
         #expect(!entry.isRuns && entry.course == nil && entry.coursePath.isEmpty && entry.lapTiming == own)
-        #expect(entry.completeLapCount > 0)
+        #expect(entry.completeLapCount > 0 && entry.laps.allSatisfy { $0.cones == 0 && !$0.offCourse })
         #expect(SessionTimes(of: inRuns).words(changingTo: SessionTimes(of: entry)).contains(" → 2 laps, best "))
+    }
+
+    /// The runs of the fixture from a logger that was stopped in the first of them, before the course passes the start
+    /// again, and started at once: a file in two recordings.
+    private func inTwoRecordings() throws -> URL {
+        let session = try FormatDetector.importSession(at: Self.ungated)
+        let (latitude, longitude, speed) = try (
+            #require(session[.latitude]), #require(session[.longitude]), #require(session[.speed])
+        )
+        var text = "This file is created using RaceChrono Pro v9.1.3 ( http://racechrono.com/ ).\nFormat,3\n"
+        text += "Session title,\"Lot 4\"\nSession type,Lap timing\nTrack name,\"Lot 4\"\nDriver name,\"\"\n"
+        text += "Created,13/11/2026,10:00\nNote,\"\"\n\n"
+        text += "timestamp,fragment_id,latitude,longitude,speed\nunix time,,deg,deg,m/s\n,,100: gps,100: gps,100: gps\n"
+        let started = try #require(speed.times.first { (speed.value(at: $0) ?? 0) > 5 })
+        for (index, time) in latitude.times.enumerated() {
+            let fields = [
+                String(format: "%.2f", 1_794_564_000 + time), time < started + 8 ? "0" : "1",
+                String(format: "%.8f", latitude.values[index]), String(format: "%.8f", longitude.values[index]),
+                String(format: "%.3f", speed.value(at: time) ?? 0),
+            ]
+            text += fields.joined(separator: ",") + "\n"
+        }
+        try FileManager.default.createDirectory(at: files.directory, withIntermediateDirectories: true)
+        let url = files.directory.appending(path: "two-recordings.csv")
+        try text.write(to: url, atomically: true, encoding: .utf8)
+        return url
+    }
+
+    /// Without the stop, the run it cut in two is one and every run after it has another number: the cones would go to
+    /// the wrong one. And what is said of the lines is what they give.
+    @Test func aStopOfTheLoggerMovesNoCones() async throws {
+        defer { files.forget() }
+        var entry = try await files.add(inTwoRecordings())
+        // The gates of the same drive, which the car crosses well before it stops.
+        var lines = try #require(RunLines(FormatDetector.importSession(at: RunImportTests.vbo).lapGeometry))
+        #expect(time(&entry, between: lines) == .read)
+        // The stop ends run 1; what is left of it goes from line to line too, and is too short to be a run with a time.
+        try #require(entry.laps.map(\.isComplete) == [false, false, true, false], "\(entry.laps)")
+        (entry.laps[2].cones, entry.laps[3].offCourse) = (2, true)
+        entry.applyPenalties()
+        let file = try basis(entry).file
+        #expect(file.recordings.count == 2)
+        // A metre on, every run is the one it was.
+        lines.finish.longitude -= 1 / 76_000
+        let preview = try #require(TimingPreview.make(of: file, between: lines, for: entry) { false })
+        #expect(time(&entry, between: lines) == .read)
+        #expect(entry.laps.map(\.cones) == [0, 0, 2, 0])
+        #expect(entry.laps.map(\.offCourse) == [false, false, false, true])
+        #expect(SessionTimes(of: entry) == preview.times)
     }
 
     /// Written on the session as every other reading is, in one step of Undo, and a video that follows it has the lines.
