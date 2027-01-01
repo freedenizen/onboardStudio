@@ -13,14 +13,17 @@ public enum RelinkedSession: Hashable, Sendable {
     case anotherAsExport(UUID)
     /// The file of another logger of this session (#841), which is no session of its own.
     case otherLogger(of: UUID)
-    /// A drive the Logbook does not have.
+    /// A drive that is not its session's, and that the Logbook does not have.
     case none
+    /// Nothing shows whose it is: it cannot be read, or there is nothing to compare it with. As with `none`, no session
+    /// is its, so that nothing of it is written to one.
+    case unknown
 
     /// The session it goes with now, where that is another than before.
     public var sessionID: UUID? {
         switch self {
         case .another(let id), .anotherAsExport(let id), .otherLogger(let id): id
-        case .same, .none: nil
+        case .same, .none, .unknown: nil
         }
     }
 
@@ -29,13 +32,14 @@ public enum RelinkedSession: Hashable, Sendable {
         switch self {
         case .same(let match): match
         case .another: .session
-        case .anotherAsExport, .otherLogger, .none: .other
+        case .anotherAsExport, .otherLogger, .none, .unknown: .other
         }
     }
 }
 
 extension DataInputSettings {
-    /// The file stands in for a session's and is another drive, which the Logbook did not have: no session is its.
+    /// The file stands in for a session's and was not found to be that drive, nor one the Logbook had: no session is
+    /// its.
     public var hasLeftItsSession: Bool { mappingDetached && settingsSessionID == nil }
 
     /// The file is known to be another than the Logbook's of its session.
@@ -61,7 +65,7 @@ extension Input {
             changeDataSettings { ($0.logbookEntryID, $0.joinedLogbookEntryID) = (id, nil) }
         case .otherLogger(let id):
             changeDataSettings { ($0.logbookEntryID, $0.joinedLogbookEntryID) = (nil, id) }
-        case .none:
+        case .none, .unknown:
             changeDataSettings { ($0.logbookEntryID, $0.joinedLogbookEntryID, $0.mappingDetached) = (nil, nil, true) }
         }
     }
@@ -75,14 +79,17 @@ public enum RelinkedSessionWording {
         return switch session {
         case .same: nil
         case .another, .anotherAsExport:
-            "“\(file)” is another drive now, and goes with its session in the Logbook\(name)."
+            "“\(file)” now goes with a session in the Logbook\(name)."
         case .otherLogger: "“\(file)” is now the file of another logger of a session in the Logbook\(name)."
-        case .none: "“\(file)” is another drive now, which the Logbook does not have."
+        case .none:
+            "“\(file)” is another drive now, which the Logbook does not have. It goes with no session in the Logbook."
+        case .unknown:
+            "Nothing shows that “\(file)” is the drive that was here. It goes with no session in the Logbook."
         }
     }
 
     /// Under the file's name from then on.
     public static let noSession =
-        "Since it was relinked, this file goes with no session in the Logbook: it is not the drive that was here. To "
-        + "keep its drive there, choose File ▸ Add Files to Logbook…."
+        "Since it was relinked, this file goes with no session in the Logbook: nothing shows that it is the drive that "
+        + "was here. To keep its drive there, choose File ▸ Add Files to Logbook…."
 }

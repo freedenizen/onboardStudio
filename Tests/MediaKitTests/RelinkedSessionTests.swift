@@ -122,11 +122,44 @@ struct RelinkedSessionTests {
         // The same name, and not the same drive.
         let next = Drive(start: Drive().start + 3600, seconds: 90).csv
         let elsewhere = try place.write(next, "elsewhere/own.csv")
-        #expect(place.whose(elsewhere, insteadOf: own, of: entry) == .none)
+        #expect(place.whose(elsewhere, insteadOf: own, of: entry) == .unknown)
         // Nor does it become the session's by lying where the session's file was.
         _ = try place.write(next, "own.csv")
         let gone = place.folder.appending(path: "gone.csv")
-        #expect(place.whose(elsewhere, insteadOf: gone, of: entry) == .none)
+        #expect(place.whose(elsewhere, insteadOf: gone, of: entry) == .unknown)
+    }
+
+    /// Of a session this Logbook does not have, and the file it was gone: its name is all there is, and says nothing.
+    @Test func aNameAloneKeepsNoSession() throws {
+        let place = try Place()
+        defer { place.remove() }
+        func whose(_ url: URL, insteadOf old: URL) -> RelinkedSession {
+            ProjectLogbook.session(ofRelinked: url, standingInFor: old, of: UUID(), in: place.logbook)
+        }
+        let old = try place.write(Drive().csv, "log.csv")
+        // While it is there its bytes tell, whatever the name.
+        #expect(whose(try place.write(Drive().csv, "copy.csv"), insteadOf: old) == .same(.asBefore))
+        let other = try place.write(Drive(start: Drive().start + 86_400).csv, "another day/log.csv")
+        #expect(whose(other, insteadOf: old) == .unknown)
+        try FileManager.default.removeItem(at: old)
+        #expect(whose(other, insteadOf: old) == .unknown)
+    }
+
+    /// As long, as far and on the same day, with no lap to tell them apart: what the Logbook wrote down is alike, and
+    /// the files are not.
+    @Test func twoOutingsAlikeInLengthAreToldApartByTheirFiles() throws {
+        let place = try Place()
+        defer { place.remove() }
+        let own = try place.write(Drive(laps: []).csv, "own.csv")
+        let entry = try place.enter(own)
+        let gone = place.folder.appending(path: "gone.csv")
+        let next = try place.write(Drive(start: Drive().start + 1800, laps: []).csv, "next.csv")
+        let record = try LogbookEntry.make(
+            session: FormatDetector.importSession(at: next), file: next, importerID: "", circuitID: nil)
+        #expect(entry.isSameSession(as: record))
+        #expect(place.whose(next, insteadOf: gone, of: entry) == .none)
+        // Nor does an input that had left its session go with it for that.
+        #expect(place.whose(next, insteadOf: gone, of: nil) == .unknown)
     }
 
     // MARK: - Another drive
@@ -140,7 +173,7 @@ struct RelinkedSessionTests {
         let gone = place.folder.appending(path: "gone.csv")
         let others = [
             // Beside it, started by the same signal.
-            Drive(speed: 29, aside: 8), Drive(start: Drive().start + 2, speed: 31),
+            Drive(speed: 29, aside: 3), Drive(start: Drive().start + 2, speed: 31),
             Drive(start: Drive().start + 1800, seconds: 100), Drive(start: Drive().start + 86_400, speed: 30.5),
         ]
         for (index, other) in others.enumerated() {
@@ -148,32 +181,41 @@ struct RelinkedSessionTests {
                 place.whose(try place.write(other.csv, "other-\(index).csv"), insteadOf: gone, of: entry) == .none,
                 "\(index)")
         }
-        #expect(place.whose(try place.write("not a log", "broken.csv"), insteadOf: gone, of: entry) == .none)
+        #expect(place.whose(try place.write("not a log", "broken.csv"), insteadOf: gone, of: entry) == .unknown)
     }
 
-    /// What the two tolerances let through and what not: two readings of one beginning, as far apart as two formats
-    /// put them, and two cars.
-    @Test func twoLogsBeginTogetherWithinAReadingAndACarsLength() throws {
+    /// What the tolerances let through and what not.
+    @Test func twoLogsOfOneDriveHaveTheCarInOnePlaceThroughout() throws {
         let place = try Place()
         defer { place.remove() }
-        func read(_ text: String, _ name: String) throws -> TelemetrySession {
+        func read(_ text: String, _ name: String = UUID().uuidString + ".csv") throws -> TelemetrySession {
             try FormatDetector.importSession(at: try place.write(text, name))
         }
-        let csv = try read(Drive().csv, "a.csv")
-        // Six tenths of a second later, when the car is 18 m on: compared at one moment, not each at its first reading.
-        var lines = Drive().csv.components(separatedBy: "\n")
-        lines.removeSubrange(12..<15)
-        let later = try read(lines.joined(separator: "\n"), "later.csv")
-        #expect(abs(try #require(later[.latitude]?.firstTime) - Drive().start - 0.6) < 0.01)
-        #expect(ProjectLogbook.beginTogether(csv, later) && ProjectLogbook.beginTogether(later, csv))
-        #expect(ProjectLogbook.beginTogether(csv, try read(Drive().gpx, "b.gpx")))
-        #expect(ProjectLogbook.beginTogether(csv, try read(Drive(aside: 4).csv, "c.csv")))
-        #expect(!ProjectLogbook.beginTogether(csv, try read(Drive(aside: 9).csv, "d.csv")))
-        #expect(!ProjectLogbook.beginTogether(csv, try read(Drive(start: Drive().start + 1.3).csv, "e.csv")))
-        // With no clock nothing says that they do.
-        let undated = try FormatDetector.importSession(
-            at: WhoseFileTests.fixtures.appending(path: "racerender-basic.csv"))
-        #expect(!ProjectLogbook.beginTogether(csv, undated))
+        func trimmed(_ readings: Range<Int>) throws -> TelemetrySession {
+            let lines = Drive().csv.components(separatedBy: "\n")
+            return try read(
+                (lines[..<12] + lines[12...][(12 + readings.lowerBound)..<(12 + readings.upperBound)])
+                    .joined(separator: "\n"))
+        }
+        let csv = try read(Drive().csv)
+        #expect(ProjectLogbook.compareDrives(csv, try read(Drive(aside: 4).csv)) == .same)
+        #expect(ProjectLogbook.compareDrives(csv, try read(Drive(aside: 9).csv)) == .different)
+        // Exported without its first 40 seconds, or its last.
+        #expect(ProjectLogbook.compareDrives(csv, try trimmed(200..<600)) == .same)
+        #expect(ProjectLogbook.compareDrives(try trimmed(0..<400), csv) == .same)
+        // The one without its first 90 and the other without its last: too little in common to say that they are one.
+        #expect(ProjectLogbook.compareDrives(try trimmed(450..<600), try trimmed(0..<500)) == .different)
+        // Stamped in whole seconds, 0.7 s behind: 21 m on at every reading.
+        let late = Drive(start: Drive().start + 0.7)
+        let gpx = try read(late.gpx, "late.gpx")
+        #expect(abs(try #require(gpx.epoch(forSessionTime: 0)) - Drive().start) < 0.01)
+        #expect(ProjectLogbook.compareDrives(try read(late.csv), gpx) == .same)
+        #expect(ProjectLogbook.compareDrives(csv, try read(Drive(start: Drive().start + 1.3).csv)) == .different)
+        // With no clock nothing says that they are, and the date in a file's header is none.
+        for name in ["racerender-basic.csv", "session.vbo"] {
+            let undated = try FormatDetector.importSession(at: WhoseFileTests.fixtures.appending(path: name))
+            #expect(ProjectLogbook.compareDrives(csv, undated) == .untold, "\(name)")
+        }
     }
 
     // MARK: - Another session the Logbook has

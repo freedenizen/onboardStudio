@@ -1009,12 +1009,17 @@ the Logbook's Mapping…** is offered.
 
 **Which session a relinked file goes with** is told by what is in the file, not by its name:
 
-- **The same drive**, be it the same file elsewhere or another export of it, stays with its session: it begins at the
-  same time and in the same place, or is as long, goes as far and has the same lap times.
+- **The same drive**, be it the same file elsewhere or another export of it, stays with its session. The session's file
+  and the new one are compared: the car is in the same place, within 5 m, all through the time that both have, so an
+  export trimmed at its start is still that drive. Where they cannot be compared, as the session's file is gone or one
+  of them has no clock or positions, the new one has to be as long, go as far and have the same lap times.
 - **Another drive that the Logbook has** goes with that session from then on, and the status line names it.
-- **Another drive that it does not have** goes with no session. The inspector says so under the file's name, and
-  nothing of the drive is written to the session that was there before. To keep it, choose **File ▸ Add Files to
-  Logbook…**.
+- **Another drive that it does not have** goes with no session, and so does a file that nothing shows to be the same
+  drive, as on a Mac whose Logbook lacks the session when the file it was is gone. The status line says which of the two
+  it is, the inspector says under the file's name that it has no session, and nothing of it is written to the session
+  that was there before. To keep it, choose **File ▸ Add Files to Logbook…**.
+- **The file of another logger**, kept with a session and not one of its own, stays with that session whatever you
+  relink it to, but stops following it when its contents are others.
 
 Where the file lies in the video stays as you have it in each case, so line it up again if it is another drive.
 **Edit ▸ Undo Relink Input** takes all of it back. A video you relinked with an earlier version keeps the session it has.
@@ -4077,7 +4082,7 @@ the days and `onboard logbook list` the sessions with their day. `onboard logboo
 - **A file will not open.** MTS, MKV and some AVI files need `ffmpeg` installed
   (`brew install ffmpeg`); Onboard Studio converts them on first use.
 - **Missing media after moving files.** The sidebar marks the input; select it and press
-  **Relink…**. A data file that is another drive than the one that was there
+  **Relink…**. A data file that is not found to be the drive that was there
   [leaves its session](#attributes-what-your-channels-mean).
 - **An export is slow.** `onboard bench --export` reports the speed; on Apple silicon 4K HEVC
   runs at about twice real time. Large scripted objects cost the most.

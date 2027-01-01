@@ -74,7 +74,7 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(
             leftIt.waitForExistence(timeout: Self.timeout * 2), "The inspector does not say it has no session")
         expect(leftIt, toContain: "Add Files to Logbook…")
-        expect(statusLine, toContain: "which the Logbook does not have")
+        expect(statusLine, toContain: "It goes with no session in the Logbook")
         menu("Edit", "Undo Relink Input")
         XCTAssertTrue(leftIt.waitForNonExistence(timeout: Self.timeout), "Undo did not give the session back")
         XCTAssertTrue(follows.isThere(within: Self.timeout), "It does not follow its session again")

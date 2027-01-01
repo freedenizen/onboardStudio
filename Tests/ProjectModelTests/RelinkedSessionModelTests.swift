@@ -42,6 +42,8 @@ struct RelinkedSessionModelTests {
     }
 
     @Test func aDriveTheLogbookDoesNotHaveLeavesTheSession() throws {
+        // Nor one that nothing shows the drive of.
+        #expect(relinked(Self.input(), .unknown).kind == relinked(Self.input(), .none).kind)
         for copy in [AttributeMappingTable(), nil] {
             let input = relinked(Self.input(copy: copy), .none)
             let settings = try #require(input.dataSettings)
@@ -81,6 +83,10 @@ struct RelinkedSessionModelTests {
         let another = RelinkedSessionWording.relinked("log", .another(Self.new), title: "Invented")
         #expect(another?.hasSuffix(": Invented.") == true)
         #expect(RelinkedSessionWording.relinked("log", .none, title: nil)?.contains("does not have") == true)
+        // That it is another drive is said only where that was found.
+        let unknown = RelinkedSessionWording.relinked("log", .unknown, title: nil)
+        #expect(unknown?.contains("another drive") == false && unknown?.contains("no session") == true)
+        #expect(!RelinkedSessionWording.noSession.contains("another drive"))
         #expect(RelinkedSessionWording.noSession.contains("Add Files to Logbook…"))
     }
 }
