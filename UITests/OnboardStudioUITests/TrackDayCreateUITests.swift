@@ -198,9 +198,12 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No summary")
         app.buttons["trackday.done"].click()
 
-        XCTAssertTrue(years.firstMatch.waitForExistence(timeout: Self.timeout), "The sidebar has no years")
-        XCTAssertEqual(years.count, 2, "The files' days are not of two years")
-        XCTAssertLessThan(days.count, 2, "No year is folded")
+        let two = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 2"), object: years)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [two], timeout: Self.timeout), .completed,
+            "\(years.count) years in the sidebar, not 2")
+        // No day is chosen, so neither year is open.
+        XCTAssertEqual(days.count, 0, "A year is open with no day of it chosen")
         openEveryYear()
         XCTAssertEqual(days.count, 2, "A year's day has no row once the year is open")
     }
@@ -235,15 +238,16 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.day.'"))
     }
 
-    /// The years the sidebar folds the track days under, once they are of more than one (#485).
+    /// The years the sidebar folds the track days under, once they are of more than one (#485). Count them or name one:
+    /// each is a heading, which a query for static texts lists but its `firstMatch` does not find (#1087).
     private var years: XCUIElementQuery {
         app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.year.'"))
     }
 
     /// Unfolds every year of the sidebar, so each day has its row (#485 folds all but the chosen day's).
     ///
-    /// On CI's macOS 27 the row has no disclosure triangle to be found (#1087), so the click is beside the year, where the
-    /// chevron is drawn. A year with a row of its own is open, and is left alone: a click would fold it.
+    /// The click is beside the year, where the chevron is drawn. A year with a row of its own is open, and is left alone: a
+    /// click would fold it.
     private func openEveryYear() {
         for name in (0..<years.count).map({ years.element(boundBy: $0).identifier }) {
             let year = app.staticTexts[name]
