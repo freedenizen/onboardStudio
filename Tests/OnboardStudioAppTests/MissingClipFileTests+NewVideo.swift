@@ -114,6 +114,28 @@ extension MissingClipFileTests {
         #expect(editor.statusMessage?.hasPrefix("Left out two.mp4, which is not where") == true)
     }
 
+    /// Of a session at a circuit, the line ends on the circuit and not on the line-up, which was said before it: both
+    /// come in the first compile, and the words for the missing file stand before the last.
+    @Test func atACircuitTheLineEndsOnTheCircuit() async throws {
+        var entry = try sessionWithTheMiddleFileMissing()
+        defer { leaveNothing(entry) }
+        entry.circuitID = "Q173083"
+        entry.lapTiming = .file()
+        try AppLogbook.shared.save(entry)
+        LogbookModel.shared.reload()
+        entry = try #require(LogbookModel.shared.entry(id: entry.id))
+        let editor = try await newVideo(from: entry)
+        let recognised = "Recognised \(entry.circuitTitle)"
+        let said = editor.activity.entries.map(\.text)
+        let linedUp = try #require(said.firstIndex { $0.hasPrefix("In step with the Logbook") }, "\(said)")
+        let circuit = try #require(said.firstIndex { $0.hasPrefix(recognised) }, "\(said)")
+        #expect(linedUp < circuit)
+        #expect(
+            editor.statusMessage?.hasPrefix(
+                "Left out two.mp4, which is not where the Logbook has it: the video is black there. " + recognised)
+                == true, "\(said)")
+    }
+
     /// It is said once: put away, it is not put back by the next compile, though a clip of the session that nothing lines
     /// up is still waited for.
     @Test func whatWasLeftOutIsSaidOnce() async throws {

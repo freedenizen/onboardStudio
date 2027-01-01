@@ -82,7 +82,7 @@ final class MissingClipUITests: OnboardStudioUITestCase {
     }
 
     /// New Video from a session whose recording has a file missing (#1089): the files after it are in the same clip of
-    /// the video, and the status line still names the missing one once the data is in and lined up.
+    /// the video, and the status line still names the missing one once the circuit is recognised.
     @MainActor
     func testANewVideoNamesTheFileItWasMadeWithout() throws {
         launchWithASession()
@@ -95,8 +95,8 @@ final class MissingClipUITests: OnboardStudioUITestCase {
         XCTAssertTrue(projectWindows.firstMatch.isThere(within: Self.timeout), "No new video")
         let input = sidebarInput("test-3s")
         XCTAssertTrue(input.isReady(within: Self.timeout * 2), "The clip is not in the video")
-        // What the Logbook's line-up says comes last, and is said beside it.
-        expectStatus(containing: "In step with the Logbook", settled: true)
+        // What the video says last of the files it was given: the circuit, in place of the line-up, which it says first.
+        expectStatus(containing: "Recognised Thunderhill", settled: true)
         expectStatus(containing: "Left out gone.mp4, which is not where the Logbook has it", settled: true)
         input.click()
         let files = app.descendants(matching: .any).matching(identifier: "chapter.test-3s.mp4")
