@@ -102,8 +102,8 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         XCTAssertGreaterThan(onTheDay, 0, "Nothing stayed on the day")
         let chosen = app.staticTexts["logbook.day.\(dayLabel(for: "Sonoma Raceway"))"]
         XCTAssertTrue(chosen.waitForExistence(timeout: Self.timeout), "The chosen day is folded out of sight")
-        let days = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.day.'"))
-        XCTAssertGreaterThan(days.count, 1, "No days were made for the files of other days")
+        // Their rows are here where their year is today's, and folded under years of their own where it is not (#1087).
+        XCTAssertTrue(days.count > 1 || years.count > 1, "No days were made for the files of other days")
         app.staticTexts["logbook.scope.all"].click()
         let more = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count > %d", onTheDay), object: rows)
         XCTAssertEqual(XCTWaiter().wait(for: [more], timeout: Self.timeout), .completed, "Only the day's sessions")
@@ -138,7 +138,6 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         app.buttons["trackday.done"].click()
         XCTAssertTrue(summary.hasPrefix("4 sessions added"), summary)
         // One day holds all four: none was made for the file's own date.
-        let days = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.day.'"))
         XCTAssertTrue(days.firstMatch.waitForExistence(timeout: Self.timeout), "No track day in the sidebar")
         XCTAssertEqual(days.count, 1, "A track day was made for the file dated apart")
     }
@@ -179,11 +178,31 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         XCTAssertFalse(app.staticTexts["Add Sessions to \(chosen)"].exists)
         app.buttons["trackday.done"].click()
 
-        // Two days in the sidebar, the chosen one and the others': none for the file's own date.
-        let days = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.day.'"))
+        // Two days in the sidebar, the chosen one and the others': none for the file's own date. They are of one year
+        // or of two, by the year this runs in (#1087).
         XCTAssertTrue(days.firstMatch.waitForExistence(timeout: Self.timeout), "No track day in the sidebar")
         openEveryYear()
         XCTAssertEqual(days.count, 2, "A track day was made for the file dated apart")
+    }
+
+    /// #485: the days of two years are folded under them, and a year's chevron shows its own. The files' own dates are of
+    /// two years, whatever year this runs in, so this is also where `openEveryYear` has a year to open (#1087).
+    @MainActor
+    func testTheDaysOfTwoYearsAreFoldedUnderThem() throws {
+        launch(logbook: true)
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout))
+        testing("More Fixtures", "Add Fixture Day With One File Dated Apart")
+        let question = app.staticTexts["trackday.strays.question"]
+        XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 3), "The sheet did not ask about the file")
+        app.buttons[StrayAnswer.ownDays.rawValue].click()
+        XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No summary")
+        app.buttons["trackday.done"].click()
+
+        XCTAssertTrue(years.firstMatch.waitForExistence(timeout: Self.timeout), "The sidebar has no years")
+        XCTAssertEqual(years.count, 2, "The files' days are not of two years")
+        XCTAssertLessThan(days.count, 2, "No year is folded")
+        openEveryYear()
+        XCTAssertEqual(days.count, 2, "A year's day has no row once the year is open")
     }
 
     /// The question's default answer is its trailing button, as a Mac sheet's default is (#757):
@@ -211,15 +230,31 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.staticTexts["trackday.header.title"].waitForExistence(timeout: Self.timeout))
     }
 
-    /// Unfolds every year of the sidebar, so each day has its row (#485 folds all but the chosen
-    /// day's once the days span more than one).
+    /// The sidebar's rows of track days: of the years that are open, once there is more than one.
+    private var days: XCUIElementQuery {
+        app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.day.'"))
+    }
+
+    /// The years the sidebar folds the track days under, once they are of more than one (#485).
+    private var years: XCUIElementQuery {
+        app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.year.'"))
+    }
+
+    /// Unfolds every year of the sidebar, so each day has its row (#485 folds all but the chosen day's).
+    ///
+    /// On CI's macOS 27 the row has no disclosure triangle to be found (#1087), so the click is beside the year, where the
+    /// chevron is drawn. A year with a row of its own is open, and is left alone: a click would fold it.
     private func openEveryYear() {
-        let years = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'logbook.year.'"))
-        for index in 0..<years.count {
-            let year = years.element(boundBy: index)
-            let row = app.outlineRows.containing(.staticText, identifier: year.identifier).firstMatch
-            let triangle = row.disclosureTriangles.firstMatch
-            if triangle.exists, (triangle.value as? Int) != 1 { triangle.click() }
+        for name in (0..<years.count).map({ years.element(boundBy: $0).identifier }) {
+            let year = app.staticTexts[name]
+            let number = name.replacingOccurrences(of: "logbook.year.", with: "")
+            let day = days.matching(NSPredicate(format: "identifier CONTAINS %@", number)).firstMatch
+            for inset in [6.0, 10] where !day.exists {
+                year.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5))
+                    .withOffset(CGVector(dx: -inset, dy: 0)).click()
+                _ = day.waitForExistence(timeout: Self.timeout / 2)
+            }
+            XCTAssertTrue(day.exists, "\(number) did not open: its label is at \(year.frame)")
         }
     }
 
