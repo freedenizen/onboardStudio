@@ -206,7 +206,7 @@ public final class StartFinishEditor {
     /// the start.
     public var line: LapLineSpec? {
         guard !isInRuns else { return state.start }
-        switch state.choice {
+        return switch state.choice {
         case .circuit: circuitLine
         case .own: state.own
         case .file, nil: nil

@@ -11,6 +11,13 @@ extension StartFinishEditor {
         return RunLines(start: start, finish: finish)
     }
 
+    /// What a run is between its lines: with both in one place it is a loop, and not a mistake.
+    public var runsInWords: String {
+        runLines?.isLoop == true
+            ? "The start and the finish are the same line, so each run is a loop: from the line back to it."
+            : "Each run goes from the start to the finish."
+    }
+
     /// Whether the lines are those the driving suggested, neither of them moved.
     public func has(_ lines: RunLines?) -> Bool { lines != nil && runLines == lines }
 
@@ -82,6 +89,13 @@ extension StartFinishEditor {
         } else if mark == .line {
             set(line, name: name)
         }
+    }
+
+    /// What is written beside a line of runs on the map; in a loop, whose two lines are in one place, once for both.
+    public func nameOnMap(of mark: Selection) -> String? {
+        guard state.isInRuns else { return nil }
+        guard runLines?.isLoop == true else { return title(of: mark) }
+        return mark == .line ? "Start and Finish" : nil
     }
 
     /// What a line is called, in the names of Undo's steps.

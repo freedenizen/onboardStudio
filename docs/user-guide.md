@@ -1358,15 +1358,19 @@ the map. Where no run sets off from a standstill the sheet says so, and you plac
 - Type it, under **Start Position** or **Finish Position**.
 - **Suggest from the Data** puts both back where the driving suggests them.
 
+A course that comes back to where it began has its start and its finish in one place: put the finish on the start. The sheet
+then says that each run is a loop, from the line back to it.
+
 The foot of the sheet says what that gives before you keep it: *This session: 3 → 4 runs, best 0:52.04 → 0:51.50. Run 3
 is a DNF.* **Done** reads the file again with the lines. A start and a finish no run goes between cannot be kept. Each run
-keeps the cones and the DNF you gave it, though it may have another number now, and the course keeps its name while this
-is the only session on it. Both lines are this session's alone: nothing else at the venue changes. Runs are not divided into sectors here. A
+keeps the cones and the DNF you gave it, though it may have another number now; where a run is gone, the sheet says what
+goes with it: *2 cones and 1 DNF you gave would be lost.* Lines that are another course's put the session on that one, and
+otherwise the course keeps its name while this is the only session on it. Both lines are this session's alone: nothing else at the venue changes. Runs are not divided into sectors here. A
 video that follows the session has its lines too. **Edit ▸ Undo** takes back each step while the sheet is open, and the whole of
 it once you have pressed Done.
 
 **Laps** has the session timed in laps again: by its file's laps, else by its circuit's line. Where there is neither, choose
-what times them, or click the track; a line of its own begins where the start was. The session is then on no course.
+what times them, or click the track; a line of its own begins where the start was. The session is then on no course, and its laps have none of its runs' cones.
 
 ### Performance runs: 0–60, the quarter mile and stops
 

@@ -15,7 +15,8 @@ then followed.*
 5. **Done** reads the file with the lines. The session lists its runs, on a course, and says **Runs timed by** *A start and a finish
    of its own*. A video that follows it has the same lines. **Edit ▸ Undo Time in Runs** has it as it was.
 6. Open the sheet again and move the finish: each run keeps its cones, and the course keeps its name while no other session is on
-   it. **Edit ▸ Undo Change Start and Finish** takes that back.
+   it. Where a run with cones or a DNF would be gone, the foot of the sheet says how many would be lost.
+   **Edit ▸ Undo Change Start and Finish** takes that back.
 7. Choose **Laps** to have the session timed in laps: by its file's laps, else its circuit's line, else by what you choose.
    **Edit ▸ Undo Time in Laps** has its runs back, with their course and their cones.
 8. A file that recorded a start and a finish gate opens on **Runs** between those, whatever times its session.

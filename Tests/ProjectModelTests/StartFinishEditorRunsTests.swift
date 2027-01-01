@@ -47,6 +47,25 @@ struct StartFinishEditorRunsTests {
         #expect(!editor(line: Self.circuits, choosing: .circuit, fileRuns: Self.lines).isInRuns)
     }
 
+    /// The start and the finish in one place are a loop, and the sheet says so rather than let it look like a mistake.
+    @Test func oneLineForBothIsSaidToBeALoop() {
+        func words(_ finish: LapLineSpec) -> Bool {
+            editor(runs: RunLines(start: Self.start, finish: finish)).runsInWords.contains("loop")
+        }
+        #expect(words(Self.start) && words(Self.start.moved(east: 3, north: 0)))
+        var (back, unsaid) = (Self.start, Self.start)
+        (back.headingDegrees, unsaid.headingDegrees) = (270, nil)
+        #expect(words(unsaid) && !words(back), "Crossed the other way, it is out and back")
+        #expect(!words(Self.start.moved(east: 20, north: 0)) && !words(Self.finish))
+        #expect(!editor(.file(), hasFileLaps: true).runsInWords.contains("loop"))
+        // Their names on the map are not written over each other.
+        let loop = editor(runs: RunLines(start: Self.start, finish: Self.start))
+        #expect(loop.nameOnMap(of: .line) == "Start and Finish" && loop.nameOnMap(of: .finish) == nil)
+        let apart = editor(runs: Self.lines)
+        #expect(apart.nameOnMap(of: .line) == "Start" && apart.nameOnMap(of: .finish) == "Finish")
+        #expect(editor(.own(Self.start)).nameOnMap(of: .line) == nil)
+    }
+
     // MARK: - Runs or laps
 
     @Test func runsBeginBetweenTheSuggestedLinesInOneStep() {
@@ -75,7 +94,9 @@ struct StartFinishEditorRunsTests {
     @Test func lapsBeginWithWhatThereIs() {
         let file = editor(hasFileLaps: true, line: Self.circuits, runs: Self.lines)
         file.time(inRuns: false)
-        #expect(file.choice == .file && file.changesTiming && file.result == .file() && file.editName == "Time in Laps")
+        #expect(
+            file.choice == .file && file.changesTiming && file.result == .file(sectors: SectorSpec())
+                && file.editName == "Time in Laps")
         let circuit = editor(line: Self.circuits, runs: Self.lines)
         circuit.time(inRuns: false)
         #expect(circuit.choice == .circuit && circuit.result?.line == Self.circuits)
@@ -84,7 +105,7 @@ struct StartFinishEditorRunsTests {
         #expect(nothing.choice == nil && nothing.changesTiming && nothing.result == nil)
         // A line of its own begins where the start was.
         nothing.choose(.own, proposed: Self.circuits)
-        #expect(nothing.result == .own(Self.start) && nothing.editName == "Time in Laps")
+        #expect(nothing.result == .own(Self.start, sectors: SectorSpec()) && nothing.editName == "Time in Laps")
         // And one nothing timed stays that way.
         let untimed = editor(hasFileLaps: true)
         untimed.time(inRuns: true)

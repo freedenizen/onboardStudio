@@ -25,8 +25,9 @@ extension StartFinishSheet {
 
     @ViewBuilder func runsSections(_ editor: StartFinishEditor, _ trace: StartFinishTrace) -> some View {
         Section {
-            Text("Each run goes from the start to the finish. Both lines are this session's alone.")
+            Text("\(editor.runsInWords) Both lines are this session's alone.")
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("startFinish.runs")
             Button("Suggest from the Data") { suggestRuns(editor) }
                 .disabled(suggestedRuns == nil)
                 .help("Places the start where the runs set off, and the finish where they ended")
@@ -82,8 +83,10 @@ extension StartFinishSheet {
         guard isCounted, let preview, let runs = preview.runs else { return "Timing the runs…" }
         guard runs.count >= 1 else { return "The car does not set off across this start, so there would be no runs." }
         guard givesAFinishedRun else { return "No run goes from this start to this finish, so none would have a time." }
-        return ["This session: \(had.words(changingTo: preview.times)).", runs.unfinishedWords]
-            .compactMap(\.self).joined(separator: " ")
+        return [
+            "This session: \(had.words(changingTo: preview.times)).", runs.unfinishedWords, runs.lost.wordsOnceLost,
+        ]
+        .compactMap(\.self).joined(separator: " ")
     }
 
     /// Whether there is a time to keep.

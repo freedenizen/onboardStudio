@@ -218,15 +218,20 @@ struct StartFinishMap: View {
         draw("\(number)", beside: line, in: context, clear: 12)
     }
 
-    /// Beyond the right-hand end, clear of the knob.
+    /// Beyond the right-hand end, clear of the knob; beyond the other where that is off the map.
     private func draw(
         _ words: String, beside line: TrackMapEditing.Line, in context: GraphicsContext, clear distance: Double
     ) {
-        let (dx, dy) = (line.rightHandle.x - line.centre.x, line.rightHandle.y - line.centre.y)
-        let length = max(hypot(dx, dy), 1)
-        let place = CGPoint(
-            x: line.rightHandle.x + dx / length * distance, y: line.rightHandle.y + dy / length * distance)
-        context.draw(Text(words).font(.caption.weight(.semibold)).foregroundStyle(.primary), at: place)
+        func place(beyond end: CGPoint) -> CGPoint {
+            let (dx, dy) = (end.x - line.centre.x, end.y - line.centre.y)
+            let length = max(hypot(dx, dy), 1)
+            return CGPoint(x: end.x + dx / length * distance, y: end.y + dy / length * distance)
+        }
+        let text = context.resolve(Text(words).font(.caption.weight(.semibold)).foregroundStyle(.primary))
+        let size = text.measure(in: CGSize(width: 200, height: 50))
+        let room = context.clipBoundingRect.insetBy(dx: size.width / 2, dy: size.height / 2)
+        let places = [line.rightHandle, line.leftHandle].map(place(beyond:))
+        context.draw(text, at: places.first(where: room.contains) ?? places[0])
     }
 
     /// The start/finish line, or the start or the finish of runs by its name, with an arrow the way the car goes.
@@ -237,7 +242,7 @@ struct StartFinishMap: View {
         draw(
             across: line, in: context, color: .accentColor, width: 4,
             isSelected: (!editor.gates.isEmpty || editor.isInRuns) && editor.selected == mark)
-        if editor.isInRuns { draw(editor.title(of: mark), beside: line, in: context, clear: 24) }
+        if let name = editor.nameOnMap(of: mark) { draw(name, beside: line, in: context, clear: 24) }
         // North is up, so a heading is an angle clockwise from straight up.
         let heading = line.headingDegrees * .pi / 180
         func along(_ length: Double, _ side: Double = 0) -> CGPoint {

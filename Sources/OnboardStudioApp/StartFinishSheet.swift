@@ -297,7 +297,9 @@ extension StartFinishSheet {
             return "The car does not come round to this line twice, so there would be no whole laps."
         }
         let laps = "This session: \(SessionTimes(of: entry).words(changingTo: preview.times))"
-        return editor.changedSectors == nil ? laps + "." : "\(laps), \(splitInto(preview))."
+        let words = editor.changedSectors == nil ? laps + "." : "\(laps), \(splitInto(preview))."
+        // What the driver gave its runs says nothing of laps.
+        return [words, entry.penalties.wordsOnceLost].compactMap(\.self).joined(separator: " ")
     }
 
     private var canCommit: Bool {

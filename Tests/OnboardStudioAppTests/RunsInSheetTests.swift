@@ -16,6 +16,8 @@ struct RunsInSheetTests {
     private static let file = URL(filePath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         .appending(path: "Fixtures/.runs/autocross-no-gates.vbo")
 
+    private static let mappings = LogbookMappings(allSessions: .init(), processing: .init(), cars: [])
+
     private static func entry() throws -> LogbookEntry {
         let hash = try LogbookEntry.hash(of: file)
         return LogbookEntry(
@@ -27,7 +29,7 @@ struct RunsInSheetTests {
         let tracks = TrackLibrary(directory: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
         return StartFinishSheet(
             request: StartFinishRequest(entry: entry),
-            load: { LogbookReferences.timingBasis(of: entry, through: LogbookMappings(), tracks: tracks) },
+            load: { [mappings] in LogbookReferences.timingBasis(of: entry, through: mappings, tracks: tracks) },
             save: { _, _, _ in nil }, saveRuns: { _, _ in nil },
             reach: { _, _ in CircuitReach(edit: .init(), words: "", key: "") })
     }
@@ -44,13 +46,6 @@ struct RunsInSheetTests {
         window.orderBack(nil)
         for _ in 0..<60 { try await Task.sleep(for: .milliseconds(50)) }
         host.layoutSubtreeIfNeeded()
-        if let folder = ProcessInfo.processInfo.environment["SHEET_PICTURES"],
-            let picture = host.bitmapImageRepForCachingDisplay(in: host.bounds)
-        {
-            host.cacheDisplay(in: host.bounds, to: picture)
-            try picture.representation(using: .png, properties: [:])?
-                .write(to: URL(filePath: folder).appending(path: entry.isRuns ? "runs.png" : "laps.png"))
-        }
         window.orderOut(nil)
         return host
     }
@@ -60,11 +55,10 @@ struct RunsInSheetTests {
         var entry = try Self.entry()
         let laps = try await Self.shown(entry).fittingSize
         let file = try #require(
-            LogbookReferences.load(entry, through: LogbookMappings(), tracks: TrackLibrary.app))
+            LogbookReferences.load(entry, through: Self.mappings, tracks: TrackLibrary.app))
         let lines = try #require(RunLines.suggested(in: file)).lines
         entry.readRuns(lines, of: file.timed(between: lines), among: [])
         let runs = try await Self.shown(entry).fittingSize
-        print("SHEET", laps, runs)
         #expect(runs.width == laps.width && runs.height <= 568 && laps.height <= 568)
     }
 }
