@@ -22,6 +22,29 @@ extension LogbookModel {
             LogbookReferences.retime(&entry, by: timing, through: mappings, tracks: tracks)
         }
         keep(written, name: name, undo: undo)
+        return problem(written, whereNothingIsTimed: .noLaps)
+    }
+
+    /// Times one session in runs between `lines` (#1021), as `retime` does by a line: in one step of Undo called `name`.
+    func timeInRuns(
+        _ id: UUID, between lines: RunLines, name: String, undo: UndoManager?
+    ) async -> TimingProblem? {
+        let entries = AppLogbook.shared.entries()
+        let day = entry(id: id)?.trackDayID.flatMap(AppLogbook.shared.day)
+        // One that was in laps counts its cones as its day does from now on.
+        let written = await writeTiming(
+            of: id, also: { entry in day.map { entry.takePenalty(from: $0) } },
+            { entry, mappings, tracks in
+                LogbookReferences.timeInRuns(
+                    &entry, between: lines, through: mappings, tracks: tracks, among: entries)
+            })
+        keep(written, name: name, undo: undo)
+        return problem(written, whereNothingIsTimed: .noRuns)
+    }
+
+    private func problem(
+        _ written: LogbookFigureWriter.Written, whereNothingIsTimed none: TimingProblem
+    ) -> TimingProblem? {
         switch written.notWritten {
         case .overtaken: return .overtaken
         case .notSaved: return .notSaved
@@ -29,7 +52,7 @@ extension LogbookModel {
         }
         switch written.outcome {
         case .missing: return .fileNotRead
-        case .unreadable: return .noLaps
+        case .unreadable: return none
         default: return nil
         }
     }

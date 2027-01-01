@@ -31,19 +31,6 @@ final class LogbookCorrectionsUITests: OnboardStudioUITestCase {
             file: file, line: line)
     }
 
-    /// The menu item called `title` that is on screen: a context menu's items share their titles
-    /// with the menu bar's, which are always in the accessibility tree.
-    @MainActor
-    private func visibleMenuItem(_ title: String) -> XCUIElement? {
-        let items = app.menuItems.matching(NSPredicate(format: "title == %@", title))
-        let deadline = Date().addingTimeInterval(Self.timeout)
-        while Date() < deadline {
-            if let item = items.allElementsBoundByIndex.first(where: \.isHittable) { return item }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-        }
-        return nil
-    }
-
     /// The fixtures into an empty logbook, every file on its own day.
     @MainActor
     private func addTheFixtures() {

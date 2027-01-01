@@ -36,6 +36,14 @@ public struct RunLines: Hashable, Codable, Sendable {
         self.init(start: LapLineSpec(gate: start), finish: LapLineSpec(gate: finish))
     }
 
+    /// Whether the start and the finish are one line, crossed the same way: a loop, timed from the line back to it
+    /// (#1021). Two lines placed by hand in one place are a few metres apart.
+    public var isLoop: Bool {
+        guard RunCourse.distance(start, finish) <= 5 else { return false }
+        guard let one = start.headingDegrees, let other = finish.headingDegrees else { return true }
+        return abs((one - other).remainder(dividingBy: 360)) <= 45
+    }
+
     /// A data input's lines, when it is timed in runs.
     public init?(_ settings: DataInputSettings) {
         guard let start = settings.lapLine, let finish = settings.runFinishLine else { return nil }
