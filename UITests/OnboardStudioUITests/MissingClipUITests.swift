@@ -78,6 +78,7 @@ final class MissingClipUITests: OnboardStudioUITestCase {
         app.buttons["coaching.walkthrough.openAgain"].click()
         XCTAssertTrue(cannotOpen.waitForNonExistence(timeout: Self.timeout), "Try Again did not find the file")
         XCTAssertTrue(watch.isThere(within: Self.timeout), "Nothing to watch once the file is back")
+        XCTAssertFalse(cannotOpen.exists, "The file is still said to be missing")
     }
 
     /// The Logbook with one session at a circuit, selected.
