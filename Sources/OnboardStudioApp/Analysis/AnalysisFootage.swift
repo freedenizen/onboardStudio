@@ -16,6 +16,13 @@ struct AnalysisFootage {
         var clip: UUID?
         /// Its place on the session's clock.
         var start = 0.0
+        /// The later files of its recording that cannot be found (#1086).
+        var missing: MissingFiles?
+    }
+
+    /// The missing files that `time` of the session is in, by name; `nil` where there is none.
+    func missingFiles(at time: Double) -> [String]? {
+        source.missing.flatMap { $0.contains(time - source.start) ? $0.names : nil }
     }
 }
 
@@ -87,17 +94,22 @@ extension LapAnalysisModel {
         else { return nil }
         let record = records[found.recording]
         let recording = recordings[found.recording]
-        let source = AnalysisFootage.Source(clip: record.id, start: recording.start)
-        func footage(_ item: AVPlayerItem) -> AnalysisFootage {
+        func footage(_ item: AVPlayerItem, missing: MissingFiles? = nil) -> AnalysisFootage {
             AnalysisFootage(
                 item: item,
                 time: { t in
                     let seconds = t - recording.start
-                    return (0...recording.duration).contains(seconds) ? seconds : nil
-                }, source: source)
+                    guard (0...recording.duration).contains(seconds), !(missing?.contains(seconds) ?? false) else {
+                        return nil
+                    }
+                    return seconds
+                }, source: AnalysisFootage.Source(clip: record.id, start: recording.start, missing: missing))
         }
-        if let known, known.source.clip == record.id { return footage(known.item) }
-        return footage(AVPlayerItem(asset: try await RecordingAsset.open(record)))
+        // One with a file missing is opened again: the file may be back.
+        if let known, known.source.clip == record.id, known.source.missing == nil { return footage(known.item) }
+        let opened = try await RecordingAsset.open(record)
+        _ = try opened.pictured(of: found.range)
+        return footage(AVPlayerItem(asset: opened.asset), missing: opened.missing)
     }
 }
 

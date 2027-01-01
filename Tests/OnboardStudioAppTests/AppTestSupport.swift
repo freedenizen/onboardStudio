@@ -24,3 +24,9 @@ enum AppTestSupport {
         }
     }
 }
+
+enum MainThread {
+    /// Keeps it longer than the half second after which the app says what takes long, as a slow Mac does: what comes due
+    /// meanwhile runs after, in the order it came due.
+    @MainActor static func keepBusy() { usleep(1_500_000) }
+}

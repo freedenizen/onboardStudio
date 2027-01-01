@@ -12,7 +12,8 @@ change; the app showed sector deltas and left the rest to the driver.*
    for metre, for a corner driven two different ways on purpose (#333).
 3. Read the **Opportunities**: the three corners that cost the most, each with the phase, what
    happened and what to try. **Show Me** moves the playhead to where braking began for that corner
-   on the lap being read, and the preview shows it.
+   on the lap being read, and the preview shows it. With no clip in the video yet, the corner's detail says so and has
+   **Add Clip…** (#1080).
 4. Sort the **corner table** by any column — time lost, brake point, minimum speed, exit speed,
    throttle, consistency — and select a row to go to that corner's turn-in. The corner's detail
    opens beside the table: the time lost per phase, both laps' readings with their sources, and

@@ -111,6 +111,12 @@ extension LapAnalysisModel {
         return pictured.footage.time(analysis.sessionTime(pictured.trace, at: cursor ?? 0)) != nil
     }
 
+    /// The files of the pictured lap's clip that have the cursor's place and cannot be found, by name (#1086).
+    var filesMissingAtCursor: [String]? {
+        guard let analysis, let pictured else { return nil }
+        return pictured.footage.missingFiles(at: analysis.sessionTime(pictured.trace, at: cursor ?? 0))
+    }
+
     /// Whether the clip being lined up shows the cursor's place, on the lap whose picture is up.
     private var clipShowsCursor: Bool {
         guard let span = lineUpSpan, let analysis, let trace = lineUpTraces.first(where: { $0.id == picture.trace })
