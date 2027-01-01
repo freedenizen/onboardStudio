@@ -30,13 +30,11 @@ public enum RunDetector {
 
     /// The session's runs and the transit between them, or `[]` without a position trace.
     ///
-    /// `recordings` are the stretches the session was recorded in, when there was more than one
-    /// (#1002, `RawTable.recordings`). A stop of the logger separates runs as a stop of the car
+    /// A stop of the logger (#1002, `TelemetrySession.recordings`) separates runs as a stop of the car
     /// does: no run begins in one recording and finishes in the next, and neither line is crossed
     /// between two.
     public static func detect(
-        in session: TelemetrySession, start: FinishLine, finish: FinishLine, options: Options = Options(),
-        recordings: [ClosedRange<Double>] = []
+        in session: TelemetrySession, start: FinishLine, finish: FinishLine, options: Options = Options()
     ) -> [Lap] {
         guard let lat = session[.latitude], let lon = session[.longitude], let range = session.recordedRange
         else {
@@ -45,6 +43,7 @@ public enum RunDetector {
         var starts = crossings(of: start, latitude: lat, longitude: lon)
         var finishes = crossings(of: finish, latitude: lat, longitude: lon)
         var moving = movingStretches(speed: session.recordedSpeed, in: range, options: options)
+        let recordings = session.recordings
         if recordings.count > 1 {
             starts.removeAll { time in !recordings.contains { $0.contains(time) } }
             finishes.removeAll { time in !recordings.contains { $0.contains(time) } }
