@@ -204,4 +204,22 @@ struct StatusNoteTests {
         ledger.record(.redo)  // nothing left to redo
         #expect(!ledger.holds(second))
     }
+
+    /// A sentence said before the note and of no step (#1089) stays through the Undo of the note's, and the Redo puts the
+    /// note back after it.
+    @Test func aSentenceOfNoStepStays() {
+        let editor = Editor()
+        editor.step()
+        editor.noteStep(lineUp)
+        editor.note = editor.note?.following("Left out B.MP4.")
+        editor.statusMessage = "Left out B.MP4. " + lineUp
+        editor.undoStep()
+        #expect(editor.statusMessage == "Left out B.MP4.")
+        editor.redoStep()
+        #expect(editor.statusMessage == "Left out B.MP4. " + lineUp)
+        editor.undoStep()
+        editor.statusMessage = nil
+        editor.redoStep()
+        #expect(editor.statusMessage == nil, "the line was closed")
+    }
 }
