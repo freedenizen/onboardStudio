@@ -795,10 +795,13 @@ no place yet — was listed on no session however it was saved afterwards.
 
 It is taken off an entry again (#1096) when neither the video as it is open nor its file as last saved has data of that
 session (`ProjectLogbook.entries(listing:without:logbook:)`), its own file or another logger's. A video closed without
-saving is thus where it was, and one whose file cannot be read, its drive unplugged, stays listed. It is looked at after
-a compile, when the video's sessions, its place or the number of its saves is another than last time, and when its
-window closes, by what is saved alone. ⌘S by itself compiles nothing, so the old entry lists the video until the next
-compile or until it is closed. Like the adding, it is no step of Undo in the Logbook. A video never saved has no path,
+saving is thus where it was. In doubt a video stays listed: when its file cannot be read, its drive unplugged, and when
+it has a data file that does not say whose it is, as one saved before the Logbook had said. It is looked at after a
+compile, when the video's sessions, its place or its file is another than last time, and when its window closes, by what
+is saved alone, unless another window has the same file. AppKit closes a window only once what was to be saved is, and
+puts the new file in the old one's place when it is whole. ⌘S by itself compiles nothing, so the old entry lists the
+video until the next compile or until it is closed; and the app may quit before it has looked, which the next opening of
+the video puts right. Like the adding, it is no step of Undo in the Logbook. A video never saved has no path,
 and is on no list.
 
 Every finished export

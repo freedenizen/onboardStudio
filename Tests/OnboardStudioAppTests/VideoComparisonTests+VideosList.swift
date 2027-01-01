@@ -20,12 +20,21 @@ extension VideoComparisonTests {
         editor.syncFromDocument()
         try await Task.sleep(for: .milliseconds(50))
         try await wait("still compiling") { editor.compileReads == nil }
-        try await Task.sleep(for: .milliseconds(400))
+        await editor.listing?.value
+    }
+
+    private func recompiled(_ editor: EditorModel) async throws {
+        editor.scheduleCompile()
+        try await settled(editor)
     }
 
     private func save(_ editor: EditorModel) throws {
         _ = try editor.document.snapshot(contentType: .onboardProject)
-        try ProjectPackage.write(editor.project).write(to: saved, options: .atomic, originalContentsURL: nil)
+        try write(editor.project)
+    }
+
+    private func write(_ project: Project) throws {
+        try ProjectPackage.write(project).write(to: saved, options: .atomic, originalContentsURL: nil)
     }
 
     private func open(_ project: Project, at url: URL?) -> EditorModel {
@@ -49,9 +58,9 @@ extension VideoComparisonTests {
         return editor
     }
 
+    /// Another session, whose file is this test's own.
     private func drive() throws -> (LogbookEntry, URL) {
-        let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appending(path: "Fixtures/racechrono-v3.csv")
+        let url = try log("drive", laps: [0, 40, 80, 120, 160])
         let entry = try LogbookEntry.make(
             session: FormatDetector.importSession(at: url), file: url, importerID: "racechrono-csv", circuitID: nil)
         try AppLogbook.shared.save(entry)
@@ -85,8 +94,7 @@ extension VideoComparisonTests {
         editor.undoManager?.redo()
         try await settled(editor)
         try save(editor)
-        editor.scheduleCompile()
-        try await settled(editor)
+        try await recompiled(editor)
         #expect(videos(of: made).isEmpty && videos(of: other) == ["Morning"])
         // And the Undo of it, which is not saved yet.
         editor.undoManager?.undo()
@@ -110,9 +118,8 @@ extension VideoComparisonTests {
         // And closed, its window does.
         try await relink(again, to: url)
         #expect(videos(of: other) == ["Morning"])
-        EditorModel.closed(saved)
-        try await wait("still listed") { videos(of: other).isEmpty }
-        #expect(videos(of: made) == ["Morning"])
+        await EditorModel.closed(saved)?.value
+        #expect(videos(of: made) == ["Morning"] && videos(of: other).isEmpty)
     }
 
     @Test func aVideoWithItsDataFileRemovedIsOffItsSessionOnceSavedAndClosed() async throws {
@@ -123,24 +130,89 @@ extension VideoComparisonTests {
         try await settled(editor)
         #expect(videos(of: made) == ["Morning"], "its file has the session's data still")
         try save(editor)
-        EditorModel.closed(saved)
-        try await wait("still listed") { videos(of: made).isEmpty }
+        await EditorModel.closed(saved)?.value
+        #expect(videos(of: made).isEmpty)
     }
 
-    /// Its drive unplugged, or its file not to be read: that says nothing of whose it is.
+    /// Relinked to a drive that the Logbook does not have, its file says that it is no session's.
+    @Test func aVideoRelinkedToADriveOfNoSessionIsOnNoListOnceSaved() async throws {
+        let made = try session(nil)
+        defer { leaveNothing(made) }
+        let editor = try await savedVideo(of: made)
+        try await relink(editor, to: log("unknown", laps: [0, 40, 80]))
+        #expect(editor.project.dataInputs.first?.dataSettings?.hasLeftItsSession == true)
+        #expect(videos(of: made) == ["Morning"])
+        try save(editor)
+        await EditorModel.closed(saved)?.value
+        #expect(videos(of: made).isEmpty)
+    }
+
+    /// Its drive unplugged, or its file not whole: that says nothing of whose it is. Once it can be read it does.
     @Test func aVideoThatCannotBeReadStaysListed() async throws {
         let made = try session(nil)
         defer { leaveNothing(made) }
         let editor = try await savedVideo(of: made)
         editor.removeInput(try #require(editor.project.dataInputs.first?.id))
-        for unreadable in [false, true] {
+        let whole = try editor.project.encoded()
+        for part in [nil, Data(), whole.prefix(whole.count / 2), whole.dropLast(2)] {
             try? FileManager.default.removeItem(at: saved)
-            if unreadable { try Data("not a project".utf8).write(to: saved) }
-            try await settled(editor)
-            EditorModel.closed(saved)
-            try await Task.sleep(for: .milliseconds(400))
+            if let part {
+                try FileManager.default.createDirectory(at: saved, withIntermediateDirectories: true)
+                try part.write(to: ProjectLocation(saved).jsonURL)
+            }
+            try await recompiled(editor)
+            await EditorModel.closed(saved)?.value
             #expect(videos(of: made) == ["Morning"])
         }
+        try write(editor.project)
+        try await recompiled(editor)
+        #expect(videos(of: made).isEmpty)
+    }
+
+    /// Compiled while a save is under way, the file read is the one before.
+    @Test func aCompileDuringASaveDoesNotSettleIt() async throws {
+        let made = try session(nil)
+        defer { leaveNothing(made) }
+        let editor = try await savedVideo(of: made)
+        editor.removeInput(try #require(editor.project.dataInputs.first?.id))
+        let taken = try editor.document.snapshot(contentType: .onboardProject)
+        try await settled(editor)
+        #expect(videos(of: made) == ["Morning"])
+        try write(taken)
+        try await recompiled(editor)
+        #expect(videos(of: made).isEmpty)
+    }
+
+    /// Saved before the Logbook had said whose the file just added is, and closed without saving again: the saved video
+    /// has the session's drive, a copy or another export of its file, and does not say so.
+    @Test func aVideoSavedBeforeItsFileWasEnteredStaysListed() async throws {
+        let made = try session(nil)
+        defer { leaveNothing(made) }
+        let editor = try await savedVideo(of: made)
+        var early = editor.project
+        for index in early.inputs.indices {
+            early.inputs[index].source = MediaReference(path: directory.appending(path: "export.csv").path)
+            early.inputs[index].changeDataSettings { ($0.logbookEntryID, $0.logbookMapping) = (nil, nil) }
+        }
+        try write(early)
+        await EditorModel.closed(saved)?.value
+        #expect(videos(of: made) == ["Morning"])
+    }
+
+    /// Another window has the video open, as one brought back after a crash beside the one from its file (#825).
+    @Test func oneOfTwoWindowsClosedLeavesItToTheOther() async throws {
+        let made = try session(nil)
+        defer { leaveNothing(made) }
+        _ = try await savedVideo(of: made)
+        try write(Project())
+        let other = NSDocument()
+        other.fileURL = saved
+        NSDocumentController.shared.addDocument(other)
+        await EditorModel.closed(saved)?.value
+        #expect(videos(of: made) == ["Morning"])
+        NSDocumentController.shared.removeDocument(other)
+        await EditorModel.closed(saved)?.value
+        #expect(videos(of: made).isEmpty)
     }
 
     /// Never saved, a video is listed nowhere, so closing it leaves nothing behind.
@@ -161,7 +233,7 @@ extension VideoComparisonTests {
         var lines = [
             "This file is created using RaceChrono Pro v9.1.3 ( http://racechrono.com/ ).", "Format,3",
             "Session title,\"Invented\"", "Session type,Lap timing", "Track name,\"Invented\"", "Driver name,\"\"",
-            "Created,01/01/2030,10:00", "Note,\"\(name)\"", "",
+            "Created,01/01/2030,10:00", "Note,\"\(directory.lastPathComponent) \(name)\"", "",
             "timestamp,fragment_id,lap_number,elapsed_time,distance_traveled,latitude,longitude,speed",
             "unix time,,,s,m,deg,deg,m/s", ",,,,,100: gps,100: gps,100: gps",
         ]

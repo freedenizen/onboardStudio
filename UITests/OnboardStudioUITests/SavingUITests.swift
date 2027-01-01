@@ -46,10 +46,12 @@ final class SavingUITests: OnboardStudioUITestCase {
         testing("More Fixtures", "Relink Data to Another Drive")
         expectStatus(containing: "goes with no session in the Logbook", settled: true)
         XCTAssertTrue(listed.exists, "Not saved yet, the video is off its session's list")
-        app.typeKey("s", modifierFlags: .command)
-        sleep(1)
+        // Saved as it closes: the list goes by the file, which has to have been written by then.
         app.typeKey("w", modifierFlags: .command)
-        XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout), "Closed without a save prompt")
+        let save = window.sheets.buttons["Save"]
+        XCTAssertTrue(save.isReady(within: Self.timeout), "Closing an edited video does not ask to save it")
+        save.click()
+        XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout), "Saved, the video did not close")
         XCTAssertTrue(
             listed.waitForNonExistence(timeout: Self.timeout), "The session lists a video with nothing of it")
         XCTAssertTrue(sessionNewProject.exists, "The session is not shown any more")
