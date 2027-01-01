@@ -10,7 +10,8 @@ extension LogbookModel {
     func openAsProject(_ entry: LogbookEntry, template: ProjectTemplate?, then: LogbookOpenRequest.Then? = nil) {
         guard entry.resolveFile() != nil else { return }
         Task {
-            PendingLogbookOpen.shared.request = await openRequest(for: entry, template: template, then: then)
+            let request = await openRequest(for: entry, template: template, then: then)
+            PendingLogbookOpen.shared.add(request)
             NSDocumentController.shared.newDocument(nil)
         }
     }

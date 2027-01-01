@@ -15,18 +15,37 @@ extension EditorModel {
         addingVideos { addVideos(plan, asCamera: asCamera, notes: &$0) }
     }
 
-    /// A session's clips from the Logbook (#930), each following the line-up it has there. A recording is one input with
-    /// the files the Logbook has for it, whatever they are called: with one missing, those after it are still the
-    /// recording's, at their own moments (#1089).
+    /// A session's clips from the Logbook (#930), each following the line-up it has there. Those with all their files are
+    /// planned as any videos are. A recording with a file missing is one input whatever the plan would make of its names:
+    /// the files after the missing one are still the recording's, at their own moments (#1089).
     func addClips(_ clips: [LogbookOpenRequest.Clip], ofSession sessionID: UUID) {
+        func link(_ clip: LogbookOpenRequest.Clip) -> LogbookClipLink {
+            LogbookClipLink(clipID: clip.record.id, sessionID: sessionID)
+        }
+        func path(_ url: URL) -> String { url.standardizedFileURL.path }
+        let links = Dictionary(
+            clips.compactMap { clip in clip.recording.files.first.map { (path($0), link(clip)) } }
+        ) { first, _ in first }
+        // The Logbook can have a file of such a recording as a clip of its own too, which is not a second one here.
+        let held = Set(clips.filter { $0.recording.leftOut != nil }.flatMap(\.recording.files).map(path))
         addingVideos { notes in
-            for clip in clips {
-                let files = clip.recording.files
-                addVideoGroup(
-                    files, gaps: clip.recording.gaps, asCamera: false,
-                    link: LogbookClipLink(clipID: clip.record.id, sessionID: sessionID))
-                notes += Self.joined(files).map { [$0] } ?? []
+            var whole: [URL] = []
+            @MainActor func addWhole() {
+                let plan = InputPlanning.plan(adding: whole, to: project) { location.resolve($0) }
+                addVideos(plan, asCamera: false, links: links, notes: &notes)
+                whole = []
             }
+            for clip in clips {
+                let recording = clip.recording
+                guard recording.leftOut != nil else {
+                    whole += recording.files.filter { !held.contains(path($0)) }
+                    continue
+                }
+                addWhole()
+                addVideoGroup(recording.files, gaps: recording.gaps, asCamera: false, link: link(clip))
+                notes += Self.joined(recording.files).map { [$0] } ?? []
+            }
+            addWhole()
         }
     }
 
@@ -45,29 +64,31 @@ extension EditorModel {
             + "\(files[0].deletingPathExtension().lastPathComponent); remove any in the Files section."
     }
 
-    /// Says what of the session's clips the video was made without (#1089): at once, as a video whose other files cannot
-    /// be read comes no further, and again once they are in place (`sayWhatWasLeftOut`).
+    /// Says what of the session's clips the video was made without (#1089), and has it said again with what the first
+    /// compile says (`sayWhatWasLeftOut`).
     func sayLeftOut(_ words: String) {
         following.leftOut = words
-        noteLeftOut(words)
+        statusMessage = [words, statusMessage].compactMap(\.self).joined(separator: " ")
     }
 
-    /// Before anything else the status line says once the files just added are in place: what follows from adding them
-    /// says its own, and would replace it.
+    /// Called when the new video's first compile is done: what it said of the files added, their line-up or their crop,
+    /// replaced the words. Once only, and never by a later compile. No Undo takes them away: what the line says of a
+    /// step goes with that step, and the file is still left out.
     func sayWhatWasLeftOut() {
-        guard let leftOut = following.leftOut, !addedDataIsPending, pendingFill.isEmpty else { return }
-        // A clip that is still to be lined up says so when it has been.
-        if following.arriving.clips(saves: document.saves).isEmpty { following.leftOut = nil }
-        noteLeftOut(leftOut)
-    }
-
-    private func noteLeftOut(_ words: String) {
-        guard statusMessage?.contains(words) != true else { return }
-        noteStep([words, statusMessage].compactMap(\.self).joined(separator: " "))
+        guard let words = following.leftOut else { return }
+        following.leftOut = nil
+        guard let said = statusMessage else {
+            statusMessage = words
+            return
+        }
+        // Nothing was said since.
+        if said.contains(words) { return }
+        if let note = statusNote, note.words == said { statusNote = note.following(words) }
+        statusMessage = words + " " + said
     }
 
     private func addVideos(
-        _ plan: [VideoAddition], asCamera: Bool, notes: inout [String]
+        _ plan: [VideoAddition], asCamera: Bool, links: [String: LogbookClipLink] = [:], notes: inout [String]
     ) {
         for action in plan {
             switch action {
@@ -81,7 +102,8 @@ extension EditorModel {
                         + "\(project.input(inputID)?.label ?? "the clip"): they are later chapters of the same "
                         + "recording.")
             case .newInput(let files):
-                addVideoGroup(files, asCamera: asCamera, link: nil)
+                addVideoGroup(
+                    files, asCamera: asCamera, link: files.first.flatMap { links[$0.standardizedFileURL.path] })
                 notes += Self.joined(files).map { [$0] } ?? []
             }
         }
@@ -136,7 +158,7 @@ extension EditorModel {
             setOffset(of: input.id, to: end, name: "Add Clip")
             leaveRecordingPause(before: input.id, after: follows, nextFile: group[0])
         }
-        if link == nil { fillGaps(in: input.id, files: group, firstClipIndex: 0) }
+        if gaps.isEmpty { fillGaps(in: input.id, files: group, firstClipIndex: 0) }
     }
 
     /// Called after every compile: crops the videos just added so that each fills the frame, now

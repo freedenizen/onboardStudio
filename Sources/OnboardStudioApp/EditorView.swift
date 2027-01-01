@@ -127,8 +127,7 @@ struct EditorView: View {
     /// request asked to see.
     @MainActor
     static func openFromLogbook(into editor: EditorModel, openWindow: OpenWindowAction) {
-        guard let request = PendingLogbookOpen.shared.request, editor.project.inputs.isEmpty else { return }
-        PendingLogbookOpen.shared.request = nil
+        guard editor.project.inputs.isEmpty, let request = PendingLogbookOpen.shared.take() else { return }
         // Called as the Logbook lists the session until it is saved, not "Untitled" (#481).
         editor.nameAfterSession(ProjectNaming.projectName(title: request.entry.title, date: request.entry.date))
         if let template = request.template, editor.project.displayObjects.isEmpty { editor.apply(template) }

@@ -308,6 +308,7 @@ final class EditorModel {
                 }
             } catch {
                 compileFailed = true
+                sayWhatWasLeftOut()
                 // An empty project has nothing to compile yet; that is not a problem to report.
                 if case ProjectCompiler.LoadError.noPlayableVideo = error, project.videoInputs.isEmpty {
                     errorMessage = nil
