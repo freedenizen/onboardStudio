@@ -215,6 +215,25 @@ extension VideoComparisonTests {
         #expect(source.lapMarks.isEmpty)
     }
 
+    /// Show Me beside a video with data alone moves nothing (#1080): the corner says so, and the traffic question does
+    /// not speak of a clip.
+    @Test func aVideoWithNoClipIsSaidToHaveNone() async throws {
+        let entry = try session(nil)
+        defer { leaveNothing(entry) }
+        let editor = try await video(of: entry)
+        let source = ProjectCoachingSource(editor: editor)
+        #expect(source.videoWithoutClip === editor && !source.hasClip)
+        group(editor) {
+            editor.edit("Add Clip") {
+                $0.inputs.append(
+                    Input(label: "clip", source: MediaReference(path: "/v/clip.mp4"), kind: .video(.init())))
+            }
+        }
+        #expect(source.videoWithoutClip == nil && source.hasClip)
+        #expect(TrafficSuggestionNote.advice(hasClip: true).hasPrefix("If the clip shows a car in the way, mark it"))
+        #expect(!TrafficSuggestionNote.advice(hasClip: false).contains("clip"))
+    }
+
     /// The window's Undo has the steps of what it shows, also where its undo manager outlives its closing.
     @Test func theWindowsUndoGoesWithTheSessionItIsOf() {
         let (target, undo) = (CoachingTarget(), manager())
