@@ -52,8 +52,9 @@ final class MissingClipUITests: OnboardStudioUITestCase {
         XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
 
         let analysis = openAnalysis()
-        let picture = analysis.descendants(matching: .any).matching(identifier: "analysis.picture").firstMatch
-        XCTAssertTrue(picture.waitForExistence(timeout: Self.timeout * 2), "No picture of the best lap")
+        // The player itself is not in the tree, only its controls and what is under it.
+        let play = analysis.buttons["analysis.picture.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: Self.timeout * 2), "No picture of the best lap")
         let inPlaceOfIt = analysis.staticTexts["analysis.picture.missingFile"]
         XCTAssertFalse(inPlaceOfIt.exists, "The lap's start is in the first file, which is there")
         let corners = analysis.menuButtons["analysis.corners"]

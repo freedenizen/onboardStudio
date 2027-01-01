@@ -13,6 +13,9 @@ struct AnalysisPicturePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             VideoPlayer(player: model.picture.player)
+                // On the player alone: put on after the words over it, they were read in place of the words.
+                .accessibilityLabel("Picture of \(label)")
+                .accessibilityIdentifier("analysis.picture")
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay {
                     // Not the last frame it did show, which would be taken for this place's (#929).
@@ -25,8 +28,6 @@ struct AnalysisPicturePanel: View {
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 6))
-                .accessibilityLabel("Picture of \(label)")
-                .accessibilityIdentifier("analysis.picture")
             HStack(spacing: 8) {
                 Button(model.picture.isPlaying ? "Pause" : "Play") {
                     if model.picture.isPlaying { model.pausePicture() } else { model.playPicture() }
