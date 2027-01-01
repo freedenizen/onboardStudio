@@ -134,19 +134,26 @@ extension EditorModel {
         LogbookGlance.shared.mappings?.inForce(for: entry)
     }
 
-    /// Points a data file that keeps a copy of the Logbook's mapping at `url`. What that file is says whether it
-    /// follows from here on. Long logs may have to be read for it, so off the main thread and before anything
-    /// changes.
+    /// Points a data file that is a session of the Logbook, or keeps a copy of its mapping, at `url`. What that file is
+    /// says which session it is from here on (#993) and whether it follows that. Long logs may have to be read for it,
+    /// so off the main thread and before anything changes.
     func relinkFollower(_ input: Input, to url: URL) {
         let session = input.dataSettings?.settingsSessionID
         let (known, old, choice) = (
             session.flatMap(logbookEntry).flatMap { record(of: input, on: $0) }, dataFileURL(of: input), UUID()
         )
+        let (current, isOtherLogger) = (
+            input.dataSettings?.logbookEntryID, input.dataSettings?.isOtherLogger == true
+        )
+        let logbook = AppLogbook.shared
         mapping.relinks[input.id] = choice
         statusMessage = "Comparing \(url.lastPathComponent) with the file it stands in for…"
         Task { [weak self] in
-            let match = await Task.detached(priority: .userInitiated) {
-                FileContents.match(url, session: known, old: old)
+            let whose = await Task.detached(priority: .userInitiated) {
+                // Another logger's file is no session of its own, and is told by its bytes alone.
+                isOtherLogger
+                    ? .same(FileContents.match(url, session: known, old: old))
+                    : ProjectLogbook.session(ofRelinked: url, standingInFor: old, of: current, in: logbook)
             }.value
             guard let self, mapping.relinks[input.id] == choice else { return }
             mapping.relinks[input.id] = nil
@@ -157,7 +164,8 @@ extension EditorModel {
                 statusMessage = "The data file was changed meanwhile, so it was not relinked. Choose Relink… again."
                 return
             }
-            let entry = session.flatMap(logbookEntry)
+            let match = whose.match
+            let entry = (whose.sessionID ?? session).flatMap(logbookEntry)
             let inForce = entry.flatMap(mappingInForce(for:))
             let processing = entry.flatMap(processingInForce(for:))
             var outcome = RelinkedMapping.unchanged
@@ -168,6 +176,7 @@ extension EditorModel {
                 outcome = $0.relinkMapping(match, inForce: inForce)
                 stopsProcessing = $0.relinkProcessing(match, inForce: processing)
                 stopsLineUp = $0.relinkLineUp(match)
+                $0.relinkSession(whose, isTimed: entry?.saysWhatTimesIt == true)
             }
             let stopsLaps = hadItsLaps && project.input(input.id)?.dataSettings?.followsLogbookLaps != true
             let line = LapsFollowingWording.relinked(input.label, outcome, stopsLaps: stopsLaps)
@@ -179,7 +188,9 @@ extension EditorModel {
                     words.map { "\($0) \(LoggerFollowingWording.stoppedToo)" }
                     ?? LoggerFollowingWording.stopped(input.label)
             }
-            statusMessage = words ?? "Relinked to \(url.lastPathComponent)."
+            let goesWith = RelinkedSessionWording.relinked(input.label, whose, title: entry?.nameAndTime)
+            words = [goesWith, words].compactMap(\.self).joined(separator: " ")
+            statusMessage = words.flatMap { $0.isEmpty ? nil : $0 } ?? "Relinked to \(url.lastPathComponent)."
         }
     }
 

@@ -52,6 +52,12 @@ struct InputInspector: View {
     var body: some View {
         Section(input.kind.isVideo ? "Clip" : "Data") {
             LabeledContent("File", value: input.source.path).font(.caption)
+            if input.dataSettings?.hasLeftItsSession == true {
+                Text(RelinkedSessionWording.noSession)
+                    .font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("input.noSession")
+            }
             if let problem = editor.problems[input.id] {
                 Label(problem, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.yellow).font(.callout)
                 Button("Relink…") { editor.relink(input.id) }

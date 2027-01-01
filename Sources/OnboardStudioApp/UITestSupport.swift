@@ -376,6 +376,13 @@ struct UITestCommands: Commands {
                 // The RaceChrono logger's archive, whose CAN channels have numbers for names (#657).
                 Button("Add Fixture Data (RaceChrono Archive)") { add(data: "session.rcz") }
                 Button("Add Fixture Data (GPX)") { add(data: "track.gpx") }
+                // Another day's drive in place of the first data file, as Relink… puts it: its panel cannot be scripted (#993).
+                Button("Relink Data to Another Drive") {
+                    guard let editor, let url = UITestSupport.fixture("racechrono-v3.csv"),
+                        let data = editor.project.dataInputs.first
+                    else { return }
+                    editor.relink(data, to: url)
+                }
                 // A GPS logger and an ECU log on its own clock, long enough to line up (#842).
                 Button("Add Fixture Data Pair to Line Up") {
                     add(data: ".line-up/line-up-logger.csv")

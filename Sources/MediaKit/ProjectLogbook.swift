@@ -133,18 +133,22 @@ public enum ProjectLogbook {
         }
     }
 
-    /// Where the entry's file is now, when the project's own path no longer resolves; `nil` when
-    /// the logbook has lost it too.
-    public static func relinkedURL(for entryID: UUID, logbook: Logbook) -> URL? {
-        logbook.entry(id: entryID)?.resolveFile()
+    /// Where the entry's file is now, when `input`'s own path no longer resolves; `nil` when the logbook has lost it
+    /// too, and when it is not that file the input has lost (#993): the input was relinked to another, or another
+    /// file lies where the entry's was.
+    public static func relinkedURL(for entryID: UUID, of input: Input, logbook: Logbook) -> URL? {
+        guard let settings = input.dataSettings, !settings.isRelinkedToAnother,
+            let entry = logbook.entry(id: entryID), let url = entry.resolveFile(), entry.file.isFile(at: url)
+        else { return nil }
+        return url
     }
 
     /// The other way round: the project still has the file and the entry does not; the entry
-    /// learns the new place. Returns whether anything was written.
+    /// learns the new place, if it is that file by its bytes (#993). Returns whether anything was written.
     @discardableResult
     public static func relink(entryID: UUID, to url: URL, logbook: Logbook) -> Bool {
         guard var entry = logbook.entry(id: entryID), entry.resolveFile() == nil,
-            FileManager.default.fileExists(atPath: url.path)
+            entry.file.isFile(at: url)
         else { return false }
         entry.file.path = url.path
         entry.file.bookmark =
