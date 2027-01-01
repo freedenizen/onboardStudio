@@ -13,6 +13,7 @@ extension CircuitRetimer.Problem {
         switch self {
         case .fileNotRead: LapsUnavailable.fileNotRead.words
         case .noLaps: "That gives the session no whole laps, so its laps are as they were."
+        case .noRuns: "No run goes from that start to that finish, so the session is as it was."
         case .overtaken: "The session was changed while its file was read, so its laps are as they were. Try again."
         case .notSaved: "The Logbook could not be written, so the session's laps are as they were."
         case .notKept(let what): "The circuit's \(what) could not be saved, so everything is as it was."

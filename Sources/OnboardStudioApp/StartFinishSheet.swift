@@ -21,6 +21,8 @@ struct StartFinishSheet: View {
     let load: () async -> SessionTimingBasis?
     /// Times the session, where it is timed another way, and changes the circuit; says why when it could not.
     let save: (SessionTiming?, CircuitChange?, _ name: String) async -> TimingProblem?
+    /// Times the session in runs between two lines (#1021); says why when it could not.
+    let saveRuns: (RunLines, _ name: String) async -> TimingProblem?
     /// The circuit with the line and sectors given to it here, and what that does; `nil` where the app knows no circuit.
     var circuitChange: (StartFinishEditor.CircuitEdit, _ configuration: String?, CircuitReach?) -> CircuitChange? = {
         _, _, _ in nil
@@ -51,14 +53,18 @@ struct StartFinishSheet: View {
     @State var pictured = PicturedPlace.dot
     /// `stretch` is a lap.
     @State var isLapShown = false
-    @State private var problem: String?
+    @State var problem: String?
     @State private var isSuggesting = false
     /// Done was pressed, and what is typed is being taken and counted first.
-    @State private var isFinishing = false
-    @State private var isSaving = false
+    @State var isFinishing = false
+    @State var isSaving = false
     @State private var showsPosition = false
+    /// In runs, of the start and of the finish.
+    @State var showsPositionOf: Set<StartFinishEditor.Selection> = []
+    /// The start and the finish the driving suggests (#1021); `nil` where no run sets off from a standstill.
+    @State var suggestedRuns: (lines: RunLines, summary: String)?
     @State private var zoom = 1.0
-    @State private var typing = FieldTyping()
+    @State var typing = FieldTyping()
     @State private var previewer = TimingPreviewer()
     @FocusState private var mapFocused: Bool
     var units = AppUnits()
@@ -81,6 +87,10 @@ struct StartFinishSheet: View {
                     .help("What times a session's laps, in the user guide")
                     .accessibilityLabel("Help on Start/Finish and Sectors")
                     .accessibilityIdentifier("startFinish.help")
+                if let editor, phase == .ready {
+                    Spacer()
+                    lapsOrRuns(editor)
+                }
             }
             Text(explanation).font(.callout).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -118,6 +128,13 @@ struct StartFinishSheet: View {
         .task(id: editor?.circuitEdit) { await count() }
         // What went wrong was with the line as it was.
         .onChange(of: wanted) { problem = nil }
+        .onChange(of: editor?.isInRuns) { old, _ in
+            guard old != nil, phase == .ready else { return }
+            Task {
+                await setStretch()
+                await openClips()
+            }
+        }
         .onChange(of: marks) { old, new in follow(from: old, to: new) }
         .onChange(of: ClipLineUps.shared.finished[entry.id]) { Task { await openClips() } }
         .environment(typing)
@@ -130,6 +147,11 @@ struct StartFinishSheet: View {
 
     private var explanation: String {
         let when = entry.date.map { ", \($0.formatted(date: .abbreviated, time: .shortened))" } ?? ""
+        if phase == .ready, editor?.isInRuns == true {
+            return "What times the runs of \(entry.circuitTitle)\(when). Click the track to place the start, then the "
+                + "finish. Drag a line to move it, or an end to turn it. The arrow keys move the one last clicked a "
+                + "metre, or ten with Shift, and Space goes to the other."
+        }
         guard phase == .ready else { return "What times the laps of \(entry.circuitTitle)\(when)." }
         guard editor?.clickAddsGate != true else {
             return "What times the laps of \(entry.circuitTitle)\(when). Click the track to add a gate. Drag a gate or "
@@ -186,34 +208,42 @@ struct StartFinishSheet: View {
 
     private func form(_ editor: StartFinishEditor, _ trace: StartFinishTrace) -> some View {
         Form {
-            Section {
-                Picker(selection: choice(of: editor)) {
-                    ForEach(SessionTiming.Source.allCases.filter(editor.canChoose), id: \.self) { source in
-                        Text(SessionTiming.title(of: source)).tag(SessionTiming.Source?.some(source))
-                    }
-                } label: {
-                    Text("Laps timed by")
-                    if !editor.hasFileLaps { Text("The file has no laps of its own.") }
-                }
-                .pickerStyle(.radioGroup)
-                .accessibilityIdentifier("startFinish.choice")
-                if let other = editor.otherLine, editor.offersLineNow { otherLine(other, editor) }
-                circuitRows(editor)
-                Button("Suggest from the Data") { suggest(editor) }
-                    .disabled(isSuggesting)
-                    .help("Places a line where the car's laps come out most alike")
-                    .accessibilityIdentifier("startFinish.suggest")
-            }
-            sectorsSection(editor, trace)
-            if let line = editor.line {
-                DisclosureGroup(isExpanded: $showsPosition) {
-                    fields(editor, trace, line: line)
-                } label: {
-                    Text("Position").accessibilityIdentifier("startFinish.fields")
-                }
+            if editor.isInRuns {
+                runsSections(editor, trace)
+            } else {
+                lapsSections(editor, trace)
             }
         }
         .formStyle(.grouped)
+    }
+
+    @ViewBuilder private func lapsSections(_ editor: StartFinishEditor, _ trace: StartFinishTrace) -> some View {
+        Section {
+            Picker(selection: choice(of: editor)) {
+                ForEach(SessionTiming.Source.allCases.filter(editor.canChoose), id: \.self) { source in
+                    Text(SessionTiming.title(of: source)).tag(SessionTiming.Source?.some(source))
+                }
+            } label: {
+                Text("Laps timed by")
+                if !editor.hasFileLaps { Text("The file has no laps of its own.") }
+            }
+            .pickerStyle(.radioGroup)
+            .accessibilityIdentifier("startFinish.choice")
+            if let other = editor.otherLine, editor.offersLineNow { otherLine(other, editor) }
+            circuitRows(editor)
+            Button("Suggest from the Data") { suggest(editor) }
+                .disabled(isSuggesting)
+                .help("Places a line where the car's laps come out most alike")
+                .accessibilityIdentifier("startFinish.suggest")
+        }
+        sectorsSection(editor, trace)
+        if let line = editor.line {
+            DisclosureGroup(isExpanded: $showsPosition) {
+                fields(editor, trace, line: line, of: .line)
+            } label: {
+                Text("Position").accessibilityIdentifier("startFinish.fields")
+            }
+        }
     }
 
     func note(_ words: String) -> some View {
@@ -241,64 +271,6 @@ struct StartFinishSheet: View {
 
 }
 
-// MARK: - The line, typed
-
-extension StartFinishSheet {
-    @ViewBuilder private func fields(
-        _ editor: StartFinishEditor, _ trace: StartFinishTrace, line: LapLineSpec
-    ) -> some View {
-        NumberField(
-            "Latitude", value: field(editor, line, \.latitude), fractionDigits: 6...6, step: 0.00001, range: -90...90
-        )
-        .accessibilityIdentifier("startFinish.latitude")
-        NumberField(
-            "Longitude", value: field(editor, line, \.longitude), fractionDigits: 6...6, step: 0.00001,
-            range: -180...180)
-        NumberField("Heading, degrees", value: heading(editor, trace, line), fractionDigits: 0...0, range: 0...360)
-            .help("The way the car goes across the line, clockwise from north")
-        NumberField(
-            "Half width, metres", value: field(editor, line, \.halfWidthMeters), fractionDigits: 0...1, range: 1...500
-        )
-        .help("How far to either side of the line's middle the car may cross it")
-        NumberField(
-            "Heading tolerance, degrees", value: field(editor, line, \.headingToleranceDegrees),
-            fractionDigits: 0...0, range: 5...180
-        )
-        .help("How far off the heading the car may cross the line and be counted")
-        Stepper(
-            "Ignore first crossings: \(line.ignoreFirstCrossings)",
-            value: Binding(
-                get: { line.ignoreFirstCrossings },
-                set: { count in edit(editor, line) { $0.ignoreFirstCrossings = max(0, count) } }), in: 0...10
-        )
-        .help("Crossings before the first lap that counts, such as a warm-up lap's")
-        note(whoseLine(editor))
-    }
-
-    private func field(
-        _ editor: StartFinishEditor, _ line: LapLineSpec, _ keyPath: WritableKeyPath<LapLineSpec, Double>
-    ) -> Binding<Double> {
-        Binding(
-            get: { line[keyPath: keyPath] }, set: { value in edit(editor, line) { $0[keyPath: keyPath] = value } })
-    }
-
-    /// The heading it has, or the way the track runs there when it has none.
-    private func heading(
-        _ editor: StartFinishEditor, _ trace: StartFinishTrace, _ line: LapLineSpec
-    ) -> Binding<Double> {
-        Binding(
-            get: { line.headingDegrees ?? trace.heading(of: line) },
-            set: { value in edit(editor, line) { $0.headingDegrees = value } })
-    }
-
-    private func edit(_ editor: StartFinishEditor, _ line: LapLineSpec, _ change: (inout LapLineSpec) -> Void) {
-        var changed = line
-        change(&changed)
-        if changed != line { editor.set(changed, name: "Change Start/Finish") }
-    }
-
-}
-
 // MARK: - What Done does
 
 extension StartFinishSheet {
@@ -307,6 +279,7 @@ extension StartFinishSheet {
     /// Before Done, what it will do.
     private var outcome: String {
         guard let editor else { return "" }
+        guard !editor.isInRuns else { return runsOutcome(editor) }
         guard editor.changesTiming || editor.changedSectors == nil else { return splitWords(laps: hadLaps) }
         if editor.choice != .file, editor.choice != nil, editor.line == nil {
             return "Click the track to place a start/finish line."
@@ -318,11 +291,12 @@ extension StartFinishSheet {
             }
             return "This session's laps stay as they are: \(hadLaps.words)."
         }
+        guard editor.choice != nil else { return "Choose what times this session's laps." }
         guard let preview, previewed == wanted else { return "Counting the laps…" }
         guard !preview.laps.isEmpty else {
             return "The car does not come round to this line twice, so there would be no whole laps."
         }
-        let laps = "This session: \(hadLaps.words(changingTo: preview.laps))"
+        let laps = "This session: \(SessionTimes(of: entry).words(changingTo: preview.times))"
         return editor.changedSectors == nil ? laps + "." : "\(laps), \(splitInto(preview))."
     }
 
@@ -331,6 +305,7 @@ extension StartFinishSheet {
         // What is typed is taken first, and may be what makes the line one the car crosses.
         guard editor.hasChanged, !typing.isTyping else { return true }
         guard editor.changesTiming else { return isCounted }
+        guard !editor.isInRuns else { return isCounted && givesAFinishedRun }
         return editor.result != nil && isCounted && preview?.laps.isEmpty == false
     }
 
@@ -353,12 +328,17 @@ extension StartFinishSheet {
         guard editor.hasChanged else { return close() }
         let timing = editor.changesTiming ? editor.result : nil
         let name = editor.editName
+        if let lines = editor.runLines { return commit { await saveRuns(lines, name) } }
         let change = editor.circuitEdit.flatMap { circuitChange($0, editor.movedConfiguration, reached) }
         guard timing != nil || change != nil else { return }
+        commit { await save(timing, change, name) }
+    }
+
+    private func commit(_ save: @escaping () async -> TimingProblem?) {
         isSaving = true
         problem = nil
         Task {
-            let failed = await save(timing, change, name)
+            let failed = await save()
             isSaving = false
             if let failed { problem = failed.words } else { close() }
         }
@@ -379,10 +359,14 @@ extension StartFinishSheet {
         var line: LapLineSpec?
         var choice: SessionTiming.Source?
         var sectors: SectorSpec?
+        var isInRuns = false
+        var finish: LapLineSpec?
     }
 
     fileprivate var wanted: Wanted {
-        Wanted(isReady: phase == .ready, line: editor?.line, choice: editor?.choice, sectors: editor?.sectors)
+        Wanted(
+            isReady: phase == .ready, line: editor?.line, choice: editor?.choice, sectors: editor?.sectors,
+            isInRuns: editor?.isInRuns == true, finish: editor?.mark(.finish))
     }
 
     private func read() async {
@@ -390,21 +374,21 @@ extension StartFinishSheet {
             phase = .unreadable
             return
         }
-        let trace = await Task.detached { basis.hasPosition ? StartFinishTrace(of: basis.file) : nil }.value
+        let (trace, suggested) = await Task.detached {
+            () -> (StartFinishTrace?, (lines: RunLines, summary: String)?) in
+            basis.hasPosition ? (StartFinishTrace(of: basis.file), RunLines.suggested(in: basis.file)) : (nil, nil)
+        }.value
         guard let trace, let drive = trace.session.timeRange, drive.upperBound > drive.lowerBound else {
             phase = .noPosition
             return
         }
-        let best = LapDeltas.sessionBest(in: basis.session)
-        let lap = best.flatMap { lap in lap.end.flatMap { $0 > lap.start ? lap.start...$0 : nil } }
-        stretch = lap ?? drive
-        isLapShown = lap != nil
-        position = stretch.lowerBound
         let editor = StartFinishEditor(
             timing: basis.timing, hasFileLaps: basis.hasFileLaps, circuit: basis.circuit, sectors: basis.sectors,
-            configuration: entry.configuration, knowsCircuit: knowsCircuit, choosing: request.choosing)
+            configuration: entry.configuration, knowsCircuit: knowsCircuit, choosing: request.choosing,
+            runs: basis.runLines, fileRuns: basis.fileRunLines)
         editor.undoManager = undoManager
-        (self.basis, self.trace, self.editor) = (basis, trace, editor)
+        (self.basis, self.trace, self.editor, suggestedRuns) = (basis, trace, editor, suggested)
+        await setStretch()
         await openClips(patience: .seconds(2))
         phase = .ready
         mapFocused = true
@@ -416,6 +400,15 @@ extension StartFinishSheet {
     /// Works out the laps of the line as it is now; one dragged on meanwhile cancels this.
     private func work() async {
         guard let editor, let basis else { return }
+        guard !editor.isInRuns else {
+            let (wanted, lines) = (wanted, editor.runLines)
+            let made =
+                if let lines { await previewer.preview(of: basis.file, between: lines, for: entry) } else {
+                    TimingPreview?.some(TimingPreview())
+                }
+            if let made, !Task.isCancelled { (preview, previewed) = (made, wanted) }
+            return
+        }
         let (wanted, line, marks, sectors) = (wanted, editor.line, entry.lapMarks, editor.sectors)
         guard line != nil || editor.choice == .file else {
             // Nothing chosen: the laps it has.

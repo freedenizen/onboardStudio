@@ -1306,8 +1306,10 @@ inspector is an answer too: they are this video's own. The menu under **Processi
 
 An autocross, a hill climb or a stage is a session of **runs**, from a start line to a finish
 line, rather than laps ([Runs](#runs-autocross-hill-climbs-and-stages)). A Racelogic VBO file that
-recorded a start and a finish gate goes into the Logbook in runs as it is; any other file is timed
-in runs by setting it to Runs in a video, and its session in the Logbook follows. Such a session
+recorded a start and a finish gate goes into the Logbook in runs as it is. Any other file you time in
+runs yourself: choose its session, then **Start/Finish and Sectors…** under **Laps timed by** or in the
+**Session** menu, and set the sheet to **Runs** ([Timing a session in runs](#timing-a-session-in-runs)). A
+video of the session can be set to Runs too, and the session follows it. Such a session
 lists **Runs**, with **DNF** beside one that never reached the finish, and its best and optimal
 *run*; it has no fastest rolling lap.
 
@@ -1336,6 +1338,35 @@ session driven on it. The button beside it puts a wrong match right: **Same Cour
 course the logbook has (those at the same venue first), or **New Course** for a course of its own.
 Each is one step of Edit ▸ Undo. **New Track Day Here…** on a course's card begins the day at its
 venue.
+
+#### Timing a session in runs
+
+**Start/Finish and Sectors…** opens on a session in runs as on one in laps
+([Start/finish and sectors](#startfinish-and-sectors)). **Laps** or **Runs**, beside its title, says which
+the session is timed in. It opens on what the session has, and on **Runs** for a file that recorded a start and a finish gate,
+whatever times its session now; **Cancel** then leaves the session as it is.
+
+Choosing **Runs** places both lines where the driving suggests them: the start where runs set off from a
+standstill, the finish where they ended. Each is a few metres off the real line at best, so check them on
+the map. Where no run sets off from a standstill the sheet says so, and you place both. There is a **Start** and a **Finish**:
+
+- **Click the track** to place the one that is missing, the start first. With both there, a click moves the one you last
+  clicked.
+- Move the dot with the slider and choose **Place Start Here** or **Place Finish Here**. The slider goes along the
+  best run and ten seconds either side of it, or along the whole drive where no run has a time.
+- Drag a line to move it, or either end to turn it. The arrow keys move the one you last clicked, and **Space** goes to the other.
+- Type it, under **Start Position** or **Finish Position**.
+- **Suggest from the Data** puts both back where the driving suggests them.
+
+The foot of the sheet says what that gives before you keep it: *This session: 3 → 4 runs, best 0:52.04 → 0:51.50. Run 3
+is a DNF.* **Done** reads the file again with the lines. A start and a finish no run goes between cannot be kept. Each run
+keeps the cones and the DNF you gave it, though it may have another number now, and the course keeps its name while this
+is the only session on it. Both lines are this session's alone: nothing else at the venue changes. Runs are not divided into sectors here. A
+video that follows the session has its lines too. **Edit ▸ Undo** takes back each step while the sheet is open, and the whole of
+it once you have pressed Done.
+
+**Laps** has the session timed in laps again: by its file's laps, else by its circuit's line. Where there is neither, choose
+what times them, or click the track; a line of its own begins where the start was. The session is then on no course.
 
 ### Performance runs: 0–60, the quarter mile and stops
 
@@ -1450,8 +1481,8 @@ were.
 
 **Laps timed by**, in a session's detail, says what its lap times come from: the file's laps, the
 circuit's line, or a line of its own. **Start/Finish and Sectors…** under it changes that. It is also
-in the **Session** menu and in the menu a right-click on the session opens. (A course timed in runs
-has a start and a finish of its own, and has neither.)
+in the **Session** menu and in the menu a right-click on the session opens. A session in runs says **Runs timed by**, and the
+same command moves its start and finish ([Timing a session in runs](#timing-a-session-in-runs)).
 
 ![The Start/Finish and Sectors sheet on a session with a clip: the drive from above with the start/finish line on it and a tick where each sector begins, under it what the camera saw at the line with how the clip was lined up, the slider and Place Start/Finish Here, and beside them what times the laps, the sectors and the line's position](images/start-finish.png)
 
@@ -3003,7 +3034,8 @@ current lap reads **RUN**, and the export sheet offers **Runs** and **Every run,
 (*Autocross – Run 2.mp4*), finished runs only unless you say otherwise. Compare Laps and the Coaching
 window list runs too; the fastest rolling lap is not offered, because an open course has nothing to
 roll into. **Timing ▸ Laps** goes back to laps, and Edit ▸ Undo undoes either choice. The session's
-entry in the Logbook follows when you change either line, on its course ([Runs and courses](#runs-and-courses)).
+entry in the Logbook follows when you change either line, on its course ([Runs and courses](#runs-and-courses)). You can also
+time the session in runs in the Logbook, with no video ([Timing a session in runs](#timing-a-session-in-runs)).
 Opening an older video of the session, whose file has laps of its own, does not put back the lines that video has.
 
 #### Sectors

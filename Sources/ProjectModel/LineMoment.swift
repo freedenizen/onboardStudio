@@ -49,14 +49,16 @@ public enum PicturedPlace: Hashable, Sendable {
 public struct SheetMarks: Equatable, Sendable {
     public var position: Double
     public var line: LapLineSpec?
+    /// The finish of runs, `line` being the start.
+    public var finish: LapLineSpec?
     public var gates: [LapLineSpec]
     public var selected: StartFinishEditor.Selection
 
     public init(
-        position: Double, line: LapLineSpec? = nil, gates: [LapLineSpec] = [],
+        position: Double, line: LapLineSpec? = nil, finish: LapLineSpec? = nil, gates: [LapLineSpec] = [],
         selected: StartFinishEditor.Selection = .line
     ) {
-        (self.position, self.line, self.gates, self.selected) = (position, line, gates, selected)
+        (self.position, self.line, self.finish, self.gates, self.selected) = (position, line, finish, gates, selected)
     }
 
     /// The place touched since `old`, when `shown` was: the dot that was moved, else the mark that was placed, moved,
@@ -64,6 +66,7 @@ public struct SheetMarks: Equatable, Sendable {
     public func place(since old: SheetMarks, showing shown: PicturedPlace) -> PicturedPlace {
         if position != old.position { return .dot }
         if line != old.line, line != nil { return .mark(.line) }
+        if finish != old.finish, finish != nil { return .mark(.finish) }
         if gates.count == old.gates.count || gates.count == old.gates.count + 1,
             let index = gates.indices.first(where: { !old.gates.indices.contains($0) || old.gates[$0] != gates[$0] })
         {
@@ -81,6 +84,7 @@ public struct SheetMarks: Equatable, Sendable {
         switch place {
         case .dot: .dot
         case .mark(.line): line == nil ? .dot : place
+        case .mark(.finish): finish == nil ? .dot : place
         case .mark(.gate(let index)): gates.indices.contains(index) ? place : .dot
         }
     }

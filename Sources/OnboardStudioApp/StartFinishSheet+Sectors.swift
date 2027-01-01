@@ -120,9 +120,9 @@ extension StartFinishEditor {
         addGate(gate, at: gates.indices.first { (order.times[$0] ?? -.infinity) > into } ?? gates.count)
     }
 
-    /// Has the arrow keys move the next of the line and the gates, in the order the car comes to them.
+    /// Has the arrow keys move the next of the lines and the gates, in the order the car comes to them.
     func selectNext(_ order: GateOrder) {
-        let all = (line == nil ? [] : [Selection.line]) + order.indices.map(Selection.gate)
+        let all = [Selection.line, .finish].filter { mark($0) != nil } + order.indices.map(Selection.gate)
         guard !all.isEmpty else { return }
         let now = all.firstIndex(of: selected).map { ($0 + 1) % all.count } ?? 0
         selected = all[now]
