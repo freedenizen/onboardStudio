@@ -71,12 +71,13 @@ final class MissingClipUITests: OnboardStudioUITestCase {
         walkToACornerOfTheBestLap()
         XCTAssertTrue(cannotOpen.isThere(within: Self.timeout), "Watch does not say that the file is missing")
         expect(cannotOpen, toContain: "file gone.mp4 could not be found where it was")
+        // The approach begins 0.7 s before the first file ends, and that much of the corner is there to watch.
         let watch = app.buttons["coaching.walkthrough.watch"]
-        XCTAssertFalse(watch.exists, "Watch offers another file's picture of the corner")
+        XCTAssertTrue(watch.exists, "Watch does not offer what there is of the corner")
         testing("More Fixtures", "Put the Missing Clip Back")
         app.buttons["coaching.walkthrough.openAgain"].click()
-        XCTAssertTrue(watch.isThere(within: Self.timeout), "Try Again did not find the file")
-        XCTAssertFalse(cannotOpen.exists)
+        XCTAssertTrue(cannotOpen.waitForNonExistence(timeout: Self.timeout), "Try Again did not find the file")
+        XCTAssertTrue(watch.isThere(within: Self.timeout), "Nothing to watch once the file is back")
     }
 
     /// The Logbook with one session at a circuit, selected.
