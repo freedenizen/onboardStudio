@@ -48,6 +48,7 @@ struct CornerDetailView: View {
                             .accessibilityIdentifier("coaching.makeProject")
                     }
                 }
+                if let video = source?.videoWithoutClip { NoClipNote(add: video.addVideo) }
                 if let markTraffic, let lapNumber {
                     CornerMarkPicker(
                         comparison: comparison, referencePhrase: analysis.referencePhrase, lapNumber: lapNumber,
@@ -55,7 +56,9 @@ struct CornerDetailView: View {
                     if let source { AnyView(source.ownTrafficNote) }
                 }
                 if let suggestion = comparison.suggestion, let answerSuggestion {
-                    TrafficSuggestionNote(suggestion: suggestion, units: units) { answerSuggestion(suggestion, $0) }
+                    TrafficSuggestionNote(suggestion: suggestion, units: units, hasClip: source?.hasClip ?? false) {
+                        answerSuggestion(suggestion, $0)
+                    }
                 }
                 PhaseLossBars(comparison: comparison, units: units)
                 CornerLinesView(
@@ -138,6 +141,24 @@ struct CornerDetailView: View {
         let brake = comparison.lap.brakeSource?.displayName ?? "no braking found"
         let throttle = comparison.lap.throttleSource?.displayName ?? "no pick-up found"
         return "Distances are from the apex. Brakes read from \(brake); throttle from \(throttle)."
+    }
+}
+
+/// Why Show Me moved nothing (#1080): the video open on the session has only its data.
+struct NoClipNote: View {
+    let add: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("The video has no clip, so it cannot show this corner.")
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("coaching.noClip")
+            Spacer()
+            Button("Add Clip…", action: add)
+                .help("Add a clip to the video, or every file of one recording")
+                .accessibilityIdentifier("coaching.addClip")
+        }
     }
 }
 
