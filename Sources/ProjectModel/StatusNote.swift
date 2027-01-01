@@ -54,9 +54,19 @@ public struct StatusNote: Equatable, Sendable {
     /// The ledger's latest action when it was said.
     public let action: Int?
 
+    /// The part of `words` that is not of the step, which its Undo leaves on the line (#1089).
+    private var staying: String?
+
     public init(_ words: String, after action: Int?) {
         self.words = words
         self.action = action
+    }
+
+    /// The note, said after `sentence`, which is of no step.
+    public func following(_ sentence: String) -> StatusNote {
+        var note = StatusNote(sentence + " " + words, after: action)
+        note.staying = sentence
+        return note
     }
 
     /// Whether this note's own Undo took its words off the line, so the Redo of its step puts
@@ -70,9 +80,9 @@ public struct StatusNote: Equatable, Sendable {
         if isUndo {
             guard current == words, !inPlace else { return current }
             clearedByUndo = true
-            return nil
+            return staying
         }
-        guard clearedByUndo, current == nil, inPlace else { return current }
+        guard clearedByUndo, current == staying, inPlace else { return current }
         clearedByUndo = false
         return words
     }

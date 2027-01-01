@@ -127,8 +127,7 @@ struct EditorView: View {
     /// request asked to see.
     @MainActor
     static func openFromLogbook(into editor: EditorModel, openWindow: OpenWindowAction) {
-        guard let request = PendingLogbookOpen.shared.request, editor.project.inputs.isEmpty else { return }
-        PendingLogbookOpen.shared.request = nil
+        guard editor.project.inputs.isEmpty, let request = PendingLogbookOpen.shared.take() else { return }
         // Called as the Logbook lists the session until it is saved, not "Untitled" (#481).
         editor.nameAfterSession(ProjectNaming.projectName(title: request.entry.title, date: request.entry.date))
         if let template = request.template, editor.project.displayObjects.isEmpty { editor.apply(template) }
@@ -142,6 +141,7 @@ struct EditorView: View {
                 editor.addSessionLoggers(of: editor.logbookEntry(request.entry.id) ?? request.entry)
             }
         }
+        if !request.leftOut.isEmpty { editor.sayLeftOut(request.leftOut.joined(separator: " ")) }
         // Adding a data file selects it, for whoever added it by hand. Here nobody did: a first
         // project opened on Start position in file, Offset in project and Play speed (#668). With
         // nothing selected the inspector is the project's own.

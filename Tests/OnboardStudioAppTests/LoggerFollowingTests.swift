@@ -43,7 +43,7 @@ struct LoggerFollowingTests {
     func video(of entry: LogbookEntry, undo: UndoManager) async throws -> EditorModel {
         let editor = EditorModel(document: ProjectDocument(), fileURL: nil)
         editor.undoManager = undo
-        PendingLogbookOpen.shared.request = LogbookOpenRequest(entry: entry)
+        PendingLogbookOpen.shared.add(LogbookOpenRequest(entry: entry))
         EditorView.openFromLogbook(into: editor, openWindow: EnvironmentValues().openWindow)
         try await wait("the files are not read") {
             editor.sessions.count == editor.project.dataInputs.count && !editor.addedDataIsPending

@@ -45,7 +45,7 @@ struct MissingClipFileTests {
     }
 
     /// A session with one clip, placed by hand from its start, or long after its end.
-    private func session(_ clip: Clip) throws -> LogbookEntry {
+    func session(_ clip: Clip) throws -> LogbookEntry {
         let fixture = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Fixtures/coaching-laps.csv")
         let url = directory.appending(path: "laps.csv")
@@ -71,7 +71,7 @@ struct MissingClipFileTests {
         return entry
     }
 
-    private func leaveNothing(_ entry: LogbookEntry) {
+    func leaveNothing(_ entry: LogbookEntry) {
         try? AppLogbook.shared.remove(id: entry.id)
         if let day = entry.trackDayID { try? AppLogbook.shared.removeDay(id: day) }
         try? FileManager.default.removeItem(at: directory)
@@ -130,7 +130,7 @@ struct MissingClipFileTests {
 
     /// A recording of three files over the whole session, the second missing: it has all but the first and the last
     /// three seconds.
-    private func sessionWithTheMiddleFileMissing() throws -> LogbookEntry {
+    func sessionWithTheMiddleFileMissing() throws -> LogbookEntry {
         let entry = try session(.gone)
         let video = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "Fixtures/test-3s.mp4")
