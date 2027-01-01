@@ -12,9 +12,6 @@ struct LapsOfferStatusTests {
 
     init() throws { videos = try VideoComparisonTests() }
 
-    /// Keeps the main thread as a slow Mac does: what comes due meanwhile runs after, in the order it came due.
-    private func keepTheMainThreadBusy(seconds: Double) { usleep(UInt32(seconds * 1_000_000)) }
-
     /// The file was read within the half second after which that is said, and the main thread came to neither until
     /// later: the outcome is said, and not that the file is still being read.
     @Test func whatCameOfItIsSaidLast() async throws {
@@ -41,7 +38,7 @@ struct LapsOfferStatusTests {
         editor.offerLogbookLaps(id)
         // Both the reading and the wait to say so have begun by the time this goes on.
         await Task.yield()
-        keepTheMainThreadBusy(seconds: 1.5)
+        MainThread.keepBusy()
         try await videos.wait("it was not read") { editor.laps.reading == nil }
         for _ in 0..<5 { await Task.yield() }
         try #require(editor.project.input(id)?.dataSettings?.followsLogbookLaps == true)
