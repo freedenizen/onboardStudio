@@ -84,13 +84,14 @@ awk -v limit=600 -v screen=671 -v row=24 -v divider=11 -v ends=10 -v file="$sour
     level = (menu == top) ? base + 4 : base + 8
     # The end of a submenu, back at the level of the rows of the top one.
     if (menu != top && indent == base + 4 && line == "}") { menu = top; next }
-    # Inside an action, or its end.
-    if (indent > level || (indent == level && line == "}" && open_action)) {
+    # Inside the action of the row above, or its end. With no action open, a deeper line is of no row: it is refused
+    # below, as it may be a row.
+    if (open_action && (indent > level || (indent == level && line == "}"))) {
       if (indent == level) open_action = 0
       next
     }
     title = title_of(line)
-    if (indent < level || open_action) {
+    if (indent != level || open_action) {
       unread("cannot read this part of the menu")
     } else if (line == "Divider()") {
       dividers[menu]++

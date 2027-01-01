@@ -23,6 +23,9 @@ extension ProjectUITests {
             openSubmenu(of: holder, until: lastRow(of: submenu), "Testing ▸ \(title)")
             expectRoom(in: submenu, "Testing ▸ \(title)")
         }
+        // The submenu, then the menu: neither is left open for the test after this one.
+        app.typeKey(.escape, modifierFlags: [])
+        app.typeKey(.escape, modifierFlags: [])
     }
 
     private func lastRow(of menu: XCUIElement) -> XCUIElement {

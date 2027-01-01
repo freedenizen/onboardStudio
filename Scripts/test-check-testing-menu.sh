@@ -91,6 +91,19 @@ for item in 'ForEach(names, id: \.self) { Button($0) {} }' 'Button(name) {}' 'Bu
   { rows 2 12 Top; { rows 1 16 Sub; echo "                $item"; } | submenu More; } | testing_menu
   fails "$item in a submenu" "cannot count this"
 done
+# A row deeper than its menu's others, which belongs to no action: after a row of one line, and after one of several.
+for item in 'Button("Row") { add() }' 'Button("Row") {' 'Menu("Row") {' 'Divider()' '.disabled(true)'; do
+  for before in 1 2; do
+    { rows $before 12 Top; echo "                $item"; rows 1 12 Last; } | testing_menu
+    fails "$item, too deep after $before" "cannot read this part of the menu"
+    { rows 2 12 Top; { rows $before 16 Sub; echo "                    $item"; } | submenu More; } | testing_menu
+    fails "$item, too deep in a submenu after $before" "cannot read this part of the menu"
+  done
+done
+# The same words inside a row's action are the action's own.
+{ printf '            Button("Top") {\n                Button("Inner") { add() }\n                Divider()\n            }\n'; } |
+  testing_menu
+passes "a button in an action" "Testing has 1 rows and 0 dividers"
 : | testing_menu
 fails "an empty menu" "Testing has no rows"
 { rows 2 12 Top; : | submenu More; } | testing_menu
