@@ -24,6 +24,9 @@ logger was mapped again in each video.*
    then reads. The status line says so, and following is offered.
 9. On a Mac without the session, the video draws from the copy it keeps, and the file's level in the window changes
    that copy.
+10. **Relink…** a missing data file to another drive (#993): the inspector says under the file that it goes with no
+    session in the Logbook, or the status line names the session it goes with now. To another export of the same drive
+    it stays with its session.
 
 Tests: `VideoMappingUITests`. Model: `VideoFollowsMappingTests`, `VideoMappingTests`, `VideoMappingReadingTests`,
-`MappingQuestionTests`, `RelinkedMappingTests`, `Schema19ProjectTests`, `AttributeWindowPlaceTests`, `FollowingRecordsTests`.
+`MappingQuestionTests`, `RelinkedMappingTests`, `RelinkedSessionTests`, `RelinkedSessionModelTests`, `Schema19ProjectTests`, `AttributeWindowPlaceTests`, `FollowingRecordsTests`.

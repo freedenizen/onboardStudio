@@ -230,7 +230,8 @@ extension EditorModel {
                 continue
             }
             guard let entryID = input.dataSettings?.logbookEntryID else { continue }
-            if problems[input.id] != nil, let url = ProjectLogbook.relinkedURL(for: entryID, logbook: logbook),
+            if problems[input.id] != nil,
+                let url = ProjectLogbook.relinkedURL(for: entryID, of: input, logbook: logbook),
                 url != dataFileURL(of: input)
             {
                 let base = fileURL
@@ -247,7 +248,7 @@ extension EditorModel {
     /// The same, for a file kept on a session as another of its loggers (#841).
     private func relinkThroughLogbook(_ input: Input, keptOn entryID: UUID, logbook: Logbook) {
         let own = dataFileURL(of: input)
-        if problems[input.id] != nil,
+        if problems[input.id] != nil, input.dataSettings?.isRelinkedToAnother != true,
             let url = ProjectLogbook.relinkedFurtherURL(for: entryID, at: own, logbook: logbook), url != own
         {
             let base = fileURL
