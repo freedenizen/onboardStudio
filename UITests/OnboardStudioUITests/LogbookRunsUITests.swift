@@ -128,7 +128,9 @@ final class LogbookRunsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(outcome.waitForNonExistence(timeout: Self.timeout), "Cancel left the sheet up")
 
         // And by the button beside what times it.
-        app.buttons["logbook.detail.startFinish"].click()
+        let button = app.links["logbook.detail.startFinish"]
+        XCTAssertTrue(button.waitForExistence(timeout: Self.timeout), "No button beside what times the session")
+        button.click()
         XCTAssertTrue(outcome.waitForExistence(timeout: Self.timeout * 2), "The button did not open the sheet")
         app.buttons["startFinish.cancel"].click()
     }
