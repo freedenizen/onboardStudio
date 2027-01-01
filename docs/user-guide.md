@@ -3195,7 +3195,8 @@ its file and offers the same lap and reference choices (the logbook's other sess
 among them), keeps the choices with the session, and writes the coaching sheet from **File ▸ Export
 Coaching Sheet**. The plan for next time is made and changed here as beside a video. While a video
 of the session is open the window has its picture: **Show Me** moves the video to the corner, and a
-corner's detail has **Compare in Video**. With none open **Make a Video** stands there instead: it
+corner's detail has **Compare in Video**. Show Me needs a clip in the video: with none the corner's detail opens all the
+same, and says that the video has no clip, with **Add Clip…** beside it. With none open **Make a Video** stands there instead: it
 opens a video from the session, and the window finds it and goes on where it was. It finds one you
 open yourself too, so there is never a second video to make. Beside **Coach…**, **Compare With ▸**
 lists the logbook's other sessions at the circuit and opens the window with the one you choose as
@@ -3267,7 +3268,8 @@ cards, their advice in full: which turn, how much time and in which phase (braki
 ("Braked 22 m earlier than your session best", "Minimum speed 4 km/h lower, 12 m later", "Coasted
 0.49 s longer") and what to try next time, phrased as something to try and see. A corner you drive
 differently every lap is told so, and asked for the same brake point first. **Show Me** puts the
-playhead where that corner's braking began on the lap being read, so the preview shows it.
+playhead where that corner's braking began on the lap being read, so the preview shows it; a video
+with no clip yet has nothing to show, and the corner's detail says so and offers **Add Clip…**.
 
 **As close as the GPS allows.** Coaching says a distance only as closely as the session's
 positions can place it ([How good the GPS is](#what-the-import-read)). From a logger that gives
