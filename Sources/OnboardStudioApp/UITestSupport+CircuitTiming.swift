@@ -19,6 +19,12 @@ extension UITestSupport {
         LogbookModel.shared.trackDayRequest = TrackDayRequest(urls: [fixture] + phones)
     }
 
+    /// An autocross whose logger recorded no gates, into the Logbook on its own (#1021).
+    @MainActor static func addAutocrossWithoutGates() {
+        LogbookModel.shared.trackDayRequest = TrackDayRequest(
+            urls: [".runs/autocross-no-gates.vbo"].compactMap(fixture))
+    }
+
     /// The time of a row, "00:01:06.40", of a car that lost two seconds over the four from 1:04 on. The laps
     /// by a line a tenth into the drive have one without it, and by one two fifths of a lap further on none that is
     /// as quick: the best is two seconds longer.
