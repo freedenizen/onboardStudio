@@ -173,7 +173,143 @@ extension VideoComparisonTests {
         #expect(editor.document.project.answeredTraffic.isEmpty)
     }
 
-    /// Without a Logbook window the step is there when it opens, and takes back nothing marked in Coaching since.
+    private func coach(_ entry: LogbookEntry, marking marks: [TrafficSpan]) {
+        let settings = CoachingSettings(dataInputID: InputID(entry.id), traffic: marks)
+        LogbookModel.shared.saveCoaching(settings, of: entry, name: "Mark Traffic", undo: nil)
+    }
+
+    /// Another corner marked in Coaching since stays, and what the video saved is taken off, or put on, beside it (#1081).
+    @Test func aCornerMarkedSinceStaysWhenTheSaveIsTakenBack() async throws {
+        let entry = try marked([])
+        defer { leaveNothing(entry) }
+        let editor = try await oldVideo(of: entry, marks: [Self.here])
+        let question = try #require(editor.trafficQuestion)
+        let undo = UndoManager()
+        inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
+        coach(entry, marking: [Self.here, Self.there])
+        #expect(undo.undoMenuItemTitle == "Undo Save Traffic Marks")
+        undo.undo()
+        #expect(marks(on: entry) == [Self.there])
+        undo.redo()
+        #expect(marks(on: entry).map(Set.init) == [Self.here, Self.there])
+        undo.undo()
+        #expect(marks(on: entry) == [Self.there])
+    }
+
+    /// The step stays whatever is done in Coaching (#1081). With what it saved cleared there it does nothing, and its Redo
+    /// marks nothing again; with it put back there it takes it off.
+    @Test(arguments: [false, true]) func aSaveClearedInCoachingIsLeftCleared(isPutBack: Bool) async throws {
+        let entry = try marked([])
+        defer { leaveNothing(entry) }
+        let editor = try await oldVideo(of: entry, marks: [Self.here])
+        let question = try #require(editor.trafficQuestion)
+        let (undo, coaching) = (UndoManager(), UndoManager())
+        (undo.groupsByEvent, coaching.groupsByEvent) = (false, false)
+        inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
+        clearMarks(on: entry, coaching)
+        #expect(marks(on: entry)?.isEmpty == true && undo.undoMenuItemTitle == "Undo Save Traffic Marks")
+        if !isPutBack {
+            undo.undo()
+            #expect((marks(on: entry) ?? []).isEmpty && undo.redoMenuItemTitle == "Redo Save Traffic Marks")
+            undo.redo()
+            #expect((marks(on: entry) ?? []).isEmpty && undo.undoMenuItemTitle == "Undo Save Traffic Marks")
+        }
+        coaching.undo()
+        #expect(marks(on: entry) == [Self.here])
+        undo.undo()
+        #expect((marks(on: entry) ?? []).isEmpty && !undo.canUndo)
+        undo.redo()
+        #expect(marks(on: entry) == [Self.here])
+    }
+
+    /// What the save made is taken back, made again and taken back, with a corner marked over part of it in between.
+    /// The session's own mark is back around that corner each time.
+    @Test func aSavedMarkCutIntoSinceIsTakenBackAndMadeAgain() async throws {
+        let (own, saved) = (TrafficSpan(start: 20, end: 40), TrafficSpan(start: 10, end: 50))
+        let entry = try marked([own])
+        defer { leaveNothing(entry) }
+        let editor = try await oldVideo(of: entry, marks: [saved])
+        let question = try #require(editor.trafficQuestion)
+        let undo = UndoManager()
+        inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
+        coach(entry, marking: [saved].marking(35, 60, as: .flag))
+        func ends() -> [[Double]]? { marks(on: entry)?.map { [$0.start, $0.end] } }
+        #expect(ends() == [[10, 35], [35, 60]])
+        for _ in 0..<2 {
+            undo.undo()
+            #expect(ends() == [[20, 35], [35, 60]] && marks(on: entry)?.first?.id == own.id)
+            undo.redo()
+            #expect(ends() == [[10, 35], [35, 60]] && marks(on: entry)?.first?.id == saved.id)
+        }
+    }
+
+    /// A lap the video left out and Coaching counts again stays counted (#1081), and with the lap left out again there it
+    /// is the step's to take back.
+    @Test func aLapCountedAgainInCoachingStaysCounted() async throws {
+        let entry = try marked([])
+        defer { leaveNothing(entry) }
+        let best = try #require(entry.bestLapNumber)
+        let session = try #require(await LogbookModel.shared.session(for: entry))
+        let editor = try await oldVideo(of: entry, marks: [])
+        editor.document.apply(nil, name: "Leave a Lap Out") { project in
+            guard let id = project.dataInputs.first?.id, let lap = session.laps.first(where: { $0.number == best })
+            else { return }
+            project.coaching = CoachingSettings(dataInputID: id, lapMarks: [LapMark(lap: lap, reason: .traffic)])
+        }
+        editor.syncFromDocument()
+        let question = try #require(editor.trafficQuestion)
+        let (undo, coaching) = (UndoManager(), UndoManager())
+        inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: session) } }
+        #expect(LogbookModel.shared.entry(id: entry.id)?.lapMarks.count == 1)
+        #expect(await LogbookModel.shared.markLap(best, of: entry.id, as: nil, undo: coaching) == nil)
+        for step in [undo.undo, undo.redo] {
+            step()
+            let now = try #require(LogbookModel.shared.entry(id: entry.id))
+            #expect(now.lapMarks.isEmpty && now.laps == entry.laps && now.bestLapNumber == best)
+        }
+
+        coaching.undo()
+        #expect(LogbookModel.shared.entry(id: entry.id)?.lapMarks.count == 1)
+        undo.undo()
+        let back = try #require(LogbookModel.shared.entry(id: entry.id))
+        #expect(back.lapMarks.isEmpty && back.laps == entry.laps && back.bestLapNumber == best)
+        undo.redo()
+        #expect(LogbookModel.shared.entry(id: entry.id)?.lapMarks.count == 1)
+    }
+
+    private func grouped(_ undo: UndoManager, _ body: () -> Void) {
+        undo.beginUndoGrouping()
+        body()
+        undo.endUndoGrouping()
+    }
+
+    private func clearMarks(on entry: LogbookEntry, _ coaching: UndoManager) {
+        let none = CoachingSettings(dataInputID: InputID(entry.id))
+        grouped(coaching) {
+            LogbookModel.shared.saveCoaching(none, of: entry, name: "Clear Traffic Mark", undo: coaching)
+        }
+    }
+
+    /// Two videos' marks, the second in place of the first: with the second taken back, so can the first be.
+    @Test func aSaveUnderAnotherIsKept() async throws {
+        let entry = try marked([])
+        defer { leaveNothing(entry) }
+        let undo = UndoManager()
+        for span in [Self.here, Self.there] {
+            let editor = try await oldVideo(of: entry, marks: [span])
+            let question = try #require(editor.trafficQuestion)
+            inLogbook(undo) { group(editor) { _ = editor.saveTraffic(question, lapsIn: nil) } }
+        }
+        #expect(marks(on: entry) == [Self.there])
+        let since = TrafficSpan(start: 70, end: 75)
+        coach(entry, marking: [Self.there, since])
+        undo.undo()
+        #expect(marks(on: entry) == [Self.here, since])
+        undo.undo()
+        #expect(marks(on: entry) == [since])
+    }
+
+    /// Without a Logbook window the step is there when it opens, and puts back nothing cleared in Coaching since.
     @Test func theStepWaitsForTheLogbooksWindow() async throws {
         let entry = try marked([Self.there])
         defer { leaveNothing(entry) }
@@ -190,7 +326,7 @@ extension VideoComparisonTests {
         let settings = CoachingSettings(dataInputID: InputID(entry.id), traffic: [])
         LogbookModel.shared.saveCoaching(settings, of: entry, name: "Clear Traffic Mark", undo: nil)
         undo.undo()
-        #expect(marks(on: entry)?.isEmpty == true, "a mark cleared since came back")
+        #expect(marks(on: entry) == [Self.there], "the session's own, and not the one cleared since")
     }
 
     /// Two data files of two sessions: each is asked about on its own, by its name, and an answer is of that one alone.

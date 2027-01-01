@@ -112,25 +112,4 @@ extension LogbookEntry {
         }
         if lapMarks != before { readLaps(of: session) }
     }
-
-    /// Has what was marked as on `other` again, or once more, after it was made as on `now`: only what is still as it
-    /// was made, and with the laps left out the figures read without them. What else is chosen in Coaching since stays.
-    /// Returns whether there was anything to put back.
-    public mutating func putBack(_ other: LogbookEntry, after now: LogbookEntry) -> Bool {
-        let before = self
-        if coaching == now.coaching {
-            coaching = other.coaching
-        } else if traffic == now.traffic {
-            coaching?.traffic = other.traffic
-            coaching?.dismissedTraffic = other.coaching?.dismissedTraffic ?? []
-        }
-        if lapMarks == now.lapMarks, lapMarks != other.lapMarks {
-            // What timed them may have been noted since, and was not this change's.
-            let timing = (lapTiming, circuitLineTried)
-            self = takingLaps(from: other)
-            (lapTiming, circuitLineTried) = timing
-            lapMarks = other.lapMarks
-        }
-        return self != before
-    }
 }

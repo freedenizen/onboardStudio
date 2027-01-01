@@ -101,6 +101,9 @@ extension TelemetrySession {
 extension [TrafficSpan] {
     /// These marks with `start...end` marked as `kind`, or cleared when `kind` is `nil`: a mark
     /// the stretch cuts through keeps what lies either side of it.
+    ///
+    /// What is left of a mark is that mark still, by its `id`, so that taking the mark back takes it too. Cut in two, the
+    /// first part is, and the second is one of its own.
     public func marking(_ start: Double, _ end: Double, as kind: TrafficSpan.Kind?) -> [TrafficSpan] {
         var result: [TrafficSpan] = []
         for span in self {
@@ -108,15 +111,24 @@ extension [TrafficSpan] {
                 result.append(span)
                 continue
             }
-            if span.start < start - 0.05 {
-                result.append(TrafficSpan(start: span.start, end: start, kind: span.kind))
+            let isLeftBefore = span.start < start - 0.05
+            if isLeftBefore {
+                result.append(TrafficSpan(id: span.id, start: span.start, end: start, kind: span.kind))
             }
             if span.end > end + 0.05 {
-                result.append(TrafficSpan(start: end, end: span.end, kind: span.kind))
+                result.append(
+                    TrafficSpan(id: isLeftBefore ? UUID() : span.id, start: end, end: span.end, kind: span.kind))
             }
         }
         if let kind { result.append(TrafficSpan(start: start, end: end, kind: kind)) }
         return result.sorted { $0.start < $1.start }
+    }
+
+    /// These marks as they would be had `later`, some of them, been made last: the others keep what lies either side of
+    /// each, and nothing is marked twice.
+    public mutating func cut(around later: [TrafficSpan]) {
+        let others = later.reduce(filter { !later.contains($0) }) { $0.marking($1.start, $1.end, as: nil) }
+        self = (others + later).sorted { $0.start < $1.start }
     }
 }
 

@@ -138,6 +138,85 @@ extension LogbookUndoSinceTests {
         #expect(redone.coaching?.traffic == [first, second] && redone.coaching?.lap == 2)
     }
 
+    private static func ends(_ entry: LogbookEntry) -> [[Double]] { entry.traffic.map { [$0.start, $0.end] } }
+
+    /// Marks a video saved in place of the session's own (#1081): its own come back beside the one made since, and around
+    /// it, as if it had been made on them. Nothing is marked twice.
+    @Test func marksSavedInPlaceOfOthersGiveThoseBack() throws {
+        let (own, saved) = (TrafficSpan(start: 1, end: 3), TrafficSpan(start: 5, end: 6))
+        for (mark, back) in [([8.0, 9], [[1.0, 3], [8, 9]]), ([2, 4], [[1, 2], [2, 4]]), ([1, 3], [[1, 3]])] {
+            var entry = Self.entry()
+            entry.coaching = CoachingSettings(dataInputID: InputID(entry.id), traffic: [own])
+            let made = TrafficSpan(start: mark[0], end: mark[1], kind: .flag)
+            let (undone, redone) = try Self.undone(entry) {
+                $0.coaching?.traffic = [saved]
+            } since: {
+                $0.coaching?.traffic.append(made)
+            }
+            #expect(Self.ends(undone) == back && undone.traffic.contains(made))
+            #expect(Set(redone.traffic) == [saved, made])
+        }
+    }
+
+    /// Marking the next corner in Coaching may cut into the saved mark (#1081). What is left is known as the save's by its
+    /// `id`, whichever end it has, and goes with it; the session's own comes back.
+    @Test(arguments: [
+        (2.0, 4.5, TrafficSpan.Kind?.some(.traffic), [[2, 4.5], [5, 7]]), (7.5, 9, .flag, [[5, 7], [7.5, 9]]),
+        (1, 5, nil, [[5, 7]]),
+    ])
+    func whatIsLeftOfASavedMarkGoesWithIt(
+        start: Double, end: Double, kind: TrafficSpan.Kind?, back: [[Double]]
+    ) throws {
+        #expect(Self.ends(try marked(start, end, as: kind)) == back)
+    }
+
+    /// Cut in two by a corner inside it, the second part is a mark of its own and stays, and the session's own comes back
+    /// around it.
+    @Test func ofASavedMarkCutInTwoTheSecondPartStays() throws {
+        #expect(Self.ends(try marked(5.5, 6, as: .flag)) == [[5, 5.5], [5.5, 6], [6, 8]])
+    }
+
+    /// The driver clears the saved mark, which reached past its corner, and marks the corner alone: that mark is theirs,
+    /// though it has the save's kind and one of its ends (#1081).
+    @Test func aMarkMadeOnPurposeWithinASavedOneStays() throws {
+        let undone = try marked(4, 6, as: .traffic) { $0 = $0.marking(4, 8, as: nil) }
+        #expect(Self.ends(undone) == [[4, 6], [6, 7]])
+    }
+
+    /// The session as Undo leaves it: it had 5 to 7 marked, a video saved 4 to 8 in place of that, and `start` to `end`
+    /// has been marked since.
+    private func marked(
+        _ start: Double, _ end: Double, as kind: TrafficSpan.Kind?,
+        after first: (inout [TrafficSpan]) -> Void = { _ in }
+    ) throws -> LogbookEntry {
+        var entry = Self.entry()
+        entry.coaching = CoachingSettings(
+            dataInputID: InputID(entry.id), traffic: [TrafficSpan(start: 5, end: 7)])
+        return try Self.undone(entry) {
+            $0.coaching?.traffic = [TrafficSpan(start: 4, end: 8)]
+        } since: {
+            var marks = $0.traffic
+            first(&marks)
+            $0.coaching?.traffic = marks.marking(start, end, as: kind)
+        }.undone
+    }
+
+    /// The marks are moments of the session and go whatever times its laps. Its lap 2 is another lap by then: the lap
+    /// it is coached with stays as it is.
+    @Test func marksTakenBackAfterTheLapsAreTimedAgainLeaveTheLapAlone() throws {
+        let (saved, since) = (TrafficSpan(start: 5, end: 6), TrafficSpan(start: 8, end: 9))
+        let (undone, redone) = try Self.undone(Self.entry()) {
+            $0.coaching = CoachingSettings(dataInputID: InputID($0.id), lap: 2, traffic: [saved])
+        } since: {
+            $0.laps = [90, 91].enumerated().map { .init(number: $0.offset + 1, seconds: $0.element, isComplete: true) }
+            ($0.bestLap, $0.bestLapNumber) = (90, 1)
+            $0.coaching?.lap = nil
+            $0.coaching?.traffic.append(since)
+        }
+        #expect(undone.traffic == [since] && undone.coaching?.lap == nil && undone.laps.map(\.seconds) == [90, 91])
+        #expect(redone.traffic == [saved, since] && redone.coaching?.lap == nil)
+    }
+
     @Test func choicesASessionHadNoneOfAreTakenBackToNone() throws {
         let (undone, _) = try Self.undone(Self.entry()) {
             $0.coaching = CoachingSettings(dataInputID: InputID($0.id), traffic: [.init(start: 1, end: 2)])

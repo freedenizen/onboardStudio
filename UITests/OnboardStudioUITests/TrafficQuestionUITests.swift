@@ -115,4 +115,68 @@ final class TrafficQuestionUITests: OnboardStudioUITestCase {
         XCTAssertTrue(saidInCoaching.waitForExistence(timeout: Self.timeout * 2), "The video still follows")
         expect(mark, toRead: "Held Up by Traffic", settled: true)
     }
+
+    /// The Logbook's Undo takes off what a video saved, and leaves the corner marked in Coaching since (#1081). It does
+    /// so again when that was cleared in Coaching and put back by Coaching's Undo.
+    @MainActor
+    func testTheLogbooksUndoLeavesACornerMarkedSince() throws {
+        let undoSave = "Undo Save Traffic Marks"
+        addTheLaps()
+        let showMe = app.buttons["coaching.showMe.1"]
+        openACornerOfTheSlowLap()
+        choosePopUpItem("Held Up by Traffic", in: mark)
+        expect(mark, toRead: "Held Up by Traffic", settled: true)
+        reopenAsAnEarlierVersion()
+        menu("Window", "Coaching")
+        XCTAssertTrue(saidInCoaching.waitForExistence(timeout: Self.timeout * 2), "Not said of the earlier video")
+        choosePopUpItem("Driven Freely", in: mark)
+        XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 2), "Not asked")
+        bringTheVideoForward()
+        app.buttons["trafficQuestion.save"].click()
+        XCTAssertTrue(question.waitForNonExistence(timeout: Self.timeout), "Saved, it still asks")
+
+        // The slow lap has two corners to lose time in: the other is marked in Coaching.
+        menu("Window", "Coaching")
+        expect(mark, toRead: "Held Up by Traffic", settled: true)
+        expect(app.staticTexts["coaching.headline"], toContain: "held up by traffic", settled: true)
+        XCTAssertTrue(showMe.isReady(within: Self.timeout), "No other corner to mark")
+        showMe.click()
+        expect(mark, toRead: "Driven Freely", settled: true)
+        choosePopUpItem("Held Up by Traffic", in: mark)
+        expect(mark, toRead: "Held Up by Traffic", settled: true)
+        XCTAssertTrue(showMe.waitForNonExistence(timeout: Self.timeout * 2), "A corner is not marked yet")
+
+        menu("Window", "Logbook")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook")
+        XCTAssertEqual(undoRedoTitles().undo, undoSave)
+        menu("Edit", undoSave)
+        menu("Window", "Coaching")
+        XCTAssertTrue(showMe.isReady(within: Self.timeout * 2), "The mark that was saved is still there")
+        expect(mark, toRead: "Held Up by Traffic", settled: true)
+
+        // Put on again, and cleared in Coaching.
+        showMe.click()
+        expect(mark, toRead: "Driven Freely", settled: true)
+        menu("Window", "Logbook")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook")
+        menu("Edit", "Redo Save Traffic Marks")
+        menu("Window", "Coaching")
+        expect(mark, toRead: "Held Up by Traffic", settled: true)
+        choosePopUpItem("Driven Freely", in: mark)
+        expect(mark, toRead: "Driven Freely", settled: true)
+        menu("Window", "Logbook")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook")
+        XCTAssertEqual(undoRedoTitles().undo, undoSave)
+
+        // Coaching's Undo puts the mark back, and the Logbook's takes it off.
+        menu("Window", "Coaching")
+        menu("Edit", "Undo Clear Traffic Mark")
+        expect(mark, toRead: "Held Up by Traffic", settled: true)
+        menu("Window", "Logbook")
+        XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook")
+        XCTAssertEqual(undoRedoTitles().undo, undoSave)
+        menu("Edit", undoSave)
+        menu("Window", "Coaching")
+        expect(mark, toRead: "Driven Freely", settled: true)
+    }
 }

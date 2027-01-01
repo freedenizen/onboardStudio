@@ -58,6 +58,12 @@ public struct LogbookChange: Sendable, Equatable {
         }
     }
 
+    /// An edit of one session, from `before` to `after`.
+    public init(of before: LogbookEntry, to after: LogbookEntry) {
+        self.init(
+            from: Snapshot(entries: [before], days: [], cars: []), to: Snapshot(entries: [after], days: [], cars: []))
+    }
+
     private init(
         entries: [UUID: Pair<LogbookEntry>], days: [UUID: Pair<TrackDay>], garage: Pair<[Car]>?,
         allSessionsMapping: [String: Pair<AttributeMapping>], allSessionsFields: Pair<DataProcessing>?,

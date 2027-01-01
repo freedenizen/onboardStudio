@@ -76,12 +76,10 @@ extension EditorModel {
 }
 
 extension LogbookModel {
-    /// Marks made in a video that its session took, for the Logbook's Undo: the session with them and as it was.
+    /// Marks made in a video that its session took, for the Logbook's Undo: the session as it was and with them.
     struct MarksStep {
-        let now: LogbookEntry
-        let other: LogbookEntry
-
-        var reversed: MarksStep { .init(now: other, other: now) }
+        let before: LogbookEntry
+        let after: LogbookEntry
     }
 
     /// Has the session take what was marked in a video of it, and returns the session as it is then; `nil` when the
@@ -96,7 +94,7 @@ extension LogbookModel {
         guard entry != before else { return entry }
         do { try logbook.save(entry) } catch { return nil }
         reload()
-        let step = MarksStep(now: entry, other: before)
+        let step = MarksStep(before: before, after: logbook.entry(id: entry.id) ?? entry)
         if let windowUndo { register(step, windowUndo) } else { marksWaitingForUndo.append(step) }
         return entry
     }
@@ -116,21 +114,31 @@ extension LogbookModel {
         }
     }
 
-    /// Takes back these marks alone, and only while they are the ones that were made: others, and other choices, may
-    /// have been made in Coaching since. None once the session's laps have been timed again.
+    /// Takes back what is still there of these marks, gives back those they replaced, and leaves what was marked since
+    /// (#1081). With nothing of them left it does nothing. Redo puts back what this took, and no mark cleared before.
     private func register(_ step: MarksStep, _ undo: UndoManager) {
         undo.registerUndo(withTarget: self) { [weak undo] model in
             MainActor.assumeIsolated {
-                let logbook = AppLogbook.shared
-                if var entry = logbook.entry(id: step.now.id), entry.isTimed(as: .init(step.now)),
-                    entry.putBack(step.other, after: step.now)
-                {
-                    try? logbook.save(entry)
-                    model.reload()
+                let found = AppLogbook.shared.entry(id: step.after.id)
+                model.write(from: step.after, to: step.before)
+                let left = AppLogbook.shared.entry(id: step.after.id)
+                undo?.registerUndo(withTarget: model) { [weak undo] model in
+                    MainActor.assumeIsolated {
+                        if let found, let left { model.write(from: left, to: found) }
+                        if let undo { model.register(step, undo) }
+                    }
                 }
-                if let undo { model.register(step.reversed, undo) }
+                undo?.setActionName(TrafficWording.undoSave)
             }
         }
         undo.setActionName(TrafficWording.undoSave)
+    }
+
+    /// Writes an edit of one session on it as it is now: from `old`, as the edit found it, to `new`.
+    private func write(from old: LogbookEntry, to new: LogbookEntry) {
+        // A session taken out of the Logbook since stays out.
+        guard old != new, AppLogbook.shared.entry(id: old.id) != nil else { return }
+        _ = try? AppLogbook.shared.apply(LogbookChange(of: old, to: new))
+        reload()
     }
 }

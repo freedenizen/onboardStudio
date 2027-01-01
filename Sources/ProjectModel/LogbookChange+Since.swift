@@ -97,7 +97,11 @@ extension LogbookEntry {
         // The course is found with the runs' lines: it goes with them.
         if entry.runLines != runLines || old.course != new.course { entry.course = new.course }
         // Coaching keeps laps by number, and those are of the laps there were (#934).
-        if !entry.hasSameLaps(as: LapsRead(self)) { entry.takeCoachedLap(of: new) }
+        if !entry.hasSameLaps(as: LapsRead(self)) {
+            entry.takeCoachedLap(of: new)
+        } else if !entry.hasSameLaps(as: LapsRead(new)) {
+            entry.takeCoachedLap(of: self)
+        }
         entry.applyPenalties()
         // Written on since the edit, it is no longer the session the edit found or left.
         if modified == old.modified { entry.modified = new.modified }
@@ -112,9 +116,18 @@ extension LogbookEntry {
         edit.put(\.lap)
         edit.put(\.reference)
         edit.put(\.alignByPosition)
-        edit.put(\.traffic, by: \.id)
+        if edit.old.traffic != edit.new.traffic {
+            // A mark made since stays, and those put back go around it, as if it had been made on them (#1081). What is
+            // left of a mark that was cut into is that mark still, and not one made since (`[TrafficSpan].marking`).
+            let found = Set(edit.old.traffic.map(\.id))
+            let since = edit.now.traffic.filter { !found.contains($0.id) }
+            edit.put(\.traffic, by: \.id)
+            edit.now.traffic.cut(around: since)
+        }
         edit.put(\.dismissedTraffic, by: \.self)
         edit.put(\.lapMarks, by: \.time)
+        // Nothing of the edit left to put: as it is, or Coaching's own steps would take it for a change (`CoachingSteps`).
+        if edit.now == coaching { return coaching }
         return new.coaching == nil && edit.now == nothing ? nil : edit.now
     }
 
