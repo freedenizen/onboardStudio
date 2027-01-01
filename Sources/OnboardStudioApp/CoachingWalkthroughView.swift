@@ -146,7 +146,7 @@ struct CoachingWalkthroughView<Change: View>: View {
                 Toggle("Add to the plan for next time", isOn: tryBinding(opportunity.corner.index))
                     .accessibilityIdentifier("coaching.walkthrough.try")
                 CornerTrafficControls(
-                    corner: opportunity.corner, units: units, markTraffic: markTraffic,
+                    corner: opportunity.corner, units: units, hasClip: source.hasClip, markTraffic: markTraffic,
                     answerSuggestion: answerSuggestion)
             }
             .frame(minWidth: 280, maxWidth: .infinity, alignment: .leading)

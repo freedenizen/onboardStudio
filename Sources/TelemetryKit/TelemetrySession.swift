@@ -127,6 +127,9 @@ public struct TelemetrySession: Sendable {
     /// Start/finish and sector gates the file carried (#71). Empty for the formats that carry
     /// none, which is all of them but Racelogic's VBO.
     public var lapGeometry = LapGeometry()
+    /// The stretches the file was recorded in, where its logger was stopped and started again (#1002); empty for one
+    /// recorded in one go. For timing its runs from other lines as reading it with those would (#1021).
+    public internal(set) var recordings: [ClosedRange<Double>] = []
     /// Its standing starts and stops (#553), when whoever read it asked for them to be measured or
     /// it has no laps of its own; `nil` when they were not measured.
     public var performance: PerformanceRuns.Result?

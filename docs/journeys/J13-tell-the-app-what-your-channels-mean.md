@@ -40,6 +40,7 @@ logger names its channels differently.*
    on the list, the accelerometer advice stays, and the next step says which axis is missing.
 
 Tests: `AttributeMappingUITests` (mapping units, hiding unsupplied attributes, the scope sidebar,
+`testAMappedAttributesRowInTheInspectorIsReadWithItsAnswer`,
 the resolved source, `testTabWalksTheTableInReadingOrder`,
 `testFilterAndReturnMapAnAttributeWithoutTheMouse`, `testEscapeAbandonsATypedColumn`,
 `testTheShortcutOpensTheWindowOnTheSelectedFilesSession`,
