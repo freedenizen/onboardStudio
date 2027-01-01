@@ -14,6 +14,15 @@ public struct ClipsOnDrive: Equatable, Sendable {
         public let placement: ClipRecord.Placement
         /// Why it shows nothing wherever it runs; `nil` when it does.
         public fileprivate(set) var problem: MissingPicture?
+        /// Its recording's later files that are not there (#1086).
+        fileprivate var missing: MissingFiles?
+
+        /// Why it does not show `moment`, which it runs at.
+        fileprivate func problem(at moment: Double) -> MissingPicture? {
+            if let problem { return problem }
+            guard let start, let missing, missing.contains(moment - start) else { return nil }
+            return .filesNotFound(missing.names)
+        }
 
         fileprivate func runs(at moment: Double) -> Bool {
             guard let start else { return false }
@@ -64,9 +73,10 @@ public struct ClipsOnDrive: Equatable, Sendable {
     }
 
     /// The clip's files are open: `duration` is what they have, which a clip may have been added without.
-    public mutating func opened(_ id: UUID, duration: Double) {
+    /// `missing` is the stretch of it that they do not, where some of them are missing.
+    public mutating func opened(_ id: UUID, duration: Double, missing: MissingFiles? = nil) {
         guard let index = clips.firstIndex(where: { $0.id == id }) else { return }
-        clips[index].duration = duration
+        (clips[index].duration, clips[index].missing) = (duration, missing)
     }
 
     /// The clip's files are not there, or have no picture.
@@ -96,7 +106,9 @@ public struct ClipsOnDrive: Equatable, Sendable {
     }
 
     /// The clips that have the moment.
-    public func offered(at moment: Double) -> [Clip] { clips.filter { $0.problem == nil && $0.runs(at: moment) } }
+    public func offered(at moment: Double) -> [Clip] {
+        clips.filter { $0.runs(at: moment) && $0.problem(at: moment) == nil }
+    }
 
     /// The one of them that is shown: the camera chosen, else the first to start.
     public func shown(at moment: Double) -> Clip? {
@@ -111,7 +123,7 @@ public struct ClipsOnDrive: Equatable, Sendable {
         if let clip = shown(at: moment) {
             return .picture(clip, seconds: moment - (clip.start ?? 0))
         }
-        if let problem = clips.first(where: { $0.runs(at: moment) })?.problem { return .none(problem) }
+        if let problem = clips.first(where: { $0.runs(at: moment) })?.problem(at: moment) { return .none(problem) }
         if clips.contains(where: { $0.problem == .liningUp }) { return .none(.liningUp) }
         let isAnyLap = isLap && !clips.contains { $0.problem == nil && $0.runs(in: stretch) }
         return .none(isAnyLap ? .notCovered : .notThen)

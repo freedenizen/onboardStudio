@@ -165,10 +165,7 @@ extension EditorModel {
         let model = LogbookModel.shared
         if !model.hasLoaded { model.reload() }
         let looking = CircuitChangeWording.looking(at: ask.question.change.title)
-        let notice = Task { [weak self] in
-            try await Task.sleep(for: .milliseconds(500))
-            self?.statusMessage = looking
-        }
+        let notice = sayIfItTakesLong { [weak self] in self?.statusMessage = looking }
         laps.circuitAsking?.cancel()
         laps.circuitAsking = Task { [weak self] in
             var ask = ask

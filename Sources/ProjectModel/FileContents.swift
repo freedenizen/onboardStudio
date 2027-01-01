@@ -70,3 +70,10 @@ public struct FileContents: Sendable {
         return session == nil && new.lastPathComponent == old.lastPathComponent ? .asBefore : .other
     }
 }
+
+extension LogbookEntry.SourceFile {
+    /// Whether the file at `url` is the one on record, by its bytes. One of another length is not read.
+    public func isFile(at url: URL) -> Bool {
+        FileContents.Stamp(of: url)?.byteCount == byteCount && (try? LogbookEntry.hash(of: url).hex) == contentHash
+    }
+}

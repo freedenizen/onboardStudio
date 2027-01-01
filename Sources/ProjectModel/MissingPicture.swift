@@ -3,13 +3,15 @@ import Foundation
 /// Why a chosen lap of a Logbook session has no picture in the lap analysis (#895). Comparing
 /// with another day's lap showed that lap's video alone, and nothing said that this session's clip
 /// was still being lined up, or could not be.
-public enum MissingPicture: Sendable, Equatable, CaseIterable {
+public enum MissingPicture: Sendable, Hashable {
     /// Its clip is being lined up with it from its sound and movement.
     case liningUp
     /// Its clip could not be lined up from its sound and movement.
     case couldNotLineUp
     /// Its clip's file is not where it was.
     case notFound
+    /// What is looked at is in later files of its clip's recording that are not where they were, by name (#1086).
+    case filesNotFound([String])
     /// No clip was given to its session.
     case noVideo
     /// Its session has clips, and none of them covers the lap.
@@ -46,11 +48,19 @@ public enum MissingPicture: Sendable, Equatable, CaseIterable {
         "No picture of \(label): \(reason)."
     }
 
+    /// "file GX020001.MP4 could not be found where it was".
+    public static func couldNotBeFound(_ names: [String]) -> String {
+        let files = MissingFiles.words(names)
+        return names.count == 1
+            ? "file \(files) could not be found where it was" : "files \(files) could not be found where they were"
+    }
+
     var reason: String {
         switch self {
         case .liningUp: "its clip is being lined up with it from its sound and movement"
         case .couldNotLineUp: "its clip could not be lined up with it from its sound and movement"
         case .notFound: "its clip could not be found where it was"
+        case .filesNotFound(let names): "its clip's \(Self.couldNotBeFound(names))"
         case .lengthUnknown: "its clip's file does not say how long it is"
         case .noVideo: "its session has no clip"
         case .notCovered: "none of its session's clips covers it"
@@ -71,6 +81,12 @@ public enum MissingPicture: Sendable, Equatable, CaseIterable {
                 + "detail."
         case .notFound:
             "The clip is not where the Logbook has it. Put it back or connect its disk, then open this sheet again."
+        case .filesNotFound(let names):
+            names.count == 1
+                ? "The clip's file \(MissingFiles.words(names)) is not where the Logbook has it. Put it back or "
+                    + "connect its disk, then open this sheet again."
+                : "The clip's files \(MissingFiles.words(names)) are not where the Logbook has them. Put them back or "
+                    + "connect their disk, then open this sheet again."
         case .lengthUnknown, .unreadable: "The clip's picture cannot be read."
         case .noVideo: "The session has no clip."
         case .notCovered: "The clip does not have the best lap."
