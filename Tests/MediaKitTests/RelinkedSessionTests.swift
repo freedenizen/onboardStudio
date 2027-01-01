@@ -71,6 +71,8 @@ struct RelinkedSessionTests {
 
         func write(_ text: String, _ name: String) throws -> URL {
             let url = folder.appending(path: name)
+            try FileManager.default.createDirectory(
+                at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try text.write(to: url, atomically: true, encoding: .utf8)
             return url
         }
@@ -118,8 +120,13 @@ struct RelinkedSessionTests {
         let again = try place.write(Drive(note: "exported again").csv, "again.csv")
         #expect(place.whose(again, insteadOf: own, of: entry) == .same(.other))
         // The same name, and not the same drive.
-        let next = try place.write(Drive(start: Drive().start + 3600, seconds: 90).csv, "own.csv")
-        #expect(place.whose(next, insteadOf: own, of: entry) == .none)
+        let next = Drive(start: Drive().start + 3600, seconds: 90).csv
+        let elsewhere = try place.write(next, "elsewhere/own.csv")
+        #expect(place.whose(elsewhere, insteadOf: own, of: entry) == .none)
+        // Nor does it become the session's by lying where the session's file was.
+        _ = try place.write(next, "own.csv")
+        let gone = place.folder.appending(path: "gone.csv")
+        #expect(place.whose(elsewhere, insteadOf: gone, of: entry) == .none)
     }
 
     // MARK: - Another drive
@@ -152,16 +159,21 @@ struct RelinkedSessionTests {
         func read(_ text: String, _ name: String) throws -> TelemetrySession {
             try FormatDetector.importSession(at: try place.write(text, name))
         }
-        let csv = try read(Drive(start: Drive().start + 0.1).csv, "a.csv")
-        // Begun on a whole second and a tenth after it, at 30 m/s: compared at one moment, not each at its first reading.
-        #expect(ProjectLogbook.beginTogether(csv, try read(Drive().gpx, "b.gpx")) == true)
-        #expect(ProjectLogbook.beginTogether(csv, try read(Drive(aside: 4).csv, "c.csv")) == true)
-        #expect(ProjectLogbook.beginTogether(csv, try read(Drive(aside: 9).csv, "d.csv")) == false)
-        #expect(ProjectLogbook.beginTogether(csv, try read(Drive(start: Drive().start + 1.3).csv, "e.csv")) == false)
+        let csv = try read(Drive().csv, "a.csv")
+        // Six tenths of a second later, when the car is 18 m on: compared at one moment, not each at its first reading.
+        var lines = Drive().csv.components(separatedBy: "\n")
+        lines.removeSubrange(12..<15)
+        let later = try read(lines.joined(separator: "\n"), "later.csv")
+        #expect(abs(try #require(later[.latitude]?.firstTime) - Drive().start - 0.6) < 0.01)
+        #expect(ProjectLogbook.beginTogether(csv, later) && ProjectLogbook.beginTogether(later, csv))
+        #expect(ProjectLogbook.beginTogether(csv, try read(Drive().gpx, "b.gpx")))
+        #expect(ProjectLogbook.beginTogether(csv, try read(Drive(aside: 4).csv, "c.csv")))
+        #expect(!ProjectLogbook.beginTogether(csv, try read(Drive(aside: 9).csv, "d.csv")))
+        #expect(!ProjectLogbook.beginTogether(csv, try read(Drive(start: Drive().start + 1.3).csv, "e.csv")))
         // With no clock nothing says that they do.
         let undated = try FormatDetector.importSession(
             at: WhoseFileTests.fixtures.appending(path: "racerender-basic.csv"))
-        #expect(ProjectLogbook.beginTogether(csv, undated) == false)
+        #expect(!ProjectLogbook.beginTogether(csv, undated))
     }
 
     // MARK: - Another session the Logbook has
@@ -209,13 +221,12 @@ struct RelinkedSessionTests {
 
         // And the session does not learn the place of another drive, nor of another export, whatever its name.
         try FileManager.default.removeItem(at: own)
-        let elsewhere = place.folder.appending(path: "elsewhere")
-        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        let before = place.logbook.entry(id: entry.id)
         for text in [Drive(start: Drive().start + 3600).csv, Drive(note: "again").csv] {
             let url = try place.write(text, "elsewhere/own.csv")
             #expect(!ProjectLogbook.relink(entryID: entry.id, to: url, logbook: place.logbook))
         }
-        #expect(place.logbook.entry(id: entry.id) == entry)
+        #expect(place.logbook.entry(id: entry.id) == before)
         let moved = try place.write(Drive().csv, "elsewhere/moved.csv")
         #expect(ProjectLogbook.relink(entryID: entry.id, to: moved, logbook: place.logbook))
         #expect(place.logbook.entry(id: entry.id)?.file.path == moved.path)
@@ -228,8 +239,6 @@ struct RelinkedSessionTests {
         let ecu = try place.write(Drive(speed: 20).csv, "ecu.csv")
         try ProjectLogbook.join(ecu, importerID: nil, to: entry.id, logbook: place.logbook)
         try FileManager.default.removeItem(at: ecu)
-        let elsewhere = place.folder.appending(path: "elsewhere")
-        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
         let another = try place.write(Drive(speed: 21).csv, "elsewhere/ecu.csv")
         #expect(!ProjectLogbook.relinkFurtherFile(of: entry.id, to: another, logbook: place.logbook))
         #expect(place.logbook.entry(id: entry.id)?.furtherFiles.first?.path == ecu.path)

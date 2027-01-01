@@ -31,8 +31,9 @@ struct RelinkedSessionModelTests {
     }
 
     @Test func theSameDriveGoesOnWithItsSession() {
+        let input = Self.input()
         for match in [FileContents.Match.session, .asBefore] {
-            #expect(relinked(Self.input(), .same(match)) == Self.input())
+            #expect(relinked(input, .same(match)) == input)
         }
         let export = relinked(Self.input(), .same(.other))
         #expect(export.dataSettings?.logbookEntryID == Self.old)

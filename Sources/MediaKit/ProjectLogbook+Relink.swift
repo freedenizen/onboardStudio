@@ -85,7 +85,8 @@ extension ProjectLogbook {
     private static func isSameDrive(
         _ read: TelemetrySession, at url: URL, as entry: LogbookEntry, mappings: LogbookMappings
     ) -> Bool {
-        if let file = entry.resolveFile(),
+        // Another file can lie where the session's was: the one just chosen, for one.
+        if let file = entry.resolveFile(), entry.file.isFile(at: file),
             let own = try? ProjectCompiler.importData(
                 at: file, settings: entry.readingSettings(mappings.reading(for: entry))),
             beginTogether(read, own)
