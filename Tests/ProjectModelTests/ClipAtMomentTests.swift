@@ -141,6 +141,16 @@ struct ClipAtMomentTests {
         #expect(last.whyNone == .unreadable)
     }
 
+    /// A later file of the recording is missing (#1086): only its moments have no picture, and another camera that has
+    /// them is shown.
+    @Test func aMissingLaterFileIsNamedWhereItRan() {
+        var clips = Self.clips([Self.clip("A", at: 0), Self.clip("B", at: 50)])
+        clips.opened(clips.clips[0].id, duration: 100, missing: MissingFiles(names: ["A2.MP4"], start: 30, end: 70))
+        #expect(Self.shown(clips, at: 20) == "A 20" && Self.shown(clips, at: 70) == "A 70")
+        #expect(clips.answer(at: 40) == .none(.filesNotFound(["A2.MP4"])))
+        #expect(Self.shown(clips, at: 60) == "B 10" && clips.whyNone == nil)
+    }
+
     @Test func thePictureSaysWhatItIsOfAndHowFarToTrustIt() {
         var byClock = Self.clips([Self.clip("GX010037", at: 0)]).clips[0]
         var caption = PictureCaption(place: "gate 2", clip: byClock, into: 42.3, isLap: true)

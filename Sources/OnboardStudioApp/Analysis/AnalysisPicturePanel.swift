@@ -1,4 +1,5 @@
 import AVKit
+import ProjectModel
 import SwiftUI
 import TelemetryKit
 
@@ -12,25 +13,26 @@ struct AnalysisPicturePanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             VideoPlayer(player: model.picture.player)
+                // On the player alone: put on after the words over it, they were read in place of the words.
+                .accessibilityLabel("Picture of \(label)")
+                .accessibilityIdentifier("analysis.picture")
                 .aspectRatio(16 / 9, contentMode: .fit)
                 .overlay {
                     // Not the last frame it did show, which would be taken for this place's (#929).
-                    if isElsewhere {
-                        Text("The clip does not show this place.")
-                            .font(.callout).padding(8)
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
-                            .background(.regularMaterial)
+                    if let missing = model.filesMissingAtCursor {
+                        inPlaceOfThePicture("The clip's \(MissingPicture.couldNotBeFound(missing)).")
+                            .accessibilityIdentifier("analysis.picture.missingFile")
+                    } else if isElsewhere {
+                        inPlaceOfThePicture("The clip does not show this place.")
                             .accessibilityIdentifier("lineUp.outside")
                     }
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 6))
-                .accessibilityLabel("Picture of \(label)")
-                .accessibilityIdentifier("analysis.picture")
             HStack(spacing: 8) {
                 Button(model.picture.isPlaying ? "Pause" : "Play") {
                     if model.picture.isPlaying { model.pausePicture() } else { model.playPicture() }
                 }
-                .disabled(isElsewhere && !model.picture.isPlaying)
+                .disabled((isElsewhere || model.filesMissingAtCursor != nil) && !model.picture.isPlaying)
                 .help("Play this lap's picture from the cursor, the cursor following it")
                 .accessibilityIdentifier("analysis.picture.play")
                 if model.footage.count > 1 {
@@ -61,6 +63,13 @@ struct AnalysisPicturePanel: View {
         }
         .onAppear(perform: model.showPicture)
         .onDisappear { model.picture.stop() }
+    }
+
+    private func inPlaceOfThePicture(_ words: String) -> some View {
+        Text(words)
+            .font(.callout).padding(8)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(.regularMaterial)
     }
 
     /// Lining a clip up, the cursor is at a place the picture up does not have.
