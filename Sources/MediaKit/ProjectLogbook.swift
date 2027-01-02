@@ -121,6 +121,38 @@ public enum ProjectLogbook {
         return written
     }
 
+    /// The entries that list the project at `url` though its data is none of theirs (#1096): not in the project as it is
+    /// open, whose data is of the sessions `open`, nor as it was last saved. While what is saved still has a session's
+    /// data, that session is where it is found. In doubt it stays where it is listed: when it cannot be read, its drive
+    /// unplugged, and when it has a data file that does not say whose it is, as one saved before the Logbook had said.
+    ///
+    /// Reads every entry, and the project only when there is one to take it off: not for the main thread. Writes nothing.
+    public static func entries(listing url: URL, without open: Set<UUID>, logbook: Logbook) -> [UUID] {
+        let location = ProjectLocation(url)
+        let listing = logbook.entries().filter { entry in
+            !open.contains(entry.id) && entry.projects.contains { $0.path == url.path }
+        }
+        guard !listing.isEmpty, let saved = try? location.load() else { return [] }
+        let isUntold = saved.dataInputs.contains { input in
+            input.dataSettings.map { $0.settingsSessionID == nil && !$0.hasLeftItsSession } ?? false
+        }
+        return isUntold ? [] : listing.map(\.id).filter { !saved.dataSessionIDs.contains($0) }
+    }
+
+    /// Takes the project at `url` off those entries. Returns whether any was written.
+    @discardableResult
+    public static func remove(project url: URL, from entryIDs: [UUID], logbook: Logbook) -> Bool {
+        var written = false
+        for id in entryIDs {
+            guard var entry = logbook.entry(id: id), entry.projects.contains(where: { $0.path == url.path }) else {
+                continue
+            }
+            entry.projects.removeAll { $0.path == url.path }
+            if (try? logbook.save(entry)) != nil { written = true }
+        }
+        return written
+    }
+
     /// Notes an exported video on each entry, once.
     public static func record(export url: URL, in entryIDs: [UUID], logbook: Logbook) {
         let link = LogbookEntry.ProjectLink(path: url.path, name: url.lastPathComponent)

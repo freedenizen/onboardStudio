@@ -26,7 +26,8 @@ logger was mapped again in each video.*
    that copy.
 10. **Relink…** a missing data file to another drive, or to a file that nothing shows to be the same one (#993): the
     inspector says under the file that it goes with no session in the Logbook, or the status line names the session it
-    goes with now. To another export of the same drive it stays with its session.
+    goes with now. To another export of the same drive it stays with its session. Once the video is saved and closed, the
+    session it left lists it no more under **Videos** (#1096).
 
-Tests: `VideoMappingUITests`. Model: `VideoFollowsMappingTests`, `VideoMappingTests`, `VideoMappingReadingTests`,
+Tests: `VideoMappingUITests`, `SavingUITests.testAVideoRelinkedToAnotherDriveLeavesItsSessionsListOnceSaved`. Model: `VideoFollowsMappingTests`, `VideoMappingTests`, `VideoMappingReadingTests`,
 `MappingQuestionTests`, `RelinkedMappingTests`, `RelinkedSessionTests`, `RelinkedSessionModelTests`, `Schema19ProjectTests`, `AttributeWindowPlaceTests`, `FollowingRecordsTests`.

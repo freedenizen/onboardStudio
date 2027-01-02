@@ -108,7 +108,10 @@ struct EditorView: View {
             )
             // Where the playhead was left, for the next time the project opens (#820).
             .onChange(of: editor.isPlaying) { _, playing in if !playing { editor.rememberPlayhead() } }
-            .onDisappear { editor.rememberPlayhead() }
+            .onDisappear {
+                editor.rememberPlayhead()
+                EditorModel.closed(fileURL ?? editor.savedURL)
+            }
             // Saved, or saved somewhere else: its sessions list it from now on (#667).
             .onChange(of: fileURL) {
                 editor.recordProjectInLogbook()

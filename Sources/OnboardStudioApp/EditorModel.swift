@@ -176,6 +176,10 @@ final class EditorModel {
     /// always was; and whether the file came from the Logbook, a session's own (#869).
     var pendingLogbook: [PendingLogbookEntry] = []
     var relinkedThroughLogbook = false
+    /// As its sessions were last asked whether they list it still (#1096).
+    var listed: ListedVideo?
+    /// That being looked at, for a test to wait for.
+    var listing: Task<Void, Never>?
     /// Following the Logbook's line-up (#930): EditorModel+Following.swift.
     var following = FollowingState()
     /// And its attribute mapping (#933): EditorModel+MappingFollowing.swift.

@@ -204,10 +204,59 @@ extension EditorModel {
     /// only as a data file was entered, with the place the window was opened from: a project made
     /// from a session is new then and has no place, so saving it afterwards listed it on no
     /// session, and the Logbook's Getting Started never ticked its video.
+    ///
+    /// A session whose data it no longer has lists it no more (#1096), once what is saved has none of it either: closed
+    /// without saving, it is that session's video still.
     func recordProjectInLogbook() {
+        guard let url = savedURL else { return }
         let ids = logbookEntryIDs
-        guard let url = savedURL, !ids.isEmpty else { return }
-        if ProjectLogbook.record(project: url, in: ids, logbook: AppLogbook.shared) { LogbookModel.shared.reload() }
+        if !ids.isEmpty, ProjectLogbook.record(project: url, in: ids, logbook: AppLogbook.shared) {
+            LogbookModel.shared.reload()
+        }
+        let sessions = project.dataSessionIDs
+        let now = ListedVideo(
+            url: url, sessions: sessions, saved: FileContents.Stamp(of: ProjectLocation(url).jsonURL))
+        guard now != listed else { return }
+        listed = now
+        // Asked again once the files have been read, as an Undo may have given it its data back.
+        listing = Self.takeOffSessions(url, but: sessions) { [weak self] in self?.project.dataSessionIDs ?? sessions }
+    }
+
+    /// The window has closed, which it does only once what was to be saved is: what is saved at `url` says alone which
+    /// sessions list the video now. With another window on it, as one brought back after a crash (#825), that one says.
+    @discardableResult
+    static func closed(_ url: URL?) -> Task<Void, Never>? {
+        guard let url else { return nil }
+        return takeOffSessions(url, but: []) {
+            let isOpen = NSDocumentController.shared.documents.contains { document in
+                document.fileURL.map { OneWindowAfterACrash.sameFile($0, url) } ?? false
+            }
+            return isOpen ? nil : []
+        }
+    }
+
+    /// `open` gives the sessions of the video as it is open once the files have been read, or `nil` to leave it listed.
+    private static func takeOffSessions(
+        _ url: URL, but sessions: Set<UUID>, open: @escaping @MainActor () -> Set<UUID>?
+    ) -> Task<Void, Never> {
+        let logbook = AppLogbook.shared
+        return Task {
+            let found = await Task.detached(priority: .utility) {
+                ProjectLogbook.entries(listing: url, without: sessions, logbook: logbook)
+            }.value
+            guard !found.isEmpty, let open = open() else { return }
+            let left = found.filter { !open.contains($0) }
+            if ProjectLogbook.remove(project: url, from: left, logbook: logbook) { LogbookModel.shared.reload() }
+        }
+    }
+
+    /// What decides which sessions list a video: looked at again when one of these is another, not at every compile, as
+    /// it reads the whole Logbook.
+    struct ListedVideo: Equatable {
+        let url: URL
+        let sessions: Set<UUID>
+        /// Its file as it was then: a save under way, or a drive plugged in again, makes it another.
+        let saved: FileContents.Stamp?
     }
 
     /// An export on each entry, when it finishes.
