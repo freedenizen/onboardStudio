@@ -226,10 +226,10 @@ and screen recording carry `"repetitionNumber" : 1`. A pull request from a fork 
 the issue, but its shard keeps the bundle all the same. Artifacts last the repository's default
 90 days, so a line on the issue older than that names a bundle that is gone.
 
-**How full a shard is** (#1032). The journeys run on five shards, because five is all the macOS jobs
-the account runs at once (#727). A level shard carries about 42 minutes of tests and its step gets
-70. Nearly all of that is tests: starting `xcodebuild` and ending it takes half a minute. The same
-shard takes up to 1.14 times as long on a slow runner, where every test is slower together, and a
+**How full a shard is** (#1032, #1109). The journeys run on five shards, because five is all the macOS jobs
+the account runs at once (#727). A level shard carries about 50 minutes of tests and its step gets
+90. Nearly all of that is tests: starting `xcodebuild` and ending it takes half a minute. The same
+shard takes up to 1.16 times as long on a slow runner, where every test is slower together, and a
 retry adds up to two minutes for each test that failed first. Each shard writes its time and its
 share of the limit to the run's summary page, and past 75% it adds a warning, **UI shard near its
 limit**. That means the suite has grown rather than that the runner was slow: level the shards by
@@ -241,7 +241,8 @@ gh run view <run-id> --json jobs --jq '.jobs[] | select(.name | test("runner / t
 gh api repos/freedenizen/onboardStudio/actions/jobs/<job-id>/logs | grep -E "Test Case .* (passed|failed) \("
 ```
 
-A first runner that hung shows a short time that is not the shard's load: read the fresh runner's.
+A first runner that hung is green too, and shows a short time that is not the shard's load: read the
+fresh runner's.
 
 **The 3D replay** (#414) has no golden images: GPU snapshots differ across machines and GitHub's
 macOS runners may have no Metal device. Its tests build the meshes and the SceneKit scene without

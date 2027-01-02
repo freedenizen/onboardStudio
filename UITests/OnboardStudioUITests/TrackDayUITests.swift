@@ -1,6 +1,6 @@
 import XCTest
 
-// ci-shard: 2
+// ci-shard: 3
 /// J37: a track day into the logbook — files and folders in, a line per file out (#346).
 final class TrackDayUITests: OnboardStudioUITestCase {
     @MainActor
