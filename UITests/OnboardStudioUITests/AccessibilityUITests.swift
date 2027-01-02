@@ -1,6 +1,6 @@
 import XCTest
 
-// ci-shard: 2
+// ci-shard: 3
 /// J18: the editor can be used without seeing its icons — every control and status glyph is
 /// named for VoiceOver, and the objects on the preview can be found, selected and moved (#79,
 /// #153).

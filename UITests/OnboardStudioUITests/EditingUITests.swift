@@ -79,7 +79,7 @@ final class SyncUITests: OnboardStudioUITestCase {
     }
 }
 
-// ci-shard: 4
+// ci-shard: 1
 /// J5 and J6: objects and their inspectors.
 final class ObjectEditingUITests: OnboardStudioUITestCase {
     @MainActor
