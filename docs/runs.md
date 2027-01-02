@@ -2,7 +2,8 @@
 
 **Status:** built, in four steps: runs in the project, runs and courses in the Logbook, cones and
 DNF, and suggested lines (`RunLineFinder`). A finish placed by dragging it on the map, as the start
-can be, and timing a Logbook session in runs without a project are not done. How step 2 keeps courses is in
+can be, is not done in a project; the Logbook's **Start/Finish and Sectors…** does it, and times a session in runs without
+a project (#1021). How step 2 keeps courses is in
 `docs/logbook.md`, *Runs and courses*.
 
 Draft of 2026-11-13. The decisions it builds on were made by the user on 2026-11-13. A circuit lap

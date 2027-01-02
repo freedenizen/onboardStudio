@@ -104,7 +104,7 @@ struct WhoseFileFoundAgainTests {
         #expect(ProjectLogbook.willBeASession(known) && known.known?.id == entry.id)
     }
 
-    /// The pair `DataAlignmentUITests` adds through Testing ▸ More Fixtures (#842): the ECU log,
+    /// The pair `DataAlignmentUITests` adds through the Testing menu (#842): the ECU log,
     /// added to a project that has the GPS logger's file, is asked about, *This Session* is offered
     /// for it, and the answer keeps it with the logger's session.
     @Test func theLineUpPairsECULogIsAskedAboutAndKeptWithTheLoggersSession() throws {

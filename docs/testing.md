@@ -190,6 +190,20 @@ that look first, in `OnboardStudioUITestCase+Waits.swift`:
 in the cases of the last row. Use the patient wait, too, where the thing waited for may be left from before: a detail
 that the last row chosen also had, or a value that is meant not to change. There a first look passes on the old one.
 
+**A new fixture row in the Testing menu** (#1106). The app's Testing menu (`UITestCommands.swift`) is how a test loads a
+fixture. A row goes in the submenu it belongs to: **Videos and Files**, **Data and Projects**, **Logbook Sessions**,
+**Logbook Clips and Display**, **Documentation Screenshots**. The top level is for what most tests use. A test names the
+row alone, `testing("Add Fixture Camera")`, which finds the submenu that holds it, so a row can move without its callers
+changing and no two rows may have one title. A submenu cannot hold another.
+
+A CI runner's screen shows 671 points of a menu, and a row past that cannot be clicked: the test that wanted it fails
+after a whole run as if the app were at fault, and a development Mac's taller screen hides it. So
+`Scripts/check-testing-menu.sh` (Lint (fast) and the pre-commit hook) counts each menu's rows at 24 points and its
+dividers at 11, and allows 600, which is 24 rows. Over that it names the menu and its count: move rows to another submenu
+or start a new one. It prints the room left in each, and it fails too on anything in the menu that it cannot count: keep
+the declaration to `Button("…")`, `Menu("…")` and `Divider()`. Its cases are in `Scripts/test-check-testing-menu.sh`.
+`ProjectUITests.testEveryMenuOfTestingFitsTheScreen` holds the real menus to the same height on the runner.
+
 **A test that passes only on its retry** (#847). On CI each shard runs a failed test once more
 (`-retry-tests-on-failure -test-iterations 2`), so a flake leaves the shard green. It is not
 silent: the shard adds a line to the open `flaky-tests` issue naming the run, the shard and the
@@ -275,11 +289,11 @@ The card's line about the start/finish reads better once the circuit has one: on
 
 The sheet's picture (`start-finish.png`, #934) shows a clip, so it is the Sonoma session again, in
 the same copy on a home of its own. Launch the copy with `-uiTesting YES -logbookFrame 1369x862`
-and `ONBOARD_TEST_SCREENSHOT_PROJECT` set to the copy of the project, choose **Testing ▸ Open
-Screenshot Project** and **Enter Screenshot Project in Logbook**, and close the project. On the
-session, **Start/Finish and Sectors…** and **Suggest from the Data**; take the Logbook's window
-(`screencapture -o -l <window id>`, which leaves the rest of the screen out) and cut the sheet out
-of it. Cancel the sheet: nothing is kept. `logbook.png` can be taken from the same window before
+and `ONBOARD_TEST_SCREENSHOT_PROJECT` set to the copy of the project, from **Testing ▸
+Documentation Screenshots** choose **Open Screenshot Project** and **Enter Screenshot Project in
+Logbook**, and close the project. On the session, **Start/Finish and Sectors…** and **Suggest from
+the Data**; take the Logbook's window (`screencapture -o -l <window id>`, which leaves the rest of
+the screen out) and cut the sheet out of it. Cancel the sheet: nothing is kept. `logbook.png` can be taken from the same window before
 the sheet is opened, with the day and its session chosen.
 
 ## 2. Headless checks with the CLI

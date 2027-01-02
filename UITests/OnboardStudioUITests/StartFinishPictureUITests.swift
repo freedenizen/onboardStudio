@@ -50,7 +50,7 @@ final class StartFinishPictureUITests: OnboardStudioUITestCase {
         cancel()
 
         // No clock and no line-up: there is nothing to say where in the clip the car is.
-        testing("More Fixtures", "Add Fixture Clip to First Session")
+        testing("Add Fixture Clip to First Session")
         XCTAssertTrue(clips.firstMatch.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
         openTheSheet()
         XCTAssertTrue(words.isThere(within: Self.timeout), "The sheet does not say why there is no picture")
@@ -58,7 +58,7 @@ final class StartFinishPictureUITests: OnboardStudioUITestCase {
         XCTAssertFalse(picture.exists, "A clip that nothing lines up has a picture")
         cancel()
 
-        testing("More Fixtures", "Add Fixture Clip Over the Best Lap")
+        testing("Add Fixture Clip Over the Best Lap")
         expect(clips.firstMatch, toContain: "Lined up by hand")
         openTheSheet()
         XCTAssertTrue(picture.isThere(within: Self.timeout), "No picture from the clip")

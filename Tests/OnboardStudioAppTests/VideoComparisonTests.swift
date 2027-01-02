@@ -94,7 +94,7 @@ struct VideoComparisonTests {
         var entry = try session(Self.kept())
         defer { leaveNothing(entry) }
         let editor = try await video { editor in
-            PendingLogbookOpen.shared.request = LogbookOpenRequest(entry: entry)
+            PendingLogbookOpen.shared.add(LogbookOpenRequest(entry: entry))
             EditorView.openFromLogbook(into: editor, openWindow: EnvironmentValues().openWindow)
         }
         let input = try #require(editor.project.dataInputs.first)

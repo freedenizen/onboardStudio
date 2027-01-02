@@ -210,9 +210,9 @@ private struct SessionMenuItems: View {
         Button("Export Coaching Debrief…") { act { logbook?.debrief($0) } }
             .disabled(session == nil || logbook?.hasClips != true)
         Divider()
-        // What times the session's laps (#934); runs have a start and a finish of their own.
+        // What times the session's laps (#934), or its runs (#1021).
         Button(StartFinishRequest.title) { act { logbook?.startFinish($0) } }
-            .disabled(session?.isRuns != false)
+            .disabled(session == nil)
         // The circuit's card's button, here too (#819): someone looking for it under the session
         // they drove did not meet it on the card. No key; it is not done often.
         Button("Name Turns…") { logbook?.nameTurns?() }

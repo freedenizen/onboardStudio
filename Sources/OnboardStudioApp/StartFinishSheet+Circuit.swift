@@ -112,6 +112,9 @@ extension LogbookWindow {
                 guard let timing else { return nil }
                 return await model.retime(request.id, by: timing, name: name, undo: undoManager)
             },
+            saveRuns: { lines, name in
+                await model.timeInRuns(request.id, between: lines, name: name, undo: undoManager)
+            },
             circuitChange: { model.circuitChange(of: request.entry, to: $0, configuration: $1, reach: $2) },
             reach: { await model.reach(of: $0, from: request.id, basis: $1) },
             clips: { model.clips(of: request.entry) }, looking: { model.circuitRetimer.looking })

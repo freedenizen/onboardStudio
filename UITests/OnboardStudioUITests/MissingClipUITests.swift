@@ -1,7 +1,7 @@
 import XCTest
 
 // ci-shard: 3
-/// J77 and J57: a session's clip that has the lap, its file not where it was (#1016). Analysis and Coaching said that no
+/// J77, J57 and J48: a session's clip that has the lap, its file not where it was (#1016). Analysis and Coaching said that no
 /// clip covered it; they say what is the matter, and both have its picture once the file is back.
 final class MissingClipUITests: OnboardStudioUITestCase {
     private var cannotOpen: XCUIElement { app.staticTexts["coaching.walkthrough.cannotOpen"] }
@@ -9,7 +9,7 @@ final class MissingClipUITests: OnboardStudioUITestCase {
     @MainActor
     func testAClipWhoseFileIsGoneIsSaidToBeMissing() throws {
         launchWithASession()
-        testing("More Fixtures", "Add Missing Clip Over the Best Lap")
+        testing("Add Missing Clip Over the Best Lap")
         let clip = app.descendants(matching: .any).matching(identifier: "logbook.clip.gone.mp4").firstMatch
         XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
 
@@ -29,7 +29,7 @@ final class MissingClipUITests: OnboardStudioUITestCase {
         XCTAssertFalse(app.staticTexts["coaching.walkthrough.noVideo"].exists, "Watch says no clip covers the corner")
 
         // The same clip's file back where it was, Try Again finds it.
-        testing("More Fixtures", "Put the Missing Clip Back")
+        testing("Put the Missing Clip Back")
         app.buttons["coaching.walkthrough.openAgain"].click()
         XCTAssertTrue(
             app.buttons["coaching.walkthrough.watch"].isThere(within: Self.timeout), "Try Again did not find the clip")
@@ -47,7 +47,7 @@ final class MissingClipUITests: OnboardStudioUITestCase {
     @MainActor
     func testACornerInAMissingFileOfARecordingNamesTheFile() throws {
         launchWithASession()
-        testing("More Fixtures", "Add Clip Over the Best Lap With a File Missing")
+        testing("Add Clip Over the Best Lap With a File Missing")
         let clip = app.descendants(matching: .any).matching(identifier: "logbook.clip.test-3s.mp4").firstMatch
         XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
 
@@ -74,11 +74,36 @@ final class MissingClipUITests: OnboardStudioUITestCase {
         // The approach begins 0.7 s before the first file ends, and that much of the corner is there to watch.
         let watch = app.buttons["coaching.walkthrough.watch"]
         XCTAssertTrue(watch.exists, "Watch does not offer what there is of the corner")
-        testing("More Fixtures", "Put the Missing Clip Back")
+        testing("Put the Missing Clip Back")
         app.buttons["coaching.walkthrough.openAgain"].click()
         XCTAssertTrue(cannotOpen.waitForNonExistence(timeout: Self.timeout), "Try Again did not find the file")
         XCTAssertTrue(watch.isThere(within: Self.timeout), "Nothing to watch once the file is back")
         XCTAssertFalse(cannotOpen.exists, "The file is still said to be missing")
+    }
+
+    /// New Video from a session whose recording has a file missing (#1089): the files after it are in the same clip of
+    /// the video, and the status line still names the missing one once the circuit is recognised.
+    @MainActor
+    func testANewVideoNamesTheFileItWasMadeWithout() throws {
+        launchWithASession()
+        testing("Add Clip Over the Best Lap With a File Missing")
+        let clip = app.descendants(matching: .any).matching(identifier: "logbook.clip.test-3s.mp4").firstMatch
+        XCTAssertTrue(clip.waitForExistence(timeout: Self.timeout), "The session does not list its clip")
+
+        XCTAssertTrue(sessionNewProject.isReady(within: Self.timeout), "No New Video on the session")
+        pressSplitButton(sessionNewProject)
+        XCTAssertTrue(projectWindows.firstMatch.isThere(within: Self.timeout), "No new video")
+        let input = sidebarInput("test-3s")
+        XCTAssertTrue(input.isReady(within: Self.timeout * 2), "The clip is not in the video")
+        // What the video says last of the files it was given: the circuit, in place of the line-up, which it says first.
+        expectStatus(containing: "Recognised Thunderhill", settled: true)
+        expectStatus(containing: "Left out gone.mp4, which is not where the Logbook has it", settled: true)
+        input.click()
+        let files = app.descendants(matching: .any).matching(identifier: "chapter.test-3s.mp4")
+        let both = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count >= 2"), object: files)
+        XCTAssertEqual(
+            XCTWaiter().wait(for: [both], timeout: Self.timeout), .completed,
+            "The file after the missing one is not in the clip: \(files.count)")
     }
 
     /// The Logbook with one session at a circuit, selected.

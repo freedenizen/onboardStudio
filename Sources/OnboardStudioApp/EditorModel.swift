@@ -306,11 +306,13 @@ final class EditorModel {
                     bindEmptyChannels(followingAddition: readsAddedFile)
                     // Last, after the data's follow-ups have joined its step: a step of its own (#705).
                     applyPendingFill()
+                    sayWhatWasLeftOut()
                 } else {
                     compilePending = true  // superseded by a newer edit
                 }
             } catch {
                 compileFailed = true
+                sayWhatWasLeftOut()
                 // An empty project has nothing to compile yet; that is not a problem to report.
                 if case ProjectCompiler.LoadError.noPlayableVideo = error, project.videoInputs.isEmpty {
                     errorMessage = nil

@@ -43,7 +43,7 @@ final class SavingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(listed.waitForExistence(timeout: Self.timeout), "The session does not list its video")
 
         window.click()
-        testing("More Fixtures", "Relink Data to Another Drive")
+        testing("Relink Data to Another Drive")
         expectStatus(containing: "goes with no session in the Logbook", settled: true)
         XCTAssertTrue(listed.exists, "Not saved yet, the video is off its session's list")
         // Saved as it closes: the list goes by the file, which has to have been written by then.

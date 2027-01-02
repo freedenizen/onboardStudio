@@ -23,7 +23,7 @@ class CircuitTimingTestCase: OnboardStudioUITestCase {
     func showTheCircuit() {
         launch(logbook: true, extraArguments: Self.atFirstLogbookSize)
         expectLogbookAtFirstSize()
-        testing("More Fixtures", "Add Fixture Day Timed by a Line")
+        testing("Add Fixture Day Timed by a Line")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()

@@ -111,6 +111,52 @@ struct MissingChapterTests {
         }
     }
 
+    // MARK: - For a video (#1089)
+
+    /// The recording as a new video has it: its files by name, with the whole seconds before each.
+    private struct Placed {
+        let files: [String]
+        let gaps: [Int: Double]
+        let leftOut: LeftOutFiles?
+    }
+
+    private func placed(_ count: Int = 3, missing: Set<Int>, length: Double?) async throws -> Placed? {
+        let chapters = try Chapters(count, missing: missing, length: length)
+        defer { chapters.remove() }
+        guard let placed = await RecordingAsset.placed(chapters.clip) else { return nil }
+        return Placed(
+            files: placed.files.map(\.lastPathComponent), gaps: placed.gaps.mapValues { $0.rounded() },
+            leftOut: placed.leftOut)
+    }
+
+    @Test func aVideoHasTheFilesAfterTheGapAtTheirOwnMoments() async throws {
+        let whole = try #require(try await placed(missing: [], length: 9))
+        #expect(whole.files == ["1.mp4", "2.mp4", "3.mp4"] && whole.gaps.isEmpty && whole.leftOut == nil)
+        let middle = try #require(try await placed(missing: [2], length: 9))
+        #expect(middle.files == ["1.mp4", "3.mp4"] && middle.gaps == [1: 3])
+        #expect(middle.leftOut == LeftOutFiles(missing: ["2.mp4"], isFollowed: true))
+        let last = try #require(try await placed(missing: [3], length: 9))
+        #expect(last.files == ["1.mp4", "2.mp4"] && last.gaps.isEmpty)
+        #expect(last.leftOut == LeftOutFiles(missing: ["3.mp4"], isFollowed: false))
+        let none = try await placed(missing: [1], length: 9)
+        #expect(none?.files == nil)
+    }
+
+    /// As `twoMissingWithOneBetween`: the one between is not put at a moment that may not be its own.
+    @Test func aVideoLeavesOutTheFileBetweenTwoMissing() async throws {
+        let found = try #require(try await placed(6, missing: [2, 4], length: 18))
+        #expect(found.files == ["1.mp4", "5.mp4", "6.mp4"] && found.gaps == [1: 9])
+        #expect(
+            found.leftOut == LeftOutFiles(missing: ["2.mp4", "4.mp4"], unplaced: ["3.mp4"], isFollowed: true))
+    }
+
+    @Test(arguments: [nil, 6.0])
+    func aVideoLeavesOutWhatNothingPlaces(length: Double?) async throws {
+        let found = try #require(try await placed(missing: [2], length: length))
+        #expect(found.files == ["1.mp4"] && found.gaps.isEmpty)
+        #expect(found.leftOut == LeftOutFiles(missing: ["2.mp4"], unplaced: ["3.mp4"], isFollowed: false))
+    }
+
     /// Only the first file has a bookmark: the whole recording moved to another folder is found by it, the later files
     /// beside the first. One that was left behind is used where it is.
     @Test func aRecordingMovedToAnotherFolder() async throws {

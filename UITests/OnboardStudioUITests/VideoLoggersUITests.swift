@@ -59,7 +59,7 @@ final class VideoLoggersUITests: OnboardStudioUITestCase {
     @MainActor
     func testAVideoCanHaveItsOwnLineUpAndGoBack() throws {
         launch()
-        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        testing("Add Fixture Data Pair to Line Up")
         XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
         answerWhoseFile(Self.ecuFile, with: "This Session")
         XCTAssertTrue(ecu.isReady(within: Self.timeout), "Second file not listed")

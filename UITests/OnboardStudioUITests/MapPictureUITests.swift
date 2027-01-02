@@ -7,7 +7,7 @@ final class MapPictureUITests: OnboardStudioUITestCase {
     @MainActor
     func testASavedPictureIsNamedRemovedAndBroughtBack() throws {
         launch()
-        testing("More Fixtures", "Open Fixture Project With a Map Picture")
+        testing("Open Fixture Project With a Map Picture")
         let window = app.windows["map-picture.onboardproj"]
         XCTAssertTrue(window.isThere(within: Self.timeout), "No project with a map picture")
         let map = sidebarObject("Map")

@@ -116,7 +116,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
     func testAFileDatedAwayFromTheRestIsAskedAboutWithNoDayChosen() throws {
         launch(logbook: true)
         XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout))
-        testing("More Fixtures", "Add Fixture Day With One File Dated Apart")
+        testing("Add Fixture Day With One File Dated Apart")
         let question = app.staticTexts["trackday.strays.question"]
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 3), "The sheet did not ask about the file")
         let asked = text(of: question)
@@ -152,7 +152,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
         let chosen = dayLabel(for: "Sonoma Raceway")
         beginADayAtSonoma()
 
-        testing("More Fixtures", "Add Fixture Day With One File Dated Apart to Selected Day")
+        testing("Add Fixture Day With One File Dated Apart to Selected Day")
         let question = app.staticTexts["trackday.strays.question"]
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 3), "No question about the files")
         XCTAssertEqual(text(of: question), "None of these 4 files is from \(chosen).")
@@ -191,7 +191,7 @@ final class TrackDayCreateUITests: OnboardStudioUITestCase {
     func testTheDaysOfTwoYearsAreFoldedUnderThem() throws {
         launch(logbook: true)
         XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout))
-        testing("More Fixtures", "Add Fixture Day With One File Dated Apart")
+        testing("Add Fixture Day With One File Dated Apart")
         let question = app.staticTexts["trackday.strays.question"]
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 3), "The sheet did not ask about the file")
         app.buttons[StrayAnswer.ownDays.rawValue].click()

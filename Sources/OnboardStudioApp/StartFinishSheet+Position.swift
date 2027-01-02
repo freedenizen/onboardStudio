@@ -114,7 +114,7 @@ struct PositionControls: View {
         VStack(alignment: .leading, spacing: 6) {
             // Alone under the map there is room for one row of them, but not with a second button.
             let layout =
-                picture.hasRoom || editor.sectors.mode == .manual
+                picture.hasRoom || editor.sectors.mode == .manual || editor.isInRuns
                 ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8)) : AnyLayout(HStackLayout(spacing: 8))
             layout {
                 slider
@@ -150,11 +150,18 @@ struct PositionControls: View {
     }
 
     @ViewBuilder private var buttons: some View {
-        Button("Place Start/Finish Here") {
+        Button(editor.isInRuns ? "Place Start Here" : "Place Start/Finish Here") {
             if let line = trace.line(at: position) { editor.place(line) }
         }
         .help("Puts the line at the dot, across the way the car was going")
         .accessibilityIdentifier("startFinish.placeHere")
+        if editor.isInRuns {
+            Button("Place Finish Here") {
+                if let line = trace.line(at: position) { editor.place(line, as: .finish) }
+            }
+            .help("Puts the finish at the dot, across the way the car was going")
+            .accessibilityIdentifier("startFinish.placeFinishHere")
+        }
         if editor.sectors.mode == .manual {
             Button("Add Gate Here") { editor.addGate(at: position, on: trace, preview: preview) }
                 .disabled(!editor.canAddGate)
@@ -197,7 +204,9 @@ extension StartFinishSheet {
     var marks: Marks? {
         guard let editor else { return nil }
         return Marks(
-            sheet: SheetMarks(position: position, line: editor.line, gates: editor.gates, selected: editor.selected),
+            sheet: SheetMarks(
+                position: position, line: editor.line, finish: editor.mark(.finish), gates: editor.gates,
+                selected: editor.selected),
             numbers: GateOrder(editor.gates, preview: preview).indices)
     }
 
@@ -215,7 +224,8 @@ extension StartFinishSheet {
         }
         let name =
             switch mark {
-            case .line: "the start/finish line"
+            case .line: editor.isInRuns ? "the start" : "the start/finish line"
+            case .finish: "the finish"
             case .gate(let index): "gate \(GateOrder(editor.gates, preview: preview).number(of: index))"
             }
         picture.show(

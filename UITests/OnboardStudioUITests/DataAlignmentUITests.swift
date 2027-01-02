@@ -8,7 +8,7 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
         launch()
         // A GPS logger and an ECU log long enough to line up; the two-second RaceChrono pair the
         // test used to add now shares no channel that could place it (#842).
-        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        testing("Add Fixture Data Pair to Line Up")
         XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
         // The project has data when the ECU log comes, so it asks whose that file is (#841): a
         // second logger of this session.
@@ -51,7 +51,7 @@ final class DataAlignmentUITests: OnboardStudioUITestCase {
     @MainActor
     func testLineUpWithIsInTheFilesMenuAndTheSessionMenu() throws {
         launch()
-        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        testing("Add Fixture Data Pair to Line Up")
         XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
         // Of a session of its own: another logger's of this one is lined up in the Logbook (J106).
         answerWhoseFile("line-up-ecu.csv", with: "New Session")

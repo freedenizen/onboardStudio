@@ -394,11 +394,10 @@ extension SessionBuilder {
     /// recorded in more than one stretch has no lap and no run across two of them (#1002).
     static func timedLaps(of session: TelemetrySession, table: RawTable, options: Options) -> [Lap] {
         if let start = options.finishLine, let finish = options.runFinishLine {
-            return RunDetector.detect(in: session, start: start, finish: finish, recordings: table.recordings)
+            return RunDetector.detect(in: session, start: start, finish: finish)
         }
         if let line = options.finishLine {
-            return LapDetector.detect(
-                in: session, line: line, ignoreFirst: options.ignoreFirstCrossings, recordings: table.recordings)
+            return LapDetector.detect(in: session, line: line, ignoreFirst: options.ignoreFirstCrossings)
         }
         return deriveLaps(
             table: table, session: session, legacyFirstLap: options.legacyFirstLap,
