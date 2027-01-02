@@ -33,15 +33,15 @@ Local run ≈ 5 min for 13 tests.
   `-NSShowAppCentricOpenPanelInsteadOfUntitledFile NO -tourSeen YES -uiTesting YES`
   `-skipLogbook YES -SUEnableAutomaticChecks NO -SUHasLaunchedBefore YES`.
   Launch-argument booleans arrive as **strings** — read them with `bool(forKey:)`, never `as? Bool`.
-- `-uiTesting YES` adds the **Testing** menu (`UITestSupport.swift`) that installs fixture files,
+- `-uiTesting YES` adds the **Testing** menu (`UITestCommands.swift`) that installs fixture files,
   because open panels cannot be scripted; `ONBOARD_TEST_EXPORT_DIR` makes the export sheet skip
   the save panel. The fixture project is copied to a per-launch temp folder so ⌘S never touches
   the checkout.
-- **The Testing menu is as tall as CI's screen allows.** One more row at its top level puts
-  *Open Fixture Project* below the fold, where a click does nothing: the tests that open the
-  fixture project then fail with "Fixture project window", and nothing names the menu (#655).
-  A new item goes in **Testing ▸ More Fixtures** and is chosen with
-  `testing("More Fixtures", "…")`, unless a row is taken out of the top level for it.
+- **A menu of the Testing menu shows at most 27 rows on CI's screen**, and a click on a row past them does
+  nothing: the test that wanted it fails as if the app were at fault (#655, #1106). A new row goes in the
+  submenu of `UITestCommands.swift` it belongs to, and is chosen with `testing("…")`, which finds the submenu
+  by itself, so a title is given once. `Scripts/check-testing-menu.sh` (Lint (fast) and the pre-commit hook)
+  allows 24 rows a menu and prints the room left; over that, start another submenu. No submenu inside a submenu.
 - Base class `OnboardStudioUITestCase` provides `launch()`, `menu(_:_:)`, `menu(_:_:_:)`,
   `toolbarMenu`, `expectMenu(_:isNamed:)`, `choose(_:inPopUpShowing:)`, `reveal`, `movePointer`,
   `expectKeyboardFocus(in:)`, `expectStatus`, `repeatUntil` (redo a click or key that is safe to repeat until the element shows it — for input the runner drops, #308),

@@ -38,7 +38,7 @@ extension TemplateUITests {
     @MainActor
     func testAVideoDroppedWithADataFileIsTwoStepsOfUndo() throws {
         launch()
-        testing("More Fixtures", "Drop Fixture Video and Data")
+        testing("Drop Fixture Video and Data")
         XCTAssertTrue(sidebarInput("racechrono-v3").waitForExistence(timeout: Self.timeout), "Data not listed")
         XCTAssertTrue(sidebarInput("test-4x3-1s").exists, "Video not listed")
         menu("Video", "Show Video Details")
