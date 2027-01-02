@@ -31,7 +31,7 @@ final class ProcessingQuestionUITests: OnboardStudioUITestCase {
         expect(resample, toRead: "10 Hz", settled: true)
         XCTAssertFalse(question.exists, "A video is asked though its driver chose its own")
 
-        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        testing("Reopen as an Earlier Version Saved It")
         // The title has the file's extension on a Mac that shows them.
         let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
         XCTAssertTrue(earlier.isThere(within: Self.timeout * 2), "Not reopened")
@@ -132,7 +132,7 @@ final class ProcessingQuestionUITests: OnboardStudioUITestCase {
         expect(resample, toRead: "25 Hz", settled: true)
         expect(source, toRead: Self.itsOwn)
 
-        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        testing("Reopen as an Earlier Version Saved It")
         XCTAssertTrue(question.waitForExistence(timeout: Self.timeout * 2), "The earlier video is not asked")
         sidebarInput("racerender-basic").click()
         expect(source, toRead: Self.itsOwn, settled: true)

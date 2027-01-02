@@ -69,6 +69,11 @@ jobs:
         run: shellcheck -S warning Scripts/*.sh .githooks/*
       - name: UI test shards
         run: Scripts/check-ui-test-shards.sh
+      # A menu of fixtures taller than the macOS runners' screen fails a UI test 70 minutes later (#1106).
+      - name: Testing menu
+        run: |
+          Scripts/test-check-testing-menu.sh
+          Scripts/check-testing-menu.sh
       - name: CI change detector
         run: Scripts/test-ci-changes.sh
       - name: Release notes

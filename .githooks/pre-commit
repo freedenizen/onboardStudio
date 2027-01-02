@@ -63,3 +63,10 @@ if grep -q '^UITests/\|^\.github/workflows/ci\.yml$' <<< "$staged"; then
   echo "pre-commit: UI test shards"
   Scripts/check-ui-test-shards.sh
 fi
+
+# A row past the foot of a CI runner's screen cannot be clicked, and this Mac's taller one hides it (#1106).
+if grep -q '^Sources/OnboardStudioApp/UITest\|^Scripts/\(test-\)\{0,1\}check-testing-menu\.sh$' <<< "$staged"; then
+  echo "pre-commit: Testing menu"
+  Scripts/test-check-testing-menu.sh >/dev/null
+  Scripts/check-testing-menu.sh
+fi

@@ -211,7 +211,7 @@ final class LapUITests: OnboardStudioUITestCase {
     func testTwoDataFilesHaveALaneEach() throws {
         launch()
         addFixtureVideo()
-        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        testing("Add Fixture Data Pair to Line Up")
         XCTAssertTrue(sidebarInput("line-up-logger").isThere(within: Self.timeout), "First file not listed")
         answerWhoseFile("line-up-ecu.csv", with: "This Session")
         XCTAssertTrue(sidebarInput("line-up-ecu").isThere(within: Self.timeout), "Second file not listed")
@@ -249,7 +249,7 @@ final class LapUITests: OnboardStudioUITestCase {
         addFixtureVideo()
         let window = projectWindows.firstMatch
         holdAtItsSmallest(window)
-        testing("More Fixtures", "Add Fixture Data Pair to Line Up")
+        testing("Add Fixture Data Pair to Line Up")
         XCTAssertTrue(sidebarInput("line-up-logger").waitForExistence(timeout: Self.timeout), "First file not listed")
         expectStillOnScreen(window, after: "The first file read")
         expectToFitTheSmallestScreen(window.frame.height, "The first file read")

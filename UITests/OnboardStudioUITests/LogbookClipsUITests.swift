@@ -119,7 +119,7 @@ final class LogbookClipsUITests: OnboardStudioUITestCase {
 
         // More than the list shows at once: it scrolls, at least two rows tall — not a slot of
         // half a row — and each row in view is whole.
-        testing("More Fixtures", "Add Copies of the Day's Clips")
+        testing("Add Copies of the Day's Clips")
         let more = XCTNSPredicateExpectation(predicate: NSPredicate(format: "count == 8"), object: clips)
         XCTAssertEqual(XCTWaiter().wait(for: [more], timeout: Self.timeout), .completed, "\(clips.count) clips")
         let pitch = clips.element(boundBy: 1).frame.minY - clips.element(boundBy: 0).frame.minY

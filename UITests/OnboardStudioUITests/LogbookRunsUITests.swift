@@ -20,7 +20,7 @@ final class LogbookRunsUITests: OnboardStudioUITestCase {
     private func showTheSession() {
         launch(logbook: true, extraArguments: Self.atFirstLogbookSize)
         expectLogbookAtFirstSize()
-        testing("More Fixtures", "Add Fixture Autocross Without Gates to Logbook")
+        testing("Add Fixture Autocross Without Gates to Logbook")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()

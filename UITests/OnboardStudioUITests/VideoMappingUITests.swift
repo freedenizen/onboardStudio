@@ -70,7 +70,7 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
         selectFollowingData()
         let leftIt = app.staticTexts["input.noSession"]
         XCTAssertFalse(leftIt.exists, "It has left its session unasked")
-        testing("More Fixtures", "Relink Data to Another Drive")
+        testing("Relink Data to Another Drive")
         XCTAssertTrue(
             leftIt.waitForExistence(timeout: Self.timeout * 2), "The inspector does not say it has no session")
         expect(leftIt, toContain: "Add Files to Logbook…")
@@ -85,7 +85,7 @@ final class VideoMappingUITests: OnboardStudioUITestCase {
     private func openTheEarlierVideo() {
         mapTheThrottleFromTheVideo()
         app.windows["attributes"].buttons[XCUIIdentifierCloseWindow].click()
-        testing("More Fixtures", "Reopen as an Earlier Version Saved It")
+        testing("Reopen as an Earlier Version Saved It")
         // The title has the file's extension on a Mac that shows them.
         let earlier = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Earlier Track Day'")).firstMatch
         XCTAssertTrue(earlier.isThere(within: Self.timeout * 2), "Not reopened")

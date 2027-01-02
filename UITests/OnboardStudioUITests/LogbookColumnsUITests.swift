@@ -112,7 +112,7 @@ final class LogbookColumnsUITests: OnboardStudioUITestCase {
     /// Shows the Logbook's toolbar as `mode`, as its shortcut menu does, while the window is open.
     @MainActor
     private func toolbar(_ mode: String) {
-        testing("More Fixtures", "Show Logbook Toolbar as \(mode)")
+        testing("Show Logbook Toolbar as \(mode)")
     }
 
     /// Drags the window's bottom-right corner sideways; it stops at the window's minimum. The frame

@@ -199,7 +199,7 @@ final class LineUpUITests: OnboardStudioUITestCase {
         menu("Session", "Line Up Clip with Data…")
         XCTAssertTrue(
             logbook.staticTexts["lineUp.noClip"].isThere(within: Self.timeout * 2), "No word of a clip")
-        testing("More Fixtures", "Add Fixture Clip to First Session")
+        testing("Add Fixture Clip to First Session")
         let place = logbook.buttons["lineUp.placeAtStart"]
         XCTAssertTrue(place.waitForExistence(timeout: Self.timeout), "Nothing to place the clip with")
         logbook.buttons["lineUp.done"].click()

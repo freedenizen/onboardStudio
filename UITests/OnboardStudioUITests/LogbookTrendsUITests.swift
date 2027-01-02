@@ -16,7 +16,7 @@ final class LogbookTrendsUITests: OnboardStudioUITestCase {
         XCTAssertTrue(sidebarInput("coaching-laps").isThere(within: Self.timeout))
         expectStatus(containing: "in the logbook")
         // A third session cut short after two laps: too few flying laps for a spread (#760).
-        testing("More Fixtures", "Add Fixture Short Visit")
+        testing("Add Fixture Short Visit")
         XCTAssertTrue(done.waitForExistence(timeout: Self.timeout))
         XCTAssertTrue(app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3))
         done.click()

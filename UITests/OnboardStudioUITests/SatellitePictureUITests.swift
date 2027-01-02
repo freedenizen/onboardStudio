@@ -12,7 +12,7 @@ final class SatellitePictureUITests: OnboardStudioUITestCase {
     func testEdgesAreMeasuredOnAPictureThatIsNotKept() throws {
         launch(logbook: true, extraArguments: ["-fetchAerialPhotos", "YES", "-aerialSince", "1"])
         XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
-        testing("More Fixtures", "Add Fixture Session With No Open Photo")
+        testing("Add Fixture Session With No Open Photo")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()

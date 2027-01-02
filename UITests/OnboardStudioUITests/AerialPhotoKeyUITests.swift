@@ -15,7 +15,7 @@ final class AerialPhotoKeyUITests: OnboardStudioUITestCase {
         // Every session counts as new: added after the photos began.
         launch(logbook: true, extraArguments: ["-fetchAerialPhotos", "YES", "-aerialSince", "1"])
         XCTAssertTrue(app.windows["Logbook"].isThere(within: Self.timeout), "No Logbook at launch")
-        testing("More Fixtures", "Add Fixture Session at a Danish Circuit")
+        testing("Add Fixture Session at a Danish Circuit")
         XCTAssertTrue(
             app.staticTexts["trackday.summary"].waitForExistence(timeout: Self.timeout * 3), "No import report")
         app.buttons["trackday.done"].click()
