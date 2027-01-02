@@ -99,7 +99,7 @@ enum OneWindowAfterACrash {
 
     /// The same file, however the URL reached it: restoration resolves `/private/var`, a path
     /// typed or chosen may not.
-    nonisolated private static func sameFile(_ first: URL, _ second: URL) -> Bool {
+    nonisolated static func sameFile(_ first: URL, _ second: URL) -> Bool {
         let key = URLResourceKey.fileResourceIdentifierKey
         if let one = try? first.resourceValues(forKeys: [key]).fileResourceIdentifier,
             let other = try? second.resourceValues(forKeys: [key]).fileResourceIdentifier

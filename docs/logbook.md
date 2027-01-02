@@ -791,7 +791,20 @@ recorded on its entries' `projects` after each compile and when it is saved
 (`EditorModel.recordProjectInLogbook`, which asks the document where it is now: the editor's own
 `fileURL` is where the window was opened from, and stays `nil` for a video saved since). Until
 #667 it was recorded only as a data file was entered, so a video made from a session — new, with
-no place yet — was listed on no session however it was saved afterwards. Every finished export
+no place yet — was listed on no session however it was saved afterwards.
+
+It is taken off an entry again (#1096) when neither the video as it is open nor its file as last saved has data of that
+session (`ProjectLogbook.entries(listing:without:logbook:)`), its own file or another logger's. A video closed without
+saving is thus where it was. In doubt a video stays listed: when its file cannot be read, its drive unplugged, and when
+it has a data file that does not say whose it is, as one saved before the Logbook had said. It is looked at after a
+compile, when the video's sessions, its place or its file is another than last time, and when its window closes, by what
+is saved alone, unless another window has the same file. AppKit closes a window only once what was to be saved is, and
+puts the new file in the old one's place when it is whole. ⌘S by itself compiles nothing, so the old entry lists the
+video until the next compile or until it is closed; and the app may quit before it has looked, which the next opening of
+the video puts right. Like the adding, it is no step of Undo in the Logbook. A video never saved has no path,
+and is on no list.
+
+Every finished export
 (the sheet, the vertical video, the debrief) goes on `exports`. Relinking runs once per load: an input whose file is
 missing takes the entry's bookmark's place as an undoable *Relink Data File*; an entry whose path
 is stale while the video's is good learns the new one.

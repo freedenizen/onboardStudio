@@ -18,6 +18,45 @@ final class SavingUITests: OnboardStudioUITestCase {
         XCTAssertTrue(app.buttons["Hide Speed"].isThere(within: Self.timeout), "The file was left as saved")
     }
 
+    /// Its data relinked to another drive, a video is its session's still until that is saved, and then listed there no
+    /// more (#1096).
+    @MainActor
+    func testAVideoRelinkedToAnotherDriveLeavesItsSessionsListOnceSaved() throws {
+        launch()
+        addFixtureData()
+        testing("Save Project as Scratch File")
+        let window = app.windows.matching(NSPredicate(format: "title BEGINSWITH 'Saved Track Day'")).firstMatch
+        XCTAssertTrue(window.isThere(within: Self.timeout), "The video was not saved")
+        menu("Window", "Logbook")
+        let logbook = app.windows["Logbook"]
+        let table = logbook.descendants(matching: .any).matching(identifier: "logbook.table").firstMatch
+        let row = table.descendants(matching: .any).matching(
+            NSPredicate(
+                format: "elementType == %d OR elementType == %d", XCUIElement.ElementType.tableRow.rawValue,
+                XCUIElement.ElementType.outlineRow.rawValue)
+        ).firstMatch
+        XCTAssertTrue(row.isReady(within: Self.timeout), "No session listed")
+        row.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.5)).click()
+        let listed = logbook.descendants(matching: .any).matching(
+            NSPredicate(format: "label BEGINSWITH 'Saved Track Day' OR title BEGINSWITH 'Saved Track Day'")
+        ).firstMatch
+        XCTAssertTrue(listed.waitForExistence(timeout: Self.timeout), "The session does not list its video")
+
+        window.click()
+        testing("Relink Data to Another Drive")
+        expectStatus(containing: "goes with no session in the Logbook", settled: true)
+        XCTAssertTrue(listed.exists, "Not saved yet, the video is off its session's list")
+        // Saved as it closes: the list goes by the file, which has to have been written by then.
+        app.typeKey("w", modifierFlags: .command)
+        let save = window.sheets.buttons["Save"]
+        XCTAssertTrue(save.isReady(within: Self.timeout), "Closing an edited video does not ask to save it")
+        save.click()
+        XCTAssertTrue(window.waitForNonExistence(timeout: Self.timeout), "Saved, the video did not close")
+        XCTAssertTrue(
+            listed.waitForNonExistence(timeout: Self.timeout), "The session lists a video with nothing of it")
+        XCTAssertTrue(sessionNewProject.exists, "The session is not shown any more")
+    }
+
     /// The edits are kept aside all the same: after a crash the project comes back with them,
     /// still unsaved, in one window (#825).
     @MainActor
