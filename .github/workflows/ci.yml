@@ -240,10 +240,10 @@ jobs:
   # 24 (#727). So a suite that outgrows five shards needs a longer limit or shorter tests, not a
   # sixth shard — that is slower, not faster.
   # Shards are balanced by measured per-class time (see #100, #435, #493, #526, #627, #727, #877,
-  # #1032): about 42 minutes of tests each on an ordinary runner. The limit, and what it leaves for
-  # a slow runner, a retry and a suite that grows, is in ui-shard-run.yml. A shard that uses more
-  # than its share of it warns in the run's summary; move a class with its `// ci-shard: N` line
-  # when one shard runs long, and raise the limit when they all do.
+  # #1032, #1109): about 50 minutes of tests each on an ordinary runner. The limit, and what it
+  # leaves for a slow runner, a retry and a suite that grows, is in ui-shard-run.yml. A shard that
+  # uses more than its share of it warns in the run's summary; move a class with its
+  # `// ci-shard: N` line when one shard runs long, and raise the limit when they all do.
   ui-tests-shard:
     name: UI tests (${{ matrix.name }})
     needs: [changes, ui-tests-build]

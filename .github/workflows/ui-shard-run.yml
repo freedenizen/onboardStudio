@@ -26,15 +26,16 @@ on:
 permissions:
   contents: read
 # The limit of the "Run XCUITests" step, and the share of it a shard may use before the job says
-# so. Where 70 comes from, measured over ten runs in December 2026 (#1032): a level shard carries
-# about 42 minutes of tests; the slowest runner took 1.14 times the usual, which is 48; starting
-# and ending take half a minute; the most a passing shard lost to retries was 3.3 minutes. That is
-# 52 on the worst day, just under 75% of 70, so a shard past the share has grown and is not merely
-# unlucky. The other 18 minutes are for the suite to grow: it grew about 10 minutes a shard in the
-# two weeks before. A longer limit costs a passing run nothing, and a runner whose WindowServer
+# so. Where 90 comes from, measured over seven runs on 1 January 2027 (#1109): a level shard carries
+# about 50 minutes of tests; the slowest runner took 1.16 times the usual, which is 58; starting
+# and ending take half a minute; the most a passing shard lost to retries was 3.3 minutes (#1032).
+# That is 62 on the worst day, 69% of 90, so a shard past the share has grown and is not merely
+# unlucky. What is left is for the suite to grow: a level shard may gain about 4 minutes before it
+# warns on such a day, and about 23 before it runs out. New tests added about 13 minutes a shard in
+# the five days before. A longer limit costs a passing run nothing, and a runner whose WindowServer
 # hangs is stopped by the watchdog, not by this.
 env:
-  LIMIT_MINUTES: 70
+  LIMIT_MINUTES: 90
   WARN_PERCENT: 75
 defaults:
   run:
@@ -45,7 +46,7 @@ jobs:
     runs-on: xcode-27
     # The step's limit below and five minutes: the rest of the job takes one. This line cannot read
     # `env`, so it is changed by hand with LIMIT_MINUTES.
-    timeout-minutes: 75
+    timeout-minutes: 95
     permissions:
       contents: read
       issues: write
